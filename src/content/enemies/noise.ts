@@ -6,7 +6,10 @@ import { defineEnemy, TX, type Behaviour, type Enemy } from '../../enemies/types
 const passes = new WeakMap<Enemy, { x: number; z: number; remaining: number }>();
 const channel = phrase('one-buzz', flit, {
   reach: 7, tell: 0.48, recover: 1.8, move: 'cross', airtime: 1.6, tellShape: 'double', queued: true,
-  action(e, ctx, { t }, lead) { lane(e, ctx, t, lead, 6, 2, 0.38, 0.2, 0.2); },
+  action(e, ctx, { t }, lead) {
+    ctx.cue(e, 'noise-buzz');
+    ctx.fx(e.body.x, e.body.y + 0.8, e.body.z, pal('cold.white'), 12, 1.8, 0.07);
+    lane(e, ctx, t, lead, 6, 2, 0.38, 0.2, 0.2); },
   afterTell(e, _ctx, { t }) {
     const dx = t.x - e.body.x, dz = t.z - e.body.z, d = Math.hypot(dx, dz);
     if (d > 0.05 && e.speed > 0) passes.set(e, { x: dx / d, z: dz / d, remaining: Math.min(1.2, (d + 0.6) / (e.speed * 3.2)) });

@@ -25,7 +25,17 @@ export default defineEnemy({
   elements: { water: { path: 'avoid' } },
   behaviour: phrase('margin-note', emitter({ every: 3, shot: note }), {
     reach: 9, tell: 0.55, recover: 2.3, move: 'stand', queued: true,
-    afterTell(e, ctx, { t }) { if (clearLine(ctx, e.body, t)) ctx.shootAt(e, t.x, t.y + 0.45, t.z); },
+    afterTell(e, ctx, { t, side }) {
+      if (clearLine(ctx, e.body, t)) ctx.shootAt(e, t.x, t.y + 0.45, t.z);
+      const now = ctx.target(e);
+      if (!now) return;
+      const vx = now.vx ?? 0, vz = now.vz ?? 0;
+      const lead = Math.min(0.38, 1.5 / Math.max(0.01, Math.hypot(vx, vz)));
+      const d = ctx.dist(e, now) || 1;
+      const ahead = { x: now.x + vx * lead - side * (now.z - e.body.z) / d * 0.38,
+        y: now.y, z: now.z + vz * lead + side * (now.x - e.body.x) / d * 0.38 };
+      if (clearLine(ctx, e.body, ahead)) ctx.shootAt(e, ahead.x, ahead.y + 0.45, ahead.z);
+    },
     action(e, ctx, { t, side }, lead) {
       const b = e.body, dx = t.x - b.x, dz = t.z - b.z, d = Math.hypot(dx, dz) || 1;
       const x = t.x - side * dz / d * 1.35, z = t.z + side * dx / d * 1.35;

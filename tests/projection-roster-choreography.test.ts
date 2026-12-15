@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ENEMIES } from '../src/content/enemies';
 import { Enemies, type EnemyHost } from '../src/entities/enemies';
@@ -52,7 +52,7 @@ function arena(def: EnemyDef, hz = 60) {
       if (e.state !== events.at(-1) && e.state !== 'move') events.push(e.state);
     }
   }
-  return { en, e, p, tick, events, marks, hits, wall: (x: number) => {wall = x;}, stats: () => ({ max, height, picked, frame }) };
+  return { en, e, p, host, actors, tick, events, marks, hits, wall: (x: number) => {wall = x;}, stats: () => ({ max, height, picked, frame }) };
 }
 
 type Check = (a: ReturnType<typeof arena>) => boolean;
@@ -81,13 +81,13 @@ const checks: Record<string, Check> = {
   alarm: a => ev('relay-fuse')(a) && ev('burst')(a),
   backlog: a => ev('flight')(a) && a.events.filter(e => e === 'windup').length >= 2,
   noise: a => shape('line', 2)(a) && a.stats().height > 1.2,
-  perfectionism: shape('line', 4),
+  perfectionism: shape('line', 0),
   'not-yet': a => a.e.hp > birthHp(a.e.spec) - 3,
   comparison: a => a.marks.some(s => s.shape.kind === 'line' && s.lead === 0.64),
   'hall-of-mirrors': a => a.marks.some(s => s.shape.kind === 'line' && s.lead === 0.85),
   paralysis: a => shape('pull')(a) && status('hold')(a),
   margin: status('slow'),
-  tribunal: a => a.marks.filter(s => s.shape.kind === 'line' && s.lead === 0.54).length >= 3,
+  tribunal: a => ev('flight')(a) && ev('windup')(a),
   dread: a => shape('ring', 0)(a) && shape('ring', 8)(a),
   reactivity: shape('line', 0),
   sulk: status('slow'),
@@ -103,7 +103,7 @@ const checks: Record<string, Check> = {
   numbness: a => a.marks.some(m => m.shape.kind === 'field' && m.shape.r === 2.4) &&
     a.marks.some(m => m.shape.kind === 'field' && m.shape.r === 4.2),
   cynicism: status('mute'),
-  isolation: a => a.marks.some(s => s.shape.kind === 'field' && s.lead === 1.05) && !ev('ice')(a),
+  isolation: a => a.marks.some(s => s.shape.kind === 'field' && s.lead === 1.05) && ev('ice')(a),
   'what-if': shape('ring', 4),
   'procrastination-b': a => shape('line', 0)(a) && a.stats().height > 0.25,
   'procrastination-c': a => a.marks.some(s => s.shape.kind === 'line' && s.shape.x1 < s.shape.x0),
@@ -139,8 +139,8 @@ describe('Projection roster choreography (#535)', () => {
     expect(a.events).toContain('burst');
     a.en.dispose();
   });
-  it('screened pull and ring obey solid cover added during the tell', () => {
-    for (const id of ['craving', 'dread']) {
+  it('screened ring obeys solid cover added during the tell', () => {
+    for (const id of ['dread']) {
       const a = arena(ENEMIES.find(e => e.id === id)!);
       a.tick(1.38); expect(a.marks).not.toEqual([]);
       a.wall(3); a.tick(2.4);
@@ -155,6 +155,192 @@ describe('Projection roster choreography (#535)', () => {
     expect(a.marks.some(m => m.damage > 0)).toBe(true);
     a.e.faction = 'self'; a.tick(3);
     expect(a.hits).toEqual([]);
+    a.en.dispose();
+  });
+});
+
+describe('second encounter pass (#535)', () => {
+  const room = (id: string, hz = 60) => arena(ENEMIES.find(d => d.id === id)!, hz);
+  it('reserves the second beat for a single owned ice wall, not both moves', () => {
+    const a = room('isolation');
+    a.tick(3); expect(a.events).not.toContain('ice'); expect(a.marks).toHaveLength(2);
+    a.tick(4); expect(a.events.filter(x => x === 'ice')).toHaveLength(1);
+    expect(a.marks).toHaveLength(2);
+    a.tick(6); expect(a.marks.length).toBeGreaterThan(2); a.en.dispose();
+  });
+  it.each(['burnout', 'reactivity'])('%s vaults a hazard strip, breaks only a single-face post, leaves the floor', id => {
+    const a = room(id, 30);
+    a.e.body.onGround = true; a.p.body.x = 6.5;
+    let post = true;
+    const solid = a.host.solid;
+    a.host.solid = (x, y, z) => solid(x, y, z) || (post && x === 4 && y === 0 && z === 5);
+    a.host.hazard = (_, x) => x === 3 || x === 5 ? 'avoid' : null;
+    a.host.smash = (_, x, y, z) => {
+      expect([x, y, z]).toEqual([4, 0, 5]); post = false; return true;
+    };
+    a.tick(3.35);
+    expect(a.stats().height).toBeGreaterThan(1); expect(post).toBe(false);
+    expect(a.e.body.x).toBeGreaterThan(6); expect(a.e.body.y).toBe(0);
+    a.en.dispose();
+  });
+  it('a dash cannot phase through a tall wall or leave its owner in a pit', () => {
+    const a = room('burnout'); a.p.body.x = 7; a.wall(5);
+    a.host.hazard = (_, x) => x === 4 ? 'avoid' : null;
+    a.tick(4); expect(a.e.body.x).toBeLessThan(4); expect(a.e.body.y).toBe(0);
+    a.en.dispose();
+  });
+  it('the armoured dash clears a whole diagonal path rather than stopping at the first voxel', () => {
+    const a = room('perfectionism');
+    a.p.body.x = 5.5; a.p.body.z = 8.5;
+    const voxels = new Set(['2:0:6', '3:0:6', '3:1:6', '4:0:7', '4:1:7']);
+    const solid = a.host.solid;
+    a.host.solid = (x, y, z) => solid(x, y, z) || voxels.has([x, y, z].join(':'));
+    a.host.smash = (_, x, y, z) => voxels.delete([x, y, z].join(':'));
+    a.tick(3.5); expect(voxels.size).toBe(0); expect(a.e.body.z).toBeGreaterThan(8);
+    a.en.dispose();
+  });
+  it('the three voices reacquire between launches, never simultaneously', () => {
+    const a = room('tribunal');
+    const casts = vi.spyOn(a.en as any, 'bolt');
+    a.tick(2.1); expect(casts).toHaveBeenCalledTimes(1);
+    a.p.body.z += 1; a.tick(0.28); expect(casts).toHaveBeenCalledTimes(2);
+    a.p.body.z -= 2; a.tick(0.28); expect(casts).toHaveBeenCalledTimes(3);
+    expect(casts.mock.calls[1][3]).toBeGreaterThan(0);
+    expect(casts.mock.calls[2][3]).toBeLessThan(0);
+    a.en.dispose();
+  });
+  it('the margin brackets movement with an old mark and a capped lead', () => {
+    const a = room('margin');
+    const casts = vi.spyOn(a.en as any, 'shoot');
+    a.tick(1.3); a.p.body.x += 1; a.p.body.vx = 20; a.tick(0.6);
+    expect(casts).toHaveBeenCalledTimes(2);
+    expect(casts.mock.calls[0][1]).toBe(4.5); expect(casts.mock.calls[1][1]).toBeCloseTo(7);
+    a.en.dispose();
+  });
+  it('mends more than one ally and itself without filling the upper bar or erasing persuasion', () => {
+    const a = room('not-yet');
+    const patients = [1, 2, 3].map((n) => {
+      const o = a.en.spawn(a.e.spec, 10 + n, 12, 2, 0, 5 + n * 0.2, 10, 0, 0, new Set());
+      o.spawning = 0; o.frozen = 60; o.hp = n === 3 ? 14 : 9; a.actors.push(o); return o;
+    });
+    a.tick(5); expect(patients.map(p => p.hp)).toEqual([10, 10, 14]);
+    expect(a.e.hp).toBe(a.e.maxHp - 1); a.en.dispose();
+  });
+  it('noise emits a distinct buzz before the pass', () => {
+    const a = room('noise'); a.tick(1.4); expect(a.events).toContain('noise-buzz'); a.en.dispose();
+  });
+  it('a stolen voxel becomes one visible attached instance', () => {
+    const a = room('backlog'); let taken = false;
+    const solid = a.host.solid;
+    a.host.solid = (x, y, z) => solid(x, y, z) || (!taken && x === 2 && y === 0 && z === 6);
+    a.host.takeVoxel = () => { taken = true; return 0x8899aa; };
+    a.tick(2);
+    expect(taken).toBe(true);
+    expect(a.en.viewOf(a.e.id)?.hoard?.count).toBe(1); a.en.dispose();
+  });
+  it('craving phases through cover, pulls harder nearby, touches and stops on conversion', () => {
+    const a = room('craving'); a.wall(3);
+    a.tick(0.5); const far = Math.abs(a.p.body.vx); expect(far).toBeGreaterThan(0);
+    a.p.body.vx = 0; a.p.body.x = a.e.body.x + 0.7;
+    a.tick(0.15); expect(Math.abs(a.p.body.vx)).toBeGreaterThan(far);
+    a.p.body.x = 4.5; a.tick(3); expect(a.hits.length).toBeGreaterThan(0);
+    expect(a.e.body.x).toBeGreaterThan(3.9);
+    a.e.faction = 'self'; a.p.body.vx = 0; a.tick(0.4); expect(a.p.body.vx).toBe(0);
+    a.en.dispose();
+  });
+  it('does not pull past four blocks', () => {
+    const a = room('craving'); a.p.body.x = 8;
+    a.tick(1); expect(a.p.body.vx).toBe(0); a.en.dispose();
+  });
+});
+
+describe('last encounter pass (#535, #955)', () => {
+  const room = (id: string, hz = 60) => arena(ENEMIES.find(d => d.id === id)!, hz);
+  it('Despondency rains four staggered drops on different fixed marks', () => {
+    const a = room('gloom'); a.tick(1.4);
+    expect(a.marks).toHaveLength(4);
+    const marks = a.marks.map(m => m.shape.kind === 'ring' && [m.shape.x, m.shape.z].join(':'));
+    expect(new Set(marks).size).toBe(4);
+    expect(a.marks.every((m, i) => m.sourceBound && m.damage === 4 && (!i || m.lead > a.marks[i - 1].lead))).toBe(true);
+    a.en.dispose();
+  });
+  it('Resentment grows after three undisturbed seconds and still caps at twice birth health', () => {
+    const a = room('resentment'), hp = a.e.maxHp;
+    a.tick(2.9); expect(a.e.maxHp).toBe(hp);
+    a.tick(0.2); expect(a.e.maxHp).toBeCloseTo(hp * 1.2);
+    a.tick(12); expect(a.e.maxHp).toBe(hp * 2);
+    a.en.dispose();
+  });
+  it('Scarcity takes all nearby prizes and consumes only the oldest each three seconds', () => {
+    const a = room('scarcity');
+    const kinds = ['key', 'heart', 'bomb'] as const;
+    const held = new Set<string>();
+    a.host.pickupsIn = () => kinds.filter(k => !held.has(k)).map(kind => ({
+      kind, x: 1.5, y: 0, z: 5.5, take() { held.add(kind); }
+    }));
+    a.tick(0.1); expect(held.size).toBe(3);
+    a.tick(5.9); expect(a.en.takeCarried(a.e.id).map(p => p.kind)).toEqual(['bomb']);
+    expect(a.en.takeCarried(a.e.id)).toEqual([]);
+    a.en.dispose();
+  });
+  it('Scarcity pursues another prize while holding the first and releases both if interrupted', () => {
+    const a = room('scarcity');
+    const held = new Set<number>();
+    a.host.pickupsIn = () => [1.5, 4.5].filter(x => !held.has(x)).map(x => ({
+      kind: 'key', x, y: 0, z: 5.5, take() { held.add(x); }
+    }));
+    a.tick(2.9); expect(held.size).toBe(2);
+    a.en.kill(a.e); expect(a.en.takeCarried(a.e.id)).toHaveLength(2);
+    a.en.dispose();
+  });
+  it('Rumination circles a moving target while the second line repeats the first exactly', () => {
+    const a = room('rumination');
+    const quadrants = new Set<string>();
+    for (let i = 0; i < 80; i++) {
+      a.p.body.x += 0.02; a.tick(0.1);
+      const b = a.e.body, t = a.p.body;
+      quadrants.add([Math.sign(b.x - t.x), Math.sign(b.z - t.z)].join(':'));
+    }
+    expect(quadrants.size).toBe(4);
+    expect(a.stats().height).toBeGreaterThan(1.1);
+    expect(a.marks.length).toBeGreaterThanOrEqual(2);
+    expect(a.marks[0].shape).toEqual(a.marks[1].shape);
+    a.en.dispose();
+  });
+  it('Autopilot keeps walking even with no target and through its warning and recovery', () => {
+    const a = room('autopilot');
+    a.p.body.x = 2.4; a.p.body.z = 3.8;
+    a.tick(0.15);
+    for (let i = 0; i < 100; i++) {
+      if (i === 30) a.p.room = 44;
+      a.tick(0.1); expect(Math.hypot(a.e.wishX, a.e.wishZ)).toBeGreaterThan(0);
+    }
+    expect(a.marks.length).toBeGreaterThan(0);
+    a.en.dispose();
+  });
+  it.each([1, 2, 4])('a walker cannot fall off a %i-block rock into a lava trench, even with inertia', depth => {
+    const a = room('scarcity', 30), b = a.e.body;
+    const old = a.host.solid;
+    a.host.room = () => ({ id: 12, x0: 0, y0: -depth, z0: 0, w: 12, d: 12 });
+    a.host.solid = (x, y, z) => x === 2 ? y < -depth : old(x, y, z);
+    a.host.lava = (x, y) => x === 2 && y === -depth;
+    a.host.hazard = (_, x, y, z) => a.host.lava!(x, y, z) ? 'avoid' : null;
+    b.vx = 16; b.onGround = true;
+    a.tick(3); expect(b.x + b.hw).toBeLessThanOrEqual(2.001); expect(b.y).toBe(0);
+    a.en.dispose();
+  });
+  it('a pool under a real bridge does not obstruct the walker', () => {
+    const a = room('scarcity');
+    a.host.lava = (x, y) => x === 2 && y === -2;
+    a.tick(1.2); expect(a.stats().picked).toBe(true); a.en.dispose();
+  });
+  it('Impulse can leap over a lava trench onto a verified dry landing', () => {
+    const a = room('impulse'), old = a.host.solid;
+    a.host.solid = (x, y, z) => x === 3 ? y < -1 : old(x, y, z);
+    a.host.lava = (x, y) => x === 3 && y === -1;
+    a.host.hazard = (_, x, y, z) => a.host.lava!(x, y, z) ? 'avoid' : null;
+    a.e.timer = 0; a.e.body.onGround = true;
+    a.tick(1.6); expect(a.e.body.x).toBeGreaterThan(4); expect(a.e.body.y).toBe(0);
     a.en.dispose();
   });
 });

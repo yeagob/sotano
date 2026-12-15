@@ -1,4 +1,4 @@
-import { phrase } from '../../enemies/choreography';
+import { brake, clearLine, foot } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -17,6 +17,11 @@ const mend: Behaviour = {
   },
 };
 
+const rounds = new WeakMap<Enemy, { last: number; wait: number; patient?: Enemy; regen: number }>();
+function mendWound(e: Enemy) {
+  // Health ends at the midpoint. Never add love or erase love already earned.
+  if (e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + 2);
+}
 export default defineEnemy({
   id: 'not-yet',
   name: 'Never Enough',
@@ -30,10 +35,35 @@ export default defineEnemy({
   maxFloor: 9,
   armor: 0.7,
   drops: { heart: 0.1, key: 0.06, bomb: 0.08 },
-  behaviour: phrase('breath-before-mend', mend, {
-    reach: 5, tell: 0.98, recover: 2.8, move: 'approach', keepsClock: true,
-    action(e) { if (e.clock >= 3 && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + 2); }
-  }),
+  behaviour: {
+    name: 'breath-before-mend',
+    update(e, ctx) {
+      if (e.faction !== 'projection') { rounds.delete(e); mend.update(e, ctx); return; }
+      let r = rounds.get(e);
+      if (!r) { r = { last: -1, wait: 0, regen: 4 }; rounds.set(e, r); }
+      r.regen -= ctx.dt;
+      if (r.regen <= 0) { r.regen = 4; mendWound(e); }
+      r.wait -= ctx.dt;
+      if (r.wait <= 0) {
+        const hurt = ctx.patients?.(e) ?? [];
+        const last = r.last;
+        r.patient = hurt.find(o => o.id !== last) ?? hurt[0];
+        r.wait = 0.45;
+      }
+      const p = r.patient;
+      if (!p || !p.alive || p.faction !== e.faction || p.room !== e.room || p.hp >= p.maxHp || p.hidden) {
+        e.pulse = 0; walk.update(e, ctx); return;
+      }
+      const t = { id: p.id, x: p.body.x, y: p.body.y, z: p.body.z };
+      if (ctx.dist(e, t) > 1.65 || Math.abs(t.y - e.body.y) > 1.6 || !clearLine(ctx, e.body, t)) {
+        const [dx, dz] = ctx.toward(e, t);
+        foot(e, ctx, dx, dz, 1.3); e.pulse = 0.2; return;
+      }
+      brake(e); e.pulse = 0.8;
+      mendWound(p); r.last = p.id; r.patient = undefined; r.wait = 1.6;
+      ctx.fx(t.x, t.y + 0.6, t.z, pal('cold.white'), 7, 1.2, 0.06);
+    }
+  },
   model: [
     { size: [15 * TX, 24 * TX, 7 * TX], pos: [0, 14 * TX, 0], color: pal('paper.dark'), name: 'body' },
     { size: [13 * TX, 7 * TX, 7 * TX], pos: [0, 24 * TX, TX], color: pal('paper.base') },

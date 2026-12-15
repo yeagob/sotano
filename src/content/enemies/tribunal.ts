@@ -1,4 +1,4 @@
-import { phrase, lane } from '../../enemies/choreography';
+import { clearLine } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { emitter } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -12,6 +12,7 @@ const volley = (e: Enemy, ctx: EnemyCtx) => {
   e.seq++;
 };
 
+const oldVolley = emitter({ every: 1.2, shot: volley });
 export default defineEnemy({
   id: 'tribunal',
   name: 'The Tribunal',
@@ -24,13 +25,30 @@ export default defineEnemy({
   minFloor: 6,
   maxFloor: 9,
   drops: { heart: 0.1, key: 0.06, bomb: 0.08 },
-  behaviour: phrase('three-voices', emitter({ every: 1.2, shot: volley }), {
-    reach: 9, tell: 0.54, recover: 1.45, move: 'stand', tellShape: 'double', queued: true,
-    action(e, ctx, { t, seq }, lead) {
-      const b = e.body, dx = t.x - b.x, dz = t.z - b.z, d = Math.hypot(dx, dz) || 1, offset = (seq % 3 - 1) * 1.8;
-      lane(e, ctx, { x: t.x - dz / d * offset, y: t.y, z: t.z + dx / d * offset }, lead, 9, 4, 0.37);
-    }
-  }),
+  behaviour: {
+    name: 'three-voices',
+    update(e, ctx) {
+      if (e.faction !== 'projection') { oldVolley.update(e, ctx); return; }
+      const t = ctx.target(e);
+      e.armed = false;
+      e.timer -= ctx.dt;
+      if (!t || ctx.dist(e, t) > 9) { e.seq = e.pulse = 0; e.timer = 0.3; return; }
+      if (e.timer > 0) return;
+      if (!clearLine(ctx, e.body, t)) { e.seq = e.pulse = 0; e.timer = 0.25; return; }
+      if (!e.seq) {
+        ctx.cue(e, 'windup'); e.pulse = 1; e.timer = 0.54; e.seq = 1;
+        return;
+      }
+      // Each voice takes a fresh bearing; a released intention cannot turn.
+      const b = e.body, dx = t.x - b.x, dy = t.y + 0.85 - (b.y + b.h * 0.6), dz = t.z - b.z;
+      const length = Math.hypot(dx, dy, dz) || 1;
+      ctx.bolt(e, dx / length, dy / length, dz / length, 8, 4);
+      const done = e.seq === 3;
+      e.seq = done ? 0 : e.seq + 1;
+      e.timer = done ? 1.45 : 0.28;
+      e.pulse = done ? 0 : 0.3 * e.seq;
+    },
+  },
   model: [
     { size: [36 * TX, 6 * TX, 9 * TX], pos: [0, 3 * TX, 0], color: pal('paper.dark'), name: 'body' },
     { size: [37 * TX, 2 * TX, 10 * TX], pos: [0, 7 * TX, 0], color: pal('paper.base') },

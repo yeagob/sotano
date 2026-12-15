@@ -10,39 +10,48 @@ export function routine(legacy: Behaviour): Behaviour {
     update(e, ctx) {
       if (e.faction !== 'projection') { routes.delete(e); legacy.update(e, ctx); return; }
       const b = e.body, t = ctx.target(e);
-      if (!t) { routes.delete(e); e.wishX = e.wishZ = e.pulse = 0; return; }
       let r = routes.get(e);
-      if (!r) { r = { i: e.id % 4, left: 0, phase: 'walk', dx: 0, dz: 0 }; routes.set(e, r); }
+      if (!r) {
+        const [x0, z0, x1, z1] = ctx.bounds(e);
+        const west = b.x < (x0 + x1 + 1) / 2, north = b.z < (z0 + z1 + 1) / 2;
+        r = { i: west ? (north ? 0 : 3) : (north ? 1 : 2), left: 0, phase: 'walk', dx: 0, dz: 0 };
+        routes.set(e, r);
+      }
+      if (!b.onGround) return;
       r.left -= ctx.dt;
+      // The tell is a rolling start along the same fixed bearing, never a stationary wind-up.
       if (r.phase === 'tell') {
         e.pulse = 1 - r.left / 0.62;
-        if (r.left > 0) return;
-        r.phase = 'run'; r.left = 0.9;
+        if (r.left > 0 && foot(e, ctx, r.dx, r.dz, 0.55)) return;
+        r.phase = 'run'; r.left = 0.83;
       }
       if (r.phase === 'run') {
         e.armed = true;
         if (r.left > 0 && foot(e, ctx, r.dx, r.dz, 4.2 / Math.max(0.1, e.spec.speed))) return;
-        brake(e); r.phase = 'walk'; r.left = 0.65; r.i = (r.i + 1) % 4;
-        return;
+        r.phase = 'walk'; r.left = 0.65; r.i = (r.i + 1) % 4;
       }
       e.armed = false; e.pulse = 0.12;
-      if (r.left > 0) return;
       const [x0, z0, x1, z1] = ctx.bounds(e);
-      if (x1 - x0 < 3 || z1 - z0 < 3) { e.wishX = e.wishZ = 0; return; }
-      // Pick next side of a rectangle within this particular room.
-      const ax = r.i === 0 || r.i === 3 ? x0 + 1.5 : x1 - 0.5;
-      const az = r.i === 0 || r.i === 1 ? z0 + 1.5 : z1 - 0.5;
-      const d = Math.hypot(ax - b.x, az - b.z);
-      if (d < 0.6 || !ctx.safe(e, ax, b.y + 0.02, az)) {
-        r.i = (r.i + 1) % 4; r.left = 0.13; return;
+      // Turn on this tick, even if a corner is blocked. Use a short local sidestep in tight rooms.
+      for (let i = 0; i < 4; i++, r.i = (r.i + 1) % 4) {
+        const ax = r.i === 0 || r.i === 3 ? x0 + 1.5 : x1 - 0.5;
+        const az = r.i === 0 || r.i === 1 ? z0 + 1.5 : z1 - 0.5;
+        const d = Math.hypot(ax - b.x, az - b.z);
+        if (d < 0.6) continue;
+        r.dx = (ax - b.x) / d; r.dz = (az - b.z) / d;
+        if (!foot(e, ctx, r.dx, r.dz, 1.45)) continue;
+        if (!t || r.left > 0) return;
+        const along = (t.x - b.x) * r.dx + (t.z - b.z) * r.dz;
+        const across = Math.abs((t.z - b.z) * r.dx - (t.x - b.x) * r.dz);
+        if (along > 0 && along < Math.min(3.8, d) && across < 1.1) {
+          r.phase = 'tell'; r.left = 0.62;
+          lane(e, ctx, { x: ax, y: b.y, z: az }, r.left, Math.min(3.8, d), 0);
+        }
+        return;
       }
-      r.dx = (ax - b.x) / d; r.dz = (az - b.z) / d;
-      if (!foot(e, ctx, r.dx, r.dz, 0.8)) { r.i = (r.i + 1) % 4; r.left = 0.27; return; }
-      const along = (t.x - b.x) * r.dx + (t.z - b.z) * r.dz;
-      const across = Math.abs((t.z - b.z) * r.dx - (t.x - b.x) * r.dz);
-      if (along > 0 && along < Math.min(3.8, d) && across < 1.1) {
-        brake(e); r.phase = 'tell'; r.left = 0.62;
-        lane(e, ctx, { x: ax, y: b.y, z: az }, r.left, Math.min(3.8, d), 0);
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        if (foot(e, ctx, Math.cos(a), Math.sin(a))) return;
       }
     },
   };
@@ -57,6 +66,8 @@ export function twoCrates(legacy: Behaviour): Behaviour {
       const t = ctx.target(e), b = e.body;
       if (!t) { plans.delete(e); e.clock = 0; e.wishX = e.wishZ = e.pulse = 0; return; }
       let p = plans.get(e);
+      e.timer -= ctx.dt;
+      if (e.timer <= 0) { ctx.gather?.(e); e.timer = 1.65; }
       if (!p) {
         e.clock += ctx.dt;
         const [x, z] = ctx.toward(e, t);
@@ -125,10 +136,10 @@ export function grudgeTrail(legacy: Behaviour): Behaviour {
         field(e, ctx, b.x, b.z, 0.36, 0.84, 'slow', 2.8);
       }
       const limit = birthHp(e.spec) * 2;
-      if (e.clock >= 5.3 && e.maxHp < limit) {
-        e.pulse = Math.min(1, (e.clock - 5.3) / 0.7);
+      if (e.clock >= 2.3 && e.maxHp < limit) {
+        e.pulse = Math.min(1, (e.clock - 2.3) / 0.7);
         brake(e);
-        if (e.clock >= 6) {
+        if (e.clock >= 3) {
           const grown = Math.min(limit, e.maxHp * 1.2);
           e.hp *= grown / e.maxHp; e.maxHp = grown; e.clock = 0;
         }
@@ -138,41 +149,49 @@ export function grudgeTrail(legacy: Behaviour): Behaviour {
 }
 
 export function againAndAgain(legacy: Behaviour): Behaviour {
-  type Memory = { x: number; z: number; t: Point; repeat: boolean; left: number };
+  type Memory = { angle: number; left: number; origin?: Point; mark?: Point };
   const tracks = new WeakMap<Enemy, Memory>();
   return {
     name: 'repeat-the-line',
     update(e, ctx) {
-      const b = e.body;
-      const cave = e.tags.has('ego-projection');
-      // Keep the phantom at its birth plane. Ghost voxel movement ignores floor as well as walls.
+      const b = e.body, cave = e.tags.has('ego-projection');
       if (!cave && e.flyY < 0) e.flyY = b.y + 0.18;
       if (e.faction !== 'projection') { tracks.delete(e); legacy.update(e, ctx); return; }
       const t = ctx.target(e);
       e.ghost = !cave;
-      let m = tracks.get(e);
       if (!t) { tracks.delete(e); e.wishX = e.wishZ = e.pulse = 0; return; }
-      if (!m) { m = { x: b.x, z: b.z, t, repeat: false, left: 1.4 }; tracks.set(e, m); }
+      let m = tracks.get(e);
+      if (!m) {
+        m = { angle: Math.atan2(b.z - t.z, b.x - t.x), left: 1.4 };
+        tracks.set(e, m);
+      }
+      if (e.ghost) {
+        m.angle += ctx.dt * 0.84;
+        const [x0, z0, x1, z1] = ctx.bounds(e);
+        const x = Math.max(x0 + b.hw, Math.min(x1 + 1 - b.hw, t.x + 2.6 * Math.cos(m.angle)));
+        const z = Math.max(z0 + b.hw, Math.min(z1 + 1 - b.hw, t.z + 2.6 * Math.sin(m.angle)));
+        const gain = Math.min(4, 3.8 / Math.max(0.01, Math.hypot(x - b.x, z - b.z)));
+        e.wishX = (x - b.x) * gain; e.wishZ = (z - b.z) * gain;
+        e.flyY = t.y + 1.05 + 0.3 * Math.sin(2 * m.angle);
+      } else {
+        const [x, z] = ctx.toward(e, t); foot(e, ctx, x, z);
+      }
       m.left -= ctx.dt;
-      if (m.left > 0) {
-        if (m.repeat) { // hold the origin until the second identical stroke
-          e.wishX = e.wishZ = 0; e.pulse = 0.35;
-        } else {
-          const a = m.left * 2.4, x = m.x + Math.cos(a) * 1.35 - b.x, z = m.z + Math.sin(a) * 1.35 - b.z;
-          const d = Math.hypot(x, z) || 1;
-          if (e.ghost) { e.wishX = x / d; e.wishZ = z / d; }
-          else { const result = ctx.toward(e, t); foot(e, ctx, result[0], result[1]); }
-        }
-        return;
+      e.pulse = m.mark ? 0.35 : 0.12;
+      if (m.left > 0) return;
+      // Leave the echo in space, not on the moving body: both strikes trace the same lane.
+      const spot = m.mark ?? t, origin = m.origin ?? b;
+      const d = Math.hypot(spot.x - origin.x, spot.z - origin.z);
+      if (d < 0.05 || d > 10 || !clearLine(ctx, origin, spot)) {
+        m.mark = m.origin = undefined; m.left = 0.75; return;
       }
-      const spot = m.repeat ? m.t : t;
-      if (Math.hypot(spot.x - b.x, spot.z - b.z) > 10 || !clearLine(ctx, b, spot)) {
-        m.repeat = false; m.left = 0.75; m.x = b.x; m.z = b.z; return;
-      }
-      brake(e); e.pulse = 0.83;
-      lane(e, ctx, spot, 0.9, 9.5, 6, 0.41, 0.32);
-      m.t = spot; m.repeat = !m.repeat; m.left = m.repeat ? 1.45 : 2.3;
-      m.x = b.x; m.z = b.z;
+      e.pulse = 0.83;
+      owned(e, ctx, { lead: 0.9, live: 0.32, damage: 6, shape: {
+        kind: 'line', x0: origin.x, y: origin.y, z0: origin.z, width: 0.41, clip: true,
+        x1: origin.x + (spot.x - origin.x) * 9.5 / d, z1: origin.z + (spot.z - origin.z) * 9.5 / d,
+      } });
+      if (m.mark) { m.mark = m.origin = undefined; m.left = 2.3; }
+      else { m.origin = { x: b.x, y: b.y, z: b.z }; m.mark = t; m.left = 1.45; }
     },
   };
 }
@@ -208,8 +227,15 @@ export function ceilingDrip(legacy: Behaviour): Behaviour {
       }
       m.left = 2.46; m.side *= -1;
       brake(e); ctx.cue(e, 'windup');
-      owned(e, ctx, { lead: 0.82, live: 0.15, damage: 4, screened: true,
-        shape: { kind: 'ring', x: t.x, y, z: t.z, r: 0.33, width: 0.58, grow: 1.8, height: 1.15 } });
+      // A fixed centre and three staggered splashes, leaving open lanes between marks.
+      for (let i = 0; i < 4; i++) {
+        const a = (i - 1) * Math.PI * 2 / 3 + m.side * 0.52;
+        const x = t.x + (i ? 1.85 * Math.cos(a) : 0), z = t.z + (i ? 1.85 * Math.sin(a) : 0);
+        if (i && (!ctx.safe(e, x, y, z) || !clearLine(ctx, b, { x, y, z }, 0.15))) continue;
+        owned(e, ctx, { lead: 0.82 + 0.16 * i, live: 0.15, damage: 4, screened: true,
+          shape: { kind: 'ring', x, y, z, r: 0.33, width: 0.48, grow: 1.8, height: 1.15,
+            dropFrom: Math.max(y + 1, b.y) } });
+      }
     },
   };
 }

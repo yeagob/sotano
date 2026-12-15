@@ -12,11 +12,12 @@ import { pal } from '../content/palette';
 import { ROOM_D, ROOM_W } from '../content/rooms';
 import { FlowField, reachOf, type RoomArea } from '../enemies/flowfield';
 import { Hazards, shapePoint, type FieldEffect, type HazardHost, type Shape, type Strike } from '../enemies/attacks';
-import type { Enemy, EnemyCtx, EnemyDef, TargetView } from '../enemies/types';
-import type { PickupKind } from '../game/events';
+import { birthHp, type Enemy, type EnemyCtx, type EnemyDef, type TargetView } from '../enemies/types';
+import type { Pickup, PickupType } from './pickups';
 import { shellHit, shellStart, type ShellState } from '../enemies/shell';
 import { hostile, type Actor } from './actors';
 import { grownScale, setScale, shrunkScale } from './growth';
+import { stepDash } from '../enemies/vault';
 import { boxHits, freeBody, moveBody } from '../physics/voxel-collide';
 import {
   ALLY_PUSH, CLIMB_JUMP, DOOR_REACH, DOOR_WALK_TIME, FOLLOW_FAR, FOLLOW_NEAR, PATH_RANGE, PLAYER_PUSH, SHOT_RANGE, SOFT_COST, TELEPORT_RADIUS, YIELD_RADIUS, LANE_GAP,
@@ -59,6 +60,8 @@ export const SUFFOCATION_INTERVAL = 1;
 
 type Solid = (x: number, y: number, z: number) => boolean;
 
+type Prize = { kind: Exclude<PickupType, 'item'>; x: number; y: number; z: number; pickup?: Pickup; take(): void };
+
 export interface EnemyHost {
   /** Floor 10 opts in to instanced voxel bodies and bars, without altering simulation. */
   caveBatch?: boolean;
@@ -72,7 +75,10 @@ export interface EnemyHost {
   room(id: number): RoomArea;
   /** The loop of a room, in world cells in order (EnemyCtx.circuit), or undefined for a room without one. */
   circuit?(room: number): readonly (readonly [number, number])[] | undefined;
-  pickupsIn(room: number): { kind: PickupKind; x: number; y: number; z: number; take(): void }[];
+  drawLoot?(room: number, x: number, y: number, z: number, radius: number, dt: number): void;
+  takeVoxel?(e: Enemy, x: number, y: number, z: number): number | undefined;
+  pickupsIn(room: number): Prize[];
+  lava?: Solid;
   /** Elements version (flow fields rebuild when a hazard appears or goes). */
   elemVersion(): number;
   /** How `e` treats the element standing at this cell (feet), or null if there is none. */
@@ -133,6 +139,7 @@ interface Projectile { x: number; y: number; z: number; vx: number; vy: number; 
 const BOLT_RADIUS = 0.12;
 
 export interface View {
+  hoard?: THREE.InstancedMesh;
   group: THREE.Group; parts: Map<string, THREE.Object3D[]>; mats: THREE.MeshLambertMaterial[];
   /** Glowing parts named 'tell' or 'core', and their idle colours. */
   tells: THREE.MeshBasicMaterial[]; tellBase: THREE.Color[];
@@ -293,7 +300,7 @@ export class Enemies {
   private drops: { owner: number; x: number; y: number; z: number; t: number }[] = [];
   private boltCued = -1;
 
-  private carrying = new Map<number, PickupKind[]>();
+  private carrying = new Map<number, { prizes: Prize[]; left: number }>();
   private shells = new Map<number, ShellState>();
   /** Allies walking to the door the player went through (issue #327): the door's spot in their room and the seconds left. */
   private doorWalk = new Map<number, { room: number; x: number; y: number; z: number; t: number }>();
@@ -316,6 +323,7 @@ export class Enemies {
       actors: () => host.actors(),
       hurt: (t, dmg, cause, owner, from) => host.hurtActor(t, dmg, cause, owner, from),
       affect: (t, effect, seconds) => host.affectActor(t, effect, seconds),
+      drawLoot: host.drawLoot,
       push: (t, vx, vz) => { t.body.vx += vx; t.body.vz += vz; },
       live: (shape: Shape) => { const [x, y, z] = shapePoint(shape); host.cue(shape.kind, x, y, z); },
       particles: (x, y, z, c, n, s, size) => host.particles(x, y, z, c, n, s, size),
@@ -324,6 +332,7 @@ export class Enemies {
   }
 
   dispose() {
+    for (const v of this.views.values()) v.hoard?.dispose();
     this.caveBatch?.dispose();
     this.scene.remove(this.group);
     this.scene.remove(this.projMesh);
@@ -424,10 +433,39 @@ export class Enemies {
     e.body.vx += kx; e.body.vz += kz;
   }
 
-  takeCarried(id: number): PickupKind[] {
-    const kinds = this.carrying.get(id) ?? [];
+  takeCarried(id: number): Prize[] {
+    const prizes = this.carrying.get(id)?.prizes ?? [];
     this.carrying.delete(id);
-    return kinds;
+    for (const p of prizes) p.pickup?.obj.removeFromParent();
+    return prizes;
+  }
+
+  /** A snapshot must never silently erase unconsumed loot. Restore it loose at the thief's feet. */
+  carriedPickups(e: Enemy): Pickup[] {
+    return this.carrying.get(e.id)?.prizes.flatMap(({ pickup }) => pickup ?
+      [{ ...pickup, x: e.body.x, y: e.body.y, z: e.body.z, room: e.room, taken: false }] : []) ?? [];
+  }
+
+  private tickTheft(e: Enemy, dt: number) {
+    const stash = this.carrying.get(e.id);
+    if (!stash || e.faction !== 'projection') return;
+    stash.left -= dt;
+    while (stash.left <= 1e-8 && stash.prizes.length) {
+      stash.left += 3;
+      stash.prizes.shift()!.pickup?.obj.removeFromParent();
+      this.host.particles(e.body.x, e.body.y + 0.5, e.body.z, pal('cold.white'), 6, 1.5, 0.06);
+      if (!stash.prizes.length) this.carrying.delete(e.id);
+    }
+    // Show the next few actual prizes in a bounded train, not a second set of collectible copies.
+    const count = Math.min(4, stash.prizes.length);
+    for (let i = 0; i < count; i++) {
+      const obj = stash.prizes[i].pickup?.obj;
+      if (!obj) continue;
+      if (obj.parent !== this.group) this.group.add(obj);
+      const a = i * Math.PI / 2 + this.time;
+      obj.position.set(e.body.x + 0.36 * Math.cos(a), e.body.y + 0.64 + i * 0.09, e.body.z + 0.36 * Math.sin(a));
+      obj.scale.setScalar(i === 0 ? Math.min(0.7, stash.left * 2) : 0.52);
+    }
   }
 
   hideRoom(room: number, hidden: boolean) {
@@ -467,12 +505,14 @@ export class Enemies {
 
   dissolve(e: Enemy) {
     e.alive = false;
+    for (const p of this.carrying.get(e.id)?.prizes ?? []) p.pickup?.obj.removeFromParent();
     this.hazards.clear(e.id);
     this.drops = this.drops.filter(d => d.owner !== e.id);
     this.doorWalk.delete(e.id);
     this.still.delete(e.id);
     const v = this.views.get(e.id);
     if (v) {
+      v.hoard?.dispose();
       this.group.remove(v.group);
       // free its GPU memory: every part has its own geometry and material
       v.group.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
@@ -522,23 +562,27 @@ export class Enemies {
       safe: (e, x, y, z) => this.safeCell(e, x, y, z),
       centre: e => { const rm = host.room(e.room); return [(rm.hx ?? rm.x0) + ROOM_W / 2, (rm.hz ?? rm.z0) + ROOM_D / 2]; },
       quiet: e => this.blockingIn(e.room) === 0,
+      gather: e => this.gather(e),
+      patients: e => this.list.filter(o => o !== e && o.alive && !o.hidden && o.spawning <= 0 &&
+        o.room === e.room && o.faction === 'projection' && (o.spec.kind ?? 'projection') === 'projection' && o.hp < o.maxHp),
       others: (e, radius, ids) => this.list.filter(o => o !== e && o.alive && o.room === e.room && ids.includes(o.def)
         && Math.hypot(o.body.x - e.body.x, o.body.z - e.body.z) < radius),
       bounds: e => { const rm = host.room(e.room); return [rm.x0, rm.z0, rm.x0 + (rm.w ?? ROOM_W) - 1, rm.z0 + (rm.d ?? ROOM_D) - 1]; },
       cue: (e, kind) => host.cue(kind, e.body.x, e.body.y, e.body.z, e.def),
       prize: e => {
-        let best: { x: number; y: number; z: number } | null = null, bd = 14;
+        let best: { x: number; y: number; z: number } | null = null, bd = Infinity;
         for (const p of host.pickupsIn(e.room)) { const d = Math.hypot(p.x - e.body.x, p.z - e.body.z); if (d < bd) { bd = d; best = p; } }
         return best ? { id: -1, x: best.x, y: best.y, z: best.z } : null;
       },
       steal: e => {
-        const near = host.pickupsIn(e.room).find(p => Math.hypot(p.x - e.body.x, p.z - e.body.z) < 1.2);
-        if (!near) return false;
-        near.take();
-        this.carrying.set(e.id, [...(this.carrying.get(e.id) ?? []), near.kind]);
+        const near = host.pickupsIn(e.room).filter(p => Math.hypot(p.x - e.body.x, p.y - e.body.y, p.z - e.body.z) < 1.2);
+        if (!near.length) return false;
+        const stash = this.carrying.get(e.id) ?? { prizes: [], left: 3 };
+        for (const p of near) { p.take(); stash.prizes.push(p); }
+        this.carrying.set(e.id, stash);
         return true;
       },
-      carried: e => this.carrying.get(e.id)?.length ?? 0,
+      carried: e => this.carrying.get(e.id)?.prizes.length ?? 0,
       hide: (e, hidden) => this.hide(e, hidden),
       arena: (e, what) => host.arena(e, what),
       summon: (e, ids) => host.summon(e, ids),
@@ -616,6 +660,7 @@ export class Enemies {
         e.wishX = dx / l; e.wishZ = dz / l;
       }
       if (e.hover >= 0 && !e.ghost) this.steerFlier(e);
+      if (e.def === 'scarcity') this.tickTheft(e, dt);
       const blend = 1 - Math.exp(-(b.onGround || e.flyY >= 0 ? 10 : 2) * dt);
       b.vx += (e.wishX * e.speed * e.elemSpeed - b.vx) * blend;
       b.vz += (e.wishZ * e.speed * e.elemSpeed - b.vz) * blend;
@@ -625,18 +670,20 @@ export class Enemies {
       if (!e.alive) continue;
       this.unbury(e);
       const wantX = b.vx, wantZ = b.vz, wasGround = b.onGround;
-      const walls = e.ghost || e.flyY >= 0 ? undefined : this.avoidWalls(e);
+      const dashing = !!e.dash;
+      const walls = dashing || e.ghost || e.flyY >= 0 ? undefined : this.avoidWalls(e);
       const from = { x: b.x, y: b.y, z: b.z };
-      moveBody(e.ghost ? NO_SOLID : host.solid, b, dt, walls);
+      if (dashing) stepDash(e, host, dt);
+      else moveBody(e.ghost ? NO_SOLID : host.solid, b, dt, walls);
       // An ally never goes over a ledge deeper than its step (issue #327), even if its hop began on a prior
       // airborne frame. Hostile projections still can; habitat creatures keep their grounded-only rule.
       const escort = !!this.escortHost && isAlly(e);
       if (escort && wasGround) this.allyFooting.set(e, from);
       const footing = escort ? this.allyFooting.get(e) : wasGround && e.tags.has('habitat') ? from : undefined;
       if (footing && !e.ghost && e.flyY < 0) holdLedge(host.solid, b, footing, this.climbStep(e));
-      if (e.spec.breaks && b.onGround && !wasGround) this.crackBelow(e);
+      if (!dashing && e.spec.breaks && b.onGround && !wasGround) this.crackBelow(e);
       const blockedX = Math.abs(wantX) > 0.05 && b.vx === 0, blockedZ = Math.abs(wantZ) > 0.05 && b.vz === 0;
-      if (b.onGround && (blockedX || blockedZ)) {
+      if (!dashing && b.onGround && (blockedX || blockedZ)) {
         const fx = b.x + Math.sign(wantX) * (b.hw + 0.2), fz = b.z + Math.sign(wantZ) * (b.hw + 0.2);
         if (boxHits(host.solid, fx, b.y, fz, b.hw, b.h)) {
           // the lowest step it can take, up to its tier's climb
@@ -648,7 +695,7 @@ export class Enemies {
             && !boxHits(host.solid, b.x, b.y + 1.05, b.z, b.hw, b.h)) b.vy = CLIMB_JUMP;
         }
       }
-      if (e.spec.breaks && (blockedX || blockedZ)) this.smashAhead(e, Math.sign(wantX) * +blockedX, Math.sign(wantZ) * +blockedZ, dt);
+      if (!dashing && e.spec.breaks && (blockedX || blockedZ)) this.smashAhead(e, Math.sign(wantX) * +blockedX, Math.sign(wantZ) * +blockedZ, dt);
       if (e.spec.kind === 'boss' && e.spec.breaks && rm && b.onGround) this.smashSides(e, rm, dt);
       if (b.y < -10) { this.kill(e); continue; }
       // touching actors it is hostile to (the game rate-limits each pair)
@@ -870,10 +917,52 @@ export class Enemies {
 
   /**
    */
+  /** One extra draw per active hoard. Leave the movement hull narrow enough for a doorway. */
+  private gather(e: Enemy) {
+    const v = this.views.get(e.id), b = e.body, limit = 16;
+    if (!v || !this.host.takeVoxel || (v.hoard?.count ?? 0) >= limit) return;
+    const floor = this.host.room(e.room).y0;
+    for (let r = 1; r <= 3; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+      const x = Math.floor(b.x) + i, z = Math.floor(b.z) + j;
+      for (let y = floor + 1; y >= floor; y--) {
+        if (!this.host.solid(x, y, z) || this.host.solid(x, y + 1, z)) continue;
+        const tint = this.host.takeVoxel(e, x, y, z);
+        if (tint === undefined) continue;
+        if (!v.hoard) {
+          v.hoard = new THREE.InstancedMesh(new THREE.BoxGeometry(0.37, 0.37, 0.37), new THREE.MeshLambertMaterial(), limit);
+          v.hoard.count = 0; v.group.add(v.hoard);
+        }
+        const pile = v.hoard, n = pile.count++, angle = n * 2.4;
+        const radius = 0.54 + n * 0.023;
+        pile.setMatrixAt(n, new THREE.Matrix4().makeTranslation(Math.cos(angle) * radius, 0.32 + (n % 4) * 0.37, Math.sin(angle) * radius));
+        pile.setColorAt(n, new THREE.Color(tint));
+        pile.instanceMatrix.needsUpdate = true; pile.instanceColor!.needsUpdate = true;
+        pile.computeBoundingSphere();
+        this.host.particles(x + 0.5, y + 0.5, z + 0.5, tint, 6, 1, 0.09);
+        return;
+      }
+    }
+  }
+
   private avoidWalls(e: Enemy): Solid | undefined {
     const b = e.body;
-    if (this.host.hazard(e, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)) === 'avoid') return undefined;
-    return (x, y, z) => this.host.hazard(e, x, y, z) === 'avoid';
+    const { hazard, lava, solid } = this.host;
+    const escape = hazard(e, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)) === 'avoid';
+    // Horizontal collision used to test only the current altitude. A pool below a lip
+    // could therefore be invisible until the body had already stepped into thin air.
+    // Probe down to the room's deepest pool, stopping at real footing (bridges).
+    // Only genuine committed leaps and vaults can cross; ordinary step hops cannot.
+    const guard = lava && (e.spec.kind ?? 'projection') === 'projection' && e.state !== 'air';
+    if (!guard) return escape ? undefined : (x, y, z) => hazard(e, x, y, z) === 'avoid';
+    const bottom = this.host.room(e.room).y0 - 2;
+    const startX = Math.floor(b.x), startZ = Math.floor(b.z);
+    return (x, y, z) => {
+      if (!escape && hazard(e, x, y, z) === 'avoid') return true;
+      if (y !== Math.floor(b.y + 0.0001) || (x === startX && z === startZ)) return false;
+      for (let j = y; j >= bottom && !solid(x, j, z); j--) if (lava(x, j, z)) return true;
+      return false;
+    };
   }
 
   private safeCell(e: Enemy, x: number, y: number, z: number): boolean {
@@ -1182,7 +1271,9 @@ export class Enemies {
     // the wind-up swells the body, unless its definition says it telegraphs by light alone (`swells: false`)
     const swell = e.def === 'mossling' && e.mossRestActive ? 0.4 + 0.35 * Math.sin(this.time * 4) : e.spec.swells === false ? 0 : e.pulse;
     const pulse = 1 + swell * 0.35;
-    const s = e.scale * birth;
+    // The grudge's extra mass is visual: it must still fit through its original gaps.
+    const grudge = e.def === 'resentment' ? Math.min(1.35, Math.sqrt(e.maxHp / (birthHp(e.spec) * tierMultipliers(e.spec, e.tier ?? 'black').hp))) : 1;
+    const s = e.scale * birth * grudge;
     v.group.scale.set(s * pulse, s * (1 + swell * 0.2), s * pulse);
     // walk cycle on named limbs
     const walk = Math.sin(this.time * 9 + e.id) * Math.min(1, Math.hypot(b.vx, b.vz) / 2) * 0.5;

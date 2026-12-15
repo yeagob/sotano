@@ -8,22 +8,23 @@ const run = flee({ hover: 0, scared: 7 });
 const thief: Behaviour = {
   name: 'thief',
   update(e: Enemy, ctx: EnemyCtx) {
-    if (ctx.carried(e) > 0) {
-      if (e.faction !== 'projection') { run.update(e, ctx); return; }
-      const t = ctx.target(e);
-      if (!t || ctx.dist(e, t) > 5.5) { e.wishX = e.wishZ = 0; e.pulse = 0.45; return; }
-      const [x, z] = ctx.toward(e, t);
-      if (!foot(e, ctx, -x, -z, 1.3)) {
-        const side = e.id % 2 ? 1 : -1;
-        if (!foot(e, ctx, -z * side, x * side)) foot(e, ctx, z * side, -x * side);
-      }
+    if (e.faction !== 'projection') { run.update(e, ctx); return; }
+    // Never reset the oldest prize's countdown on a new theft or on hit.
+    if (ctx.steal(e)) ctx.cue(e, 'chirp');
+    const p = ctx.prize(e);
+    if (p) {
+      const [wx, wz] = ctx.toward(e, p);
+      e.wishX = wx; e.wishZ = wz;
       return;
     }
-    if (ctx.steal(e)) { e.wishX = 0; e.wishZ = 0; ctx.cue(e, 'chirp'); return; }
-    const p = ctx.prize(e);
-    if (!p) { run.update(e, ctx); return; }
-    const [wx, wz] = ctx.toward(e, p);
-    e.wishX = wx; e.wishZ = wz;
+    if (!ctx.carried(e)) { run.update(e, ctx); return; }
+    const t = ctx.target(e);
+    if (!t || ctx.dist(e, t) > 5.5) { e.wishX = e.wishZ = 0; e.pulse = 0.45; return; }
+    const [x, z] = ctx.toward(e, t);
+    if (!foot(e, ctx, -x, -z, 1.3)) {
+      const side = e.id % 2 ? 1 : -1;
+      if (!foot(e, ctx, -z * side, x * side)) foot(e, ctx, z * side, -x * side);
+    }
   },
 };
 

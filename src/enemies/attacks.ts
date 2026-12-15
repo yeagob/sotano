@@ -10,9 +10,9 @@ export type FieldEffect = 'slow' | 'mute' | 'sting' | 'hold';
 
 export type Shape =
   | { kind: 'line'; x0: number; z0: number; x1: number; z1: number; y: number; width: number; clip?: boolean }
-  | { kind: 'ring'; x: number; y: number; z: number; r: number; grow: number; width: number; height: number }
+  | { kind: 'ring'; x: number; y: number; z: number; r: number; grow: number; width: number; height: number; dropFrom?: number }
   | { kind: 'field'; x: number; y: number; z: number; r: number; effect: FieldEffect; linger?: number }
-  | { kind: 'pull'; x: number; y: number; z: number; r: number; force: number }
+  | { kind: 'pull'; x: number; y: number; z: number; r: number; force: number; follow?: boolean }
   | { kind: 'sweep'; clip?: boolean; axis: 'x' | 'z'; from: number; to: number; speed: number; across: [number, number]; y: number; height: number; width: number };
 
 /** The colours of a strike drawn in a world's own tones (SKY.md §6, m13): the warning, the live marks, the
@@ -78,6 +78,7 @@ export interface HazardHost {
   actors(): Iterable<Actor>;
   hurt(target: Actor, damage: number, cause: string, owner: number, from?: { x: number; z: number }): void;
   affect(target: Actor, effect: FieldEffect, seconds: number): void;
+  drawLoot?(room: number, x: number, y: number, z: number, radius: number, dt: number): void;
   push(target: Actor, vx: number, vz: number): void;
   live(shape: Shape): void;
   /** Cosmetic cube particles (the dust and sparks along a live attack). */
@@ -170,6 +171,9 @@ export class Hazards {
       if (h.sourceBound || (s.kind === 'line' && s.clip)) {
         const owner = actors.find(a => a.id === h.owner) as (Actor & Partial<Pick<Enemy, 'frozen' | 'fear' | 'hold'>>) | undefined;
         if (!owner || !owner.alive || owner.faction !== h.faction || (h.sourceBound && ((owner.frozen ?? 0) > 0 || (owner.fear ?? 0) > 0 || (owner.hold ?? 0) > 0))) { done.add(h); continue; }
+        if (s.kind === 'pull' && s.follow) {
+          s.x = owner.body.x; s.y = owner.body.y; s.z = owner.body.z;
+        }
       }
       if (s.kind === 'line' && s.clip && this.host.solid) {
         const dx = s.x1 - s.x0, dz = s.z1 - s.z0, len = Math.hypot(dx, dz);
@@ -277,6 +281,9 @@ export class Hazards {
   private continuous(h: Hazard, dt: number, actors: Actor[]) {
     const s = h.shape;
     if (s.kind !== 'field' && s.kind !== 'pull') return;
+    if (s.kind === 'pull' && s.follow && h.room !== undefined) {
+      this.host.drawLoot?.(h.room, s.x, s.y, s.z, s.r, dt);
+    }
     h.tick -= dt;
     const tick = h.tick <= 0;
     if (tick) h.tick = 1;
@@ -284,7 +291,9 @@ export class Hazards {
       const b = a.body, dx = s.x - b.x, dz = s.z - b.z, d = Math.hypot(dx, dz);
       if (d > s.r + b.hw || b.y > s.y + 2 || b.y + b.h < s.y - 1 || this.sheltered(h, a)) continue;
       if (s.kind === 'pull') {
-        const k = s.force * dt / Math.max(0.5, d);
+        if (s.follow && d >= s.r) continue;
+        const strength = s.follow ? 1 - 0.75 * d / s.r : 1;
+        const k = s.force * dt * strength / Math.max(s.follow ? 0.05 : 0.5, d);
         this.host.push(a, dx * k, dz * k);
       } else if (s.effect === 'hold') {
         // A single catch per actor and tether, even when a shield rejects it or they re-enter.
@@ -329,6 +338,10 @@ export class Hazards {
           }
         };
         ring(r, live);
+        if (!live && s.dropFrom !== undefined) {
+          const y = s.y + (s.dropFrom - s.y) * (1 - (h.t / h.lead) ** 2);
+          for (let i = 0; i < 4; i++) put(s.x, y + i * 0.11, s.z, i === 0);
+        }
         // a growing ring shows how far it will reach while it is still a warning: a dimmer yellow than the ring itself
         if (!live && s.grow > 0) {
           if (h.tint) colour = colourOf(h.tint.reach);

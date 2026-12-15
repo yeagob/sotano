@@ -1,12 +1,10 @@
 import { brake, clearLine, foot, lane, plantFuse } from './choreography';
 import type { Behaviour, Enemy } from './types';
 
-type Mode = 'hesitate-twice' | 'overheat' | 'snap-back' | 'false-face' | 'defer' | 'scatter' | 'last-excuse';
+type Mode = 'hesitate-twice' | 'false-face' | 'defer' | 'scatter' | 'last-excuse';
 type State = { phase: 'walk' | 'feint' | 'tell' | 'run' | 'rest'; time: number; x: number; z: number; cycle: number };
 const plan = {
   'hesitate-twice': [4.1, 0.62, 0.52, 1, 2.8],
-  'overheat': [6.8, 0.75, 1.65, 2.7, 5.2],
-  'snap-back': [8, 0.7, 1.15, 1.8, 6.8],
   'false-face': [4.2, 0.72, 0.58, 1.25, 3.9],
   'defer': [3.4, 0.7, 0.54, 1.35, 2.4],
   'scatter': [3.7, 0.48, 0.51, 0.9, 2.05],
@@ -54,12 +52,9 @@ export function commitment(mode: Mode, legacy: Behaviour): Behaviour {
         const open = b.onGround
           ? foot(e, ctx, s.x, s.z, pace / Math.max(0.1, e.spec.speed))
           : mode === 'scatter';
-        if (!open || s.time <= 0) { restNow(e, s, !open && mode === 'snap-back' ? 0.65 : 0); return; }
+        if (!open || s.time <= 0) { restNow(e, s); return; }
         if (!b.onGround) { e.wishX = s.x; e.wishZ = s.z; }
-        if (mode === 'overheat') {
-          const k = 0.5 + 0.5 * (1 - s.time / run);
-          e.wishX *= k; e.wishZ *= k; e.pulse = k;
-        } else e.pulse = 0.35;
+        e.pulse = 0.35;
         e.armed = mode !== 'last-excuse' && mode !== 'scatter';
         return;
       }
@@ -81,7 +76,7 @@ export function commitment(mode: Mode, legacy: Behaviour): Behaviour {
       }
       if (s.time > 0 || !b.onGround || ctx.dist(e, t) > range || !clearLine(ctx, b, t)) {
         const k = mode === 'defer' ? side * 0.5 : 0;
-        foot(e, ctx, x - z * k, z + x * k, mode === 'overheat' ? 0.84 : 0.9);
+        foot(e, ctx, x - z * k, z + x * k, 0.9);
         if (s.time <= 0) s.time = 0.2;
         return;
       }

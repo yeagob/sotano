@@ -1,4 +1,4 @@
-import { commitment } from '../../enemies/commitment';
+import { vault } from '../../enemies/vault';
 import { pal } from '../palette';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -40,7 +40,7 @@ export default defineEnemy({
   maxFloor: 8,
   drops: { heart: 0.1, bomb: 0.08 },
   elements: { fire: { path: 'cross', harm: 0, speed: 1 }, lava: { path: 'avoid' } },
-  behaviour: commitment('overheat', burn),
+  behaviour: vault('overheat', burn),
   model: [
     { size: [6 * TX, 9 * TX, 6 * TX], pos: [0, 7 * TX, 0], color: pal('husk.doubt.base'), rot: [0, 0, -0.19], name: 'body' },
     { size: [7 * TX, 5 * TX, 6 * TX], pos: [2 * TX, 11 * TX, 0], color: pal('husk.doubt.hi'), rot: [0, 0, -0.18], name: 'head' },

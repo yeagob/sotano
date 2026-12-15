@@ -1,4 +1,4 @@
-import { phrase, lane } from '../../enemies/choreography';
+import { vault } from '../../enemies/vault';
 import { pal } from '../palette';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, TX } from '../../enemies/types';
@@ -16,15 +16,7 @@ export default defineEnemy({
   maxFloor: 6,
   shell: { plates: 6, plateHp: 4 },
   drops: { heart: 0.1, key: 0.05 },
-  behaviour: phrase('square-punch', chase({}), {
-    reach: 2.8, tell: 0.76, recover: 1.55, move: 'approach', queued: true,
-    action(e, ctx, { t }, lead) {
-      const b = e.body;
-      const aim = Math.abs(t.x - b.x) >= Math.abs(t.z - b.z)
-        ? { x: t.x, y: t.y, z: b.z } : { x: b.x, y: t.y, z: t.z };
-      lane(e, ctx, aim, lead, 2.8, 4, 0.52, 0.18);
-    }
-  }),
+  behaviour: vault('square-punch', chase({})),
   model: [
     { size: [12 * TX, 22 * TX, 7 * TX], pos: [0, 12 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
     { size: [12 * TX, 2 * TX, 7 * TX], pos: [0, 24 * TX, 0], color: pal('husk.doubt.hi') },
