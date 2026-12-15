@@ -2233,7 +2233,7 @@ export class Game {
     this.bus.on('projectionConverted', { priority: 310, source: 'companion', fn: p => {
       if (this.sandbox || !this.keeper.live || !this.below) return;
       const def = ENEMY_BY_ID.get(p.def);
-      if (!def || (def.kind ?? 'projection') !== 'projection') return;
+      if (!def || p.boss || (def.kind ?? 'projection') !== 'projection') return;
       this.bus.defer(() => this.welcomeCompanion('friendship'));
     } });
     this.bus.on('projectionDestroyed', { priority: 300, source, fn: p => this.achieved('projectionDestroyed', p) });
@@ -9765,6 +9765,9 @@ export class Game {
       }
     }
     state.allyThisRun = true;
+    // A boss from a previous run can be reaffirmed without a new faction change.
+    if (this.inventory && this.inventory.companion?.id !== 'teachers') this.bus.defer(() => this.welcomeCompanion('teachers'));
+
     if(this.journalAuthentic())this.egoJournal.bossAllies([...this.bossRooms.values()].filter(b=>b.allyThisRun).length,floor===LAST_FLOOR);
     if (floor === LAST_FLOOR && this.egoGateReady) {
       this.achieved('egoForgiven', {});

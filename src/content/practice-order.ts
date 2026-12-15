@@ -25,6 +25,7 @@ export const PRACTICE_ORDER = [
   'comparison-burden',
   'toxicity',
   'friendship',
+  'teachers',
 ] as const;
 
 const PRACTICE_NUMBERS: ReadonlyMap<string, number> = new Map(PRACTICE_ORDER.map((id, i) => [id, i + 1]));

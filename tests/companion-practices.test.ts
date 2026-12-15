@@ -147,3 +147,14 @@ function checkEcho(id: string, speed: number, force: number, distance: number) {
 it('Friendship echoes one ordinary intention at one third speed, force and straight distance', () => {
   checkEcho('friendship', 1/3, 1/3, 1/3);
 });
+it('Teachers upgrades the same companion and does not multiply the speed twice in flight distance', () => {
+  checkEcho('teachers', 1.2, 1.3, 1.3);
+  for (const order of [['teachers', 'friendship'], ['friendship', 'teachers']]) {
+    const { inv } = rig(order);
+    expect(inv.serialize()).toEqual(['teachers']);
+    inv.restore(order);
+    expect(inv.serialize()).toEqual(['teachers']);
+    expect(inv.gain('friendship')).toBeNull();
+    expect(inv.companion?.id).toBe('teachers');
+  }
+});

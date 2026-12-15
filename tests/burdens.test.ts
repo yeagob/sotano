@@ -90,3 +90,28 @@ describe('Optional burdens', () => {
     expect(stats.all).toEqual(expected);
   });
 });
+
+it('grants companions from authentic alliance events, once, in either order; not for wildlife', () => {
+  for (const bossFirst of [true, false]) {
+    const { inv } = rig();
+    const bus = createBus();
+    const gained: string[] = [];
+    const g = Object.assign(Object.create(Game.prototype), {
+      bus, inventory: inv, keeper: { live: true }, realm: 'dungeon', listenEgoJournal: () => {},
+      journalAuthentic: () => false, achieved: () => {}, showGain: (id: string) => gained.push(id),
+      bossRooms: new Map([[1, {}]]), floors: new Map([[1, { boss: 'boss' }]]),
+    });
+    g.listenAchievements();
+    const convert = (def: string) => { bus.emit('projectionConverted', { def, boss: false }); bus.flush(); };
+    const boss = () => { g.creditBossAlly(1); bus.flush(); };
+    convert('mountain-goat');
+    expect(gained).toEqual([]);
+    if (bossFirst) boss();
+    convert('doubt');
+    convert('critic');
+    boss();
+    boss();
+    expect(gained).toEqual(bossFirst ? ['teachers'] : ['friendship', 'teachers']);
+    expect(inv.serialize()).toEqual(['teachers']);
+  }
+});

@@ -1234,6 +1234,8 @@ const messages = {
   'teach.toxicity.lesson': "Sometimes a hard day spills over onto those around you. Pause and ask what needs care.",
   'teach.friendship.quote': "Two lights can share a path.",
   'teach.friendship.lesson': "A friend can make a hard task lighter just by being there.",
+  'teach.teachers.quote': "Someone once held a light where you could not see.",
+  'teach.teachers.lesson': "Think of something you learned from someone else. Who could you teach it to today?",
   'teach.walk-slow.quote': 'The most revolutionary act you can carry out is to walk slowly.',
   'teach.prescience.quote': 'What you have seen once from above, you never walk blind again.',
   'teach.prescience.lesson': 'Before you set out, picture the whole way: where it starts, where it turns, what waits on it. A map held in the mind makes the first step lighter. Here, every floor shows all of its rooms, and where its practices lie.',

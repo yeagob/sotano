@@ -1230,6 +1230,8 @@ export const ES: Catalog = {
     'teach.toxicity.lesson': "A veces un día difícil salpica a los que te rodean. Haz una pausa y pregúntate qué necesita cuidado.",
     'teach.friendship.quote': "Dos luces pueden compartir un camino.",
     'teach.friendship.lesson': "Un amigo puede hacer que una tarea difícil pese menos solo con estar a tu lado.",
+    'teach.teachers.quote': "Alguien sostuvo una luz donde no alcanzabas a ver.",
+    'teach.teachers.lesson': "Piensa en algo que aprendiste de otra persona. ¿A quién podrías enseñárselo hoy?",
     'teach.walk-slow.quote': 'El acto más revolucionario que puedes llevar a cabo es caminar despacio.',
     'teach.prescience.quote': 'Lo que has visto una vez desde arriba ya no lo caminas a ciegas.',
     'teach.prescience.lesson': 'Antes de salir, imagina el camino entero: dónde empieza, dónde gira, qué espera en él. Un mapa en la mente aligera el primer paso. Aquí, cada piso muestra todas sus salas y dónde están sus prácticas.',
@@ -1980,6 +1982,12 @@ export const ES: Catalog = {
         description: "Dos luces pueden compartir un camino.",
         effect: "Alíate con una proyección común para ganar compañía. Cada disparo normal recibe otro con un tercio de su velocidad, Fuerza y distancia en línea recta.",
         inspiredBy: 'The Roots · Santiago Dopazo (#798)',
+      },
+      'teachers': {
+        name: "Maestros",
+        description: "Alguien sostuvo una luz donde no alcanzabas a ver.",
+        effect: "Alíate con un jefe para conseguir o mejorar a tu único acompañante. Repite disparos normales con velocidad ×1,2, Fuerza ×1,3 y distancia en línea recta ×1,3.",
+        inspiredBy: 'The Roots · Santiago Dopazo (#799)',
       },
       'walk-slow': {
         name: 'Camina Despacio',
