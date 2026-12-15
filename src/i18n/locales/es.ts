@@ -1082,9 +1082,9 @@ export const ES: Catalog = {
     // ── enseñanzas de las prácticas (issue #202) ──
     'teach.acceptance.quote': 'Cuando aprendes a desear lo que ya tienes, la felicidad deja de estar en otra parte.',
     'teach.acceptance.lesson': 'Cuando algo no se puede cambiar, nota las ganas de discutir con ello. Nombra lo que pasó con palabras sencillas y pregúntate cuál es el siguiente paso desde aquí. Aceptar no es aprobar: libera la fuerza que gastabas en resistir.',
-    'teach.affirmation.quote': 'Di con amabilidad lo que quieres llegar a ser, y vuelve a decirlo.',
-    'teach.affirmation.lesson': 'Elige una frase corta que sea verdad o pueda llegar a serlo, como «puedo aprender esto». Dila por la mañana y cada vez que empiece la duda. Las palabras que repites a menudo se vuelven la voz con la que piensas.',
-    'teach.ahamoment.quote': 'Aléjate del problema y a veces se resuelve solo delante de ti.',
+    'teach.affirmation.quote': "Lo que repites no siempre es verdad, pero con el tiempo acabará siéndolo.",
+    'teach.affirmation.lesson': "Elige una frase corta que sea verdad o pueda llegar a serlo, como «puedo aprender esto». Repítela por la mañana y cuando vuelva la duda. Como un mantra o una lección de Un curso en milagros, deja que la repetición cambie, poco a poco, la voz con la que te hablas.",
+    'teach.ahamoment.quote': "Cuando dejas de pensar en el problema, la solución tiene espacio para llegar.",
     'teach.ahamoment.lesson': 'Cuando te atasques, deja de empujar un rato: camina, dúchate, consúltalo con la almohada. La mente sigue trabajando cuando dejas de vigilarla. Ten una nota a mano para cuando llegue la respuesta.',
     'teach.arttherapy.quote': 'Lo que hacen tus manos, tu corazón lo puede leer.',
     'teach.arttherapy.lesson': 'Dibuja, construye, cocina o modela algo sin juzgar el resultado. Hacer da forma a lo que cuesta decir. Mira después lo que hiciste y pregúntate qué te cuenta.',
@@ -1798,8 +1798,8 @@ export const ES: Catalog = {
   content: {
     items: {
       ahamoment: {
-        name: 'Momento ajá',
-        description: 'La respuesta llega de golpe, y su destello salta de un pensamiento al siguiente.',
+        name: 'Tomar perspectiva',
+        description: 'Cuando dejas de pensar en el problema, la solución tiene espacio para llegar.',
         effect: 'Las intenciones que impactan una proyección saltan en arco a la proyección más cercana a menos de 4 bloques, con la mitad de su fuerza, hasta 2 veces.',
         inspiredBy: 'el aprendizaje por intuición (Wolfgang Köhler, La mentalidad de los simios, 1925)',
       },
@@ -2042,8 +2042,8 @@ export const ES: Catalog = {
       },
       affirmation: {
         name: 'Afirmación',
-        description: 'Lo que afirmas lo haces un poco más real, copia a copia.',
-        effect: 'Una intención positiva que impacta un bloque coloca una copia de ese bloque junto a él, del mismo material (solo en espacio vacío dentro de la sala). Un aliento positivo puede colocar una copia por uso.',
+        description: 'Lo que repites no siempre es verdad, pero con el tiempo acabará siéndolo.',
+        effect: 'Una intención positiva copia el bloque que alcanza y coloca otro del mismo material junto a él, si hay espacio libre dentro de la sala. También puedes copiar los bloques que ya has creado.',
         inspiredBy: 'la autosugestión y el diálogo interior (Émile Coué, principios del siglo XX)',
       },
       thoughtstopping: {
@@ -2342,7 +2342,7 @@ export const ES: Catalog = {
         inspiredBy: 'El parentesco con todos los seres (muchas tradiciones)',
       },
       apprenticeship: {
-        name: 'Aprendizaje',
+        name: 'Aprender',
         description: 'Las manos aprenden la mesa antes que la cabeza.',
         effect: 'Cada destilación y cada cocción te cura un cuarto de corazón. Los frascos destilados salen helados: una poción temporal dura 60 segundos más.',
         inspiredBy: 'El aprendizaje del oficio (tradición de gremios)',
