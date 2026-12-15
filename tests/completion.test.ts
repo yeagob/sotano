@@ -168,7 +168,7 @@ describe('the completion percentage', () => {
     // every presence of #149 counts once met (placed or come), with the Boundary
     for (const id of ['gardener', 'listener', 'trickster', 'echo', 'wanderer', 'elder', 'cartographer', 'child', 'mender', 'boundary']) expect(shipped.bestiary).toContain(id);
     expect(shipped.bestiary).toEqual(expect.arrayContaining(['gardener', 'listener', 'boundary', 'guardian-panda', 'herd-horse', 'wonder', 'procrastination-c']));
-    expect(shipped.practices).toHaveLength(ITEMS.length);
+    expect(shipped.practices).toEqual(ITEMS.filter(d => !d.harmful).map(d => d.id));
     expect(shipped.recipes).toEqual([...POTION_IDS]);
     // with the book as it ships (its first page is under 5% of it), a new save reads 0%
     expect(completion(defaultMeta(), contentIds()).percent).toBe(0);

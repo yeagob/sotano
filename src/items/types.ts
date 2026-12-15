@@ -179,6 +179,10 @@ export interface ItemDef extends Effect {
   inspiredBy?: string;
   /** Keep the source in the catalogue, but omit it from the in-game practice cards. */
   hideVisibleCredit?: true;
+  /** Optional run-long burden, never a discovery or a reward. */
+  harmful?: true;
+  /** A single companion scales one ordinary cast; distance is physical, not flight time. */
+  companion?: { speed: number; force: number; distance: number };
   /** Pools it can drop from, with a weight in each. */
   pools: Partial<Record<PoolName, number>>;
   /** Enters normal runtime loot without changing already-versioned seeded pedestal and Roots assignments. */

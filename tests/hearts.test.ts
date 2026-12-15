@@ -236,6 +236,17 @@ describe('black heart aura (#178)', () => {
       return player;
     };
 
+    it('Toxicity provides exactly one aura with or without a black heart', () => {
+      for (const black of [false, true]) {
+        const player = holding();
+        if (!black) player.layers = [];
+        const { game, hits } = stub(player, [at(1.5, 0)]);
+        Object.assign(game, { inventory: { has: (id: string) => id === 'toxicity' } });
+        aura.call(game, 1);
+        expect(hits).toHaveLength(1);
+      }
+    });
+
     it('touches each projection in reach once a second for its damage, with no knockback, and no blocks', () => {
       const near = at(1.5, 0), far = at(5, 0), ally = at(-1, 0, { faction: 'self' });
       const { game, hits, blocks } = stub(holding(), [near, far, ally]);

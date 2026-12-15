@@ -271,3 +271,31 @@ describe('the input reads the carried-item controls', () => {
     expect(inp.hitBy('pick')).toBe('touch');
   });
 });
+
+describe('Toxicity (#805)', () => {
+  const toxic = { has: (id: string) => id === 'toxicity' };
+  it.each([['meal-small', 4], ['meal-hearty', 8]] as const)('%s hurts instead of healing', (potion, amount) => {
+    const g = rig([{ potion }], 0, { inventory: toxic, damageActor: vi.fn() });
+    g.drink();
+    expect(g.heal).not.toHaveBeenCalled();
+    expect(g.damageActor).toHaveBeenCalledWith(g.player, amount, 'item', 'toxicity', g.player.id);
+    expect(g.hud.toastPotionDrink).not.toHaveBeenCalled();
+  });
+  it('applies a potion before the lethal cost; an immune player keeps its effect', () => {
+    for (const immune of [false, true]) {
+      const g = rig([{ potion: 'spring-tonic' }], 0, {
+        inventory: toxic, blasts: {}, hurtFeedback: vi.fn(), finishDeath: vi.fn(),
+      });
+      g.player.hp = 4;
+      g.player.invulnT = immune ? 1 : 0;
+      g.drink();
+      expect(g.potions.drink).toHaveBeenCalledTimes(1);
+      expect(g.player.hp).toBe(immune ? 4 : 0);
+      if (immune) expect(g.finishDeath).not.toHaveBeenCalled();
+      else {
+        expect(g.finishDeath).toHaveBeenCalledWith('toxicity', g.player.id);
+        expect(g.potions.drink.mock.invocationCallOrder[0]).toBeLessThan(g.finishDeath.mock.invocationCallOrder[0]);
+      }
+    }
+  });
+});

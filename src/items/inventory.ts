@@ -90,6 +90,8 @@ export class Inventory {
     return true;
   }
 
+  private escort?: ItemDef;
+  get companion() { return this.escort; }
   get items(): readonly ItemInstance[] { return this.held; }
   get synergiesActive(): readonly SynergyDef[] { return this.active; }
   /** How the player casts now: resolved on every rebuild (docs/architecture/WEAPONS.md §1). */
@@ -97,8 +99,8 @@ export class Inventory {
   has(id: string) { return this.held.some(i => i.def.id === id); }
   countTag(tag: string) {
     // The Serpent has a primary path in the catalogue/editor, but grants one slot in every chakra.
-    if (!isChakra(tag)) return this.held.filter(i => i.def.tags?.includes(tag)).length;
-    return this.held.filter(i => i.def.id !== KUNDALINI_ITEM && i.def.tags?.includes(tag)).length + Number(this.has(KUNDALINI_ITEM));
+    if (!isChakra(tag)) return this.held.filter(i => !i.def.harmful && i.def.tags?.includes(tag)).length;
+    return this.held.filter(i => i.def.id !== KUNDALINI_ITEM && !i.def.harmful && i.def.tags?.includes(tag)).length + Number(this.has(KUNDALINI_ITEM));
   }
   hasTag(tag: string) { return this.countTag(tag) > 0; }
 
@@ -107,7 +109,10 @@ export class Inventory {
   gain(id: string): GainResult | null {
     const def = this.catalog.get(id);
     if (!def) { console.warn(`[items] unknown item "${id}"`); return null; }
+    if (def.harmful && this.held.some(i => i.def.harmful)) return null;
+    if (def.companion && this.escort && this.escort.quality >= def.quality) return null;
     const before: Stats = { ...this.stats.all };
+    if (def.companion) this.held = this.held.filter(i => !i.def.companion);
     const wasActive = new Set(this.active.map(s => s.id));
     const instance: ItemInstance = { uid: this.nextUid++, def, stacks: 0 };
     this.held.push(instance);
@@ -124,7 +129,7 @@ export class Inventory {
   /** Loses one copy (the most recent) of an item. */
   lose(id: string): boolean {
     const i = this.held.map(h => h.def.id).lastIndexOf(id);
-    if (i < 0) return false;
+    if (i < 0 || this.held[i].def.harmful) return false;
     this.held.splice(i, 1);
     this.rebuild();
     return true;
@@ -134,15 +139,15 @@ export class Inventory {
    *  `lose` takes the most recent copy of an id instead. */
   loseCopy(uid: number): boolean {
     const i = this.held.findIndex(h => h.uid === uid);
-    if (i < 0) return false;
+    if (i < 0 || this.held[i].def.harmful) return false;
     this.held.splice(i, 1);
     this.rebuild();
     return true;
   }
 
   /** Item ids in acquisition order; a copy with stacks is saved as `{ id, stacks }`. */
-  serialize(): SavedItem[] {
-    return this.held.map(i => (i.stacks > 0 ? { id: i.def.id, stacks: i.stacks } : i.def.id));
+  serialize(newRun = false): SavedItem[] {
+    return this.held.filter(i => !newRun || !i.def.harmful).map(i => (i.stacks > 0 ? { id: i.def.id, stacks: i.stacks } : i.def.id));
   }
 
   /** Restores from saved items. Does not run `onGain` (those effects already happened). */
@@ -153,6 +158,11 @@ export class Inventory {
       const id = typeof s === 'string' ? s : s.id;
       const def = this.catalog.get(id);
       if (!def) { console.warn(`[items] restore: unknown item "${id}" skipped`); continue; }
+      if (def.harmful && this.held.some(i => i.def.harmful)) continue;
+      if (def.companion) {
+        if (this.held.some(i => i.def.companion && i.def.quality >= def.quality)) continue;
+        this.held = this.held.filter(i => !i.def.companion);
+      }
       const raw = typeof s === 'string' ? 0 : Math.floor(s.stacks);
       const stacks = Number.isFinite(raw) ? Math.min(def.stack?.max ?? 0, Math.max(0, raw)) : 0;
       this.held.push({ uid: this.nextUid++, def, stacks });
@@ -162,6 +172,7 @@ export class Inventory {
 
   /** Remove and reinstall every effect we own. Call after any change to items, or on a new bus. */
   rebuild() {
+    this.escort = this.held.find(i => i.def.companion)?.def;
     const bus = this.bus();
     // one pass per list for all of our sources (removing them one by one was quadratic in the items held)
     bus.offSources(this.installed);
