@@ -3,13 +3,13 @@
 // compound; every stat has a cap, also after a final layer; a save with plain ids still loads.
 
 import { describe, expect, it, vi } from 'vitest';
-import { ITEMS } from '../src/content/items';
+import { ITEM_BY_ID, ITEMS } from '../src/content/items';
 import { SYNERGIES } from '../src/content/synergies';
 import { Rng } from '../src/core/rng';
 import { BASE_STATS, STAT_LIMITS, StatSheet, computeStats, type StatName } from '../src/core/stats';
 import { createBus, type GameBus } from '../src/game/events';
 import { Inventory } from '../src/items/inventory';
-import { ItemPools } from '../src/items/pool';
+import { duplicateChoices, duplicatePractice, isDuplicable, ItemPools } from '../src/items/pool';
 import { defineItem, isStackable, type HostApi, type ItemDef, type SynergyDef } from '../src/items/types';
 
 const T = { quality: 0 as const, icon: { rows: [], palette: {} }, effect: 'test', inspiredBy: 'test' };
@@ -64,11 +64,29 @@ describe('the pool rule', () => {
     const stack = practice('stack-a');
     const single = practice('single-b', { stackable: false });
     const pools = new ItemPools([stack, single]);
-    pools.importState({ taken: ['stack-a', 'single-b'], reserved: [], reservedIds: [] });
+    pools.importState({ taken: ['stack-a'], reserved: [], reservedIds: [] });
     pools.reconcileHeld([stack, single]);
     expect(pools.isTaken('stack-a')).toBe(false);
     expect(pools.isTaken('single-b')).toBe(true);
   });
+});
+
+it.each(['balasana', 'art-of-nourishment'])('keeps %s unique through inventory grants, treasure draws, duplication and restore', id => {
+  const item = ITEM_BY_ID.get(id)!;
+  const fallback = practice('fallback');
+  const { inv } = setup([item, fallback], []);
+  const pools = new ItemPools([item, fallback]);
+  expect(isStackable(item)).toBe(false);
+  expect(inv.gain(item.id)).not.toBeNull();
+  pools.gained(item);
+  expect(pools.isTaken(item.id)).toBe(true);
+  expect(pools.drawRuntime('treasure', new Rng(4))).toBe(fallback.id);
+  expect(isDuplicable(item)).toBe(false);
+  expect(duplicateChoices(inv)).toEqual([]);
+  expect(duplicatePractice(inv, item.id)).toBeNull();
+  expect(inv.gain(item.id)).toBeNull();
+  inv.restore([item.id, item.id]);
+  expect(inv.items.map(i => i.def.id)).toEqual([item.id]);
 });
 
 describe('copies and multipliers', () => {

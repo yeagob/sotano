@@ -15,7 +15,7 @@ import { isChakra, KUNDALINI_ITEM } from '../content/chakras';
 import { Rng } from '../core/rng';
 import { StatSheet, diffStats, type Stats } from '../core/stats';
 import type { GameBus, WeaponId } from '../game/events';
-import { copyMods, type HostApi, type ItemApi, type ItemDef, type ItemInstance, type Req, type SynergyDef } from './types';
+import { copyMods, isStackable, type HostApi, type ItemApi, type ItemDef, type ItemInstance, type Req, type SynergyDef } from './types';
 import type { Params } from '../i18n';
 
 export interface GainResult {
@@ -109,6 +109,7 @@ export class Inventory {
   gain(id: string): GainResult | null {
     const def = this.catalog.get(id);
     if (!def) { console.warn(`[items] unknown item "${id}"`); return null; }
+    if (!isStackable(def) && this.has(id)) return null;
     if (def.harmful && this.held.some(i => i.def.harmful)) return null;
     if (def.companion && this.escort && this.escort.quality >= def.quality) return null;
     const before: Stats = { ...this.stats.all };
@@ -158,6 +159,7 @@ export class Inventory {
       const id = typeof s === 'string' ? s : s.id;
       const def = this.catalog.get(id);
       if (!def) { console.warn(`[items] restore: unknown item "${id}" skipped`); continue; }
+      if (!isStackable(def) && this.has(id)) continue;
       if (def.harmful && this.held.some(i => i.def.harmful)) continue;
       if (def.companion) {
         if (this.held.some(i => i.def.companion && i.def.quality >= def.quality)) continue;

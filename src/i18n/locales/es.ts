@@ -1917,7 +1917,7 @@ export const ES: Catalog = {
       bilateral: {
         name: 'Estimulación bilateral',
         description: 'Balancéate despacio y deja que tu peso pase de un lado al otro. Así empieza la pequeña danza.',
-        effect: 'Cadencia ×2. Tus manos se turnan: cada disparo lo lanza la otra mano, y cada práctica que llevas se aplica a cada disparo.',
+        effect: 'Antes de otros bonificadores, cadencia ×2 con una copia, ×3 con dos y ×4 con tres. Cada copia extra suma otro ×1 de la cadencia base, hasta el límite de cadencia. Desde la primera copia, alternas las manos y tus prácticas se aplican a cada disparo.',
         inspiredBy: 'la estimulación bilateral, alternando izquierda y derecha (EMDR, Francine Shapiro)',
       },
       ruleofthree: {

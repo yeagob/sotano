@@ -16,6 +16,7 @@ export default defineItem({
   inspiredBy: 'The everyday practice of learning what nourishes you',
   pools: { treasure: 1 },
   runtimeLootOnly: true,
+  stackable: false,
   tags: ['throat', 'mind', 'potion'],
   color: pal('path.mind.glow'),
   quality: 1,
