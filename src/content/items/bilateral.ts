@@ -11,7 +11,7 @@ export default defineItem({
   inspiredBy: 'Bilateral stimulation, alternating left and right (EMDR, Francine Shapiro)',
   pools: { treasure: 1 },
   tags: ['sacral', 'body', 'intent'],
-  color: pal('path.emotion.glow'),
+  color: pal('path.body.glow'),
   quality: 3,
   icon: {
     rows: [
