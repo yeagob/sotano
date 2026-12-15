@@ -5,45 +5,47 @@ import { defineItem, hook } from '../../items/types';
 // finds the nearest projections around the blast and arcs to them, with the blast's own polarity.
 export default defineItem({
   id: 'boltfromtheblue',
-  name: 'Bolt from the Blue',
-  description: 'Insight does not come in small steps. It strikes all at once, and everything near it is lit up.',
-  effect: 'Your bomb blasts arc lightning to up to 3 projections within 3 blocks of the blast\'s edge, 6 damage each.',
+  name: 'Receiving Insight',
+  description: 'Intuition does not come in small steps. It strikes all at once, and everything around it lights up.',
+  effect: 'Bombs reach up to 4 projections within the blast radius + 3 blocks. Red rays deal 6 damage; white rays build trust or heal allies. Each extra copy adds 2 targets and 2 power per ray. With no targets, four harmless rays light the room.',
   inspiredBy: 'The sudden flash of insight (the \'aha\' of Gestalt psychology)',
   pools: { treasure: 1 },
-  tags: ['brow', 'mind', 'explosive', 'bomb', 'lightning'],
+  tags: ['crown', 'mind', 'explosive', 'bomb', 'lightning'],
   color: pal('path.mind.glow'),
   quality: 3,
   icon: {
     rows: [
-      '........bbb.',
-      '.......bbc..',
-      '......bbc...',
-      '....bbbbbb..',
-      '.....bcc....',
-      '.......bc...',
-      '......bc....',
-      '.....bc.....',
-      '....bc......',
-      '...bc.......',
-      '..d.........',
-      '............',
+      '.....w......',
+      '.....ww.....',
+      '......ww....',
+      '.....ww.....',
+      '....aaaa....',
+      'ww..abba.ww.',
+      '.wwaabbaaww.',
+      'ww..aaaa..ww',
+      '.....ww.....',
+      '....ww......',
+      '.....ww.....',
+      '......w.....',
     ],
-    palette: { b: pal('path.mind.base'), c: pal('path.mind.glow'), d: pal('bone.paper') },
+    palette: { w: pal('sky.sun.core'), b: pal('sky.sun.body'), a: pal('sky.sun.flame') },
   },
   hooks: [
     hook('bombBlast', (e, api) => {
       if (e.acted.has('boltfromtheblue')) return;
       e.acted.add('boltfromtheblue');
       const { x, y, z, radius, polarity } = e;
+      const bonus = 2 * (api.copies() - 1);
       // the arcs run at the end of the frame, outside the blast that set them off
       api.defer(() => {
         const hit: number[] = [];
-        for (let n = 0; n < 3; n++) {
-          const t = api.nearestProjection(x, y, z, radius + 3, hit);
+        for (let n = 0; n < 4 + bonus; n++) {
+          const t = api.nearestProjection(x, y, z, radius + 3, hit, polarity === 'positive');
           if (!t) break;
           hit.push(t.id);
-          api.arc(x, y, z, t.id, 6, 'boltfromtheblue', polarity);
+          api.arc(x, y, z, t.id, 6 + bonus, 'boltfromtheblue', polarity);
         }
+        if (!hit.length) api.insightFan?.(x, y, z, radius, polarity);
       });
     }, { id: 'arc', priority: 200 }),
   ],

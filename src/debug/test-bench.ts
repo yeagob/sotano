@@ -132,7 +132,7 @@ export class TestBench {
   giveLateGame() {
     this.game.markDebugCommand?.();
     const rng = new Rng(hashStr(`${this.game.seedLabel}:late-game:${this.lateGameRoll++}`));
-    const pool = ITEMS.map(def => def.id);
+    const pool = ITEMS.filter(def => !def.harmful).map(def => def.id);
     let practices = 0;
     for (let i = 0; i < Math.min(LATE_GAME_PRACTICES, pool.length); i++) {
       const j = rng.int(i, pool.length - 1);
@@ -159,7 +159,7 @@ export class TestBench {
   giveAll(): number {
     this.game.markDebugCommand?.();
     let n = 0;
-    for (const def of ITEMS) if (this.game.grant(def.id)) n++;
+    for (const def of ITEMS) if (!def.harmful && this.game.grant(def.id)) n++;
     return n;
   }
 }

@@ -2,11 +2,11 @@
 
 Up: [practices (not built)](README.md) · [built design](../../built/README.md)
 
-Status: built in code (`src/content/items/bilateral.ts`); this document waits here until the owner accepts it, then it moves to `built/practices/emotion/`.
+Status: built in code (`src/content/items/bilateral.ts`); this review document remains linked from the built Sacral roster.
 
 | | |
 |---|---|
-| Path | Emotion; no glyph of its own |
+| Path | Sacral (Hara) · Physical body |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Bilateral stimulation, alternating left and right, as used in EMDR (Francine Shapiro) |

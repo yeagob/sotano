@@ -2,7 +2,7 @@
 
 Up: [all practices](README.md) · [built design](../../README.md)
 
-Four practices that change what your own bombs and missiles do: Pressure Valve (emotion), Controlled Burn (will), Bolt from the Blue (mind) and Serendipity (emotion). Issue #110, section 5. The bomb is "bomb" in the game (the vocabulary's word, [VOCABULARY](../story/VOCABULARY.md)); a missile is a bomb launched by [Dr. Launcher](milagros/DR-LAUNCHER.md).
+Four practices that change what your own bombs and missiles do: Pressure Valve (emotion), Controlled Burn (will), Receiving Insight (mind) and Serendipity (emotion). Issue #110, section 5. The bomb is "bomb" in the game (the vocabulary's word, [VOCABULARY](../story/VOCABULARY.md)); a missile is a bomb launched by [Dr. Launcher](milagros/DR-LAUNCHER.md).
 
 All four are found in treasure rooms (weight 1). They have a positive outcome in every case: each one only adds, and none hurts you more than a plain bomb does.
 
@@ -42,13 +42,15 @@ Effects that could explode a bomb again (fire that reaches a loose bomb) run at 
 - **Also fixed:** `igniteArea` took its loops from the radius itself, so a fractional blast radius (2.6) ignited nothing. It now walks the whole blocks up to the ceiling of the radius and keeps the sphere test, so integer radii (kindling, 2) behave as before.
 - **Positive outcome:** blocks that would burn later burn now, while you stand clear; projections take extra damage; you are never hurt by the fire of your own blast nearby.
 
-## 3. Bolt from the Blue (`boltfromtheblue`)
+## 3. Receiving Insight (`boltfromtheblue`)
 
 - **Meaning:** insight strikes all at once and lights everything around it. Inspired by the sudden flash of insight (the "aha" of Gestalt psychology).
-- **Path:** mind. Tags: mind, explosive, bomb, lightning. Quality 3. Pools: treasure 1.
-- **Effect:** your bomb blasts arc lightning to up to 3 projections within 3 blocks of the blast's edge, 6 damage each.
-- **Mechanics:** on every player blast (both polarities), deferred: up to three times, `api.nearestProjection(centre, radius + 3, already hit)` then `api.arc(centre, target, 6, 'boltfromtheblue', polarity)`. Nearest first. The arc is the existing bolt look.
-- **Positive outcome:** the arcs of a love explosion are positive: they warm and mend the projections they reach instead of hurting them, and never more than the plain arc would.
+- **Chakra:** Crown. Body: mind. Tags: crown, mind, explosive, bomb, lightning. Quality 3. Pools: treasure 1.
+- **Effect:** one ray per distinct eligible projection, nearest first, within the real blast radius plus 3 blocks. Base: four targets, force 6. Every additional held copy adds two targets and two force per ray (6 × 8, 8 × 10, …). The deferred volley still runs just once per blast.
+- **Polarity:** the bomb carries its polarity even after switching hands. Red rays deal damage to hostiles; white rays advance conversion by the same force or heal a wounded allied projection by half that force, without exceeding its maximum. The direct love blast remains separate (+8 or +4 respectively).
+- **No targets:** four lateral rays and a brief light burst, even with multiple copies. No extra hit, healing, terrain effect or explosion. The strokes use the existing particle mesh and burst light budget.
+
+**Icon:** the sun at the centre sends four lightning bolts along the cardinal directions.
 
 ## 4. Serendipity (`serendipity`)
 
@@ -63,12 +65,12 @@ Effects that could explode a bomb again (fire that reaches a loose bomb) run at 
 
 - **Fire shield instead of a fire tag:** the owner allowed either; the shield is in space and time (see Controlled Burn). The effect text states its limit (4 blocks, 8 seconds), so the promise is true.
 - **Once per blast per practice:** the owner's text says "a chance per blast" and "one key, bomb or heart". Duplicates of one practice would otherwise each roll and each burn. The `acted` set makes each practice act once per blast; its stats still stack, as every stat does.
-- **Love blasts count for Serendipity and Bolt from the Blue, not for Controlled Burn:** a love explosion sets nothing alight and hurts nothing.
+- **Love blasts count for Serendipity and Receiving Insight, not for Controlled Burn:** a love explosion sets nothing alight and hurts nothing.
 - **Damage source of Controlled Burn:** its +4 goes through the projection damage pipeline with the source `controlledburn` (the pulse's cause `item`), not a separate fire cause. Projections are the only targets, so the death screen never shows it.
-- **Bolt from the Blue's radius:** the search radius is the blast's real radius (after every hook on `explosion`) plus 3, measured from the centre to each projection's middle.
+- **Receiving Insight's radius:** the search radius is the blast's real radius (after every hook on `explosion`) plus 3, measured from the centre to each projection's middle.
 
 ## Open for the owner
 
 - The Controlled Burn text now reads "for 8 seconds, within 4 blocks of a blast" instead of "that fire never hurts you". Say if you want a different window.
-- Recipes for the crafting table (rule 14, once issue #112 is resolved): none of the four has one yet. Their tiers would ask for a potion or several for quality 3 (Bolt from the Blue) and a monster part for the quality 2 ones.
-- The names "Rayo caído del cielo" (Bolt from the Blue) and "Serendipia" (Serendipity) are the Spanish choices; the owner may prefer others.
+- Recipes for the crafting table (rule 14, once issue #112 is resolved): none of the four has one yet. Their tiers would ask for a potion or several for quality 3 (Receiving Insight) and a monster part for the quality 2 ones.
+- Receiving Insight is “Bajar información” in Spanish (#978).

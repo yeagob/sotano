@@ -27,6 +27,7 @@ export const isSkyGift = (item: ItemDef) => (item.pools.sky ?? 0) > 0;
 /** A piece of the Covenant held as an item (its only pool is 'covenant', COVENANT.md): handed out by id by its one source,
  *  never drawn, and promised: no capture, toll or other rule takes it from the player (GIFTS.md, the promised trait). */
 export const isPromised = (item: ItemDef) => (item.pools.covenant ?? 0) > 0;
+export const isBoundToRun = (item: ItemDef) => !!(item.harmful || item.companion) || isPromised(item);
 
 /** A gift of the Roots' mastery table (its only pool is 'roots', REWARDS §4): laid by id on its fixed pedestal from its
  *  level on (FIXED_PRACTICES), never drawn, so adding one moves no seed. */
@@ -202,10 +203,9 @@ export class ItemPools {
     else this.remove(item.id);
   }
 
-  /** A restored run: a stackable practice that is held is not taken. Saves from before stacking by default kept it
-   *  taken when it was gained, and this puts it back in the pools. */
+  /** On restore, apply the same pool rule as a normal gain to each held practice. */
   reconcileHeld(held: readonly ItemDef[]) {
-    for (const item of held) if (isStackable(item)) this.taken.delete(item.id);
+    for (const item of held) if (!item.harmful) this.gained(item);
   }
 
   giveBack(id: string) {

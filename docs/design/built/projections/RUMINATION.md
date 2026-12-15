@@ -14,9 +14,9 @@ Floors 3 and 4. Code: [rumination.ts](../../../../src/content/enemies/rumination
 
 ## How it moves and attacks
 
-- It moves through solid blocks, as a ghost, toward you, at a slow pace.
-- Every four seconds it fires a line twelve blocks long toward you, after a lead of 0.9 seconds. The line is live for 0.4 seconds and does 6 damage.
-- Its touch does 4 damage.
+Hovers and orbits its moving target, phasing through cover in the dungeon. The same clipped line strikes twice from its original mark while the body keeps moving. Step away from the first line.
+
+Each warning lasts 0.9 seconds and the live line lasts 0.32 seconds. It extends up to 9.5 blocks for 6 base damage. In the Ego cave it still uses ground navigation.
 
 ## How the player answers it
 

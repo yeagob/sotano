@@ -15,6 +15,7 @@ import { pageSpinner } from '../realms/spinner';
 import { releaseRealm, restoreRealm } from '../realms/release';
 import { inSecretPortal, inSecretRoom, type SecretRoom } from '../world/secret-room';
 import { BlastQueue } from '../combat/blasts';
+import { insightColor, insightRay } from '../render/insight';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
 import { intentFromStats, Intents } from '../combat/intents';
 import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
@@ -29,6 +30,8 @@ import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb
 import { chakraNames, enemyText, itemText, materialName, partText } from '../i18n/content';
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
+import { fireCompanion } from './companion';
+import { updateComparison } from './comparison-burden';
 import { ITEM_BY_ID, ITEMS } from '../content/items';
 import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
 import { SECRETS_ITEM } from '../content/items/bookofsecrets';
@@ -105,7 +108,7 @@ import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
-import { CHOICE_MAX_QUALITY, ItemPools, canRerollAny, choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
+import { CHOICE_MAX_QUALITY, ItemPools, canRerollAny, choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, isHandedOut, isBoundToRun, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
@@ -470,7 +473,7 @@ export class Game {
   private readonly handsFrame = { value: new THREE.Matrix4() };
   private objectScan = 0;
   /** The love explosions' bursts of light still glowing: where, how far, and when each went off (game time). */
-  private lightBursts: { x: number; y: number; z: number; r: number; at: number }[] = [];
+  private lightBursts: { color?: number; x: number; y: number; z: number; r: number; at: number }[] = [];
   /** The rooms' torch light below ground (docs/art/LIGHTING.md §3), rebuilt with each run; none in the sandbox. */
   private roomLight?: RoomLight;
   private lightIntention = true;
@@ -1053,7 +1056,7 @@ export class Game {
       elementAt: (x, y, z) => this.elementAt(x, y, z)?.key ?? null,
       quenched: p => this.elementFx('hiss', Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)),
       entered: (spec, x, y, z, element) => { this.bus.emit('intentElement', { intent: spec, x, y, z, element }); },
-      hit: (kind, target, p, n, v, spec) => this.intentHit(kind, target, p, n, v, spec),
+      hit: (kind, target, p, n, v, spec, block) => this.intentHit(kind, target, p, n, v, spec, block),
       nearestBlock: (p, r) => this.nearestSolid(p, r),
       nearestEnemy: (p, r, polarity) => this.nearestMeetable(p, r, polarity),
       bounced: b => { this.bus.emit('intentBounce', b); },
@@ -1349,6 +1352,7 @@ export class Game {
     this.listenAchievements();
     this.showCompletion();
     this.inventory.restore([]);
+    updateComparison(this.stats, -1, []);
     this.stats.removeSource('toll');
     this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
@@ -1430,13 +1434,25 @@ export class Game {
     for (const e of s.enemies ?? []) this.sandboxSpawn(e.def, ox + e.at[0] + 0.5, oy + e.at[1], oz + e.at[2] + 0.5, e.faction);
   }
 
+  get canChooseBurden() {
+    return this.depth === FIRST_FLOOR && this.maxDepth === FIRST_FLOOR && !this.inventory.items.some(i => i.def.harmful);
+  }
+
+  chooseBurden(id: string) {
+    if (!this.canChooseBurden || !ITEM_BY_ID.get(id)?.harmful || !this.grant(id)) return false;
+    this.runSave?.request();
+    return true;
+  }
+
   /** Gains a practice without its banner (the sandbox and the lab). */
   grant(id: string) {
     const r = this.inventory.gain(id);
     if (!r) return false;
-    this.pools.gained(r.instance.def);
-    this.reofferRoots(id);
-    this.bus.emit('itemGained', { id, uid: r.instance.uid });
+    if (!r.instance.def.harmful) {
+      this.pools.gained(r.instance.def);
+      this.reofferRoots(id);
+      this.bus.emit('itemGained', { id, uid: r.instance.uid });
+    }
     this.clampHealth();
     this.hud.setItems(this.inventory.items.map(i => i.def));
     return true;
@@ -1565,6 +1581,7 @@ export class Game {
     const allies: Record<string, string[]> = {};
     for (const kind of ALLY_KINDS) allies[kind] = [...this.allies.defs(kind)];
     const lying = this.pickups.list.filter(q => !q.taken);
+    for (const e of beings) if (e.def === 'scarcity') lying.push(...this.enemies.carriedPickups(e));
     const openedOuterChests = this.chests.flatMap(c => c.spec.outerId && c.opened ? [c.spec.outerId] : []).sort();
     return {
       header: {
@@ -1755,6 +1772,7 @@ export class Game {
     this.journeyNeedsClear = !!journey && reachesItem(journey, feet.x, feet.y, feet.z);
     this.restoreStory(s);
     const remap = this.restoreProjections(s);
+    if (this.inventory.has('comparison-burden')) updateComparison(this.stats, this.room, this.enemies.list);
     this.restoreGardener(s.projections.byId.gardenGiven ?? []);
     this.reconcileBosses();
     this.restoreExtra(s.extra, laid, old => remap.get(old) ?? old);
@@ -2214,6 +2232,12 @@ export class Game {
     this.bus.on('treeStory', { priority: 300, source, fn: p => this.achieved('treeStory', p) });
     this.bus.on('completionPart', { priority: 300, source, fn: p => this.achieved('completionPart', p) });
     this.bus.on('projectionConverted', { priority: 300, source, fn: p => this.achieved('projectionConverted', p) });
+    this.bus.on('projectionConverted', { priority: 310, source: 'companion', fn: p => {
+      if (this.sandbox || !this.keeper.live || !this.below) return;
+      const def = ENEMY_BY_ID.get(p.def);
+      if (!def || p.boss || (def.kind ?? 'projection') !== 'projection') return;
+      this.bus.defer(() => this.welcomeCompanion('friendship'));
+    } });
     this.bus.on('projectionDestroyed', { priority: 300, source, fn: p => this.achieved('projectionDestroyed', p) });
     this.bus.on('synergyOn', { priority: 300, source, fn: p => {
       if (CHAKRAS.some(c => chakraSynergyId(c) === p.synergy)) this.hud.noteChakraUnlocked();
@@ -3111,7 +3135,7 @@ export class Game {
   private takePractice(): string | null {
     // a promised piece (the Mender's Thread) and a guardian's practice (a sky gift, issue #387) are never taken, as in
     // loseHalf; the draw is over the others
-    const held = this.inventory.items.filter(it => !isPromised(it.def) && !isSkyGift(it.def));
+    const held = this.inventory.items.filter(it => !isBoundToRun(it.def) && !isSkyGift(it.def));
     if (!held.length) return null;
     const id = held[this.rng.fork('sky', 'capture', this.captures++).int(0, held.length - 1)].def.id;
     this.loseItem(id);
@@ -3130,7 +3154,7 @@ export class Game {
     const p = this.player;
     const units: FallUnit[] = [
       // a promised piece and a guardian's practice (a sky gift, issue #387) are never taken
-      ...this.inventory.items.filter(i => !isPromised(i.def) && !isSkyGift(i.def)).map((i): FallUnit => ({ kind: 'item', id: i.def.id })),
+      ...this.inventory.items.filter(i => !isBoundToRun(i.def) && !isSkyGift(i.def)).map((i): FallUnit => ({ kind: 'item', id: i.def.id })),
       ...Array.from({ length: p.keys }, (): FallUnit => ({ kind: 'key' })),
       ...Array.from({ length: p.bombs }, (): FallUnit => ({ kind: 'bomb' })),
       ...p.hand.map((_, at): FallUnit => ({ kind: 'hand', at })),
@@ -3428,7 +3452,8 @@ export class Game {
       spawnPickup: (kind, x, y, z) => { this.ejectReward(this.pickups.add(kind, x, y, z, this.room, null, 0.3), 3.2, 4); },
       pulse: (x, y, z, r, d, k, c, src, wave) => this.withEgoBlocks(()=>this.pulse(x,y,z,r,d,k,c,src,wave)),
       arc: (x, y, z, to, d, src, pol) => this.arc(x, y, z, to, d, src, pol),
-      nearestProjection: (x, y, z, r, except) => this.withEgoBlocks(()=>this.nearestProjection(x,y,z,r,except)),
+      insightFan: (x, y, z, r, polarity) => this.insightFan(x, y, z, r, polarity),
+      nearestProjection: (x, y, z, r, except, allies) => this.withEgoBlocks(()=>this.nearestProjection(x,y,z,r,except,allies)),
       actorAt: id => { const a = this.egoEnemies?.get(id)??this.actors.get(id); return a ? { x: a.body.x, y: a.body.y + a.body.h / 2, z: a.body.z } : null; },
       shove: (id, dx, dz, s) => this.shove(id, dx, dz, s),
       freeze: (id, s) => this.freezeAt(id, s),
@@ -3602,8 +3627,16 @@ export class Game {
     this.weapon = createWeapon(id, this.scene, this.weaponHost);
   }
 
+  private welcomeCompanion(id: string) {
+    const gain = this.inventory.gain(id);
+    if (!gain) return;
+    this.showGain(id, gain, false);
+    this.runSave?.request();
+  }
+
   /** Gives an item (pedestal or console) with the full pickup feedback. */
   give(id: string) {
+    if (ITEM_BY_ID.get(id)?.harmful) { this.grant(id); return; }
     const r = this.inventory.gain(id);
     if (!r) { console.warn('Unknown item:', id, '· available:', ITEMS.map(i => i.id)); return; }
     this.showGain(id, r);
@@ -4356,6 +4389,7 @@ export class Game {
     const r = duplicatePractice(this.inventory, id);
     if (!r) { sfx.denied(); this.hud.toast('potion.twinning-draught.refused'); return; }
     this.spend(flask);
+    if (this.player.dead) return;
     this.showGain(id, r, false);
   }
 
@@ -4528,7 +4562,7 @@ export class Game {
    */
   private toxicAura(dt: number) {
     const p = this.player, b = p.body;
-    if (!toxic(p.layers) || p.dead) { this.toxicT = 0; this.toxicMoteT = 0; return; }
+    if (p.dead || (!toxic(p.layers) && !this.inventory?.has('toxicity'))) { this.toxicT = 0; this.toxicMoteT = 0; return; }
     const cx = b.x, cy = b.y + b.h / 2, cz = b.z;
     this.toxicMoteT -= dt;
     if (this.toxicMoteT <= 0) {
@@ -4809,6 +4843,7 @@ export class Game {
       room: (id: number) => this.rooms.get(id) ?? this.habitats.area(id)!,
       circuit: (id: number) => this.circuitOf(this.rooms.get(id)),
       elemVersion: () => this.world.elemVersion,
+      lava: (x: number, y: number, z: number) => elemKind(this.world.elemAt(x, y, z)) === EL_LAVA,
       hazard: (e: Enemy, x: number, y: number, z: number) => {
         const d = elemDef(this.world.elemAt(x, y, z)) ?? elemDef(this.world.elemAt(x, y + 1, z));
         return d ? this.affinity(e, d.key).path : null;
@@ -4832,6 +4867,7 @@ export class Game {
       },
       smash: (e: Enemy, x: number, y: number, z: number, tier: number, damage: number) => {
         const id = this.world.get(x, y, z);
+        if (e.dash && !isPlaceable(id)) return false;
         if (id === AIR || !isFinite(mat(id).tier) || mat(id).tier > tier) return false;
         this.damageBlock(x, y, z, damage, 'crush', `enemy:${e.def}`);
         return true;
@@ -4839,8 +4875,29 @@ export class Game {
       burst: (e: Enemy, r: number) => this.explode(e.body.x, e.body.y + 0.5, e.body.z, r, 30, `enemy:${e.def}`, e.id, BLAST_ACTOR_DAMAGE * (e.power ?? 1)),
       died: (e: Enemy) => this.onEnemyDeath(e),
       suffocate: (e: Enemy, amount: number) => this.suffocate(e, amount),
-      pickupsIn: (room: number) => this.pickups.list.filter(p => !p.taken && p.room === room && (p.type === 'key' || p.type === 'bomb' || p.type === 'heart'))
-        .map(p => ({ kind: p.type as PickupKind, x: p.x, y: p.y, z: p.z, take: () => this.pickups.take(p) })),
+      drawLoot: (room: number, x: number, y: number, z: number, radius: number, dt: number) => {
+        for (const p of this.pickups.list) {
+          if (p.room !== room || p.taken || p.homing || p.delay > 0 || (p.type !== 'part' && p.type !== 'heart')) continue;
+          const dx = x - p.x, dy = y + 0.4 - p.y, dz = z - p.z, d = Math.hypot(dx, dy, dz);
+          if (d >= radius || d < 0.01) continue;
+          const k = Math.min(1, dt * (4 - 3 * d / radius) / d);
+          const nx = p.x + k * dx, ny = p.y + k * dy, nz = p.z + k * dz;
+          // A phasing owner must never strand a collectible inside stone.
+          if (this.world.get(Math.floor(nx), Math.floor(ny), Math.floor(nz)) !== AIR) continue;
+          p.x = nx; p.y = ny; p.z = nz;
+          p.flying = false; p.vx = p.vy = p.vz = 0;
+        }
+      },
+      takeVoxel: (e: Enemy, x: number, y: number, z: number) => {
+        const r = this.rooms.get(e.room);
+        if (!r || y < r.y0 || y >= r.y0 + 2 || !inRoomSpace(r, x + 0.5, z + 0.5)) return;
+        const id = this.world.get(x, y, z);
+        if (!isPlaceable(id) || !Number.isFinite(mat(id).tier)) return;
+        if (this.breakBlock(x, y, z, 'crush', 'enemy:backlog', false)) return mat(id).colors[0];
+      },
+      pickupsIn: (room: number) => this.pickups.list.flatMap(p =>
+        p.taken || p.room !== room || p.type === 'item' || p.homing || p.outerRewardId || this.guardianGiftPickups.has(p) ? [] :
+          [{ kind: p.type, x: p.x, y: p.y, z: p.z, pickup: p, take: () => this.pickups.take(p) }]),
       particles: (x: number, y: number, z: number, c: number, n: number, s: number, size: number) => this.particles.burst(x, y, z, c, n, s, size),
       hurtActor: (t: Actor, amount: number, cause: string, owner: number, from?: HurtFrom) => { this.damageActor(t, amount, 'projectile', cause, owner, 0, 0, undefined, from ?? null); },
       affectActor: (t: Actor, effect: FieldEffect, seconds: number) => this.affectActor(t, effect, seconds),
@@ -4961,10 +5018,13 @@ export class Game {
     const cells: [number, number, number][] = [];
     for (let z = r.z0; z < r.z0 + r.d; z++) for (let y = r.y0; y < r.y0 + 2; y++) {
       if (!inRoomSpace(r, x + 0.5, z + 0.5) || this.world.get(x, y, z) !== AIR || (Math.floor(p.x) === x && Math.floor(p.z) === z)) continue;
+      if (Math.abs(p.x - x - 0.5) < p.hw + 0.5 && Math.abs(p.z - z - 0.5) < p.hw + 0.5) continue;
+      if (this.enemies.list.some(a => a.alive && a.room === e.room && Math.abs(a.body.x - x - 0.5) < a.body.hw + 0.5
+        && Math.abs(a.body.z - z - 0.5) < a.body.hw + 0.5)) continue;
       this.world.set(x, y, z, MAT.ice);
       cells.push([x, y, z]);
     }
-    this.iceWalls.set(e.id, cells);
+    this.iceWalls.set(e.id, [...(this.iceWalls.get(e.id) ?? []), ...cells]);
     this.particles.burst(x + 0.5, r.y0 + 1, r.z0 + r.d / 2, pal('cold.white'), 14, 2, 0.05);
   }
 
@@ -5024,6 +5084,7 @@ export class Game {
     a.faction = faction;
     if (a.kind === 'projection') {
       const e = a as Enemy;
+      if (e.def === 'scarcity' && faction !== 'projection') this.returnPrizes(e);
       e.targetId = -1;
       const floor = this.rooms?.get(e.room)?.floor;
       if (faction === 'self' && floor !== undefined && floor > 5 && !isMarine(e.def)) e.tags.add('shadow-visit');
@@ -5261,6 +5322,15 @@ export class Game {
     });
   }
 
+  private returnPrizes(e: Enemy, bonus = false) {
+    const prizes = this.enemies.takeCarried(e.id);
+    // Keep the old bonus for ordinary drops; never duplicate a flask or a creature part.
+    const plain = prizes.filter(p => p.kind === 'key' || p.kind === 'bomb' || p.kind === 'heart');
+    if (bonus && plain.length) prizes.push(this.rng.stream('drops').pick(plain));
+    return prizes.map(p => this.pickups.add(p.kind, e.body.x, e.body.y + 0.6, e.body.z, e.room,
+      null, 0.3, p.pickup?.carried, p.pickup?.heart));
+  }
+
   /** A projection's bar is full: it turns to your side (not destroyed), with half its health as an ally. */
   private convert(e: Enemy) {
     e.hp = convertedHp(e.maxHp);
@@ -5437,8 +5507,7 @@ export class Game {
     const b = e.body;
     const ev = this.bus.emit('actorDeath', { target: e.id, targetKind: 'projection', def: e.def, x: b.x, y: b.y, z: b.z, drops });
     const dropped: Pickup[] = ev.drops.map(k => this.pickups.add(k, b.x, b.y + 0.6, b.z, e.room, null, 0.3));
-    const stolen = this.enemies.takeCarried(e.id);
-    if (stolen.length) for (const k of [...stolen, this.rng.stream('drops').pick(stolen)]) dropped.push(this.pickups.add(k, b.x, b.y + 0.6, b.z, e.room, null, 0.3));
+    if (e.def === 'scarcity') dropped.push(...this.returnPrizes(e, true));
     const floor = this.rooms.get(e.room)?.floor;
     const seq = this.projectionSeq.get(e.id) ?? 0;
     this.projectionSeq.delete(e.id);
@@ -6027,10 +6096,10 @@ export class Game {
     this.bus.emit('intentHit', { kind: 'actor', target: id, x: b.x, y: b.y + b.h / 2, z: b.z, nx: 0, ny: 0, nz: 0, vx: kx, vy: 0, vz: kz, intent });
   }
 
-  private intentHit(kind: 'actor' | 'cube' | 'block', target: number, p: THREE.Vector3, n: THREE.Vector3, v: THREE.Vector3, intent: IntentSpec) {
+  private intentHit(kind: 'actor' | 'cube' | 'block', target: number, p: THREE.Vector3, n: THREE.Vector3, v: THREE.Vector3, intent: IntentSpec, block?: { x: number; y: number; z: number }) {
     // a routed creature (a sky deity) was touched through the router; no listener knows its id (SKY.md §5.7)
     if (kind === 'actor' && this.router.owns(target)) return;
-    this.bus.emit('intentHit', { kind, target, x: p.x, y: p.y, z: p.z, nx: n.x, ny: n.y, nz: n.z, vx: v.x, vy: v.y, vz: v.z, intent });
+    this.bus.emit('intentHit', { kind, target, x: p.x, y: p.y, z: p.z, nx: n.x, ny: n.y, nz: n.z, vx: v.x, vy: v.y, vz: v.z, intent, block });
   }
 
   /** An item places one copy of a block (Affirmation) into an empty cell of the player's room. Only interior
@@ -6137,10 +6206,28 @@ export class Game {
     }
   }
 
+  private insightFan(x: number, y: number, z: number, radius: number, polarity: Polarity) {
+    // A love blast already queued its own light. Only add the red, practice-specific
+    // counterpart, under the same eight-entry cap and graphics toggle.
+    if (polarity === 'negative' && this.lightBursts.length < 8) {
+      this.lightBursts.push({ x, y, z, r: radius + BURST_SPILL, at: this.time, color: insightColor(polarity) });
+    }
+    const reach = Math.min(radius + 3, 5);
+    for (let i = 0; i < 4; i++) {
+      const angle = Math.PI * (0.125 + i * 0.5);
+      insightRay(this.particles, x, y, z, x + Math.cos(angle) * reach, y + 1.1, z + Math.sin(angle) * reach, polarity);
+    }
+    spatial.cue('bolt', x, y, z);
+  }
+
   private arc(x: number, y: number, z: number, to: number, damage: number, source: string, polarity: Polarity) {
     const t = this.enemies.get(to);
     if (!t) return;
-    this.bolt(x, y, z, t.body);
+    if (source === 'boltfromtheblue') {
+      const b = t.body;
+      insightRay(this.particles, x, y, z, b.x, b.y + b.h / 2, b.z, polarity);
+      spatial.cue('bolt', b.x, b.y + b.h / 2, b.z);
+    } else this.bolt(x, y, z, t.body);
     const dx = t.body.x - x, dz = t.body.z - z, l = Math.hypot(dx, dz) || 1;
     this.intentTouch(to, damage, dx / l, dz / l, 'item', source, polarity, false);
   }
@@ -6154,10 +6241,15 @@ export class Game {
     spatial.cue('bolt', bx, by, bz);
   }
 
-  private nearestProjection(x: number, y: number, z: number, radius: number, except: readonly number[]) {
+  private nearestProjection(x: number, y: number, z: number, radius: number, except: readonly number[], includeWoundedAllies = false) {
     let best: { id: number; x: number; y: number; z: number } | null = null, bd = radius;
     for (const a of this.actors.all()) {
-      if (a.kind !== 'projection' || a.faction !== 'projection' || !a.alive || a.spawning > 0 || except.includes(a.id)) continue;
+      if (a.kind !== 'projection' || !a.alive || a.spawning > 0 || except.includes(a.id)) continue;
+      if (a.faction !== 'projection') {
+        if (!includeWoundedAllies || a.faction !== 'self') continue;
+        const ally = this.enemies.get(a.id);
+        if (!ally || ally.spec.kind === 'creature' || ally.hp >= ally.maxHp) continue;
+      }
       const cx = a.body.x, cy = a.body.y + a.body.h / 2, cz = a.body.z;
       const d = Math.hypot(cx - x, cy - y, cz - z);
       if (d < bd) { bd = d; best = { id: a.id, x: cx, y: cy, z: cz }; }
@@ -7071,6 +7163,9 @@ export class Game {
   private enemyElements(dt: number) {
     for (const e of this.enemies.list) {
       if (!e.alive || e.spawning > 0) continue;
+      if (e.dash && e.faction === 'projection' && e.frozen <= 0 && e.fear <= 0 && e.hold <= 0) {
+        e.elemSpeed = 1; continue;
+      }
       const m = this.bodyMedium(e.body, e.body.h * 0.8);
       const d = m.mid ?? m.feet ?? m.head;
       e.elemT = Math.max(0, e.elemT - dt);
@@ -7253,6 +7348,7 @@ export class Game {
     const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
     const from = castOrigin(p.eye, right, side, dir);
     this.intents.fire(ev.intent, from, dir, new THREE.Vector3(p.body.vx, 0, p.body.vz));
+    fireCompanion(this.inventory?.companion, this.intents, ev.intent, p.eye, dir, right);
     this.enemies.mirror(p.body.x, p.body.z, 16, dir.x, dir.y, dir.z);
     this.hands.fire(side);
     if (this.stats.all.twinCast >= 1) p.castSide = nextCastSide(side);
@@ -7377,18 +7473,25 @@ export class Game {
   /** The flask leaves the hand and its drink lands: the heal, the timed effects, the `drink` event, the burst and the line. */
   private spend(top: Flask) {
     const p = this.player, def = POTIONS[top.potion];
+    const burden = this.inventory?.has('toxicity');
     const rooms = flaskRooms(top);
     p.takeActive();
     this.hands.placed();
     // the practices this drink reaches (a stack, a heal) raise their notices inside the gather: they
     // are shown with the drink's own line, not overwritten by it (Hud.toastWithNotices)
     const { lines } = practiceNotices.gather(() => {
-      if (def.heal) this.heal(def.heal, `potion.${top.potion}`);
+      if (def.heal && !(burden && def.meal)) this.heal(def.heal, `potion.${top.potion}`);
       this.potions.drink(top);
       this.bus.emit('drink', { potion: top.potion, rooms });
     });
     this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(def.liquid), 16, 1.2, 0.05);
     sfx.pickup();
+    // Apply the drink first. As with other item damage, shields, immunity and death hooks still work.
+    if (burden && !p.dead) {
+      this.damageActor(p, def.meal ? (def.heal ?? HALF_HEART) : HALF_HEART, 'item', 'toxicity', p.id);
+      if (p.dead) return;
+      if (def.meal) { this.hud.toastWithNotices('inv.toxicMeal', lines); return; }
+    }
     this.hud.toastPotionDrink(top, lines);
   }
 
@@ -7474,6 +7577,7 @@ export class Game {
     const why = this.travelBlocked(pending.target);
     if (why) { sfx.denied(); this.hud.toast(`potion.${pending.potion}.${why}` as MessageKey); return; }
     this.spend(top);
+    if (this.player.dead) return;
     this.travelTo(pending.target);
   }
 
@@ -8439,7 +8543,12 @@ export class Game {
     if (!top || !isFlask(top) || top.potion !== 'rebirth-draught' || this.transitioning) return;
     this.player.takeActive();
     this.hands.placed();
-    this.rebirthKeep = this.inventory.serialize();
+    // Rebirth consumes a flask without using spend(); resolve the cost before starting a fresh run.
+    if (this.inventory.has('toxicity')) {
+      this.damageActor(this.player, HALF_HEART, 'item', 'toxicity', this.player.id);
+      if (this.player.dead) return;
+    }
+    this.rebirthKeep = this.inventory.serialize(true);
     this.requestRestart();
   }
 
@@ -8462,6 +8571,7 @@ export class Game {
     // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.spend(top);
+    if (this.player.dead) return;
     this.showGain(r.added, r.gain);
   }
 
@@ -8483,6 +8593,7 @@ export class Game {
     // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.spend(top);
+    if (this.player.dead) return;
     for (const r of done) this.showGain(r.added, r.gain);
   }
 
@@ -8515,6 +8626,7 @@ export class Game {
     // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.spend(flask);
+    if (this.player.dead) return;
     this.showGain(r.added, r.gain);
   }
 
@@ -8527,6 +8639,7 @@ export class Game {
     const gain = offered ? gainChosen(this.inventory, this.pools, id) : null;
     if (!gain) { sfx.denied(); this.hud.toast('potion.elixir-of-choice.refused'); return; }
     this.spend(flask);
+    if (this.player.dead) return;
     this.showGain(id, gain);
   }
 
@@ -9716,6 +9829,9 @@ export class Game {
       }
     }
     state.allyThisRun = true;
+    // A boss from a previous run can be reaffirmed without a new faction change.
+    if (this.inventory && this.inventory.companion?.id !== 'teachers') this.bus.defer(() => this.welcomeCompanion('teachers'));
+
     if(this.journalAuthentic())this.egoJournal.bossAllies([...this.bossRooms.values()].filter(b=>b.allyThisRun).length,floor===LAST_FLOOR);
     if (floor === LAST_FLOOR && this.egoGateReady) {
       this.achieved('egoForgiven', {});
@@ -9843,7 +9959,7 @@ export class Game {
       else if (kind === 'bomb') { if (!(i < p.bombs)) return false; bombs++; }
       else if (kind === 'heart') base.push(i);
       else if (kind === 'layer') bonus.push(i);
-      else if (kind === 'item') { const held = this.inventory.items[i]; if (!held || isPromised(held.def)) return false; items.push(held.def.id); }
+      else if (kind === 'item') { const held = this.inventory.items[i]; if (!held || isBoundToRun(held.def)) return false; items.push(held.def.id); }
       else return false;
     }
     // every heart is checked before anything is taken: a refused payment spends nothing
@@ -9974,7 +10090,7 @@ export class Game {
       for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i]!, t = this.time - b.at;
         if (t >= BURST_LIFE || t < 0) { bursts.splice(i, 1); continue; }
-        cand.add(b.x, b.y, b.z, b.r, pal('light.core'), BURST_ENERGY * burstEnvelope(t));
+        cand.add(b.x, b.y, b.z, b.r, b.color ?? pal('light.core'), BURST_ENERGY * burstEnvelope(t));
       }
     }
     // the player's own near light, in the dark below ground (player-light.ts, LIGHTING.md §5): only where the rooms' torch
@@ -10320,7 +10436,7 @@ export class Game {
 
   private drawHands(dt: number, active: number) {
     const p = this.player, top = p.hand.length - 1, second = top === active ? top - 1 : top;
-    this.hands.update(dt, p.walkPhase, p.active ?? 0, p.hand[second] ?? 0, p.chargeAt(active), p.chargeAt(second));
+    this.hands.update(dt, p.walkPhase, p.active ?? 0, p.hand[second] ?? 0, p.chargeAt(active), p.chargeAt(second), this.inventory?.companion);
   }
 
   private setViewDistance(far: number) {
@@ -10541,6 +10657,7 @@ export class Game {
       this.sky!.update(dt);
       this.updateEnding(dt);
     }
+    if (this.inventory.has('comparison-burden')) updateComparison(this.stats, below ? this.room : -1, this.enemies.list);
     this.pickups.update(dt, solidObjects);
     this.checkpointMark.update(dt);
     this.cloudLayer.place(this.tree.cloud);
@@ -10776,7 +10893,7 @@ export class Game {
       },
       splash:(p,color,big)=>feedback.particles.burst(p.x,p.y,p.z,color,big?10:5,big?3:2,0.06),
       elementAt:(x,y,z)=>rt.element(x,y,z)?'lava':null,
-      hit:(kind,target,p,n,v,spec)=>this.withEgoBlocks(()=>this.intentHit(kind,target,p,n,v,spec)),
+      hit:(kind,target,p,n,v,spec,block)=>this.withEgoBlocks(()=>this.intentHit(kind,target,p,n,v,spec,block)),
       nearestBlock:(p,r)=>this.nearestSolid(p,Math.min(8,r)),
       nearestEnemy:(p,r,polarity)=>this.withEgoBlocks(()=>this.nearestMeetable(p,r,polarity)),
       bounced:b=>this.withEgoBlocks(()=>this.bus.emit('intentBounce',b)),
@@ -10850,7 +10967,7 @@ export class Game {
       projectionsBefriended:journal.allied || (this.egoBase?.projections.allies.projection?.length ?? 0),
       potionsBrewed:journal.potionsBrewed || (this.egoBase?.things.labs.reduce((n,lab)=>n+lab.brews,0) ?? 0),
       caveSteps:Math.floor(this.egoSteps),
-      practicesFound:this.inventory.items.length,
+      practicesFound:this.inventory.items.filter(i => !i.def.harmful).length,
     });
     const anchor=this.egoEncounter!.contact;
     const listening=this.egoEncounter!.listeningPose;
@@ -11159,6 +11276,7 @@ export class Game {
     if(ev.cancelled)return;
     const b=this.player.body;
     this.egoIntents?.fire(ev.intent,from,dir,new THREE.Vector3(b.vx,0,b.vz));
+    if (this.egoIntents) fireCompanion(this.inventory?.companion, this.egoIntents, ev.intent, this.player.eye, dir, right);
     const side=this.castHand();
     this.hands.fire(side);
     if(this.stats.all.twinCast>=1)this.player.castSide=nextCastSide(side);

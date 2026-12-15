@@ -49,6 +49,9 @@ export function caveProjectionDefinition(def:EnemyDef,steer?:EgoSteer):EnemyDef 
       // This native ground loop phases through ordinary dungeon walls. In
       // the isolated cave, ghost movement also phases through the *floor*.
       if(walkLoop)e.ghost=false;
+      // Preserve cinematic navigation, not positional steering through an active tell.
+      if ((def.id==='isolation' && e.state==='ice-tell') || (walkLoop && e.pulse > 0.3)
+        || (def.id==='gloom' && e.pulse > 0.35)) return;
       const target=ctx.target(e);
       if(!target||ctx.dist(e,target)<=(walkLoop ? .4 : preferred))return;
       const [x,z]=steer?.(e,target)??ctx.toward(e,target);

@@ -14,13 +14,13 @@ Floors 3 and 4. Code: [scarcity.ts](../../../../src/content/enemies/scarcity.ts)
 
 ## How it moves and attacks
 
-- It drifts, and runs from you when you come within about seven blocks.
-- It goes for the nearest pickup in its room, and when it is within 1.2 blocks of one it takes it. While it carries something it keeps running.
-- It does not touch.
+Gathers loose keys, bombs, hearts, parts and flasks, then flees. Consumes the oldest prize every three seconds. Release or convert it to recover what remains.
+
+The thief collects every eligible prize within 1.2 blocks and continues to the next. The queue is visible up to four prizes. The timer belongs to the hoard, not to the hit clock. Practice pedestals, protected rewards and homing gifts are not loose loot. Unconsumed items keep their original type and payload. On resuming a saved run they return loose.
 
 ## How the player answers it
 
-Kill it to get back what it took. Good intentions fill its [bar](../encounters/POLARITY.md#the-bar-owner-2026-11-26) toward conversion and bad intentions drain it toward release, by the same damage. When it dies it drops everything it carried, plus one more of those pickups chosen at random.
+Interrupt it before the next prize disappears. Good intentions fill its [bar](../encounters/POLARITY.md#the-bar-owner-2026-11-26) toward conversion and bad intentions drain it toward release, by the same damage. On release it returns surviving prizes, with a random bonus from the surviving keys, bombs and hearts only.
 
 ## Element affinities
 

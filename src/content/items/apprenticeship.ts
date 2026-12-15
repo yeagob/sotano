@@ -6,9 +6,9 @@ export const APPRENTICE_HEAL = 0.5;
 
 export default defineItem({
   id: 'apprenticeship',
-  name: 'Apprenticeship',
-  description: 'The hands learn the table before the head does.',
-  effect: 'Every brew and cook heals you a quarter heart. Brewed flasks come out iced: a timed potion lasts 60 seconds longer.',
+  name: 'Learning',
+  description: 'Knowledge is information; wisdom is action.',
+  effect: 'Cooking or brewing restores a quarter heart. You brew iced potions: timed effects last 60 seconds longer. Each extra copy adds another quarter heart and 30 seconds.',
   inspiredBy: 'The craft apprenticeship (guild tradition)',
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'tables'],
@@ -16,24 +16,27 @@ export default defineItem({
   quality: 2,
   icon: {
     rows: [
-      '............',
-      '.....cc.....',
-      '....c..c....',
-      '....c..c....',
-      '...aaaaaa...',
-      '..abbbbbba..',
-      '.abbbbbbbba.',
-      '.abbcbbbbba.',
-      '..abbbbbba..',
-      '...aaaaaa...',
-      '............',
-      '............',
+      '.........hh.',
+      '..h......hw.',
+      '.h...h..hw..',
+      '..h.h..hw...',
+      '.....hww....',
+      '...dhwwddd..',
+      'h.hbhhbbbh.h',
+      'hhhhhhhhhhhh',
+      '.bhbbbbbbbd.',
+      '.bhbbbbbbbd.',
+      '..bbbbbbbd..',
+      '...dddddd...',
     ],
-    palette: { a: pal('mat.obsidian.accent'), b: pal('path.mind.glow'), c: pal('brass.hi') },
+    palette: { w: pal('copper.hi'), b: pal('path.mind.base'), d: pal('path.mind.shadow'), h: pal('bone.paper') },
   },
   hooks: [
-    // the bulb's brew comes out iced (alembic.ts reads `iced` back from the event)
-    hook('brew', e => { e.iced = true; }, { id: 'apprentice-ice', priority: 20 }),
+    // One hook per copy. Count the first independently of any ice in the recipe.
+    hook('brew', e => {
+      e.iced = true;
+      e.extraSeconds = e.extraSeconds === undefined ? 0 : e.extraSeconds + 30;
+    }, { id: 'apprentice-ice', priority: 20 }),
     hook('brew', (_e, api) => api.heal(APPRENTICE_HEAL, 'apprenticeship'), { id: 'apprentice-brew', priority: 200 }),
     hook('cook', (_e, api) => api.heal(APPRENTICE_HEAL, 'apprenticeship'), { id: 'apprentice-cook', priority: 200 }),
   ],

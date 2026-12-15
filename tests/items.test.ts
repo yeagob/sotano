@@ -66,7 +66,8 @@ describe('inventory', () => {
     const before = { stats: { ...stats.all }, hooks: JSON.stringify(bus.dump()), pending: bus.pending };
     for (const item of ITEMS) {
       inv.gain(item.id);
-      inv.lose(item.id);
+      if (item.harmful) inv.restore([]); // Only a new run removes an accepted burden.
+      else inv.lose(item.id);
       expect(stats.all).toEqual(before.stats);
       expect(JSON.stringify(bus.dump())).toBe(before.hooks);
       expect(bus.pending).toBe(before.pending);

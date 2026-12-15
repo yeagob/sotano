@@ -27,6 +27,7 @@ export function validateItem(d: ItemDef): string[] {
   if (!d.effect?.trim()) e.push(`${at}: missing effect (what it does, plainly, with numbers)`);
   if (!d.inspiredBy?.trim()) e.push(`${at}: missing inspiredBy (credit the practice or work)`);
   if (!(d.quality >= 0 && d.quality <= 4 && Number.isInteger(d.quality))) e.push(`${at}: quality must be 0..4`);
+  if (d.harmful && (!d.pools.unlock || d.stackable !== false || d.quality > 1)) e.push(`${at}: burdens must be low-quality, non-stacking and unlock-only`);
   if (chakrasOf(d).length !== 1) e.push(`${at}: needs exactly one chakra tag (${CHAKRAS.join(', ')})`);
   if (!Object.values(d.pools).some(w => (w ?? 0) > 0)) e.push(`${at}: in no pool`);
   if ((d.pools.sky ?? 0) > 0 && Object.entries(d.pools).some(([p, w]) => p !== 'sky' && (w ?? 0) > 0)) e.push(`${at}: the sky pool must be its only pool`);

@@ -1,3 +1,4 @@
+import { phrase, field } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -30,11 +31,23 @@ export default defineEnemy({
   maxFloor: 6,
   drops: { heart: 0.08 },
   elements: { water: { path: 'dwell', speed: 0.5 } },
-  behaviour: under,
+  behaviour: phrase('resentful-puddle', under, {
+    reach: 5.5, tell: 0.68, recover: 2.7, move: 'stand', queued: true,
+    action(e, ctx, { t }, lead) {
+      const b = e.body, x = b.x + (t.x - b.x) * 0.48, z = b.z + (t.z - b.z) * 0.48;
+      if (ctx.safe(e, x, b.y + 0.02, z)) field(e, ctx, x, z, lead, 2, 'slow', 2.8);
+    }
+  }),
   model: [
-    { size: [14 * TX, 4 * TX, 12 * TX], pos: [0, 2 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [12 * TX, TX, 10 * TX], pos: [0, 4.5 * TX, 0], color: pal('mat.loam.hi') },
-    { size: [3 * TX, 2 * TX, TX / 2], pos: [-3 * TX, 3 * TX, 6.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [3 * TX, 2 * TX, TX / 2], pos: [3 * TX, 3 * TX, 6.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [18 * TX, 6 * TX, 8 * TX], pos: [0, 3 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
+    { size: [13 * TX, 3 * TX, 5 * TX], pos: [0, 2 * TX, 3 * TX], color: pal('mat.loam.hi') },
+    { size: [10 * TX, 2 * TX, 5 * TX], pos: [0, 3.5 * TX, 4 * TX], color: pal('husk.doubt.hi') },
+    { size: [9 * TX, 4 * TX, 0.5 * TX], pos: [0, 5.5 * TX, 4.25 * TX], color: pal('ink.void') },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-3 * TX, 5.5 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [3 * TX, 5.5 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [5 * TX, 6 * TX, 8 * TX], pos: [-7 * TX, 5 * TX, TX], color: pal('husk.doubt.base'), rot: [0, 0, 0.15] },
+    { size: [7 * TX, 2 * TX, 2 * TX], pos: [-4 * TX, 8 * TX, 5 * TX], color: pal('cold.dim'), rot: [0, 0, -0.25] },
+    { size: [5 * TX, 6 * TX, 8 * TX], pos: [7 * TX, 5 * TX, TX], color: pal('husk.doubt.base'), rot: [0, 0, -0.15] },
+    { size: [7 * TX, 2 * TX, 2 * TX], pos: [4 * TX, 8 * TX, 5 * TX], color: pal('cold.dim'), rot: [0, 0, 0.25] },
   ],
 });

@@ -19,7 +19,7 @@ import { fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Param
 import { chakraName, effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
 import { chooseLocale } from '../i18n/dom';
 import { type ItemDef, type Req, type SynergyDef } from '../items/types';
-import { isPromised } from '../items/pool';
+import { isBoundToRun } from '../items/pool';
 import type { Polarity } from '../combat/polarity';
 import type { Tier } from '../enemies/tiers';
 import { HUD_ICONS, intentGlyph } from '../content/hud-icons';
@@ -63,8 +63,9 @@ import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTE
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
 import { OptionPress, backdropBacksOut, backdropClosesScreen, backdropResumes, hoverRedraws } from './menu-pointer';
-import { recipeBook, recipeBookHtml } from './recipe-book';
+import { bindRecipeSearch, recipeBook, recipeBookHtml } from './recipe-book';
 import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
+import { ITEMS } from '../content/items';
 import artOfNourishment from '../content/items/art-of-nourishment';
 import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
@@ -2035,6 +2036,7 @@ export class Hud {
         part: (kind, source) => iconDataUrl(PART_BY_ID.get(`${source}.${kind}`) ?? PROJECTION_PARTS.find(p => p.kind === kind)!, 3),
         container: () => hudIconUrl(HEART_HUD.red),
       }, activeDevice(), { nourishmentIcon: plant ? iconDataUrl(artOfNourishment, 3) : undefined, both: access.recipes && access.nourishment });
+      bindRecipeSearch(this.bookEl);
     }
   }
 
@@ -2106,7 +2108,7 @@ export class Hud {
     const p = g.player;
     const ids: string[] = [];
     // a promised piece (the Mender's Thread) is never offered to a toll (GIFTS.md, the promised trait)
-    if (toll?.practices) g.inventory.items.forEach((it, i) => { if (!isPromised(it.def)) ids.push(`item:${i}`); });
+    if (toll?.practices) g.inventory.items.forEach((it, i) => { if (!isBoundToRun(it.def)) ids.push(`item:${i}`); });
     else if (toll) {
       ids.push(...handTollIds(p.hand));
       for (let i = 0; i < p.keys; i++) ids.push(`key:${i}`);
@@ -2160,7 +2162,7 @@ export class Hud {
       : isFlask(m)
         ? tile(`hand:${i}`, iconDataUrl(carriedDef(m), 3), flaskName(m))
         : tile(`hand:${i}`, iconDataUrl(m, 3), partText(m).name))).join('');
-    const items = g.inventory.items.map((it, i) => isPromised(it.def) ? '' : tile(`item:${i}`, iconDataUrl(it.def, 3), itemText(it.def).name)).join('');
+    const items = g.inventory.items.map((it, i) => isBoundToRun(it.def) ? '' : tile(`item:${i}`, iconDataUrl(it.def, 3), itemText(it.def).name)).join('');
     const body = toll.practices
       ? section('toll.sec.item', items)
       : section('toll.sec.hand', hands) + section('toll.sec.key', keys) + section('toll.sec.bomb', bombs) + section('toll.sec.heart', hearts);
@@ -2258,7 +2260,7 @@ export class Hud {
     if (!(section instanceof HTMLDetailsElement)) return false;
     const open = !section.open;
     if (summary.dataset.id === 'chakras') this.inventoryPanels.chakras = open;
-    else this.inventoryPanels.stats = open;
+    else if (summary.dataset.id === 'stats') this.inventoryPanels.stats = open;
     section.open = open;
     return true;
   }
@@ -2316,12 +2318,26 @@ export class Hud {
     const supplies = `<div class="supplies"><span><img src="${hudIconUrl(bombIcon)}" alt="${th('toll.bomb')}">${fmtNum(g.player.bombs)}</span>` +
       `<span><img src="${hudIconUrl(HUD_ICONS.key)}" alt="${th('toll.key')}">${fmtNum(g.player.keys)}</span></div>`;
 
+    const burdens = g.canChooseBurden
+      ? `<details><summary data-id="burdens">${th('inv.burden')}</summary><p>${th('inv.burdenCost')}</p>` +
+        ITEMS.filter(i => i.harmful).map(i => {
+          const label = itemText(i);
+          return `<p><b>${esc(label.name)}</b> · ${esc(label.effect)} <button type="button" data-burden="${i.id}">${th('inv.acceptBurden')}</button></p>`;
+        }).join('') + '</details>' : '';
+
     this.invEl.innerHTML =
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
-      `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}</section>` +
+      `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}${burdens}</section>` +
       `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><dl class="stat-grid">${stats}</dl></details></section></div></div>`;
 
+    for (const button of this.invEl.querySelectorAll<HTMLButtonElement>('[data-burden]')) {
+      button.addEventListener('click', () => {
+        if (!g.chooseBurden(button.dataset.burden!)) return;
+        this.selected = button.dataset.burden!;
+        this.renderInventory(g);
+      });
+    }
     for (const summary of this.invEl.querySelectorAll<HTMLElement>('details > summary')) {
       summary.addEventListener('click', event => {
         // The native toggle event is deferred and can be lost when closing or redrawing immediately.

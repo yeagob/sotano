@@ -34,7 +34,7 @@ export interface GameEvents {
    *  can be changed, or cancel to stop it. */
   /** `polarity` is the loaded intention's: every hit of the stroke follows it (combat/polarity.ts). */
   strike: { weapon: WeaponId; damage: number; mining: number; reach: number; color: number; tags: Set<string>; polarity: Polarity };
-  intentHit: { kind: 'actor' | 'cube' | 'block'; target: number; x: number; y: number; z: number; nx: number; ny: number; nz: number; vx: number; vy: number; vz: number; intent: IntentSpec };
+  intentHit: { kind: 'actor' | 'cube' | 'block'; target: number; x: number; y: number; z: number; nx: number; ny: number; nz: number; vx: number; vy: number; vz: number; intent: IntentSpec; block?: { x: number; y: number; z: number } };
   /** An intention rebounded off a block (`bounce` is 1 for its first rebound, 2… after). `x, y, z` is the bounce point,
    *  `nx, ny, nz` the face normal and `vx, vy, vz` the reflected velocity: hooks may change the velocity and the spec.
    *  New intentions born at the bounce point go in `launch`; the core adds them after the frame's loop, so it is safe
@@ -163,7 +163,7 @@ export interface GameEvents {
   /** Genuine Journey movement on eligible Sky cloud. React only. */
   journeyCloudGlide: Record<string, never>;
 
-  brew: { potion: string; iced: boolean; contents: number; x: number; y: number; z: number };
+  brew: { potion: string; iced: boolean; extraSeconds?: number; contents: number; x: number; y: number; z: number };
   drink: { potion: string; rooms: number };
   /** A boss of a floor was overcome, once per boss room (ACHIEVEMENTS §1): its health reached zero (`destroyed`), it turned
    *  to the player's side (`converted`), or the Shadow's own ending was reached by standing still beside it (`stillness`). `mastery` is the Roots' mastery level the run was carved

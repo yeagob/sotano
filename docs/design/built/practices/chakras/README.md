@@ -13,24 +13,24 @@ The seven paths are the seven chakras and the seven states of being (issue #362,
 
 | Path | Spanish | Glyph | What it develops | Practices | Effect when open | Achievement |
 |---|---|---|---|---|---|---|
-| [Crown](CROWN.md) | Coronal | ⬟ | The spirit. The Miracles are here | 15 | Invulnerability after a hit x1.5 | Beyond the Self |
-| [Third eye](BROW.md) | Tercer ojo | ◉ | The mind. The Instant Camera is here | 15 | Range x1.25, reach +1 | Seeing Clearly |
+| [Crown](CROWN.md) | Coronal | ⬟ | The spirit. The Miracles are here | 16 | Invulnerability after a hit x1.5 | Beyond the Self |
+| [Third eye](BROW.md) | Tercer ojo | ◉ | The mind. The Instant Camera is here | 14 | Range x1.25, reach +1 | Seeing Clearly |
 | [Throat](THROAT.md) | Garganta | ⬡ | Communication | 13 | Intention speed x1.25, size x1.15; an ally's hit makes a hostile projection a friend | Finding Your Voice |
-| [Heart](HEART.md) | Corazón | ◆ | The emotions | 18 | Luck +2; an ally's hit makes a hostile projection a friend | An Open Heart |
+| [Heart](HEART.md) | Corazón | ◆ | The emotions | 16 | Luck +2; an ally's hit makes a hostile projection a friend | An Open Heart |
 | [Solar plexus](SOLAR.md) | Plexo solar | ▲ | Fire and transformation | 7 | Damage x1.15, mining x1.2 | A Steady Flame |
-| [Sacral](SACRAL.md) | Sacro | ● | The will | 7 | Fire rate x1.15, jump x1.15 | The River Within |
+| [Sacral](SACRAL.md) | Sacro (Hara) | ● | The will | 9 | Fire rate x1.15, jump x1.15 | The River Within |
 | [Root](ROOT.md) | Raíz | ■ | The body: the most physical practices | 18 | Move speed x1.15, kick x1.3 | Feet on the Ground |
 
 ## The practices of each path
 
-Every practice is on exactly one path. 93 practices in all (the files of `src/content/items/`, without `index.ts` and `stacking.ts`). The paths hold Root 18, Sacral 7, Solar plexus 7, Heart 18, Throat 13, Third eye 15 and Crown 15; the owner accepts this balance and plans to add practices to the Sacral and the Solar plexus later.
+Every practice is on exactly one path. The historical 93-practice roster below holds Root 18, Sacral 9, Solar plexus 7, Heart 16, Throat 13, Third eye 14 and Crown 16. The live catalogue in `src/content/items/` also includes later additions.
 
-- **Crown (Coronal):** Daily Meditation, Dr. Launcher, Guarding the Centre, Kairos, Like Water, Lucid Dream, Satori, Serendipity, Shield, Solve et Coagula, Spiral Growth, Stolen Fire, Tao Te Ching, Tea Ceremony, “Thinking, Waiting, Fasting”.
-- **Third eye (Tercer ojo):** Aha Moment, As a Man Thinketh, Bolt from the Blue, Chunking, Deep Focus, Dowsing, Dual Process, Flow, Instant Camera, Lion's Mane, Prescience, Rule of Three, Second Brain, Triangulation, Visualization.
+- **Crown (Coronal):** Daily Meditation, Dr. Launcher, Guarding the Centre, Kairos, Like Water, Lucid Dream, Receiving Insight, Satori, Serendipity, Shield, Solve et Coagula, Spiral Growth, Stolen Fire, Tao Te Ching, Tea Ceremony, “Thinking, Waiting, Fasting”.
+- **Third eye (Tercer ojo):** Aha Moment, As a Man Thinketh, Chunking, Deep Focus, Dowsing, Dual Process, Flow, Instant Camera, Lion's Mane, Prescience, Rule of Three, Second Brain, Triangulation, Visualization.
 - **Throat (Garganta):** Affirmation, Apprenticeship, Book of Secrets, Cut Ties with Toxic Relationships, Dialectic, Eye Contact, Letters from a Stoic, Reframing, Remember Breathing, Resonance, Self-Distancing, Socratic Questioning, Thought Stopping.
-- **Heart (Corazón):** Art Therapy, Bilateral Stimulation, Breaking Bread, Exposure, Follow the Omens, Forgiveness, Grace Before Meals, Gratitude Journal, Kinship, Mender's Thread, Nothing Personal, Post-Traumatic Growth, Pressure Valve, Acceptance, Rapport, Self-Compassion, Symbolic Act, Systemic Constellation.
+- **Heart (Corazón):** Breaking Bread, Exposure, Follow the Omens, Forgiveness, Grace Before Meals, Gratitude Journal, Kinship, Mender's Thread, Nothing Personal, Post-Traumatic Growth, Pressure Valve, Acceptance, Rapport, Self-Compassion, Symbolic Act, Systemic Constellation.
 - **Solar plexus (Plexo solar):** Controlled Burn, Distillation, Firewalking, Inner Fire, Kindling, Spagyric Art, Waymark.
-- **Sacral (Sacro):** Bounce Back, Growth Mindset, Habit Stacking, Kaizen, Faith, Self-Reliance, Stoic Resolve.
+- **Sacral (Sacro / Hara):** Art Therapy, Bilateral Stimulation, Bounce Back, Growth Mindset, Habit Stacking, Kaizen, Faith, Self-Reliance, Stoic Resolve.
 - **Root (Raíz):** Box Breathing, Child's Pose, Discharge, Double Jump, Fartlek, Furoshiki, Grounding, Hara Hachi Bu, Herbal Lore, Irimi, Kundalini Serpent, Mindful Eating, Nourishment, Sleep Hygiene, Stretch, Triple Jump, Walk Slowly, Wall Jump.
 
 How they were placed, by the theme of each path: the body itself (rest, food, breath, the body's movement, the jumps and the run) on the Root; discipline, small steps, belief in oneself and resilience on the Sacral; fire, alchemy and what turns one thing into another on the Solar plexus; feeling, release, forgiveness, company and intuition on the Heart; words, questions, the voice and the rebound on the Throat; sight, focus, absorption, insight and memory on the Third eye; the impossible, the meditative and the Tao's water on the Crown.

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ITEM_BY_ID } from '../src/content/items';
 import { EXTRA_PRACTICE_BAND, FIXED_PRACTICES, fixedPracticeAt, rootsRewards } from '../src/content/tables/roots-mastery';
 import { AIR, MAT } from '../src/content/materials';
@@ -16,6 +16,28 @@ function roots(seed: number, level: number) {
   const items = drawRootsItems(run.pools, run.rr, f0, level, drawn);
   return { run, f0, drawn, sites, items };
 }
+
+it('swaps the fixed Roots copy of Inclinarte if the player gains it elsewhere', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  const { Game } = await import('../src/game/game').finally(() => vi.unstubAllGlobals());
+  const { run, drawn, sites, items } = roots(7, 25);
+  const site = sites.find(s => s.fixed === 'balasana')!;
+  expect(items.get(site.key)).toBe('balasana');
+  const old = { taken: false };
+  const entry = { site, item: 'balasana', pickup: old, again: 0 };
+  const item = ITEM_BY_ID.get('balasana')!;
+  const game = Object.assign(Object.create(Game.prototype), {
+    rootsSpots: [entry], rootsDrawn: drawn, pools: run.pools, rng: run.rr,
+    inventory: { gain: vi.fn(() => ({ instance: { uid: 1, def: item } })), items: [{ def: item }] },
+    pickups: { take: vi.fn((p: typeof old) => { p.taken = true; }), add: vi.fn(() => ({ taken: false })) },
+    bus: { emit: vi.fn() }, hud: { setItems: vi.fn() }, clampHealth: vi.fn(),
+  }) as InstanceType<typeof Game>;
+  expect(game.grant('balasana')).toBe(true);
+  expect(old.taken).toBe(true);
+  expect(entry.item).not.toBe('balasana');
+  expect(entry.again).toBe(1);
+  expect(run.pools.isTaken('balasana')).toBe(true);
+});
 
 describe('the fixed extra practices of the Roots (REWARDS §4, issue #277)', () => {
   it('the table names the run, the crouch and the Book of Secrets at the levels the extra practices start', () => {

@@ -36,3 +36,16 @@ Every practice must touch at least two systems: combat and blocks, or blocks and
 ## Potions
 
 The potions proposal, the alembic and the brewing of captive parts into potions, is in [potions](potions/README.md). It is a proposal, not a decision. It is the candidate answer to [PARTS-PURPOSE](PARTS-PURPOSE.md) and to the shop question in [SHOP](SHOP.md).
+
+## #340 · proposed rules in playtesting
+
+- [Friendship · Amistad (#798)](FRIENDSHIP.md)
+- [Teachers · Maestros (#799)](TEACHERS.md)
+- [Doom Scrolling · Doom Scrolling (#802)](DOOM-SCROLLING.md)
+- [Keeping Up Appearances · Querer aparentar (#804)](KEEPING-UP.md)
+- [Consumerism · Consumismo (#801)](CONSUMERISM.md)
+- [Smoking · Fumar (#807)](SMOKING.md)
+- [Drinking · Beber (#808)](DRINKING.md)
+- [Anxious Eating · Comer con ansiedad (#810)](ANXIOUS-EATING.md)
+- [Comparison · Comparación (#803)](COMPARISON-BURDEN.md)
+- [Toxicity · Toxicidad (#805)](TOXICITY.md)

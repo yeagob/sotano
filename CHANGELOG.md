@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.4-beta · 2026-12-15](#054-beta--2026-12-15)
 - [0.5.3-beta.f2 · 2026-12-15](#053-betaf2--2026-12-15)
 - [0.5.3-beta.f1 · 2026-12-14](#053-betaf1--2026-12-14)
 - [0.5.3-beta · 2026-12-14](#053-beta--2026-12-14)
@@ -70,6 +71,138 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.4-beta · 2026-12-15
+
+### #984 — A new icon for Take Perspective
+
+- **Take Perspective (src/content/items/ahamoment.ts)**: three voxel figures recede into the distance as the intention jumps between them. The practice itself is unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/984
+
+#### Deployment notes
+
+No deployment action required.
+
+### #981 — A robot for Art Therapy
+
+- **Art Therapy (src/content/items/arttherapy.ts)**: the icon now shows a colourful block robot and the missing piece beside its feet. It moves to the Sacral chakra (Hara); its body is Emotional only. Healing rules are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/981
+
+#### Deployment notes
+
+No deployment action required.
+
+### #979 — Unique practices and Bilateral cadence
+
+- Affirmation, Inclinarte and The Art of Nourishment are non-stackable. Affirmation still copies blocks made by earlier intentions. Practice grants, pools and duplication follow the same uniqueness rule. Their existing icons and unlocks are unchanged.
+- Bilateral Stimulation now explains its existing cadence scaling and alternation without changing how it works.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #978 — Receiving Insight
+
+- **Receiving Insight (src/content/items/boltfromtheblue.ts)**: the Crown practice now sends a red or white ray to up to four projections. Additional copies add two targets and two force per ray. White rays heal wounded allies or build trust with hostile projections. With no targets, four harmless rays light the room.
+
+Issue: https://github.com/yeagob/sotano/issues/978
+
+#### Deployment notes
+
+No deployment action required.
+
+### #974 — Learning grows with practice
+
+- Learning now shows a spoon stirring a pot. Each extra copy adds 30 seconds to timed brews and restores another quarter heart per brew or meal.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #974 — Practice text review
+
+- Learning, The Art of Nourishment, Art Therapy and Bow Your Head share one short line between pickup and pause. Their bilingual text has been revised without changing effects. Bow Your Head now specifies that the reduced damage is projection contact damage.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #970 — Bilateral Stimulation: the small dance
+
+- Bilateral Stimulation now belongs to the Sacral chakra and the physical body. The pickup and pause share a new line about shifting your weight from side to side, and the teaching expands on the exercise. Its cadence, alternating hands and icon are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #970 — Edit practice classifications
+
+- The practice editor can change a practice's chakra and its bodies, independently. Both changes are shown before publishing.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #965 — Find potion recipes in either book
+
+- **Recipe Book and Art of Nourishment**: search potion recipes by name in either book.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #963 — Projection silhouettes
+
+- **Projection redesign (src/content/enemies/index.ts)**: the regular projections have new silhouettes that express their patterns, without changing how they behave.
+
+Issue: https://github.com/yeagob/sotano/issues/963
+
+#### Deployment notes
+
+No deployment action required.
+
+### #948 — Affirmation copies the block actually hit
+
+- **Affirmation** uses the exact voxel hit at edges and corners instead of occasionally selecting its neighbour. Its existing rules for free space, materials and one copy per intention are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #535 — Fifteen retuned projection encounters and safer ground routes
+
+- **Movement and terrain** (src/enemies/vault.ts): Burnout and Reactivity vault hazards, Perfectionism cuts a dash lane, Isolation raises ice again and Diogenes visibly collects blocks.
+- **Timing and pressure** (src/content/enemies): three staggered Tribunal bolts, two Margin lobs, field healing from Never Enough, a distinct Noise cue and a four-block moving pull from Craving.
+- **Five more patterns** (src/enemies/variations.ts): Despondency rains down marked drops, Rumination orbits, Autopilot keeps moving, Resentment grows faster and Scarcity consumes a stolen prize every three seconds.
+- **Lava ledges** (src/entities/enemies.ts, #955): ground projections stop before an exposed lava drop without blocking a safe leap or a bridge.
+
+Issue: https://github.com/yeagob/sotano/issues/535
+
+#### Deployment notes
+
+No deployment action required.
+
+### #535 — Forty projections, forty ways to react
+
+- **Projection encounters** (src/content/enemies): all 40 standard forms now have tell, movement, response, and recovery tuned to their identity. Duda feints and charges, Impulso lands where it marked, La salida fácil crosses the ceiling, and the deepest rooms introduce reflected lanes, isolated hollows, and repeated or staggered attacks.
+- **Counterplay and performance** (src/enemies): existing collisions, cover, combat states and effects are reused. The new warning shapes reuse the existing instanced warning mesh, with no new shaders or assets. Queued room attacks stay in their room and can be interrupted or shielded by cover according to their shape. Allies, bosses and room rosters keep their own rules.
+
+Issue: https://github.com/yeagob/sotano/issues/535
+
+#### Deployment notes
+
+No deployment action required.
+
+### #340 — Companions and optional challenges
+
+- **Friendship and Teachers**: turn a projection or a boss into an ally to meet a companion that echoes your ordinary intentions. Teachers upgrades the same companion.
+- **Eight optional burdens**: before descending, open Practices in the Roots to choose one clearly marked challenge for this run. None appear in random rewards or count towards chakras.
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.5.3-beta.f2 · 2026-12-15
 

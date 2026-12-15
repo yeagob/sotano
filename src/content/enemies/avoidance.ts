@@ -1,3 +1,4 @@
+import { clearLine } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -18,6 +19,7 @@ const OMEN = 1;
 const EMERGE = 0.55;
 /** Seconds it stands after the emergence, flaring its eyes, before it shoots. */
 const AIM = 0.3;
+const aimMarks = new WeakMap<Enemy, {x: number; y: number; z: number}>();
 /** Seconds it stays visible after its shot, then it shuts (or it goes on to its next cycle in the window). */
 const PEEK = 1.2;
 /** One cycle while out: the hop and step, the aim and the shot, and the peek after it. The shortest window. */
@@ -53,7 +55,7 @@ const shut: Behaviour = {
     if (left !== undefined) windows.set(e, left - ctx.dt);
     switch (e.state) {
       case 'omen': return omen(e, ctx);
-      case 'emerge': return emerge(e);
+      case 'emerge': return emerge(e, ctx);
       case 'aim': return aim(e, ctx);
       case 'peek': return peek(e, ctx);
       default: return shutting(e, ctx);
@@ -104,13 +106,15 @@ function breakOut(e: Enemy, ctx: EnemyCtx) {
 }
 
 /** It is out: it hops and steps sideways. Hittable from the first frame. It never shoots during this. */
-function emerge(e: Enemy) {
+function emerge(e: Enemy, ctx: EnemyCtx) {
   e.pulse = 0.2;
   const [dx, dz] = steps.get(e) ?? [0, 0];
   e.wishX = dx * WALK; e.wishZ = dz * WALK;
   if (e.timer > 0) return;
   e.wishX = 0; e.wishZ = 0;
   e.state = 'aim'; e.timer = AIM;
+  const t = ctx.target(e);
+  if (t && e.faction === 'projection') aimMarks.set(e, { x: t.x, y: t.y, z: t.z });
 }
 
 /** It stands and flares its eyes: the read before the shot. */
@@ -118,8 +122,10 @@ function aim(e: Enemy, ctx: EnemyCtx) {
   e.wishX = 0; e.wishZ = 0;
   e.pulse = Math.min(1, 1 - e.timer / AIM);
   if (e.timer > 0) return;
-  const t = ctx.target(e);
-  if (t) ctx.shootAt(e, t.x, t.y + 1, t.z);
+  const live = ctx.target(e);
+  const t = e.faction === 'projection' ? aimMarks.get(e) : live;
+  aimMarks.delete(e);
+  if (live && t && clearLine(ctx, e.body, t)) ctx.shootAt(e, t.x, t.y + 1, t.z);
   // the peek after this shot is a full one when another cycle still fits after it; otherwise it takes the time left
   const left = windows.get(e) ?? PEEK;
   const more = left - PEEK >= EMERGE + AIM;
@@ -170,9 +176,13 @@ export default defineEnemy({
   drops: { heart: 0.07, key: 0.04 },
   behaviour: shut,
   model: [
-    { size: [14 * TX, 14 * TX, 14 * TX], pos: [0, 7 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [12 * TX, 12 * TX, TX / 2], pos: [0, 7 * TX, 7.25 * TX], color: pal('husk.doubt.base') },
-    { size: [3 * TX, 2 * TX, TX / 2], pos: [-3 * TX, 8 * TX, 7.5 * TX], color: pal('cold.dim'), glow: true, name: 'tell' },
-    { size: [3 * TX, 2 * TX, TX / 2], pos: [3 * TX, 8 * TX, 7.5 * TX], color: pal('cold.dim'), glow: true, name: 'tell' },
+    { size: [12 * TX, 5 * TX, 6 * TX], pos: [0, 3 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
+    { size: [14 * TX, 2 * TX, 9 * TX], pos: [0, TX, TX], color: pal('cold.dim') },
+    { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [-TX, 3.75 * TX, 3.25 * TX], color: pal('ink.void') },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-3 * TX, 3.75 * TX, 3.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [TX, 3.75 * TX, 3.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [14 * TX, 3 * TX, 9 * TX], pos: [-0.5 * TX, 7 * TX, TX], color: pal('husk.doubt.hi'), rot: [0, 0, -0.15] },
+    { size: [9 * TX, TX, 6 * TX], pos: [-TX, 9 * TX, 0], color: pal('cold.rim'), rot: [0, 0, -0.15] },
+    { size: [2 * TX, 4 * TX, 6 * TX], pos: [6 * TX, 3.5 * TX, TX], color: pal('husk.doubt.hi') },
   ],
 });

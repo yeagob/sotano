@@ -48,8 +48,8 @@ describe('deep projection pressure', () => {
     const actors=[who(1),who(2,1.1),who(3,0,13),who(4,0,12,'projection')];
     const hit:number[]=[];
     const hazards=new Hazards(new THREE.Scene(),{actors:()=>actors,hurt:a=>{hit.push(a.id);},affect:()=>{},push:()=>{},particles:()=>{},live:()=>{}});
-    const e={clock:4,timer:1,speed:1,body:{x:0,y:0,z:0},id:12} as Enemy;
-    const t={x:5,y:0,z:0}; const ctx={dt:1/60,near:()=>t,target:()=>t,strike:(_e:Enemy,s:Strike)=>hazards.add(12,'projection','shortcut',s,12)} as unknown as EnemyCtx;
+    const e={clock:4,timer:1,speed:1,state:'move',faction:'projection',body:{x:0,y:0,z:0,onGround:true},id:12} as Enemy;
+    const t={x:5,y:0,z:0}; const ctx={dt:1/60,near:()=>t,target:()=>t,dist:()=>5,strike:(_e:Enemy,s:Strike)=>hazards.add(12,'projection','shortcut',s,12)} as unknown as EnemyCtx;
     ENEMY_BY_ID.get('shortcut')!.behaviour.update(e,ctx);
     hazards.update(.73,12);expect(hit).toEqual([]);
     for(let i=0;i<70;i++)hazards.update(1/60,12);

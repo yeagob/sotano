@@ -199,3 +199,7 @@ Not listed, because they are not works: the saints and the Virgin in the scene o
 | `platformers` | The classic 2D platformers (*Super Mario Bros.*, Nintendo, 1985, and its heirs) | The mushroom that makes you bigger, breaking bricks with your head, the princess who is "in another castle" (as a paraphrased wink) | Names, characters, sprites, music, exact quotes |
 
 The project is meant to be full of these winks, out of love for games (see [first draft, A love letter to games](../design/built/story/NAMING.md)): every game we wink at gets a row here, with what we take and what we never take.
+
+### The Roots · alliances and burdens (#340)
+
+Original design by Santiago Dopazo, using everyday concepts rather than quotations or clinical claims. Friendship and Teachers share the image of a companion light. The eight optional challenges describe habits, not identities; their numbers are game rules, not health advice.

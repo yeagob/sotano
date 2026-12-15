@@ -60,6 +60,59 @@ describe('placeable materials (Affirmation copies only ordinary blocks)', () => 
   });
 });
 
+describe('Affirmation during a real multi-shot volley (#948)', () => {
+  it('lets separate shots copy forward copies until placement is blocked', () => {
+    const cells = new Map<string, number>([['4,0,0', MAT.stone]]);
+    const bus: GameBus = createBus();
+    const stats = new StatSheet();
+    const placed: string[] = [];
+    let inventory: Inventory;
+    const api = {
+      bus, stats: () => stats.all, defer: (fn: () => void) => bus.defer(fn),
+      heal: () => {}, collect: () => true, damagePlayer: () => {}, rng: () => new Rng(1),
+      has: (id: string) => inventory.has(id), hasTag: (tag: string) => inventory.hasTag(tag),
+      materialAt: (x: number, y: number, z: number) => cells.get(`${x},${y},${z}`) ?? AIR,
+      placeBlock: (x: number, y: number, z: number, m: number) => {
+        const key = `${x},${y},${z}`;
+        // Pretend x < 1 is the player's body/room wall; preserve real placement refusals.
+        if (x < 1 || y !== 0 || z !== 0 || cells.has(key)) return false;
+        cells.set(key, m); placed.push(key); return true;
+      },
+      message: () => {},
+    } as unknown as HostApi;
+    inventory = new Inventory(new Map([['affirmation', affirmation]]), [], stats, () => bus, () => api);
+    inventory.gain('affirmation');
+    let zeroNormals = 0;
+    const hooks: IntentHooks = {
+      solid: (x, y, z) => cells.has(`${x},${y},${z}`),
+      hitBlock: () => false, tier: () => 0, debrisAt: () => -1, hitDebris: () => {},
+      enemyAt: () => -1, hitEnemy: () => {}, splash: () => {},
+      hit: (kind, target, point, normal, vel, intent, block) => {
+        if (kind === 'block' && normal.lengthSq() === 0) zeroNormals++;
+        bus.emit('intentHit', { kind, target, x: point.x, y: point.y, z: point.z,
+          nx: normal.x, ny: normal.y, nz: normal.z, vx: vel.x, vy: vel.y, vz: vel.z,
+          intent, block });
+      },
+      nearestBlock: () => null, nearestEnemy: () => null,
+    };
+    const intents = new Intents(new THREE.Scene(), hooks);
+    const spec = { ...shot(), speed: 20, flight: 5, volley: 3 };
+    intents.fire(spec, new THREE.Vector3(0.5, 0.5, 0.5), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    for (let i = 0; i < 30; i++) intents.update(1 / 60);
+    expect(zeroNormals).toBeGreaterThan(0);
+    // Two shots can share one source; after the first takes x=2, the other is refused.
+    expect(placed.sort()).toEqual(['2,0,0', '3,0,0']);
+    // The next independent shot may copy the nearest copy into x=1.
+    intents.fire(shot(), new THREE.Vector3(0.5, 0.5, 0.5), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    for (let i = 0; i < 30; i++) intents.update(1 / 60);
+    expect(placed.sort()).toEqual(['1,0,0', '2,0,0', '3,0,0']);
+    // A further shot cannot place inside x < 1 (the simulated body/wall).
+    intents.fire(shot(), new THREE.Vector3(0.5, 0.5, 0.5), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    for (let i = 0; i < 30; i++) intents.update(1 / 60);
+    expect(placed).toHaveLength(3);
+  });
+});
+
 describe('Affirmation: a copy beside the block it hits', () => {
   /** A block hit on the face n of the stone at (9,3,7): the hit point is on that face, the copy goes into (9,3,7) + n. */
   function hitFace(bus: GameBus, spec: IntentSpec, kind: 'block' | 'actor' = 'block', n: [number, number, number] = [1, 0, 0]) {
@@ -74,6 +127,40 @@ describe('Affirmation: a copy beside the block it hits', () => {
     hitFace(bus, spec);
     expect(placed).toEqual([[10, 3, 7, MAT.stone, 'affirmation']]);
     expect(spec.tags.has(COPIED)).toBe(true);
+  });
+
+  it('uses the raycast cell when a hit lands exactly on a corner (#948)', () => {
+    const { bus, placed } = rig(['affirmation']);
+    // The true source cell is (2,3,0): x=3 is also its right edge.
+    bus.emit('intentHit', { kind: 'block', target: -1, x: 3, y: 3, z: 0.5,
+      nx: 0, ny: -1, nz: 0, vx: 1, vy: 1, vz: 0, intent: shot(),
+      block: { x: 2, y: 3, z: 0 } } as never);
+    expect(placed).toEqual([[2, 2, 0, MAT.stone, 'affirmation']]);
+  });
+
+  it('allows a new intention to copy a block created by a previous one (#948)', () => {
+    const { bus, placed } = rig(['affirmation']);
+    hitFace(bus, shot());
+    bus.emit('intentHit', { kind: 'block', target: -1, x: 11, y: 3.5, z: 7.5,
+      nx: 1, ny: 0, nz: 0, vx: 1, vy: 0, vz: 0, intent: shot(),
+      block: { x: 10, y: 3, z: 7 } } as never);
+    expect(placed.map(p => p.slice(0, 3))).toEqual([[10, 3, 7], [11, 3, 7]]);
+  });
+
+  it('recovers the entry face when an earlier volley copy encloses a moving shot (#948)', () => {
+    const { bus, placed } = rig(['affirmation']);
+    bus.emit('intentHit', { kind: 'block', target: -1, x: 2.8, y: 3.5, z: 7.5,
+      nx: 0, ny: 0, nz: 0, vx: 10, vy: 0, vz: 0, intent: shot(),
+      block: { x: 2, y: 3, z: 7 } } as never);
+    expect(placed).toEqual([[1, 3, 7, MAT.stone, 'affirmation']]);
+  });
+
+  it('never invents a face when a projectile inside a block has no velocity', () => {
+    const { bus, placed } = rig(['affirmation']);
+    bus.emit('intentHit', { kind: 'block', target: -1, x: 2.5, y: 3.5, z: 7.5,
+      nx: 0, ny: 0, nz: 0, vx: 0, vy: 0, vz: 0, intent: shot(),
+      block: { x: 2, y: 3, z: 7 } } as never);
+    expect(placed).toHaveLength(0);
   });
 
   it('uses the face normal in every direction', () => {

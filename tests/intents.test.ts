@@ -26,6 +26,29 @@ function rig(blocks: Set<string>, tier = 0) {
 
 const wall = (n: number) => new Set(Array.from({ length: n }, (_, i) => `${3 + i},0,0`));
 
+describe('voxel collision events (#948)', () => {
+  it('forwards the exact raycast cell at a corner, without changing the impact point', () => {
+    const events: { p: number[]; block: number[] }[] = [];
+    const hooks: IntentHooks = {
+      solid: (x, y, z) => x === 2 && y === 3 && z === 0,
+      hitBlock: () => false, tier: () => 0, debrisAt: () => -1, hitDebris: () => {},
+      enemyAt: () => -1, hitEnemy: () => {}, splash: () => {},
+      hit: (kind, _target, p, _n, _v, _spec, block) => {
+        if (kind === 'block' && block) events.push({ p: [p.x, p.y, p.z], block: [block.x, block.y, block.z] });
+      },
+      nearestBlock: () => null, nearestEnemy: () => null,
+    };
+    const intents = new Intents(new THREE.Scene(), hooks);
+    const spec = { ...intentFromStats(BASE_STATS, 'positive'), speed: 20, flight: 5 };
+    intents.fire(spec, new THREE.Vector3(0.5, 0.5, 0.5), new THREE.Vector3(1, 1, 0), new THREE.Vector3());
+    for (let i = 0; i < 30; i++) intents.update(1 / 60);
+    expect(events).toHaveLength(1);
+    expect(events[0].block).toEqual([2, 3, 0]);
+    expect(events[0].p[0]).toBeCloseTo(3);
+    expect(events[0].p[1]).toBeCloseTo(3);
+  });
+});
+
 describe('phasing intentions (Tao Te Ching)', () => {
   it('pass through up to five blocks, damaging every one of them, then stop at the sixth', () => {
     const { intents, state } = rig(wall(8), 3);

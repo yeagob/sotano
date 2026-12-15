@@ -1,3 +1,4 @@
+import { vault } from '../../enemies/vault';
 import { pal } from '../palette';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -39,13 +40,19 @@ export default defineEnemy({
   maxFloor: 8,
   drops: { heart: 0.1, bomb: 0.08 },
   elements: { fire: { path: 'cross', harm: 0, speed: 1 }, lava: { path: 'avoid' } },
-  behaviour: burn,
+  behaviour: vault('overheat', burn),
   model: [
-    { size: [8 * TX, 10 * TX, 6 * TX], pos: [0, 6 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [6 * TX, 6 * TX, 6 * TX], pos: [0, 13 * TX, 0], color: pal('husk.doubt.base') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-1.5 * TX, 13 * TX, 3.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [1.5 * TX, 13 * TX, 3.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 4 * TX, 2 * TX], pos: [-5 * TX, 6 * TX, 0], color: pal('husk.doubt.hi'), name: 'armL' },
-    { size: [2 * TX, 4 * TX, 2 * TX], pos: [5 * TX, 6 * TX, 0], color: pal('husk.doubt.hi'), name: 'armR' },
+    { size: [6 * TX, 9 * TX, 6 * TX], pos: [0, 7 * TX, 0], color: pal('husk.doubt.base'), rot: [0, 0, -0.19], name: 'body' },
+    { size: [7 * TX, 5 * TX, 6 * TX], pos: [2 * TX, 11 * TX, 0], color: pal('husk.doubt.hi'), rot: [0, 0, -0.18], name: 'head' },
+    { size: [6 * TX, 4 * TX, 0.5 * TX], pos: [2 * TX, 11 * TX, 3.75 * TX], color: pal('ink.void') },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [0.5 * TX, 11 * TX, 4.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [3.5 * TX, 11 * TX, 4.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [2 * TX, 7 * TX, 2 * TX], pos: [-4 * TX, 6 * TX, TX], color: pal('cold.dim'), rot: [0, 0, 0.55], name: 'armL' },
+    { size: [2 * TX, 5 * TX, 3 * TX], pos: [-2 * TX, 2 * TX, 0], color: pal('husk.doubt.dark'), rot: [0, 0, 0.55], name: 'legL' },
+    { size: [2 * TX, 7 * TX, 2 * TX], pos: [4 * TX, 6 * TX, TX], color: pal('cold.dim'), rot: [0, 0, -0.55], name: 'armR' },
+    { size: [2 * TX, 5 * TX, 3 * TX], pos: [2 * TX, 2 * TX, 0], color: pal('husk.doubt.dark'), rot: [0, 0, -0.55], name: 'legR' },
+    { size: [2 * TX, 5 * TX, 2 * TX], pos: [-3 * TX, 11 * TX, 0], color: pal('cold.rim'), rot: [0, 0, 0.65] },
+    { size: [2 * TX, 2 * TX, 2 * TX], pos: [-5 * TX, 13 * TX, 0], color: pal('cold.dim') },
+    { size: [3 * TX, TX, 0.5 * TX], pos: [0, 4 * TX, 3.25 * TX], color: pal('cold.body') },
   ],
 });

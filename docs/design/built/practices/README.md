@@ -70,7 +70,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Triangulation](mind/TRIANGULATION.md) | Mind | 4 | treasure rooms, vault rooms |
 | [Dowsing](mind/DOWSING.md) | Mind | 2 | treasure rooms |
 | [Visualization](mind/VISUALIZATION.md) | Mind | 1 | treasure rooms, boss rewards |
-| [Bolt from the Blue](BOMBS.md#3-bolt-from-the-blue-boltfromtheblue) | Mind | 3 | treasure rooms |
+| [Receiving Insight](BOMBS.md#3-receiving-insight-boltfromtheblue) | Mind | 3 | treasure rooms |
 | [Affirmation](emotion/AFFIRMATION.md) | Emotion | 3 | treasure rooms |
 | [Art Therapy](emotion/ART-THERAPY.md) | Emotion | 2 | treasure rooms |
 | [Exposure](emotion/EXPOSURE.md) | Emotion | 2 | treasure rooms |

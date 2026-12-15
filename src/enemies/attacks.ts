@@ -2,16 +2,18 @@
 import * as THREE from 'three';
 import { pal, type PalToken } from '../content/palette';
 import { hostile, type Actor, type Faction } from '../entities/actors';
+import { raycastVoxels } from '../physics/raycast';
+import type { Enemy } from './types';
 import { fx } from '../core/fx';
 
 export type FieldEffect = 'slow' | 'mute' | 'sting' | 'hold';
 
 export type Shape =
-  | { kind: 'line'; x0: number; z0: number; x1: number; z1: number; y: number; width: number }
-  | { kind: 'ring'; x: number; y: number; z: number; r: number; grow: number; width: number; height: number }
+  | { kind: 'line'; x0: number; z0: number; x1: number; z1: number; y: number; width: number; clip?: boolean }
+  | { kind: 'ring'; x: number; y: number; z: number; r: number; grow: number; width: number; height: number; dropFrom?: number }
   | { kind: 'field'; x: number; y: number; z: number; r: number; effect: FieldEffect; linger?: number }
-  | { kind: 'pull'; x: number; y: number; z: number; r: number; force: number }
-  | { kind: 'sweep'; axis: 'x' | 'z'; from: number; to: number; speed: number; across: [number, number]; y: number; height: number; width: number };
+  | { kind: 'pull'; x: number; y: number; z: number; r: number; force: number; follow?: boolean }
+  | { kind: 'sweep'; clip?: boolean; axis: 'x' | 'z'; from: number; to: number; speed: number; across: [number, number]; y: number; height: number; width: number };
 
 /** The colours of a strike drawn in a world's own tones (SKY.md §6, m13): the warning, the live marks, the
  *  reach ring of a growing ring, and the two particle colours it sheds. A tinted strike never hits: the
@@ -22,6 +24,10 @@ export interface Strike {
   lead: number;
   live: number;
   damage: number;
+  /** Only while the original hostile owner is still active and on the same side. */
+  sourceBound?: boolean;
+  /** Block walls shield from these explicitly opted-in area effects. */
+  screened?: boolean;
   /** A telegraph that deals no damage itself but warns of a blow that hurts when it lands (a charge's
    *  aim line, a slam's landing mark, an inhale's mouth ring). Its marks take the warning yellow, not the
    *  decoration blue-white. */
@@ -68,9 +74,11 @@ export function markTint(hurts: boolean, live: boolean): MarkTint {
 export const PARTICLE_TINTS = ['cold.white', 'cold.body'] as const;
 
 export interface HazardHost {
+  solid?(x: number, y: number, z: number): boolean;
   actors(): Iterable<Actor>;
   hurt(target: Actor, damage: number, cause: string, owner: number, from?: { x: number; z: number }): void;
   affect(target: Actor, effect: FieldEffect, seconds: number): void;
+  drawLoot?(room: number, x: number, y: number, z: number, radius: number, dt: number): void;
   push(target: Actor, vx: number, vz: number): void;
   live(shape: Shape): void;
   /** Cosmetic cube particles (the dust and sparks along a live attack). */
@@ -157,6 +165,34 @@ export class Hazards {
     for (let i = list.length - 1; i >= 0; i--) {
       const h = list[i];
       if (h.gone) continue;
+      // A new block can shorten a marked lane, but removing cover can never extend it
+      // beyond what was shown. Damage, sparks and marks all use the same clipped segment.
+      const s = h.shape;
+      if (h.sourceBound || (s.kind === 'line' && s.clip)) {
+        const owner = actors.find(a => a.id === h.owner) as (Actor & Partial<Pick<Enemy, 'frozen' | 'fear' | 'hold'>>) | undefined;
+        if (!owner || !owner.alive || owner.faction !== h.faction || (h.sourceBound && ((owner.frozen ?? 0) > 0 || (owner.fear ?? 0) > 0 || (owner.hold ?? 0) > 0))) { done.add(h); continue; }
+        if (s.kind === 'pull' && s.follow) {
+          s.x = owner.body.x; s.y = owner.body.y; s.z = owner.body.z;
+        }
+      }
+      if (s.kind === 'line' && s.clip && this.host.solid) {
+        const dx = s.x1 - s.x0, dz = s.z1 - s.z0, len = Math.hypot(dx, dz);
+        const block = raycastVoxels(this.host.solid, s.x0, s.y + 0.1, s.z0, dx, 0, dz, len);
+        if (len < 0.01 || (block && block.t <= s.width + 0.02)) { done.add(h); continue; }
+        if (block) {
+          const k = (block.t - s.width) / len;
+          s.x1 = s.x0 + dx * k;
+          s.z1 = s.z0 + dz * k;
+        }
+      }
+      if (s.kind === 'sweep' && s.clip && this.host.solid) {
+        const d = s.to - s.from, len = Math.abs(d), side = Math.sign(d), x = s.axis === 'x';
+        const middle = (s.across[0] + s.across[1]) / 2;
+        const wall = raycastVoxels(this.host.solid, x ? s.from : middle, s.y + 0.4,
+          x ? middle : s.from, x ? side : 0, 0, x ? 0 : side, len);
+        if (wall) s.to = s.from + side * Math.max(0, wall.t - s.width);
+        h.live = Math.min(h.live, Math.abs(s.to - s.from) / s.speed);
+      }
       h.t += dt;
       const live = h.t - h.lead;
       if (live < 0) { if (fx.random() < TELL_MOTE) this.mote(h, h.lead > 0 ? h.t / h.lead : 1); continue; }
@@ -212,6 +248,16 @@ export class Hazards {
     return actors.filter(a => a.alive && a.spawning <= 0 && a.id !== h.owner && hostile(h.faction, a.faction) && (h.room === undefined || a.room === h.room));
   }
 
+  private sheltered(h: Hazard, a: Actor) {
+    const s = h.shape;
+    if (!h.screened || !this.host.solid || s.kind === 'line') return false;
+    const centre = s.kind === 'sweep' ? (s.across[0] + s.across[1]) / 2 : 0;
+    const ox = s.kind === 'sweep' ? s.axis === 'x' ? s.from : centre : s.x;
+    const oz = s.kind === 'sweep' ? s.axis === 'z' ? s.from : centre : s.z;
+    const b = a.body, x = b.x - ox, y = b.y - s.y, z = b.z - oz;
+    return !!raycastVoxels(this.host.solid, ox, s.y + 0.65, oz, x, y, z, Math.hypot(x, y, z));
+  }
+
   private strike(h: Hazard, live: number, actors: Actor[]) {
     const s = h.shape;
     for (const a of this.foes(h, actors)) {
@@ -228,21 +274,26 @@ export class Hazards {
         inside = Math.abs(coord - at) < s.width + b.hw && along > s.across[0] - b.hw && along < s.across[1] + b.hw
           && b.y < s.y + s.height && b.y + b.h > s.y;
       }
-      if (inside) { h.hit.add(a.id); this.host.hurt(a, h.damage, h.cause, h.owner, hazardFrom(s, live, b.x, b.z)); }
+      if (inside && !this.sheltered(h, a)) { h.hit.add(a.id); this.host.hurt(a, h.damage, h.cause, h.owner, hazardFrom(s, live, b.x, b.z)); }
     }
   }
 
   private continuous(h: Hazard, dt: number, actors: Actor[]) {
     const s = h.shape;
     if (s.kind !== 'field' && s.kind !== 'pull') return;
+    if (s.kind === 'pull' && s.follow && h.room !== undefined) {
+      this.host.drawLoot?.(h.room, s.x, s.y, s.z, s.r, dt);
+    }
     h.tick -= dt;
     const tick = h.tick <= 0;
     if (tick) h.tick = 1;
     for (const a of this.foes(h, actors)) {
       const b = a.body, dx = s.x - b.x, dz = s.z - b.z, d = Math.hypot(dx, dz);
-      if (d > s.r + b.hw || b.y > s.y + 2 || b.y + b.h < s.y - 1) continue;
+      if (d > s.r + b.hw || b.y > s.y + 2 || b.y + b.h < s.y - 1 || this.sheltered(h, a)) continue;
       if (s.kind === 'pull') {
-        const k = s.force * dt / Math.max(0.5, d);
+        if (s.follow && d >= s.r) continue;
+        const strength = s.follow ? 1 - 0.75 * d / s.r : 1;
+        const k = s.force * dt * strength / Math.max(s.follow ? 0.05 : 0.5, d);
         this.host.push(a, dx * k, dz * k);
       } else if (s.effect === 'hold') {
         // A single catch per actor and tether, even when a shield rejects it or they re-enter.
@@ -274,7 +325,7 @@ export class Hazards {
       colour = h.tint ? colourOf(live ? h.tint.live : h.tint.tell) : MARK_COLOR[markTint(h.hurts, live)];
       if (s.kind === 'line') {
         const dx = s.x1 - s.x0, dz = s.z1 - s.z0, len = Math.hypot(dx, dz);
-        for (let d = 0; d <= len; d += DASH) put(s.x0 + dx * d / len, s.y + 0.1, s.z0 + dz * d / len, live);
+        for (let d = 0; d <= len; d += s.clip && live ? 0.14 : DASH) put(s.x0 + dx * d / len, s.y + 0.1, s.z0 + dz * d / len, live);
       } else if (s.kind === 'ring') {
         const r = live ? s.r + s.grow * (h.t - h.lead) : s.r;
         const ring = (r: number, on: boolean) => {
@@ -287,6 +338,10 @@ export class Hazards {
           }
         };
         ring(r, live);
+        if (!live && s.dropFrom !== undefined) {
+          const y = s.y + (s.dropFrom - s.y) * (1 - (h.t / h.lead) ** 2);
+          for (let i = 0; i < 4; i++) put(s.x, y + i * 0.11, s.z, i === 0);
+        }
         // a growing ring shows how far it will reach while it is still a warning: a dimmer yellow than the ring itself
         if (!live && s.grow > 0) {
           if (h.tint) colour = colourOf(h.tint.reach);
