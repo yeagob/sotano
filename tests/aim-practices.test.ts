@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Intents, intentFromStats, type IntentHooks } from '../src/combat/intents';
 import { ITEM_BY_ID } from '../src/content/items';
+import dowsing from '../src/content/items/dowsing';
 import affirmation, { COPIED } from '../src/content/items/affirmation';
 import { AIR, MAT, isPlaceable } from '../src/content/materials';
 import { BASE_STATS, StatSheet } from '../src/core/stats';
@@ -29,7 +30,7 @@ function rig(ids: readonly string[] = [], material: number = MAT.stone) {
     placeBlock: (x: number, y: number, z: number, m: number, src: string) => { placed.push([x, y, z, m, src]); return state.accept; },
     message: (owner: ItemDef, id: string) => toasts.push(`${owner.id}:${id}`),
   } as unknown as HostApi;
-  const catalog = new Map(AIM.map(id => [id, ITEM_BY_ID.get(id)!] as const));
+  const catalog = new Map(AIM.map(id => [id, id === dowsing.id ? dowsing : ITEM_BY_ID.get(id)!] as const));
   const inv = new Inventory(catalog, [], stats, () => bus, () => api);
   for (const id of ids) inv.gain(id);
   return { bus, inv, toasts, placed, api, state };
@@ -342,5 +343,19 @@ describe('the one gained last guides', () => {
     expect(b.toasts).toEqual(['dowsing:takesOver']);
     const alone = rig(['dowsing']);
     expect(alone.toasts).toEqual([]);
+  });
+});
+
+describe('Dowsing production hotfix (#997)', () => {
+  it('cannot be acquired or steer shots, and old saves keep adjacent practices', () => {
+    const { api, bus } = rig();
+    const inv = new Inventory(ITEM_BY_ID, [], new StatSheet(), () => bus, () => api);
+    expect(inv.gain('dowsing')).toBeNull();
+    inv.restore(['dowsing', { id: 'dowsing', stacks: 2 }]);
+    expect(inv.serialize()).toEqual([]);
+    expect(fire(bus).homing).toBe(0);
+    inv.restore(['affirmation', 'dowsing', 'eyecontact']);
+    expect(inv.serialize()).toEqual(['affirmation', 'eyecontact']);
+    expect(fire(bus).homingTarget).toBe('projection');
   });
 });

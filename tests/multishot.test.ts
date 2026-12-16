@@ -149,7 +149,7 @@ describe('formations on the intention', () => {
 describe('Spiral Growth with other intention practices', () => {
   it('carries real fire-hook modifications to each strand and keeps tags independent', () => {
     const { stats, inv, bus } = setup();
-    for (const id of ['spiralgrowth', 'reframing', 'dowsing']) inv.gain(id);
+    for (const id of ['spiralgrowth', 'reframing', 'eyecontact']) inv.gain(id);
     const cast = bus.emit('fire', { intent: intentFromStats(stats.all, 'positive') });
     expect(cast.cancelled).toBe(false);
     const m = field();
@@ -158,8 +158,8 @@ describe('Spiral Growth with other intention practices', () => {
     for (const strand of flying(m)) {
       expect(strand.spec.bounces).toBe(cast.intent.bounces);
       expect(strand.spec.bounces).toBeGreaterThan(0);
-      expect(strand.spec.homing).toBe(3);
-      expect(strand.spec.homingTarget).toBe('block');
+      expect(strand.spec.homing).toBe(10);
+      expect(strand.spec.homingTarget).toBe('projection');
     }
     flying(m)[0].spec.tags.add('one-strand-only');
     expect(flying(m)[1].spec.tags.has('one-strand-only')).toBe(false);

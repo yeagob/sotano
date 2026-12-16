@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENEMY_BUDGET } from '../src/content/enemies';
-import { ITEMS } from '../src/content/items';
+import { GENERATION_ITEMS as ITEMS } from '../src/content/items';
 import { generationPoolItems } from '../src/content/items/generation-pools';
 import { ROOM_TEMPLATES, TUTORIAL_CELLS, validateTemplate } from '../src/content/rooms';
 import { ALL_TABLES } from '../src/content/tables';

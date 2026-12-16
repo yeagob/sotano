@@ -2406,7 +2406,7 @@ export const ES: Catalog = {
       eyecontact: {
         name: 'Contacto visual',
         description: 'Mirar lo que temes en lugar de apartar la vista.',
-        effect: 'Las intenciones se curvan hacia la proyección más cercana a menos de 8 bloques. Si también llevas Radiestesia, la que obtuviste al final es la que guía.',
+        effect: 'Las intenciones se curvan hacia la proyección más cercana a menos de 8 bloques.',
         inspiredBy: 'el contacto visual en la terapia de exposición y en el entrenamiento asertivo',
         messages: { takesOver: 'Contacto visual ahora guía tus intenciones; Radiestesia queda a un lado.' },
       },

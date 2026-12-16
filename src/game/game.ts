@@ -32,7 +32,7 @@ import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OM
   type Cell, type Omen, waveDue } from './omens';
 import { fireCompanion } from './companion';
 import { updateComparison } from './comparison-burden';
-import { ITEM_BY_ID, ITEMS } from '../content/items';
+import { GENERATION_ITEMS, ITEM_BY_ID, ITEMS } from '../content/items';
 import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
 import { SECRETS_ITEM } from '../content/items/bookofsecrets';
 import type { RecipeAccess } from './recipe-navigation';
@@ -1185,9 +1185,12 @@ export class Game {
     this.dungeon = planDungeon(this.rng);
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
-    this.pools = new ItemPools(generationPoolItems(outerDrawableItems(PLAYABLE_ITEMS, outerFactory !== undefined), genVersion));
-    // reserve every pedestal of every floor now (boss rooms included), in (floor, room) order
-    this.pools.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
+    const generated = generationPoolItems(outerDrawableItems(GENERATION_ITEMS.filter(i => validateItem(i).length === 0), outerFactory !== undefined), genVersion);
+    const reservations = new ItemPools(generated);
+    // Keep every other seeded pedestal unchanged while retiring Dowsing from actual play.
+    reservations.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
+    this.pools = new ItemPools(generated.filter(i => ITEM_BY_ID.has(i.id)));
+    this.pools.importState(reservations.exportState());
     this.chunks?.dispose();
     this.doors?.dispose();
     this.pickups?.dispose();
@@ -1878,6 +1881,8 @@ export class Game {
       q.x = sp.x; q.y = sp.y; q.z = sp.z; q.vx = q.vy = q.vz = 0; q.flying = false;
       used.add(q);
       laid.push(q);
+      // Preserve the saved pickup indices used by restoreExtra without reviving a retired practice.
+      if (sp.item && !item) this.pickups.take(q);
     }
     for (const q of free) if (!used.has(q)) {
       // Older castle saves pre-date this fixed reward. Only its regenerated, stamped pickup may be
@@ -2016,7 +2021,10 @@ export class Game {
     const boss = bossFor(k, this.rng.fork('floor', k, 'boss'), this.bossUsed);
     const f = carveFloor(this.dw, this.rng, k, this.dungeon.plans[k], {
       templates: ROOM_TEMPLATES,
-      pedestalItem: room => this.pools.reservedFor(String(room)) ?? null,
+      pedestalItem: room => {
+        const id = this.pools.reservedFor(String(room));
+        return id && ITEM_BY_ID.has(id) ? id : null;
+      },
       enemies: ENEMY_BUDGET,
       bossSmallRoom: !!(boss && BOSS_BY_ID.get(boss)?.smallRoom),
       // the Roots' layout, read once at run start (EASY-LAYOUT §7); only floor 0 reads it
