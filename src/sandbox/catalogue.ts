@@ -5,10 +5,13 @@ import type { Scenario } from './scenario';
 
 const files = import.meta.glob<Omit<Scenario, 'id'> & { id?: string }>('./scenarios/*.json', { eager: true, import: 'default' });
 
+// Keep the Dowsing fixtures for its redesign but do not expose them as playable scenarios (#997).
+const RETIRED_SCENARIOS = new Set(['aim-last-gained', 'beam-dowsing', 'combo-aim-order-reframing', 'dowsing-aim']);
+
 export const SCENARIOS: readonly Scenario[] = Object.keys(files).sort().map(path => ({
   ...files[path],
   id: files[path].id ?? path.slice(path.lastIndexOf('/') + 1, -'.json'.length),
-}));
+})).filter(s => !RETIRED_SCENARIOS.has(s.id));
 
 export const SCENARIO_BY_ID: ReadonlyMap<string, Scenario> = new Map(SCENARIOS.map(s => [s.id, s]));
 

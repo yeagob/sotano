@@ -113,7 +113,7 @@ import comparisonburden from './comparison-burden';
 import toxicity from './toxicity';
 import friendship from './friendship';
 import teachers from './teachers';
-export const ITEMS: readonly ItemDef[] = [
+export const GENERATION_ITEMS: readonly ItemDef[] = [
   stoic, deepfocus, kaizen, habitstack, secondbrain, exposure,
   catharsis, mindset, flow, visualization, grounding, meditations,
   selfreliance, taoteching, manthinketh, senecaletters, satori,
@@ -153,4 +153,7 @@ export const ITEMS: readonly ItemDef[] = [
   teachers,
 ];
 
+// Dowsing still participates in deterministic reservation generation so no other pedestal changes.
+// It is absent from every playable catalogue and keeps its stable ID for the redesign (#997).
+export const ITEMS: readonly ItemDef[] = GENERATION_ITEMS.filter(i => i.id !== dowsing.id);
 export const ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(ITEMS.map(i => [i.id, i]));
