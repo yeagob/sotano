@@ -67,7 +67,6 @@ import selfDistancing from './self-distancing';
 import guardingTheCentre from './guarding-the-centre';
 import likeWater from './like-water';
 import shield from './shield';
-import dowsing from './dowsing';
 import eyecontact from './eyecontact';
 import dialectic from './dialectic';
 import reframing from './reframing';
@@ -122,7 +121,8 @@ export const ITEMS: readonly ItemDef[] = [
   lionsmane, occamsrazor, kiai,
   ahamoment, affirmation, bounceback, chunking, discharge, dualprocess, kindling, rapport, resonance, selfcompassion, selfefficacy, sleephygiene, thoughtstopping, triangulation,
   drlauncher, tripleJump, doubleJump, wallJump, wallSlide, ledgeGrab, mendersThread, selfDistancing, guardingTheCentre, likeWater, shield,
-  dowsing, eyecontact,
+  // Dowsing is temporarily retired (#997); keep its stable ID and authored assets for redesign.
+  eyecontact,
   dialectic, reframing,
   waymark,
   pressurevalve, controlledburn, boltfromtheblue, serendipity, stretch,

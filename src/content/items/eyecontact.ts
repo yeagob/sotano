@@ -7,7 +7,7 @@ export default defineItem({
   id: 'eyecontact',
   name: 'Eye Contact',
   description: 'Looking at what you fear instead of away from it.',
-  effect: 'Intentions curve toward the nearest projection within 8 blocks. If you also carry Dowsing, the one you got last is the one that guides.',
+  effect: 'Intentions curve toward the nearest projection within 8 blocks.',
   inspiredBy: 'Eye contact in exposure and assertiveness training',
   pools: { treasure: 1 },
   tags: ['throat', 'will', 'aim'],

@@ -1878,6 +1878,8 @@ export class Game {
       q.x = sp.x; q.y = sp.y; q.z = sp.z; q.vx = q.vy = q.vz = 0; q.flying = false;
       used.add(q);
       laid.push(q);
+      // Preserve the saved pickup indices used by restoreExtra without reviving a retired practice.
+      if (sp.item && !item) this.pickups.take(q);
     }
     for (const q of free) if (!used.has(q)) {
       // Older castle saves pre-date this fixed reward. Only its regenerated, stamped pickup may be
