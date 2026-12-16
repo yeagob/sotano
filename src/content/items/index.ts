@@ -67,6 +67,7 @@ import selfDistancing from './self-distancing';
 import guardingTheCentre from './guarding-the-centre';
 import likeWater from './like-water';
 import shield from './shield';
+import dowsing from './dowsing';
 import eyecontact from './eyecontact';
 import dialectic from './dialectic';
 import reframing from './reframing';
@@ -112,7 +113,7 @@ import comparisonburden from './comparison-burden';
 import toxicity from './toxicity';
 import friendship from './friendship';
 import teachers from './teachers';
-export const ITEMS: readonly ItemDef[] = [
+export const GENERATION_ITEMS: readonly ItemDef[] = [
   stoic, deepfocus, kaizen, habitstack, secondbrain, exposure,
   catharsis, mindset, flow, visualization, grounding, meditations,
   selfreliance, taoteching, manthinketh, senecaletters, satori,
@@ -121,8 +122,7 @@ export const ITEMS: readonly ItemDef[] = [
   lionsmane, occamsrazor, kiai,
   ahamoment, affirmation, bounceback, chunking, discharge, dualprocess, kindling, rapport, resonance, selfcompassion, selfefficacy, sleephygiene, thoughtstopping, triangulation,
   drlauncher, tripleJump, doubleJump, wallJump, wallSlide, ledgeGrab, mendersThread, selfDistancing, guardingTheCentre, likeWater, shield,
-  // Dowsing is temporarily retired (#997); keep its stable ID and authored assets for redesign.
-  eyecontact,
+  dowsing, eyecontact,
   dialectic, reframing,
   waymark,
   pressurevalve, controlledburn, boltfromtheblue, serendipity, stretch,
@@ -153,4 +153,7 @@ export const ITEMS: readonly ItemDef[] = [
   teachers,
 ];
 
+// Dowsing still participates in deterministic reservation generation so no other pedestal changes.
+// It is absent from every playable catalogue and keeps its stable ID for the redesign (#997).
+export const ITEMS: readonly ItemDef[] = GENERATION_ITEMS.filter(i => i.id !== dowsing.id);
 export const ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(ITEMS.map(i => [i.id, i]));
