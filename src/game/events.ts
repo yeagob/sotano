@@ -95,9 +95,9 @@ export interface GameEvents {
   /** A direct negative intention is about to shatter an ordinary loose cube. A practice may charge it instead. */
   looseCubeHit: { cube: number; material: number; chargeInstead: boolean };
   /** Kicking a loose cube. `tags` end up on the cube (see `debrisImpact`). */
-  kick: { cube: number; material: number; speed: number; lift: number; tags: Set<string> };
+  kick: { cube: number; material: number; speed: number; lift: number; tags: Set<string>; polarity?: Polarity };
   /** Throwing the top block of your hand (Q, or right click with nowhere to place it). */
-  throw: { cube: number; material: number; speed: number; lift: number; tags: Set<string> };
+  throw: { cube: number; material: number; speed: number; lift: number; tags: Set<string>; polarity?: Polarity };
   /** A block left your hand, however it happened (placed or thrown). React only. */
   drop: { material: number; how: 'place' | 'throw' };
   /** A tagged cube (thrown or kicked) hit something hard. Its tags are cleared afterwards
