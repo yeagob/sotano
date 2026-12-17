@@ -1038,6 +1038,7 @@ export class Game {
       debrisAt: (x, y, z, r) => this.debrisAt(x, y, z, r),
       hitDebris: (i, v, t) => this.knockCube(i, v, t.knock, t.polarity),
       enemyAt: (x, y, z, r, polarity) => {
+        if (polarity === 'positive') this.enemies.revealHealthyAlliesAt(x, y, z, r);
         const routed = this.router.at(x, y, z, r);
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
@@ -3455,6 +3456,10 @@ export class Game {
       damagePlayer: (n, src = 'item') => this.damagePlayer(n, 'item', src, this.player.id),
       player: () => this.player.id,
       isPlayer: id => id === this.player.id,
+      isAlliedProjection: id => {
+        const e = typeof id === 'number' ? this.enemies.get(id) : undefined;
+        return !!e && e.faction === 'self' && e.spec.kind !== 'creature';
+      },
       collect: (kind, n) => this.collect(kind, n),
       counts: () => ({ keys: this.player.keys, bombs: this.player.bombs, hp: this.player.hp, maxHp: this.maxHp }),
       spawnPickup: (kind, x, y, z) => { this.ejectReward(this.pickups.add(kind, x, y, z, this.room, null, 0.3), 3.2, 4); },
@@ -3492,6 +3497,14 @@ export class Game {
   /** Loses one copy of a practice. A checkpoint lasts while an item that carries the checkpoint tag is held. */
   loseItem(id: string): boolean {
     if (!this.inventory.lose(id)) return false;
+    if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
+    this.hud.setItems(this.inventory.items.map(i => i.def));
+    return true;
+  }
+
+  /** Loses the exact chosen practice copy, retaining the others' own stacks. */
+  loseItemCopy(uid: number): boolean {
+    if (!this.inventory.loseCopy(uid)) return false;
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.hud.setItems(this.inventory.items.map(i => i.def));
     return true;
@@ -3681,6 +3694,13 @@ export class Game {
 
   /** The player's health now in points: the hearts and every layer over them. */
   private playerHealth() { return this.player.hp + this.player.layers.reduce((a, l) => a + l.hp, 0); }
+
+  /**
+   * Discovered variations and exterior creatures that left a part in this run.
+   */
+  get recipeDiscoveries(): readonly string[] {
+    return [...(this.meta.firsts?.bestiary ?? []), ...this.exteriorPartClaims];
+  }
 
   /**
    * The two recipe books. The original opens while its practice is held, and stays open once it was held in any run
@@ -5137,6 +5157,7 @@ export class Game {
       const oldScale = e.scale;
       if (warm && growsUnder(e)) { this.enemies.grow(e); e.flashWarm = true; e.flash = 0.15; }
       const heal = allyHeal(damage, e.hp, e.maxHp);
+      this.enemies.revealBar(e);
       const b = e.body;
       e.hp += heal;
       // A boss already allied in an earlier run must be reaffirmed in this run.
@@ -5460,6 +5481,7 @@ export class Game {
    * resealed: a room that is cleared stays cleared (docs/reviews/polarity.md, ruling 5).
    */
   private relapse(e: Enemy, kx: number, kz: number) {
+    this.enemies.revealBar(e);
     e.hp = relapseHp(e.maxHp);
     e.flash = 0.15;
     e.flashWarm = false;
@@ -9955,8 +9977,8 @@ export class Game {
   payToll(k: number, ids: readonly string[]): boolean {
     const toll = tollOf(k), f = this.floors.get(k), st = this.bossRooms.get(k);
     const p = this.player;
-    if (!toll || !f?.hole || !st || p.dead || new Set(ids).size !== ids.length || ids.length !== toll.count) return false;
-    const hands: number[] = [], items: string[] = [], base: number[] = [], bonus: number[] = [];
+    if (!toll || !f?.hole || !st || st.open || p.dead || new Set(ids).size !== ids.length || ids.length !== toll.count) return false;
+    const hands: number[] = [], items: number[] = [], base: number[] = [], bonus: number[] = [];
     let keys = 0, bombs = 0;
     for (const id of ids) {
       const [kind, at] = id.split(':'), i = tollIndex(at);
@@ -9967,7 +9989,7 @@ export class Game {
       else if (kind === 'bomb') { if (!(i < p.bombs)) return false; bombs++; }
       else if (kind === 'heart') base.push(i);
       else if (kind === 'layer') bonus.push(i);
-      else if (kind === 'item') { const held = this.inventory.items[i]; if (!held || isBoundToRun(held.def)) return false; items.push(held.def.id); }
+      else if (kind === 'item') { const held = this.inventory.items[i]; if (!held || isBoundToRun(held.def)) return false; items.push(held.uid); }
       else return false;
     }
     // every heart is checked before anything is taken: a refused payment spends nothing
@@ -9976,7 +9998,7 @@ export class Game {
     for (const i of hands.sort((a, b) => b - a)) p.removeAt(i);
     p.keys -= keys;
     p.bombs -= bombs;
-    for (const id of items) this.loseItem(id);
+    for (const uid of items) this.loseItemCopy(uid);
     // a base heart gives the health it holds, never its container; a bonus heart goes whole and leaves base health alone
     p.hp = plan.hp;
     this.clampHealth();

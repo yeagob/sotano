@@ -1,3 +1,18 @@
+/* Compact path plates below the potion index. Keep the two name and drop columns flexible on touch. */
+#recipebook .pages.one-result { grid-template-columns: minmax(0, 1fr); }
+#recipebook .field-guide h4 { display: flex; align-items: center; gap: 12px; margin: 12px 0 6px; }
+#recipebook .field-guide h4::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--p), transparent); }
+#recipebook .field-guide .path { font: 600 18px var(--ui-display); text-transform: capitalize; }
+#recipebook .field-guide ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr)); gap: 8px; padding: 0; margin: 0; }
+#recipebook .field-guide li { display: flex; gap: 12px; align-items: center; padding: 8px; background: linear-gradient(105deg, color-mix(in srgb, var(--p) 12%, var(--ui-panel)), var(--ui-panel)); border: 1px solid var(--ui-edge); border-bottom: 2px solid color-mix(in srgb, var(--p) 45%, var(--ui-panel)); }
+#recipebook .field-guide .specimen { width: 64px; height: 64px; image-rendering: pixelated; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--p) 28%, transparent), transparent 70%); }
+#recipebook .field-guide b { color: var(--ui-text); font: 600 18px/1.1 var(--ui-display); }
+#recipebook .field-guide small { color: var(--p); margin-left: 6px; }
+#recipebook .traces { display: flex; gap: 3px 8px; flex-wrap: wrap; margin-top: 6px; }
+#recipebook .traces span { display: inline-flex; gap: 4px; align-items: center; font-size: 14px; color: var(--ui-text-2); }
+#recipebook .traces img { width: 18px; height: 18px; image-rendering: pixelated; }
+#recipebook .field-guide [hidden] { display: none; }
+
 /* The Practices slate supplies the material, type and cut corners for every game screen. */
 :root {
   --ui-display: "Pixelify Sans", system-ui, sans-serif;

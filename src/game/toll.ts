@@ -6,6 +6,19 @@ export function handTollIds(hand: readonly Carried[]): string[] {
   return hand.map((_, i) => `hand:${i}`);
 }
 
+/** Each independently selectable copy, with an ordinal when several copies share a practice. */
+export function practiceTollEntries<T extends { def: { id: string } }>(items: readonly T[], eligible: (item: T) => boolean) {
+  const counts = new Map<string, number>();
+  for (const item of items) if (eligible(item)) counts.set(item.def.id, (counts.get(item.def.id) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return items.flatMap((item, index) => {
+    if (!eligible(item)) return [];
+    const ordinal = (seen.get(item.def.id) ?? 0) + 1;
+    seen.set(item.def.id, ordinal);
+    return [{ id: `item:${index}`, item, ordinal, total: counts.get(item.def.id)! }];
+  });
+}
+
 export function tollIndex(at: string | undefined): number | null {
   const i = Number(at);
   return at !== undefined && Number.isInteger(i) && i >= 0 && String(i) === at ? i : null;

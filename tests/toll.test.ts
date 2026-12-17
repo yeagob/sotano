@@ -68,3 +68,15 @@ describe('choosing a tile keeps the window where it was scrolled', () => {
     expect(() => restoreTollScroll(windowOf({}), kept)).not.toThrow();
   });
 });
+
+describe('stacked practices in the toll window', () => {
+  it('offers each payable copy with a unique tile and readable ordinal', async () => {
+    const { practiceTollEntries } = await import('../src/game/toll');
+    const items = [{ def: { id: 'a' }, locked: false }, { def: { id: 'a' }, locked: false },
+      { def: { id: 'b' }, locked: false }, { def: { id: 'a' }, locked: true }];
+    expect(practiceTollEntries(items, it => !it.locked).map(({ id, ordinal, total }) => ({ id, ordinal, total }))).toEqual([
+      { id: 'item:0', ordinal: 1, total: 2 }, { id: 'item:1', ordinal: 2, total: 2 },
+      { id: 'item:2', ordinal: 1, total: 1 },
+    ]);
+  });
+});
