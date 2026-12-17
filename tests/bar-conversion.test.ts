@@ -6,7 +6,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { Rng } from '../src/core/rng';
-import { Enemies, barFills, showsBar, type EnemyHost } from '../src/entities/enemies';
+import { Enemies, barFills, showsBar, projectionBarHp, BAR_REVEAL_SECONDS, type EnemyHost } from '../src/entities/enemies';
 import { birthHp, type Enemy, type EnemyDef } from '../src/enemies/types';
 import { ENEMY_BY_ID } from '../src/content/enemies';
 import { BOSS_BY_ID } from '../src/content/bosses';
@@ -220,15 +220,51 @@ describe('a boss runs on the same bar', () => {
 });
 
 describe('the bar over a projection', () => {
-  it('shows over a hostile projection only: never on a boss (it has the HUD bar), an ally, a creature or one still forming', () => {
-    const { spawn, shoot } = rig();
+  it('starts hidden, then shows the struck projection and allied bosses only while recently hit', () => {
+    const { spawn, shoot, enemies } = rig();
     const e = spawn(doubt(), 10);
-    expect(showsBar(e)).toBe(true);
-    expect(showsBar({ ...e, spawning: 0.2 })).toBe(false);
-    expect(showsBar({ ...e, hidden: true })).toBe(false);
-    expect(showsBar(spawn([...BOSS_BY_ID.values()][0], 20, 140))).toBe(false);
+    const visible = () => showsBar(e, enemies.barRecentlyHit(e));
+    expect(visible()).toBe(false);
+    shoot(e, 'positive');
+    expect(visible()).toBe(true);
+    expect(showsBar({ ...e, spawning: 0.2 }, true)).toBe(false);
+    expect(showsBar({ ...e, hidden: true }, true)).toBe(false);
+    const boss = spawn([...BOSS_BY_ID.values()][0], 20, 140);
+    expect(showsBar(boss, false)).toBe(false);
+    expect(showsBar(boss, true)).toBe(true);
     while (e.faction === 'projection') shoot(e, 'positive');
-    expect(showsBar(e)).toBe(false);
+    expect(visible()).toBe(true);
+    expect(projectionBarHp(e)).toBe(e.maxHp * 1.5);
+    shoot(e, 'negative', e.hp / 2);
+    expect(projectionBarHp(e)).toBeCloseTo(e.maxHp * 1.25);
+    shoot(e, 'positive', 2);
+    expect(projectionBarHp(e)).toBeCloseTo(e.maxHp * 1.25 + 1);
+    // The visibility clock advances independently of AI, and refreshes on every later hit.
+    (enemies as any).time += BAR_REVEAL_SECONDS - 0.1;
+    expect(visible()).toBe(true);
+    shoot(e, 'negative', 1);
+    (enemies as any).time += BAR_REVEAL_SECONDS - 0.1;
+    expect(visible()).toBe(true);
+    (enemies as any).time += 0.2;
+    expect(visible()).toBe(false);
+    shoot(e, 'negative', e.hp + 1);
+    expect(e.faction).toBe('projection');
+    expect(visible()).toBe(true);
+    expect(projectionBarHp(e)).toBe(e.maxHp);
+  });
+
+  it('heals an allied projection in a cleared room without exceeding its maximum', () => {
+    const { g, spawn, shoot } = rig();
+    const e = spawn(doubt(), 10);
+    while (e.faction === 'projection') shoot(e, 'positive');
+    g.rooms.set(1, { floor: FLOOR, cleared: true });
+    e.hp = e.maxHp / 4;
+    expect(g.meets(e, 'positive')).toBe(true);
+    shoot(e, 'positive', 4);
+    expect(e.hp).toBeCloseTo(e.maxHp / 4 + 2);
+    shoot(e, 'positive', e.maxHp * 10);
+    expect(e.hp).toBe(e.maxHp);
+    expect(g.meets(e, 'positive')).toBe(false); // healthy allies still let the next shot pass
   });
 
   it('draws the cold fill up to the middle and the captive fill past it', () => {
