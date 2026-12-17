@@ -3683,6 +3683,13 @@ export class Game {
   private playerHealth() { return this.player.hp + this.player.layers.reduce((a, l) => a + l.hp, 0); }
 
   /**
+   * Discovered variations and exterior creatures that left a part in this run.
+   */
+  get recipeDiscoveries(): readonly string[] {
+    return [...(this.meta.firsts?.bestiary ?? []), ...this.exteriorPartClaims];
+  }
+
+  /**
    * The two recipe books. The original opens while its practice is held, and stays open once it was held in any run
    * (issue #379). Nourishment opens while held, once discovered (its first acquisition, Every Way Out or the Panda won),
    * and on the Every Way Out unlock of an older save, which is read here and never written.
