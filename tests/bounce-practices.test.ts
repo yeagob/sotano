@@ -176,6 +176,14 @@ describe('Bounce Back force', () => {
     });
   }
 
+  it('gives two bounces for the first copy and one for each additional copy', () => {
+    for (const n of [1, 2, 3]) {
+      const r = rig(Array(n).fill('bounceback'), wallEast);
+      const spec = shoot(r, [0.5, 0.5, 0.5], [1, 0, 0]);
+      expect(spec.bounces).toBe(n + 1);
+    }
+  });
+
   it('applies the penalty only once per rebound with multiple copies', () => {
     const r = rig(['bounceback', 'bounceback'], wallEast);
     shoot(r, [0.5, 0.5, 0.5], [1, 0, 0]);
