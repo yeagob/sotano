@@ -98,10 +98,11 @@ describe('practice card scroll (#375)', () => {
 
 
 describe('practice pickup reading time', () => {
-  it('scales with the text and stays between three and five seconds', () => {
-    expect(practiceBannerMillis(0)).toBe(3000);
-    expect(practiceBannerMillis(200)).toBe(4000);
-    expect(practiceBannerMillis(1000)).toBe(5000);
+  it('scales with the text and stays between six and ten seconds', () => {
+    expect(practiceBannerMillis(0)).toBe(6000);
+    expect(practiceBannerMillis(200)).toBe(8000);
+    expect(practiceBannerMillis(400)).toBe(10000);
+    expect(practiceBannerMillis(1000)).toBe(10000);
   });
 });
 
