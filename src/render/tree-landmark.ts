@@ -4,9 +4,9 @@ import { MATERIALS } from '../content/materials';
 import { pal } from '../content/palette';
 import { LANDSCAPE_MATERIAL, LANDSCAPE_RADIUS, type ExteriorLandscapeMesh } from '../world/exterior-landscape';
 import type { TreeLandmarkReply } from '../world/tree-landmark.worker';
-import { scenicGroundFog, scenicRootContact, scenicTileSample, type ScenicRootContact } from './scenic-tile';
+import { landmarkFog, landmarkTileSample, scenicGroundFog, scenicRootContact, type ScenicRootContact } from './scenic-tile';
 import {
-  TREE_CONTACT_SIZE, TREE_GRANDEUR, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, treeLandmarkBounds, treeLandmarkStory, treeLodStep, treeGrandeur,
+  TREE_CONTACT_SIZE, TREE_GRANDEUR, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, treeLandmarkBounds, treeLandmarkStory, treeLodStep, treeGrandeur, treeCoarseWeight,
   type TreeLandmarkSource, type TreeLandmarkStep,
 } from '../world/tree-landmark';
 
@@ -14,8 +14,11 @@ import {
 // so there is no seam where a larger, wider crown meets the trunk. Used in the depth pass as well as color.
 const sculptTree = /* glsl */ `
   uniform vec3 treeBodyOrigin;
-  uniform float grandeur;
+  uniform float grandeur, treeAir;
   vec3 shapeTree(vec3 p) {
+    // The relief sits 0.06 below grass to prevent z-fighting. Seat only the bottom
+    // of the visual proxy just inside it, in both the colour and depth pass.
+    if (p.y == treeBodyOrigin.y) p.y -= 0.08 * treeAir;
     if (grandeur <= 0.0) return p;
     vec3 local = p - treeBodyOrigin;
     float h = local.y;
@@ -47,7 +50,7 @@ export interface TreeNativeDetail {
   ready: (x: number, y: number, z: number) => boolean;
 }
 
-/** One tree LOD at a time, optionally with its own depth pass. The native voxel renderer wins at each ready chunk;
+/** Only the handoff between resolutions draws both tree meshes. The native voxel renderer wins at each ready chunk;
  *  the approximate shell stays behind the rest of the tree instead of vanishing a story at a time as you fly. */
 export class TreeLandmark {
   private worker: Worker | null;
@@ -58,6 +61,8 @@ export class TreeLandmark {
   private readonly contactWeight = { value: 0 };
   readonly groundContact: ScenicRootContact;
   private readonly depthModel: THREE.Mesh;
+  private readonly treeAir = { value: 0 };
+  private readonly coarseWeight = { value: 0 };
   private readonly grandeur = { value: 0 };
   private readonly emptyGeometry = new THREE.BufferGeometry();
   private readonly models = new Map<TreeLandmarkStep, THREE.Mesh>();
@@ -86,7 +91,7 @@ export class TreeLandmark {
     this.material = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, transparent: true });
     const depth = new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, fog: false });
     const treeOrigin = new THREE.Vector3(source.sx >> 1, source.surfaceY + 1, source.sz >> 1);
-    const shape = { treeBodyOrigin: { value: treeOrigin }, grandeur: this.grandeur };
+    const shape = { treeAir: this.treeAir, coarseWeight: this.coarseWeight, treeBodyOrigin: { value: treeOrigin }, grandeur: this.grandeur };
     // Conservative frustum bounds for the largest shader-deformed silhouette, with no CPU work per frame.
     const rx = Math.max(treeOrigin.x - b.x0, b.x1 - treeOrigin.x);
     const rz = Math.max(treeOrigin.z - b.z0, b.z1 - treeOrigin.z);
@@ -110,23 +115,30 @@ export class TreeLandmark {
       shader.uniforms.treeMaskOrigin = { value: new THREE.Vector3(b.x0, b.y0, b.z0) };
       shader.uniforms.treeMaskSize = { value: new THREE.Vector3(this.colsX, this.colsX * this.colsZ, b.y1 - b.y0) };
       shader.vertexShader = contourVertex(shader.vertexShader)
-        .replace('#include <common>', '#include <common>\nattribute vec3 landmarkSample; varying vec3 vLandmarkSample, vLandmarkWorld;')
+        .replace('#include <common>', '#include <common>\nattribute float coarse; varying float vCoarse; attribute vec3 landmarkSample; varying vec3 vLandmarkSample, vLandmarkWorld;')
         .replace('transformed = shapeTree(transformed);',
-          'transformed = shapeTree(transformed);\nvLandmarkWorld = transformed;\nvLandmarkSample = landmarkSample;');
+          'transformed = shapeTree(transformed);\nvCoarse = coarse; vLandmarkWorld = transformed;\nvLandmarkSample = landmarkSample;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vLandmarkSample, vLandmarkWorld; uniform sampler2D treeNative; uniform vec3 treeMaskOrigin, treeMaskSize;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLandmarkSample, vLandmarkWorld; varying float vCoarse; uniform float treeAir, coarseWeight; uniform sampler2D treeNative; uniform vec3 treeMaskOrigin, treeMaskSize;' + landmarkFog)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          // Complementary coverage in the narrow transition. Each pixel sees a
+          // single opaque surface, including where the branch silhouettes differ.
+          if (coarseWeight > 0.0 && coarseWeight < 1.0) {
+            float threshold = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))));
+            if ((threshold < coarseWeight) != (vCoarse > 0.5)) discard;
+          }
           vec3 local = vLandmarkSample - treeMaskOrigin;
           vec2 column = floor(local.xz / ${CHUNK}.0);
           float u = (column.x + column.y * treeMaskSize.x + 0.5) / treeMaskSize.y;
           float v = (floor(local.y) + 0.5) / treeMaskSize.z;
           if (texture2D(treeNative, vec2(u, v)).r > 0.5) discard;`)
-        .replace('#include <map_fragment>', scenicTileSample)
+        .replace('#include <map_fragment>', landmarkTileSample('vLandmarkWorld', 'treeAir'))
         .replace('#include <fog_fragment>', `#ifdef USE_FOG
-          float d = distance(cameraPosition.xz, vLandmarkWorld.xz);
-          float localFeet = (1.0 - smoothstep(0.0, 15.0, vLandmarkSample.y - ${source.surfaceY}.0))
-            * smoothstep(166.0, 208.0, d) * (1.0 - smoothstep(300.0, 430.0, d));
-          float haze = 0.38 * smoothstep(205.0, 770.0, d) + 0.045 * localFeet;
+          float d = landmarkRange;
+          float height = vLandmarkWorld.y - ${source.surfaceY + 1}.0;
+          float air = scenicMist(d);
+          float crown = air * (0.44 + 0.45 * smoothstep(245.0, 800.0, d));
+          float haze = treeAir * landmarkMist(height, 86.0, crown, air);
           gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, haze);
           float veil = 0.94 * smoothstep(590.0, 1380.0, d);
           float fade = 1.0 - smoothstep(1480.0, ${TREE_LANDMARK_FAR}.0, d);
@@ -179,6 +191,7 @@ export class TreeLandmark {
       g.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
       g.setAttribute('uv', new THREE.BufferAttribute(data.uvs, 2));
       g.setAttribute('color', new THREE.BufferAttribute(data.colors, 3));
+      g.setAttribute('coarse', new THREE.BufferAttribute(new Uint8Array(data.positions.length / 3).fill(data.step === 4 ? 1 : 0), 1));
       g.setAttribute('landmarkSample', new THREE.BufferAttribute(data.sample, 3));
       g.setIndex(new THREE.BufferAttribute(data.indices, 1));
       g.computeBoundingSphere();
@@ -217,7 +230,7 @@ export class TreeLandmark {
     // Inside native range the editable blocks must not leave a baked footprint. At far range the entire forest
     // already sits in the haze. Shade the original bark-to-ground join between those two views.
     this.contactWeight.value = this.groundContact.strength = THREE.MathUtils.smoothstep(distance, TREE_LANDMARK_NATIVE, 216)
-      * (1 - THREE.MathUtils.smoothstep(distance, 315, 425));
+      * (1 - THREE.MathUtils.smoothstep(distance, 390, 650));
     if (!this.terrain) return 0;
     // At great range the natural belt of fog should swallow the land, not uncover a broad low-poly floor.
     this.terrainStrength.value = THREE.MathUtils.smoothstep(distance, TREE_LANDMARK_NATIVE, TREE_LANDMARK_NATIVE + 28)
@@ -228,6 +241,7 @@ export class TreeLandmark {
   }
 
   show(distance: number, detail: TreeNativeDetail) {
+    this.treeAir.value = THREE.MathUtils.smoothstep(distance, TREE_LANDMARK_NATIVE, 280);
     this.grandeur.value = treeGrandeur(distance);
     this.step = treeLodStep(distance, this.step);
     const step = this.models.has(this.step) ? this.step : this.models.has(4) ? 4 : null;
@@ -240,6 +254,9 @@ export class TreeLandmark {
       }
       this.shown = step;
     }
+    const blend = this.coarseWeight.value = this.models.size === 2 ? treeCoarseWeight(distance) : 1;
+    for (const [resolution, model] of this.models)
+      model.visible = this.models.size === 1 || (resolution === 2 ? blend < 1 : blend > 0);
     this.depthModel.visible = step !== null && distance > 520;
     if (!step) return;
     const native = distance <= TREE_LANDMARK_NATIVE;
@@ -266,7 +283,7 @@ export class TreeLandmark {
   }
 
   hide() {
-    if (this.shown) this.models.get(this.shown)!.visible = false;
+    for (const model of this.models.values()) model.visible = false;
     this.shown = null;
     this.depthModel.visible = false;
   }

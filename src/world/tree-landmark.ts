@@ -63,6 +63,11 @@ export function outsideTree(radius: number, y: number, surfaceY: number): boolea
   return radius >= (ring.key === 'canopy' ? 56 : ring.r - 3);
 }
 
+export function treeCoarseWeight(distance: number): number {
+  const t = Math.max(0, Math.min(1, (distance - TREE_LANDMARK_SWITCH + TREE_LANDMARK_HYSTERESIS) / (2 * TREE_LANDMARK_HYSTERESIS)));
+  return t * t * (3 - 2 * t);
+}
+
 export function treeLodStep(distance: number, previous: TreeLandmarkStep): TreeLandmarkStep {
   return previous === 2 ? distance > TREE_LANDMARK_SWITCH + TREE_LANDMARK_HYSTERESIS ? 4 : 2
     : distance < TREE_LANDMARK_SWITCH - TREE_LANDMARK_HYSTERESIS ? 2 : 4;
