@@ -51,6 +51,12 @@ describe('Connect the Dots generation stacking', () => {
     });
   }
 
+  it('keeps the recipe book unique when it is offered again', () => {
+    const r = setup(0);
+    expect(r.inv.gain('bookofsecrets')).not.toBeNull();
+    expect(r.inv.gain('bookofsecrets')).toBeNull();
+  });
+
   it('does not split when an intention hits a loose cube', () => {
     const r = setup(3);
     r.hit(intentFromStats(BASE_STATS, 'negative'), 'cube');
