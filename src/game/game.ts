@@ -75,7 +75,7 @@ import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
 import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, SUN_GIFT_GENERATION, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
-import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
+import { BASE_STATS, StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
 import type { FieldEffect } from '../enemies/attacks';
 import { Doors, type Door } from '../entities/doors';
@@ -3449,8 +3449,11 @@ export class Game {
       damageBlock: (x, y, z, a, kind, src) => this.damageBlock(x, y, z, a, kind, src),
       explode: (x, y, z, r, d, src, actorMultiplier = 1) => this.explode(x, y, z, r, d, src, this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier),
       symbolicBomb: (x, y, z, r, d, actorMultiplier, polarity) => {
-        if (polarity === 'positive') this.loveBlast(x, y, z, 'bomb', r, d, BLAST_ACTOR_DAMAGE * actorMultiplier);
-        else this.explode(x, y, z, r, d, 'bomb', this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier);
+        // Preserve the cube's hardness and Symbolic Act bonus while sharing player bomb stat modifiers.
+        const radius = r * this.stats.get('bombRadius') / BASE_STATS.bombRadius;
+        const damage = d * this.stats.get('bombDamage') / BASE_STATS.bombDamage;
+        if (polarity === 'positive') this.loveBlast(x, y, z, 'bomb', radius, damage, BLAST_ACTOR_DAMAGE * actorMultiplier);
+        else this.explode(x, y, z, radius, damage, 'bomb', this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier);
       },
       spawnDebris: (m, x, y, z, vx, vy, vz) => { (this.egoBlocks?.debris??this.debris).spawn(m, x, y, z, vx, vy, vz); },
       message: (owner, id, params) => this.hud.effectToast(owner, id, params),
