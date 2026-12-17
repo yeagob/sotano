@@ -163,7 +163,7 @@ export class HoleMarks {
   private readonly marked = new Set<number>();
   /** The boss's stage lowers block `i` from `before` to `after` HP. Only a circular seal gets a mark. */
   stage(i: number, before: number, after: number, circular: boolean) {
-    if (circular && after < before) this.marked.add(i); else this.marked.delete(i);
+    if (circular && after < before) this.marked.add(i);
   }
   /** The player's hit or mend writes block `i`: its crack is the player's, and it shows. */
   playerWrote(i: number) { this.marked.delete(i); }

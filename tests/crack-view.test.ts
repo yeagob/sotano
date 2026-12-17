@@ -77,6 +77,30 @@ describe('block damage crack rendering', () => {
     expect(layers.reduce((n, l) => n + l.count, 0)).toBe(1);
   });
 
+  it('keeps a boss mark on a seal while the hole stays shut (issue #1000): repeated stages at the clamped value leave it', () => {
+    const w = new VoxelWorld(48, 48, 48);
+    const scene = new THREE.Scene(), view = new CrackView(scene), marks = new HoleMarks();
+    const max = mat(MAT.stone).hp, boss = w.idx(5, 28, 7), x = max * .4;
+    w.set(5, 28, 7, MAT.stone);
+    w.damaged.set(boss, x); marks.stage(boss, max, x, true);
+    expect(marks.has(boss)).toBe(true);
+    // the boss is defeated and the hole stays shut: every frame stages the same clamped value (before == after)
+    for (let frame = 0; frame < 5; frame++) marks.stage(boss, x, x, true);
+    expect(marks.has(boss)).toBe(true);
+    view.update(w, i => marks.has(i));
+    const layers = scene.children as THREE.InstancedMesh[];
+    expect(layers.reduce((n, l) => n + l.count, 0)).toBe(0);
+    expect(w.damaged.get(boss)).toBeCloseTo(x);
+  });
+
+  it('a seal block the boss never lowers is never marked, however often it is staged at its own value', () => {
+    const w = new VoxelWorld(48, 48, 48);
+    const marks = new HoleMarks();
+    const max = mat(MAT.stone).hp, i = w.idx(5, 28, 7), x = max * .4;
+    for (let frame = 0; frame < 5; frame++) marks.stage(i, x, x, true);
+    expect(marks.has(i)).toBe(false);
+  });
+
   it('draws the cracks before every see-through thing in front of them, the holograms of the Roots too', () => {
     const scene = new THREE.Scene();
     new CrackView(scene);
