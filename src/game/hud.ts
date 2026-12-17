@@ -64,7 +64,7 @@ import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map
 import { LandingMenu } from './landing-menu';
 import { OptionPress, backdropBacksOut, backdropClosesScreen, backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipePortrait } from '../render/recipe-portrait';
-import { bindRecipeSearch, recipeBook, recipeBookHtml } from './recipe-book';
+import { bindRecipeDetails, bindRecipeSearch, recipeBook, recipeBookHtml } from './recipe-book';
 import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
 import { ITEMS } from '../content/items';
 import artOfNourishment from '../content/items/art-of-nourishment';
@@ -183,6 +183,7 @@ export class Hud {
   /** Both recipe tabs use the same pane. Each loses its new mark the first time it is opened. */
   private bookEl = $('recipebook');
   private recipeTabs = this.overlay.querySelectorAll<HTMLButtonElement>('.tabs button[data-tab="recipes"], .tabs button[data-tab="nourishment"]');
+  private readonly recipeSearch: Record<RecipeTab, string> = { recipes: '', nourishment: '' };
   private recipeRead: Record<RecipeTab, boolean> = { recipes: false, nourishment: false };
   private photosEl = $('photos');
   private stripEl = $('photostrip');
@@ -1962,11 +1963,15 @@ export class Hud {
     if (tab !== 'photos') this.photoBig = false;
     this.screenTab = tab;
     this.renderScreen(g);
+    if (isRecipeTab(this.screenTab) && activeDevice() === 'keyboard')
+      this.bookEl.querySelector<HTMLButtonElement>('.card > header > .close')?.focus({ preventScroll: true });
   }
 
   /** Closes the screen and returns to play; on the keyboard the mouse is captured again. */
   closeScreen(g: Game) {
     if (!this.screenOpen) return;
+    const detail = this.openRecipeDetail();
+    if (detail) { detail.close(); return; }
     this.screenOpen = false;
     this.photoBig = false;
     this.showTab('menu');
@@ -1996,12 +2001,17 @@ export class Hud {
 
   /** Arrows and the d-pad switch books only when both are available. */
   switchRecipeBook(g: Game, dx: number) {
+    if (this.openRecipeDetail()) return;
     const next = neighboringRecipeTab(g.recipeAccess, this.screenTab, dx);
     if (next) g.act('tab-' + next);
   }
 
+  private openRecipeDetail(): HTMLDialogElement | null {
+    return isRecipeTab(this.screenTab) ? this.bookEl.querySelector<HTMLDialogElement>('.recipe-detail[open]') : null;
+  }
+
   scrollRecipes(dy: number) {
-    this.overlay.scrollBy({ top: dy * 120 });
+    (this.openRecipeDetail() ?? this.overlay).scrollBy({ top: dy * 120 });
   }
 
   private syncRecipesTab(g: Game) {
@@ -2038,7 +2048,9 @@ export class Hud {
         portrait: recipePortrait,
         container: () => hudIconUrl(HEART_HUD.red),
       }, activeDevice(), { discoveries: plant ? undefined : g.recipeDiscoveries, nourishmentIcon: plant ? iconDataUrl(artOfNourishment, 3) : undefined, both: access.recipes && access.nourishment });
-      bindRecipeSearch(this.bookEl);
+      const bookTab = this.screenTab;
+      bindRecipeSearch(this.bookEl, this.recipeSearch[bookTab], query => { this.recipeSearch[bookTab] = query; });
+      bindRecipeDetails(this.bookEl);
     }
   }
 
