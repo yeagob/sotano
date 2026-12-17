@@ -138,7 +138,9 @@ function lineName(source: string): string {
   return t(`recipes.source.${source}` as MessageKey);
 }
 
-const pathTitle = (p: PathName) => pathName(p).replace(/^./, c => c.toLocaleUpperCase(locale()));
+// Labels are presentation-only: the underlying potion and ingredient paths remain stable.
+const familyName = (p: FamilyPath) => t(`recipes.familyName.${p}` as MessageKey);
+const isFamilyPath = (p: PathName): p is FamilyPath => p !== 'milagros';
 
 // ───────────────────────── HTML ─────────────────────────
 
@@ -148,8 +150,12 @@ export interface BookIcons { portrait?(source: string): string | undefined; flas
 // A real in-game part represents the kind and path; text and rules remain authoritative.
 const PATH_EXAMPLE: Record<FamilyPath, string> = { body: 'perfectionism', mind: 'doubt', emotion: 'comparison', will: 'panic' };
 
-const pathChip = (p: PathName) =>
-  `<em class="path" style="--p:${palCss(`path.${p}.base` as PalToken)}">${PATH_GLYPH[p]} ${esc(pathName(p))}</em>`;
+const labelledPathChip = (p: PathName, label: string) =>
+  `<em class="path" style="--p:${palCss(`path.${p}.base` as PalToken)}">${PATH_GLYPH[p]} ${esc(label)}</em>`;
+
+const pathChip = (p: PathName) => labelledPathChip(p, pathName(p));
+
+const familyChip = (p: FamilyPath) => labelledPathChip(p, familyName(p));
 
 /** A part's icon: its kind drawn from `source` (the projection or path it stands for). Empty without icons. */
 function partImg(kind: PartKind, icons: BookIcons | null, source: string): string {
@@ -173,7 +179,7 @@ function materialsChip(materials: readonly number[], icons: BookIcons): string {
 
 function ingredientHtml(g: Ingredient, icons: BookIcons): string {
   if (g.kind === 'materials') return materialsChip(g.materials, icons);
-  const extra = g.path ? ' ' + th('recipes.fromPath', { path: pathTitle(g.path) }) : g.lineage || g.pattern ? ''
+  const extra = g.path ? ' ' + (isFamilyPath(g.path) ? th('recipes.fromFamily', { family: familyName(g.path) }) : th('recipes.fromPath', { path: pathName(g.path) })) : g.lineage || g.pattern ? ''
     : ' ' + th('recipes.fromAny');
   const label = g.lineage ? ' ' + th('recipes.lineage', { name: lineName(g.lineage) }) :
     g.pattern ? ' ' + th('recipes.pattern', { name: lineName(g.pattern) }) : extra;
@@ -214,7 +220,7 @@ function guideHtml(pages: PotionPage[], discoveries: readonly string[], icons: B
   const groups = PATHS.map(path => {
     const members = cards.filter(c => c.path === path);
     if (!members.length) return '';
-    return `<div data-family="${path}" style="--p:${palCss(`path.${path}.base` as PalToken)}"><h4>${pathChip(path)}</h4><ul>${members.map(c => c.html).join('')}</ul></div>`;
+    return `<div data-family="${path}" style="--p:${palCss(`path.${path}.base` as PalToken)}"><h4>${familyChip(path)}</h4><ul>${members.map(c => c.html).join('')}</ul></div>`;
   }).join('');
   return `<section class="chapter field-guide" data-chapter="guide"><h3>${th('recipes.guide.title')}</h3>` +
     `<p class="note">${th('recipes.guide.note')}</p>${groups}<p class="note" data-undiscovered${groups ? ' hidden' : ''}>${th('recipes.guide.empty')}</p></section>`;
@@ -240,10 +246,10 @@ function wayHtml(w: Way, icons: BookIcons): string {
   switch (w.kind) {
     case 'recipe': return `<div class="way">${w.ingredients.map(g => ingredientHtml(g, icons)).join('<b class="plus" aria-hidden="true">+</b>')}` +
       `${w.patterns ? `<small class="rule">${th(`recipes.patterns.${w.patterns}` as MessageKey)}</small>` : ''}</div>`;
-    case 'family': return `<div class="way">${pathChip(w.path)}<span class="chip part" data-part="${w.deepest}">${familyKinds(w.deepest).map(k => partImg(k, icons, PATH_EXAMPLE[w.path])).join('')}${th(`recipes.part.${w.deepest}` as MessageKey, { n: 1 })} ${th('recipes.fromPath', { path: pathTitle(w.path) })}</span><small class="rule">${th(`recipes.family.${w.deepest}` as MessageKey)}</small></div>`;
+    case 'family': return `<div class="way">${familyChip(w.path)}<span class="chip part" data-part="${w.deepest}">${familyKinds(w.deepest).map(k => partImg(k, icons, PATH_EXAMPLE[w.path])).join('')}${th(`recipes.part.${w.deepest}` as MessageKey, { n: 1 })} ${th('recipes.fromFamily', { family: familyName(w.path) })}</span><small class="rule">${th(`recipes.family.${w.deepest}` as MessageKey)}</small></div>`;
     case 'flesh': return `<div class="way">${partChip('flesh', w.count, icons)}<small class="rule">${th('recipes.way.flesh')}</small></div>`;
     // the echo is a mixture of two or more paths: each path stands for itself, with the mind part that names it
-    case 'echo': return `<div class="way">${PATHS.map(p => `<span class="chip part" data-path="${p}">${partImg('mind', icons, PATH_EXAMPLE[p])}${pathChip(p)}</span>`).join('')}<small class="rule">${th('recipes.way.echo')}</small></div>`;
+    case 'echo': return `<div class="way">${PATHS.map(p => `<span class="chip part" data-path="${p}">${partImg('mind', icons, PATH_EXAMPLE[p])}${familyChip(p)}</span>`).join('')}<small class="rule">${th('recipes.way.echo')}</small></div>`;
     // the Plain Tonic is anything else: a part of any kind, drawn with each kind's icon
     case 'fallback': return `<div class="way">${partChip('any', 1, icons)}<small class="rule">${th('recipes.way.beingFallback')}</small></div>`;
   }
