@@ -401,3 +401,19 @@ describe('symbolic block bomb routing', () => {
     }
   });
 });
+
+
+describe('symbolic block bomb stat modifiers', () => {
+  it.each(['negative', 'positive'] as const)('scales the hardness-derived blast by player bomb stats for %s', polarity => {
+    const { g } = gameRig();
+    g.stats = { get: (name: string) => name === 'bombRadius' ? 3.4 : name === 'bombDamage' ? 64 : 0 };
+    const negative = vi.spyOn(g, 'explode').mockImplementation(() => {});
+    const positive = vi.spyOn(g, 'loveBlast').mockImplementation(() => {});
+    g.makeApi().symbolicBomb(5, 1, 5, 2.2, 15.4, 1.1, polarity);
+    const call = (polarity === 'positive' ? positive : negative).mock.calls[0];
+    const r = polarity === 'positive' ? call[4] : call[3];
+    const d = polarity === 'positive' ? call[5] : call[4];
+    expect(r).toBeCloseTo(2.2 * 3.4 / 2.6);
+    expect(d).toBeCloseTo(15.4 * 64 / 40);
+  });
+});
