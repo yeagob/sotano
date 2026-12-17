@@ -41,7 +41,10 @@ describe('Symbolic Act', () => {
     const thrown = throwCube(bus, 1);
     expect(thrown.tags.has(VOLATILE)).toBe(true);
     land(bus, 1, thrown.tags);
-    expect(explode).toHaveBeenCalledWith(1, 1, 1, 1.8, 14, 'volatile');
+    expect(explode).toHaveBeenCalledTimes(1);
+    expect(explode.mock.calls[0][3]).toBeCloseTo(1.8 * 1.1);
+    expect(explode.mock.calls[0][4]).toBeCloseTo(14 * 1.1);
+    expect(explode.mock.calls[0][6]).toBeCloseTo(1.1);
   });
 
   it('a thrown block is spent by its blast: the event asks the game to destroy the cube (#407)', () => {
@@ -86,7 +89,10 @@ describe('Symbolic Act', () => {
     const kick = kickCube(bus, 5, new Set());
     expect(kick.tags.has(VOLATILE)).toBe(true);
     land(bus, 5, kick.tags);
-    expect(explode).toHaveBeenCalledWith(1, 1, 1, 1.8, 14, 'volatile');
+    expect(explode).toHaveBeenCalledTimes(1);
+    expect(explode.mock.calls[0][3]).toBeCloseTo(1.8 * 1.1);
+    expect(explode.mock.calls[0][4]).toBeCloseTo(14 * 1.1);
+    expect(explode.mock.calls[0][6]).toBeCloseTo(1.1);
   });
 });
 
@@ -99,14 +105,46 @@ describe('Symbolic Act: hardness', () => {
         tags: new Set([VOLATILE]), keepTags: false });
     }
     const calls = explode.mock.calls;
-    expect(calls[0][3]).toBe(1.8);
-    expect(calls[0][4]).toBe(14);
+    expect(calls[0][3]).toBeCloseTo(1.8 * 1.1);
+    expect(calls[0][4]).toBeCloseTo(14 * 1.1);
     for (let i = 1; i < calls.length; i++) {
       expect(calls[i][4]).toBeGreaterThan(calls[i - 1][4]);
       expect(calls[i][3]).toBeGreaterThanOrEqual(calls[i - 1][3]);
-      expect(calls[i][3]).toBeLessThanOrEqual(3);
-      expect(calls[i][6]).toBeGreaterThan(1);
-      expect(calls[i][6]).toBeLessThanOrEqual(2);
+      expect(calls[i][3]).toBeLessThanOrEqual(3 * 1.1);
+      expect(calls[i][6]).toBeGreaterThan(1.1);
+      expect(calls[i][6]).toBeLessThanOrEqual(2 * 1.1);
     }
+  });
+});
+
+
+describe('Symbolic Act: copies', () => {
+  it.each([1, 2, 3])('scales both damage and radius once for %i copies', copies => {
+    const { bus, inv, explode } = rig([catharsis]);
+    for (let i = 0; i < copies; i++) inv.gain('catharsis');
+    for (const material of [1, 7]) {
+      bus.emit('debrisImpact', { cube: material, x: 1, y: 1, z: 1, material, speed: 8,
+        tags: new Set([VOLATILE]), keepTags: false });
+    }
+    expect(explode).toHaveBeenCalledTimes(2);
+    const bonus = 1 + copies * 0.1;
+    const soft = explode.mock.calls[0];
+    expect(soft[3]).toBeCloseTo(1.8 * bonus);
+    expect(soft[4]).toBeCloseTo(14 * bonus);
+    expect(soft[6]).toBeCloseTo(bonus);
+    const hard = explode.mock.calls[1];
+    expect(hard[3]).toBeGreaterThan(soft[3]);
+    expect(hard[4]).toBeGreaterThan(soft[4]);
+    expect(hard[6]).toBeGreaterThan(soft[6]);
+  });
+  it('detonates a kicked cube just once with three copies and Grounding', () => {
+    const { bus, inv, explode } = rig([catharsis, grounding]);
+    for (let i = 0; i < 3; i++) inv.gain('catharsis');
+    inv.gain('grounding');
+    const tags = kickCube(bus, 4, new Set()).tags;
+    expect(tags.has(VOLATILE)).toBe(true);
+    land(bus, 4, tags);
+    expect(explode).toHaveBeenCalledTimes(1);
+    expect(explode.mock.calls[0][3]).toBeCloseTo(1.8 * 1.3);
   });
 });
