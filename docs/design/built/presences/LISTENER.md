@@ -45,6 +45,7 @@ The silence rule (first bestiary draft §8.1) applies to presences that stay, th
 
 - **One Listener per floor, never two on the same floor.** A run has up to five Listeners, one per Tree floor, so "several per run" is met by the floors, not by a second Listener in the same place. A floor that has given its reward keeps none.
 - **Offer order and consent.** The Listener searches from the top of the hand (the interaction item) toward the bottom, asks before consuming, and accepts only the first matching heart the player agrees to give.
+- **A companion's heart (#903).** When the Listener is approached with no heart in hand, a friendly companion that has accompanied the player through four closed rooms tosses its heart onto the floor, with no roll. Only the first eligible companion in slot order gives it, once per demand; the others do not offer for that demand. The heart is a gift on the ground, so the offer and the player's consent are still needed, as above. See [PARTS](../projections/PARTS.md#gifts-from-allied-projections).
 - **The count is 1 to 3.** The issue leaves the number open; a single drop is too little for a reward that always lands. The weights are set by #77.
 - **Leaving is immediate.** The Listener is removed in the same moment its drop appears. (#77 made it wait for the pickups; #84 reverted that, see below.)
 

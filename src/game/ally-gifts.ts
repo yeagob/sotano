@@ -9,7 +9,6 @@ export const ALLY_GIFT_ROOMS = 4;
 export const ALLY_GIFT_REACH = 8;
 export const ALLY_GIFT_TRIALS = 50;
 export const ALLY_STATION_CHANCE = 0.01;
-export const ALLY_EXCHANGE_CHANCE = 0.20;
 
 export interface AllyGiftMemory {
   /** Stable across actor-id reassignment on Continue. Never recycled in this run. */
@@ -88,7 +87,10 @@ export function missingAllyExchangeParts(
   return available.some(p => p.kind === need) ? null : p => p.kind === need;
 }
 
-/** One opportunity per ally / concrete exchange demand; a miss is recorded too. */
+/**
+ * A qualifying ally always gives its missing ingredient for a demand, once per ally and demand (#903). The caller
+ * offers the demand to companions in slot order and stops at the first that gives. A non-qualifying ally records nothing.
+ */
 export function rollAllyExchange(
   a: AllyGiftMemory, source: string, run: RunRandom, key: string, matches: (p: PartDef) => boolean,
 ): GiftRoll {
@@ -96,9 +98,7 @@ export function rollAllyExchange(
   const choices = availableParts(a, source).filter(matches);
   if (!choices.length) return NO_ROLL;
   a.exchanges.push(key);
-  const r = run.fork('ally-gift', a.slot, 'exchange', key);
-  if (!r.chance(ALLY_EXCHANGE_CHANCE)) return MISSED;
-  const part = r.pick(choices);
+  const part = run.fork('ally-gift', a.slot, 'exchange', key).pick(choices);
   a.given.push(part.kind);
   return { changed: true, part };
 }

@@ -5473,12 +5473,18 @@ export class Game {
       available.push(p.carried);
     }
     let spent = false;
-    for (const need of needs) for (const ally of allies) {
-      const matches = missingAllyExchangeParts(need, available, this.secretGiven);
-      if (!matches) break;
-      const roll = rollAllyExchange(ally.allyGifts, ally.def, this.rng, `${e.room}:${id}:${need}`, matches);
-      spent ||= roll.changed;
-      if (roll.part) { this.tossAllyGift(ally, roll.part); available.push(roll.part); }
+    for (const need of needs) {
+      const key = `${e.room}:${id}:${need}`;
+      // One heart per demand (#903): a companion that already answered it, even if its gift was lost since, ends the ask.
+      if (this.enemies.list.some(o => o.allyGifts?.exchanges.includes(key))) continue;
+      // Only the first eligible companion in slot order gives; the others do not offer for this demand.
+      for (const ally of allies) {
+        const matches = missingAllyExchangeParts(need, available, this.secretGiven);
+        if (!matches) break;
+        const roll = rollAllyExchange(ally.allyGifts, ally.def, this.rng, key, matches);
+        spent ||= roll.changed;
+        if (roll.part) { this.tossAllyGift(ally, roll.part); available.push(roll.part); break; }
+      }
     }
     if (spent) this.runSave?.request();
   }
