@@ -1,5 +1,5 @@
 import { clingSide, wallAt } from '../physics/wall-slide';
-import { WU_WEI_ASCENT, WU_WEI_SWIM } from '../physics/wu-wei';
+import { WU_WEI_ASCENT, WU_WEI_BREACH_HEIGHT, WU_WEI_SWIM } from '../physics/wu-wei';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
 // Movement reads stats every frame; jumping and landing go through the game's events
 // (via `PlayerHooks`) so items can change them.
@@ -44,7 +44,7 @@ const FLY_SPEED = 9;
 export type Carried = number | PartDef | Flask;
 
 /** What the player's body is in this frame (docs/design/built/player/SWIMMING.md: wade with your feet in, swim with your head under). */
-export interface PlayerMedium { feet: ElementDef | null; head: ElementDef | null; slippery?: boolean; wuWei?: boolean }
+export interface PlayerMedium { feet: ElementDef | null; head: ElementDef | null; slippery?: boolean; wuWei?: boolean; waterSurface?: number }
 
 /** Options of one `Player.update` call. */
 export interface PlayerUpdateOptions {
@@ -176,6 +176,10 @@ export class Player implements Actor {
   airControl = 0;
   private airQuery: AirQuery = { x: 0, y: 0, z: 0, control: 0 };
   private jumpBuffer = 0;
+  /** A fresh press in water can launch once; an already-held jump cannot arm on re-entry. */
+  private waterLeapRequested = false;
+  private waterLeapUsed = false;
+  private waterLeapWasWet = false;
   private coyote = 0;
   /** An external push, blocks/s, laid over the walk and fading on its own (a vertical push goes straight to `vy`). */
   private pushX = 0; private pushZ = 0;
@@ -261,6 +265,7 @@ export class Player implements Actor {
     this.pushX = this.pushZ = 0;
     this.holdT = 0;
     this.ice.reset();
+    this.waterLeapRequested = this.waterLeapUsed = this.waterLeapWasWet = false;
     this.airStep = 0;
     this.jumpBuffer = 0;
     this.coyote = 0;
@@ -581,10 +586,27 @@ export class Player implements Actor {
 
     // jump with a little leeway (coyote time and input buffer)
     if (held) this.jumpBuffer = 0;
-    else if (input.hit('jump')) this.jumpBuffer = JUMP_BUFFER;
+    const jumpPressed = !held && input.hit('jump');
+    if (jumpPressed) this.jumpBuffer = JUMP_BUFFER;
     this.jumpBuffer -= dt;
     this.coyote = b.onGround ? COYOTE : this.coyote - dt;
-    if (swim) {
+    const wet = medium.wuWei === true && (fluid?.key === 'water' || wuWei)
+      && fluid?.key !== 'lava' && medium.head?.key !== 'lava';
+    const jumpHeld = !held && input.held('jump');
+    if (!wet || !jumpHeld) this.waterLeapRequested = false;
+    // A real descent back into water (or full submersion under a low ceiling) re-arms, but still needs a new press.
+    if (!wet || (b.vy <= 0 && (!this.waterLeapWasWet || wuWei))) this.waterLeapUsed = false;
+    this.waterLeapWasWet = wet;
+    if (wet && jumpPressed && !this.waterLeapUsed) this.waterLeapRequested = true;
+    const surface = medium.waterSurface;
+    if (this.waterLeapRequested && !swim && surface !== undefined && surface - b.y <= 0.35
+        && (b.vy >= 0 || jumpPressed) && !this.ghost) {
+      // The target is from the free surface, not the underwater starting point. Compensate for discrete gravity.
+      b.vy = Math.sqrt(2 * GRAVITY * (WU_WEI_BREACH_HEIGHT + Math.max(0, surface - b.y))) - GRAVITY * dt / 2;
+      this.waterLeapRequested = false;
+      this.waterLeapUsed = true;
+      this.jumpBuffer = this.coyote = 0;
+    } else if (swim) {
       // you lose your footing: you sink slowly, and holding Space swims up (and out at the edge)
       this.jumpBuffer = 0;
       b.vy = Math.max(b.vy - GRAVITY * SWIM_G * dt, -SINK);

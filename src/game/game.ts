@@ -7140,10 +7140,18 @@ export class Game {
       else this.burningDue = Math.max(0, this.burningDue - dt);
     }
     const slowWater = feet?.key === 'water' && (this.inSky || this.tempWater.near(this.world, Math.floor(b.x), Math.floor(b.y + 0.1), Math.floor(b.z)));
+    const wuWei = this.inventory?.has(FREEDIVING_ID);
+    let waterSurface: number | undefined;
+    if (wuWei && m.feet?.key === 'water') {
+      const w = this.egoWorld ?? this.world;
+      const x = Math.floor(b.x), y = Math.floor(b.y + 0.1), z = Math.floor(b.z);
+      const cell = w.elemAt(x, y, z);
+      if (!isFalling(cell) && !elemKind(w.elemAt(x, y + 1, z))) waterSurface = y + fluidHeight(cell);
+    }
     this.playerMedium = {
       ...m, feet: slowWater && feet ? { ...feet, wade: WATER_PACE } : feet,
       slippery: !!mat(this.world.get(Math.floor(b.x), Math.floor(b.y - 0.05), Math.floor(b.z))).slippery,
-      wuWei: m.head?.key === 'water' && this.inventory?.has(FREEDIVING_ID),
+      wuWei, waterSurface,
     };
     this.actorEnterLeave(p.id, 'player', 'player', this.playerIn, m);
     // the hottest thing touching you hurts (the invulnerability window paces it)
