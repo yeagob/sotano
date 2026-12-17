@@ -440,7 +440,7 @@ const messages = {
   'worm.name': 'The great worm',
   'worm.tamed.kicker': 'Tamed',
   'worm.tamed.obeys': 'It is calm. It obeys you now.',
-  'worm.tamed.controls': 'Move to steer it. Press jump to lift its head. Hold jump or crouch to step off.',
+  'worm.tamed.controls': 'Move to steer. Press Space (jump) to rise and strike the marked area. Press C (crouch) to dismount. With Fartlek, hold Shift to speed up.',
   'toast.roomClear': 'Room clear',
   'heart.blue': 'Blue heart: one more heart, lost for good once spent.',
   'heart.blueLost': 'The blue heart is gone.',

@@ -381,19 +381,19 @@ describe('the worm of the deep desert (#354)', () => {
     expect(worm.state).toBe('gone');
   });
 
-  it('a tame worm stepped off by walking (not jumping) also pays the dismount, on the ground', () => {
+  it('keeps the saddle through steering drift and steps off only on crouch', () => {
     const { worm, body } = rig();
     swimLevel(worm, body);
-    standOn(worm, body, 0);
-    for (let i = 0; i < WORM.tamePower / 100; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true, 100); }
-    frame(worm, body);
-    // off the back, still in the air: no dismount yet
-    body.x += 40; body.y = GROUND + 3; body.vy = 0;
-    worm.update(DT, body, true);
-    body.onGround = false;
+    for (const k of [0, 5, WORM.segments - 1]) {
+      standOn(worm, body, k);
+      for (let i = 0; i < 60; i++) { frame(worm, body); expect(worm.rider?.seg).toBe(k); }
+    }
+    worm.tamed = true;
+    body.x += 1;
     expect(worm.support(body, false)).toBe('none');
-    body.y = GROUND; body.onGround = true;
-    expect(worm.support(body, false)).toBe('dismounted');
+    expect(worm.seated).toBe(true);
+    expect(worm.support(body, true)).toBe('dismounted');
+    expect(Math.hypot(body.x - worm.segments[WORM.segments - 1].x, body.z - worm.segments[WORM.segments - 1].z)).toBeCloseTo(WORM.radius + 3);
   });
 
 });
@@ -487,49 +487,90 @@ describe('taming is a calm filled by positive force, shown as the worm\'s colour
     expect(worm.warmth).toBe(7);
   });
 
-  it('on a tame head each press of jump lifts the head a step, capped, and it falls back; a press never steps off', () => {
+  it('catches descending feet across a long frame on any exposed plate', () => {
+    const { worm, body } = onHead();
+    for (const k of [0,5,WORM.segments-1]) {
+      worm.rider = null;
+      worm.update(.05,null,true);
+      const s = worm.segments[k];
+      Object.assign(body,{ x:s.x, z:s.z, y:s.top-1, vx:0, vz:0, vy:-35, onGround:false });
+      expect(worm.support(body,false)).toBe('mounted');
+      expect(body.y).toBeCloseTo(s.top);
+      expect(worm.segmentAt(s.x,s.top-2*WORM.radius-.01,s.z)).toBe(-1);
+    }
+  });
+
+  it('covers the outside of a curved joint and carries its interpolated height', () => {
+    const { worm, body } = onHead();
+    worm.rider = null;
+    const [a,b] = worm.segments;
+    for (const other of worm.segments.slice(2)) other.x += 1000;
+    Object.assign(a,{ x: 0, z: 0, hx: 1, hz: 0, top: 24 });
+    Object.assign(b,{ x: -9, z: 0, hx: .8, hz: -.6, top: 23 });
+    Object.assign(body,{ x: -5, z: -3, y: 24-5/9, vy: 0 });
+    expect(worm.support(body,false)).toBe('mounted');
+    expect(worm.rider).toMatchObject({ seg: 1 });
+    worm.carry(body,DT);
+    expect(body.y).toBeCloseTo(24-5/9);
+  });
+
+  it('runs at exactly 1.5× and returns to normal on release', () => {
     const { worm, body } = onHead();
     hitHead(worm, WORM.tamePower);
-    expect(worm.seated).toBe(true);
-    for (let i = 0; i < 30; i++) frame(worm, body);
-    const R = WORM.raise, rest = () => GROUND + WORM.backRise - WORM.radius;
-    expect(worm.seatJump(DT, true, true)).toBe('rise');
-    expect(worm.lift).toBe(R.step);
-    for (let i = 0; i < 6; i++) { worm.seatJump(DT, false, false); worm.seatJump(DT, true, false); }
-    expect(worm.lift).toBe(R.cap);
-    // the head never rises past the cap, pressed as often as you like
-    let top = -Infinity;
-    for (let i = 0; i < 60 * 3; i++) {
-      if (i % 10 === 0) worm.seatJump(DT, true, false); else worm.seatJump(DT, false, false);
+    for (const run of [false,true,false]) {
+      const {x,z} = worm.head;
+      worm.steer(0, 0, run);
       frame(worm, body);
-      top = Math.max(top, worm.head.y);
-      expect(worm.lift).toBeLessThanOrEqual(R.cap);
-      expect(worm.seated).toBe(true);
+      expect(Math.hypot(worm.head.x-x, worm.head.z-z)/DT).toBeCloseTo(WORM.tameSpeed * (run ? 1.5 : 1), 8);
     }
-    expect(top).toBeGreaterThan(rest() + R.cap - 2);
-    expect(top).toBeLessThanOrEqual(rest() + R.cap + 1e-6);
-    // it falls back to swimming once the presses stop
-    for (let i = 0; i < 60 * 6; i++) { worm.seatJump(DT, false, false); frame(worm, body); }
-    expect(worm.lift).toBe(0);
-    expect(worm.head.y).toBeCloseTo(rest(), 0);
-    // held: steps off after DISMOUNT_HOLD_S, not before
-    expect(worm.seatJump(DT, true, true)).toBe('rise');
-    let t = 0, act = 'none';
-    while (act === 'none' && t < 2) { act = worm.seatJump(DT, false, true); t += DT; }
-    expect(act).toBe('stepOff');
-    expect(t).toBeGreaterThanOrEqual(R.dismountHoldS - 2 * DT);
-    expect(worm.support(body, true)).toBe('dismounted');
+  });
+
+  it('one jump reaches cobra height, warns, locks and strikes once without dropping the rider', () => {
+    const { worm, body } = onHead();
+    hitHead(worm, WORM.tamePower);
+    expect(worm.seatJump(DT,true,true)).toBe('rise');
+    let high = -Infinity, impacts = 0;
+    let target: number[] = [];
+    for (let i = 0; i < 400; i++) {
+      const before = worm.state;
+      expect(worm.seatJump(DT, before !== 'cruise' && i%4 === 0, true)).toBe('none');
+      frame(worm, body);
+      high = Math.max(high, worm.head.y);
+      expect(worm.seated).toBe(true);
+      if (worm.marker && !worm.marker.locked) target = [worm.marker.x, worm.marker.z];
+      if (worm.state === 'crush') expect(worm.marker?.locked).toBe(true);
+      if (before === 'crush' && worm.state === 'recover') {
+        impacts++;
+        expect([worm.head.x, worm.head.z]).toEqual(target);
+        expect(worm.marker).toBeNull();
+        expect(worm.hits).toHaveLength(0);
+      }
+    }
+    expect(high).toBeCloseTo(GROUND + WORM.cobra.height);
+    expect(impacts).toBe(1);
+    expect(worm.state).toBe('cruise');
+  });
+
+  it('crouch during aim cancels the ring and never leaves a delayed impact', () => {
+    const { worm, body } = onHead();
+    hitHead(worm,WORM.tamePower);
+    worm.seatJump(DT,true,true);
+    until(worm,body,'aim');
+    frame(worm,body);
+    expect(worm.marker).not.toBeNull();
+    expect(worm.support(body,worm.seatJump(DT,true,true,true) === 'stepOff')).toBe('dismounted');
+    expect(worm.marker).toBeNull();
+    expect(worm.state).toBe('dive');
   });
 
   it('jump does nothing to a wild worm\'s head, nor a held jump from before the seat', () => {
     const { worm } = onHead();
     expect(worm.seatJump(DT, true, true)).toBe('none');
-    expect(worm.lift).toBe(0);
     hitHead(worm, WORM.tamePower);
     for (let i = 0; i < 120; i++) expect(worm.seatJump(DT, false, true)).toBe('none');
   });
 
-  it('the crouch steps off a tame head at once, as the held jump does; on a wild worm it does nothing here', () => {
+  it('the crouch steps off a tame head at once; on a wild worm it does nothing here', () => {
     const wild = onHead();
     expect(wild.worm.seatJump(DT, false, false, true)).toBe('none');
     const { worm, body } = onHead();
@@ -538,7 +579,6 @@ describe('taming is a calm filled by positive force, shown as the worm\'s colour
     expect(worm.seatJump(DT, false, false, true)).toBe('stepOff');
     // the crouch wins over a press of jump in the same frame: no rise, the step off
     expect(worm.seatJump(DT, true, true, true)).toBe('stepOff');
-    expect(worm.lift).toBe(0);
     expect(worm.support(body, true)).toBe('dismounted');
   });
 
@@ -560,8 +600,8 @@ describe('taming is a calm filled by positive force, shown as the worm\'s colour
 });
 
 describe('riding the worm is mapped on every device (#354, sotano-controls)', () => {
-  it('stepping off is the held jump or the crouch (#648)', () => {
-    expect(RIDE_CONTROLS.dismount).toEqual(['jump', 'crouch']);
+  it('stepping off is only crouch (#648)', () => {
+    expect(RIDE_CONTROLS.dismount).toEqual(['crouch']);
     expect(RIDE_CONTROLS.rise).toEqual(['jump']);
   });
 

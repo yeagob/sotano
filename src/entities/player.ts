@@ -157,6 +157,7 @@ export class Player implements Actor {
   swimming = false;
   /** A supported sand glide was actually travelled this frame, for the foot-level trail. */
   sandGliding = false;
+  private sandJump = false;
   private readonly duneStride = new DuneStride();
   /** Direction the player is trying to move this frame (unit or zero), for contact checks. */
   wishX = 0; wishZ = 0;
@@ -252,7 +253,7 @@ export class Player implements Actor {
    * `clearStates` drops them when a run begins.
    */
   spawnAt(x: number, y: number, z: number) {
-    this.sandGliding = false; this.duneStride.stop();
+    this.sandJump = this.sandGliding = false; this.duneStride.stop();
     this.ledge = this.droppedLedge = null;
     this.mantledGround = false;
     this.cling = null; this.clingDrop = false;
@@ -412,6 +413,8 @@ export class Player implements Actor {
     if (input.hit('dash') && input.dashDir) this.startDash(input.dashDir, stats.dash, medium);
     this.airForce.x = this.airForce.z = 0; this.airControl = 0;
     this.sandGliding = false;
+    if (b.onGround || !opts.dune?.desertSand || this.carrying || this.dashT > 0 || this.flying ||
+        opts.phased || this.float || medium.feet?.fluid || medium.head?.swim) this.sandJump = false;
     if (!opts.dune || !b.onGround || this.carrying || this.dashT > 0 || this.flying || opts.phased) this.duneStride.stop();
     if (this.carrying || this.dashT > 0 || this.flying || opts.phased) { this.ledge = null; this.cling = null; }
     if (this.carrying) this.carryStep(dt, solid);
@@ -594,8 +597,11 @@ export class Player implements Actor {
       b.vy = Math.max(b.vy - GRAVITY * dt, SWIM_OUT * Math.sqrt(jumpStat));
     } else {
       if (this.jumpBuffer > 0 && this.coyote > 0) {
-        const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat) * (fluid ? Math.sqrt(WADE_JUMP) : 1), 0);
+        const launch = b.onGround && dune?.desertSand === true && !fluid && !this.float &&
+          dune.sand(Math.floor(b.x), Math.floor(b.y - .005), Math.floor(b.z));
+        const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat) * (fluid ? Math.sqrt(WADE_JUMP) : launch ? 1.15 : 1), 0);
         if (v !== null) {
+          this.sandJump = launch;
           b.vy = v;
           if (b.onGround) { this.airStep = 0; this.mantledGround = false; }
         }
@@ -605,11 +611,11 @@ export class Player implements Actor {
         const step = Math.min(this.airStep + 1, LADDER.length - 1);
         this.airStep++;
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat * LADDER[step]), this.airStep);
-        if (v !== null) b.vy = v;
+        if (v !== null) { this.sandJump = false; b.vy = v; }
         this.jumpBuffer = 0;
         this.clingDrop = false;
       }
-      b.vy = Math.max(b.vy - GRAVITY * (this.float ? 0.15 : 1) * dt, this.float ? -6 : fluid ? -SINK * 4 : -40);
+      b.vy = Math.max(b.vy - GRAVITY * (this.float ? 0.15 : this.sandJump ? .7 : 1) * dt, this.float ? -6 : fluid ? -SINK * 4 : -40);
     }
     const oldHead = b.y + b.h;
     const grounding = dune && b.onGround && b.vy <= 0 && !this.ghost && !this.float && !held && !crouch &&
@@ -621,6 +627,11 @@ export class Player implements Actor {
     if (surf && surf.kind !== 'crest') {
       b.x = surf.x; b.y = surf.y; b.z = surf.z; b.vy = 0;
       this.sandGliding = true;
+      if (surf.kind === 'step' && dune?.desertSand) {
+        b.vy = DUNE_CREST_SPEED;
+        b.onGround = false;
+        this.coyote = 0;
+      }
     } else this.moveFree(solid, b, dt);
     if (grab && !b.onGround && fall >= 0) {
       const l = findLedge(solid, b, oldHead), drop = this.droppedLedge;

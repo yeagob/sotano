@@ -411,7 +411,7 @@ export const ES: Catalog = {
     'worm.name': 'El gran gusano',
     'worm.tamed.kicker': 'Domado',
     'worm.tamed.obeys': 'Está en calma. Ahora te obedece.',
-    'worm.tamed.controls': 'Muévete para guiarlo. Pulsa saltar para alzar su cabeza. Mantén saltar o agáchate para bajarte.',
+    'worm.tamed.controls': 'Muévete para guiarlo. Espacio (saltar) para elevarte y atacar la zona marcada. C (agacharse) para bajar. Con Fartlek, mantén Shift para acelerar.',
     'toast.roomClear': 'Sala despejada',
     'heart.blue': 'Corazón azul: un corazón más, que se pierde para siempre al gastarse.',
     'heart.blueLost': 'El corazón azul se ha ido.',
@@ -2033,7 +2033,7 @@ export const ES: Catalog = {
       journey: {
         name: 'Journey',
         description: 'El camino es el destino. Sigue el viento como un viajero: deja que las dunas te lleven y que el camino se abra a cada paso.',
-        effect: 'Deslízate al doble de velocidad sobre la arena seca del desierto o las nubes sólidas del Cielo. Deja una estela de polvo o plateada. Sube escalones naturales bajos sin saltar y da un pequeño salto al coronarlos con impulso.',
+        effect: 'Deslízate al doble de velocidad sobre la arena seca del desierto o las nubes sólidas del Cielo. Deja una estela de polvo o plateada. En la arena, das un saltito al subir dunas y saltas más alto con una caída más lenta.',
         inspiredBy: 'Un guiño a Journey, de thatgamecompany, y al viaje como práctica de atención.',
       },
       prescience: {

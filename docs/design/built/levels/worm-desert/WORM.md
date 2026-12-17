@@ -52,7 +52,7 @@ All three are read without text: the tremor, the cracks, the jaws, the ring. No 
 - **No reset, no recovery.** The calm never drains: what it has taken is kept through falls, dives and new surfacings, and in the run save (`warmth`, RUN-SAVE §6.2). Only a slain worm's replacement is a new worm with no calm.
 - **The calm shows on the worm itself (owner, #648: no bar).** The joints between its plates, and the top of its head under the rider's feet (where the rider looks while casting down), take the calm's colour, a straight blend from `cold.body` (no calm, the cold of a projection's bar) to `light.gold` (tame, the gold of alliance), by the calm over 2000 (DECISIONS §15.5). They show it only while a positive intention has just hit the head from above: for 4 s after each counted hit, then they go back to their own colours (the dark joints, the copper head), even if the rider stays on the head. An intention counts only from a rider standing on the head, so it is always cast from above the head's top; its contact carries no direction, so a curving shot that enters the head's flank still counts. The beam, which has a path, is checked for coming down into the head. No number is written.
 - **Everything else does nothing.** A negative intention anywhere on the worm does nothing at all, and the fight shows no toast for it, only the denied sound. A positive intention on any other segment, or from anywhere but the head, is spent on the body and does nothing. The worm has no health bar: intentions never kill it.
-- **Tamed: a clear message.** When the bar fills, a presence card (the kicker *Tamed*, the name *The great worm*) says that it is calm and obeys the rider now, and how: move steers it, a press of jump lifts its head, jump held steps off. A gold flash, a chime and a burst of light over the head come with it. The joints between its plates stay gold for good (the head's top turns gold at that moment, then goes back to its copper), and while the rider steers from the head the boss slot at the top of the screen reads *Worm · it obeys you* (text only, no bar): it is under control.
+- **Tamed: a clear message.** When the bar fills, a presence card (the kicker *Tamed*, the name *The great worm*) says that it is calm and obeys the rider now, and how: move steers it, jump starts a cobra attack and crouch steps off. A gold flash, a chime and a burst of light over the head come with it. The joints between its plates stay gold for good (the head's top turns gold at that moment, then goes back to its copper), and while the rider steers from the head the boss slot at the top of the screen reads *Worm · it obeys you* (text only, no bar): it is under control.
 
 ## Killing it
 
@@ -75,13 +75,15 @@ The owner's corrections (2026-11-28): the worm can be killed, but only by explos
 
 When it is tamed, the presence card above announces that it obeys, and a toast that the player is steering it. Boarding a wild back is announced separately. The boss slot reads *Worm · it obeys you* while the rider steers (#648). Seated on its head, the rider no longer walks: **move steers** the worm in the direction pressed, relative to the view. A tame worm answers quickly (owner): it turns at 1.5 radians a second, so it reverses its course at full speed in about two seconds and goes anywhere in the desert at full speed (8 blocks a second). A wild worm keeps its slow, heavy turn (0.12 radians a second, 6 blocks a second).
 
-**The rise (owner, #648).** Seated on a tame head, each press of **jump** lifts the head **3 blocks** over its swimming height, up to **9** at most however often it is pressed; it holds a moment (0.35 s), then falls back at 4 blocks a second. The body follows the head as a small wave down its back. Each press has its sound: a grain of sand breaking loose, a low swell that rises a fifth higher at each step, and the sand pouring off the back (`sfx3.wormRise`), with a puff of sand at the head. The press no longer jumps the rider's body, so it never throws the rider off.
+**Mounted strike.** Jump starts the cobra sequence once from cruise. The head rises to the attack height over a point up to 24 blocks ahead in the commanded direction, constrained to the desert. The ring warns, locks, and the head strikes that spot without harming the rider. Holding or tapping again during the sequence never queues a strike. With running enabled, the run action multiplies mounted cruising speed by 1.5.
+
+The epic cue follows the visible worm from emergence through the last exposed tail segment, independent of player distance, taming and riding.
 
 **Only inside the desert: its edge is an invisible wall** (owner). The limit is the desert's edge, 150 blocks from the basin's centre: the head is never steered farther than 142 blocks (the edge less the worm's half width), so the whole body stays on the deep sand. Steered outward, a tame worm runs up to the wall at full speed and slides along it; in the last 6 blocks (30 when wild) a heading loses its outward part and leans inward. The fight shows no toast for it, not even when the worm will not leave the deep sand.
 
 ## The dismount
 
-- **Stepping off (owner, #648).** Two ways, both work: **hold jump** (0.6 s; a press is the rise, so the head rises a step first), or **crouch** (C, R3, or the body button on touch, which shows while seated on a tame head even without a crouch practice). The rider is set down on the sand beside its head, as from a mount, standing: the crouch spent on stepping off does not leave the body crouched. Walking or falling off a tame worm onto the ground counts the same.
+- **Stepping off.** Crouch dismounts beside the occupied plate, including during an attack. Jump never dismounts.
 - **What it gives.** On the dismount, never before: the practice **Prescience** (with its card) and the achievement **Rider of the Sands** (owner: the grant happens on the dismount, not on the taming). Both are provisional names.
 - **Then it leaves.** The worm dives and does not rise again this run.
 
@@ -95,8 +97,9 @@ Riding adds no button: it gives new meanings to existing actions, as a Minecraft
 | Jump to the next plate | Space | A | jump button |
 | Calm it (from the head) | left click, with good intentions (switch with the polarity control) | RT | cast button |
 | Steer (tame, seated on the head) | WASD, the mouse turns the view | left stick, right stick | stick, look pad |
-| Lift its head (tame, seated) | press Space | press A | tap the jump button |
-| Step off (dismount) | hold Space (0.6 s), or C (crouch) | hold A, or R3 (crouch) | hold the jump button, or the body button (crouch) |
+| Rise and strike | Space | A | jump button |
+| Accelerate with Fartlek | hold Shift | L3 | stick edge |
+| Step off | C | R3 | body button |
 
 ## Numbers
 
@@ -116,7 +119,7 @@ Riding adds no button: it gives new meanings to existing actions, as a Minecraft
 | Bite | one heart on each snap, one snap every 1.5 s slowing to 1.0 s by the window's end; push 9 across, 5 up |
 | Cobra crush | the opening of the first surfacing and of about half the later ones, once; rise out of the sand 1.6 s, aim 0.9 s (the marker tracks), strike 1.4 s (locked); 12 blocks across; three hearts, never lethal |
 | Death | the third explosion in the mouth, of any kind (bomb, missile, explosive crate), counted across the run while it is out of the sand; the count shows in the boss slot from the first |
-| Rise (tame, seated) | each press of jump: +3 blocks, at most 9; holds 0.35 s, falls 4 blocks a second; jump held 0.6 s, or crouch, steps off |
+| Rise (tame, seated) | same height, warning and impact timing as the cobra opening |
 | Corpse | stays until a replacement approaches; its back 2 blocks over the sand |
 | The knife's pedestal | 3 blocks in front of the dead head's face, on the sand |
 

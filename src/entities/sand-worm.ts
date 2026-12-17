@@ -17,8 +17,8 @@
 //
 // Riding: while the body touches the back it is carried with it. Positive intentions that hit the head from above
 // calm it by their force (their damage value); the worm shows its calm as a colour, cold to gold. Remember Breathing's
-// beam counts only where it meets the head from above. At TAME_POWER it is tame and the rider steers it from the head,
-// inside the desert; a press of jump lifts the head a step; jump held, or crouch, steps off. Negative intentions
+// beam counts only where it meets the head from above. At TAME_POWER it is tame and the rider steers it from any plate,
+// inside the desert; jump launches a cobra strike and crouch steps off. Negative intentions
 // do nothing at all. The swallowed blasts are a count of their own: they never touch the calm.
 // Stepping off a tame worm onto the ground is the dismount.
 
@@ -92,12 +92,7 @@ export const WORM = {
   tamePower: 2000,
   /** Seconds the worm keeps showing its calm colour after the last counted hit. */
   calmShowS: 4,
-  /**
-   * The rise of a tame head (owner, #648): each press of jump lifts the head STEP blocks over its swimming height, up to
-   * CAP; it holds HOLD_S, then falls back at FALL_RATE blocks a second. The body follows as a small wave. Jump held for
-   * DISMOUNT_HOLD_S steps off (the dismount), so a press never throws the rider off; crouch steps off at once.
-   */
-  raise: { step: 3, cap: 9, holdS: 0.35, fallRate: 4, ease: 4, dismountHoldS: 0.6 },
+  mountedRun: 1.5,
   /** Explosions in its mouth that kill it, counted across the run (owner: at least three; one or two do not). */
   mouthBlasts: 3,
   /** Burrowing (owner): the head breaks this many cells of sand under the surface of each column it crosses, and the sand
@@ -116,7 +111,7 @@ export const WORM = {
 /**
  * Riding is new verbs on existing controls (sotano-controls §2.1: a new meaning in context, never a new button), as a
  * Minecraft mount: climb on by landing on the back; walk and jump along it; cast good intentions (switch polarity if
- * needed) from the head; once it is tame, move steers it, a press of jump lifts its head, and jump held or crouch
+ * needed) from the head; once it is tame, move steers it, jump starts a cobra strike, and only crouch
  * steps off (#648). Every one is mapped on keyboard and mouse, gamepad and touch (tests/sand-worm.test.ts reads them in
  * BINDINGS).
  */
@@ -130,7 +125,7 @@ export function wormWalkRate(speed: number): number {
   return WORM.walkRate + (WORM.maxWalkRate - WORM.walkRate) * fraction;
 }
 
-export const RIDE_CONTROLS = { climb: ['move', 'jump'], calm: ['cast', 'polarity'], steer: ['move', 'look'], rise: ['jump'], dismount: ['jump', 'crouch'] } as const;
+export const RIDE_CONTROLS = { climb: ['move', 'jump'], calm: ['cast', 'polarity'], steer: ['move', 'look'], rise: ['jump'], sprint: ['run'], dismount: ['crouch'] } as const;
 
 /** What the jump and crouch controls did on a tame head this step: nothing, a rise of the head, or the step off. */
 export type SeatJump = 'none' | 'rise' | 'stepOff';
@@ -200,7 +195,7 @@ export interface WormHost {
 /** What one step of the rider check found. */
 export type RideEvent = 'none' | 'mounted' | 'dismounted';
 
-interface Rider { seg: number; u: number; w: number }
+interface Rider { seg: number; u: number; w: number; joint?: { end: number; mix: number; side: number } }
 interface Point { x: number; y: number; z: number }
 interface ShoveContact { segment: number; byEnd: boolean; sign: number; until: number }
 
@@ -225,11 +220,7 @@ export class SandWorm {
   private struck = false;
   /** The worm's clock at the last counted hit on the head (the calm colour shows from it). */
   calmAt = -Infinity;
-  /** Blocks the tame head is lifted over its swimming height by the rider's jump (0 to RAISE.cap). */
-  lift = 0;
-  private liftHold = 0;
-  /** Seconds jump has been held since a press on the tame head (-1: no press on the seat). */
-  private seatHeld = -1;
+  private sprint = false;
   tamed = false;
   /** The tame worm has carried its rider: stepping off now is the dismount. */
   private rodeTame = false;
@@ -330,7 +321,7 @@ export class SandWorm {
     const k = this.window > 0 ? Math.min(1, this.upFor / this.window) : 0;
     return WORM.biteSlowS + (WORM.biteFastS - WORM.biteSlowS) * k;
   }
-  get seated(): boolean { return this.tamed && this.rider?.seg === 0; }
+  get seated(): boolean { return this.tamed && !!this.rider && !this.rewarded && this.visible && this.state !== 'dive'; }
   get segments(): readonly WormSegment[] { return this.segs; }
   get head(): Point { return this.trail[0] ?? { x: this.cx, y: 0, z: this.cz }; }
 
@@ -347,6 +338,8 @@ export class SandWorm {
    * in the desert. The blows of the step are in `hits` (the game deals them).
    */
   /** Each plate's velocity on the ground (blocks a second), measured each step: what a body that jumps off it keeps. */
+  private previousPlates: readonly WormSegment[] = [];
+  private frameSeconds = 0;
   private segVel: [number, number][] = [];
   /** The motion a body that jumped off the back keeps in the air (null once it lands). */
   private drift: [number, number] | null = null;
@@ -387,7 +380,7 @@ export class SandWorm {
     return this.segs.some(s => {
       const [u, w] = this.local(s, b.x, b.z);
       return Math.abs(u) <= WORM.plate / 2 + b.hw + pad && Math.abs(w) <= WORM.radius + b.hw + pad &&
-        b.y + b.h >= s.y - WORM.radius - pad && b.y <= s.top + pad;
+        b.y + b.h >= s.top - 2 * WORM.radius - pad && b.y <= s.top + pad;
     });
   }
 
@@ -515,6 +508,8 @@ export class SandWorm {
       default: break;
     }
     const before = this.segs;
+    this.previousPlates = before;
+    this.frameSeconds = dt;
     this.layout();
     if (this.visible && (this.host.excavatesLandmarks || this.state === 'cruise' || this.state === 'dive')) this.burrow();
     // each plate's own motion over the ground (a curving body moves each plate its own way)
@@ -659,7 +654,7 @@ export class SandWorm {
       if (body && (!this.host.habitat || (Math.hypot(body.x - this.emerge[0], body.z - this.emerge[1]) <= 70 &&
           this.host.habitat(body.x, body.z)))) this.cobraTarget = [body.x, body.z];
     };
-    if (this.state === 'rear' || this.state === 'aim') track();
+    if (!this.tamed && (this.state === 'rear' || this.state === 'aim')) track();
     const [tx, tz] = this.cobraTarget;
     if (this.state === 'rear') {
       const k = Math.min(1, this.t / c.riseS), hv = this.hoverOver(tx, tz), f = this.cobraFrom;
@@ -735,7 +730,8 @@ export class SandWorm {
   }
 
   /** The rider's wish while seated on a tame worm: a world direction (x, z), or null to keep the heading. */
-  steer(dx: number, dz: number) {
+  steer(dx: number, dz: number, running = false) {
+    this.sprint = this.seated && running;
     this.steerTo = Math.hypot(dx, dz) > 0.2 ? Math.atan2(dz, dx) : null;
   }
 
@@ -758,7 +754,7 @@ export class SandWorm {
   private swim(dt: number) {
     const h = this.head;
     let want = this.heading;
-    if (this.tamed && this.seated) {
+    if (this.seated) {
       if (this.steerTo !== null) want = this.steerTo;
     } else {
       if (!this.target || Math.hypot(this.target[0] - h.x, this.target[1] - h.z) < 14) {
@@ -780,7 +776,7 @@ export class SandWorm {
     const diff = Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading));
     const turn = this.tamed ? WORM.tameTurn : WORM.turn;
     this.heading += Math.max(-turn * dt, Math.min(turn * dt, diff));
-    const speed = this.tamed ? WORM.tameSpeed : WORM.speed;
+    const speed = this.tamed ? WORM.tameSpeed * (this.seated && this.sprint ? WORM.mountedRun : 1) : WORM.speed;
     let x = h.x + Math.cos(this.heading) * speed * dt, z = h.z + Math.sin(this.heading) * speed * dt;
     // Slide along the warped desert edge (or the circle used by the original isolated worm host).
     if (this.host.habitat) [x, z] = this.habitatStep(h, speed * dt);
@@ -788,36 +784,30 @@ export class SandWorm {
       const r = this.fromCentre(x, z);
       if (r > WORM_STEER_R) { x = this.cx + (x - this.cx) * WORM_STEER_R / r; z = this.cz + (z - this.cz) * WORM_STEER_R / r; }
     }
-    // the rider's rise (#648): held a moment at its height, then the head falls back to swimming
-    const R = WORM.raise;
-    if (!this.seated) this.lift = 0;
-    else if (this.liftHold > 0) this.liftHold -= dt;
-    else this.lift = Math.max(0, this.lift - R.fallRate * dt);
     const arch = this.host.habitat && !this.tamed ? WORM.cruiseArch.rise * Math.sin(this.upFor * WORM.cruiseArch.rate) : 0;
-    const rest = this.swimY(x, z) + this.lift + arch;
-    const y = h.y + (rest - h.y) * Math.min(1, dt * (this.lift > 0 && rest > h.y ? R.ease : 2));
+    const rest = this.swimY(x, z) + arch;
+    const y = h.y + (rest - h.y) * Math.min(1, dt * 2);
     this.moveHead(x, y, z);
   }
 
-  /**
-   * The jump and crouch controls on a tame head (owner, #648). A press of jump lifts the head a step (RAISE.step, never
-   * past RAISE.cap); jump held for RAISE.dismountHoldS since that press steps off; the crouch steps off at once (both
-   * work). Off the head, or on a wild worm, it does nothing here (the jump and the crouch are the rider's own).
-   */
-  seatJump(dt: number, pressed: boolean, held: boolean, crouch = false): SeatJump {
-    if (!this.seated || this.state !== 'cruise') { this.seatHeld = -1; return 'none'; }
-    if (crouch) { this.seatHeld = -1; return 'stepOff'; }
-    if (pressed) {
-      this.seatHeld = 0;
-      this.lift = Math.min(WORM.raise.cap, this.lift + WORM.raise.step);
-      this.liftHold = WORM.raise.holdS;
-      return 'rise';
+  /** A jump edge commits one attack ahead. Tracking the passenger would chase our own head. */
+  seatJump(_dt: number, pressed: boolean, _held: boolean, crouch = false): SeatJump {
+    if (!this.seated) return 'none';
+    if (crouch) return 'stepOff';
+    if (!pressed || this.state !== 'cruise') return 'none';
+    const h = this.head;
+    const angle = this.steerTo ?? this.heading;
+    let x = h.x, z = h.z;
+    for (let d = 1; d <= WORM.emergeDist; d++) {
+      const tx = h.x + d * Math.cos(angle), tz = h.z + d * Math.sin(angle);
+      if (this.host.habitat ? !this.host.habitat(tx, tz) : this.fromCentre(tx, tz) > WORM_STEER_R) break;
+      x = tx; z = tz;
     }
-    if (!held || this.seatHeld < 0) { this.seatHeld = -1; return 'none'; }
-    this.seatHeld += dt;
-    if (this.seatHeld < WORM.raise.dismountHoldS) return 'none';
-    this.seatHeld = -1;
-    return 'stepOff';
+    this.cobraFrom = { ...h };
+    this.cobraTarget = [x, z];
+    this.marker = null;
+    this.enter('rear');
+    return 'rise';
   }
 
   /**
@@ -895,11 +885,26 @@ export class SandWorm {
     return [s.x + s.hx * u - s.hz * w, s.z + s.hz * u + s.hx * w];
   }
 
+  private overPlate(s: WormSegment, x: number, z: number, hw: number): boolean {
+    const [u, w] = this.local(s, x, z);
+    return Math.abs(u) <= WORM.plate / 2 + hw && Math.abs(w) <= WORM.radius + hw;
+  }
+
+  /** Keep the saddle above the visible surface when the neck folds over itself. */
+  private saddleTop(s: WormSegment, x: number, z: number, hw: number): number {
+    let top = Math.max(s.top, this.host.ground(x, z));
+    for (const plate of this.segs) {
+      if (plate.top <= top || plate.top - 2 * WORM.radius > top) continue;
+      if (this.overPlate(plate, x, z, hw)) top = plate.top;
+    }
+    return top;
+  }
+
   /** The segment whose body holds the point, or -1 (the intentions' test). */
   segmentAt(x: number, y: number, z: number, r = 0): number {
     for (let k = 0; k < this.segs.length; k++) {
       const s = this.segs[k], [u, w] = this.local(s, x, z);
-      if (Math.abs(u) <= WORM.plate / 2 + r && Math.abs(w) <= WORM.radius + r && y <= s.top + r && y >= s.y - WORM.radius - r) return k;
+      if (Math.abs(u) <= WORM.plate / 2 + r && Math.abs(w) <= WORM.radius + r && y <= s.top + r && y >= s.top - 2 * WORM.radius - r) return k;
     }
     return -1;
   }
@@ -920,9 +925,22 @@ export class SandWorm {
       }
       return false;
     }
-    const [x, z] = this.world(s, r.u, r.w);
+    let [x, z] = this.world(s, r.u, r.w);
     // A plate under the sand holds no one up: the rider stands on the sand instead.
-    const y = b.vy <= 0 ? Math.max(s.top, this.host.ground(x, z)) : b.y;
+    let top = s.top;
+    if (r.joint) {
+      const next = this.segs[r.joint.end];
+      if (next) {
+        const dx = next.x - s.x, dz = next.z - s.z, len = Math.hypot(dx, dz);
+        const { mix, side } = r.joint;
+        if (len > .001) {
+          x = s.x + dx * mix - dz / len * side;
+          z = s.z + dz * mix + dx / len * side;
+          top += (next.top - top) * mix;
+        }
+      }
+    }
+    const y = this.seated ? this.saddleTop(s, x, z, b.hw) : b.vy <= 0 ? Math.max(top, this.host.ground(x, z)) : b.y;
     if (solid && bodySweepHits(solid, b, x, y, z)) {
       // Leave a wild plate when its path would drag the rider through a wall or lift them into a ceiling.
       this.rider = null;
@@ -968,27 +986,50 @@ export class SandWorm {
   /**
    * After the body moved: does it stand on the back? Lands it on the highest plate under its feet, stops it against
    * a plate that rises above its step (the jump from segment to segment), and keeps a seated rider in place unless it
-   * steps off. `stepOff`: the seated rider held jump or crouched (seatJump said 'stepOff'). Returns what changed.
+   * steps off. `stepOff`: the seated rider crouched (seatJump said 'stepOff'). Returns what changed.
    */
   support(b: WormBody, stepOff: boolean): RideEvent {
     const was = this.rider;
     if (this.releasingPlayer) return 'none';
-    if (was && this.seated && stepOff) return this.dismountTo(b);
-    if (!this.solid) {
+    if (was && this.seated) {
+      this.rodeTame = true;
+      if (stepOff) return this.dismountTo(b);
+      // Steering moves the worm. Overlapping plates must not eject a passenger in a dive.
+      const s = this.segs[was.seg];
+      if (s) {
+        [b.x, b.z] = this.world(s, was.u, was.w);
+        b.y = this.saddleTop(s, b.x, b.z, b.hw);
+        b.vx = b.vy = b.vz = 0;
+        b.onGround = true;
+        return 'none';
+      }
+    }
+    if (!this.solid || this.rewarded) {
       this.shoveContact = null;
       this.rider = null;
       return this.leftTame(b);
     }
     let best = -1, bestTop = -Infinity, pushed = false;
+    // Stay grounded across the ordinary wave drop to a neighbouring plate.
+    // Never magnetise jumps or catch a fall from the steep cobra neck.
+    const reach = (k: number) => was && Math.abs(was.seg - k) === 1 && b.vy <= 0
+      ? WORM.over + 2 * WORM.waveAmp * Math.sin(WORM.wavePhase / 2)
+      : WORM.over + Math.max(0, -b.vy) * .05;
     for (let k = 0; k < this.segs.length; k++) {
       const s = this.segs[k], [u, w] = this.local(s, b.x, b.z);
       if (Math.abs(u) > WORM.plate / 2 + b.hw || Math.abs(w) > WORM.radius + b.hw) continue;
       // a plate sunk under the sand is neither a floor nor a wall: the sand is
       if (s.top < this.host.ground(b.x, b.z) - 0.1) continue;
       const gap = s.top - b.y;
-      if (gap > WORM.land) {
+      // A rising plate and descending feet can cross in one long frame. A side
+      // contact must still be a wall, so check the previous footprint as well.
+      const prev = this.previousPlates[k];
+      const crossed = !was && b.vy <= 0 && gap > WORM.land && prev &&
+        b.y - b.vy * this.frameSeconds >= prev.top - WORM.over &&
+        this.overPlate(prev, b.x - b.vx * this.frameSeconds, b.z - b.vz * this.frameSeconds, b.hw);
+      if (gap > WORM.land && !crossed) {
         // a plate higher than a step: a wall at its end (the body is pushed back out along the spine)
-        if (!pushed && b.y + b.h > s.y - WORM.radius && b.y < s.top) {
+        if (!pushed && b.y + b.h > s.top - 2 * WORM.radius && b.y < s.top) {
           pushed = true;
           // out by the shorter way: the plate's end (along the spine) or its flank (across it)
           const endIn = WORM.plate / 2 + b.hw - Math.abs(u), sideIn = WORM.radius + b.hw - Math.abs(w);
@@ -1015,9 +1056,10 @@ export class SandWorm {
         }
         continue;
       }
-      if (gap >= -WORM.over - (b.vy <= 0 ? Math.max(0, -b.vy) * 0.05 : 0) && b.vy <= 0 && (s.top > bestTop || k === was?.seg) && best !== was?.seg) { best = k; bestTop = s.top; }
+      if (gap >= -reach(k) && b.vy <= 0 && s.top > bestTop) { best = k; bestTop = s.top; }
     }
-    if (!pushed && best < 0 && this.host.excavatesLandmarks) {
+    let joint: Rider['joint'];
+    if (!pushed && best < 0) {
       for (let k = 1; k < this.segs.length; k++) {
         const a = this.segs[k - 1], e = this.segs[k], dx = e.x - a.x, dz = e.z - a.z, len2 = dx * dx + dz * dz;
         if (len2 < .001) continue;
@@ -1026,14 +1068,18 @@ export class SandWorm {
         const len = Math.sqrt(len2), nx = -dz / len, nz = dx / len, mx = a.x + dx*t, mz = a.z + dz*t;
         const side = (b.x-mx)*nx + (b.z-mz)*nz, top = a.top + (e.top-a.top)*t;
         if (Math.abs(side) > WORM.radius+b.hw || top < this.host.ground(b.x,b.z)-.1 ||
-            b.y+b.h < a.y+(e.y-a.y)*t-WORM.radius || b.y > top+WORM.over) continue;
+            b.y+b.h < top-2*WORM.radius || b.y > top + reach(t < .5 ? k-1 : k)) continue;
         if (top - b.y > WORM.land) {
           const out = (Math.sign(side)||1) * (WORM.radius+b.hw+.001);
           if (!this.separateBody(b, mx+nx*out, mz+nz*out) && !was) {
             this.rescueBlockedPlayer(b, a.hx, a.hz, side);
             if (this.releasingPlayer) return 'none';
           }
-        } else if (b.vy <= 0) { best = t < .5 ? k-1 : k; bestTop = top; }
+        } else if (b.vy <= 0) {
+          best = t < .5 ? k-1 : k;
+          bestTop = top;
+          joint = t < .5 ? { end: k, mix: t, side } : { end: k-1, mix: 1-t, side: -side };
+        }
         break;
       }
     }
@@ -1052,13 +1098,8 @@ export class SandWorm {
       return this.leftTame(b);
     }
     b.y = bestTop; b.vy = 0; b.onGround = true;
-    this.rider = { seg: best, u, w };
+    this.rider = { seg: best, u, w, joint: this.tamed ? undefined : joint };
     if (this.tamed) this.rodeTame = true;
-    if (this.seated && was?.seg === 0) {
-      // seated on a tame head: the body stays where it sat (move steers instead of walking)
-      [b.x, b.z] = this.world(s, was.u, was.w);
-      this.rider = { seg: 0, u: was.u, w: was.w };
-    }
     return was ? 'none' : 'mounted';
   }
 
@@ -1072,13 +1113,13 @@ export class SandWorm {
     this.rewarded = true;
     this.rodeTame = false;
     this.rider = null;
-    if (this.state === 'cruise') this.enter('dive');
+    if (this.visible) this.sink();
     return 'dismounted';
   }
 
-  /** A seated rider jumps off: set down beside the head on the sand, like stepping off a mount. */
+  /** A seated rider steps off: set down beside their plate on the sand, like stepping off a mount. */
   private dismountTo(b: WormBody): RideEvent {
-    const s = this.segs[0];
+    const s = this.segs[this.rider!.seg];
     const side = (this.rider?.w ?? 0) >= 0 ? 1 : -1;
     const [x, z] = this.world(s, 0, side * (WORM.radius + 3));
     b.x = x; b.z = z; b.y = this.host.ground(x, z);
@@ -1132,6 +1173,7 @@ export class SandWorm {
    * solid (it can be stood on). Each segment settles to its swimming height with no wave, half sunk in the sand.
    */
   private kill() {
+    this.marker = null;
     this.rider = null;
     this.rodeTame = false;
     this.enter('dead');

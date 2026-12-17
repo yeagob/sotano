@@ -50,19 +50,19 @@ export interface WormSlotFacts { visible: boolean; dead: boolean; tamed: boolean
 export type WormSlot = { kind: 'obeys' } | { kind: 'blasts'; n: number; total: number };
 
 /**
- * The boss slot for the worm (#648), text only, never a calm bar. Seated on a tame head: "it obeys you", the control
+ * The boss slot for the worm (#648), text only, never a calm bar. Seated on a tame worm: "it obeys you", the control
  * state (owner's answer 7). A wild worm out of the sand that has swallowed blasts: their count, its own display
  * (owner: separate from the calm, not mixed into it). Otherwise nothing. A real room boss always has priority (the caller).
  */
 export function wormSlot(w: WormSlotFacts | null, player: { dead: boolean }): WormSlot | null {
   if (!w || !w.visible || w.dead || player.dead) return null;
-  if (w.tamed) return w.rider?.seg === 0 ? { kind: 'obeys' } : null;
+  if (w.tamed) return w.rider ? { kind: 'obeys' } : null;
   const n = Math.max(0, Math.min(WORM.mouthBlasts, Math.floor(w.mouthBlasts)));
   return n > 0 ? { kind: 'blasts', n, total: WORM.mouthBlasts } : null;
 }
 
 /**
- * Seated means steering, not merely standing on any part of the back. `tameCard`: the tame card has just opened
+ * Every occupied tame plate is a steering seat. `tameCard`: the tame card has just opened
  * (#648); it already says the rider steers, so the piloting toast is not stacked on it.
  */
 export function wormRideNotice(wasSeated: boolean, seated: boolean, ride: RideEvent, tameCard = false): 'worm.piloting' | 'worm.riding' | null {

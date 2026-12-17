@@ -11,6 +11,8 @@ const LIP_RANGE = 5.8, MIN_CREST_SPEED = 7;
 const DROP_FLIGHT = (DUNE_CREST_SPEED + Math.sqrt(DUNE_CREST_SPEED ** 2 + 2 * GRAVITY)) / GRAVITY;
 
 export interface DuneFooting {
+  /** Sky clouds share the slide but never the desert jump. */
+  desertSand?: boolean;
   /** Valid live footing for the glide (dry desert sand or a permanent solid cloud). */
   sand(x: number, y: number, z: number): boolean;
   /** Native terrain for the automatic lift; never an edited wall or a transient solid. */

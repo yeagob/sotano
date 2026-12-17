@@ -108,9 +108,9 @@ describe('each swallowed blast reddens the head (#648, owner)', () => {
 });
 
 describe('the worm in the boss slot: text only (#648)', () => {
-  it('a tame worm says "it obeys you" only while the rider steers from its head', () => {
+  it('a tame worm says "it obeys you" while the rider steers from any plate', () => {
     expect(wormSlot({ ...seen, tamed: true }, player)).toEqual({ kind: 'obeys' });
-    expect(wormSlot({ ...seen, tamed: true, rider: { seg: 3 } }, player)).toBeNull();
+    expect(wormSlot({ ...seen, tamed: true, rider: { seg: 3 } }, player)).toEqual({ kind: 'obeys' });
     expect(wormSlot({ ...seen, tamed: true, rider: null }, player)).toBeNull();
   });
 

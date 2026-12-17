@@ -291,7 +291,7 @@ import { SandFall } from '../world/sand-fall';
 import { inWormDesert, WORM_CALL_MARGIN, wormDesertCentre } from '../world/worm-desert';
 import { BIOME } from '../world/biomes';
 import { music } from '../audio/music';
-import { OuterEpicCue, portWaterColumn, wormBattle } from '../audio/outer-epic';
+import { OuterEpicCue, portWaterColumn } from '../audio/outer-epic';
 import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
 import { branchGifts, branchSwapCandidates, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
@@ -4072,7 +4072,7 @@ export class Game {
     if (w.seated) {
       // seated on a tame head, the move control steers (the walk's own direction, relative to the view)
       const { x: s, y: f } = this.input.move, sin = Math.sin(this.player.yaw), cos = Math.cos(this.player.yaw);
-      w.steer(-sin * f + cos * s, -cos * f - sin * s);
+      w.steer(-sin * f + cos * s, -cos * f - sin * s, this.stats.get('run') >= 1 && this.input.held('run'));
     }
     const desert = this.wormSurface(b.x, b.y, b.z);
     const canCall = desert && (w.state === 'hidden' || w.state === 'dead') && t.biomes.desertInterior(b.x, b.z, WORM_CALL_MARGIN);
@@ -4105,6 +4105,12 @@ export class Game {
       }
     }
     if (was !== 'crush' && w.state === 'crush') sfx3.launch(false);
+    if (was === 'crush' && w.state === 'recover' && w.seated) {
+      sfx2.boom();
+      this.hud.shake(1);
+      const { x, z } = w.head;
+      this.particles.burstRamp(x, t.height(Math.floor(x), Math.floor(z)) + SURFACE_Y + 1, z, mat(MAT.sand).colors, 40, 7, .14);
+    }
     // a loose bomb in its mouth is swallowed and counted: the third explosion in the mouth kills it (the owner's rule)
     if (w.visible) {
       const d = this.debris, n = d.pos.length / 3;
@@ -4170,7 +4176,7 @@ export class Game {
 
   /**
    * After the body moved: the back holds it up; the dismount gives Prescience and the achievement. On a tame head the
-   * jump control is the worm's (#648): a press lifts its head a step, held it steps off (the dismount), and so does the crouch.
+   * jump control is the worm's (#648): jump starts a strike and crouch steps off.
    */
   private wormAfter(dt: number, pressed: boolean, held: boolean) {
     const w = this.worm;
@@ -4183,7 +4189,7 @@ export class Game {
     if (seat === 'stepOff' && crouch) { this.input.releaseCrouch(); this.wormCrouchSpent = true; }
     if (seat === 'rise') {
       const h = w.segments[0];
-      sfx3.wormRise(w.lift / WORM.raise.step);
+      sfx3.wormRise(3);
       if (h) this.particles.burstRamp(h.x, h.top - WORM.radius, h.z, mat(MAT.sand).colors, 14, 3, .1);
     }
     const ride = w.support(this.player.body, seat === 'stepOff');
@@ -4191,6 +4197,7 @@ export class Game {
     if (rescue) this.wormReleasePush(rescue);
     // the tame card speaks for the moment it is tamed: no piloting toast over it (#648)
     const notice = wormRideNotice(wasSeated, w.seated, ride, this.wormTameCard);
+    if (!wasSeated && w.seated) this.input.releaseCrouch();
     if (w.seated || !w.tamed) this.wormTameCard = false;
     if (notice) this.hud.toast(notice);
     if (ride === 'dismounted') {
@@ -4233,6 +4240,7 @@ export class Game {
       sfx.mend();
     }
     if (r === 'tame') {
+      this.input.releaseCrouch();
       // the owner's rule (#648): a clear message that it now obeys, read once (the presence card, with a kicker)
       this.hud.presenceCard('worm.name', ['worm.tamed.obeys', 'worm.tamed.controls'], undefined, 'worm.tamed.kicker');
       this.wormTameCard = true;
@@ -6819,7 +6827,7 @@ export class Game {
     if (!desert(Math.floor(b.x), Math.floor(b.z))) return;
     const sand = (x: number, y: number, z: number) => desert(x, z) && this.world.get(x, y, z) === MAT.sand;
     return {
-      sand,
+      sand, desertSand: true,
       dune: (x, y, z) => sand(x, y, z) && !t.hasEdit(x, y, z) && t.base(x, y, z) === MAT.sand,
       blocked: (x, y, z) => solid(x, y, z) || !!this.elementAt(x + 0.5, y + 0.5, z + 0.5)?.fluid,
     };
@@ -9473,13 +9481,12 @@ export class Game {
   private tickOuterEpic(dt: number) {
     if (this.backdropOnly) return;
     const t = this.dw?.terrain, p = this.player, b = p.body;
-    if (!this.below || this.dimension || p.dead || !t || !t.voidAt(Math.floor(b.x), Math.floor(b.z))) {
-      music.outerEpic(this.outerEpic.update(dt, false, false, false, false));
+    const active = this.below && !this.dimension && !p.dead;
+    const worm = active && !!this.worm?.visible;
+    if (!active || !t || !t.voidAt(Math.floor(b.x), Math.floor(b.z))) {
+      music.outerEpic(this.outerEpic.update(dt, false, false, worm, false));
       return;
     }
-    const w = this.worm, h = w?.head;
-    const worm = !!(w && h && wormBattle(w.state, w.tamed, !!w.rider, this.wormSurface(b.x, b.y, b.z),
-      Math.hypot(b.x - h.x, b.y + p.eyeHeight - h.y, b.z - h.z)));
     const port = t.biomes.village;
     const inPort = portWaterColumn(b.x, b.z, port, t.biomes.coastAxis) && t.biomeAt(b.x, b.z) === BIOME.sea;
     music.outerEpic(this.outerEpic.update(dt, inPort, this.playerMedium.head?.key === 'water', worm, this.iceGuards?.engagedAt(b) ?? false));
@@ -10581,7 +10588,7 @@ export class Game {
     const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air) => {
-        // seated on a tame head the jump is the worm's (#648): it lifts its head or, held, steps off (wormAfter)
+        // seated on a tame head the jump is the worm's (#648): only crouch steps off (wormAfter)
         if (below && this.worm?.seated) return null;
         const ev = this.bus.emit('jump', { velocity: v });
         if (ev.cancelled) return null;
