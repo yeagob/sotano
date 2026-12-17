@@ -9,7 +9,7 @@ export default defineItem({
   id: 'bounceback',
   name: 'Bounce Back',
   description: 'Falling is part of the way; getting up is the way.',
-  effect: 'Intentions that don\'t break a block bounce off it, up to 2 times, keeping 75% of their speed and force each time.',
+  effect: 'Intentions that don\'t break a block bounce off it, up to 2 times, keeping 75% of their speed and force each time. Each additional copy adds one bounce.',
   inspiredBy: 'Resilience (developmental psychology: bouncing back from setbacks)',
   pools: { treasure: 1 },
   tags: ['sacral', 'will', 'intent'],
