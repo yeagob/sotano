@@ -381,3 +381,39 @@ describe('fire shields (Controlled Burn): the player is not hurt by a blast\'s f
     expect(lit.every(([x, y, z]) => x * x + y * y + z * z <= 2.6 * 2.6 + 1e-9)).toBe(true);
   });
 });
+
+
+describe('symbolic block bomb routing', () => {
+  it.each(['negative', 'positive'] as const)('uses the ordinary %s bomb path without spending ammunition', polarity => {
+    const { g } = gameRig();
+    g.player.bombs = 7;
+    const negative = vi.spyOn(g, 'explode').mockImplementation(() => {});
+    const positive = vi.spyOn(g, 'loveBlast').mockImplementation(() => {});
+    const api = g.makeApi();
+    api.symbolicBomb(5, 1, 5, 2.2, 15.4, 1.1, polarity);
+    expect(g.player.bombs).toBe(7);
+    if (polarity === 'positive') {
+      expect(positive).toHaveBeenCalledWith(5, 1, 5, 'bomb', 2.2, 15.4, expect.any(Number));
+      expect(negative).not.toHaveBeenCalled();
+    } else {
+      expect(negative).toHaveBeenCalledWith(5, 1, 5, 2.2, 15.4, 'bomb', 1, expect.any(Number));
+      expect(positive).not.toHaveBeenCalled();
+    }
+  });
+});
+
+
+describe('symbolic block bomb stat modifiers', () => {
+  it.each(['negative', 'positive'] as const)('scales the hardness-derived blast by player bomb stats for %s', polarity => {
+    const { g } = gameRig();
+    g.stats = { get: (name: string) => name === 'bombRadius' ? 3.4 : name === 'bombDamage' ? 64 : 0 };
+    const negative = vi.spyOn(g, 'explode').mockImplementation(() => {});
+    const positive = vi.spyOn(g, 'loveBlast').mockImplementation(() => {});
+    g.makeApi().symbolicBomb(5, 1, 5, 2.2, 15.4, 1.1, polarity);
+    const call = (polarity === 'positive' ? positive : negative).mock.calls[0];
+    const r = polarity === 'positive' ? call[4] : call[3];
+    const d = polarity === 'positive' ? call[5] : call[4];
+    expect(r).toBeCloseTo(2.2 * 3.4 / 2.6);
+    expect(d).toBeCloseTo(15.4 * 64 / 40);
+  });
+});

@@ -76,10 +76,10 @@ describe('carrying capacity (issue #563)', () => {
     expect(Math.floor(stats.get('carry'))).toBe(2);
   });
 
-  it('the effect says the extra block in English and in Spanish', () => {
+  it('the effect says each copy adds one block in English and Spanish', () => {
     const def = ITEM_BY_ID.get('chunking')!;
-    expect(def.effect).toMatch(/Carry 1 more block\.$/);
+    expect(def.effect).toMatch(/Each copy adds another generation of splitting and lets you carry one more block\.$/);
     setLocale('es');
-    expect(itemText(def).effect).toMatch(/Llevas 1 bloque más\.$/);
+    expect(itemText(def).effect).toMatch(/Cada copia añade una generación de divisiones y te permite llevar un bloque más\.$/);
   });
 });
