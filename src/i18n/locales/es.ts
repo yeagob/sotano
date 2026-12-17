@@ -2037,7 +2037,7 @@ export const ES: Catalog = {
       bounceback: {
         name: 'Volver a levantarse',
         description: 'Caer es parte del camino; levantarse es el camino.',
-        effect: 'Las intenciones que no rompen un bloque rebotan en él, hasta 2 veces, conservando el 75 % de su velocidad y de su fuerza en cada rebote.',
+        effect: 'Las intenciones que no rompen un bloque rebotan en él, hasta 2 veces, conservando el 75 % de su velocidad y de su fuerza en cada rebote. Cada copia adicional añade un rebote.',
         inspiredBy: 'la resiliencia (psicología del desarrollo: recuperarse de los tropiezos)',
       },
       affirmation: {
