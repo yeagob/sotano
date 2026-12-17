@@ -162,6 +162,35 @@ describe('launching from a hook while the intentions are being walked', () => {
   });
 });
 
+describe('Bounce Back force', () => {
+  for (const polarity of ['positive', 'negative'] as const) {
+    it(`retains 75% of speed and force per rebound for ${polarity} intentions`, () => {
+      const r = rig(['bounceback'], corridor);
+      shoot(r, [0.5, 0.5, 0.5], [1, 0, 0], { polarity });
+      run(r, 2);
+      expect(r.bounces).toHaveLength(2);
+      r.bounces.forEach((b, i) => {
+        expect(b.damageAfter).toBeCloseTo(BASE_STATS.damage * 0.75 ** (i + 1), 9);
+        expect(Math.hypot(b.vx, b.vy, b.vz)).toBeCloseTo(16 * 0.75 ** (i + 1), 6);
+      });
+    });
+  }
+
+  it('applies the penalty only once per rebound with multiple copies', () => {
+    const r = rig(['bounceback', 'bounceback'], wallEast);
+    shoot(r, [0.5, 0.5, 0.5], [1, 0, 0]);
+    run(r, 1);
+    expect(r.bounces[0].damageAfter).toBeCloseTo(BASE_STATS.damage * 0.75, 9);
+  });
+
+  it('does not weaken rebounds from other practices alone', () => {
+    const r = rig([], wallEast);
+    shoot(r, [0.5, 0.5, 0.5], [1, 0, 0], { bounces: 1 });
+    run(r, 1);
+    expect(r.bounces[0].damageAfter).toBeCloseTo(BASE_STATS.damage, 9);
+  });
+});
+
 describe('Dialectic', () => {
   it('turns a reflected heading 40 degrees either side around the normal, keeping its normal component', () => {
     const n: [number, number, number] = [-1, 0, 0];
@@ -273,7 +302,7 @@ describe('Reframing', () => {
     run(r, 2);
     // the corridor gives three rebounds to a Reframing and Bounce Back shot (1 + 2 bounces)
     expect(r.bounces).toHaveLength(3);
-    r.bounces.forEach((b, i) => expect(b.damageAfter).toBeCloseTo(BASE_STATS.damage * REFRAME ** (i + 1), 9));
+    r.bounces.forEach((b, i) => expect(b.damageAfter).toBeCloseTo(BASE_STATS.damage * (REFRAME * 0.75) ** (i + 1), 9));
   });
 });
 
