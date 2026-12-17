@@ -143,6 +143,58 @@ describe('which map shows (Game.roundMap)', () => {
     return g as InstanceType<typeof Game>;
   };
 
+  it('hides both maps in two generated exterior dives and restores the sea chart after surfacing', async () => {
+    const { Mountains } = await import('../src/world/mountains');
+    const { RunRandom } = await import('../src/core/rng');
+    const { WEST_SEA_GENERATION } = await import('../src/core/seed');
+    const { outerLandmarkFactoryForRun } = await import('../src/world/outer-landmark-content');
+    const { Hud } = await import('../src/game/hud');
+    const rng = new RunRandom(42, WEST_SEA_GENERATION);
+    const terrain = new Mountains(rng.fork('mountains'), tree.cx, tree.cz, SURFACE_Y, WORLD_SIZE,
+      outerLandmarkFactoryForRun(rng), rng.genVersion);
+    const dw = { terrain, elemAt: terrain.elemAt.bind(terrain), solid: () => false };
+    const port = terrain.biomes.village;
+    for (const offset of [-15, 15]) {
+      const g = game(port.x - 45, SURFACE_Y - 4, port.z + offset);
+      Object.assign(g, { dw, world: dw });
+      Object.assign(g.player, { eyeHeight: 1.5 });
+      expect(terrain.voidAt(g.player.body.x, g.player.body.z)).toBe(true);
+      expect(g.elementAt(g.player.body.x, g.player.body.y + g.player.eyeHeight, g.player.body.z)?.key).toBe('water');
+      expect(g.exteriorMapZone()).toBe('port'); // the normal exterior path would otherwise render a map
+      expect(g.starMap()).toEqual({ kind: 'uncharted' });
+      const ctx = { clearRect() {}, fillRect() {} };
+      const hud = Object.assign(Object.create(Hud.prototype), {
+        mapOn: true, screenOpen: false, map: { style: { display: '' }, getContext: () => ctx },
+        mapArrow() {}, mapCompass() {},
+      });
+      hud.updateMap(g, 0.1);
+      expect(hud.map.style.display).toBe('none');
+      g.player.body.y = SURFACE_Y + 3;
+      expect(g.starMap()).toMatchObject({ kind: 'outer', zone: 'port' });
+      hud.updateMap(g, 0.1);
+      expect(hud.map.style.display).toBe('');
+    }
+  });
+
+  it('preserves the floor chart on the inner side of the actual starting-region perimeter', async () => {
+    const { EDGE_R, Mountains } = await import('../src/world/mountains');
+    const terrain = new Mountains(new Rng(42), tree.cx, tree.cz, SURFACE_Y, WORLD_SIZE);
+    const g = game(tree.cx + EDGE_R + 0.25, floorY(0), tree.cz);
+    const dw = { terrain };
+    Object.assign(g, {
+      dw, world: dw, depth: 0, floors: new Map([[0, { plan: { w: 1, h: 1 }, rooms: [] }]]),
+      visited: new Set(), starMarks: {},
+    });
+    Object.assign(g.player, { eyeHeight: 1.5 });
+    vi.spyOn(g, 'elementAt').mockReturnValue({ key: 'water' } as ReturnType<typeof g.elementAt>);
+    expect(g.starMap()).toEqual({ kind: 'uncharted' });
+    g.player.body.x = tree.cx + EDGE_R - 0.25; // same height and water; only crossing the defined perimeter changes
+    expect(g.starMap()).toMatchObject({ kind: 'floor', depth: 0 });
+    g.player.body.y = floorY(2);
+    Object.assign(g, { depth: 2, floors: new Map([[2, { plan: { w: 1, h: 1 }, rooms: [] }]]) });
+    expect(g.starMap()).toMatchObject({ kind: 'floor', depth: 2 });
+  });
+
   it('a round map in every story of the tree, inside the trunk at its foot', () => {
     TREE_STORIES.forEach((s, i) => {
       const [y0] = tree.range(i);

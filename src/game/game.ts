@@ -9032,6 +9032,14 @@ export class Game {
     this.starMarks.secret = { floor: secret.floor, gx: secret.gx, gz: secret.gz };
   }
 
+  /** Submerged exterior is uncharted, even at the same elevation as the Roots or a dungeon floor. */
+  exteriorMapSubmerged(): boolean {
+    const terrain = this.dw?.terrain;
+    if (!terrain || this.world !== this.dw || this.realm !== 'dungeon') return false;
+    const { x, y, z } = this.player.body;
+    return terrain.voidAt(x, z) && this.elementAt(x, y + this.player.eyeHeight, z)?.key === 'water';
+  }
+
   /** Realm precedes height: the coast can be below floor 0 and the mountain can be as high as the crown. */
   exteriorMapZone() {
     const t = this.dw?.terrain;
@@ -9059,6 +9067,7 @@ export class Game {
 
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
   starMap(showPickups = false): StarMap {
+    if (this.exteriorMapSubmerged()) return { kind: 'uncharted' };
     const b = this.player.body;
     const zone = this.exteriorMapZone();
     if (zone) return { kind: 'outer', zone, cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };

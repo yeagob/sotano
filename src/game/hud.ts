@@ -1144,6 +1144,11 @@ export class Hud {
   private updateMap(g: Game, dt: number) {
     this.mapYaw = g.player.yaw;
     if (!this.mapOn || this.mapShown) return;
+    if (g.exteriorMapSubmerged()) {
+      this.map.style.display = 'none';
+      this.mapDrawn = '';
+      return;
+    }
     // Exterior landmarks do not belong to the dungeon floor grid. Read a small slice of the real world instead.
     const b0 = g.player.body;
     const zone = g.exteriorMapZone();
