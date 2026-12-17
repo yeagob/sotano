@@ -63,6 +63,7 @@ import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTE
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
 import { OptionPress, backdropBacksOut, backdropClosesScreen, backdropResumes, hoverRedraws } from './menu-pointer';
+import { recipePortrait } from '../render/recipe-portrait';
 import { bindRecipeSearch, recipeBook, recipeBookHtml } from './recipe-book';
 import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
 import { ITEMS } from '../content/items';
@@ -2034,8 +2035,9 @@ export class Hud {
         flask: id => iconDataUrl({ id: `flask.${id}`, icon: flaskIcon(id) }, 3),
         material: m => this.slotUrl(m),
         part: (kind, source) => iconDataUrl(PART_BY_ID.get(`${source}.${kind}`) ?? PROJECTION_PARTS.find(p => p.kind === kind)!, 3),
+        portrait: recipePortrait,
         container: () => hudIconUrl(HEART_HUD.red),
-      }, activeDevice(), { nourishmentIcon: plant ? iconDataUrl(artOfNourishment, 3) : undefined, both: access.recipes && access.nourishment });
+      }, activeDevice(), { discoveries: plant ? undefined : g.recipeDiscoveries, nourishmentIcon: plant ? iconDataUrl(artOfNourishment, 3) : undefined, both: access.recipes && access.nourishment });
       bindRecipeSearch(this.bookEl);
     }
   }

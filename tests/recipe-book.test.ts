@@ -10,7 +10,7 @@ import { MATERIALS } from '../src/content/materials';
 import { PRESENCE_TALK, PRESENCES, unlocksPresence, type PresenceId } from '../src/content/presences';
 import { ITEM_BY_ID } from '../src/content/items';
 import { mealOf } from '../src/game/kitchen';
-import { potionSearchKey, recipeBook, recipeBookHtml, recipesKeyOutcome, potionName, type Way } from '../src/game/recipe-book';
+import { guideAccepts, potionSearchKey, recipeBook, recipeBookHtml, recipesKeyOutcome, potionName, type Way } from '../src/game/recipe-book';
 import { validateItem } from '../src/items/validate';
 import { isHandedOut } from '../src/items/pool';
 import { BASE_STATS, STAT_LIMITS, computeStats } from '../src/core/stats';
@@ -237,6 +237,52 @@ describe('the Recipe Book\'s controls (sotano-controls)', () => {
 
   it('is listed on the pause card\'s controls', () => {
     expect(CONTROL_ROWS).toContain('recipes');
+  });
+});
+
+describe('ingredient field guide (#1001)', () => {
+  const sources = (id: PotionId) => {
+    const page = book.potions.find(p => p.potion === id)!;
+    return PARTS.filter(part => page.ways.some(w => guideAccepts(w, part))).map(p => p.id);
+  };
+
+  it('uses the ingredient path, including traces from outside and gifts, and only the requested part', () => {
+    const hearts = sources('ember-tonic');
+    expect(hearts).toEqual(expect.arrayContaining(['panic.heart', 'ice-giant.heart', 'ferryback.heart']));
+    expect(hearts.every(id => id.endsWith('.heart'))).toBe(true);
+    expect(hearts).not.toContain('doubt.heart');
+    expect(sources('rebirth-draught')).toEqual(expect.arrayContaining(['panic.heart', 'doubt.mind', 'perfectionism.flesh']));
+  });
+
+  it('distinguishes a line from a pattern and handles unrestricted and alternative slots', () => {
+    expect(sources('questioning-tincture').sort()).toEqual(['doubt.mind', 'paralysis.mind', 'second-guessing.mind']);
+    expect(sources('reconsidering-tincture')).toEqual(['rumination.mind']);
+    expect(sources('elixir-of-choice')).toHaveLength(12);
+    expect(sources('restoring-draught')).toEqual(PARTS.filter(p => p.kind === 'flesh').map(p => p.id));
+    expect(guideAccepts({ kind: 'recipe', ingredients: [{ kind: 'materials', materials: [1] }] }, PARTS[0])).toBe(false);
+  });
+
+  it('only illustrates discovered sources and folds tiers and allies together without inventing drops', () => {
+    setLocale('es');
+    const options = { discoveries: ['panic:black', 'panic:red:ally', 'ice-giant:guard:1', 'unknown'] };
+    const html = recipeBookHtml(book, icons, 'keyboard', options);
+    expect(html).toContain('1 corazón de un ser de Voluntad');
+    const guide = html.split('data-chapter="guide"')[1].split('</section>')[0];
+    expect(guide.match(/data-source=/g)).toHaveLength(2);
+    expect(guide).toContain('part:ice-giant.heart');
+    expect(guide).not.toContain('part:ice-giant.essence');
+    expect(guide).not.toContain('doubt');
+    expect(recipeBookHtml(recipeBook('plant-mineral'), icons, 'touch', options)).not.toContain('data-chapter="guide"');
+  });
+
+  it('has a localized name and an affinity for every source', () => {
+    for (const lang of ['en', 'es'] as const) {
+      setLocale(lang);
+      const discoveries = [...new Set(PARTS.map(p => p.source))];
+      const html = recipeBookHtml(book, icons, 'keyboard', { discoveries });
+      expect(html).not.toContain('recipes.source.');
+      expect(html.match(/data-source=/g)).toHaveLength(discoveries.length);
+    }
   });
 });
 
