@@ -1,3 +1,4 @@
+import { MAX_DASH_COPIES } from '../entities/dash';
 // Layered stats, recomputed from scratch (see docs/TECHNICAL.md §4.3).
 // value = clamp((base + Σ adds) × Π multipliers, min, max) → final overrides
 //
@@ -104,7 +105,7 @@ export const STAT_LIMITS: Record<StatName, [number, number]> = {
   bombDamage: [5, 500],
   breath: [1, 120],
   missile: [0, 1],
-  dash: [0, 1],
+  dash: [0, MAX_DASH_COPIES],
   run: [0, 1],
   crouch: [0, 1],
   lavaWalk: [0, 6],

@@ -19,7 +19,7 @@ import type { Flask } from '../content/potions';
 import type { Actor, ActorId, Faction } from './actors';
 import type { BloodCharge, HeartLayer } from './hearts';
 import type { DashDir } from '../input/gestures';
-import { dashCells, dashDisplacement, DASH_COOLDOWN, DASH_SAMPLE, DASH_TIME } from './dash';
+import { dashCells, irimiDash, DASH_SAMPLE, DASH_TIME } from './dash';
 import { CROUCH_H, CROUCH_SPEED, EYE_CROUCH, EYE_STAND, RUN_SPEED, roomToStand, STAND_H, supportedAt } from './stance';
 
 export const EYE = EYE_STAND;
@@ -134,6 +134,9 @@ export class Player implements Actor {
   dashDir: DashDir | null = null;
   dashHits = new Set<ActorId>();
   private dashFloor = 0;
+  private dashFollowsJump = false;
+  /** Successful dry jump presses in this flight. Falling, swimming and automatic pops are not jumps. */
+  private dashJumps = 0;
   private dashV = { x: 0, y: 0, z: 0 };
   /** How far through the dash the body is, 0 to 1 (0 when it is not dashing). */
   get dashProgress() { return this.dashT > 0 ? 1 - this.dashT / DASH_TIME : 0; }
@@ -261,6 +264,7 @@ export class Player implements Actor {
     this.pushX = this.pushZ = 0;
     this.holdT = 0;
     this.ice.reset();
+    this.dashJumps = 0;
     this.airStep = 0;
     this.jumpBuffer = 0;
     this.coyote = 0;
@@ -273,6 +277,7 @@ export class Player implements Actor {
     this.muteT = 0;
     this.float = false;
     this.dashT = 0; this.dashCool = 0; this.dashAirUsed = false; this.dashAge = Infinity;
+    this.dashJumps = 0; this.dashFollowsJump = false;
   }
 
   /**
@@ -293,10 +298,13 @@ export class Player implements Actor {
       if (this.dashAirUsed) return false;
       this.dashAirUsed = true;
     }
-    const d = dashDisplacement(dir, this.yaw, this.pitch, !!(medium.feet?.fluid || medium.head?.swim));
+    const wet = !!(medium.feet?.fluid || medium.head?.swim);
+    const { displacement: d, cooldown, followsJump } = irimiDash(dir, this.yaw, this.pitch, wet, dashStat,
+      b.onGround || this.flying || this.float ? 0 : this.dashJumps);
+    this.dashFollowsJump = followsJump;
     this.dashV = { x: d.x / DASH_TIME, y: d.y / DASH_TIME, z: d.z / DASH_TIME };
     this.dashT = DASH_TIME;
-    this.dashCool = DASH_COOLDOWN;
+    this.dashCool = cooldown;
     this.dashDir = dir;
     this.dashStarted = true;
     this.dashAge = 0;
@@ -313,22 +321,46 @@ export class Player implements Actor {
     const step = Math.min(dt, this.dashT);
     this.dashT -= step;
     const b = this.body, v = this.dashV;
-    if (hooks.dashBreak) this.dashClear(step, solid, hooks.dashBreak);
-    b.vx = v.x; b.vy = v.y; b.vz = v.z;
-    moveBody(solid, b, step);
-    // a blocked axis stops the dash on that axis only: the rest slides along the wall
-    if (b.vx === 0) v.x = 0;
-    if (b.vy === 0) v.y = 0;
-    if (b.vz === 0) v.z = 0;
+    if (this.dashFollowsJump) {
+      // Preserve the jump's normal vertical physics. Keep travel/mining bounded per voxel even at 16×.
+      b.vy = Math.max(-40, b.vy - GRAVITY * dt);
+      const rise = b.vy, beganGrounded = b.onGround;
+      const n = Math.max(1, Math.ceil(Math.hypot(v.x, b.vy, v.z) * step / DASH_SAMPLE));
+      for (let i = 0; i < n; i++) {
+        const velocity = { x: v.x, y: b.vy, z: v.z };
+        if (hooks.dashBreak) this.dashClear(step / n, solid, hooks.dashBreak, velocity);
+        b.vx = v.x; b.vz = v.z;
+        const wasGround = b.onGround;
+        moveBody(solid, b, step / n);
+        if (wasGround && b.vy === 0) b.onGround = true;
+        if (b.vx === 0) v.x = 0;
+        if (b.vz === 0) v.z = 0;
+      }
+      if (dt > step && b.vy !== 0) {
+        b.vx = b.vz = 0;
+        moveBody(solid, b, dt - step);
+      }
+      if (b.onGround && !beganGrounded && rise < -2) hooks.land(-rise, b.x, b.y, b.z);
+      if (rise > 0 && b.vy === 0 && !b.onGround) b.vy = hooks.bump(rise);
+    } else {
+      if (hooks.dashBreak) this.dashClear(step, solid, hooks.dashBreak);
+      b.vx = v.x; b.vy = v.y; b.vz = v.z;
+      moveBody(solid, b, step);
+      // a blocked axis stops the dash on that axis only: the rest slides along the wall
+      if (b.vx === 0) v.x = 0;
+      if (b.vy === 0) v.y = 0;
+      if (b.vz === 0) v.z = 0;
+    }
     if (this.dashT <= 0) {
       this.dashT = 0;
       // no fall build-up after a dash: the vertical speed restarts at 0
-      b.vx = b.vy = b.vz = 0;
+      b.vx = b.vz = 0;
+      if (!this.dashFollowsJump) b.vy = 0;
     }
   }
 
-  private dashClear(step: number, solid: (x: number, y: number, z: number) => boolean, breaks: (x: number, y: number, z: number) => boolean) {
-    const b = this.body, v = this.dashV;
+  private dashClear(step: number, solid: (x: number, y: number, z: number) => boolean, breaks: (x: number, y: number, z: number) => boolean, v = this.dashV) {
+    const b = this.body;
     const n = Math.max(1, Math.ceil(Math.hypot(v.x, v.y, v.z) * step / DASH_SAMPLE));
     for (let i = 1; i <= n; i++) {
       const k = step * i / n;
@@ -407,6 +439,7 @@ export class Player implements Actor {
     this.dashStarted = false;
     this.dashCool = Math.max(0, this.dashCool - dt);
     if (b.onGround) this.dashAirUsed = false;
+    if (b.onGround || medium.feet?.fluid || medium.head?.swim || this.flying || opts.phased || this.carrying) this.dashJumps = 0;
     // crouching is a stance, not a move: it changes the body's height before anything moves it (a dash keeps it)
     this.setStance(stats.crouch >= 1 && input.held('crouch'), solid);
     if (input.hit('dash') && input.dashDir) this.startDash(input.dashDir, stats.dash, medium);
@@ -597,6 +630,7 @@ export class Player implements Actor {
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat) * (fluid ? Math.sqrt(WADE_JUMP) : 1), 0);
         if (v !== null) {
           b.vy = v;
+          if (!fluid && v > 0) this.dashJumps++;
           if (b.onGround) { this.airStep = 0; this.mantledGround = false; }
         }
         this.jumpBuffer = 0; this.coyote = 0;
@@ -605,7 +639,10 @@ export class Player implements Actor {
         const step = Math.min(this.airStep + 1, LADDER.length - 1);
         this.airStep++;
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat * LADDER[step]), this.airStep);
-        if (v !== null) b.vy = v;
+        if (v !== null) {
+          b.vy = v;
+          if (!fluid && v > 0) this.dashJumps++;
+        }
         this.jumpBuffer = 0;
         this.clingDrop = false;
       }
