@@ -265,6 +265,11 @@ describe('the bar over a projection', () => {
     shoot(e, 'positive', e.maxHp * 10);
     expect(e.hp).toBe(e.maxHp);
     expect(g.meets(e, 'positive')).toBe(false); // healthy allies still let the next shot pass
+    (g.enemies as any).time += BAR_REVEAL_SECONDS + 1;
+    expect(g.enemies.barRecentlyHit(e)).toBe(false);
+    g.enemies.revealHealthyAlliesAt(e.body.x, e.body.y + e.body.h / 2, e.body.z, 0.1);
+    expect(g.enemies.barRecentlyHit(e)).toBe(true);
+    expect(g.meets(e, 'positive')).toBe(false); // revealing did not consume or intercept the shot
   });
 
   it('draws the cold fill up to the middle and the captive fill past it', () => {
