@@ -296,6 +296,16 @@ export class Enemies {
   /** A real damage or positive-intention impact refreshes the projection's visibility window. */
   revealBar(e: Enemy) { this.barUntil.set(e.id, this.time + BAR_REVEAL_SECONDS); }
   barRecentlyHit(e: Enemy) { return (this.barUntil.get(e.id) ?? 0) > this.time; }
+
+  /** A healthy ally lets a positive shot pass, but its bar still reveals at the point of contact. */
+  revealHealthyAlliesAt(x: number, y: number, z: number, r: number) {
+    for (const e of this.list) {
+      if (!e.alive || e.spawning > 0 || e.hidden || e.faction !== 'self' || e.hp < e.maxHp ||
+          ((e.spec.kind ?? 'projection') !== 'projection' && e.spec.kind !== 'boss')) continue;
+      const b = e.body;
+      if (Math.abs(x - b.x) < b.hw + r && Math.abs(z - b.z) < b.hw + r && y > b.y - r && y < b.y + b.h + r) this.revealBar(e);
+    }
+  }
   /** Where the bars face: the player's eye, read once per update. */
   private eye: { x: number; z: number } | null = null;
   private flows = new Map<string, FlowField>();
