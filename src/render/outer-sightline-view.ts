@@ -6,10 +6,10 @@ import {
   exteriorApproach, landmarkInFront, nearSightlineBlocked, outerSightline, outerSightlineReveal, sightlineFloor,
   type ExteriorPoint, type Sightline,
 } from '../world/outer-sightlines';
-import type { SightlineMesh } from '../world/outer-sightline-mesh';
+import { SUMMIT_HALF, SUMMIT_STEP, type SightlineMesh } from '../world/outer-sightline-mesh';
 import type { OuterSightlineRequest } from '../world/outer-sightline.worker';
 import type { TreeLandmarkSource } from '../world/tree-landmark';
-import { scenicTileSample } from './scenic-tile';
+import { landmarkFog, landmarkTileSample } from './scenic-tile';
 
 const sm = THREE.MathUtils.smoothstep;
 const activeKeys = ['ice', 'mountain', 'desert', 'port'] as const;
@@ -44,6 +44,9 @@ export class OuterSightlineView {
   private readonly shapeMaterial: THREE.MeshBasicMaterial;
   private readonly glimmer = glimmerTexture();
   private readonly lamps;
+  private readonly hasSummit = { value: false };
+  private readonly shoulder = { value: 0 };
+  private summit?: THREE.Mesh;
   private readonly shapeWeight = { value: 0 };
   private readonly occluder = { value: new THREE.Vector3(-1e4, -1e4, -1e4) };
   private readonly targetOrigin = { value: new THREE.Vector2() };
@@ -60,21 +63,39 @@ export class OuterSightlineView {
     for (const k of activeKeys) { const route = outerSightline(terrain, k); if (route) this.routes.set(k, route); }
     this.shapeMaterial = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, transparent: true });
     this.shapeMaterial.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, { shapeWeight: this.shapeWeight, shapeHorizon: this.occluder,
+      Object.assign(shader.uniforms, { hasSummit: this.hasSummit, shapeShoulder: this.shoulder, shapeWeight: this.shapeWeight, shapeHorizon: this.occluder,
         shapeCenter: this.targetOrigin, shapeAcross: this.across });
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vSightShape;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSightShape = position;');
+        .replace('#include <common>', '#include <common>\nattribute float groundY; varying float vGround; varying vec3 vSightShape;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSightShape = position; vGround = groundY;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vSightShape; uniform float shapeWeight; uniform vec3 shapeHorizon; uniform vec2 shapeCenter, shapeAcross;')
-        .replace('#include <map_fragment>', scenicTileSample)
+        .replace('#include <common>', '#include <common>\nvarying vec3 vSightShape; varying float vGround; uniform bool hasSummit; uniform float shapeWeight, shapeShoulder; uniform vec3 shapeHorizon; uniform vec2 shapeCenter, shapeAcross;' + landmarkFog)
+        .replace('#include <map_fragment>', landmarkTileSample('vSightShape', '1.0', 'vGround >= 0.0'))
         .replace('#include <fog_fragment>', `#ifdef USE_FOG
           float side = clamp(dot(vSightShape.xz - shapeCenter, shapeAcross) / 19.0, -1.0, 1.0);
           float ground = side < 0.0 ? mix(shapeHorizon.y, shapeHorizon.x, -side) : mix(shapeHorizon.y, shapeHorizon.z, side);
-          float alpha = shapeWeight * smoothstep(ground - 0.8, ground + 1.2, vSightShape.y);
-          if (alpha < 0.025) discard;
-          float d = distance(cameraPosition.xz, vSightShape.xz);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 0.23 + 0.56 * smoothstep(125.0, 525.0, d));
+          float d = landmarkRange;
+          float alpha = shapeWeight;
+          float haze;
+          if (vGround < 0.0) {
+            // The relief is a continuation of the native slope, never a second castle.
+            float edge = distance(vSightShape.xz, shapeCenter);
+            alpha *= smoothstep(85.0, 165.0, d) * (1.0 - smoothstep(65.0, ${SUMMIT_HALF * SUMMIT_STEP}.0, edge));
+            haze = max(0.78, scenicMist(d));
+          } else {
+            // Horizon samples are projected to the centre column. Reproject to the
+            // fragment's depth before clipping the front steps and back towers.
+            float ratio = d / max(1.0, distance(cameraPosition.xz, shapeCenter));
+            float floorY = hasSummit ? vGround : max(vGround, mix(cameraPosition.y, ground, ratio));
+            float h = vSightShape.y - floorY;
+            float air = scenicMist(d);
+            float roof = 0.23 + 0.56 * smoothstep(125.0, 525.0, d);
+            float foot = mix(air, hasSummit ? 0.80 : 0.96, smoothstep(135.0, 275.0, d));
+            haze = landmarkMist(h, shapeShoulder, roof, foot);
+            alpha *= hasSummit ? smoothstep(-3.0, 0.0, h) : smoothstep(-0.8, 0.25 * shapeShoulder, h);
+          }
+          if (alpha < 0.005) discard;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, haze);
           gl_FragColor.a *= alpha;
         #endif`);
     };
@@ -101,12 +122,27 @@ export class OuterSightlineView {
         g.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
         g.setAttribute('color', new THREE.BufferAttribute(data.colors, 3));
         g.setAttribute('uv', new THREE.BufferAttribute(data.uvs, 2));
+        g.setAttribute('groundY', new THREE.BufferAttribute(data.ground, 1));
         g.setIndex(new THREE.BufferAttribute(data.indices, 1));
         g.computeBoundingBox();
         const mesh = new THREE.Mesh(g, this.shapeMaterial);
         mesh.name = `outer-silhouette-${data.key}`;
         mesh.renderOrder = 0.7;
         mesh.visible = false;
+        if (data.summit) {
+          const plane = new THREE.PlaneGeometry(1, 1, SUMMIT_HALF * 2, SUMMIT_HALF * 2);
+          plane.setAttribute('position', new THREE.BufferAttribute(data.summit, 3));
+          const count = data.summit.length / 3;
+          // Negative ground marks terrain vertices in this shared material.
+          plane.setAttribute('groundY', new THREE.BufferAttribute(new Float32Array(count).fill(-1), 1));
+          const tint = new THREE.Color(pal('rock.f4.base'));
+          const colors = new Float32Array(count * 3);
+          for (let i = 0; i < count; i++) tint.toArray(colors, i * 3);
+          plane.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+          this.summit = new THREE.Mesh(plane, this.shapeMaterial);
+          this.summit.renderOrder = 0.65;
+          mesh.add(this.summit);
+        }
         this.models.set(data.key, mesh);
         this.root.add(mesh);
       };
@@ -144,14 +180,17 @@ export class OuterSightlineView {
       this.route = route;
     }
     const shapeDistance = Math.hypot(eye.x - route.center.x, eye.z - route.center.z);
-    if (shapeDistance > 105) this.requireModel(key);
+    if (shapeDistance > 102) this.requireModel(key);
     this.updateHorizon(route, eye);
     const hill = this.occluder.value;
     const model = this.models.get(key);
     this.shapeWeight.value = reveal * sm(shapeDistance, 102, 150);
+    this.hasSummit.value = key === 'mountain';
+    this.shoulder.value = key === 'port' ? 9 : key === 'mountain' ? 15 : key === 'ice' ? 27 : 36;
     const actualRoof = model?.geometry.boundingBox?.max.y ?? route.center.y;
     const visibleRoof = actualRoof - Math.max(hill.y, Math.min(hill.x, hill.z));
-    if (model) model.visible = this.shapeWeight.value > 0.025 && visibleRoof > 2;
+    this.shapeWeight.value *= sm(visibleRoof, 0, 3);
+    if (model) model.visible = this.shapeWeight.value > 0.005 && visibleRoof > 0;
     const readable = !this.blockedNear && landmarkInFront(eye, route.center, yaw)
       && ((model?.visible && reveal >= 0.55 && visibleRoof >= 10 && shapeDistance < 500) || shapeDistance < 112);
     const anchorFade = sm(entranceDistance, 18, 46);
@@ -177,6 +216,7 @@ export class OuterSightlineView {
   dispose() {
     this.worker?.terminate();
     for (const m of this.models.values()) m.geometry.dispose();
+    this.summit?.geometry.dispose();
     this.shapeMaterial.dispose();
     for (const m of this.lamps) m.material.dispose();
     this.glimmer.dispose();

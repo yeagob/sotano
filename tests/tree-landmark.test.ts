@@ -8,7 +8,7 @@ import { Mountains } from '../src/world/mountains';
 import { SEA } from '../src/world/void';
 import { CHUNK } from '../src/world/world';
 import {
-  landmarkTree, meshTreeLandmark, outsideTree, treeGrandeur, treeGroundContact, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
+  landmarkTree, meshTreeLandmark, outsideTree, treeCoarseWeight, treeGrandeur, treeGroundContact, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
   TREE_CONTACT_SIZE, TREE_LANDMARK_HYSTERESIS, TREE_LANDMARK_SWITCH,
 } from '../src/world/tree-landmark';
 
@@ -50,6 +50,7 @@ describe('the giant tree as a distant landmark', () => {
     expect(contact[0]).toBe(0);
     expect(contact[contact.length - 1]).toBe(0);
     for (const m of [near, far]) {
+      expect(m.positions.reduce((low, h, i) => i % 3 === 1 ? Math.min(low, h) : low, Infinity)).toBe(y);
       let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity;
       for (let i = 0; i < m.positions.length; i += 3) {
         const [x, y] = m.positions.subarray(i, i + 2);
@@ -112,4 +113,15 @@ describe('the giant tree as a distant landmark', () => {
     expect(treeLodStep(TREE_LANDMARK_SWITCH + TREE_LANDMARK_HYSTERESIS + 1, 2)).toBe(4);
     expect(treeLodStep(TREE_LANDMARK_SWITCH - TREE_LANDMARK_HYSTERESIS - 1, 4)).toBe(2);
   });
+});
+
+it('crossfades the tree continuously across the existing LOD window', () => {
+  expect(treeCoarseWeight(280)).toBe(0);
+  expect(treeCoarseWeight(304)).toBe(0.5);
+  expect(treeCoarseWeight(328)).toBe(1);
+  for (let d = 280; d < 328; d++) {
+    const step = treeCoarseWeight(d + 1) - treeCoarseWeight(d);
+    expect(step).toBeGreaterThan(0);
+    expect(step).toBeLessThan(0.032);
+  }
 });
