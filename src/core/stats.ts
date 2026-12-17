@@ -44,7 +44,7 @@ export const BASE_STATS: Stats = {
   airJumps: 0,     // jumps you may make in the air before landing (floored; at most 3: two Triple Jump copies, SKY.md §9)
   ledgeGrab: 0,    // catch a reachable edge; forward climbs, back releases
   wallSlide: 0,
-  wallJumps: 0,    // the last of the airJumps that need a solid block touching your side (floored; Wall Jump, WALL-JUMP.md; 0 = none)
+  wallJumps: 0,    // additional jumps that need a solid block touching your side (floored; Wall Jump, WALL-JUMP.md; 0 = none)
   reach: 4,        // reach for placing blocks, in blocks (4 = 20% less than the old 5; issue #162)
   carry: 2,        // how many blocks you can hold (floored): one per hand
   kick: 1,         // kick strength multiplier

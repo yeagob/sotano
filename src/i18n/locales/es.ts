@@ -2303,7 +2303,7 @@ export const ES: Catalog = {
       'wall-jump': {
         name: 'Salto desde la pared',
         description: 'Una pared no es solo lo que te detiene. Apóyate en lo sólido que tienes al lado, y el cuerpo puede impulsarse una vez más.',
-        effect: 'Un salto más en el aire, y solo desde una pared: pulsa saltar mientras estás fuera del suelo con un bloque sólido tocando tu costado. Sube como el siguiente salto en el aire (2× un salto en tierra el primero, luego 8× y 16× como máximo) y no te empuja hacia delante. Al aterrizar se recupera. Cuenta entre los saltos en el aire: con el Triple salto, es el último y necesita una pared.',
+        effect: 'Tocar una pared sólida con el costado restaura todos tus saltos, igual que aterrizar. Cada copia añade un salto que solo puedes usar desde una pared, después de tus saltos aéreos normales. Permanecer pegado a la misma pared no vuelve a restaurarlos.',
         inspiredBy: 'Juegos de plataformas: el salto de pared (un nombre genérico de mecánica)',
       },
       occamsrazor: {

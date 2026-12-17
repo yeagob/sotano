@@ -168,6 +168,7 @@ export class Player implements Actor {
   /** Air jumps made since the last landing: the `airJumps` stat minus this is what is left, and the next
    *  one climbs to step `airStep + 1` of the ladder. Landing sets it back to 0. */
   airStep = 0;
+  private jumpWallContact = false;
   /** The hand the next shot leaves from (game.ts reads it only while the `twinCast` stat is on). */
   castSide: CastSide = 1;
   /** The air's force on the body this frame, blocks/s² (0 on the ground): the sum of `PlayerUpdateOptions.air`. */
@@ -262,6 +263,7 @@ export class Player implements Actor {
     this.holdT = 0;
     this.ice.reset();
     this.airStep = 0;
+    this.jumpWallContact = false;
     this.jumpBuffer = 0;
     this.coyote = 0;
     this.wishX = this.wishZ = 0;
@@ -508,6 +510,7 @@ export class Player implements Actor {
     // a cling let go without an air jump drops straight down: no steering until the body lands or hangs from a ledge
     if (this.clingDrop && (b.onGround || swim || !!fluid || this.ledge)) this.clingDrop = false;
     if (this.clingDrop) { wx = wz = 0; this.wishX = this.wishZ = 0; }
+    this.refreshJumpsAtWall(stats, solid);
     const grab = stats.ledgeGrab >= 1 && !held && !crouch && !swim && !fluid && !this.ghost;
     const clingOk = stats.wallSlide >= 1 && !held && !swim && !fluid && !this.float && !this.ghost;
     if (this.ledge) {
@@ -622,6 +625,7 @@ export class Player implements Actor {
       b.x = surf.x; b.y = surf.y; b.z = surf.z; b.vy = 0;
       this.sandGliding = true;
     } else this.moveFree(solid, b, dt);
+    this.refreshJumpsAtWall(stats, solid);
     if (grab && !b.onGround && fall >= 0) {
       const l = findLedge(solid, b, oldHead), drop = this.droppedLedge;
       if (l && !(drop && Math.floor(drop.x) === Math.floor(l.x) && drop.y === l.y && Math.floor(drop.z) === Math.floor(l.z))) {
@@ -629,6 +633,7 @@ export class Player implements Actor {
         // Walking off a ledge must catch even while the old movement away is still held.
         this.ledgeDropArmed = wx * l.dx + wz * l.dz >= -0.3;
         Object.assign(b, { x: l.hangX, y: l.hangY, z: l.hangZ, vx: 0, vy: 0, vz: 0 });
+        this.refreshJumpsAtWall(stats, solid);
         hooks.ledgeCatch?.();
         this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
         return;
@@ -653,13 +658,18 @@ export class Player implements Actor {
     if (rise > 0 && b.vy === 0 && !b.onGround) b.vy = hooks.bump(rise);
   }
 
-  /** Whether the next air jump may be made now. The `airJumps` count is one counter; the last `wallJumps` of it (the
-   *  Wall Jump's) need a solid block touching a side, and the others need open air. Every air jump needs no ground
-   *  within `AIR_JUMP_CLEARANCE` below the feet, so the Wall Jump is never a ground jump either. */
+  /** A new lateral contact restores the entire jump ladder, not every frame spent against a wall. */
+  private refreshJumpsAtWall(stats: Stats, solid: (x: number, y: number, z: number) => boolean): void {
+    const touching = !this.ghost && stats.wallJumps >= 1 && this.touchesWall(solid);
+    if (touching && !this.jumpWallContact) this.airStep = 0;
+    this.jumpWallContact = touching;
+  }
+
+  /** Open-air jumps come first; wall jumps are additional and can only be used while touching a side. */
   private airJumpReady(stats: Stats, solid: (x: number, y: number, z: number) => boolean): boolean {
-    const air = Math.floor(stats.airJumps), wall = Math.min(Math.floor(stats.wallJumps), air);
-    if (this.airStep >= air || this.groundNear(solid)) return false;
-    return this.airStep < air - wall || this.touchesWall(solid);
+    const air = Math.floor(stats.airJumps), wall = Math.floor(stats.wallJumps);
+    if (this.airStep >= air + wall || this.groundNear(solid)) return false;
+    return this.airStep < air || this.touchesWall(solid);
   }
 
   /** A solid block against one of the body's sides, at feet level and above (the Wall Jump's test). */
