@@ -3,6 +3,7 @@ import { defineItem, hook } from '../../items/types';
 
 // One penalty per rebound, even when the practice is held more than once.
 const reducedRebounds = new WeakSet<object>();
+const boostedFires = new WeakSet<object>();
 
 export default defineItem({
   id: 'bounceback',
@@ -33,7 +34,10 @@ export default defineItem({
     palette: { a: pal('rock.f2.dark'), b: pal('path.emotion.glow'), c: pal('bone.paper'), d: pal('path.will.glow') },
   },
   hooks: [
-    hook('fire', e => { e.intent.bounces += 2; }, { id: 'rebound', priority: 20 }),
+    hook('fire', e => {
+      e.intent.bounces += 1;
+      if (!boostedFires.has(e)) { boostedFires.add(e); e.intent.bounces += 1; }
+    }, { id: 'rebound', priority: 20 }),
     hook('intentBounce', e => {
       if (reducedRebounds.has(e)) return;
       reducedRebounds.add(e);
