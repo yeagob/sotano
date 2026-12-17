@@ -447,7 +447,7 @@ export function recipeBookHtml(book: RecipeBook, icons: BookIcons, device: Devic
     : ornamentSvg();
   const chapter = (id: string, title: MessageKey, notes: string[], pages: string, controls = '') =>
     `<section class="chapter" data-chapter="${id}"><h3>${th(title)}</h3>${notes.map(n => `<p class="note">${n}</p>`).join('')}${controls}<ul class="pages"${id === 'potions' ? ' id="potion-recipe-pages"' : ''}>${pages}</ul>${controls ? `<p class="potion-search-empty" role="status"></p>` : ''}</section>`;
-  return `<div class="card slate"><header>${ornament}<h2>${th(title)}</h2><small>${th(sub)} · ${th(forDevice('recipes.close', device))}${presentation.both && device !== 'touch' ? ' · ' + th('recipes.switchBooks') : ''}</small>` +
+  return `<div class="card slate"><header>${ornament}<h2>${th(title)}</h2><small>${th(sub)} · <span data-recipe-controls>${th(forDevice('recipes.close', device))}</span>${presentation.both ? `<span data-recipe-switch${device === 'touch' ? ' hidden' : ''}> · ${th('recipes.switchBooks')}</span>` : ''}</small>` +
     `<button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
     chapter('potions', 'recipes.ch.potions', [
       th('recipes.note.alembic', { bulb: book.bulb, brews: book.brews }),

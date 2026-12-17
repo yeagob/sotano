@@ -353,7 +353,7 @@ export class Hud {
         this.renderGraphics();
         this.renderPresenceOfferControls();
       } else if (this.tollOpen) this.updateTollHint();
-      else this.relocalize();
+      else this.relocalize(true);
     });
     this.applyDevice(activeDevice());
     this.renderControls();
@@ -457,8 +457,8 @@ export class Hud {
     }, true);
   }
 
-  /** The language changed: redraw everything on screen from its last inputs. */
-  relocalize() {
+  /** Redraw localized UI. A device switch must not replace the target of an in-progress recipe tap. */
+  relocalize(deviceChanged = false) {
     this.handKey = '';
     this.setItems(this.lastItems);
     if (this.lastDepth >= 0) this.depthEl.textContent = floorLabel(this.lastDepth);
@@ -477,7 +477,14 @@ export class Hud {
     else if (this.bannerOpen && this.lastCard) this.renderCard(this.lastCard);
     else if (this.bannerOpen && this.lastBanner) this.renderBanner(...this.lastBanner);
     if (this.deathEl.classList.contains('show') && this.lastDeath) this.renderDeath(...this.lastDeath);
-    if (this.screenOpen && this.game) this.renderScreen(this.game);
+    if (this.screenOpen && this.game) {
+      if (deviceChanged && isRecipeTab(this.screenTab)) {
+        const hint = this.bookEl.querySelector<HTMLElement>('[data-recipe-controls]');
+        if (hint) hint.textContent = t(forDevice('recipes.close', activeDevice()));
+        const swap = this.bookEl.querySelector<HTMLElement>('[data-recipe-switch]');
+        if (swap) swap.hidden = activeDevice() === 'touch';
+      } else this.renderScreen(this.game);
+    }
     if (this.tollOpen && this.game) this.renderToll(this.game);
     this.toastEl.classList.remove('show');
   }
