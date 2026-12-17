@@ -128,7 +128,7 @@ import { TreeLandmark } from '../render/tree-landmark';
 import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE } from '../world/tree-landmark';
 import { OuterSightlineView } from '../render/outer-sightline-view';
 import { OUTER_SIGHTLINE_START } from '../world/outer-sightlines';
-import { CrackView, CutHalves, DebrisView } from '../render/debris-view';
+import { CrackView, CutHalves, DebrisView, HoleMarks } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
 import { Hands } from '../render/hands';
 import { Particles } from '../render/particles';
@@ -736,6 +736,8 @@ export class Game {
   private debrisView: DebrisView;
   private cutHalves: CutHalves;
   private cracks: CrackView;
+  /** The boss-hole cracks on the seal (issue #1000): hidden by the crack view, their damage still counts. */
+  private holeMarks = new HoleMarks();
   private particles: Particles;
   /** The forces of the air on the body (ENTITIES.md, "Forces in the air"); the wind is one source, a practice may filter it. */
   readonly airForces = new AirForces();
@@ -5943,7 +5945,9 @@ export class Game {
     const firstDischarge = source === 'discharge' && kind === 'item' && Number.isFinite(m.hp) && currentHp >= m.hp;
     const hp = firstDischarge ? Math.max(Math.min(1, currentHp), currentHp - ev.amount) : currentHp - ev.amount;
     if (hp > 1e-6) {
-      this.world.damaged.set(this.damageKey(x, y, z), hp);
+      const key = this.damageKey(x, y, z);
+      this.world.damaged.set(key, hp);
+      this.holeMarks.playerWrote(key);
       return false;
     }
     return this.breakBlock(x, y, z, kind, source, debris);
@@ -6399,6 +6403,7 @@ export class Game {
     if (hp === undefined || !isFinite(full)) return false;
     const next = Math.min(full, hp + amount);
     if (next >= full - 1e-6) this.world.damaged.delete(i); else this.world.damaged.set(i, next);
+    this.holeMarks.playerWrote(i);
     if (this.breakFx++ < BREAK_FX_PER_FRAME) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, pal('light.gold'), 4, 1.2, 0.06);
     if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.mend();
     return true;
@@ -10029,20 +10034,11 @@ export class Game {
       const id = this.world.get(x, hole.yTop, z);
       if (id === AIR) continue;
       const max = mat(id).hp, i = this.world.idx(x, hole.yTop, z);
-      this.world.damaged.set(i, Math.min(this.world.damaged.get(i) ?? max, max * (1 - 0.95 * Math.max(0.05, p))));
+      const before = this.world.damaged.get(i) ?? max, after = Math.min(before, max * (1 - 0.95 * Math.max(0.05, p)));
+      this.world.damaged.set(i, after);
+      // the boss's mark on a circular seal is hidden (issue #1000); a player's crack on the same block takes it away
+      this.holeMarks.stage(i, before, after, hole.shape === 'circle');
     }
-  }
-
-  /** A block of a circular hole's floor (the central temple's seal) draws no crack: its yin-yang drawing already marks
-   * the descent (issue #1000). Its damage still counts for digging and mending. */
-  private quietCrack(i: number): boolean {
-    if (i < 0) return false;
-    const [x, y, z] = this.world.coords(i);
-    for (const f of this.floors.values()) {
-      const hole = f.hole;
-      if (hole?.shape === 'circle' && y === hole.yTop && holeContains(hole, x, z)) return true;
-    }
-    return false;
   }
 
   /** Is the player standing (or hovering) over the 2×2 hole? */
@@ -10718,7 +10714,7 @@ export class Game {
     this.debrisView.update(this.debris);
     this.missileView.update(this.missiles.list);
     this.cutHalves.update(dt);
-    this.cracks.update(this.world, i => this.quietCrack(i));
+    this.cracks.update(this.world, i => this.holeMarks.has(i));
     // the active item is the one in the right hand; the item under the choice goes in the other
     const p = this.player, active = p.activeIndex;
     this.drawHands(dt, active);

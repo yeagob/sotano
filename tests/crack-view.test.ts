@@ -4,7 +4,7 @@ import { MAT, AIR, mat } from '../src/content/materials';
 import { VoxelWorld } from '../src/world/world';
 import { Mountains } from '../src/world/mountains';
 import { RunRandom } from '../src/core/rng';
-import { CRACK_RENDER_ORDER, CrackView } from '../src/render/debris-view';
+import { CRACK_RENDER_ORDER, CrackView, HoleMarks } from '../src/render/debris-view';
 
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0,
   getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) });
@@ -43,6 +43,38 @@ describe('block damage crack rendering', () => {
     const layers = scene.children as THREE.InstancedMesh[];
     expect(layers.reduce((n, l) => n + l.count, 0)).toBe(1);
     expect(w.damaged.get(hidden)).toBeCloseTo(mat(MAT.stone).hp * .4);
+  });
+
+  it('hides only the boss-hole marks on the seal (issue #1000): a player\'s crack on the seal is drawn, damage stays', () => {
+    const w = new VoxelWorld(48, 48, 48);
+    const scene = new THREE.Scene(), view = new CrackView(scene), marks = new HoleMarks();
+    const max = mat(MAT.stone).hp;
+    const boss = w.idx(5, 28, 7), player = w.idx(6, 28, 7), square = w.idx(7, 28, 7);
+    w.set(5, 28, 7, MAT.stone); w.set(6, 28, 7, MAT.stone); w.set(7, 28, 7, MAT.stone);
+    // the boss's fall stages a crack on the circular seal, the player hits another seal block, and a square hole's stage
+    w.damaged.set(boss, max * .4); marks.stage(boss, max, max * .4, true);
+    w.damaged.set(player, max * .4); marks.playerWrote(player);
+    w.damaged.set(square, max * .4); marks.stage(square, max, max * .4, false);
+    view.update(w, i => marks.has(i));
+    const layers = scene.children as THREE.InstancedMesh[];
+    // the player's seal crack and the square hole's crack are drawn; the boss's seal mark is not
+    expect(layers.reduce((n, l) => n + l.count, 0)).toBe(2);
+    expect(marks.has(boss)).toBe(true);
+    expect(marks.has(player)).toBe(false);
+    expect(w.damaged.get(boss)).toBeCloseTo(max * .4);
+    expect(w.damaged.get(player)).toBeCloseTo(max * .4);
+  });
+
+  it('a player\'s hit on a boss-marked seal block takes the mark away, so its crack shows', () => {
+    const w = new VoxelWorld(48, 48, 48);
+    const scene = new THREE.Scene(), view = new CrackView(scene), marks = new HoleMarks();
+    const max = mat(MAT.stone).hp, boss = w.idx(5, 28, 7);
+    w.set(5, 28, 7, MAT.stone);
+    w.damaged.set(boss, max * .4); marks.stage(boss, max, max * .4, true);
+    marks.playerWrote(boss);
+    view.update(w, i => marks.has(i));
+    const layers = scene.children as THREE.InstancedMesh[];
+    expect(layers.reduce((n, l) => n + l.count, 0)).toBe(1);
   });
 
   it('draws the cracks before every see-through thing in front of them, the holograms of the Roots too', () => {

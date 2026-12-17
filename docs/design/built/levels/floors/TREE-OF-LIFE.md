@@ -42,7 +42,7 @@ Floors alternate north and south: floor 1 is one way up, floor 2 is the other, a
 
 ## The great pit (floor 5)
 
-Floor 5 ends in the central temple. A 43 × 25 court under a cross vault gathers six branching root buttresses around an eleven-block-wide yin-yang of obsidian and pale stone. The boss fights on the uninterrupted floor. The practice rests beyond the seal and the side aisles remain open after payment. The seal shows no crack before it falls away along its circular edge: its drawing already marks the way down (issue #1000). Two shallow steps narrow the mouth to a dry seven-block-deep landing in floor 6’s start room. Generations 50–58 retain the older two-cell great pit and its four-by-four shaft.
+Floor 5 ends in the central temple. A 43 × 25 court under a cross vault gathers six branching root buttresses around an eleven-block-wide yin-yang of obsidian and pale stone. The boss fights on the uninterrupted floor. The practice rests beyond the seal and the side aisles remain open after payment. The boss's fall cracks the seal along its circular edge, but that mark is hidden: the seal's drawing already marks the way down. The player's own hits on the seal still crack it and those cracks show (issue #1000). Two shallow steps narrow the mouth to a dry seven-block-deep landing in floor 6’s start room. Generations 50–58 retain the older two-cell great pit and its four-by-four shaft.
 
 On floors 1 to 4 the boss room (the crown) is a dome-shaped hall with its practice on a dais, and the way down is a two-by-two shaft.
 
