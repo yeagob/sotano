@@ -230,6 +230,7 @@ describe('Receiving Insight, through the real Game blast and intention routes', 
     g.enemies = {
       list: actors,
       get: (id: number) => actors.find(e => e.id === id),
+      revealBar: vi.fn(),
       mend: (e: typeof ally, n: number) => { e.hp += n; },
       hurt: (e: typeof ally, n: number) => { e.hp -= n; },
     };
@@ -243,6 +244,7 @@ describe('Receiving Insight, through the real Game blast and intention routes', 
     const { g, ally, hostile } = projections();
     g.loveBlast(10.5, 1.5, 10.5, 'bomb');
     expect([ally.hp, hostile.hp]).toEqual([12, 28]);
+    expect(g.enemies.revealBar).toHaveBeenCalledWith(ally);
     expect(g.nearestProjection(10.5, 1.5, 10.5, 5.6, [], true).id).toBe(ally.id);
     for (const target of [ally, hostile]) g.arc(10.5, 1.5, 10.5, target.id, 6, 'boltfromtheblue', 'positive');
     expect([ally.hp, hostile.hp]).toEqual([15, 34]);

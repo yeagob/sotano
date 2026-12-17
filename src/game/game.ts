@@ -1038,6 +1038,7 @@ export class Game {
       debrisAt: (x, y, z, r) => this.debrisAt(x, y, z, r),
       hitDebris: (i, v, t) => this.knockCube(i, v, t.knock, t.polarity),
       enemyAt: (x, y, z, r, polarity) => {
+        if (polarity === 'positive') this.enemies.revealHealthyAlliesAt(x, y, z, r);
         const routed = this.router.at(x, y, z, r);
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
@@ -5156,6 +5157,7 @@ export class Game {
       const oldScale = e.scale;
       if (warm && growsUnder(e)) { this.enemies.grow(e); e.flashWarm = true; e.flash = 0.15; }
       const heal = allyHeal(damage, e.hp, e.maxHp);
+      this.enemies.revealBar(e);
       const b = e.body;
       e.hp += heal;
       // A boss already allied in an earlier run must be reaffirmed in this run.
@@ -5479,6 +5481,7 @@ export class Game {
    * resealed: a room that is cleared stays cleared (docs/reviews/polarity.md, ruling 5).
    */
   private relapse(e: Enemy, kx: number, kz: number) {
+    this.enemies.revealBar(e);
     e.hp = relapseHp(e.maxHp);
     e.flash = 0.15;
     e.flashWarm = false;
