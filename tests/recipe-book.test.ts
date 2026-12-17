@@ -266,13 +266,44 @@ describe('ingredient field guide (#1001)', () => {
     setLocale('es');
     const options = { discoveries: ['panic:black', 'panic:red:ally', 'ice-giant:guard:1', 'unknown'] };
     const html = recipeBookHtml(book, icons, 'keyboard', options);
-    expect(html).toContain('1 corazón de un ser de Voluntad');
+    expect(html).toContain('1 corazón · familia Ímpetu');
     const guide = html.split('data-chapter="guide"')[1].split('</section>')[0];
     expect(guide.match(/data-source=/g)).toHaveLength(2);
     expect(guide).toContain('part:ice-giant.heart');
     expect(guide).not.toContain('part:ice-giant.essence');
     expect(guide).not.toContain('doubt');
     expect(recipeBookHtml(recipeBook('plant-mineral'), icons, 'touch', options)).not.toContain('data-chapter="guide"');
+  });
+
+  it('labels ingredient families separately from potion affinity in both languages', () => {
+    for (const [lang, will, mind, body, emotion] of [
+      ['es', 'Ímpetu', 'Ideas', 'Materia', 'Sentir'],
+      ['en', 'Drive', 'Ideas', 'Matter', 'Feeling'],
+    ] as const) {
+      setLocale(lang);
+      const html = recipeBookHtml(book, icons, 'keyboard', { discoveries: ['panic', 'doubt', 'perfectionism', 'comparison'] });
+      const rebirth = html.match(/<li class="page" data-potion="rebirth-draught"[\s\S]*?<\/li>/)?.[0] ?? '';
+      for (const family of [will, mind, body]) expect(rebirth).toContain(family);
+      const guide = html.split('data-chapter="guide"')[1].split('</section>')[0];
+      for (const family of [will, mind, body, emotion]) expect(guide).toContain(family);
+      expect(html).not.toContain('recipes.familyName.');
+      // Finished-potion path chips deliberately retain the established path vocabulary.
+      expect(rebirth).toContain(lang === 'es' ? 'mente</em>' : 'mind</em>');
+    }
+  });
+
+  it('uses family names in family and echo routes while retaining path IDs', () => {
+    for (const [lang, mind, will] of [['es', 'Ideas', 'Ímpetu'], ['en', 'Ideas', 'Drive']] as const) {
+      setLocale(lang);
+      const html = recipeBookHtml(book, icons, 'keyboard');
+      const lucid = html.match(/<li class="page" data-potion="lucid-cordial"[\s\S]*?<\/li>/)?.[0] ?? '';
+      expect(lucid).toContain(mind);
+      expect(lucid).toContain(lang === 'es' ? 'familia Ideas' : 'Ideas family');
+      const echo = html.match(/<li class="page" data-potion="echo-draught"[\s\S]*?<\/li>/)?.[0] ?? '';
+      expect(echo).toContain(will);
+      expect(echo).toContain('data-path="will"');
+      expect(echo).toContain(lang === 'es' ? 'dos o más familias' : 'two or more families');
+    }
   });
 
   it('has a localized name and an affinity for every source', () => {
