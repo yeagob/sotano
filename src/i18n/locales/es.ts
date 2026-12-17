@@ -1089,7 +1089,7 @@ export const ES: Catalog = {
     'teach.arttherapy.quote': 'Crear algo te transforma. Lo que hacen tus manos, tu corazón lo puede leer.',
     'teach.arttherapy.lesson': 'Dibuja, construye, cocina o modela algo sin juzgar el resultado. Hacer da forma a lo que cuesta decir. Mira después lo que hiciste y pregúntate qué te cuenta.',
     'teach.bounceback.quote': 'Caer es parte del camino; levantarse es el camino.',
-    'teach.bounceback.lesson': 'Tras un tropiezo, date un momento para sentirlo y después da un paso pequeño. Recuerda una vez en que ya te recuperaste: ya sabes hacerlo. La resiliencia crece cada vez que vuelves.',
+    'teach.bounceback.lesson': '«No he aprendido nada de mis éxitos, solo he aprendido de mis fracasos.» — Santiago',
     'teach.boxbreathing.quote': 'Cuatro dentro, cuatro quieto, cuatro fuera, cuatro quieto: el cuerpo sigue al aliento.',
     'teach.boxbreathing.lesson': 'Cuando notes tensión, inspira contando cuatro, retén cuatro, espira cuatro y retén cuatro. Repítelo unas cuantas veces. Una respiración lenta y pareja le dice al cuerpo que puede calmarse.',
     'teach.catharsis.quote': 'Algunos nudos se deshacen con un gesto, no con palabras.',
@@ -2051,8 +2051,8 @@ export const ES: Catalog = {
       },
       bounceback: {
         name: 'Volver a levantarse',
-        description: 'Derribado, vuelve a levantarse.',
-        effect: 'Las intenciones que no rompen un bloque rebotan en él, hasta 2 veces, conservando el 75 % de su velocidad cada vez.',
+        description: 'Caer es parte del camino; levantarse es el camino.',
+        effect: 'Las intenciones que no rompen un bloque rebotan en él, hasta 2 veces, conservando el 75 % de su velocidad y de su fuerza en cada rebote. Cada copia adicional añade un rebote.',
         inspiredBy: 'la resiliencia (psicología del desarrollo: recuperarse de los tropiezos)',
       },
       affirmation: {
