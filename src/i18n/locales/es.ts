@@ -1216,8 +1216,8 @@ export const ES: Catalog = {
     'teach.doom-scrolling.lesson': "Antes de deslizar el dedo otra vez, recuerda qué buscabas. Si ya lo encontraste, puedes parar.",
     'teach.keeping-up.quote': "Una máscara ocupa espacio en tu corazón.",
     'teach.keeping-up.lesson': "Cuando sientas que tienes que impresionar a alguien, prueba a contarle algo pequeño y sincero.",
-    'teach.consumerism.quote': "Con los brazos llenos cuesta más construir.",
-    'teach.consumerism.lesson': "Antes de coger algo más, mira lo que ya tienes entre las manos. ¿Qué te gustaría soltar?",
+    'teach.consumerism.quote': "El gusto de comprar se acaba al pagar; lo que cultivas en ti te acompaña al andar.",
+    'teach.consumerism.lesson': "A veces compras para calmar la ansiedad o para sentirte un poco más feliz. El gusto de comprar pasa pronto, y lo que tanto querías puede acabar cogiendo polvo. Cuando te entren ganas de comprar algo, haz una pausa y pregúntate: “¿Quiero esto o lo que espero sentir al comprarlo?”. Si lo que buscas es sentirte mejor, piensa en qué podrías invertir ese tiempo y ese dinero para crecer, como aprender algo, retomar una afición o viajar.",
     'teach.smoking.quote': "Una espiral de humo ocupa el lugar de una bocanada de aire.",
     'teach.smoking.lesson': "Fíjate en cómo se siente el aire al respirar. Busca un lugar donde lo notes fresco.",
     'teach.drinking.quote': "Cuesta seguir un horizonte que se tambalea.",
@@ -1960,9 +1960,9 @@ export const ES: Catalog = {
         inspiredBy: 'The Roots · Santiago Dopazo (#804)',
       },
       'consumerism': {
-        name: "Consumismo",
-        description: "Con los brazos llenos cuesta más construir.",
-        effect: "Alcance al colocar bloques ×0,85 y velocidad de lanzamiento ×0,85.",
+        name: "Comprar compulsivamente",
+        description: "El gusto de comprar se acaba al pagar; lo que cultivas en ti te acompaña al andar.",
+        effect: "Puedes llevar un bloque menos. Colocas bloques con un 15 % menos de alcance y los lanzas un 15 % más despacio.",
         inspiredBy: 'The Roots · Santiago Dopazo (#801)',
       },
       'smoking': {

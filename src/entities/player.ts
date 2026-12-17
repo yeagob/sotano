@@ -226,6 +226,20 @@ export class Player implements Actor {
     return c;
   }
 
+  /** Release newest carried items until the effective capacity is met. A failed world drop leaves
+   * the item and its charge in hand for a later retry; selecting a different slot never changes order. */
+  releaseOverflow(capacity: number, drop: (item: Carried, charge: 0 | 1 | 2) => boolean): number {
+    const limit = Math.max(1, Math.floor(capacity));
+    let released = 0;
+    while (this.hand.length > limit) {
+      const index = this.hand.length - 1;
+      if (!drop(this.hand[index], this.chargeAt(index))) break;
+      this.removeAt(index);
+      released++;
+    }
+    return released;
+  }
+
   /** Takes the active carried item out of the hand; the choice goes back to the top. */
   takeActive(): Carried | undefined {
     const i = this.activeIndex;
