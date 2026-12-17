@@ -43,6 +43,6 @@ export default defineItem({
       if (e.ally && api.isAlliedProjection?.(e.owner)) e.amount += api.stackCount() * 0.35;
     }, { id: 'share-force', priority: 20, target: 'projection' }),
   ],
-  messages: { stack: 'Share Your Food ×{n}: your force and allied projections’ force increase (+{value})', allies: 'Share Your Food ×{n}: allied projections’ force increases (+{value})' },
+  messages: { stack: 'Share Your Food ×{n}: your force and allied projections’ force increase (bonus +{value})', allies: 'Share Your Food ×{n}: allied projections’ force increases (bonus +{value})' },
   onGain: api => { api.addStack(1); },
 });

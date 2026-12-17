@@ -1849,7 +1849,7 @@ export const ES: Catalog = {
         description: 'Cuando compartes tu comida, fortaleces la amistad. Una mesa compartida es una pequeña paz.',
         effect: 'Tú y tus proyecciones aliadas ganáis +0,35 de fuerza al recogerla y con cada comida, hasta seis veces por copia.',
         inspiredBy: 'compartir la mesa como reconciliación (muchas tradiciones)',
-        messages: { stack: 'Compartir tu comida ×{n}: aumenta tu fuerza y la de tus proyecciones aliadas (+{value})', allies: 'Compartir tu comida ×{n}: aumenta la fuerza de tus proyecciones aliadas (+{value})' },
+        messages: { stack: 'Compartir tu comida ×{n}: aumenta tu fuerza y la de tus proyecciones aliadas (bono +{value})', allies: 'Compartir tu comida ×{n}: aumenta la fuerza de tus proyecciones aliadas (bono +{value})' },
       },
       harahachibu: {
         name: 'Hara hachi bu',
