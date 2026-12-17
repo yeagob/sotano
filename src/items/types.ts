@@ -35,6 +35,8 @@ export interface ItemApi {
   materialAt(x: number, y: number, z: number): number;
   damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string): boolean;
   explode(x: number, y: number, z: number, radius: number, damage: number, source: string, actorDamageMultiplier?: number): void;
+  /** Detonate a symbolic cube through the player's bomb path, without consuming ammunition. */
+  symbolicBomb?(x: number, y: number, z: number, radius: number, damage: number, actorDamageMultiplier: number, polarity: Polarity): void;
   spawnDebris(material: number, x: number, y: number, z: number, vx: number, vy: number, vz: number): void;
   /** Show one of this item's `messages` (by id, in the player's language) as a toast. */
   toast(messageId: string, params?: Params): void;
