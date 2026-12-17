@@ -1093,7 +1093,7 @@ const messages = {
   'teach.arttherapy.quote': 'Making something changes you. What your hands make, your heart can read.',
   'teach.arttherapy.lesson': 'Draw, build, cook or mould something without judging the result. Making gives a shape to what is hard to say. Look at what you made afterwards and ask what it tells you.',
   'teach.bounceback.quote': 'Falling is part of the way; getting up is the way.',
-  'teach.bounceback.lesson': 'After a setback, give yourself a moment to feel it, then take one small step. Remember a time you recovered before: you already know how. Resilience grows each time you come back.',
+  'teach.bounceback.lesson': '“I have learned nothing from my successes; I have only learned from my failures.” — Santiago',
   'teach.boxbreathing.quote': 'Four in, four held, four out, four held: the body follows the breath.',
   'teach.boxbreathing.lesson': 'When you feel tense, breathe in for a count of four, hold for four, breathe out for four, hold for four. Repeat it a few times. A slow, even breath tells the body it is safe to calm down.',
   'teach.catharsis.quote': 'Some knots untie with a gesture, not with words.',
