@@ -3455,6 +3455,10 @@ export class Game {
       damagePlayer: (n, src = 'item') => this.damagePlayer(n, 'item', src, this.player.id),
       player: () => this.player.id,
       isPlayer: id => id === this.player.id,
+      isAlliedProjection: id => {
+        const e = typeof id === 'number' ? this.enemies.get(id) : undefined;
+        return !!e && e.faction === 'self' && e.spec.kind !== 'creature';
+      },
       collect: (kind, n) => this.collect(kind, n),
       counts: () => ({ keys: this.player.keys, bombs: this.player.bombs, hp: this.player.hp, maxHp: this.maxHp }),
       spawnPickup: (kind, x, y, z) => { this.ejectReward(this.pickups.add(kind, x, y, z, this.room, null, 0.3), 3.2, 4); },

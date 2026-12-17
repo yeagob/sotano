@@ -35,6 +35,10 @@ Built with issue #342; the rules are in [not-built/practices/STACKING-DEFAULT](.
 
 Every practice carries the tag `nourish` and `potion` or `meal` (Nourishment carries both). Pools: `treasure` weight 0.5 each. Each practice starts at one stack when gained.
 
+### Share Your Food (issue #1010)
+
+Each copy gives the same additive force to its owner and to allied projection attacks, one step on pickup and one per meal, to six per copy. Hostiles and allied creatures do not gain it. The HUD notice appears only when that copy grows, including the meal that reaches six; it never repeats at six. If the player stat is already clamped, the notice mentions only allied force. Saved stacks and removal use the normal inventory path.
+
 ## Positive outcome
 
 Every drink of a stacking practice only ever adds to it. No drink hurts the player, and a full stack never removes anything. Each toast states the total so far.
