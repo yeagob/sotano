@@ -1,11 +1,14 @@
 import { pal } from '../palette';
 import { defineItem, hook } from '../../items/types';
 
+// One penalty per rebound, even when the practice is held more than once.
+const reducedRebounds = new WeakSet<object>();
+
 export default defineItem({
   id: 'bounceback',
   name: 'Bounce Back',
-  description: 'Knocked down, it comes back up.',
-  effect: 'Intentions that don\'t break a block bounce off it, up to 2 times, keeping 75% of their speed each time.',
+  description: 'Falling is part of the way; getting up is the way.',
+  effect: 'Intentions that don\'t break a block bounce off it, up to 2 times, keeping 75% of their speed and force each time.',
   inspiredBy: 'Resilience (developmental psychology: bouncing back from setbacks)',
   pools: { treasure: 1 },
   tags: ['sacral', 'will', 'intent'],
@@ -31,5 +34,10 @@ export default defineItem({
   },
   hooks: [
     hook('fire', e => { e.intent.bounces += 2; }, { id: 'rebound', priority: 20 }),
+    hook('intentBounce', e => {
+      if (reducedRebounds.has(e)) return;
+      reducedRebounds.add(e);
+      e.intent.damage *= 0.75;
+    }, { id: 'rebound-force', priority: 10 }),
   ],
 });
