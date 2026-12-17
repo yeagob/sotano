@@ -12,14 +12,14 @@ import type { HostApi, ItemDef } from '../src/items/types';
 // (a block that falls on you while your hands are full is kicked by the core) must not be armed,
 // and a block that keeps its tag from an earlier throw must lose it when kicked.
 
-function rig(catalog: readonly ItemDef[]) {
+function rig(catalog: readonly ItemDef[], symbolicBomb?: (...args: any[]) => void) {
   const bus: GameBus = createBus();
   const stats = new StatSheet();
   const explode = vi.fn();
   const api = {
     bus, stats: () => stats.all, defer: (fn: () => void) => bus.defer(fn),
     heal: () => {}, collect: () => true, damagePlayer: () => {}, rng: () => new Rng(1), message: () => {},
-    toast: () => {}, explode,
+    toast: () => {}, explode, symbolicBomb,
   } as unknown as HostApi;
   const inv = new Inventory(new Map(catalog.map(i => [i.id, i])), SYNERGIES, stats, () => bus, () => api);
   return { bus, inv, explode };
@@ -146,5 +146,27 @@ describe('Symbolic Act: copies', () => {
     land(bus, 4, tags);
     expect(explode).toHaveBeenCalledTimes(1);
     expect(explode.mock.calls[0][3]).toBeCloseTo(1.8 * 1.3);
+  });
+});
+
+
+describe('Symbolic Act: polarity', () => {
+  it.each(['positive', 'negative'] as const)('captures %s at the time of throw', polarity => {
+    const symbolicBomb = vi.fn();
+    const { bus, inv } = rig([catharsis], symbolicBomb);
+    inv.gain('catharsis');
+    const thrown = bus.emit('throw', { cube: 9, material: 1, speed: 9, lift: 2, tags: new Set<string>(), polarity });
+    land(bus, 9, thrown.tags);
+    expect(symbolicBomb).toHaveBeenCalledTimes(1);
+    expect(symbolicBomb.mock.calls[0][6]).toBe(polarity);
+  });
+  it('uses the polarity at the time of a Somatic Release kick', () => {
+    const symbolicBomb = vi.fn();
+    const { bus, inv } = rig([catharsis, grounding], symbolicBomb);
+    inv.gain('catharsis'); inv.gain('grounding');
+    const kicked = bus.emit('kick', { cube: 9, material: 1, speed: 6, lift: 3, tags: new Set<string>(), polarity: 'positive' });
+    land(bus, 9, kicked.tags);
+    expect(symbolicBomb).toHaveBeenCalledTimes(1);
+    expect(symbolicBomb.mock.calls[0][6]).toBe('positive');
   });
 });
