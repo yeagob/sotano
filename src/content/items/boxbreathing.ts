@@ -4,9 +4,9 @@ import { defineItem } from '../../items/types';
 export default defineItem({
   id: 'boxbreathing',
   name: 'Box Breathing',
-  description: 'In for four, hold for four, out for four: one more heart, and you heal completely.',
+  description: 'Practice breathing in four counts. It is a form of meditation that can help you feel calm.',
   effect: '+1 heart container and a full heal when picked up. Losing it removes the container.',
-  teaching: 'Four equal sides: breathe in, hold, breathe out, rest. A steady rhythm calms the mind and body.',
+  teaching: 'Imagine tracing a square, one side for each step. Breathe in for a count of four. Hold for four. Breathe out for four. Rest without breath for another four counts, without forcing. Return to the first side and repeat at a comfortable pace.',
   inspiredBy: 'Box breathing (paced breathing)',
   pools: { treasure: 1, boss: 1 },
   tags: ['root', 'body', 'emotion'],
