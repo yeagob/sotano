@@ -17,7 +17,7 @@ Looking at what you fear instead of away from it.
 
 ## What it does
 
-Intentions curve toward the nearest projection within 8 blocks. If you also carry Dowsing, the one you got last is the one that guides.
+Intentions curve toward the nearest projection within 8 blocks. If you also carry Dowsing, the one you got last is the one that guides. Dowsing is paused until its redesign (#997), so for now Eye Contact always guides.
 
 ## Stats and events
 
@@ -30,7 +30,7 @@ It only adds steering. Damage, mining and the shot's size stay as they are; a po
 
 ## Two aims, one guide
 
-Eye Contact and [Dowsing](../mind/DOWSING.md) cannot both guide. The one gained last writes the target of the shot; the rule and its tests are in [AIM-PRACTICES](../AIM-PRACTICES.md).
+While [Dowsing](../mind/DOWSING.md) is paused (#997), Eye Contact guides alone. When Dowsing is live, the two cannot both guide: the one gained last writes the target of the shot. The rule and its tests are in [AIM-PRACTICES](../AIM-PRACTICES.md).
 
 ## Synergies and chakra
 

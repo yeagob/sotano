@@ -42,6 +42,8 @@ export class Inventory {
     private api: () => HostApi,
     /** The RNG for one held copy of an item: `fork('item', id, copyIndex)` in the game. */
     private rngFor: (id: string, copy: number) => Rng = (id, copy) => new Rng(id.length * 7919 + copy),
+    /** Retired items (paused, #997): gained never, but a saved copy restores here, inert. Not in `catalog`. */
+    private retired: ReadonlyMap<string, ItemDef> = new Map(),
   ) {}
 
   /** Per-copy RNGs, kept across rebuilds so a pickup doesn't replay another item's rolls. */
@@ -151,13 +153,13 @@ export class Inventory {
     return this.held.filter(i => !newRun || !i.def.harmful).map(i => (i.stacks > 0 ? { id: i.def.id, stacks: i.stacks } : i.def.id));
   }
 
-  /** Restores from saved items. Does not run `onGain` (those effects already happened). */
+  /** Restores from saved items. Does not run `onGain` (those effects already happened). A retired item stays held. */
   restore(saved: readonly SavedItem[]) {
     this.held = [];
     this.rngs.clear();
     for (const s of saved) {
       const id = typeof s === 'string' ? s : s.id;
-      const def = this.catalog.get(id);
+      const def = this.catalog.get(id) ?? this.retired.get(id);
       if (!def) { console.warn(`[items] restore: unknown item "${id}" skipped`); continue; }
       if (!isStackable(def) && this.has(id)) continue;
       if (def.harmful && this.held.some(i => i.def.harmful)) continue;
