@@ -10266,12 +10266,12 @@ export class Game {
         inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
       } else if (inp.hit('back')) this.leaveElder();
     } else if (ctx === 'prompt' && this.hud.practiceOpen && inp.closesPractice) {
-      // a key pressed while the card is open closes it on its release, the move keys too, and a pad button on its press
-      // (#865); the press is the card's, so the actions bound to it fire nothing. A click or a tap closes it on its release
+      // Three movement presses or an explicit key/pad button dismiss the card; consume the closing input.
+      // A click or a tap closes it on its release
       // (hud.practiceRelease)
       this.hud.confirmBanner();
       inp.suppressPressedInputs();
-    } else if (ctx === 'prompt' && inp.hit('confirm') && !(this.hud.practiceOpen && inp.pointerConfirm)) {
+    } else if (ctx === 'prompt' && !this.hud.practiceOpen && inp.hit('confirm')) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {
