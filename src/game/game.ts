@@ -1150,6 +1150,7 @@ export class Game {
   }
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
+    this.cardinalJourney.reset();
     this.clearEgo();
     this.treeLandmark?.dispose(); this.treeLandmark = null;
     this.outerSightlines?.dispose(); this.outerSightlines = null;
@@ -9490,13 +9491,13 @@ export class Game {
 
   private tickMusic(inSilence: boolean) {
     const ms = performance.now();
+    const b = this.player.body, band = bandOf(b.y), t = this.dw?.terrain, x = Math.floor(b.x), z = Math.floor(b.z);
+    const journeyEvent = this.cardinalJourney.sample(b.x, b.z, t?.cx ?? 0, t?.cz ?? 0,
+      !!(this.below && !this.inSky && !this.dimension && !this.player.dead && band === SURFACE && t && !inSilence), ms);
+    if (journeyEvent === 'stop') music.journey('stop');
+    if (journeyEvent === 'start' && music.journey('start')) this.cardinalJourney.acceptStart();
     if (ms - this.musicAt < 250) return;
     this.musicAt = ms;
-    const b = this.player.body, band = bandOf(b.y), t = this.dw?.terrain, x = Math.floor(b.x), z = Math.floor(b.z);
-    const journeyEvent = this.cardinalJourney.sample(b.x,b.z,t?.cx ?? 0,t?.cz ?? 0,
-      !!(this.below && !this.inSky && !this.dimension && !this.player.dead && band===SURFACE && t && !inSilence),ms,
-      !!t && Math.abs(b.y - t.groundAt(x,z)) < 14);
-    if(journeyEvent) music.journey(journeyEvent);
     const skyFloor = this.inSky ? this.sky?.floorAt(b.y) ?? 0 : undefined;
     const r = this.below && band >= 0 ? this.roomAt(b.x, b.y, b.z) : null;
     const outer = this.below && band === SURFACE && t?.voidAt(x, z) ? {
