@@ -257,7 +257,7 @@ describe('the bar over a projection', () => {
     const { g, spawn, shoot } = rig();
     const e = spawn(doubt(), 10);
     while (e.faction === 'projection') shoot(e, 'positive');
-    g.rooms.set(1, { floor: FLOOR, cleared: true });
+    g.roomState = new Map([[1, { cleared: true, sealed: false }]]);
     e.hp = e.maxHp / 4;
     expect(g.meets(e, 'positive')).toBe(true);
     shoot(e, 'positive', 4);
