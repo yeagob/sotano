@@ -258,7 +258,7 @@ describe('stacked copies at a practice toll, with the real inventory and window'
   const three = [{ id: 'teaceremony', stacks: 2 }, { id: 'teaceremony', stacks: 4 }, { id: 'teaceremony', stacks: 1 }];
   const kinds = (inv: Inventory) => inv.items.map(i => [i.uid, i.def.id, i.stacks]);
 
-  it('each stacked copy is chosen on its own, by a click or a tap and by the keyboard', () => {
+  it('each stacked copy is chosen on its own, by choosing its tile and by the keyboard confirm', () => {
     const { g, inv, hud } = stackRig(6, three);
     tap(hud, g, 'item:1');
     expect([...hud.tollPicked]).toEqual(['item:1']);
