@@ -141,9 +141,11 @@ export class CrackView {
     this.layers=[];
   }
 
-  update(world: VoxelSpace) {
+  /** `hidden` names the damaged blocks that show no crack (the central temple's seal, issue #1000); their damage stays. */
+  update(world: VoxelSpace, hidden?: (i: number) => boolean) {
     const counts = new Array(CRACK_STAGES).fill(0);
     for (const [i, hp] of world.damaged) {
+      if (hidden?.(i)) continue;
       const max = mat(world.getAt(i)).hp;
       const stage = Math.min(CRACK_STAGES - 1, Math.floor((1 - hp / max) * CRACK_STAGES));
       if (counts[stage] >= this.max) continue;

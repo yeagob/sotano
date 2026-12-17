@@ -32,6 +32,19 @@ describe('block damage crack rendering', () => {
     expect(layers.reduce((n, l) => n + l.count, 0)).toBe(0);
   });
 
+  it('draws no crack on the blocks a hidden predicate names (issue #1000), and their damage stays', () => {
+    const w = new VoxelWorld(48, 48, 48);
+    const scene = new THREE.Scene(), view = new CrackView(scene);
+    const hidden = w.idx(5, 28, 7), shown = w.idx(6, 28, 7);
+    w.set(5, 28, 7, MAT.stone); w.set(6, 28, 7, MAT.stone);
+    w.damaged.set(hidden, mat(MAT.stone).hp * .4);
+    w.damaged.set(shown, mat(MAT.stone).hp * .4);
+    view.update(w, i => i === hidden);
+    const layers = scene.children as THREE.InstancedMesh[];
+    expect(layers.reduce((n, l) => n + l.count, 0)).toBe(1);
+    expect(w.damaged.get(hidden)).toBeCloseTo(mat(MAT.stone).hp * .4);
+  });
+
   it('draws the cracks before every see-through thing in front of them, the holograms of the Roots too', () => {
     const scene = new THREE.Scene();
     new CrackView(scene);

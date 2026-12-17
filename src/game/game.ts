@@ -10033,6 +10033,18 @@ export class Game {
     }
   }
 
+  /** A block of a circular hole's floor (the central temple's seal) draws no crack: its yin-yang drawing already marks
+   * the descent (issue #1000). Its damage still counts for digging and mending. */
+  private quietCrack(i: number): boolean {
+    if (i < 0) return false;
+    const [x, y, z] = this.world.coords(i);
+    for (const f of this.floors.values()) {
+      const hole = f.hole;
+      if (hole?.shape === 'circle' && y === hole.yTop && holeContains(hole, x, z)) return true;
+    }
+    return false;
+  }
+
   /** Is the player standing (or hovering) over the 2×2 hole? */
   private standsOnHole(hole: NonNullable<FloorResult['hole']>) {
     const b = this.player.body;
@@ -10706,7 +10718,7 @@ export class Game {
     this.debrisView.update(this.debris);
     this.missileView.update(this.missiles.list);
     this.cutHalves.update(dt);
-    this.cracks.update(this.world);
+    this.cracks.update(this.world, i => this.quietCrack(i));
     // the active item is the one in the right hand; the item under the choice goes in the other
     const p = this.player, active = p.activeIndex;
     this.drawHands(dt, active);
