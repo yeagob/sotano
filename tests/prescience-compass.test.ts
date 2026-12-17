@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { CardinalJourney, HORIZON_CUE_RADIUS } from '../src/audio/cardinal-journey';
+import type { Game } from '../src/game/game';
 import { RunRandom } from '../src/core/rng';
 import { compassBearing, prescienceFrame } from '../src/game/prescience-compass';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
@@ -68,5 +70,60 @@ describe('Prescience exterior bearing', () => {
     const plans = terrain(42, 51).biomes.outerLandmarks;
     expect(prescienceFrame({ x: tree.x - 100, z: tree.z }, 0, tree, plans, 'port'))
       .toEqual({ markers: {}, local: null, tree: 90 });
+  });
+});
+
+describe('exterior Prescience HUD', () => {
+  let gamePrototype: Game;
+  beforeAll(async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    try {
+      gamePrototype = (await import('../src/game/game')).Game.prototype;
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }, 240_000);
+
+  function surface() {
+    const t = terrain(42, 57);
+    const dw = { terrain: t };
+    const body = { x: t.cx, y: SURFACE_Y + 1, z: t.cz };
+    const player = { body, yaw: 0, dead: false };
+    const stats = { get: () => 1 };
+    const game = Object.assign(Object.create(gamePrototype), {
+      dw, world: dw, player, stats, realm: 'dungeon', tree: { storyAt: () => 0 },
+    }) as Game;
+    return { game, player, stats, at: (radius: number, heading = 0) => {
+      body.x = t.cx + radius * Math.cos(heading);
+      body.z = t.cz + radius * Math.sin(heading);
+      body.y = t.groundAt(Math.floor(body.x), Math.floor(body.z)) + 1;
+    } };
+  }
+
+  it('appears at the same radius as the track and hides on return while the track continues', () => {
+    const { game, at } = surface();
+    const journey = new CardinalJourney();
+    const { x, z } = game.player.body;
+    let ms = 0;
+    for (let r = 0; r <= HORIZON_CUE_RADIUS; r++) {
+      at(r);
+      const event = journey.sample(x + r, z, x, z, true, ms += 16);
+      expect(!!game.prescienceCompass()).toBe(r === HORIZON_CUE_RADIUS);
+      expect(event).toBe(r === HORIZON_CUE_RADIUS ? 'start' : null);
+      if (event === 'start') journey.acceptStart();
+    }
+    at(HORIZON_CUE_RADIUS - 1);
+    expect(game.prescienceCompass()).toBeNull();
+    expect(journey.sample(x + HORIZON_CUE_RADIUS - 1, z, x, z, true, ms + 16)).toBeNull();
+  });
+
+  it('uses distance rather than an audio start, facing or single direction, and still requires the practice', () => {
+    const { game, player, stats, at } = surface();
+    at(HORIZON_CUE_RADIUS + 1, Math.PI / 3);
+    expect(game.prescienceCompass()).not.toBeNull();
+    player.yaw = Math.PI;
+    expect(game.prescienceCompass()).not.toBeNull();
+    stats.get = () => 0;
+    expect(game.prescienceCompass()).toBeNull();
   });
 });

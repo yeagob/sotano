@@ -1,4 +1,4 @@
-import { CardinalJourney } from '../audio/cardinal-journey';
+import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
 import { FootstepPace, footstepUnder } from '../audio/footsteps';
 import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
@@ -9041,12 +9041,14 @@ export class Game {
     return outerMapZone(t.biomes.outerLandmarks, t.surfaceY, x, y, z, t.biomeAt(x,z));
   }
 
-  /** Prescience reads the current run's real entrances, only while out in the exterior world. */
+  /** Prescience reads the current run's real entrances, only beyond the exterior horizon cue. */
   prescienceCompass(): PrescienceFrame | null {
     if (this.stats.get('prescience') < 1 || this.player.dead || !this.below || this.world !== this.dw) return null;
     const terrain = this.dw?.terrain;
     if (!terrain) return null;
     const { x, y, z } = this.player.body;
+    // Use the same radial boundary and terrain origin as the journey cue, not its playback state.
+    if (!reachesHorizon(Math.hypot(x - terrain.cx, z - terrain.cz))) return null;
     const tree = { x: terrain.cx + 0.5, z: terrain.cz + 0.5 };
     // Use the local ground, not the dungeon bands: both the coast and high mountain have different elevations.
     if (y < terrain.groundAt(Math.floor(x), Math.floor(z)) - 3) return null;

@@ -4,6 +4,9 @@
 export const HORIZON_CUE_RADIUS = 88;
 const TREE_DEPARTURE_RADIUS = 35;
 const MAX_CONTINUOUS_STEP = 12;
+/** Shared radial threshold for the surface journey and the exterior Prescience panel. */
+export const reachesHorizon = (distance: number): boolean => distance >= HORIZON_CUE_RADIUS;
+
 export type JourneyEvent = 'start' | 'stop' | null;
 
 export class CardinalJourney {
@@ -42,11 +45,11 @@ export class CardinalJourney {
       this.armed = this.pending = false;
       return null;
     }
-    if (!this.armed || this.claimed || distance < HORIZON_CUE_RADIUS) {
+    if (!this.armed || this.claimed || !reachesHorizon(distance)) {
       this.pending = false;
       return null;
     }
-    this.pending ||= Math.hypot(prev.x - cx, prev.z - cz) < HORIZON_CUE_RADIUS;
+    this.pending ||= !reachesHorizon(Math.hypot(prev.x - cx, prev.z - cz));
     return this.pending ? 'start' : null;
   }
 }
