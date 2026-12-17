@@ -38,7 +38,7 @@ import {
 import { level, tollOf } from '../content/levels';
 import { carriedDef, flaskIcon, flaskSeconds, isFlask, POTIONS, type Flask } from '../content/potions';
 import { flaskEffect, flaskName } from '../content/potion-text';
-import { handTollIds, heartTollIds, heartTollPlan, rememberTollScroll, restoreTollScroll, splitHeartPicks } from './toll';
+import { practiceTollEntries, handTollIds, heartTollIds, heartTollPlan, rememberTollScroll, restoreTollScroll, splitHeartPicks } from './toll';
 import { MeditationView } from './meditation-view';
 import type { Game } from './game';
 import { PHASE_WARN_S } from './phase';
@@ -2108,7 +2108,7 @@ export class Hud {
     const p = g.player;
     const ids: string[] = [];
     // a promised piece (the Mender's Thread) is never offered to a toll (GIFTS.md, the promised trait)
-    if (toll?.practices) g.inventory.items.forEach((it, i) => { if (!isBoundToRun(it.def)) ids.push(`item:${i}`); });
+    if (toll?.practices) ids.push(...practiceTollEntries(g.inventory.items, it => !isBoundToRun(it.def)).map(entry => entry.id));
     else if (toll) {
       ids.push(...handTollIds(p.hand));
       for (let i = 0; i < p.keys; i++) ids.push(`key:${i}`);
@@ -2162,7 +2162,10 @@ export class Hud {
       : isFlask(m)
         ? tile(`hand:${i}`, iconDataUrl(carriedDef(m), 3), flaskName(m))
         : tile(`hand:${i}`, iconDataUrl(m, 3), partText(m).name))).join('');
-    const items = g.inventory.items.map((it, i) => isBoundToRun(it.def) ? '' : tile(`item:${i}`, iconDataUrl(it.def, 3), itemText(it.def).name)).join('');
+    const items = practiceTollEntries(g.inventory.items, it => !isBoundToRun(it.def)).map(({ id, item, ordinal, total }) => {
+      const name = itemText(item.def).name;
+      return tile(id, iconDataUrl(item.def, 3), total > 1 ? `${name} (${ordinal}/${total})` : name);
+    }).join('');
     const body = toll.practices
       ? section('toll.sec.item', items)
       : section('toll.sec.hand', hands) + section('toll.sec.key', keys) + section('toll.sec.bomb', bombs) + section('toll.sec.heart', hearts);

@@ -178,3 +178,51 @@ describe('paying the toll on the game', () => {
     expect(g.player.layers).toEqual([blue()]);
   });
 });
+
+describe('paying with stacked practice copies', () => {
+  const practice = (uid: number, id = 'acceptance') => ({ uid, stacks: uid, def: { id, pools: { treasure: 1 } } });
+  function rigWith(items: ReturnType<typeof practice>[]) {
+    const g = tollRig(6, { hp: 24, layers: [] });
+    g.inventory.items = items;
+    g.inventory.hasTag = () => false;
+    g.inventory.loseCopy = (uid: number) => {
+      const i = g.inventory.items.findIndex((it: ReturnType<typeof practice>) => it.uid === uid);
+      if (i < 0) return false;
+      g.inventory.items.splice(i, 1);
+      return true;
+    };
+    return g;
+  }
+  it('accepts two selected copies of the same practice and removes exactly those copies', () => {
+    const g = rigWith([practice(11), practice(12), practice(13)]);
+    expect(Game.prototype.payToll.call(g, 6, ['item:0', 'item:2'])).toBe(true);
+    expect(g.inventory.items.map((it: {uid: number}) => it.uid)).toEqual([12]);
+    expect(g.st.open).toBe(true);
+  });
+  it('accepts copies of different practices', () => {
+    const g = rigWith([practice(11), practice(12, 'fartlek')]);
+    expect(Game.prototype.payToll.call(g, 6, ['item:0', 'item:1'])).toBe(true);
+    expect(g.inventory.items).toHaveLength(0);
+  });
+  it('does not spend anything for a repeated or missing tile', () => {
+    for (const picks of [['item:0', 'item:0'], ['item:0', 'item:1']]) {
+      const g = rigWith([practice(11)]);
+      expect(Game.prototype.payToll.call(g, 6, picks)).toBe(false);
+      expect(g.inventory.items.map((it: {uid: number}) => it.uid)).toEqual([11]);
+      expect(g.st.open).toBe(false);
+    }
+  });
+  it('rejects a protected copy without consuming the other selection', () => {
+    const protectedCopy = practice(12);
+    protectedCopy.def.pools = { treasure: 1, covenant: 1 } as typeof protectedCopy.def.pools;
+    const g = rigWith([practice(11), protectedCopy]);
+    expect(Game.prototype.payToll.call(g, 6, ['item:0', 'item:1'])).toBe(false);
+    expect(g.inventory.items).toHaveLength(2);
+  });
+  it('cannot pay twice after the hole opens', () => {
+    const g = rigWith([practice(11), practice(12), practice(13), practice(14)]);
+    expect(Game.prototype.payToll.call(g, 6, ['item:0', 'item:1'])).toBe(true);
+    expect(Game.prototype.payToll.call(g, 6, ['item:0', 'item:1'])).toBe(false);
+    expect(g.inventory.items.map((it: {uid: number}) => it.uid)).toEqual([13, 14]);
+  });
+});

@@ -3497,6 +3497,14 @@ export class Game {
     return true;
   }
 
+  /** Loses the exact chosen practice copy, retaining the others' own stacks. */
+  loseItemCopy(uid: number): boolean {
+    if (!this.inventory.loseCopy(uid)) return false;
+    if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
+    this.hud.setItems(this.inventory.items.map(i => i.def));
+    return true;
+  }
+
   /** Sets the run's checkpoint to the free standing cell nearest the feet `at`, or clears it (null). */
   private setRespawn(at: Spot | null) {
     this.respawn = at ? standingSpot((x, y, z) => this.solid(x, y, z), at.x, at.y, at.z) ?? at : null;
@@ -9955,8 +9963,8 @@ export class Game {
   payToll(k: number, ids: readonly string[]): boolean {
     const toll = tollOf(k), f = this.floors.get(k), st = this.bossRooms.get(k);
     const p = this.player;
-    if (!toll || !f?.hole || !st || p.dead || new Set(ids).size !== ids.length || ids.length !== toll.count) return false;
-    const hands: number[] = [], items: string[] = [], base: number[] = [], bonus: number[] = [];
+    if (!toll || !f?.hole || !st || st.open || p.dead || new Set(ids).size !== ids.length || ids.length !== toll.count) return false;
+    const hands: number[] = [], items: number[] = [], base: number[] = [], bonus: number[] = [];
     let keys = 0, bombs = 0;
     for (const id of ids) {
       const [kind, at] = id.split(':'), i = tollIndex(at);
@@ -9967,7 +9975,7 @@ export class Game {
       else if (kind === 'bomb') { if (!(i < p.bombs)) return false; bombs++; }
       else if (kind === 'heart') base.push(i);
       else if (kind === 'layer') bonus.push(i);
-      else if (kind === 'item') { const held = this.inventory.items[i]; if (!held || isBoundToRun(held.def)) return false; items.push(held.def.id); }
+      else if (kind === 'item') { const held = this.inventory.items[i]; if (!held || isBoundToRun(held.def)) return false; items.push(held.uid); }
       else return false;
     }
     // every heart is checked before anything is taken: a refused payment spends nothing
@@ -9976,7 +9984,7 @@ export class Game {
     for (const i of hands.sort((a, b) => b - a)) p.removeAt(i);
     p.keys -= keys;
     p.bombs -= bombs;
-    for (const id of items) this.loseItem(id);
+    for (const uid of items) this.loseItemCopy(uid);
     // a base heart gives the health it holds, never its container; a bonus heart goes whole and leaves base health alone
     p.hp = plan.hp;
     this.clampHealth();
