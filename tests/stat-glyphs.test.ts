@@ -63,6 +63,10 @@ describe('stat readouts', () => {
     const flask = {potion:'clear-infusion', iced:true} as const;
     const result = potionStatReadout(flask)!;
     expect(result).toContain(flaskEffect(flask));
+    const compact = potionStatReadout(flask, true)!;
+    expect(compact).not.toContain(flaskEffect(flask));
+    expect(compact).toContain('data-stat="range"');
+    expect(compact).toContain('data-stat="shotSpeed"');
     expect(result).toContain('data-stat="range"');
     expect(result).toContain('data-stat="shotSpeed"');
     expect(result).toContain('240');
