@@ -2584,6 +2584,7 @@ export const ES: Catalog = {
       stone: 'Piedra',
       deepstone: 'Piedra profunda',
       crate: 'Caja',
+      affirmedcrate: 'Caja',
       obsidian: 'Obsidiana',
       bedrock: 'Lecho de roca',
       ore: 'Mineral de hierro',
