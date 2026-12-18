@@ -10,7 +10,7 @@ import { MATERIALS } from '../src/content/materials';
 import { PRESENCE_TALK, PRESENCES, unlocksPresence, type PresenceId } from '../src/content/presences';
 import { ITEM_BY_ID } from '../src/content/items';
 import { mealOf } from '../src/game/kitchen';
-import { potionSearchKey, recipeBook, recipeBookHtml, recipesKeyOutcome, potionName, type Way } from '../src/game/recipe-book';
+import { guideAccepts, potionSearchKey, recipeSearchMatches, recipeBook, recipeBookHtml, recipesKeyOutcome, potionName, type Way } from '../src/game/recipe-book';
 import { validateItem } from '../src/items/validate';
 import { isHandedOut } from '../src/items/pool';
 import { BASE_STATS, STAT_LIMITS, computeStats } from '../src/core/stats';
@@ -240,10 +240,103 @@ describe('the Recipe Book\'s controls (sotano-controls)', () => {
   });
 });
 
+describe('ingredient field guide (#1001)', () => {
+  const sources = (id: PotionId) => {
+    const page = book.potions.find(p => p.potion === id)!;
+    return PARTS.filter(part => page.ways.some(w => guideAccepts(w, part))).map(p => p.id);
+  };
+
+  it('uses the ingredient path, including traces from outside and gifts, and only the requested part', () => {
+    const hearts = sources('ember-tonic');
+    expect(hearts).toEqual(expect.arrayContaining(['panic.heart', 'ice-giant.heart', 'ferryback.heart']));
+    expect(hearts.every(id => id.endsWith('.heart'))).toBe(true);
+    expect(hearts).not.toContain('doubt.heart');
+    expect(sources('rebirth-draught')).toEqual(expect.arrayContaining(['panic.heart', 'doubt.mind', 'perfectionism.flesh']));
+  });
+
+  it('distinguishes a line from a pattern and handles unrestricted and alternative slots', () => {
+    expect(sources('questioning-tincture').sort()).toEqual(['doubt.mind', 'paralysis.mind', 'second-guessing.mind']);
+    expect(sources('reconsidering-tincture')).toEqual(['rumination.mind']);
+    expect(sources('elixir-of-choice')).toHaveLength(12);
+    expect(sources('restoring-draught')).toEqual(PARTS.filter(p => p.kind === 'flesh').map(p => p.id));
+    expect(guideAccepts({ kind: 'recipe', ingredients: [{ kind: 'materials', materials: [1] }] }, PARTS[0])).toBe(false);
+  });
+
+  it('only illustrates discovered sources and folds tiers and allies together without inventing drops', () => {
+    setLocale('es');
+    const options = { discoveries: ['panic:black', 'panic:red:ally', 'ice-giant:guard:1', 'unknown'] };
+    const html = recipeBookHtml(book, icons, 'keyboard', options);
+    expect(html).toContain('1 corazón · familia Ímpetu');
+    const guide = html.split('data-chapter="guide"')[1].split('</section>')[0];
+    expect(guide.match(/data-source=/g)).toHaveLength(2);
+    expect(guide).toContain('part:ice-giant.heart');
+    expect(guide).not.toContain('part:ice-giant.essence');
+    expect(guide).not.toContain('doubt');
+    expect(recipeBookHtml(recipeBook('plant-mineral'), icons, 'touch', options)).not.toContain('data-chapter="guide"');
+  });
+
+  it('labels ingredient families separately from potion affinity in both languages', () => {
+    for (const [lang, will, mind, body, emotion] of [
+      ['es', 'Ímpetu', 'Ideas', 'Materia', 'Sentir'],
+      ['en', 'Drive', 'Ideas', 'Matter', 'Feeling'],
+    ] as const) {
+      setLocale(lang);
+      const html = recipeBookHtml(book, icons, 'keyboard', { discoveries: ['panic', 'doubt', 'perfectionism', 'comparison'] });
+      const rebirth = html.match(/<li class="page" data-potion="rebirth-draught"[\s\S]*?<\/li>/)?.[0] ?? '';
+      for (const family of [will, mind, body]) expect(rebirth).toContain(family);
+      const guide = html.split('data-chapter="guide"')[1].split('</section>')[0];
+      for (const family of [will, mind, body, emotion]) expect(guide).toContain(family);
+      expect(html).not.toContain('recipes.familyName.');
+      // Finished-potion path chips deliberately retain the established path vocabulary.
+      expect(rebirth).toContain(lang === 'es' ? 'mente</em>' : 'mind</em>');
+    }
+  });
+
+  it('uses family names in family and echo routes while retaining path IDs', () => {
+    for (const [lang, mind, will] of [['es', 'Ideas', 'Ímpetu'], ['en', 'Ideas', 'Drive']] as const) {
+      setLocale(lang);
+      const html = recipeBookHtml(book, icons, 'keyboard');
+      const lucid = html.match(/<li class="page" data-potion="lucid-cordial"[\s\S]*?<\/li>/)?.[0] ?? '';
+      expect(lucid).toContain(mind);
+      expect(lucid).toContain(lang === 'es' ? 'familia Ideas' : 'Ideas family');
+      const echo = html.match(/<li class="page" data-potion="echo-draught"[\s\S]*?<\/li>/)?.[0] ?? '';
+      expect(echo).toContain(will);
+      expect(echo).toContain('data-path="will"');
+      expect(echo).toContain(lang === 'es' ? 'dos o más familias' : 'two or more families');
+    }
+  });
+
+  it('has a localized name and an affinity for every source', () => {
+    for (const lang of ['en', 'es'] as const) {
+      setLocale(lang);
+      const discoveries = [...new Set(PARTS.map(p => p.source))];
+      const html = recipeBookHtml(book, icons, 'keyboard', { discoveries });
+      expect(html).not.toContain('recipes.source.');
+      expect(html.match(/data-source=/g)).toHaveLength(discoveries.length);
+    }
+  });
+});
+
 describe('potion recipe search (#965)', () => {
   it('ignores case, accent marks and surrounding whitespace', () => {
     expect(potionSearchKey('  POCIÓN ÁZUL  ')).toBe('pocion azul');
     expect(potionSearchKey('Pocio\u0301n')).toBe('pocion');
+  });
+
+  it('renders whole effects for indexing and expanded details in both books and languages', () => {
+    for (const lang of ['es', 'en'] as const) for (const scope of ['beings', 'plant-mineral'] as const) {
+      setLocale(lang);
+      const html = recipeBookHtml(recipeBook(scope), icons, 'keyboard');
+      const card = (id: string) => html.match(new RegExp(`<li class="page" data-potion="${id}"[^]*?<\/li>`))?.[0] ?? '';
+      const tincture = card('questioning-tincture');
+      expect(recipeSearchMatches(potionSearchKey(tincture), [lang === 'es' ? 'llave menos' : 'key less'])).toBe(true);
+      const stride = card('stride-tonic');
+      const detailOnly = lang === 'es' ? 'mayus' : 'shift';
+      expect(stride.split('recipe-full-effect')[0].toLowerCase()).not.toContain(detailOnly);
+      expect(recipeSearchMatches(potionSearchKey(stride), [detailOnly])).toBe(true);
+      expect(stride).toContain('data-recipe-ingredient');
+      expect(html).toContain('<dialog class="recipe-detail"');
+    }
   });
 
   it('renders exactly one search field in the potion chapter of each catalogue', () => {

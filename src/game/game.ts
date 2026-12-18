@@ -75,7 +75,7 @@ import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
 import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, SUN_GIFT_GENERATION, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
-import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
+import { BASE_STATS, StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
 import type { FieldEffect } from '../enemies/attacks';
 import { Doors, type Door } from '../entities/doors';
@@ -125,7 +125,7 @@ import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
 import { ChunkRenderer, EXTERIOR_VIEW, EXTERIOR_VOID_VIEW, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
 import { TreeLandmark } from '../render/tree-landmark';
-import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE } from '../world/tree-landmark';
+import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, TREE_LANDMARK_FULL_NATIVE, TREE_LANDMARK_SCENIC_NEAR, treeNativeRows } from '../world/tree-landmark';
 import { OuterSightlineView } from '../render/outer-sightline-view';
 import { OUTER_SIGHTLINE_START } from '../world/outer-sightlines';
 import { CrackView, CutHalves, DebrisView } from '../render/debris-view';
@@ -174,7 +174,7 @@ import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
 import { ElementSim } from '../world/elements';
-import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
+import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, NEW_TREE_LAYOUT, STARS_DISC_R, TREE_STORIES, TREE_ZONES } from '../world/tree';
 import { GROUND } from '../world/grid';
 import { BALL_R, BRANCH_PRACTICES } from '../world/branches';
 import { SKY_AXIS } from '../sky/floors/tree';
@@ -1038,6 +1038,7 @@ export class Game {
       debrisAt: (x, y, z, r) => this.debrisAt(x, y, z, r),
       hitDebris: (i, v, t) => this.knockCube(i, v, t.knock, t.polarity),
       enemyAt: (x, y, z, r, polarity) => {
+        if (polarity === 'positive') this.enemies.revealHealthyAlliesAt(x, y, z, r);
         const routed = this.router.at(x, y, z, r);
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
@@ -1151,6 +1152,7 @@ export class Game {
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
     this.clearEgo();
     this.treeLandmark?.dispose(); this.treeLandmark = null;
+    this.roundCache = null; // same story number can have a different section after Continue
     this.outerSightlines?.dispose(); this.outerSightlines = null;
     this.extraTreeDetail = false;
     this.egoJournal=createEgoJournalRecorder(null);
@@ -1235,7 +1237,9 @@ export class Game {
       resumePage: resume?.rootsPage,
     });
     this.runDebug = !sandbox && (this.runMasteryDebug || (!resume && this.debugRootsPage !== null));
+    const treeLayout = resume ? resume.treeLayout : NEW_TREE_LAYOUT;
     this.startInputs = {
+      ...(treeLayout ? { treeLayout } : {}),
       mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
       rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
@@ -1255,7 +1259,8 @@ export class Game {
     // tree's stories, the staircase) is never logged. The sandbox and the lab are not saved, so they keep it off.
     if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
-    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.cornerAscent(), this.rng.genVersion, () => this.heartAscent());
+    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.cornerAscent(),
+      this.rng.genVersion, () => this.heartAscent(), treeLayout ?? {});
     this.habitats = new HabitatLife({
       spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
       remove: e => this.removeHabitatMember(e),
@@ -3448,6 +3453,13 @@ export class Game {
       materialAt: (x, y, z) => (this.egoWorld??this.world).get(x, y, z),
       damageBlock: (x, y, z, a, kind, src) => this.damageBlock(x, y, z, a, kind, src),
       explode: (x, y, z, r, d, src, actorMultiplier = 1) => this.explode(x, y, z, r, d, src, this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier),
+      symbolicBomb: (x, y, z, r, d, actorMultiplier, polarity) => {
+        // Preserve the cube's hardness and Symbolic Act bonus while sharing player bomb stat modifiers.
+        const radius = r * this.stats.get('bombRadius') / BASE_STATS.bombRadius;
+        const damage = d * this.stats.get('bombDamage') / BASE_STATS.bombDamage;
+        if (polarity === 'positive') this.loveBlast(x, y, z, 'bomb', radius, damage, BLAST_ACTOR_DAMAGE * actorMultiplier);
+        else this.explode(x, y, z, radius, damage, 'bomb', this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier);
+      },
       spawnDebris: (m, x, y, z, vx, vy, vz) => { (this.egoBlocks?.debris??this.debris).spawn(m, x, y, z, vx, vy, vz); },
       message: (owner, id, params) => this.hud.effectToast(owner, id, params),
       defer: fn => this.bus.defer(fn),
@@ -3455,6 +3467,10 @@ export class Game {
       damagePlayer: (n, src = 'item') => this.damagePlayer(n, 'item', src, this.player.id),
       player: () => this.player.id,
       isPlayer: id => id === this.player.id,
+      isAlliedProjection: id => {
+        const e = typeof id === 'number' ? this.enemies.get(id) : undefined;
+        return !!e && e.faction === 'self' && e.spec.kind !== 'creature';
+      },
       collect: (kind, n) => this.collect(kind, n),
       counts: () => ({ keys: this.player.keys, bombs: this.player.bombs, hp: this.player.hp, maxHp: this.maxHp }),
       spawnPickup: (kind, x, y, z) => { this.ejectReward(this.pickups.add(kind, x, y, z, this.room, null, 0.3), 3.2, 4); },
@@ -3492,6 +3508,14 @@ export class Game {
   /** Loses one copy of a practice. A checkpoint lasts while an item that carries the checkpoint tag is held. */
   loseItem(id: string): boolean {
     if (!this.inventory.lose(id)) return false;
+    if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
+    this.hud.setItems(this.inventory.items.map(i => i.def));
+    return true;
+  }
+
+  /** Loses the exact chosen practice copy, retaining the others' own stacks. */
+  loseItemCopy(uid: number): boolean {
+    if (!this.inventory.loseCopy(uid)) return false;
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.hud.setItems(this.inventory.items.map(i => i.def));
     return true;
@@ -3681,6 +3705,13 @@ export class Game {
 
   /** The player's health now in points: the hearts and every layer over them. */
   private playerHealth() { return this.player.hp + this.player.layers.reduce((a, l) => a + l.hp, 0); }
+
+  /**
+   * Discovered variations and exterior creatures that left a part in this run.
+   */
+  get recipeDiscoveries(): readonly string[] {
+    return [...(this.meta.firsts?.bestiary ?? []), ...this.exteriorPartClaims];
+  }
 
   /**
    * The two recipe books. The original opens while its practice is held, and stays open once it was held in any run
@@ -5137,6 +5168,7 @@ export class Game {
       const oldScale = e.scale;
       if (warm && growsUnder(e)) { this.enemies.grow(e); e.flashWarm = true; e.flash = 0.15; }
       const heal = allyHeal(damage, e.hp, e.maxHp);
+      this.enemies.revealBar(e);
       const b = e.body;
       e.hp += heal;
       // A boss already allied in an earlier run must be reaffirmed in this run.
@@ -5460,6 +5492,7 @@ export class Game {
    * resealed: a room that is cleared stays cleared (docs/reviews/polarity.md, ruling 5).
    */
   private relapse(e: Enemy, kx: number, kz: number) {
+    this.enemies.revealBar(e);
     e.hp = relapseHp(e.maxHp);
     e.flash = 0.15;
     e.flashWarm = false;
@@ -5947,7 +5980,7 @@ export class Game {
       this.digFall(x, y, z);
       this.tunnels.dig(x, y, z);
       // what burns away leaves nothing, not even loot an item would add (no burning loot farms)
-      if (kind !== 'fire') this.rollLoot(x, y, z, id, source);
+      if (kind !== 'fire' && id !== MAT.affirmedcrate) this.rollLoot(x, y, z, id, source);
       // digging into the next floor's band activates it
       if (depthOf(y) > this.maxDepth) this.activate(depthOf(y));
     }
@@ -6114,6 +6147,8 @@ export class Game {
    *  room space (never a wall, a door or a doorway), no body in the cell, no element on it, and only materials
    *  isPlaceable allows. It writes the world as the player's placement does, but emits no blockPlace or blockPlaced. */
   private placeItemBlock(x: number, y: number, z: number, m: number, _source: string): boolean {
+    // Preserve copied crates as an explicit material through world edits, debris and saves.
+    if (_source === 'affirmation' && m === MAT.crate) m = MAT.affirmedcrate;
     if(this.egoBlocks){
       if(this.egoEncounter?.phase!=='approach')return false;
       const w=this.egoBlocks.world;
@@ -6655,7 +6690,7 @@ export class Game {
       const kl = Math.hypot(kx, kz) || 1;
       const kick = this.bus.emit('kick', {
         cube: i, material: d.material[i], speed: (4.5 + speed * 1.3) * this.stats.get('kick'), lift: 3.2,
-        tags: new Set(d.tags[i] ?? []),
+        tags: new Set(d.tags[i] ?? []), polarity: this.polarity,
       });
       if (kick.cancelled) continue;
       d.launch(i, (kx / kl) * kick.speed, kick.lift, (kz / kl) * kick.speed);
@@ -6916,8 +6951,8 @@ export class Game {
    * blocks and never breaks one, heals allies, fills hostile projections' bars by the blast's damage,
    * grows creatures, and never hurts you. It does not set bombs off or throw loose cubes.
    */
-  private loveBlast(x: number, y: number, z: number, source: 'bomb' | 'missile') {
-    const r = this.stats.get('bombRadius'), damage = this.stats.get('bombDamage'), ri = Math.ceil(r);
+  private loveBlast(x: number, y: number, z: number, source: 'bomb' | 'missile', r = this.stats.get('bombRadius'), damage = this.stats.get('bombDamage'), actorDamage = BLAST_ACTOR_DAMAGE) {
+    const ri = Math.ceil(r);
     // an explosion of light: it lights the blocks round it for a moment (the Intention light switch)
     const bursts = (this.lightBursts ??= []);
     if (bursts.length < 8) bursts.push({ x, y, z, r: r + BURST_SPILL, at: this.time });
@@ -6931,7 +6966,7 @@ export class Game {
     for (const a of [...this.actors.all()]) {
       if (a.kind === 'player' || a.kind === 'sky' || !a.alive || a.spawning > 0) continue;
       const ab = a.body, ox = ab.x - x, oz = ab.z - z, d = Math.hypot(ox, ab.y + ab.h / 2 - y, oz);
-      if (d < r + 0.4) this.intentTouch(a.id, BLAST_ACTOR_DAMAGE, ox / (d || 1), oz / (d || 1), 'item', 'missile', 'positive', true);
+      if (d < r + 0.4) this.intentTouch(a.id, actorDamage, ox / (d || 1), oz / (d || 1), 'item', 'missile', 'positive', true);
     }
     this.hearPresences(x, z, 'positive');
     this.bus.emit('bombBlast', { x, y, z, radius: r, polarity: 'positive', source, acted: new Set() });
@@ -7691,7 +7726,7 @@ export class Game {
     }
     const m = p.top;
     const cube = this.debris.spawn(m, e.x, e.y, e.z);
-    const ev = this.bus.emit('throw', { cube, material: m, speed: 9 * this.stats.get('throw'), lift: 2, tags: new Set() });
+    const ev = this.bus.emit('throw', { cube, material: m, speed: 9 * this.stats.get('throw'), lift: 2, tags: new Set(), polarity: this.polarity });
     if (ev.cancelled) { this.debris.remove(cube); return; }
     this.debris.launch(cube, dir.x * ev.speed + p.body.vx, dir.y * ev.speed + ev.lift, dir.z * ev.speed + p.body.vz);
     this.debris.thrown[cube] = 1;
@@ -9022,7 +9057,7 @@ export class Game {
     if (y < terrain.groundAt(Math.floor(x), Math.floor(z)) - 3) return null;
     if (!terrain.voidAt(x, z)) {
       if (bandOf(y) !== SURFACE) return null;
-      const trunk = TREE_STORIES[Math.max(0, this.tree.storyAt(y))].r;
+      const trunk = this.tree.hallSection(Math.max(0, this.tree.storyAt(y))).r;
       if (Math.hypot(x - tree.x, z - tree.z) <= trunk + 0.5) return null;
     }
     return prescienceFrame({ x, z }, this.player.yaw, tree, terrain.biomes.outerLandmarks, this.exteriorMapZone());
@@ -9084,8 +9119,10 @@ export class Game {
       .map(g => [Math.floor(g.x), Math.floor(g.z)] as const);
     const id = `tree:${i}:${t.pads.length}:${gifts.map(g => g.join(',')).join(';')}`;
     if (this.roundCache?.id !== id) {
+      const section = t.hallSection(i);
       this.roundCache = treeRoundMap({
-        cx: t.cx, cz: t.cz, stories: TREE_STORIES, wall: TRUNK_WALL, stairAt: k => t.stairAt(k),
+        cx: t.cx, cz: t.cz, stories: TREE_STORIES.map((s, k) => k === i ? { ...s, r: section.r } : s),
+        wall: section.wall, stairAt: k => t.stairAt(k),
         branches: t.branchPlans, ballR: BALL_R, leaves: t.leaves, crown: [CROWN_RX, t.cz - 2], canopyFloor: CANOPY_FLOOR_R,
         starsDisc: STARS_DISC_R, pads: t.pads,
       }, i, gifts);
@@ -9360,9 +9397,13 @@ export class Game {
   }
 
   /** Makes a carried item the active one (the next use targets it): a sound and a notice; slots out of the hand are ignored. */
-  chooseCarried(slot: number) {
+  chooseCarried(slot: number, announceReselection = false) {
     const p = this.player;
-    if (slot < 0 || slot >= p.hand.length || slot === p.activeIndex) return;
+    if (slot < 0 || slot >= p.hand.length) return;
+    if (slot === p.activeIndex) {
+      if (announceReselection) this.hud.toast('hand.active', { item: this.carriedName(p.active!) });
+      return;
+    }
     p.select(slot);
     sfx.select();
     this.hud.carriedChanged();
@@ -9955,8 +9996,8 @@ export class Game {
   payToll(k: number, ids: readonly string[]): boolean {
     const toll = tollOf(k), f = this.floors.get(k), st = this.bossRooms.get(k);
     const p = this.player;
-    if (!toll || !f?.hole || !st || p.dead || new Set(ids).size !== ids.length || ids.length !== toll.count) return false;
-    const hands: number[] = [], items: string[] = [], base: number[] = [], bonus: number[] = [];
+    if (!toll || !f?.hole || !st || st.open || p.dead || new Set(ids).size !== ids.length || ids.length !== toll.count) return false;
+    const hands: number[] = [], items: number[] = [], base: number[] = [], bonus: number[] = [];
     let keys = 0, bombs = 0;
     for (const id of ids) {
       const [kind, at] = id.split(':'), i = tollIndex(at);
@@ -9967,7 +10008,7 @@ export class Game {
       else if (kind === 'bomb') { if (!(i < p.bombs)) return false; bombs++; }
       else if (kind === 'heart') base.push(i);
       else if (kind === 'layer') bonus.push(i);
-      else if (kind === 'item') { const held = this.inventory.items[i]; if (!held || isBoundToRun(held.def)) return false; items.push(held.def.id); }
+      else if (kind === 'item') { const held = this.inventory.items[i]; if (!held || isBoundToRun(held.def)) return false; items.push(held.uid); }
       else return false;
     }
     // every heart is checked before anything is taken: a refused payment spends nothing
@@ -9976,7 +10017,7 @@ export class Game {
     for (const i of hands.sort((a, b) => b - a)) p.removeAt(i);
     p.keys -= keys;
     p.bombs -= bombs;
-    for (const id of items) this.loseItem(id);
+    for (const uid of items) this.loseItemCopy(uid);
     // a base heart gives the health it holds, never its container; a bonus heart goes whole and leaves base health alone
     p.hp = plan.hp;
     this.clampHealth();
@@ -10237,12 +10278,12 @@ export class Game {
         inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
       } else if (inp.hit('back')) this.leaveElder();
     } else if (ctx === 'prompt' && this.hud.practiceOpen && inp.closesPractice) {
-      // a key pressed while the card is open closes it on its release, the move keys too, and a pad button on its press
-      // (#865); the press is the card's, so the actions bound to it fire nothing. A click or a tap closes it on its release
+      // Three movement presses or an explicit key/pad button dismiss the card; consume the closing input.
+      // A click or a tap closes it on its release
       // (hud.practiceRelease)
       this.hud.confirmBanner();
       inp.suppressPressedInputs();
-    } else if (ctx === 'prompt' && inp.hit('confirm') && !(this.hud.practiceOpen && inp.pointerConfirm)) {
+    } else if (ctx === 'prompt' && !this.hud.practiceOpen && inp.hit('confirm')) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {
@@ -10284,7 +10325,7 @@ export class Game {
         else if (inp.hit('pick')) this.hud.openPhoto(null);
       }
       // a number key picks its slot; Enter or A picks the highlighted carried item (not on the star map)
-      else if (!this.hud.mapShown && !this.hud.recipesShown && inp.hit('pick')) { const d = inp.digit(); if (d >= 0 || !this.hud.toggleInventorySection()) this.chooseCarried(d >= 0 ? d : this.hud.selectedCarried()); }
+      else if (!this.hud.mapShown && !this.hud.recipesShown && inp.hit('pick')) { const d = inp.digit(); if (d >= 0 || !this.hud.toggleInventorySection()) this.chooseCarried(d >= 0 ? d : this.hud.selectedCarried(), d >= 0); }
     }
     if (ctx === 'toll') {
       if (inp.hit('back')) this.hud.closeToll(this);
@@ -10337,7 +10378,7 @@ export class Game {
     const openAir = !!terrain && !this.sandbox && !open && !under?.fog && e.y >= SURFACE_Y
       && e.y >= terrain.groundAt(Math.floor(e.x), Math.floor(e.z)) + 0.1;
     const treeDistance = openAir ? Math.hypot(e.x - this.tree.cx, e.z - this.tree.cz) : Infinity;
-    const exterior = openAir && outsideTree(treeDistance, e.y, SURFACE_Y);
+    const exterior = openAir && outsideTree(treeDistance, e.y, SURFACE_Y, this.tree.layout);
     const wideTerrain = exterior && e.y < this.tree.base + TREE_STORIES[TREE_STORIES.length - 1]!.y0;
     const terrainRadius = wideTerrain
       ? (inVoid ? EXTERIOR_VOID_VIEW : EXTERIOR_VIEW)
@@ -10350,22 +10391,32 @@ export class Game {
     if (exterior && treeDistance <= TREE_LANDMARK_FAR + 70 && !this.treeLandmark) {
       this.treeLandmark = new TreeLandmark(this.dungeonRoot, this.chunks.scenicAtlas, {
         sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
-        seed: this.rng.root, generation: this.rng.genVersion, walkway: this.cornerAscent(),
+        seed: this.rng.root, generation: this.rng.genVersion, walkway: this.cornerAscent(), layout: this.tree.layout,
       });
     }
     const landmark = exterior ? this.treeLandmark : null;
     const visibleY0 = e.y - (sky ? 60 : 22), visibleY1 = e.y + (sky ? 120 : 22);
     // Keep the ground's shared chunk. Higher exact chunks at this range are already past their terrain fog.
-    const distant = landmark?.ready && treeDistance > TREE_LANDMARK_NATIVE;
-    const nativeY1 = distant ? Math.min(visibleY1, Math.ceil((SURFACE_Y + 1) / CHUNK) * CHUNK) : visibleY1;
+    const base = SURFACE_Y + 1;
+    const height = TREE_STORIES[TREE_STORIES.length - 1]!.y0;
+    const editedNative = !!landmark?.ready && treeDistance >= TREE_LANDMARK_FULL_NATIVE && treeDistance <= TREE_LANDMARK_APPROACH
+      && landmark.hasLiveTreeEdits(this.dw, height);
+    const distant = landmark?.ready && treeDistance >= TREE_LANDMARK_NATIVE && !editedNative;
+    // Replace complete horizontal slices of bark instead of drawing two transparent trunks.
+    // Near a modified tree keep the ordinary native handoff, so its blocks never fade or disappear.
+    const reveal = landmark?.ready && treeDistance >= TREE_LANDMARK_FULL_NATIVE && treeDistance < TREE_LANDMARK_NATIVE
+      && !editedNative
+      ? base + treeNativeRows(treeDistance, height) : undefined;
+    const ceiling = distant ? base : reveal;
+    const nativeY1 = ceiling === undefined ? visibleY1 : Math.min(visibleY1, Math.ceil(ceiling / CHUNK) * CHUNK);
     const showsLandmark = !!landmark && treeDistance <= TREE_LANDMARK_FAR + 70;
     const groundHorizon = this.treeLandmark?.updateHorizon(showsLandmark ? treeDistance : 0, terrainRadius) ?? 0;
-    if (below) this.chunks.setExteriorLook(exterior, distant ? SURFACE_Y + 1.001 : undefined, groundHorizon, landmark?.groundContact);
+    if (below) this.chunks.setExteriorLook(exterior, ceiling === undefined ? undefined : ceiling + 0.001, groundHorizon, landmark?.groundContact);
     this.chunks.setVisibleRange(visibleY0, visibleY1, sky || inVoid || open,
       inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : visibleY0, nativeY1);
     if (landmark && treeDistance <= TREE_LANDMARK_FAR + 70) {
       landmark.show(treeDistance, {
-        revision: this.chunks.nativeBlockRevision, minY: visibleY0, maxY: nativeY1,
+        revision: this.chunks.nativeBlockRevision, minY: visibleY0, maxY: nativeY1, opaqueHandoff: reveal, preferEditedNative: editedNative,
         grown: this.tree.grownOrder().reduce((mask, i) => mask | (1 << i), 0),
         ready: (x, y, z) => this.chunks.nativeBlockReady(x, y, z),
       });
@@ -10410,7 +10461,7 @@ export class Game {
         fog.far = THREE.MathUtils.lerp(fog.far, VOID_FAR, vm);
       }
       if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
-      if (exterior && !inVoid && treeDistance <= TREE_LANDMARK_NATIVE) {
+      if (exterior && !inVoid && treeDistance <= TREE_LANDMARK_SCENIC_NEAR) {
         fog.near = Math.max(fog.near, 95);
         fog.far = Math.max(fog.far, 208);
       }
@@ -10623,7 +10674,7 @@ export class Game {
     if (inp.hit('previous')) this.stepCarried(-1);
     if (inp.hit('next')) this.stepCarried(1);
     // a number key, or a tap on a slot of the hand (touch), makes that carried item the active one
-    if (inp.hit('pick')) this.chooseCarried(inp.digit() >= 0 ? inp.digit() : inp.hitBy('pick') === 'touch' ? inp.touchSlot : -1);
+    if (inp.hit('pick')) this.chooseCarried(inp.digit() >= 0 ? inp.digit() : inp.hitBy('pick') === 'touch' ? inp.touchSlot : -1, inp.digit() >= 0);
     if (below) this.doors.update(dt, b.x, b.y, b.z, b.hw, b.h, d => this.requestDoor(d));
     this.debris.update(dt);
     this.elements.update(dt);
@@ -11144,7 +11195,7 @@ export class Game {
           this.withEgoBlocks(()=>{
             if(inp.hit('previous'))this.stepCarried(-1);
             if(inp.hit('next'))this.stepCarried(1);
-            if(inp.hit('pick'))this.chooseCarried(inp.digit()>=0?inp.digit():inp.hitBy('pick')==='touch'?inp.touchSlot:-1);
+            if(inp.hit('pick'))this.chooseCarried(inp.digit()>=0?inp.digit():inp.hitBy('pick')==='touch'?inp.touchSlot:-1,inp.digit()>=0);
             if(inp.hit('place'))this.tryPlace();
             if(inp.hit('throw')&&this.player.active)this.throwTop();
             this.egoBlocks?.update(dt);

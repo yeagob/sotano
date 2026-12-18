@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ITEM_BY_ID, ITEMS } from '../src/content/items';
+import { MAT, AIR } from '../src/content/materials';
 import resonance from '../src/content/items/resonance';
 import { SYNERGIES } from '../src/content/synergies';
 import { Rng } from '../src/core/rng';
@@ -24,7 +25,7 @@ function setup(catalog: readonly ItemDef[] = ITEMS, synergies: readonly SynergyD
     teleportPlayer: () => {}, invulnerable: () => {}, grantStatus: () => {}, burst: () => {}, chime: () => {},
   } as unknown as HostApi;
   const inv = new Inventory(new Map(catalog.map(i => [i.id, i])), synergies, stats, () => bus, () => api);
-  return { bus, stats, inv };
+  return { bus, stats, inv, api };
 }
 
 describe('item catalogue', () => {
@@ -57,6 +58,46 @@ describe('item catalogue', () => {
     const owners = new Map<string, string[]>();
     for (const s of SYNERGIES) for (const k of s.suppress ?? []) owners.set(k, [...(owners.get(k) ?? []), s.id]);
     for (const [key, list] of owners) expect(list, `${key} suppressed by ${list.join(', ')}`).toHaveLength(1);
+  });
+});
+
+describe('inventory practice statistics comparison', () => {
+  it('uses the real stat layers, copies, clamps, debuffs and other sources without mutating state', () => {
+    const { inv, stats, bus } = setup();
+    stats.add({ stat: 'reach', layer: 'add', value: 1, source: 'external' });
+    inv.gain('kaizen'); inv.gain('kaizen');
+    const snapshot = JSON.stringify(inv.serialize());
+    const hooks = JSON.stringify(bus.dump());
+    const live = { ...stats.all };
+    const before = inv.statsWithoutPractice('kaizen')!;
+    expect(before.reach).toBe(5);
+    expect(live.reach).toBe(7);
+    expect(stats.all).toEqual(live);
+    expect(JSON.stringify(inv.serialize())).toBe(snapshot);
+    expect(JSON.stringify(bus.dump())).toBe(hooks);
+    expect(inv.statsWithoutPractice('absent')).toBeNull();
+  });
+
+  it('accounts for synergies lost when the selected practice is absent', () => {
+    const a = defineItem({ id: 'a', name: 'A', description: '', pools: {}, color: 0, ...T, tags: ['x'], stats: [{ stat: 'damage', layer: 'add', value: 2 }] });
+    const b = defineItem({ id: 'b', name: 'B', description: '', pools: {}, color: 0, ...T, tags: ['x'] });
+    const two = defineSynergy({ id: 'two_x', name: '', description: '', requires: [{ tag: 'x', count: 2 }], stats: [{ stat: 'damage', layer: 'mul', value: 2 }] });
+    const { inv, stats } = setup([a, b], [two]);
+    inv.gain('a'); inv.gain('b');
+    expect(stats.get('damage')).toBe(11);
+    expect(inv.statsWithoutPractice('a')!.damage).toBe(3.5);
+    expect(inv.statsWithoutPractice('b')!.damage).toBe(5.5);
+  });
+
+  it('reflects penalties and effective caps instead of displaying raw bonuses', () => {
+    const { inv, stats } = setup();
+    stats.add({ stat: 'reach', layer: 'add', value: 100, source: 'external' });
+    inv.gain('kaizen');
+    expect(stats.get('reach')).toBe(24);
+    expect(inv.statsWithoutPractice('kaizen')!.reach).toBe(24);
+    inv.gain('consumerism');
+    expect(inv.statsWithoutPractice('consumerism')!.throw).toBe(1);
+    expect(stats.get('throw')).toBe(0.85);
   });
 });
 
@@ -258,4 +299,22 @@ describe('contract', () => {
       expect(code, `stat ${s} is never read`).toMatch(new RegExp(`(get\\('${s}'\\)|\\.${s}\\b)`));
     }
   });
+});
+
+describe('crate provenance and same-material chains (#1062)', () => {
+  for (const flooding of [false, true]) {
+    it(`matches original and copied crates in both directions (flooding: ${flooding})`, () => {
+      for (const [broken, neighbour] of [[MAT.crate, MAT.affirmedcrate], [MAT.affirmedcrate, MAT.crate]]) {
+        const { bus, inv, api } = setup();
+        const hits: number[][] = [];
+        api.materialAt = (x, y, z) => x === 1 && y === 0 && z === 0 ? neighbour : AIR;
+        api.damageBlock = (x, y, z, amount) => { hits.push([x, y, z, amount]); return true; };
+        inv.gain('habitstack');
+        if (flooding) inv.gain('exposure');
+        bus.emit('blockBreak', { x: 0, y: 0, z: 0, material: broken, kind: 'intent', source: 'test', spawnDebris: false });
+        bus.flush();
+        expect(hits).toEqual([[1, 0, 0, flooding ? 999 : 2.4]]);
+      }
+    });
+  }
 });

@@ -35,6 +35,8 @@ export interface ItemApi {
   materialAt(x: number, y: number, z: number): number;
   damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string): boolean;
   explode(x: number, y: number, z: number, radius: number, damage: number, source: string, actorDamageMultiplier?: number): void;
+  /** Detonate a symbolic cube through the player's bomb path, without consuming ammunition. */
+  symbolicBomb?(x: number, y: number, z: number, radius: number, damage: number, actorDamageMultiplier: number, polarity: Polarity): void;
   spawnDebris(material: number, x: number, y: number, z: number, vx: number, vy: number, vz: number): void;
   /** Show one of this item's `messages` (by id, in the player's language) as a toast. */
   toast(messageId: string, params?: Params): void;
@@ -43,6 +45,10 @@ export interface ItemApi {
   /** Add stacks to THIS held copy of the item (its `stack`), clamped to `max`. Updates only the
    *  stat sheet, so it is safe inside an event. Returns the new count (0 when the item has no stacks). */
   addStack(n?: number): number;
+  /** Current drink-stack count of this held copy (zero without one). */
+  stackCount(): number;
+  /** Whether an attack owner is a projection currently on the player's side. */
+  isAlliedProjection?(owner: Owner): boolean;
   /** Heal the player by half-hearts (through the `heal` event). */
   heal(halfHearts: number, source?: string): void;
   /** Hurt the player by half-hearts (through `actorDamage`, owned by the player). */
@@ -107,7 +113,7 @@ export interface ItemApi {
 
 /** What the game gives the installer: like `ItemApi`, but a toast names the effect it comes from
  *  (the inventory binds it, so items only pass a message id), and `consumeSelf` is bound to the copy's id, and `addStack` to the copy. */
-export type HostApi = Omit<ItemApi, 'copies' | 'toast' | 'consumeSelf' | 'addStack'> & {
+export type HostApi = Omit<ItemApi, 'copies' | 'toast' | 'consumeSelf' | 'addStack' | 'stackCount'> & {
   message(owner: ItemDef | SynergyDef, messageId: string, params?: Params): void;
   /** Removes one copy of an item by id (the inventory binds it to `consumeSelf`, deferred). */
   consumeCopy(itemId: string): void;

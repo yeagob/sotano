@@ -136,9 +136,9 @@ const EXTERIOR_POTION_PATH: Readonly<Record<string, string>> = {
   bubbler: 'body', ferryback: 'will', drifter: 'mind', inkmite: 'mind', cinderwalker: 'will',
   huddler: 'emotion', leafling: 'emotion', 'star-mite': 'emotion',
 };
-const potionPath = (source: string): string | null => EXTERIOR_POTION_PATH[source] ?? pathOf(source);
+export const potionPath = (source: string): string | null => EXTERIOR_POTION_PATH[source] ?? pathOf(source);
 
-function fits(s: Slot, c: Carried): boolean {
+export function fits(s: Slot, c: Carried): boolean {
   if ('materials' in s) return typeof c === 'number' && s.materials.includes(c);
   if (typeof c !== 'object' || isFlask(c) || c.kind !== s.part) return false;
   if (s.pattern && c.source !== s.pattern) return false;

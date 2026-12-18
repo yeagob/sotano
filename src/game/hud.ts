@@ -38,7 +38,7 @@ import {
 import { level, tollOf } from '../content/levels';
 import { carriedDef, flaskIcon, flaskSeconds, isFlask, POTIONS, type Flask } from '../content/potions';
 import { flaskEffect, flaskName } from '../content/potion-text';
-import { handTollIds, heartTollIds, heartTollPlan, rememberTollScroll, restoreTollScroll, splitHeartPicks } from './toll';
+import { practiceTollEntries, handTollIds, heartTollIds, heartTollPlan, rememberTollScroll, restoreTollScroll, splitHeartPicks } from './toll';
 import { MeditationView } from './meditation-view';
 import type { Game } from './game';
 import { PHASE_WARN_S } from './phase';
@@ -63,7 +63,8 @@ import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTE
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
 import { OptionPress, backdropBacksOut, backdropClosesScreen, backdropResumes, hoverRedraws } from './menu-pointer';
-import { bindRecipeSearch, recipeBook, recipeBookHtml } from './recipe-book';
+import { recipePortrait } from '../render/recipe-portrait';
+import { bindRecipeDetails, bindRecipeSearch, recipeBook, recipeBookHtml } from './recipe-book';
 import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
 import { ITEMS } from '../content/items';
 import artOfNourishment from '../content/items/art-of-nourishment';
@@ -182,6 +183,7 @@ export class Hud {
   /** Both recipe tabs use the same pane. Each loses its new mark the first time it is opened. */
   private bookEl = $('recipebook');
   private recipeTabs = this.overlay.querySelectorAll<HTMLButtonElement>('.tabs button[data-tab="recipes"], .tabs button[data-tab="nourishment"]');
+  private readonly recipeSearch: Record<RecipeTab, string> = { recipes: '', nourishment: '' };
   private recipeRead: Record<RecipeTab, boolean> = { recipes: false, nourishment: false };
   private photosEl = $('photos');
   private stripEl = $('photostrip');
@@ -351,7 +353,7 @@ export class Hud {
         this.renderGraphics();
         this.renderPresenceOfferControls();
       } else if (this.tollOpen) this.updateTollHint();
-      else this.relocalize();
+      else this.relocalize(true);
     });
     this.applyDevice(activeDevice());
     this.renderControls();
@@ -455,8 +457,8 @@ export class Hud {
     }, true);
   }
 
-  /** The language changed: redraw everything on screen from its last inputs. */
-  relocalize() {
+  /** Redraw localized UI. A device switch must not replace the target of an in-progress recipe tap. */
+  relocalize(deviceChanged = false) {
     this.handKey = '';
     this.setItems(this.lastItems);
     if (this.lastDepth >= 0) this.depthEl.textContent = floorLabel(this.lastDepth);
@@ -475,7 +477,14 @@ export class Hud {
     else if (this.bannerOpen && this.lastCard) this.renderCard(this.lastCard);
     else if (this.bannerOpen && this.lastBanner) this.renderBanner(...this.lastBanner);
     if (this.deathEl.classList.contains('show') && this.lastDeath) this.renderDeath(...this.lastDeath);
-    if (this.screenOpen && this.game) this.renderScreen(this.game);
+    if (this.screenOpen && this.game) {
+      if (deviceChanged && isRecipeTab(this.screenTab)) {
+        const hint = this.bookEl.querySelector<HTMLElement>('[data-recipe-controls]');
+        if (hint) hint.textContent = t(forDevice('recipes.close', activeDevice()));
+        const swap = this.bookEl.querySelector<HTMLElement>('[data-recipe-switch]');
+        if (swap) swap.hidden = activeDevice() === 'touch';
+      } else this.renderScreen(this.game);
+    }
     if (this.tollOpen && this.game) this.renderToll(this.game);
     this.toastEl.classList.remove('show');
   }
@@ -1956,16 +1965,20 @@ export class Hud {
     if (!this.screenOpen) {
       this.screenOpen = true;
       if (g.input.device === 'keyboard') g.input.unlockFor(); else g.input.release();
-      this.selected = g.inventory.items.at(-1)?.def.id ?? null;
+      this.selected = null;
     }
     if (tab !== 'photos') this.photoBig = false;
     this.screenTab = tab;
     this.renderScreen(g);
+    if (isRecipeTab(this.screenTab) && activeDevice() === 'keyboard')
+      this.bookEl.querySelector<HTMLButtonElement>('.card > header > .close')?.focus({ preventScroll: true });
   }
 
   /** Closes the screen and returns to play; on the keyboard the mouse is captured again. */
   closeScreen(g: Game) {
     if (!this.screenOpen) return;
+    const detail = this.openRecipeDetail();
+    if (detail) { detail.close(); return; }
     this.screenOpen = false;
     this.photoBig = false;
     this.showTab('menu');
@@ -1995,12 +2008,17 @@ export class Hud {
 
   /** Arrows and the d-pad switch books only when both are available. */
   switchRecipeBook(g: Game, dx: number) {
+    if (this.openRecipeDetail()) return;
     const next = neighboringRecipeTab(g.recipeAccess, this.screenTab, dx);
     if (next) g.act('tab-' + next);
   }
 
+  private openRecipeDetail(): HTMLDialogElement | null {
+    return isRecipeTab(this.screenTab) ? this.bookEl.querySelector<HTMLDialogElement>('.recipe-detail[open]') : null;
+  }
+
   scrollRecipes(dy: number) {
-    this.overlay.scrollBy({ top: dy * 120 });
+    (this.openRecipeDetail() ?? this.overlay).scrollBy({ top: dy * 120 });
   }
 
   private syncRecipesTab(g: Game) {
@@ -2034,9 +2052,12 @@ export class Hud {
         flask: id => iconDataUrl({ id: `flask.${id}`, icon: flaskIcon(id) }, 3),
         material: m => this.slotUrl(m),
         part: (kind, source) => iconDataUrl(PART_BY_ID.get(`${source}.${kind}`) ?? PROJECTION_PARTS.find(p => p.kind === kind)!, 3),
+        portrait: recipePortrait,
         container: () => hudIconUrl(HEART_HUD.red),
-      }, activeDevice(), { nourishmentIcon: plant ? iconDataUrl(artOfNourishment, 3) : undefined, both: access.recipes && access.nourishment });
-      bindRecipeSearch(this.bookEl);
+      }, activeDevice(), { discoveries: plant ? undefined : g.recipeDiscoveries, nourishmentIcon: plant ? iconDataUrl(artOfNourishment, 3) : undefined, both: access.recipes && access.nourishment });
+      const bookTab = this.screenTab;
+      bindRecipeSearch(this.bookEl, this.recipeSearch[bookTab], query => { this.recipeSearch[bookTab] = query; });
+      bindRecipeDetails(this.bookEl);
     }
   }
 
@@ -2108,7 +2129,7 @@ export class Hud {
     const p = g.player;
     const ids: string[] = [];
     // a promised piece (the Mender's Thread) is never offered to a toll (GIFTS.md, the promised trait)
-    if (toll?.practices) g.inventory.items.forEach((it, i) => { if (!isBoundToRun(it.def)) ids.push(`item:${i}`); });
+    if (toll?.practices) ids.push(...practiceTollEntries(g.inventory.items, it => !isBoundToRun(it.def)).map(entry => entry.id));
     else if (toll) {
       ids.push(...handTollIds(p.hand));
       for (let i = 0; i < p.keys; i++) ids.push(`key:${i}`);
@@ -2162,7 +2183,10 @@ export class Hud {
       : isFlask(m)
         ? tile(`hand:${i}`, iconDataUrl(carriedDef(m), 3), flaskName(m))
         : tile(`hand:${i}`, iconDataUrl(m, 3), partText(m).name))).join('');
-    const items = g.inventory.items.map((it, i) => isBoundToRun(it.def) ? '' : tile(`item:${i}`, iconDataUrl(it.def, 3), itemText(it.def).name)).join('');
+    const items = practiceTollEntries(g.inventory.items, it => !isBoundToRun(it.def)).map(({ id, item, ordinal, total }) => {
+      const name = itemText(item.def).name;
+      return tile(id, iconDataUrl(item.def, 3), total > 1 ? `${name} (${ordinal}/${total})` : name);
+    }).join('');
     const body = toll.practices
       ? section('toll.sec.item', items)
       : section('toll.sec.hand', hands) + section('toll.sec.key', keys) + section('toll.sec.bomb', bombs) + section('toll.sec.heart', hearts);
@@ -2273,7 +2297,7 @@ export class Hud {
     const unique = [...new Map(held.map(d => [d.id, d])).values()];
     const hand = g.player.hand, chosen = g.player.activeIndex;
     const ids =[...hand.map((_, i) => `hand:${i}`), ...unique.map(d => d.id)];
-    const selId = ids.find(id => id === this.selected) ?? ids.at(-1);
+    const selId = ids.find(id => id === this.selected);
     const sel = unique.find(d => d.id === selId);
     const handSel = selId?.startsWith('hand:') ? hand[Number(selId.slice(5))] : undefined;
 
@@ -2287,7 +2311,7 @@ export class Hud {
 
     const detail = sel ? this.itemDetail(sel, g.inventory.items.filter(i => i.def.id === sel.id).map(i => i.stacks))
       : handSel ? this.carriedDetail(handSel)
-      : `<p class="none">${th('inv.empty')}</p>`;
+      : `<p class="none">${th(held.length || hand.length ? 'inv.selectPractice' : 'inv.empty')}</p>`;
 
     const active = new Set(g.inventory.synergiesActive.map(x => x.id));
     const discovered = g.discoveredChakras;
@@ -2312,7 +2336,9 @@ export class Hud {
       : '';
 
     const order = [...new Set([...STAT_ORDER, ...Object.keys(BASE_STATS) as StatName[]])];
-    const stats = order.map(n => statLegendRow(n, s[n])).join('');
+    const without = sel ? g.inventory.statsWithoutPractice(sel.id) : null;
+    const shown = without ? [...order].sort((a, b) => Number(Math.abs(s[b] - without[b]) > 1e-9) - Number(Math.abs(s[a] - without[a]) > 1e-9)) : order;
+    const stats = shown.map(n => statLegendRow(n, s[n], without?.[n])).join('');
 
     const bombIcon = this.lastPolarity === 'positive' ? HUD_ICONS.seedLove : HUD_ICONS.seed;
     const supplies = `<div class="supplies"><span><img src="${hudIconUrl(bombIcon)}" alt="${th('toll.bomb')}">${fmtNum(g.player.bombs)}</span>` +
@@ -2329,8 +2355,12 @@ export class Hud {
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}${burdens}</section>` +
-      `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><dl class="stat-grid">${stats}</dl></details></section></div></div>`;
+      `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary>${without ? `<p>${th('inv.statsComparison')} <button type="button" data-clear-practice>${th('inv.clearPractice')}</button></p>` : ''}<dl class="stat-grid">${stats}</dl></details></section></div></div>`;
 
+    this.invEl.querySelector<HTMLButtonElement>('[data-clear-practice]')?.addEventListener('click', () => {
+      this.selected = null;
+      this.renderInventory(g);
+    });
     for (const button of this.invEl.querySelectorAll<HTMLButtonElement>('[data-burden]')) {
       button.addEventListener('click', () => {
         if (!g.chooseBurden(button.dataset.burden!)) return;

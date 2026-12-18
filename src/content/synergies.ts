@@ -1,6 +1,7 @@
+import { sameMaterial } from './materials';
 import { defineSynergy, hook, type SynergyDef } from '../items/types';
 import { CHAIN_SOURCE, NEIGHBOURS } from './items/habitstack';
-import { VOLATILE } from './items/catharsis';
+import { VOLATILE, VOLATILE_POSITIVE } from './items/catharsis';
 import { CHAKRA_THRESHOLD } from './chakras';
 
 export const BEFRIEND_HOOK = 'befriend';
@@ -25,7 +26,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
     name: 'Somatic Release',
     description: 'Kicked blocks burst too.',
     requires: ['catharsis', 'grounding'],
-    hooks: [hook('kick', e => { e.tags.add(VOLATILE); }, { id: 'arm-kicks' })],
+    hooks: [hook('kick', e => { e.tags.add(VOLATILE); if (e.polarity === 'positive') e.tags.add(VOLATILE_POSITIVE); }, { id: 'arm-kicks' })],
   }),
   defineSynergy({
     id: 'compound_effect',
@@ -49,7 +50,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
         for (const [dx, dy, dz] of NEIGHBOURS) {
           const x = e.x + dx, y = e.y + dy, z = e.z + dz;
           api.defer(() => {
-            if (api.materialAt(x, y, z) === e.material) api.damageBlock(x, y, z, 999, 'crush', CHAIN_SOURCE);
+            if (sameMaterial(api.materialAt(x, y, z), e.material)) api.damageBlock(x, y, z, 999, 'crush', CHAIN_SOURCE);
           });
         }
       }, { id: 'shatter', priority: 200 }),

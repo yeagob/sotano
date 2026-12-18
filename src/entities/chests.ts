@@ -29,7 +29,11 @@ export class Chests {
 
   add(spec: ChestSpec, facing: number, tight = false): ChestView {
     // a guarded chest keeps its padlock (one keyhole) but no key ever fits it
-    const model = buildChest({ keys: spec.guard ? 1 : spec.keys, practice: spec.item !== null });
+    const model = buildChest({
+      keys: spec.guard ? 1 : spec.keys, practice: spec.item !== null,
+      // Diamond Castle's dense keyed galleries are the measured case; other chests keep their original draws.
+      batchShell: spec.outerId?.startsWith('desert:') ?? false,
+    });
     model.root.position.set(spec.x + 0.5, spec.y, spec.z + 0.5);
     model.root.rotation.y = facing;
     model.inner.visible = false;

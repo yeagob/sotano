@@ -6,9 +6,10 @@ import { potionStatReadout } from './potion-stat-readout';
 // (tests/recipe-book.test.ts fails when one is missing). Pure: a model, then HTML from it; the HUD passes the icons.
 // Every word goes through i18n; every colour is a palette token.
 
-import { ECHO, FALLBACK, FAMILIES, FLESH_TONICS, ICE, KIND_DEPTH, RECIPES, VEGAN_RECIPES, type DeepKind, type FamilyPath, type Slot } from '../content/recipes';
+import { fits, potionPath, ECHO, FALLBACK, FAMILIES, FLESH_TONICS, ICE, KIND_DEPTH, RECIPES, VEGAN_RECIPES, type DeepKind, type FamilyPath, type Slot } from '../content/recipes';
 import { flaskSeconds, POTION_IDS, POTIONS, type PotionId } from '../content/potions';
-import { PART_KINDS, type PartKind } from '../content/parts';
+import { CREATURE_BY_ID } from '../content/creatures';
+import { IMAGINATION_NAMES, PARTS, type PartDef, PART_KINDS, type PartKind } from '../content/parts';
 import { GARDEN_MATERIALS } from '../content/materials';
 import { ENEMY_BY_ID } from '../content/enemies';
 import {
@@ -16,7 +17,7 @@ import {
 } from '../content/presences';
 import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/palette';
 import { locale, t, type MessageKey } from '../i18n';
-import { enemyText, materialName, pathName } from '../i18n/content';
+import { partText, enemyText, materialName, pathName } from '../i18n/content';
 import { forDevice } from '../input/labels';
 import type { Device } from '../input/bindings';
 import { BULB, BREWS } from './alembic';
@@ -131,23 +132,37 @@ export function potionEffect(id: PotionId): string {
   return POTIONS[id].echo ? t('recipes.echo.effect', { rooms: flaskSeconds({ potion: id }) }) : t(POTIONS[id].effect, { rooms: flaskSeconds({ potion: id }) });
 }
 
-const lineName = (source: string) => { const e = ENEMY_BY_ID.get(source); return e ? enemyText(e).name : source; };
+function lineName(source: string): string {
+  const e = ENEMY_BY_ID.get(source) ?? CREATURE_BY_ID.get(source);
+  if (e) return enemyText(e).name;
+  return t(`recipes.source.${source}` as MessageKey);
+}
+
+// Labels are presentation-only: the underlying potion and ingredient paths remain stable.
+const familyName = (p: FamilyPath) => t(`recipes.familyName.${p}` as MessageKey);
+const isFamilyPath = (p: PathName): p is FamilyPath => p !== 'milagros';
 
 // ───────────────────────── HTML ─────────────────────────
 
 /** The icons the HUD draws (canvas data URLs), so this stays pure. `container` is the red heart the Trickster trades for. */
-export interface BookIcons { flask(id: PotionId): string; material(id: number): string; part?(kind: PartKind, source: string): string; container?(): string }
+export interface BookIcons { portrait?(source: string): string | undefined; flask(id: PotionId): string; material(id: number): string; part?(kind: PartKind, source: string): string; container?(): string }
 
 // A real in-game part represents the kind and path; text and rules remain authoritative.
 const PATH_EXAMPLE: Record<FamilyPath, string> = { body: 'perfectionism', mind: 'doubt', emotion: 'comparison', will: 'panic' };
 
-const pathChip = (p: PathName) =>
-  `<em class="path" style="--p:${palCss(`path.${p}.base` as PalToken)}">${PATH_GLYPH[p]} ${esc(pathName(p))}</em>`;
+const labelledPathChip = (p: PathName, label: string) =>
+  `<em class="path" style="--p:${palCss(`path.${p}.base` as PalToken)}">${PATH_GLYPH[p]} ${esc(label)}</em>`;
+
+const pathChip = (p: PathName) => labelledPathChip(p, pathName(p));
+
+const familyChip = (p: FamilyPath) => labelledPathChip(p, familyName(p));
 
 /** A part's icon: its kind drawn from `source` (the projection or path it stands for). Empty without icons. */
 function partImg(kind: PartKind, icons: BookIcons | null, source: string): string {
-  return icons?.part ? `<img src="${icons.part(kind, source)}" alt="">` : '';
+  return icons?.part ? `<img src="${icons.part(kind, source)}" alt="" data-piece="${th(`recipes.guide.${kind}` as MessageKey)}">` : '';
 }
+
+const inspectIngredient = (html: string) => `<button type="button" class="recipe-inspect" data-recipe-ingredient>${html}</button>`;
 
 /** A category of parts ("any") is drawn with the representative icon of each kind, in kind order. */
 function partImages(part: PartKind | 'any', icons: BookIcons | null, source: string): string {
@@ -160,16 +175,17 @@ function partChip(part: PartKind | 'any', count: number, icons: BookIcons | null
 }
 
 function materialsChip(materials: readonly number[], icons: BookIcons): string {
-  const imgs = materials.map(m => `<img src="${icons.material(m)}" alt="">`).join('');
+  const imgs = materials.map(m => `<img src="${icons.material(m)}" alt="" data-piece="${esc(materialName(m))}">`).join('');
   return `<span class="chip block">${imgs}${esc(orList(materials.map(materialName)))}</span>`;
 }
 
 function ingredientHtml(g: Ingredient, icons: BookIcons): string {
   if (g.kind === 'materials') return materialsChip(g.materials, icons);
-  const extra = (g.path ? ` ${pathChip(g.path)}` : '')
-    + (g.lineage ? ` <small>${th('recipes.lineage', { name: lineName(g.lineage) })}</small>` : '')
-    + (g.pattern ? ` <small>${th('recipes.pattern', { name: lineName(g.pattern) })}</small>` : '');
-  return partChip(g.part, g.count, icons, extra, g.pattern ?? g.lineage ?? (g.path && PATH_EXAMPLE[g.path as FamilyPath]) ?? 'doubt');
+  const extra = g.path ? ' ' + (isFamilyPath(g.path) ? th('recipes.fromFamily', { family: familyName(g.path) }) : th('recipes.fromPath', { path: pathName(g.path) })) : g.lineage || g.pattern ? ''
+    : ' ' + th('recipes.fromAny');
+  const label = g.lineage ? ' ' + th('recipes.lineage', { name: lineName(g.lineage) }) :
+    g.pattern ? ' ' + th('recipes.pattern', { name: lineName(g.pattern) }) : extra;
+  return partChip(g.part, g.count, icons, label, g.pattern ?? g.lineage ?? (g.path && PATH_EXAMPLE[g.path as FamilyPath]) ?? 'doubt');
 }
 
 /** The kinds a family may hold: its deepest kind and every shallower one (a family is parts of one path, up to the deepest). */
@@ -177,25 +193,77 @@ const familyKinds = (deepest: DeepKind): PartKind[] => PART_KINDS.filter(k => KI
 
 const PATHS: readonly FamilyPath[] = ['body', 'mind', 'emotion', 'will'];
 
+/** Match the actual ingredient, never the path of the finished potion. */
+export function guideAccepts(w: Way, part: PartDef): boolean {
+  switch (w.kind) {
+    case 'recipe': return w.ingredients.some(g => g.kind === 'part' && fits(g, part));
+    case 'family': return potionPath(part.source) === w.path && part.kind === w.deepest;
+    case 'flesh': return part.kind === 'flesh';
+    case 'echo': return true;
+    case 'fallback': return false;
+  }
+}
+
+function guideHtml(pages: PotionPage[], discoveries: readonly string[], icons: BookIcons): string {
+  const seen = new Set(discoveries.map(id => id.split(':')[0]));
+  const sources = [...new Set(PARTS.filter(p => seen.has(p.source)).map(p => p.source))];
+  const cards = sources.map(source => {
+    const path = potionPath(source);
+    const portrait = icons.portrait?.(source);
+    const drops = PARTS.filter(p => p.source === source).map(part => {
+      const ids = pages.filter(p => p.ways.some(w => guideAccepts(w, part))).map(p => p.potion);
+      return `<button type="button" class="recipe-inspect" data-for="${ids.join(' ')}" data-specimen="${esc(partText(part).name)}" title="${esc(partText(part).name)}">${partImg(part.kind, icons, source)}${th(`recipes.guide.${part.kind}` as MessageKey)}</button>`;
+    });
+    const gift = IMAGINATION_NAMES[source] ? `<small>${th('recipes.guide.gift')}</small>` : '';
+    const html = `<li data-source="${esc(source)}">${portrait ? `<img class="specimen" src="${esc(portrait)}" alt="">` : ''}` +
+      `<div><b>${esc(lineName(source))}</b>${gift}<div class="traces">${drops.join('')}</div></div></li>`;
+    return { path, html };
+  });
+  const groups = PATHS.map(path => {
+    const members = cards.filter(c => c.path === path);
+    if (!members.length) return '';
+    return `<div data-family="${path}" style="--p:${palCss(`path.${path}.base` as PalToken)}"><h4>${familyChip(path)}</h4><ul>${members.map(c => c.html).join('')}</ul></div>`;
+  }).join('');
+  return `<section class="chapter field-guide" data-chapter="guide"><h3>${th('recipes.guide.title')}</h3>` +
+    `<p class="note">${th('recipes.guide.note')}</p>${groups}<p class="note" data-undiscovered${groups ? ' hidden' : ''}>${th('recipes.guide.empty')}</p></section>`;
+}
+
+/** Use the same result set as the search list, including unions of alternate ways. */
+function filterGuide(guide: HTMLElement, ids: Set<string>, searching: boolean, needsParts: boolean): void {
+  guide.hidden = searching && !needsParts;
+  if (guide.hidden) return;
+  for (const drop of guide.querySelectorAll<HTMLElement>('[data-for]')) {
+    drop.hidden = searching && !drop.dataset.for!.split(' ').some(id => ids.has(id));
+  }
+  for (const card of guide.querySelectorAll<HTMLElement>('[data-source]')) {
+    card.hidden = !card.querySelector('[data-for]:not([hidden])');
+  }
+  for (const family of guide.querySelectorAll<HTMLElement>('[data-family]')) {
+    family.hidden = !family.querySelector('[data-source]:not([hidden])');
+  }
+  guide.querySelector<HTMLElement>('[data-undiscovered]')!.hidden = !!guide.querySelector('[data-family]:not([hidden])');
+}
+
 function wayHtml(w: Way, icons: BookIcons): string {
   switch (w.kind) {
-    case 'recipe': return `<div class="way">${w.ingredients.map(g => ingredientHtml(g, icons)).join('<b class="plus" aria-hidden="true">+</b>')}` +
+    case 'recipe': return `<div class="way">${w.ingredients.map(g => inspectIngredient(ingredientHtml(g, icons))).join('<b class="plus" aria-hidden="true">+</b>')}` +
       `${w.patterns ? `<small class="rule">${th(`recipes.patterns.${w.patterns}` as MessageKey)}</small>` : ''}</div>`;
-    case 'family': return `<div class="way">${pathChip(w.path)}<span class="chip part" data-part="${w.deepest}">${familyKinds(w.deepest).map(k => partImg(k, icons, PATH_EXAMPLE[w.path])).join('')}${th(`recipes.part.${w.deepest}` as MessageKey, { n: 1 })}</span><small class="rule">${th(`recipes.family.${w.deepest}` as MessageKey)}</small></div>`;
-    case 'flesh': return `<div class="way">${partChip('flesh', w.count, icons)}<small class="rule">${th('recipes.way.flesh')}</small></div>`;
+    case 'family': return `<div class="way">${familyChip(w.path)}${inspectIngredient(`<span class="chip part" data-part="${w.deepest}">${familyKinds(w.deepest).map(k => partImg(k, icons, PATH_EXAMPLE[w.path])).join('')}${th(`recipes.part.${w.deepest}` as MessageKey, { n: 1 })} ${th('recipes.fromFamily', { family: familyName(w.path) })}</span>`)}<small class="rule">${th(`recipes.family.${w.deepest}` as MessageKey)}</small></div>`;
+    case 'flesh': return `<div class="way">${inspectIngredient(partChip('flesh', w.count, icons))}<small class="rule">${th('recipes.way.flesh')}</small></div>`;
     // the echo is a mixture of two or more paths: each path stands for itself, with the mind part that names it
-    case 'echo': return `<div class="way">${PATHS.map(p => `<span class="chip part" data-path="${p}">${partImg('mind', icons, PATH_EXAMPLE[p])}${pathChip(p)}</span>`).join('')}<small class="rule">${th('recipes.way.echo')}</small></div>`;
+    case 'echo': return `<div class="way">${PATHS.map(p => inspectIngredient(`<span class="chip part" data-path="${p}">${partImg('mind', icons, PATH_EXAMPLE[p])}${familyChip(p)}</span>`)).join('')}<small class="rule">${th('recipes.way.echo')}</small></div>`;
     // the Plain Tonic is anything else: a part of any kind, drawn with each kind's icon
-    case 'fallback': return `<div class="way">${partChip('any', 1, icons)}<small class="rule">${th('recipes.way.beingFallback')}</small></div>`;
+    case 'fallback': return `<div class="way">${inspectIngredient(partChip('any', 1, icons))}<small class="rule">${th('recipes.way.beingFallback')}</small></div>`;
   }
 }
 
 function potionHtml(p: PotionPage, icons: BookIcons): string {
   const def = POTIONS[p.potion];
   const ways = p.ways.map(w => wayHtml(w, icons)).join(`<p class="or">${th('recipes.or')}</p>`);
-  return `<li class="page" data-potion="${p.potion}" style="--p:${palCss(`path.${def.path}.base` as PalToken)}">` +
-    `<img class="flask" src="${icons.flask(p.potion)}" alt=""><div class="body"><header><b class="name">${esc(potionName(p.potion))}</b>${pathChip(def.path)}</header>` +
-    `<p class="effect">${potionStatReadout({potion:p.potion}, true) ?? esc(potionEffect(p.potion))}</p><div class="ways">${ways}</div></div></li>`;
+  const effect = esc(potionEffect(p.potion)), stats = potionStatReadout({ potion: p.potion }, true);
+  return `<li class="page" data-potion="${p.potion}"${p.ways.some(w => w.kind === 'recipe' ? w.ingredients.some(g => g.kind === 'part') : w.kind !== 'fallback') ? ' data-needs-parts' : ''} style="--p:${palCss(`path.${def.path}.base` as PalToken)}">` +
+    `<img class="flask" src="${icons.flask(p.potion)}" alt=""><div class="body"><header><button type="button" class="name recipe-inspect" data-recipe-open>${esc(potionName(p.potion))}</button>${pathChip(def.path)}</header>` +
+    `<p class="effect">${stats ?? effect}</p>${stats ? `<p class="effect recipe-full-effect" hidden>${effect}</p>` : ''}<div class="ways">${ways}</div></div></li>`;
 }
 
 function mealHtml(m: MealPage, icons: BookIcons): string {
@@ -236,8 +304,21 @@ export function potionSearchKey(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 }
 
+export function recipeSearchMatches(key: string, words: readonly string[]): boolean {
+  return words.every(word => key.includes(word));
+}
+
+/** Read the same text rendered in full cards, including their collapsed effect and labelled icons. */
+function recipeIndex(row: HTMLElement): string {
+  const walker = row.ownerDocument.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+  const terms: string[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) terms.push(node.textContent ?? '');
+  for (const piece of row.querySelectorAll<HTMLElement>('[data-piece], [title]')) terms.push(piece.dataset.piece ?? piece.title);
+  return terms.join(' ');
+}
+
 /** Wire the shared chapter once after each HUD render; leave meals and offerings alone. */
-export function bindRecipeSearch(root: HTMLElement): void {
+export function bindRecipeSearch(root: HTMLElement, saved = '', save = (_value: string) => {}): void {
   const panel = root.querySelector<HTMLElement>('.potion-search');
   const input = panel?.querySelector<HTMLInputElement>('input');
   const clear = panel?.querySelector<HTMLButtonElement>('button');
@@ -245,16 +326,23 @@ export function bindRecipeSearch(root: HTMLElement): void {
   const list = root.querySelector<HTMLElement>('[data-chapter="potions"] > .pages');
   if (!panel || !input || !clear || !empty || !list) return;
   const rows = [...list.querySelectorAll<HTMLElement>('[data-potion]')]
-    .map(row => ({ row, name: potionSearchKey(row.querySelector('.name')?.textContent ?? '') }));
+    .map(row => ({ row, key: potionSearchKey(recipeIndex(row)) }));
+  const guide = root.querySelector<HTMLElement>('.field-guide');
   const apply = () => {
     const query = potionSearchKey(input.value);
-    let matches = 0;
-    for (const { row, name } of rows) {
-      row.hidden = !name.includes(query);
-      if (!row.hidden) matches++;
+    const words = query.split(/\s+/);
+    const ids = new Set<string>();
+    for (const { row, key } of rows) {
+      row.hidden = !recipeSearchMatches(key, words);
+      if (!row.hidden) ids.add(row.dataset.potion!);
     }
-    empty.textContent = matches ? '' : t('recipes.search.empty');
+    if (guide) {
+      list.classList.toggle('one-result', ids.size === 1);
+      filterGuide(guide, ids, !!query, !!list.querySelector('[data-needs-parts]:not([hidden])'));
+    }
+    empty.textContent = ids.size ? '' : t('recipes.search.empty');
     clear.disabled = !input.value;
+    save(input.value);
   };
   panel.addEventListener('keydown', event => {
     if (event.code === 'Escape' && event.target === input && !event.isComposing) {
@@ -269,9 +357,85 @@ export function bindRecipeSearch(root: HTMLElement): void {
     apply();
     input.focus();
   });
+  input.value = saved;
+  apply();
 }
 
-export interface RecipeBookPresentation { nourishmentIcon?: string; both?: boolean }
+/** Native dialog focus/scroll isolation, without duplicating recipe content or associations. */
+export function bindRecipeDetails(root: HTMLElement): void {
+  const dialog = root.querySelector<HTMLDialogElement>('.recipe-detail');
+  const content = dialog?.querySelector<HTMLElement>('.recipe-detail-content');
+  const title = dialog?.querySelector<HTMLElement>('#recipe-detail-title');
+  const close = dialog?.querySelector<HTMLButtonElement>('.recipe-detail-close');
+  if (!dialog || !content || !title || !close) return;
+  let focusBack: HTMLElement | null = null;
+
+  const preview = (ingredient: HTMLElement, piece: HTMLImageElement | null) => {
+    content.querySelector('.recipe-piece')?.remove();
+    const section = root.ownerDocument.createElement('section');
+    section.className = 'recipe-piece';
+    const label = root.ownerDocument.createElement('b');
+    label.textContent = ingredient.dataset.specimen ?? (piece?.dataset.piece || ingredient.textContent?.trim() || '');
+    section.append(label);
+    for (const img of piece ? [piece] : ingredient.querySelectorAll<HTMLImageElement>('img')) section.append(img.cloneNode(true));
+    for (const chip of content.querySelectorAll('[data-recipe-ingredient]')) chip.removeAttribute('aria-current');
+    if (content.contains(ingredient)) ingredient.setAttribute('aria-current', 'true');
+    content.prepend(section);
+    if (dialog.open) section.scrollIntoView({ block: 'nearest' });
+  };
+
+  root.querySelector<HTMLElement>('.card')?.addEventListener('keydown', event => {
+    // Let keyboard users activate native controls; the game's window listener handles other keys.
+    if (event.key === 'Tab' || (event.target instanceof HTMLElement && event.target.matches('.recipe-inspect') && ['Enter', ' '].includes(event.key))) event.stopPropagation();
+  });
+  root.querySelector('.card')?.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
+    const trigger = event.target.closest<HTMLElement>('[data-recipe-open], [data-recipe-ingredient], [data-specimen]');
+    const row = event.target.closest<HTMLElement>('[data-chapter="potions"] [data-potion]');
+    if (!trigger && !row) return;
+    const button = row?.querySelector<HTMLElement>('[data-recipe-open]');
+    const selected = trigger?.hasAttribute('data-recipe-ingredient') ? trigger : null;
+    const image = event.target.closest<HTMLImageElement>('img[data-piece]');
+    content.replaceChildren();
+    content.style.removeProperty('--p');
+    focusBack = trigger ?? button ?? null;
+    if (row && button) {
+      title.textContent = button.textContent;
+      content.style.setProperty('--p', row.style.getPropertyValue('--p'));
+      const clone = row.cloneNode(true) as HTMLElement;
+      clone.querySelector('.name')?.remove();
+      clone.querySelector('.recipe-full-effect')?.removeAttribute('hidden');
+      content.append(...clone.childNodes);
+      if (selected) {
+        const i = Array.from(row.querySelectorAll('[data-recipe-ingredient]')).indexOf(selected);
+        const selection = content.querySelectorAll<HTMLElement>('[data-recipe-ingredient]')[i];
+        if (selection) {
+          const j = image ? Array.from(selected.querySelectorAll('img')).indexOf(image) : -1;
+          preview(selection, j < 0 ? null : selection.querySelectorAll('img')[j]);
+        }
+      }
+    } else if (trigger?.dataset.specimen) {
+      title.textContent = trigger.dataset.specimen;
+      preview(trigger, image);
+    } else return;
+    dialog.showModal();
+    close.focus();
+  });
+  content.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
+    const ingredient = event.target.closest<HTMLElement>('[data-recipe-ingredient]');
+    if (ingredient) preview(ingredient, event.target.closest<HTMLImageElement>('img[data-piece]'));
+  });
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener('keydown', event => {
+    event.stopPropagation();
+    if (event.key === 'Escape') { event.preventDefault(); dialog.close(); }
+  });
+  dialog.addEventListener('close', () => focusBack?.focus({ preventScroll: true }));
+}
+
+export interface RecipeBookPresentation { discoveries?: readonly string[]; nourishmentIcon?: string; both?: boolean }
 
 /** Both books use the same cards; only the original has meals and offerings. */
 export function recipeBookHtml(book: RecipeBook, icons: BookIcons, device: Device, presentation: RecipeBookPresentation = {}): string {
@@ -283,7 +447,7 @@ export function recipeBookHtml(book: RecipeBook, icons: BookIcons, device: Devic
     : ornamentSvg();
   const chapter = (id: string, title: MessageKey, notes: string[], pages: string, controls = '') =>
     `<section class="chapter" data-chapter="${id}"><h3>${th(title)}</h3>${notes.map(n => `<p class="note">${n}</p>`).join('')}${controls}<ul class="pages"${id === 'potions' ? ' id="potion-recipe-pages"' : ''}>${pages}</ul>${controls ? `<p class="potion-search-empty" role="status"></p>` : ''}</section>`;
-  return `<div class="card slate"><header>${ornament}<h2>${th(title)}</h2><small>${th(sub)} · ${th(forDevice('recipes.close', device))}${presentation.both && device !== 'touch' ? ' · ' + th('recipes.switchBooks') : ''}</small>` +
+  return `<div class="card slate"><header>${ornament}<h2>${th(title)}</h2><small>${th(sub)} · <span data-recipe-controls>${th(forDevice('recipes.close', device))}</span>${presentation.both ? `<span data-recipe-switch${device === 'touch' ? ' hidden' : ''}> · ${th('recipes.switchBooks')}</span>` : ''}</small>` +
     `<button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
     chapter('potions', 'recipes.ch.potions', [
       th('recipes.note.alembic', { bulb: book.bulb, brews: book.brews }),
@@ -291,9 +455,9 @@ export function recipeBookHtml(book: RecipeBook, icons: BookIcons, device: Devic
       th('recipes.note.ice', { ice: materialName(ICE) }),
     ], book.potions.map(p => potionHtml(p, icons)).join(''),
       `<div class="potion-search"><label><span>${th('recipes.search.label')}</span><input type="search" autocomplete="off" spellcheck="false" aria-controls="potion-recipe-pages"></label><button type="button" disabled>${th('recipes.search.clear')}</button></div>`) +
-    (plant ? '' : chapter('meals', 'recipes.ch.meals', [th('recipes.note.kitchen', { cooks: book.cooks })], book.meals.map(m => mealHtml(m, icons)).join('')) +
+    (plant ? '' : guideHtml(book.potions, presentation.discoveries ?? [], icons) + chapter('meals', 'recipes.ch.meals', [th('recipes.note.kitchen', { cooks: book.cooks })], book.meals.map(m => mealHtml(m, icons)).join('')) +
     chapter('offerings', 'recipes.ch.offerings', [th('recipes.note.offerings')], book.offerings.map(o => offeringHtml(o, icons)).join(''))) +
-    `</div>`;
+    `</div><dialog class="recipe-detail" aria-labelledby="recipe-detail-title"><div class="card slate"><header><h2 id="recipe-detail-title"></h2><button type="button" class="close recipe-detail-close" aria-label="${th('inv.closeLabel')}">✕</button></header><div class="recipe-detail-content"></div></div></dialog>`;
 }
 
 /** What the book's key does to the screen: open it on the book, or close it when the book is what it shows. */

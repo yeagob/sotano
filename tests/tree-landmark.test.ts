@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MAT } from '../src/content/materials';
+import { AIR, MAT } from '../src/content/materials';
 import { GEN_VERSION } from '../src/core/seed';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { RunRandom } from '../src/core/rng';
 import { LANDSCAPE_RADIUS, LANDSCAPE_STEP, meshExteriorLandscape } from '../src/world/exterior-landscape';
 import { Mountains } from '../src/world/mountains';
 import { SEA } from '../src/world/void';
-import { CHUNK } from '../src/world/world';
+import { CHUNK, VoxelWorld } from '../src/world/world';
 import {
-  landmarkTree, meshTreeLandmark, outsideTree, treeGrandeur, treeGroundContact, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
+  landmarkTree, meshTreeLandmark, outsideTree, treeCoarseWeight, treeGrandeur, treeGroundContact, treeLandmarkBounds, treeLandmarkStory, treeLodStep, treeNativeRows,
   TREE_CONTACT_SIZE, TREE_LANDMARK_HYSTERESIS, TREE_LANDMARK_SWITCH,
 } from '../src/world/tree-landmark';
 
@@ -50,6 +50,7 @@ describe('the giant tree as a distant landmark', () => {
     expect(contact[0]).toBe(0);
     expect(contact[contact.length - 1]).toBe(0);
     for (const m of [near, far]) {
+      expect(m.positions.reduce((low, h, i) => i % 3 === 1 ? Math.min(low, h) : low, Infinity)).toBe(y);
       let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity;
       for (let i = 0; i < m.positions.length; i += 3) {
         const [x, y] = m.positions.subarray(i, i + 2);
@@ -92,18 +93,37 @@ describe('the giant tree as a distant landmark', () => {
     expect(sampledSea).toBe(true);
   });
 
-  it('keeps the normal silhouette near the live tree and smoothly grows the distant one', () => {
-    expect(treeGrandeur(120)).toBe(0);
-    expect(treeGrandeur(255)).toBe(0);
-    expect(treeGrandeur(400)).toBeGreaterThan(0.27);
-    expect(treeGrandeur(400)).toBeLessThan(0.34);
-    expect(treeGrandeur(600)).toBeGreaterThan(0.98);
-    expect(treeGrandeur(1200)).toBe(1);
-    for (let d = 260; d < 640; d++) {
-      const rate = treeGrandeur(d + 1) - treeGrandeur(d);
-      expect(rate).toBeGreaterThanOrEqual(0);
-      expect(rate).toBeLessThan(0.0044);
+  it('holds the 500-block crown from 100 to 500, blending on approach', () => {
+    expect(treeGrandeur(60)).toBe(0);
+    expect(treeGrandeur(100)).toBeCloseTo(treeGrandeur(500), 8);
+    expect(treeGrandeur(250)).toBeCloseTo(treeGrandeur(500), 8);
+    for (let d = 60; d < 100; d++) {
+      expect(treeGrandeur(d + 1)).toBeGreaterThanOrEqual(treeGrandeur(d));
+      expect(treeGrandeur(d + 1) - treeGrandeur(d)).toBeLessThan(0.03);
     }
+  });
+
+  it('hands off opaque trunk rows only below one hundred blocks', () => {
+    expect(treeNativeRows(110, 150)).toBe(0);
+    expect(treeNativeRows(100, 150)).toBe(0);
+    expect(treeNativeRows(99, 150)).toBe(4);
+    expect(treeNativeRows(95, 150)).toBe(75);
+    expect(treeNativeRows(90, 150)).toBe(150);
+    for (let d = 90; d < 100; d++) expect(treeNativeRows(d, 150)).toBeGreaterThan(treeNativeRows(d + 1, 150));
+  });
+
+  it('gives real geometry priority for placements and removals, not generated blocks', () => {
+    const w = new VoxelWorld(10, 10, 10);
+    w.set(5, 6, 5, MAT.rootbark);
+    w.enableLog();
+    w.set(5, 1, 5, MAT.brick);
+    w.set(0, 6, 0, MAT.brick);
+    expect(w.hasPlayEditsInTree(5, 5, 5, 4, 3)).toBe(false);
+    w.set(5, 6, 5, AIR);
+    expect(w.hasPlayEditsInTree(5, 5, 5, 4, 3)).toBe(true);
+    w.set(5, 6, 5, MAT.rootbark);
+    w.set(6, 7, 5, MAT.brick);
+    expect(w.hasPlayEditsInTree(5, 5, 5, 4, 3)).toBe(true);
   });
 
   it('does not toggle the distance tier back and forth at the threshold', () => {
@@ -112,4 +132,15 @@ describe('the giant tree as a distant landmark', () => {
     expect(treeLodStep(TREE_LANDMARK_SWITCH + TREE_LANDMARK_HYSTERESIS + 1, 2)).toBe(4);
     expect(treeLodStep(TREE_LANDMARK_SWITCH - TREE_LANDMARK_HYSTERESIS - 1, 4)).toBe(2);
   });
+});
+
+it('crossfades the tree continuously across the existing LOD window', () => {
+  expect(treeCoarseWeight(74)).toBe(0);
+  expect(treeCoarseWeight(82)).toBe(0.5);
+  expect(treeCoarseWeight(90)).toBe(1);
+  for (let d = 74; d < 90; d++) {
+    const step = treeCoarseWeight(d + 1) - treeCoarseWeight(d);
+    expect(step).toBeGreaterThan(0);
+    expect(step).toBeLessThan(0.095);
+  }
 });

@@ -13,7 +13,7 @@ Converting and killing are one value, a bar. Every hostile projection and boss h
 - So killing with harm and converting with love take the same damage: the being's maximum health, from the middle to either end. A being of 24 health falls to 7 bad hits of 3.5, or turns after 7 good ones. Before this ruling a good hit added a fifth of a separate warmth, so any projection turned after five good hits, whatever its life, while killing took its whole health.
 - Harm that is not an intention (a bomb, fire, a fall into lava, a kick) drains the same bar. A shell or an armor guards against harm only: love passes them, as warmth did.
 - What the code keeps in `hp` is the bar: from 0 to 2 × `maxHp` while the being is hostile. Every reading of "how much life is left" (a boss's phases, Dogma's decree, waking up, a boss's dodge after a hit) reads the distance from the middle, so love moves a fight on as much as harm does.
-- Shown over every hostile projection as a small bar above its head, and for a boss as the boss bar at the top of the screen, with a mark at the middle (see [DECISIONS §14.10](../../../art/DECISIONS.md)).
+- A projection's small overhead bar starts hidden. Damage or a positive intention reveals it for four seconds, restarting the timer on each contact, whether the projection is hostile or allied and including bosses. In the allied state the right half shows ordinary health: full health reaches the right edge, while zero approaches the centre and relapse. A healthy ally still lets a positive shot pass; that contact reveals its bar without consuming the shot. Bosses also retain their top-of-screen bar.
 
 ## What each polarity does
 

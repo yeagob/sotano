@@ -66,8 +66,12 @@ export function statGlyph(stat: StatName): string {
 }
 
 /** The inventory is the visible legend; compact notices use statModsHtml instead. */
-export function statLegendRow(stat: StatName, value: number): string {
-  return `<div class="stat-entry"><dt><span class="stat-legend-icon" aria-hidden="true">${statGlyph(stat)}</span><span class="stat-label">${escape(statLabel(stat))}</span></dt><dd>${escape(fmtStat(stat, value))}</dd></div>`;
+export function statLegendRow(stat: StatName, value: number, without?: number): string {
+  const changed = without !== undefined && Math.abs(without - value) > 1e-9;
+  const before = changed ? `<span class="stat-before">${escape(fmtStat(stat, without))} → </span>` : '';
+  const switches = new Set<StatName>(['ledgeGrab', 'missile', 'dash', 'run', 'crouch', 'twinCast', 'triad', 'spiral', 'recipes', 'walkSlow', 'flightDamage', 'freezeSphere', 'airShield', 'prescience', 'sandTravel']);
+  const delta = changed && !switches.has(stat) ? ` <small>(${escape(formattedMod({ stat, layer: 'add', value: value - without }))})</small>` : '';
+  return `<div class="stat-entry${changed ? ' stat-changed' : ''}"><dt><span class="stat-legend-icon" aria-hidden="true">${statGlyph(stat)}</span><span class="stat-label">${escape(statLabel(stat))}</span></dt><dd>${before}${escape(fmtStat(stat, value))}${delta}</dd></div>`;
 }
 
 export function formattedMod(m: StatModSpec): string {

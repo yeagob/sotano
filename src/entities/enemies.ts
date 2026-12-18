@@ -169,6 +169,8 @@ const FRIEND_GLOW = new THREE.Color(pal(FRIENDLY_LIGHT_TOKEN));
  *  BAR_LIFT blocks over the head. One geometry and four materials serve every bar. */
 const BAR_W = 12 * (1 / 16), BAR_H = 2 * (1 / 16);
 export const BAR_LIFT = 0.3;
+/** Seconds an impacted projection keeps its overhead bar visible. */
+export const BAR_REVEAL_SECONDS = 4;
 const BAR_BOX = new THREE.BoxGeometry(1, 1, 1);
 const BAR_MATS = {
   track: new THREE.MeshBasicMaterial({ color: pal('ink.void') }),
@@ -207,13 +209,19 @@ export function setBar(bar: BarView, hp: number, maxHp: number) {
   bar.love.position.x = f.love / 2;
 }
 
-/** Who carries the bar: a hostile projection on the field. A boss shows it in the HUD's boss bar instead,
- *  an ally carries none (its inversion is its sign, DECISIONS §14.6), and a creature has no side to turn. */
-export const showsBar = (e: Pick<Enemy, 'faction' | 'spec' | 'spawning' | 'hidden'>) =>
+/** Projections, including bosses and allies, reveal the bar briefly after an impact. Marine wildlife keeps
+ *  its existing separate health-bar behavior. Other creatures and hidden/forming actors never show it. */
+export const showsBar = (e: Pick<Enemy, 'faction' | 'spec' | 'spawning' | 'hidden'>, recentlyHit = false) =>
   e.spawning <= 0 && !e.hidden && (
-    e.faction === 'projection' && (e.spec.kind ?? 'projection') === 'projection' ||
+    recentlyHit && (e.faction === 'projection' || e.faction === 'self') &&
+      ((e.spec.kind ?? 'projection') === 'projection' || e.spec.kind === 'boss') ||
     e.faction === 'neutral' && isMarine(e.spec.id)
   );
+
+/** Hostile hp already uses both halves. Allied hp is ordinary health: place it on the right half so zero
+ *  approaches the middle (relapse), and full health reaches the right edge. */
+export const projectionBarHp = (e: Pick<Enemy, 'faction' | 'hp' | 'maxHp'>) =>
+  e.faction === 'self' ? e.maxHp + Math.max(0, Math.min(e.maxHp, e.hp)) : e.hp;
 
 /** The two fills of a bar at this health, in blocks along the bar from its left end: the cold part runs from
  *  the left end up to the middle at most, the captive part from the middle on. */
@@ -283,6 +291,21 @@ export class Enemies {
   private views = new Map<number, View>();
   /** The bars over hostile projections, built on first show (`drawBar`). */
   private bars = new Map<number, BarView>();
+  private barUntil = new Map<number, number>();
+
+  /** A real damage or positive-intention impact refreshes the projection's visibility window. */
+  revealBar(e: Enemy) { this.barUntil.set(e.id, this.time + BAR_REVEAL_SECONDS); }
+  barRecentlyHit(e: Enemy) { return (this.barUntil.get(e.id) ?? 0) > this.time; }
+
+  /** A healthy ally lets a positive shot pass, but its bar still reveals at the point of contact. */
+  revealHealthyAlliesAt(x: number, y: number, z: number, r: number) {
+    for (const e of this.list) {
+      if (!e.alive || e.spawning > 0 || e.hidden || e.faction !== 'self' || e.hp < e.maxHp ||
+          ((e.spec.kind ?? 'projection') !== 'projection' && e.spec.kind !== 'boss')) continue;
+      const b = e.body;
+      if (Math.abs(x - b.x) < b.hw + r && Math.abs(z - b.z) < b.hw + r && y > b.y - r && y < b.y + b.h + r) this.revealBar(e);
+    }
+  }
   /** Where the bars face: the player's eye, read once per update. */
   private eye: { x: number; z: number } | null = null;
   private flows = new Map<string, FlowField>();
@@ -340,6 +363,7 @@ export class Enemies {
     // the bars share one geometry and four materials with every other set: take them out before freeing the rest
     for (const bar of this.bars.values()) this.group.remove(bar.group);
     this.bars.clear();
+    this.barUntil.clear();
     this.group.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
   }
 
@@ -406,6 +430,7 @@ export class Enemies {
   }
 
   hurt(e: Enemy, amount: number, kx: number, kz: number, playerCaused = false) {
+    this.revealBar(e);
     e.flashWarm = false;
     const shell = e.spec.shell;
     if (shell) {
@@ -426,6 +451,7 @@ export class Enemies {
   /** Love reaches a hostile projection: its bar fills by `amount`, never past the top (combat/polarity.ts). A
    *  shell or armor guards against harm only, so love passes them; it still flashes, resets the clock and pushes. */
   mend(e: Enemy, amount: number, kx: number, kz: number) {
+    this.revealBar(e);
     e.flashWarm = false;
     e.hp = Math.min(barTop(e.maxHp), e.hp + amount);
     e.clock = 0;
@@ -520,6 +546,7 @@ export class Enemies {
     }
     const bar = this.bars.get(e.id);
     if (bar) { this.group.remove(bar.group); this.bars.delete(e.id); }
+    this.barUntil.delete(e.id);
   }
 
   hide(e: Enemy, hidden: boolean) {
@@ -738,6 +765,7 @@ export class Enemies {
    */
   suffocate(e: Enemy, amount: number) {
     if (!e.alive) return;
+    this.revealBar(e);
     e.hp -= amount;
     e.flash = 0.15;
     const b = e.body;
@@ -1319,7 +1347,7 @@ export class Enemies {
   /** The bar over a hostile projection: unlit, facing the player, in the fog like the body. */
   private drawBar(e: Enemy) {
     let bar = this.bars.get(e.id);
-    const show = showsBar(e);
+    const show = showsBar(e, this.barRecentlyHit(e));
     if (!show) { if (bar) bar.group.visible = false; return; }
     if (!bar) {
       bar = buildBar();
@@ -1330,6 +1358,6 @@ export class Enemies {
     bar.group.visible = true;
     bar.group.position.set(b.x, b.y + b.h + BAR_LIFT + (e.spec.barOffset ?? 0), b.z);
     if (this.eye) bar.group.rotation.y = Math.atan2(this.eye.x - b.x, this.eye.z - b.z);
-    setBar(bar, e.hp, e.maxHp);
+    setBar(bar, projectionBarHp(e), e.maxHp);
   }
 }

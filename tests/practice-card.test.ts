@@ -98,10 +98,11 @@ describe('practice card scroll (#375)', () => {
 
 
 describe('practice pickup reading time', () => {
-  it('scales with the text and stays between three and five seconds', () => {
-    expect(practiceBannerMillis(0)).toBe(3000);
-    expect(practiceBannerMillis(200)).toBe(4000);
-    expect(practiceBannerMillis(1000)).toBe(5000);
+  it('scales with the text and stays between six and ten seconds', () => {
+    expect(practiceBannerMillis(0)).toBe(6000);
+    expect(practiceBannerMillis(200)).toBe(8000);
+    expect(practiceBannerMillis(400)).toBe(10000);
+    expect(practiceBannerMillis(1000)).toBe(10000);
   });
 });
 
@@ -185,20 +186,27 @@ describe('practice card closed by a key or button (#865)', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  const ALL_KEYS = ['KeyQ', 'KeyF', 'Enter', 'Space', 'Escape', 'Digit3', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-
-  it('every key closes the card on its release, the move keys included', () => {
+  it('only closes after three distinct movement presses and resets on reopen', () => {
     const { inp, key, keyUp } = fakeInput();
-    for (const code of ALL_KEYS) {
-      inp.practiceCardOpen = true;
-      key(code);
-      expect(inp.closesPractice, `${code} down`).toBe(false);
-      inp.endFrame();
-      keyUp(code);
-      expect(inp.closesPractice, `${code} up`).toBe(true);
-      inp.endFrame();
-      inp.practiceCardOpen = false;
+    inp.practiceCardOpen = true;
+    for (let n = 1; n <= 3; n++) {
+      key('KeyW'); inp.endFrame(); keyUp('KeyW');
+      expect(inp.closesPractice, `press ${n}`).toBe(n === 3); inp.endFrame();
     }
+    inp.practiceCardOpen = false; inp.practiceCardOpen = true;
+    key('ArrowLeft'); inp.endFrame(); keyUp('ArrowLeft');
+    expect(inp.closesPractice).toBe(false);
+  });
+
+  it('ignores unrelated keys and preserves deliberate Enter or Escape', () => {
+    const { inp, key, keyUp } = fakeInput();
+    inp.practiceCardOpen = true;
+    for (const code of ['KeyQ', 'Space', 'Digit3']) {
+      key(code); inp.endFrame(); keyUp(code);
+      expect(inp.closesPractice, code).toBe(false); inp.endFrame();
+    }
+    key('Enter'); inp.endFrame(); keyUp('Enter');
+    expect(inp.closesPractice).toBe(true);
   });
 
   it('a key held from before the card opened does not close it, even when released while it is open', () => {
@@ -219,13 +227,13 @@ describe('practice card closed by a key or button (#865)', () => {
   it('a key pressed while open and still held does not close the card until it is released', () => {
     const { inp, key, keyUp } = fakeInput();
     inp.practiceCardOpen = true;
-    key('KeyQ');
+    key('Enter');
     expect(inp.closesPractice).toBe(false);
     inp.endFrame();
     inp.poll(1 / 60);
     expect(inp.closesPractice).toBe(false);
     inp.endFrame();
-    keyUp('KeyQ');
+    keyUp('Enter');
     expect(inp.closesPractice).toBe(true);
   });
 
@@ -241,7 +249,7 @@ describe('practice card closed by a key or button (#865)', () => {
     expect(inp.closesPractice).toBe(false);
     inp.endFrame();
     keyUp('KeyW');
-    expect(inp.closesPractice).toBe(true);
+    expect(inp.closesPractice).toBe(false);
   });
 
   it('a press made while the card is closed never closes a card opened later', () => {
@@ -257,6 +265,7 @@ describe('practice card closed by a key or button (#865)', () => {
   it('the key that closes the card moves nothing on its release frame, and the same key moves on the next frame', () => {
     const { inp, key, keyUp } = fakeInput();
     inp.practiceCardOpen = true;
+    for (let n = 0; n < 2; n++) { key('KeyW'); inp.endFrame(); keyUp('KeyW'); inp.endFrame(); }
     key('KeyW');
     inp.endFrame();
     keyUp('KeyW');
@@ -297,9 +306,9 @@ describe('practice card closed by a key or button (#865)', () => {
   it('the key press that closes the card fires none of the actions bound to it, until it is up', () => {
     const { inp, key, keyUp } = fakeInput();
     inp.practiceCardOpen = true;
-    key('Space');
+    key('Enter');
     inp.endFrame();
-    keyUp('Space');
+    keyUp('Enter');
     expect(inp.closesPractice).toBe(true);
     inp.suppressPressedInputs();
     expect(inp.hit('jump')).toBe(false);
@@ -311,8 +320,9 @@ describe('practice card closed by a key or button (#865)', () => {
     expect(inp.hit('jump')).toBe(true);
   });
 
-  it('a gamepad button closes the card when it goes down, and a held one does not', () => {
+  it('a gamepad confirm button closes the card when it goes down, and a held one does not', () => {
     const { inp } = fakeInput();
+    inp.practiceCardOpen = true;
     pad([PAD.B]);
     inp.poll(1 / 60);
     expect(inp.closesPractice).toBe(true);
@@ -321,8 +331,21 @@ describe('practice card closed by a key or button (#865)', () => {
     expect(inp.closesPractice).toBe(false);
   });
 
+  it('counts separate D-pad presses, not held frames', () => {
+    const { inp } = fakeInput();
+    inp.practiceCardOpen = true;
+    for (let n = 1; n <= 3; n++) {
+      pad([PAD.UP]); inp.poll(1 / 60);
+      expect(inp.closesPractice, `press ${n}`).toBe(n === 3); inp.endFrame();
+      pad([PAD.UP]); inp.poll(1 / 60);
+      expect(inp.closesPractice, `held ${n}`).toBe(false); inp.endFrame();
+      pad([]); inp.poll(1 / 60); inp.endFrame();
+    }
+  });
+
   it('a gamepad press that closes the card fires none of its actions either', () => {
     const { inp } = fakeInput();
+    inp.practiceCardOpen = true;
     pad([PAD.A]);
     inp.poll(1 / 60);
     expect(inp.closesPractice).toBe(true);
