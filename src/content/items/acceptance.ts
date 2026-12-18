@@ -7,7 +7,7 @@ export default defineItem({
   description: 'When you learn to want what you already have, happiness is no longer somewhere else.',
   effect: 'Your own bomb and thrown-block explosions no longer damage you. +1 heart container.',
   hideVisibleCredit: true,
-  inspiredBy: 'Radical acceptance (Dialectical Behaviour Therapy)',
+  inspiredBy: '',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),

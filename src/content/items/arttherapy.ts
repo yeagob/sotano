@@ -53,7 +53,7 @@ export default defineItem({
   name: 'Art Therapy',
   description: 'Making something changes you. What your hands make, your heart can read.',
   effect: 'Placing 4 connected blocks in the same room heals a quarter heart. Once per room, and in four rooms per floor at most.',
-  inspiredBy: 'Art therapy; the idea that making art transforms people',
+  inspiredBy: '',
   pools: { treasure: 1 },
   tags: ['sacral', 'emotion', 'blocks'],
   color: pal('path.emotion.glow'),

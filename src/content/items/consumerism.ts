@@ -7,7 +7,7 @@ export default defineItem({
   description: "With your arms full, it is harder to build.",
   effect: "Block placement reach ×0.85 and throw speed ×0.85.",
   teaching: "Before taking one more thing, look at what your hands already hold. What would you like to put down?",
-  inspiredBy: 'The Roots · Santiago Dopazo (#801)',
+  inspiredBy: '',
   hideVisibleCredit: true,
   pools: { unlock: 1 },
   harmful: true,
