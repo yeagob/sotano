@@ -52,7 +52,7 @@ try {
   await page.locator('#overlay[data-tab="items"] #inventory').waitFor({ state: 'visible', timeout: 30000 });
   rec.step('Opened Practices via Escape and its tab');
   const stats = page.locator('#inventory summary[data-id="stats"]');
-  assert.equal(await stats.textContent(), 'Estado');
+  assert.equal(await stats.textContent(), 'Estadísticas');
   const statsOpen = () => stats.evaluate(node => node.parentElement.open);
   const startedOpen = await statsOpen();
   await stats.click();
@@ -62,7 +62,7 @@ try {
   await chakras.click();
   assert.equal(await chakras.evaluate(node => node.parentElement.open), true);
   assert.equal(await page.locator('#inventory .chakras li').count(), 7);
-  rec.step('Toggled State and opened the seven-chakra panel');
+  rec.step('Toggled Statistics and opened the seven-chakra panel');
   await rec.shot('real-practices-state');
 } catch (error) {
   failure = error;

@@ -247,6 +247,10 @@ export class StatSheet {
     this.mods = this.mods.filter(m => !sources.has(m.source));
     this.cache = null;
   }
+  /** Read-only counterfactual, computed by the same layers and limits as the live sheet. */
+  withoutSources(sources: ReadonlySet<string>): Stats {
+    return computeStats(this.mods.filter(m => !sources.has(m.source)));
+  }
   get all(): Stats { return (this.cache ??= computeStats(this.mods)); }
   get<K extends StatName>(k: K) { return this.all[k]; }
 }

@@ -45,6 +45,10 @@ The vault's centre holds one chest, the practice of the room, kept by the Bounda
 
 A chest is placed only on a plain floor tile with clear air above. It never stands in the three tiles in front of any door, never in the centre where projections appear, and never beside a pedestal, a key spot or the hole. Nothing may be in the layers above it. So a chest never blocks a door, a spawn, a pedestal or the way down. The random choice of place has its own stream, so an existing room does not change when chests are added.
 
+## Rendering at the Diamond Castle
+
+The twelve Diamond Castle chests use the same authored mesh faces, UVs and lighting as other chests. Their solid body and hinged lid each group opaque faces by their existing material before drawing; the lock, keyholes, opening glow and clearances remain independent. Locked shells share a small immutable geometry cache across key counts and runs. Nothing is hidden by distance or by the maze walls; neither the chest voxels, rewards, opening rules nor save data change (#1060).
+
 ## Notes
 
 - The old design text cited a generator version of 5. The number is a release counter in the code, not a design fact; this document does not keep it.

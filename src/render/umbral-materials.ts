@@ -210,7 +210,7 @@ const approved = new Set([
   MAT.loam, MAT.dirt, MAT.stone, MAT.bedrock, MAT.flagstone, MAT.frame, MAT.goldframe, MAT.brick,
   MAT.rubble, MAT.wetbrick, MAT.ashlar, MAT.crate, MAT.pedestal, MAT.ore, MAT.obsidian, MAT.chest, MAT.chestopen,
 ]);
-const otherRenderers = new Set([MAT.air, MAT.bomb, MAT.alembic, MAT.kitchen]);
+const otherRenderers = new Set([MAT.air, MAT.bomb, MAT.alembic, MAT.kitchen, MAT.affirmedcrate]);
 const topFaces = [
   [TILE_GRASS_TOP, MAT.grass],
   [TILE_LOG_TOP, MAT.log],

@@ -85,6 +85,19 @@ describe('the game chooses and uses the active carried item', () => {
     expect(g.player.hand).toEqual([1, 2, 3]);
   });
 
+  it('re-announces an explicitly reselected occupied slot without changing inventory', () => {
+    const g = rig([flask]);
+    g.chooseCarried(0, true);
+    g.chooseCarried(0, true);
+    expect(g.hud.toast).toHaveBeenCalledTimes(2);
+    expect(g.hud.toast).toHaveBeenLastCalledWith('hand.active', { item: flaskName(flask) });
+    expect(g.hud.carriedChanged).not.toHaveBeenCalled();
+    expect(g.player.hand).toEqual([flask]);
+    g.chooseCarried(1, true);
+    g.chooseCarried(-1, true);
+    expect(g.hud.toast).toHaveBeenCalledTimes(2);
+  });
+
   it('a meal or a potion made active shows the brief popup with its name only (issue #550)', () => {
     const hearty = { potion: 'meal-hearty' as PotionId };
     const g = rig([1, hearty, flask]);

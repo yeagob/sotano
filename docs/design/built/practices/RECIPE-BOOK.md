@@ -29,3 +29,9 @@ The Roots Recipe Book shows potion routes using at least one part of a being, in
 ## Family names in the book
 
 Ingredient families use labels distinct from part kinds: Matter/Materia (`body`), Ideas/Ideas (`mind`), Feeling/Sentir (`emotion`) and Drive/Ímpetu (`will`). The book uses them in ingredient requirements, family brew routes, echo routes, explanatory notes and discovered-source bestiary headings. The finished-potion affinity badge deliberately keeps the existing path name. These are display labels only: internal paths, source matching, saves, crafting, filtering, practice bodies and chakras remain unchanged. Exact pattern and lineage ingredients retain their source names.
+
+## Search and close reading (#1048)
+
+Both books search the complete player-facing content of each potion in the active language, including the full effect even when the index displays a short stat readout, plus ingredient types, sources, family names, materials and variant rules. Accents and case do not matter. Each book keeps its own query while switching tabs or opening an expanded card. The beings bestiary uses the filtered potion set and the same ingredient eligibility, limited to discoveries. Nourishment never adds the bestiary or beings recipes.
+
+Select a potion's name or card to see all its effects and alternatives in a larger slate. Select an ingredient to highlight it and enlarge its icon in that same recipe. An isolated bestiary part opens a part-only view, not a fictional recipe. The dialog supports native keyboard focus, Escape and a close button, restores focus on dismissal, and scrolls separately from the index.

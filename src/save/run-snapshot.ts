@@ -1,14 +1,18 @@
+import { MAT } from '../content/materials';
 // The run snapshot (docs/design/not-built/progression/RUN-SAVE.md §6): what a calm moment of a run holds that the seed
 // and the generation inputs cannot rebuild. Pure: no DOM, no three.js. Every field is plain JSON; the voxel log rides
 // inside it as base64 (§8). The validator is in run-snapshot-parse.ts; the version rules (§9.2) are here.
 
 import type { RuntimeStream } from '../core/rng';
+import type { TreeLayout } from '../world/tree';
 import { classifyStored, type RunClass, type RunHeader } from './run-store';
 import { decodeVoxelLog, encodeVoxelLog, type VoxelLogEntry } from './voxel-log';
 
 /** What `newRun` was handed (RUN-SAVE §6.1): read from the save record at the run's start, so the resume regenerates
  *  from these, never from the record as it is now. */
 export interface GenInputs {
+  /** Runs without a layout keep their original tree, including all future storeys. */
+  treeLayout?: TreeLayout;
   /** The 32-bit root. */
   seed: number;
   /** The run's mastery level and the global difficulty it set. */
@@ -296,7 +300,57 @@ export function unpackVoxels(text: string): VoxelLogEntry[] | null {
 
 // ───────────────────────── JSON ─────────────────────────
 
-/** The snapshot as the run part's JSON text. */
+/** Rewrite only persisted material fields. Falling debris is transient; held, placed and mended crates
+ * use these fields. Keep stable world addresses and unambiguous per-snapshot inventory positions. */
+function mapCrateMaterials(s: RunSnapshot, map: (m: number, address: string) => number): RunSnapshot {
+  const carried = (m: CarriedPlain, address: string): CarriedPlain => typeof m === 'number' ? map(m, address) : m;
+  const log = unpackVoxels(s.world.voxels);
+  let changed = false;
+  const voxels = log?.map(([i, m]) => {
+    const next = map(m, `voxel:${i}`);
+    changed ||= m !== next;
+    return [i, next] as const;
+  });
+  const edits = s.ego?.edits?.map(([x, y, z, m]) => [x, y, z, map(m, `ego:${x},${y},${z}`)] as const);
+  return {
+    ...s,
+    world: {
+      ...s.world,
+      voxels: changed && voxels ? packVoxels(voxels) : s.world.voxels,
+      terrain: s.world.terrain.map(e => ({ ...e, m: map(e.m, `terrain:${e.chunk.join(',')}:${e.li}`) })),
+    },
+    player: { ...s.player, hand: s.player.hand.map((m, i) => carried(m, `hand:${i}`)) },
+    things: {
+      ...s.things,
+      pickups: s.things.pickups.map((p, i) => p.carried === null ? p : {
+        ...p, carried: carried(p.carried, `pickup:${i}:${p.room}:${p.x},${p.y},${p.z}`),
+      }),
+      labs: s.things.labs.map(l => ({ ...l, bulb: l.bulb.map((m, i) => carried(m, `lab:${l.at}:${i}`)) })),
+    },
+    ...(s.ego && edits ? { ego: { ...s.ego, edits } } : {}),
+  };
+}
+
+/** Keep all old material fields on ID 6 so the published reader can still load a new save.
+ * The optional sidecar identifies the normalized records without changing the existing save version. */
 export function encodeRunSnapshot(s: RunSnapshot): string {
-  return JSON.stringify(s);
+  const addresses = new Set<string>();
+  const compatible = mapCrateMaterials(s, (m, address) => {
+    if (m !== MAT.affirmedcrate) return m;
+    addresses.add(address);
+    return MAT.crate;
+  });
+  return JSON.stringify(addresses.size ? {
+    ...compatible, copiedCrates: { version: 1, addresses: [...addresses].sort() },
+  } : compatible);
+}
+
+/** Restore only explicitly tagged ordinary crates. Ignore unknown versions, malformed or stale addresses. */
+export function restoreSavedCrateCopies(s: RunSnapshot, raw: unknown): RunSnapshot {
+  if (!raw || typeof raw !== 'object') return s;
+  const { version, addresses } = raw as { version?: unknown; addresses?: unknown };
+  if (version !== 1 || !Array.isArray(addresses) || addresses.some(a => typeof a !== 'string')) return s;
+  const tagged = new Set<string>(addresses);
+  if (!tagged.size) return s;
+  return mapCrateMaterials(s, (m, address) => m === MAT.crate && tagged.has(address) ? MAT.affirmedcrate : m);
 }

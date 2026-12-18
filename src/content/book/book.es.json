@@ -158,7 +158,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "4-hall-n", "layout": "lesson", "title": "Tus prácticas", "text": "Cada práctica que recoges te da mejoras o nuevas habilidades. Para ver lo que has conseguido en esta partida, pulsa Tab o abre el menú con Esc y elige Prácticas.", "image": "training/es/practices" },
-          "south": { "id": "4-hall-s", "layout": "lesson", "title": "Tus estadísticas", "text": "En tus prácticas, abre la sección Estado para ver tus estadísticas. Si seleccionas una práctica, verás qué modifica.", "image": "training/es/stats" }
+          "south": { "id": "4-hall-s", "layout": "lesson", "title": "Tus estadísticas", "text": "En tus prácticas, abre la sección Estadísticas para ver tus valores actuales. Si seleccionas una práctica, verás qué modifica.", "image": "training/es/stats" }
         },
         "roots-step": {
           "north": { "id": "4-step-n", "layout": "lesson", "title": "Tus chakras", "text": "En Prácticas, abre Chakras. Allí puedes ver los que has descubierto y cuánto te falta para abrir cada uno en esta partida.", "image": "training/es/chakras" },
