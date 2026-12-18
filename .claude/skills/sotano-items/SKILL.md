@@ -15,7 +15,7 @@ export default defineItem({
   name: 'Gratitude Journal',           // a technique/concept or a public-domain work, never a trademark
   description: 'What the practice is about (its meaning, in the story voice).',
   effect: 'Luck +1.5: cleared rooms leave a reward more often.',   // plainly, with numbers
-  inspiredBy: 'Gratitude journaling (positive psychology)',   // credit, required
+  inspiredBy: 'Gratitude journaling (positive psychology)',   // optional credit, only when intentionally retained
   pools: { treasure: 1 },              // where it drops, with weights
   tags: ['heart', 'emotion'],          // exactly one chakra first: root | sacral | solar | heart | throat | brow | crown (src/content/chakras.ts); path tags may follow
   color: pal('path.emotion.glow'),     // the primary path's glow token (tests/art-content.test.ts)
@@ -63,7 +63,7 @@ Then add it to `src/content/items/index.ts`.
 
 | Layer | Where | Catches |
 |---|---|---|
-| 1. Static validation | `items/validate.ts`, run at startup and in tests | Bad ids, missing credit/path/icon, unknown stats, non-finite values, bad suppressions, impossible requirements |
+| 1. Static validation | `items/validate.ts`, run at startup and in tests | Bad ids, missing path/icon, unknown stats, non-finite values, bad suppressions, impossible requirements |
 | 2. Runtime guards | `core/events.ts`, `core/stats.ts` | A throwing hook is logged and skipped; slow hooks are reported; nested emits capped; deferred queue capped; NaN/Infinity stats fall back to base |
 | 3. Synergy matrix | `tests/synergy-matrix.test.ts` | Every item alone and every pair, every event fired with sample payloads: no errors, finite stats within limits, chain reactions settle. `SAMPLES` is a typed map over `keyof GameEvents`, so a sample for a new event fails the typecheck; the sample should exercise the new event's new fields (for example `absorb` on an intention). |
 | 4. Inventory invariants | `tests/items.test.ts` | Gain then lose leaves no residue; serialize/restore is identical; `onGain` runs once |
@@ -75,9 +75,9 @@ When you add an **event**, add a sample payload to `SAMPLES` in the synergy matr
 ## 4. Checklist for a new item
 
 - [ ] File + index entry; passes `validateItem`.
-- [ ] Name/credit follow the story and naming rules in `docs/design/built/story/README.md`, and the source is in `docs/lore/SOURCES.md` (sotano-lore skill); ask the owner if the practice or its meaning is unclear.
+- [ ] Name/credit follow the story and naming rules in `docs/design/built/story/README.md`, and any deliberately retained source is in `docs/lore/SOURCES.md` (sotano-lore skill); ask the owner if the practice or its meaning is unclear.
 - [ ] `effect` line is clear, complete and has the real numbers.
-- [ ] Translated in every catalog in `src/i18n/locales/` (name, description, effect, `inspiredBy`, `messages`), with the same numbers, and its teaching written in every catalog (`teach.<id>.quote`, `teach.<id>.lesson`: an original phrase or a short paraphrase of a public-domain idea, never a quote put in a real person's mouth; issue #202); text it shows uses `messages` + `api.toast(id)`, own damage labels go in `causes` (`sotano-i18n` skill).
+- [ ] Translated in every catalog in `src/i18n/locales/` (name, description, effect, optional `inspiredBy`, `messages`), with the same numbers, and its teaching written in every catalog (`teach.<id>.quote`, `teach.<id>.lesson`: an original phrase or a short paraphrase of a public-domain idea, never a quote put in a real person's mouth; issue #202); text it shows uses `messages` + `api.toast(id)`, own damage labels go in `causes` (`sotano-i18n` skill).
 - [ ] Uses stats where possible; hooks have ids and correct priorities.
 - [ ] Visual: icon passes `tests/art-content.test.ts` and is reviewed in `?gallery`. Pickup, banner and Tab are checked in the browser, or, if pointer lock prevents it, the PR lists it under Not verified and the art gate stays open.
 - [ ] `npm test` green (matrix included). If it interacts with another item in a special way, add a synergy and a test for it.

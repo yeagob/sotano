@@ -38,7 +38,7 @@ const WORD_FIELDS: { key: keyof Omit<Words, 'messages'>; label: string; where: s
   { key: 'name', label: 'Name', where: 'card · inventory' },
   { key: 'description', label: 'Meaning', where: 'card · inventory “In the game”', big: true },
   { key: 'effect', label: 'Effect (with the numbers)', where: 'card · inventory “In the game”', big: true },
-  { key: 'inspiredBy', label: 'Inspired by (credit)', where: 'card · inventory “Teaching”' },
+  { key: 'inspiredBy', label: 'Inspired by (optional credit)', where: 'card · inventory “Teaching”' },
   { key: 'quote', label: 'Teaching: the phrase', where: 'inventory “Teaching”', big: true },
   { key: 'lesson', label: 'Teaching: how to live it', where: 'inventory “Teaching”', big: true },
 ];
@@ -136,7 +136,7 @@ function problemsOf(p: Practice): string[] {
   for (const lang of LANGS) {
     for (const f of WORD_FIELDS) {
       const v = p[lang][f.key];
-      const need = f.key === 'quote' || f.key === 'lesson' || (f.key !== 'inspiredBy' && p.en[f.key] !== undefined) || (f.key === 'inspiredBy' && p.en.inspiredBy !== undefined);
+      const need = f.key !== 'inspiredBy' && (f.key === 'quote' || f.key === 'lesson' || p.en[f.key] !== undefined);
       if (need && (v === undefined || v.trim() === '')) out.push(`${lang.toUpperCase()}: ${f.label.toLowerCase()} is missing`);
       if (v !== undefined && v !== v.trim()) out.push(`${lang.toUpperCase()}: ${f.label.toLowerCase()} has a leading or trailing space`);
     }
@@ -315,7 +315,7 @@ function wordPair(p: Practice, key: keyof Omit<Words, 'messages'>, label: string
     ta.value = p[lang][key] ?? '';
     const mark = () => {
       ta.classList.toggle('changed', (p[lang][key] ?? '') !== (saved[lang][key] ?? ''));
-      ta.classList.toggle('missing', !(p[lang][key] ?? '').trim() && (key === 'quote' || key === 'lesson' || p.en[key] !== undefined));
+      ta.classList.toggle('missing', key !== 'inspiredBy' && !(p[lang][key] ?? '').trim() && (key === 'quote' || key === 'lesson' || p.en[key] !== undefined));
     };
     mark();
     const count = el('span', {}, String([...ta.value].length));

@@ -235,12 +235,11 @@ describe('Hearth (fire synergy)', () => {
 });
 
 describe('the fire practices in the catalogue', () => {
-  it('are path practices with the fire tag, quality and credit', () => {
+  it('are path practices with the fire tag and quality', () => {
     for (const id of ['tummo', 'firewalking', 'prometheus']) {
       const d = ITEM_BY_ID.get(id);
       expect(d, id).toBeDefined();
       expect(d!.tags).toContain('fire');
-      expect(d!.inspiredBy).toBeTruthy();
       expect(d!.pools).toEqual({ treasure: 1 });
     }
     expect(ITEM_BY_ID.get('tummo')!.quality).toBe(2);

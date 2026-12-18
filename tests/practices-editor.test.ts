@@ -57,6 +57,18 @@ describe('practices editor', () => {
     expect(ITEMS.filter(d => read.has(d.id)).length).toBeGreaterThan(80);
   });
 
+  it('allows clearing and restoring optional credits in both languages', () => {
+    const dir = copy(); made.push(dir);
+    savePractices(dir, [{ id: 'gratitude', en: { inspiredBy: '' }, es: { inspiredBy: '' } }]);
+    let p = byId((readPractices(dir) as { items: Practice[] }).items).get('gratitude')!;
+    expect(p.en.inspiredBy).toBe('');
+    expect(p.es.inspiredBy).toBe('');
+    savePractices(dir, [{ id: 'gratitude', en: { inspiredBy: 'A source' }, es: { inspiredBy: 'Una fuente' } }]);
+    p = byId((readPractices(dir) as { items: Practice[] }).items).get('gratitude')!;
+    expect(p.en.inspiredBy).toBe('A source');
+    expect(p.es.inspiredBy).toBe('Una fuente');
+  });
+
   it('saves chakra and multiple or no bodies, preserving unrelated tags', () => {
     const dir = copy(); made.push(dir);
     savePractices(dir, [{ id: 'bilateral', path: 'sacral', bodies: ['body', 'mind'] }]);

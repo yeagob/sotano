@@ -118,14 +118,26 @@ describe('Acceptance review (#832)', () => {
     for (const card of [pickup, pause]) {
       expect(card.split(text.description)).toHaveLength(2);
       expect(card).toContain(text.effect);
-      expect(card).not.toContain(text.inspiredBy);
+      if (text.inspiredBy) expect(card).not.toContain(text.inspiredBy);
     }
     expect(pause).toContain(teaching.lesson);
-    expect(def.inspiredBy).toContain('Dialectical Behaviour Therapy');
     expect(def.stats).toEqual([{ stat: 'maxHearts', layer: 'add', value: 1 }]);
     const other = ITEM_BY_ID.get('affirmation')!;
     const otherText = itemText(other);
-    expect(practiceDetailHtml(other, otherText, practiceTeaching(other))).toContain(otherText.inspiredBy);
+    if (otherText.inspiredBy) expect(practiceDetailHtml(other, otherText, practiceTeaching(other))).toContain(otherText.inspiredBy);
+  });
+});
+
+describe('optional credit', () => {
+  it('hides absent or empty credits but retains an explicitly provided credit', () => {
+    const def = ITEM_BY_ID.get('affirmation')!;
+    const words = itemText(def), teaching = practiceTeaching(def);
+    for (const credit of [undefined, '']) {
+      const text = { ...words, inspiredBy: credit };
+      expect(practiceDetailHtml(def, text, teaching)).not.toContain('Inspired by');
+      expect(practiceBannerHtml(def, text, [], [], 'keyboard')).not.toContain('Inspired by');
+    }
+    expect(practiceDetailHtml(def, { ...words, inspiredBy: 'Known source' }, teaching)).toContain('Known source');
   });
 });
 
