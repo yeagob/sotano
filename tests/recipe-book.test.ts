@@ -10,7 +10,7 @@ import { MATERIALS } from '../src/content/materials';
 import { PRESENCE_TALK, PRESENCES, unlocksPresence, type PresenceId } from '../src/content/presences';
 import { ITEM_BY_ID } from '../src/content/items';
 import { mealOf } from '../src/game/kitchen';
-import { guideAccepts, potionSearchKey, recipeBook, recipeBookHtml, recipesKeyOutcome, potionName, type Way } from '../src/game/recipe-book';
+import { guideAccepts, potionSearchKey, recipeSearchMatches, recipeBook, recipeBookHtml, recipesKeyOutcome, potionName, type Way } from '../src/game/recipe-book';
 import { validateItem } from '../src/items/validate';
 import { isHandedOut } from '../src/items/pool';
 import { BASE_STATS, STAT_LIMITS, computeStats } from '../src/core/stats';
@@ -321,6 +321,22 @@ describe('potion recipe search (#965)', () => {
   it('ignores case, accent marks and surrounding whitespace', () => {
     expect(potionSearchKey('  POCIÓN ÁZUL  ')).toBe('pocion azul');
     expect(potionSearchKey('Pocio\u0301n')).toBe('pocion');
+  });
+
+  it('renders whole effects for indexing and expanded details in both books and languages', () => {
+    for (const lang of ['es', 'en'] as const) for (const scope of ['beings', 'plant-mineral'] as const) {
+      setLocale(lang);
+      const html = recipeBookHtml(recipeBook(scope), icons, 'keyboard');
+      const card = (id: string) => html.match(new RegExp(`<li class="page" data-potion="${id}"[^]*?<\/li>`))?.[0] ?? '';
+      const tincture = card('questioning-tincture');
+      expect(recipeSearchMatches(potionSearchKey(tincture), [lang === 'es' ? 'llave menos' : 'key less'])).toBe(true);
+      const stride = card('stride-tonic');
+      const detailOnly = lang === 'es' ? 'mayus' : 'shift';
+      expect(stride.split('recipe-full-effect')[0].toLowerCase()).not.toContain(detailOnly);
+      expect(recipeSearchMatches(potionSearchKey(stride), [detailOnly])).toBe(true);
+      expect(stride).toContain('data-recipe-ingredient');
+      expect(html).toContain('<dialog class="recipe-detail"');
+    }
   });
 
   it('renders exactly one search field in the potion chapter of each catalogue', () => {

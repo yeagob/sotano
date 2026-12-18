@@ -102,7 +102,50 @@ function box(parent: THREE.Object3D, m: THREE.Material | THREE.Material[], x0: n
 const faces = (out: THREE.Material, inn: THREE.Material, inward: number): THREE.Material[] =>
   [0, 1, 2, 3, 4, 5].map(f => f === inward ? inn : out);
 
-export function buildChest(opts: { keys: number; practice: boolean }): ChestModel {
+type ShellBatch = { geometry: THREE.BufferGeometry; material: THREE.Material };
+const shells = new Map<number, { body: readonly ShellBatch[]; lid: readonly ShellBatch[] }>();
+
+/** One immutable mesh per material in each rigid group. Only the direct, translated boxes from box()
+ *  participate: the lid hinge, lock, keyholes and translucent interior retain their own transforms. */
+function batchShell(group: THREE.Group, cached?: readonly ShellBatch[]): readonly ShellBatch[] {
+  const pieces = group.children.filter((piece): piece is THREE.Mesh<THREE.BoxGeometry> => piece instanceof THREE.Mesh);
+  let batches = cached;
+  if (!batches) {
+    const parts = new Map<THREE.Material, { p: number[]; n: number[]; uv: number[] }>();
+    for (const piece of pieces) {
+      const { index, attributes, groups } = piece.geometry;
+      const pos = attributes.position!, norm = attributes.normal!, uv = attributes.uv!;
+      const { x, y, z } = piece.position;
+      const write = (material: THREE.Material, start: number, count: number) => {
+        let data = parts.get(material);
+        if (!data) { data = { p: [], n: [], uv: [] }; parts.set(material, data); }
+        for (let i = start; i < start + count; i++) {
+          const v = index!.getX(i);
+          data.p.push(pos.getX(v) + x, pos.getY(v) + y, pos.getZ(v) + z);
+          data.n.push(norm.getX(v), norm.getY(v), norm.getZ(v));
+          data.uv.push(uv.getX(v), uv.getY(v));
+        }
+      };
+      if (Array.isArray(piece.material)) {
+        for (const face of groups) write(piece.material[face.materialIndex!]!, face.start, face.count);
+      } else {
+        write(piece.material, 0, index!.count);
+      }
+    }
+    batches = Array.from(parts, ([material, data]) => {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(data.p, 3));
+      geometry.setAttribute('normal', new THREE.Float32BufferAttribute(data.n, 3));
+      geometry.setAttribute('uv', new THREE.Float32BufferAttribute(data.uv, 2));
+      return { geometry, material };
+    });
+  }
+  group.remove(...pieces);
+  for (const { geometry, material } of batches) group.add(new THREE.Mesh(geometry, material));
+  return batches;
+}
+
+export function buildChest(opts: { keys: number; practice: boolean; batchShell?: boolean }): ChestModel {
   const keys = Math.max(0, Math.min(3, Math.floor(opts.keys)));
   const locked = keys > 0;
   const m = mats();
@@ -188,6 +231,15 @@ export function buildChest(opts: { keys: number; practice: boolean }): ChestMode
   glow.position.set(0, 10 * T, 0);
   glow.scale.set(1.1, 1.1, 1);
   inner.add(glow);
+
+  if (opts.batchShell) {
+    // All lock widths share the same rigid shell; the independently animated lock is not batched.
+    const key = Number(locked) + (opts.practice ? 2 : 0);
+    const cached = shells.get(key);
+    const batchedBody = batchShell(body, cached?.body);
+    const batchedLid = batchShell(top, cached?.lid);
+    if (!cached) shells.set(key, { body: batchedBody, lid: batchedLid });
+  }
 
   return { root, lid, lock, inner, keyholes };
 }

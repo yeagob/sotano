@@ -6,7 +6,7 @@
 import { CHAKRAS, type ChakraId } from '../content/chakras';
 import { ENEMY_BY_ID } from '../content/enemies';
 import { ITEM_BY_ID } from '../content/items';
-import { mat } from '../content/materials';
+import { MAT, mat } from '../content/materials';
 import type { PartDef } from '../content/parts';
 import type { EnemyDef } from '../enemies/types';
 import type { Tier } from '../enemies/tiers';
@@ -56,7 +56,7 @@ export function partText(p: PartDef) {
 }
 
 export function materialName(id: number) {
-  const m = mat(id);
+  const m = mat(id === MAT.affirmedcrate ? MAT.crate : id);
   return catalog().content.materials[m.key] ?? m.name;
 }
 
