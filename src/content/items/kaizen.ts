@@ -6,7 +6,6 @@ export default defineItem({
   name: 'Kaizen',
   description: 'Small, continuous steps: intentions keep going through two soft blocks.',
   effect: 'Your intentions break through up to 2 extra soft blocks (dirt, crates) and keep flying. Reach +1 block.',
-  inspiredBy: 'Kaizen, the practice of continuous small improvement',
   pools: { treasure: 1 },
   tags: ['sacral', 'will', 'intent', 'mining'],
   color: pal('path.will.glow'),

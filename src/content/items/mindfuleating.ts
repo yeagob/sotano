@@ -7,7 +7,6 @@ export default defineItem({
   name: 'Mindful Eating',
   description: 'Taste every bite, notice when you are full, and let the meal settle the body.',
   effect: 'Every meal you eat: move speed +5%, up to 6 times (starts at 1).',
-  inspiredBy: 'Mindful eating (contemplative practice)',
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'meal', 'nourish'],
   color: pal('path.body.glow'),

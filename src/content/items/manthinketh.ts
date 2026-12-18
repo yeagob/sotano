@@ -3,10 +3,9 @@ import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'manthinketh',
-  name: 'As a Man Thinketh',
-  description: 'Thought shapes circumstance: blocks crumble four times as fast and intentions fly true.',
-  effect: 'Mining ×4 and force ×1.5: walls crumble. Shot speed +50%, intentions drop half as much.',
-  inspiredBy: 'James Allen, As a Man Thinketh (public domain)',
+  name: 'Manifest',
+  description: 'Our intentions transform reality. We are instances of God.',
+  effect: 'Digging ×4 and strength ×1.5. Shot speed +50% and intentions drop by half = they travel twice as far.',
   pools: { treasure: 1, vault: 2 },
   tags: ['brow', 'mind', 'mining'],
   color: pal('path.mind.glow'),

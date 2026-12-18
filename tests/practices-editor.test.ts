@@ -59,6 +59,7 @@ describe('practices editor', () => {
 
   it('allows clearing and restoring optional credits in both languages', () => {
     const dir = copy(); made.push(dir);
+    savePractices(dir, [{ id: 'gratitude', en: { inspiredBy: 'A source' }, es: { inspiredBy: 'Una fuente' } }]);
     savePractices(dir, [{ id: 'gratitude', en: { inspiredBy: '' }, es: { inspiredBy: '' } }]);
     let p = byId((readPractices(dir) as { items: Practice[] }).items).get('gratitude')!;
     expect(p.en.inspiredBy).toBe('');

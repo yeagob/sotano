@@ -8,7 +8,6 @@ export default defineItem({
   name: 'Pressure Valve',
   description: 'What is let out on purpose does not burst on its own. Naming the heat and opening a small outlet keeps the pressure from breaking the walls.',
   effect: 'Bombs: blast radius +0.8 blocks and damage ×1.6. Gives 2 bombs.',
-  inspiredBy: 'Emotional release and the \'pressure cooker\' model of anger',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'explosive', 'bomb'],
   color: pal('path.emotion.glow'),

@@ -8,7 +8,6 @@ export default defineItem({
   name: 'Eye Contact',
   description: 'Looking at what you fear instead of away from it.',
   effect: 'Intentions curve toward the nearest projection within 8 blocks.',
-  inspiredBy: 'Eye contact in exposure and assertiveness training',
   pools: { treasure: 1 },
   tags: ['throat', 'will', 'aim'],
   color: pal('path.will.glow'),

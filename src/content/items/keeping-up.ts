@@ -7,7 +7,6 @@ export default defineItem({
   description: "A mask takes room in your heart.",
   effect: "Lose one heart container for this run, down to a minimum of one.",
   teaching: "When you feel you have to impress someone, try telling them one small, honest thing instead.",
-  inspiredBy: 'The Roots · Santiago Dopazo (#804)',
   hideVisibleCredit: true,
   pools: { unlock: 1 },
   harmful: true,

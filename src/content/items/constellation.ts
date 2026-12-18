@@ -4,10 +4,10 @@ import { defineItem, hook } from '../../items/types';
 export default defineItem({
   id: 'constellation',
   name: 'Systemic Constellation',
-  description: 'See the whole system and every part finds its place: projections materialise weaker and slower.',
+  description: 'Take in the whole sky, and each star is part of a constellation, no longer just a point of light.',
   effect: 'Projections materialise with 30% less health and 15% slower.',
-  inspiredBy: 'Family and systemic constellations (Bert Hellinger and later systemic practitioners)',
   pools: { treasure: 1 },
+  stackable: false,
   tags: ['heart', 'emotion', 'mind'],
   color: pal('path.emotion.glow'),
   quality: 3,

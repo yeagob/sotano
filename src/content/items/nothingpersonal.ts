@@ -6,7 +6,6 @@ export default defineItem({
   name: 'Nothing Personal',
   description: 'What others do is about them: contact hits slide off you two times in three.',
   effect: 'Two out of three contact hits from projections do nothing to you.',
-  inspiredBy: 'The Four Agreements (don Miguel Ruiz): "don\'t take anything personally"',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'mind'],
   color: pal('path.emotion.glow'),

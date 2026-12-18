@@ -8,7 +8,6 @@ export default defineItem({
   name: 'Dowsing',
   description: 'Finding what lies hidden in the ground by trusting a quiet pull.',
   effect: 'Intentions curve toward the nearest block within 6 blocks. If you also carry Eye Contact, the one you got last is the one that guides.',
-  inspiredBy: 'Dowsing, the folk practice of finding water and ore with a rod',
   pools: { treasure: 1 },
   tags: ['brow', 'mind', 'blocks', 'aim'],
   color: pal('path.mind.glow'),

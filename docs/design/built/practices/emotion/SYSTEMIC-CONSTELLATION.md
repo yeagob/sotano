@@ -8,16 +8,15 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 | Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
-| Inspired by | Family and systemic constellations (Bert Hellinger and later systemic practitioners) |
 | Code | `src/content/items/constellation.ts` |
 
 ## What it means
 
-See the whole system and every part finds its place: projections materialise weaker and slower.
+Take in the whole sky, and each star is part of a constellation, no longer just a point of light.
 
 ## What it does
 
-Projections materialise with 30% less health and 15% slower.
+Projections materialise with 30% less health and 15% slower. One copy only; the penalties do not stack.
 
 ## Stats and events
 
@@ -28,7 +27,3 @@ Projections materialise with 30% less health and 15% slower.
 ## Synergies and chakra
 
 - [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
-
-## Open questions
-
-- Credit C2: the credit names Bert Hellinger, whose work is contested. SOURCES asks to avoid founder-branded terms. The owner decides the wording of the credit.

@@ -6,7 +6,6 @@ export default defineItem({
   name: 'Post-Traumatic Growth',
   description: 'Some people come through a hard time with more than they had before: a deeper care for others, a clearer sense of what matters, a strength they did not know they had. The wound stays, and it can become ground.',
   effect: 'Walk on lava for 2 seconds per copy, up to 6 seconds, then the lava burns you as usual. The time comes back once you are out of it. Your intentions still go out in it.',
-  inspiredBy: "Tedeschi and Calhoun's post-traumatic growth (1996)",
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'fire'],
   color: pal('path.emotion.glow'),

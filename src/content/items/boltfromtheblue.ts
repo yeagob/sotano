@@ -8,7 +8,6 @@ export default defineItem({
   name: 'Receiving Insight',
   description: 'Intuition does not come in small steps. It strikes all at once, and everything around it lights up.',
   effect: 'Bombs reach up to 4 projections within the blast radius + 3 blocks. Red rays deal 6 damage; white rays build trust or heal allies. Each extra copy adds 2 targets and 2 power per ray. With no targets, four harmless rays light the room.',
-  inspiredBy: 'The sudden flash of insight (the \'aha\' of Gestalt psychology)',
   pools: { treasure: 1 },
   tags: ['crown', 'mind', 'explosive', 'bomb', 'lightning'],
   color: pal('path.mind.glow'),

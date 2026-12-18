@@ -64,7 +64,7 @@ describe('Optional burdens', () => {
   it('#801 Consumerism changes only its stated stats', () => {
     const { inv, stats } = rig();
     inv.gain('consumerism');
-    expect(stats.all).toEqual({ ...BASE_STATS, reach: BASE_STATS.reach * 0.85, throw: BASE_STATS.throw * 0.85 });
+    expect(stats.all).toEqual({ ...BASE_STATS, carry: BASE_STATS.carry - 1, reach: BASE_STATS.reach * 0.85, throw: BASE_STATS.throw * 0.85 });
   });
   it('#807 Smoking changes only its stated stats', () => {
     const { inv, stats } = rig();
