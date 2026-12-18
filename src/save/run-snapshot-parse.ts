@@ -15,7 +15,7 @@ import type {
   BossFlags, EgoCheckpoint, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
   RunSnapshot, SavedPickup, SavedProjection, StoryPart, TerrainEditPlain, ThingsPart, WorldPart,
 } from './run-snapshot';
-import { unpackVoxels } from './run-snapshot';
+import { restoreSavedCrateCopies, unpackVoxels } from './run-snapshot';
 import type { RunHeader } from './run-store';
 
 /** Thrown inside the parse only, caught at its top: a field is not what the layout says. */
@@ -460,14 +460,14 @@ function parseJournal(x: unknown): NonNullable<RunSnapshot['egoJournal']> {
 export function parseRunSnapshot(raw: unknown): RunSnapshot | null {
   try {
     const o = obj(raw, 'snapshot');
-    return {
+    return restoreSavedCrateCopies({
       header: header(o.header), inputs: inputs(o.inputs), world: world(o.world), rooms: rooms(o.rooms), things: things(o.things),
       projections: projections(o.projections), player: player(o.player), practices: practices(o.practices), story: story(o.story),
       extra: extra(o.extra), random: random(o.random),
       ...(o.ego === undefined ? {} : { ego: parseEgo(o.ego) }),
       ...(o.egoJournal===undefined?{}:{egoJournal:parseJournal(o.egoJournal)}),
       ...(o.debugAchievementsOff === undefined ? {} : { debugAchievementsOff: bool(o.debugAchievementsOff, 'debugAchievementsOff') }),
-    };
+    }, o.copiedCrates);
   } catch {
     // a Bad field, or anything else a strange value set off: the run is dropped whole
     return null;
