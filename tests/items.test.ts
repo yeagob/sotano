@@ -60,6 +60,46 @@ describe('item catalogue', () => {
   });
 });
 
+describe('inventory practice statistics comparison', () => {
+  it('uses the real stat layers, copies, clamps, debuffs and other sources without mutating state', () => {
+    const { inv, stats, bus } = setup();
+    stats.add({ stat: 'reach', layer: 'add', value: 1, source: 'external' });
+    inv.gain('kaizen'); inv.gain('kaizen');
+    const snapshot = JSON.stringify(inv.serialize());
+    const hooks = JSON.stringify(bus.dump());
+    const live = { ...stats.all };
+    const before = inv.statsWithoutPractice('kaizen')!;
+    expect(before.reach).toBe(5);
+    expect(live.reach).toBe(7);
+    expect(stats.all).toEqual(live);
+    expect(JSON.stringify(inv.serialize())).toBe(snapshot);
+    expect(JSON.stringify(bus.dump())).toBe(hooks);
+    expect(inv.statsWithoutPractice('absent')).toBeNull();
+  });
+
+  it('accounts for synergies lost when the selected practice is absent', () => {
+    const a = defineItem({ id: 'a', name: 'A', description: '', pools: {}, color: 0, ...T, tags: ['x'], stats: [{ stat: 'damage', layer: 'add', value: 2 }] });
+    const b = defineItem({ id: 'b', name: 'B', description: '', pools: {}, color: 0, ...T, tags: ['x'] });
+    const two = defineSynergy({ id: 'two_x', name: '', description: '', requires: [{ tag: 'x', count: 2 }], stats: [{ stat: 'damage', layer: 'mul', value: 2 }] });
+    const { inv, stats } = setup([a, b], [two]);
+    inv.gain('a'); inv.gain('b');
+    expect(stats.get('damage')).toBe(11);
+    expect(inv.statsWithoutPractice('a')!.damage).toBe(3.5);
+    expect(inv.statsWithoutPractice('b')!.damage).toBe(5.5);
+  });
+
+  it('reflects penalties and effective caps instead of displaying raw bonuses', () => {
+    const { inv, stats } = setup();
+    stats.add({ stat: 'reach', layer: 'add', value: 100, source: 'external' });
+    inv.gain('kaizen');
+    expect(stats.get('reach')).toBe(24);
+    expect(inv.statsWithoutPractice('kaizen')!.reach).toBe(24);
+    inv.gain('consumerism');
+    expect(inv.statsWithoutPractice('consumerism')!.throw).toBe(1);
+    expect(stats.get('throw')).toBe(0.85);
+  });
+});
+
 describe('inventory', () => {
   it('applies stats, and losing the item leaves no residue (stats, hooks, deferred)', () => {
     const { bus, stats, inv } = setup();

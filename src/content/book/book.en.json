@@ -158,7 +158,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "4-hall-n", "layout": "lesson", "title": "Your practices", "text": "Every practice you find gives you upgrades or new abilities. To see what you’ve gained in this run, press Tab or open the menu with Esc and choose Practices.", "image": "training/en/practices" },
-          "south": { "id": "4-hall-s", "layout": "lesson", "title": "Your stats", "text": "In your Practices menu, open the State section to see your stats. Select a practice to see what it changes.", "image": "training/en/stats" }
+          "south": { "id": "4-hall-s", "layout": "lesson", "title": "Your stats", "text": "In your Practices menu, open the Statistics section to see your current stats. Select a practice to see what it changes.", "image": "training/en/stats" }
         },
         "roots-step": {
           "north": { "id": "4-step-n", "layout": "lesson", "title": "Your chakras", "text": "In Practices, open Chakras. See which ones you’ve discovered and how close you are to opening each one in this run.", "image": "training/en/chakras" },

@@ -1957,7 +1957,7 @@ export class Hud {
     if (!this.screenOpen) {
       this.screenOpen = true;
       if (g.input.device === 'keyboard') g.input.unlockFor(); else g.input.release();
-      this.selected = g.inventory.items.at(-1)?.def.id ?? null;
+      this.selected = null;
     }
     if (tab !== 'photos') this.photoBig = false;
     this.screenTab = tab;
@@ -2278,7 +2278,7 @@ export class Hud {
     const unique = [...new Map(held.map(d => [d.id, d])).values()];
     const hand = g.player.hand, chosen = g.player.activeIndex;
     const ids =[...hand.map((_, i) => `hand:${i}`), ...unique.map(d => d.id)];
-    const selId = ids.find(id => id === this.selected) ?? ids.at(-1);
+    const selId = ids.find(id => id === this.selected);
     const sel = unique.find(d => d.id === selId);
     const handSel = selId?.startsWith('hand:') ? hand[Number(selId.slice(5))] : undefined;
 
@@ -2292,7 +2292,7 @@ export class Hud {
 
     const detail = sel ? this.itemDetail(sel, g.inventory.items.filter(i => i.def.id === sel.id).map(i => i.stacks))
       : handSel ? this.carriedDetail(handSel)
-      : `<p class="none">${th('inv.empty')}</p>`;
+      : `<p class="none">${th(held.length || hand.length ? 'inv.selectPractice' : 'inv.empty')}</p>`;
 
     const active = new Set(g.inventory.synergiesActive.map(x => x.id));
     const discovered = g.discoveredChakras;
@@ -2317,7 +2317,9 @@ export class Hud {
       : '';
 
     const order = [...new Set([...STAT_ORDER, ...Object.keys(BASE_STATS) as StatName[]])];
-    const stats = order.map(n => statLegendRow(n, s[n])).join('');
+    const without = sel ? g.inventory.statsWithoutPractice(sel.id) : null;
+    const shown = without ? [...order].sort((a, b) => Number(Math.abs(s[b] - without[b]) > 1e-9) - Number(Math.abs(s[a] - without[a]) > 1e-9)) : order;
+    const stats = shown.map(n => statLegendRow(n, s[n], without?.[n])).join('');
 
     const bombIcon = this.lastPolarity === 'positive' ? HUD_ICONS.seedLove : HUD_ICONS.seed;
     const supplies = `<div class="supplies"><span><img src="${hudIconUrl(bombIcon)}" alt="${th('toll.bomb')}">${fmtNum(g.player.bombs)}</span>` +
@@ -2334,8 +2336,12 @@ export class Hud {
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}${burdens}</section>` +
-      `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><dl class="stat-grid">${stats}</dl></details></section></div></div>`;
+      `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary>${without ? `<p>${th('inv.statsComparison')} <button type="button" data-clear-practice>${th('inv.clearPractice')}</button></p>` : ''}<dl class="stat-grid">${stats}</dl></details></section></div></div>`;
 
+    this.invEl.querySelector<HTMLButtonElement>('[data-clear-practice]')?.addEventListener('click', () => {
+      this.selected = null;
+      this.renderInventory(g);
+    });
     for (const button of this.invEl.querySelectorAll<HTMLButtonElement>('[data-burden]')) {
       button.addEventListener('click', () => {
         if (!g.chooseBurden(button.dataset.burden!)) return;

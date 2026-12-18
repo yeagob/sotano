@@ -58,3 +58,13 @@ describe('stat readouts', () => {
     expect(potionStatReadout({potion:'plain-tonic'})).toBeNull();
   });
 });
+
+describe('selected practice comparison', () => {
+  it('shows effective old and new values only when changed', () => {
+    setLocale('es');
+    expect(statLegendRow('damage', 5.5, 3.5)).toContain('3,5');
+    expect(statLegendRow('damage', 5.5, 3.5)).toContain('→');
+    expect(statLegendRow('damage', 5.5, 5.5)).not.toContain('→');
+    expect(statLegendRow('run', 1, 0)).toContain('→');
+  });
+});
