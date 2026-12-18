@@ -9389,9 +9389,13 @@ export class Game {
   }
 
   /** Makes a carried item the active one (the next use targets it): a sound and a notice; slots out of the hand are ignored. */
-  chooseCarried(slot: number) {
+  chooseCarried(slot: number, announceReselection = false) {
     const p = this.player;
-    if (slot < 0 || slot >= p.hand.length || slot === p.activeIndex) return;
+    if (slot < 0 || slot >= p.hand.length) return;
+    if (slot === p.activeIndex) {
+      if (announceReselection) this.hud.toast('hand.active', { item: this.carriedName(p.active!) });
+      return;
+    }
     p.select(slot);
     sfx.select();
     this.hud.carriedChanged();
@@ -10313,7 +10317,7 @@ export class Game {
         else if (inp.hit('pick')) this.hud.openPhoto(null);
       }
       // a number key picks its slot; Enter or A picks the highlighted carried item (not on the star map)
-      else if (!this.hud.mapShown && !this.hud.recipesShown && inp.hit('pick')) { const d = inp.digit(); if (d >= 0 || !this.hud.toggleInventorySection()) this.chooseCarried(d >= 0 ? d : this.hud.selectedCarried()); }
+      else if (!this.hud.mapShown && !this.hud.recipesShown && inp.hit('pick')) { const d = inp.digit(); if (d >= 0 || !this.hud.toggleInventorySection()) this.chooseCarried(d >= 0 ? d : this.hud.selectedCarried(), d >= 0); }
     }
     if (ctx === 'toll') {
       if (inp.hit('back')) this.hud.closeToll(this);
@@ -10652,7 +10656,7 @@ export class Game {
     if (inp.hit('previous')) this.stepCarried(-1);
     if (inp.hit('next')) this.stepCarried(1);
     // a number key, or a tap on a slot of the hand (touch), makes that carried item the active one
-    if (inp.hit('pick')) this.chooseCarried(inp.digit() >= 0 ? inp.digit() : inp.hitBy('pick') === 'touch' ? inp.touchSlot : -1);
+    if (inp.hit('pick')) this.chooseCarried(inp.digit() >= 0 ? inp.digit() : inp.hitBy('pick') === 'touch' ? inp.touchSlot : -1, inp.digit() >= 0);
     if (below) this.doors.update(dt, b.x, b.y, b.z, b.hw, b.h, d => this.requestDoor(d));
     this.debris.update(dt);
     this.elements.update(dt);
@@ -11173,7 +11177,7 @@ export class Game {
           this.withEgoBlocks(()=>{
             if(inp.hit('previous'))this.stepCarried(-1);
             if(inp.hit('next'))this.stepCarried(1);
-            if(inp.hit('pick'))this.chooseCarried(inp.digit()>=0?inp.digit():inp.hitBy('pick')==='touch'?inp.touchSlot:-1);
+            if(inp.hit('pick'))this.chooseCarried(inp.digit()>=0?inp.digit():inp.hitBy('pick')==='touch'?inp.touchSlot:-1,inp.digit()>=0);
             if(inp.hit('place'))this.tryPlace();
             if(inp.hit('throw')&&this.player.active)this.throwTop();
             this.egoBlocks?.update(dt);
