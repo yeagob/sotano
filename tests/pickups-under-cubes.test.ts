@@ -9,6 +9,9 @@ import * as THREE from 'three';
 import { BlastQueue } from '../src/combat/blasts';
 import { TouchRouter } from '../src/combat/touch-router';
 import { seedFx } from '../src/core/fx';
+import { RunRandom } from '../src/core/rng';
+import { encodeVoxelLog, decodeVoxelLog } from '../src/save/voxel-log';
+import { tileFor } from '../src/content/tiles';
 import { AIR, MAT } from '../src/content/materials';
 import { createBus } from '../src/game/events';
 import { Pickups } from '../src/entities/pickups';
@@ -246,6 +249,39 @@ describe('an Affirmation copy placed into a cell with a pickup (issue #615)', ()
     expect(w.get(5, 1, 5)).toBe(STONE);
     expect(cellOf(key)).not.toEqual([5, 5]);
     expect(w.solid(cellOf(key)[0], 0, cellOf(key)[1])).toBe(true);
+  });
+
+  it('copies crates without loot, including copies of copies, without changing natural crates', () => {
+    const { g, w } = roomRig();
+    g.rng = new RunRandom(7);
+    g.runMastery = 0;
+    g.startInputs = {};
+    g.maxDepth = 100;
+    g.digFall = () => {};
+    g.tunnels = { dig() {} };
+    g.ejectRewards = () => {};
+    g.ejectReward = () => {};
+    let lootEvents = 0;
+    g.bus.on('blockLoot', { priority: 1, source: 'test', fn: (e: { drops: string[] }) => {
+      lootEvents++;
+      e.drops.push('key');
+    } });
+    w.set(4, 1, 5, MAT.crate);
+    expect(g.placeItemBlock(5, 1, 5, w.get(4, 1, 5), 'affirmation')).toBe(true);
+    expect(w.get(5, 1, 5)).toBe(MAT.affirmedcrate);
+    expect(g.placeItemBlock(6, 1, 5, w.get(5, 1, 5), 'affirmation')).toBe(true);
+    expect(w.get(6, 1, 5)).toBe(MAT.affirmedcrate);
+    // The world-save codec retains the material ID; its texture is the original crate's.
+    expect(decodeVoxelLog(encodeVoxelLog([[1, MAT.affirmedcrate]]))).toEqual([[1, MAT.affirmedcrate]]);
+    for (let face = 0; face < 6; face++) expect(tileFor(MAT.affirmedcrate, face)).toBe(tileFor(MAT.crate, face));
+    expect(g.breakBlock(5, 1, 5, 'intent', 'test', false)).toBe(true);
+    expect(g.breakBlock(6, 1, 5, 'explosion', 'test', false)).toBe(true);
+    expect(lootEvents).toBe(0);
+    expect(g.pickups.list).toHaveLength(0);
+    // Positive control: an ordinary crate still runs the real loot pipeline and item hooks.
+    expect(g.breakBlock(4, 1, 5, 'intent', 'test', false)).toBe(true);
+    expect(lootEvents).toBe(1);
+    expect(g.pickups.list.some((p: { kind: string }) => p.kind === 'key')).toBe(true);
   });
 
   it('is refused, and writes nothing, when no free cell exists anywhere in the world', () => {
