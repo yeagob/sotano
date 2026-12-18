@@ -62,6 +62,17 @@ export class VoxelWorld implements VoxelSpace {
     return !this.played.has(this.idx(x, y, z));
   }
 
+  /** Exterior view: never substitute the seeded visual shell over a player-edited tree. */
+  hasPlayEditsInTree(cx: number, cz: number, base: number, height: number, reach: number): boolean {
+    for (const i of this.played.keys()) {
+      const yz = Math.floor(i / this.sx), y = yz % this.sy;
+      if (y < base || y >= base + height) continue;
+      const x = i % this.sx, z = Math.floor(yz / this.sy);
+      if (Math.abs(x - cx) <= reach && Math.abs(z - cz) <= reach) return true;
+    }
+    return false;
+  }
+
   /** The play-write log: every logged cell as (index, current material), sorted by index. */
   loggedCells(): [number, number][] {
     return [...this.played.keys()].sort((a, b) => a - b).map(i => [i, this.data[i]]);

@@ -125,7 +125,7 @@ import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
 import { ChunkRenderer, EXTERIOR_VIEW, EXTERIOR_VOID_VIEW, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
 import { TreeLandmark } from '../render/tree-landmark';
-import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE } from '../world/tree-landmark';
+import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, TREE_LANDMARK_FULL_NATIVE, TREE_LANDMARK_SCENIC_NEAR, treeNativeRows } from '../world/tree-landmark';
 import { OuterSightlineView } from '../render/outer-sightline-view';
 import { OUTER_SIGHTLINE_START } from '../world/outer-sightlines';
 import { CrackView, CutHalves, DebrisView } from '../render/debris-view';
@@ -10391,16 +10391,26 @@ export class Game {
     const landmark = exterior ? this.treeLandmark : null;
     const visibleY0 = e.y - (sky ? 60 : 22), visibleY1 = e.y + (sky ? 120 : 22);
     // Keep the ground's shared chunk. Higher exact chunks at this range are already past their terrain fog.
-    const distant = landmark?.ready && treeDistance > TREE_LANDMARK_NATIVE;
-    const nativeY1 = distant ? Math.min(visibleY1, Math.ceil((SURFACE_Y + 1) / CHUNK) * CHUNK) : visibleY1;
+    const base = SURFACE_Y + 1;
+    const height = TREE_STORIES[TREE_STORIES.length - 1]!.y0;
+    const editedNative = !!landmark?.ready && treeDistance >= TREE_LANDMARK_FULL_NATIVE && treeDistance <= TREE_LANDMARK_APPROACH
+      && landmark.hasLiveTreeEdits(this.dw, height);
+    const distant = landmark?.ready && treeDistance >= TREE_LANDMARK_NATIVE && !editedNative;
+    // Replace complete horizontal slices of bark instead of drawing two transparent trunks.
+    // Near a modified tree keep the ordinary native handoff, so its blocks never fade or disappear.
+    const reveal = landmark?.ready && treeDistance >= TREE_LANDMARK_FULL_NATIVE && treeDistance < TREE_LANDMARK_NATIVE
+      && !editedNative
+      ? base + treeNativeRows(treeDistance, height) : undefined;
+    const ceiling = distant ? base : reveal;
+    const nativeY1 = ceiling === undefined ? visibleY1 : Math.min(visibleY1, Math.ceil(ceiling / CHUNK) * CHUNK);
     const showsLandmark = !!landmark && treeDistance <= TREE_LANDMARK_FAR + 70;
     const groundHorizon = this.treeLandmark?.updateHorizon(showsLandmark ? treeDistance : 0, terrainRadius) ?? 0;
-    if (below) this.chunks.setExteriorLook(exterior, distant ? SURFACE_Y + 1.001 : undefined, groundHorizon, landmark?.groundContact);
+    if (below) this.chunks.setExteriorLook(exterior, ceiling === undefined ? undefined : ceiling + 0.001, groundHorizon, landmark?.groundContact);
     this.chunks.setVisibleRange(visibleY0, visibleY1, sky || inVoid || open,
       inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : visibleY0, nativeY1);
     if (landmark && treeDistance <= TREE_LANDMARK_FAR + 70) {
       landmark.show(treeDistance, {
-        revision: this.chunks.nativeBlockRevision, minY: visibleY0, maxY: nativeY1,
+        revision: this.chunks.nativeBlockRevision, minY: visibleY0, maxY: nativeY1, opaqueHandoff: reveal, preferEditedNative: editedNative,
         grown: this.tree.grownOrder().reduce((mask, i) => mask | (1 << i), 0),
         ready: (x, y, z) => this.chunks.nativeBlockReady(x, y, z),
       });
@@ -10445,7 +10455,7 @@ export class Game {
         fog.far = THREE.MathUtils.lerp(fog.far, VOID_FAR, vm);
       }
       if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
-      if (exterior && !inVoid && treeDistance <= TREE_LANDMARK_NATIVE) {
+      if (exterior && !inVoid && treeDistance <= TREE_LANDMARK_SCENIC_NEAR) {
         fog.near = Math.max(fog.near, 95);
         fog.far = Math.max(fog.far, 208);
       }
