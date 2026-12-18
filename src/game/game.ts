@@ -5976,7 +5976,7 @@ export class Game {
       this.digFall(x, y, z);
       this.tunnels.dig(x, y, z);
       // what burns away leaves nothing, not even loot an item would add (no burning loot farms)
-      if (kind !== 'fire') this.rollLoot(x, y, z, id, source);
+      if (kind !== 'fire' && id !== MAT.affirmedcrate) this.rollLoot(x, y, z, id, source);
       // digging into the next floor's band activates it
       if (depthOf(y) > this.maxDepth) this.activate(depthOf(y));
     }
@@ -6143,6 +6143,8 @@ export class Game {
    *  room space (never a wall, a door or a doorway), no body in the cell, no element on it, and only materials
    *  isPlaceable allows. It writes the world as the player's placement does, but emits no blockPlace or blockPlaced. */
   private placeItemBlock(x: number, y: number, z: number, m: number, _source: string): boolean {
+    // Preserve copied crates as an explicit material through world edits, debris and saves.
+    if (_source === 'affirmation' && m === MAT.crate) m = MAT.affirmedcrate;
     if(this.egoBlocks){
       if(this.egoEncounter?.phase!=='approach')return false;
       const w=this.egoBlocks.world;
