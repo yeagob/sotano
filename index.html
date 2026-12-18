@@ -586,6 +586,8 @@
     #inventory button[data-clear-practice] { display: block; margin-top: .35rem; padding: .3rem .5rem; border: 1px solid var(--ui-line); color: var(--ui-text); background: transparent; font: inherit; cursor: pointer; }
     #inventory .stat-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: 3px; margin: 0; }
     #inventory .stat-entry { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,auto); align-items: center; gap: .45em; min-width: 0; min-height: 32px; padding: 2px 6px; background: var(--ui-line); }
+    #inventory .stat-entry.stat-changed { grid-template-columns: minmax(0,1fr); gap: 1px; }
+    #inventory .stat-entry.stat-changed dd { text-align: left; padding-left: 23px; }
     #inventory .stat-entry dt { display: flex; gap: .3em; align-items: center; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
     #inventory .stat-entry .stat-legend-icon { flex: 0 0 auto; }
     #inventory .stat-entry dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; min-width: 0; }
