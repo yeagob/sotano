@@ -3,12 +3,15 @@
 // inside it as base64 (§8). The validator is in run-snapshot-parse.ts; the version rules (§9.2) are here.
 
 import type { RuntimeStream } from '../core/rng';
+import type { TreeLayout } from '../world/tree';
 import { classifyStored, type RunClass, type RunHeader } from './run-store';
 import { decodeVoxelLog, encodeVoxelLog, type VoxelLogEntry } from './voxel-log';
 
 /** What `newRun` was handed (RUN-SAVE §6.1): read from the save record at the run's start, so the resume regenerates
  *  from these, never from the record as it is now. */
 export interface GenInputs {
+  /** Runs without a layout keep their original tree, including all future storeys. */
+  treeLayout?: TreeLayout;
   /** The 32-bit root. */
   seed: number;
   /** The run's mastery level and the global difficulty it set. */

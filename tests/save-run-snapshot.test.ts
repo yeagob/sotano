@@ -30,6 +30,30 @@ describe('the run snapshot (RUN-SAVE §6, §8)', () => {
     expect(decodeRunSnapshot(encodeRunSnapshot(s))).toEqual(s);
   });
 
+  it('keeps the taperedTrunk choice local to new runs and rejects non-boolean choices', () => {
+    const s = sampleSnapshot();
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('treeLayout');
+    for (const value of [true, false]) {
+      s.inputs.treeLayout = { taperedTrunk: value };
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.treeLayout).toEqual(s.inputs.treeLayout);
+    }
+    const invalid = JSON.parse(encodeRunSnapshot(s));
+    invalid.inputs.treeLayout.taperedTrunk = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+  });
+
+  it('keeps the stagedStairs choice local to new runs and rejects non-boolean choices', () => {
+    const s = sampleSnapshot();
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('treeLayout');
+    for (const value of [true, false]) {
+      s.inputs.treeLayout = { stagedStairs: value };
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.treeLayout).toEqual(s.inputs.treeLayout);
+    }
+    const invalid = JSON.parse(encodeRunSnapshot(s));
+    invalid.inputs.treeLayout.stagedStairs = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+  });
+
   it('drops the whole run when any one field is bad', () => {
     const base = sampleSnapshot();
     const paths = leaves(base).filter(p => p.length > 0);

@@ -71,6 +71,13 @@ function inputs(x: unknown): GenInputs {
     // the mastery curve (issue #902) is optional: a snapshot written before it has none
     ...(o.rootsCurve === undefined ? {} : { rootsCurve: int(o.rootsCurve, 'rootsCurve') }),
   };
+  if (o.treeLayout !== undefined) {
+    const layout = obj(o.treeLayout, 'treeLayout');
+    out.treeLayout = {
+      ...(layout.taperedTrunk === undefined ? {} : { taperedTrunk: bool(layout.taperedTrunk, 'taperedTrunk') }),
+      ...(layout.stagedStairs === undefined ? {} : { stagedStairs: bool(layout.stagedStairs, 'stagedStairs') }),
+    };
+  }
   // a run saved before the heart well (issue #900) has no ascent: it resumes with the corner well
   if (o.ascent !== undefined) out.ascent = oneOf(o.ascent, 'ascent', ['corner', 'heart'] as const);
   return out;

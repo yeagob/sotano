@@ -2,7 +2,7 @@ import { AIR, MAT } from '../content/materials';
 import { RunRandom } from '../core/rng';
 import { GROUND } from './grid';
 import { meshChunk, type MeshData } from './mesher';
-import { GiantTree, TREE_STORIES } from './tree';
+import { GiantTree, TREE_STORIES, trunkBoundary, TRUNK_WALL, type TreeLayout } from './tree';
 import { CHUNK, VoxelWorld } from './world';
 
 export interface TreeLandmarkSource {
@@ -11,6 +11,7 @@ export interface TreeLandmarkSource {
   seed: number;
   generation: number;
   walkway: boolean;
+  layout?: TreeLayout;
 }
 
 export const TREE_CONTACT_SIZE = 560;
@@ -56,11 +57,12 @@ export function treeLandmarkStory(y: number, surfaceY: number): number {
 }
 
 /** Do not draw the distant approximation inside the trunk, behind its boughs, or inside the crown. */
-export function outsideTree(radius: number, y: number, surfaceY: number): boolean {
+export function outsideTree(radius: number, y: number, surfaceY: number, layout?: TreeLayout): boolean {
   const story = treeLandmarkStory(Math.max(surfaceY + 1, y), surfaceY);
   if (story < 0) return true;
   const ring = TREE_STORIES[story]!;
-  return radius >= (ring.key === 'canopy' ? 56 : ring.r - 3);
+  if (layout?.taperedTrunk && ring.zone === 'trunk') return radius >= trunkBoundary(y - surfaceY - 1, 1) - TRUNK_WALL;
+  return radius >= (ring.key === 'canopy' ? 56 : ring.r - TRUNK_WALL);
 }
 
 export function treeCoarseWeight(distance: number): number {
@@ -79,7 +81,8 @@ export type TreeLandmarkMesh = MeshData & { sample: Float32Array; step: TreeLand
 export function landmarkTree(source: TreeLandmarkSource): VoxelWorld {
   const w = new VoxelWorld(source.sx, source.sy, source.sz);
   const run = new RunRandom(source.seed, source.generation);
-  const tree = new GiantTree(w, source.surfaceY, i => run.fork('tree', i), () => source.walkway, source.generation);
+  const tree = new GiantTree(w, source.surfaceY, i => run.fork('tree', i), () => source.walkway,
+    source.generation, undefined, source.layout);
   for (let i = 0; TREE_STORIES[i]!.y0 < CROWN_TOP; i++) tree.grow(i);
   return w;
 }

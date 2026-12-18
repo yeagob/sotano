@@ -174,7 +174,7 @@ import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
 import { ElementSim } from '../world/elements';
-import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
+import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, NEW_TREE_LAYOUT, STARS_DISC_R, TREE_STORIES, TREE_ZONES } from '../world/tree';
 import { GROUND } from '../world/grid';
 import { BALL_R, BRANCH_PRACTICES } from '../world/branches';
 import { SKY_AXIS } from '../sky/floors/tree';
@@ -1152,6 +1152,7 @@ export class Game {
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
     this.clearEgo();
     this.treeLandmark?.dispose(); this.treeLandmark = null;
+    this.roundCache = null; // same story number can have a different section after Continue
     this.outerSightlines?.dispose(); this.outerSightlines = null;
     this.extraTreeDetail = false;
     this.egoJournal=createEgoJournalRecorder(null);
@@ -1236,7 +1237,9 @@ export class Game {
       resumePage: resume?.rootsPage,
     });
     this.runDebug = !sandbox && (this.runMasteryDebug || (!resume && this.debugRootsPage !== null));
+    const treeLayout = resume ? resume.treeLayout : NEW_TREE_LAYOUT;
     this.startInputs = {
+      ...(treeLayout ? { treeLayout } : {}),
       mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
       rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
@@ -1256,7 +1259,8 @@ export class Game {
     // tree's stories, the staircase) is never logged. The sandbox and the lab are not saved, so they keep it off.
     if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
-    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.cornerAscent(), this.rng.genVersion, () => this.heartAscent());
+    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.cornerAscent(),
+      this.rng.genVersion, () => this.heartAscent(), treeLayout ?? {});
     this.habitats = new HabitatLife({
       spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
       remove: e => this.removeHabitatMember(e),
@@ -9051,7 +9055,7 @@ export class Game {
     if (y < terrain.groundAt(Math.floor(x), Math.floor(z)) - 3) return null;
     if (!terrain.voidAt(x, z)) {
       if (bandOf(y) !== SURFACE) return null;
-      const trunk = TREE_STORIES[Math.max(0, this.tree.storyAt(y))].r;
+      const trunk = this.tree.hallSection(Math.max(0, this.tree.storyAt(y))).r;
       if (Math.hypot(x - tree.x, z - tree.z) <= trunk + 0.5) return null;
     }
     return prescienceFrame({ x, z }, this.player.yaw, tree, terrain.biomes.outerLandmarks, this.exteriorMapZone());
@@ -9113,8 +9117,10 @@ export class Game {
       .map(g => [Math.floor(g.x), Math.floor(g.z)] as const);
     const id = `tree:${i}:${t.pads.length}:${gifts.map(g => g.join(',')).join(';')}`;
     if (this.roundCache?.id !== id) {
+      const section = t.hallSection(i);
       this.roundCache = treeRoundMap({
-        cx: t.cx, cz: t.cz, stories: TREE_STORIES, wall: TRUNK_WALL, stairAt: k => t.stairAt(k),
+        cx: t.cx, cz: t.cz, stories: TREE_STORIES.map((s, k) => k === i ? { ...s, r: section.r } : s),
+        wall: section.wall, stairAt: k => t.stairAt(k),
         branches: t.branchPlans, ballR: BALL_R, leaves: t.leaves, crown: [CROWN_RX, t.cz - 2], canopyFloor: CANOPY_FLOOR_R,
         starsDisc: STARS_DISC_R, pads: t.pads,
       }, i, gifts);
@@ -10366,7 +10372,7 @@ export class Game {
     const openAir = !!terrain && !this.sandbox && !open && !under?.fog && e.y >= SURFACE_Y
       && e.y >= terrain.groundAt(Math.floor(e.x), Math.floor(e.z)) + 0.1;
     const treeDistance = openAir ? Math.hypot(e.x - this.tree.cx, e.z - this.tree.cz) : Infinity;
-    const exterior = openAir && outsideTree(treeDistance, e.y, SURFACE_Y);
+    const exterior = openAir && outsideTree(treeDistance, e.y, SURFACE_Y, this.tree.layout);
     const wideTerrain = exterior && e.y < this.tree.base + TREE_STORIES[TREE_STORIES.length - 1]!.y0;
     const terrainRadius = wideTerrain
       ? (inVoid ? EXTERIOR_VOID_VIEW : EXTERIOR_VIEW)
@@ -10379,7 +10385,7 @@ export class Game {
     if (exterior && treeDistance <= TREE_LANDMARK_FAR + 70 && !this.treeLandmark) {
       this.treeLandmark = new TreeLandmark(this.dungeonRoot, this.chunks.scenicAtlas, {
         sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
-        seed: this.rng.root, generation: this.rng.genVersion, walkway: this.cornerAscent(),
+        seed: this.rng.root, generation: this.rng.genVersion, walkway: this.cornerAscent(), layout: this.tree.layout,
       });
     }
     const landmark = exterior ? this.treeLandmark : null;

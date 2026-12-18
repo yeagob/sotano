@@ -1,5 +1,5 @@
 // The climb of the giant tree (issues #317, #328 and #329; docs/design/built/levels/giant-tree/TRUNK.md and
-// BRANCHES.md). The trunk: every story's stair is broken (a gap a jump cannot cross and building can, broken treads to
+// BRANCHES.md). The trunk: each story has its own broken stair (a gap a jump cannot cross and building can, broken treads to
 // hop, plugs of earth to dig, the galleries' waterfall to swim up), and the whole climb is passable with no practice by
 // digging and placing blocks; the Leaves are reached on foot after it. The branches: eight limbs about 45 degrees apart
 // in every seed (issue #891), each as long as the world's box allows; six carry a platform course with its own mechanic,
@@ -9,6 +9,9 @@ import { EL_WATER, elemKind, isFalling, isSource } from '../src/content/elements
 import { ITEM_BY_ID } from '../src/content/items';
 import { AIR, MAT } from '../src/content/materials';
 import { Rng } from '../src/core/rng';
+import { BASE_STATS } from '../src/core/stats';
+import { EYE } from '../src/entities/player';
+import { raycastVoxels } from '../src/physics/raycast';
 import { apex } from '../src/physics/jump';
 import { boxHits, type Body } from '../src/physics/voxel-collide';
 import {
@@ -18,7 +21,7 @@ import { CourseRunner, cellsAt, offsetAt, pulseOn } from '../src/world/course';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { CROWN_PLACE } from '../src/world/crown';
 import {
-  GiantTree, PLUG, STAIR_GAPS, TREE_STORIES, junction as treeJunction, stairGap, stairSteps, stairWorks, treadMissing,
+  GiantTree, NEW_TREE_LAYOUT, PLUG, STAIR_GAPS, TREE_STORIES, junction as treeJunction, stairGap, stairSteps, stairWorks, treadMissing,
 } from '../src/world/tree';
 import { VoxelWorld } from '../src/world/world';
 import { branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from '../src/game/branch-gifts';
@@ -29,10 +32,10 @@ const TRUNK = TREE_STORIES.map((_, i) => i).filter(i => TREE_STORIES[i].zone ===
 const BRANCHES = TREE_STORIES.findIndex(s => s.key === 'branches');
 const GALLERIES = TREE_STORIES.findIndex(s => s.key === 'galleries');
 
-function tree(seed: number, stories: readonly number[] = TREE_STORIES.map((_, i) => i)) {
+function tree(seed: number, stories: readonly number[] = TREE_STORIES.map((_, i) => i), layout = NEW_TREE_LAYOUT) {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) w.data[w.idx(x, SURFACE_Y, z)] = MAT.grass;
-  const t = new GiantTree(w, SURFACE_Y, i => new Rng(seed * 31 + i));
+  const t = new GiantTree(w, SURFACE_Y, i => new Rng(seed * 31 + i), undefined, undefined, undefined, layout);
   for (const i of stories) t.grow(i);
   return { w, t };
 }
@@ -133,25 +136,113 @@ function trunkBox(t: GiantTree, i: number): Box {
 const cellOf = (p: { x: number; y: number; z: number }): Cell => [Math.floor(p.x), p.y, Math.floor(p.z)];
 
 describe('the trunk stairs have gaps you rebuild (issue #317)', () => {
-  it('every trunk story has one gap, bigger as you climb, and no other stair has one', () => {
+  it('teaches jumps, then a double jump or one block, then longer repairs, with intact landings', () => {
+    expect(stairGap(0)).toBeNull();
+    expect(stairWorks(0).every(k => k.kind === 'treads')).toBe(true);
+    expect(stairWorks(1).length).toBeGreaterThanOrEqual(2);
+    expect(stairWorks(1).every(k => k.kind !== 'plug')).toBe(true);
+    expect(stairWorks(2).some(k => k.kind === 'falls')).toBe(true);
+    expect(stairWorks(3).some(k => k.kind === 'plug')).toBe(true);
+    expect(TRUNK.map(i => STAIR_GAPS[TREE_STORIES[i].key]?.len ?? 0)).toEqual([0, 1, 2, 2]);
     for (const i of TREE_STORIES.keys()) {
       const g = stairGap(i);
-      if (!TRUNK.includes(i)) { expect(g, TREE_STORIES[i].key).toBeNull(); expect(stairWorks(i)).toEqual([]); continue; }
-      expect(g, TREE_STORIES[i].key).not.toBeNull();
-      expect(g!.to).toBeLessThan(stairSteps(i).steps - 1);
-      // the rise across the gap is beyond a ground jump, and beyond two jumps of the ladder
-      expect(g!.to - g!.from + 2).toBeGreaterThan(apex(0) + apex(1));
-      // every other work of the stair is below its gap
-      for (const k of stairWorks(i)) expect(k.to, TREE_STORIES[i].key).toBeLessThan(g!.from - 1);
+      if (!TRUNK.includes(i)) { expect(g).toBeNull(); expect(stairWorks(i)).toEqual([]); continue; }
+      const works = [...stairWorks(i), ...(g ? [g] : [])].sort((a, b) => a.from - b.from);
+      for (let k = 1; k < works.length; k++) expect(works[k].from - works[k - 1].to).toBeGreaterThanOrEqual(i === 3 ? 2 : 3);
+      if (!g) continue;
+      const height = g.to - g.from + 2;
+      expect(height).toBeGreaterThan(apex(0));
+      if (i === 1) expect(height).toBeLessThan(apex(0) + apex(1));
+      expect(g.to).toBeLessThan(stairSteps(i).steps - 1);
     }
-    const lens = TRUNK.map(i => STAIR_GAPS[TREE_STORIES[i].key]!.len);
-    expect([...lens].sort((a, b) => a - b)).toEqual(lens);
+  });
+
+  it('climbs the first two flights end to end with ordinary jumps and a single air jump in Rings', () => {
+    for (const i of [0, 1]) {
+      const { w, t } = tree(42, [i, i + 1]);
+      const solid = (x: number, y: number, z: number) => w.solid(x, y, z);
+      const route: Target[] = [];
+      const gap = stairGap(i);
+      const from = tread(t, i, 1);
+      for (let j = 2; j <= stairSteps(i).steps; j++) {
+        if (j === gap?.from) continue;
+        route.push({ at: tread(t, i, j, treadMissing(i, j, 0) ? 0.85 : 0.5), doubleJump: !!gap && j === gap.to + 1 });
+      }
+      const result = parkour(solid, from, route, { airJumps: i });
+      expect(result, TREE_STORIES[i].key).toMatchObject({ ok: true });
+      if (!gap) continue;
+      expect(parkour(solid, from, route).ok).toBe(false);
+      const step = tread(t, i, gap.from);
+      w.set(Math.floor(step.x), step.y - 1, Math.floor(step.z), MAT.log);
+      route.splice(gap.from - 2, 0, { at: step });
+      expect(parkour(solid, from, route)).toMatchObject({ ok: true });
+    }
+  });
+
+  it('can place every repair against an exposed face within base reach, then climb to the next floor', () => {
+    for (const i of [1, 2, 3]) {
+      const { w, t } = tree(42, [i, i + 1]);
+      const solid = (x: number, y: number, z: number) => w.solid(x, y, z);
+      const [sx, sz] = t.stairAt(i), gap = stairGap(i)!;
+      const from = tread(t, i, gap.from - 2);
+      const route: Target[] = [{ at: tread(t, i, gap.from - 1) }];
+      // Nearest reachable faces in Play. A block at the mathematical centre
+      // of the missing tread can be out of reach, or have no support.
+      const offsets = i === 1 ? [[3, -2]] : [[-5, 1], [-3, 0]];
+      let placed = 0;
+      for (let j = gap.from; j <= gap.to; j++) {
+        const [dx, dz] = offsets[j - gap.from];
+        const x = sx + dx, z = sz + dz, y = t.base + stairSteps(i).floor + j - 1;
+        route.push({ at: { x: x + 0.5, y: y + 1, z: z + 0.5 }, ready: (_, b) => {
+          if (solid(x, y, z)) return true;
+          const faces = [[0, -1, 0], [0, 1, 0], [-1, 0, 0], [1, 0, 0], [0, 0, 1], [0, 0, -1]];
+          const canPlace = faces.some(([a, h, c]) => {
+            if (!solid(x + a, y + h, z + c)) return false;
+            const hit = raycastVoxels(solid, b.x, b.y + EYE, b.z, x + 0.5 + a * 0.505 - b.x,
+              y + 0.5 + h * 0.505 - b.y - EYE, z + 0.5 + c * 0.505 - b.z, BASE_STATS.reach);
+            return hit && hit.x + hit.nx === x && hit.y + hit.ny === y && hit.z + hit.nz === z;
+          });
+          if (!canPlace) return false;
+          w.set(x, y, z, MAT.dirt);
+          placed++;
+          return true;
+        } });
+      }
+      for (let j = gap.to + 1; j <= stairSteps(i).steps; j++)
+        route.push({ at: tread(t, i, j, treadMissing(i, j, 0) ? 0.85 : 0.5) });
+      expect(parkour(solid, from, route), TREE_STORIES[i].key).toMatchObject({ ok: true });
+      expect(placed).toBe(offsets.length);
+    }
+  });
+
+  it('keeps pre-prototype gaps and plugs when a save has no layout, and changes only the first four flights', () => {
+    const { w, t } = tree(42);
+    const { w: original, t: old } = tree(42, undefined, { ...t.layout, stagedStairs: false });
+    const affected = new Set<number>();
+    for (const i of TRUNK) {
+      expect(stairGap(i, false)).toEqual({ from: 13, to: 17 + i });
+      const plugs = stairWorks(i, false).filter(k => k.kind === 'plug');
+      for (const [x, y, z, j, f] of old.stairCells(i)) {
+        expect(original.get(x, y, z)).toBe(treadMissing(i, j, f, false) ? AIR : MAT.log);
+        if (plugs.some(k => k.from <= j && j <= k.to)) expect(original.get(x, y + 1, z)).toBe(PLUG);
+        for (let h = 0; h <= 3; h++) affected.add(w.idx(x, y + h, z));
+      }
+    }
+    let changed = 0;
+    for (let k = 0; k < w.data.length; k++) {
+      if (w.data[k] === original.data[k]) continue;
+      expect(affected.has(k), String(w.coords(k))).toBe(true);
+      changed++;
+    }
+    expect(changed).toBeGreaterThan(0);
+    expect(Buffer.from(w.elem.buffer).equals(Buffer.from(original.elem.buffer))).toBe(true);
   });
 
   it('the missing steps are air, the steps either side are whole', () => {
     const { w, t } = tree(3, TRUNK.flatMap(i => [i, i + 1]));
     for (const i of TRUNK) {
-      const g = stairGap(i)!;
+      const g = stairGap(i);
+      if (!g) continue;
       for (const [x, y, z, j] of t.stairCells(i)) {
         if (j >= g.from && j <= g.to) expect(w.get(x, y, z), `${TREE_STORIES[i].key} step ${j}`).toBe(AIR);
         else if (j === g.from - 1 || j === g.to + 1) expect(w.get(x, y, z), `${TREE_STORIES[i].key} step ${j}`).toBe(MAT.log);
@@ -163,7 +254,8 @@ describe('the trunk stairs have gaps you rebuild (issue #317)', () => {
     for (const seed of [1, 7, 42]) {
       const { w, t } = tree(seed, TRUNK.flatMap(i => [i, i + 1]));
       for (const i of TRUNK) {
-        const g = stairGap(i)!;
+        const g = stairGap(i);
+      if (!g) continue;
         mend(w, t, i, j => j < g.from);
         const s = tread(t, i, 1);
         const seen = jumper(w, cellOf(s), trunkBox(t, i));
@@ -181,7 +273,8 @@ describe('the trunk stairs have gaps you rebuild (issue #317)', () => {
   it('the real body cannot cross a gap, and crosses it with one block laid per missing step', () => {
     for (const seed of [1, 42]) for (const i of TRUNK) {
       const { w, t } = tree(seed, [i, i + 1]);
-      const g = stairGap(i)!;
+      const g = stairGap(i);
+      if (!g) continue;
       mend(w, t, i, j => j < g.from);
       const route: Waypoint[] = [];
       for (let k = g.from - 1; k <= g.to + 2; k++) route.push(tread(t, i, k));
@@ -270,11 +363,11 @@ describe('the broken climb (issue #328): treads to hop, plugs to dig, a waterfal
     const stories = (seen: Set<number>) => new Set([...seen].map(k => t.storyAt(w.coords(k)[1])));
     const before = stories(walk(w, [2, SURFACE_Y + 1, 2], ALL(w)));
     expect(before.has(0)).toBe(true);
-    expect(before.has(1)).toBe(false);
+    expect(before.has(2)).toBe(false);
     let laid = 0, dug = 0;
     for (const i of TRUNK) { const m = mend(w, t, i); laid += m.laid; dug += m.dug; }
-    // the blocks a no-practice climb lays (the gaps are 26 of them); the plugs give more than that
-    expect(laid).toBeGreaterThanOrEqual(26);
+    const missing = TRUNK.flatMap(i => t.stairCells(i).filter(([, , , j, f]) => treadMissing(i, j, f)));
+    expect(laid).toBe(missing.length);
     const seen = walk(w, [2, SURFACE_Y + 1, 2], ALL(w));
     const after = stories(seen);
     for (let i = 0; i < TREE_STORIES.length; i++) expect(after.has(i), TREE_STORIES[i].key).toBe(true);
