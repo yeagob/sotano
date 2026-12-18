@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ITEM_BY_ID, ITEMS } from '../src/content/items';
+import { MAT, AIR } from '../src/content/materials';
 import resonance from '../src/content/items/resonance';
 import { SYNERGIES } from '../src/content/synergies';
 import { Rng } from '../src/core/rng';
@@ -24,7 +25,7 @@ function setup(catalog: readonly ItemDef[] = ITEMS, synergies: readonly SynergyD
     teleportPlayer: () => {}, invulnerable: () => {}, grantStatus: () => {}, burst: () => {}, chime: () => {},
   } as unknown as HostApi;
   const inv = new Inventory(new Map(catalog.map(i => [i.id, i])), synergies, stats, () => bus, () => api);
-  return { bus, stats, inv };
+  return { bus, stats, inv, api };
 }
 
 describe('item catalogue', () => {
@@ -258,4 +259,22 @@ describe('contract', () => {
       expect(code, `stat ${s} is never read`).toMatch(new RegExp(`(get\\('${s}'\\)|\\.${s}\\b)`));
     }
   });
+});
+
+describe('crate provenance and same-material chains (#1062)', () => {
+  for (const flooding of [false, true]) {
+    it(`matches original and copied crates in both directions (flooding: ${flooding})`, () => {
+      for (const [broken, neighbour] of [[MAT.crate, MAT.affirmedcrate], [MAT.affirmedcrate, MAT.crate]]) {
+        const { bus, inv, api } = setup();
+        const hits: number[][] = [];
+        api.defer = fn => { fn(); };
+        api.materialAt = (x, y, z) => x === 1 && y === 0 && z === 0 ? neighbour : AIR;
+        api.damageBlock = (x, y, z, amount) => { hits.push([x, y, z, amount]); return true; };
+        inv.gain('habitstack');
+        if (flooding) inv.gain('exposure');
+        bus.emit('blockBreak', { x: 0, y: 0, z: 0, material: broken, kind: 'intent', source: 'test', spawnDebris: false });
+        expect(hits).toEqual([[1, 0, 0, flooding ? 999 : 2.4]]);
+      }
+    });
+  }
 });
