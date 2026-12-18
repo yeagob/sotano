@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.5-beta · 2026-12-18](#055-beta--2026-12-18)
 - [0.5.4-beta.f1 · 2026-12-16](#054-betaf1--2026-12-16)
 - [0.5.4-beta · 2026-12-15](#054-beta--2026-12-15)
 - [0.5.3-beta.f2 · 2026-12-15](#053-betaf2--2026-12-15)
@@ -72,6 +73,206 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.5-beta · 2026-12-18
+
+### #1068 — Keep the full tree silhouette on approach
+
+- **Tree landmark (src/render/tree-landmark.ts)**: The broad distant crown remains visible until the last 100 blocks. The actual bark takes over across the final approach without a translucent outline.
+- **Edits (src/game/game.ts)**: Player placements and excavations take priority while the editable tree is in streaming range.
+
+Issue: https://github.com/yeagob/sotano/issues/1068
+
+#### Deployment notes
+
+No deployment action required. The distant display does not change saves, terrain, or tree growth.
+
+### #1066 — A continuous giant tree and a varied climb
+
+- **Tree trunk (src/world/tree.ts)**: New runs show a continuous trunk with gradual bark changes and roots that reach the clearing.
+- **Spiral stairs (src/world/tree.ts)**: The first four flights offer distinct challenges of increasing difficulty, including the swim-up water column.
+
+Issue: https://github.com/yeagob/sotano/issues/1066
+
+#### Deployment notes
+
+No deployment action required. Existing runs keep their original tree geometry and stairs.
+
+### #1062 — Affirmation crate copies no longer create loot
+
+- Copied crates keep their appearance and can still be carried and placed, but never generate rewards when broken.
+- Natural crates keep their original reward behaviour. Existing saves are not migrated because their earlier crate copies did not record their origin.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1060 — Lighter chest rendering at the Diamond Castle
+
+- **Diamond Castle chests (src/render/chest-model.ts)**: Draw fewer pieces at once, with the same appearance, opening animation and rewards.
+
+Issue: https://github.com/yeagob/sotano/issues/1060
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1057 — Potion descriptions and stat icons
+
+- **Potion feedback**: Show the localized effect description together with its stat icons and values.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1056 — Repeat the active inventory item label
+
+- Press an occupied inventory slot's number key to see the item name again, even if it is your only item and is already selected.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1048 — Search and inspect full potion recipes
+
+- Both recipe books search complete potion effects and ingredient details; open a potion or ingredient to read its details in a larger card.
+
+Issue: https://github.com/yeagob/sotano/issues/1048
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1037 — More time to read practice pickup cards
+
+- Practice explanations stay on screen twice as long. A click or tap still dismisses immediately, and movement only dismisses after three distinct presses.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1034 — Recipe Book — Distinct ingredient family names
+
+- Ingredient families and bestiary headings use distinct names from the body parts they describe. Potion paths, recipes and discovery rules are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1017 — Connect the Dots stacks its splits
+
+- **Connect the Dots**: each additional copy adds another generation of split intentions and one block of carrying capacity. The current projectile limit remains in effect.
+- **Connect the Dots icon**: three blocks linked inside a circle, approved by Santiago.
+- **The Roots Recipe Book**: this practice is non-stackable.
+- **Box Breathing**: revised practice text.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1014 — Symbolic Act's thrown blocks follow bomb effects
+
+- **Symbolic Act**: thrown blocks use the corresponding positive or negative bomb effect without spending a bomb. Each copy adds 10% to the block blast's force and radius and improves throwing strength.
+- Harder thrown blocks retain stronger blasts, and the same improvement applies to Somatic Release's kicked blocks.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1013 — Restore the original Symbolic Act icon
+
+- **Symbolic Act (src/content/items/catharsis.ts)** once again shows a purple block surrounded by sparks.
+
+Issue: https://github.com/yeagob/sotano/issues/1013
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1013 — A new puzzle cube for Symbolic Act
+
+- **Practice art and wording (src/content/items/catharsis.ts, src/i18n/locales/)**: four rays around a puzzle cube evoke the burst on impact. The pickup and pause lines now match, with new examples in the teaching.
+
+Issue: https://github.com/yeagob/sotano/issues/1013
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1010 — Share your food with allies
+
+- **Sharing food (src/content/items/breakingbread.ts)**: meals strengthen allied projections too, and the force notice appears only when strength rises.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1007 — Projection status on impact
+
+- **Projection bars (src/entities/enemies.ts)**: a projection's bar appears briefly when hit or reached by a positive intention, including allied projections and bosses. Allied health is shown on the friendly half of the bar; a fresh projection starts without a bar.
+- **Friendly healing (src/game/game.ts)**: positive intentions continue to heal a damaged ally after combat, capped at its maximum health.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1005 — Choose stacked practices at the way down
+
+- **What changed (src/game/hud.ts)**: Each copy of a repeated practice is a separately numbered offering at the descent toll.
+- **What changed (src/game/game.ts)**: The exact selected copies are taken, and an already-open way down cannot charge again.
+
+Issue: https://github.com/yeagob/sotano/issues/1005
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1003 — Bounce Back shows both the recovery and the ricochet
+
+- **Practice icon (src/content/items/bounceback.ts)**: a figure rises from one knee as a blue shot rebounds along the raised arm.
+
+Issue: https://github.com/yeagob/sotano/issues/1003
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1003 — Bounce Back intentions lose force as they rebound
+
+- **Bounce Back (src/content/items/bounceback.ts)**: each rebound retains 75% of the intention's speed and force; each additional copy adds one more rebound. The practice text was revised.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1001 — Find the sources of potion ingredients
+
+- **Recipe Book (src/game/recipe-book.ts)**: See which part each recipe needs and which beings can provide it. Search for a potion to narrow the illustrated field guide to matching discoveries.
+
+Issue: https://github.com/yeagob/sotano/issues/1001
+
+#### Deployment notes
+
+No deployment action required.
+
+### #950 — Practice statistics comparison
+
+- **Practice statistics**: selecting a practice compares current effective values with and without all of its copies, and shows the difference in the Statistics panel.
+- **Tutorial**: the State heading is now Statistics in both languages; the written guidance and screenshots use the new heading.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #826 — Distant landmarks
+
+- The great tree and four outer landmarks now blend into the landscape as they recede. The mountain temple keeps its supporting slope in distant views.
+
+Issue: https://github.com/yeagob/sotano/issues/826
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.5.4-beta.f1 · 2026-12-16
 
