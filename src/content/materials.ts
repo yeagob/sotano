@@ -157,6 +157,11 @@ export const MODEL_DRAWN = Uint8Array.from({ length: 256 }, (_, i) => (MATERIALS
 
 export function mat(id: number): MaterialDef { return MATERIALS[id]; }
 
+/** Compare gameplay material without erasing loot provenance from stored IDs. */
+export function sameMaterial(a: number, b: number): boolean {
+  return a === b || (a === MAT.crate && b === MAT.affirmedcrate) || (a === MAT.affirmedcrate && b === MAT.crate);
+}
+
 /** The ores of the zones, top to bottom (iron for the roots and Zone I): every one counts as an ore wherever an ore is
  *  asked for (a recipe slot, the Cartographer's chart). */
 export const ORES: readonly number[] = ['ore', 'copperore', 'tinore', 'quicksilverore', 'leadore'].map(k => MAT[k]);
