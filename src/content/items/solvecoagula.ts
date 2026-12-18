@@ -10,7 +10,6 @@ export default defineItem({
   name: 'Solve et Coagula',
   description: 'The old alchemists loosened what had hardened and hardened what had loosened: the same work, run in both directions. Where your intention meets water or lava, the work can run.',
   effect: 'A positive intention that touches lava turns the connected lava (up to 256 cells) into water. A negative one turns connected water into lava, never water you stand in.',
-  inspiredBy: 'The alchemical formula solve et coagula (dissolve and coagulate), an old image of transformation',
   pools: { treasure: 1, vault: 1 },
   tags: ['crown', 'milagros', 'miracle', 'intent', 'element'],
   color: pal('path.milagros.glow'),

@@ -7628,6 +7628,25 @@ export class Game {
     for (const f of ended) this.hud.toast('potion.ended', { name: flaskName(f) });
   }
 
+  /** A lower effective capacity releases the newest carried items, irrespective of active slot.
+   * Uses ordinary world drops, preserving the block's charge or the carried part/flask object. */
+  private releaseHandOverflow() {
+    const p = this.player, b = p.body;
+    p.releaseOverflow(this.stats.get('carry'), (item, charge) => {
+      const x = b.x, y = b.y + 0.6, z = b.z;
+      if (typeof item !== 'number') {
+        this.pickups.add(isFlask(item) ? 'flask' : 'part', x, y, z, this.room, null, PART_DROP_DELAY, item);
+        return true;
+      }
+      // Do not recycle an existing loose cube to make room: retry on a subsequent frame instead.
+      if (this.debris.count >= this.debris.max) return false;
+      const cube = this.debris.spawn(item, x, y, z);
+      if (charge) this.debris.setRapportCharge(cube, charge);
+      this.debris.cooldown[cube] = 0.6;
+      return true;
+    });
+  }
+
   /** Right click: place the top block on the face you look at; with nowhere to place it, throw it. */
   private tryPlace() {
     const p = this.player;
@@ -10192,6 +10211,7 @@ export class Game {
     }
     const presentationDt = Math.min(Math.max(0, dt), FINALE_MAX_FRAME_S);
     dt = Math.min(dt, 0.05);
+    this.releaseHandOverflow();
     const inp = this.input;
     inp.practiceCardOpen = this.hud.practiceOpen;
     inp.poll(dt);

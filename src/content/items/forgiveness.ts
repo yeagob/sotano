@@ -6,7 +6,6 @@ export default defineItem({
   name: 'Forgiveness',
   description: 'Release what touches you: projections that hit you are hurt by it, and half the time you are not.',
   effect: 'Projections that touch you take 4 damage. Half of their contact hits on you are ignored. +1 heart container.',
-  inspiredBy: 'A Course in Miracles (Helen Schucman): forgiveness as release; perception as a mirror',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),

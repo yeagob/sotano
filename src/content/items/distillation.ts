@@ -7,7 +7,6 @@ export default defineItem({
   name: 'Distillation',
   description: 'Separate the subtle from the gross: what is clear rises, and what is heavy settles.',
   effect: 'Every potion you drink: jump +6%, up to 6 times (starts at 1).',
-  inspiredBy: 'Alchemical distillation: "separate the subtle from the gross" (Emerald Tablet)',
   pools: { treasure: 0.5 },
   tags: ['solar', 'mind', 'potion', 'nourish'],
   color: pal('path.mind.glow'),

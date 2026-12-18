@@ -185,7 +185,7 @@ export interface ItemDef extends Effect {
   /** A life lesson or quote that carries the practice into everyday life (2–3 lines).
    *  Shown as the first block in the inventory detail. Falls back to `description` if absent. */
   teaching?: string;
-  /** The book, course, technique or therapy that inspired it (credited, never used as the name). */
+  /** Optional player-facing attribution, retained only when intentionally cited. */
   inspiredBy?: string;
   /** Keep the source in the catalogue, but omit it from the in-game practice cards. */
   hideVisibleCredit?: true;

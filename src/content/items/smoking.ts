@@ -7,7 +7,6 @@ export default defineItem({
   description: "A curl of smoke takes the place of a breath.",
   effect: "Time underwater before running out of air ×0.8.",
   teaching: "Notice how the air feels as you breathe. Look for a place where it feels fresh.",
-  inspiredBy: 'The Roots · Santiago Dopazo (#807)',
   hideVisibleCredit: true,
   pools: { unlock: 1 },
   harmful: true,

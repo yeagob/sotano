@@ -7,7 +7,6 @@ export default defineItem({
   name: 'Grace Before Meals',
   description: 'A moment of thanks before the first bite, for the hands that grew and cooked the food.',
   effect: 'Every meal you eat: fire rate +0.12 per second, up to 6 times (starts at 1).',
-  inspiredBy: 'Saying grace, gratitude before eating',
   pools: { treasure: 0.5 },
   tags: ['heart', 'emotion', 'meal', 'nourish'],
   color: pal('path.emotion.glow'),
