@@ -912,7 +912,8 @@ export function buildProceduralAtlas(): THREE.CanvasTexture {
   const g = c.getContext('2d')!;
   const at = (tile: number): [number, number] => [(tile % ATLAS_COLS) * T, Math.floor(tile / ATLAS_COLS) * T];
   for (const m of MATERIALS) {
-    if (m.id === 0) continue;
+    // The rewardless crate aliases the original tile; do not bake another copy.
+    if (m.id === 0 || m.id === MAT.affirmedcrate) continue;
     paintTile(g, ...at(m.id), m, new Rng(1000 + m.id));
   }
   paintGrassTop(g, ...at(TILE_GRASS_TOP), new Rng(77));
