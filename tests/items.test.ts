@@ -267,12 +267,12 @@ describe('crate provenance and same-material chains (#1062)', () => {
       for (const [broken, neighbour] of [[MAT.crate, MAT.affirmedcrate], [MAT.affirmedcrate, MAT.crate]]) {
         const { bus, inv, api } = setup();
         const hits: number[][] = [];
-        api.defer = fn => { fn(); };
         api.materialAt = (x, y, z) => x === 1 && y === 0 && z === 0 ? neighbour : AIR;
         api.damageBlock = (x, y, z, amount) => { hits.push([x, y, z, amount]); return true; };
         inv.gain('habitstack');
         if (flooding) inv.gain('exposure');
         bus.emit('blockBreak', { x: 0, y: 0, z: 0, material: broken, kind: 'intent', source: 'test', spawnDebris: false });
+        bus.flush();
         expect(hits).toEqual([[1, 0, 0, flooding ? 999 : 2.4]]);
       }
     });
