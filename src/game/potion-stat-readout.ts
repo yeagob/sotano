@@ -1,5 +1,6 @@
 // A numerical flask can use symbols. Special mechanics still need an explanation.
 import { flaskSeconds, POTIONS, type Flask } from '../content/potions';
+import { flaskEffect } from '../content/potion-text';
 import { echoStats } from '../content/echo';
 import { berserkStats } from '../entities/hearts';
 import { fmtNum, t } from '../i18n';
@@ -13,5 +14,6 @@ export function potionStatReadout(f: Flask, labels = false): string | null {
   const hint = def.berserk ? t('potion.berserkGlyphHint') :
     f.potion === 'stride-tonic' || f.potion === 'folding-tincture' ? t(f.potion === 'stride-tonic' ? 'potion.strideGlyphHint' : 'potion.foldingGlyphHint') : '';
   const safeHint = hint.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  return `${statModsHtml(mods, labels)} · ${t('unit.seconds', { n: fmtNum(flaskSeconds(f), 0) })}${safeHint ? ' · ' + safeHint : ''}`;
+  const effect = flaskEffect(f).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return `${effect} · ${statModsHtml(mods, labels)} · ${t('unit.seconds', { n: fmtNum(flaskSeconds(f), 0) })}${safeHint ? ' · ' + safeHint : ''}`;
 }
