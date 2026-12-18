@@ -2,6 +2,7 @@
 // one bad field anywhere drops the whole run; an older version is discarded, a newer one is read-only.
 
 import { describe, expect, it } from 'vitest';
+import { MAT } from '../src/content/materials';
 import { GEN_VERSION } from '../src/core/seed';
 import { classifyRun, encodeRunSnapshot, fromBase64, packVoxels, toBase64, unpackVoxels } from '../src/save/run-snapshot';
 import { decodeRunSnapshot, parseRunSnapshot } from '../src/save/run-snapshot-parse';
@@ -120,4 +121,26 @@ it('round-trips an optional debug achievement restriction, and rejects malformed
   const snapshot = { ...sampleSnapshot(), debugAchievementsOff: true };
   expect(decodeRunSnapshot(encodeRunSnapshot(snapshot))).toEqual(snapshot);
   expect(parseRunSnapshot({ ...snapshot, debugAchievementsOff: 'true' })).toBeNull();
+});
+
+it('writes legacy-safe crate IDs but restores only the valid tagged copy positions', () => {
+  const s = sampleSnapshot(), copy = MAT.affirmedcrate, original = MAT.crate;
+  s.world.voxels = packVoxels([[5, copy], [6, original], [7, MAT.stone]]);
+  s.world.terrain = [{ chunk: [1, 2, 3], li: 4, m: copy, kind: 1 }];
+  s.player.hand = [original, copy];
+  s.things.pickups = [{ type: 'carried', x: 1, y: 2, z: 3, room: 0, item: null, carried: copy, heart: 'red' }];
+  s.things.labs = [{ at: 9, bulb: [copy], brews: 0 }];
+  s.ego = { version: 1, phase: 'cave', edits: [[1, 2, 3, copy]] };
+  const wire = JSON.parse(encodeRunSnapshot(s));
+  expect(wire.copiedCrates.addresses).toEqual(['ego:1,2,3', 'hand:1', 'lab:9:0', 'pickup:0:0:1,2,3', 'terrain:1,2,3:4', 'voxel:5']);
+  expect(unpackVoxels(wire.world.voxels)).toEqual([[5, original], [6, original], [7, MAT.stone]]);
+  expect([wire.world.terrain[0].m, wire.player.hand[1], wire.things.pickups[0].carried, wire.things.labs[0].bulb[0], wire.ego.edits[0][3]])
+    .toEqual(Array(5).fill(original));
+  wire.copiedCrates.addresses.push('voxel:7', 'hand:99', 'pickup:0:0:4,5,6', 'voxel:5');
+  const restored = parseRunSnapshot(wire)!;
+  expect(unpackVoxels(restored.world.voxels)).toEqual([[5, copy], [6, original], [7, MAT.stone]]);
+  expect([restored.world.terrain[0].m, restored.player.hand[1], restored.things.pickups[0].carried, restored.things.labs[0].bulb[0], restored.ego?.edits?.[0][3]])
+    .toEqual(Array(5).fill(copy));
+  wire.copiedCrates.version = 2;
+  expect(parseRunSnapshot(wire)?.player.hand).toEqual([original, original]);
 });
