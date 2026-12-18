@@ -937,7 +937,7 @@ function atlasTileCanvas(tile: number, atlas?: THREE.CanvasTexture): HTMLCanvasE
 
 /** One material's tile on its own canvas (the gallery and inventory). */
 export function materialCanvas(matId: number, atlas?: THREE.CanvasTexture): HTMLCanvasElement {
-  return atlasTileCanvas(matId === MAT.grass ? TILE_GRASS_TOP : matId, atlas);
+  return atlasTileCanvas(matId === MAT.grass ? TILE_GRASS_TOP : matId === MAT.affirmedcrate ? MAT.crate : matId, atlas);
 }
 
 export function logTopCanvas(): HTMLCanvasElement {
