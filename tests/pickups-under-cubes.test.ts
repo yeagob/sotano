@@ -281,7 +281,7 @@ describe('an Affirmation copy placed into a cell with a pickup (issue #615)', ()
     // Positive control: an ordinary crate still runs the real loot pipeline and item hooks.
     expect(g.breakBlock(4, 1, 5, 'intent', 'test', false)).toBe(true);
     expect(lootEvents).toBe(1);
-    expect(g.pickups.list.some((p: { kind: string }) => p.kind === 'key')).toBe(true);
+    expect(g.pickups.list.some((p: { type: string }) => p.type === 'key')).toBe(true);
   });
 
   it('is refused, and writes nothing, when no free cell exists anywhere in the world', () => {
