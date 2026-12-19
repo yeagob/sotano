@@ -26,6 +26,8 @@ Walk up to it within about one and a half blocks, at its height. The chest asks 
 - **Enough keys.** The keys are spent, the block turns into the open chest, and the model plays the opening: a short shudder, the padlock drops away, the lid swings back with a small overshoot, the light inside swells. A creak, an unlock chime (a free chest plays the key chirp), a small shake of the screen and a toast reading how many keys were spent.
 - **Not enough keys.** A toast says how many keys are needed and the denied sound plays. The chest refuses until you step away three blocks and come back, so it does not nag.
 
+A positive intention that hits a closed chest opens it exactly as touching does: the same keys, the same toast, the same opening, once. The hit is the approach, so distance does not matter, but the shot must reach the chest through no wall (the chest is an unbreakable block, so the shot stops at it). A guarded chest is not opened by a hit, and a Sanctuary chest opens its meditation. A negative intention does nothing to a chest: no toast, no sound, no change (issue #1087).
+
 ## What is inside
 
 What a chest kept is spat out. As the lid opens, each thing leaps out of the mouth on an arc, about one block up, and lands away from the player, never toward them, on clear ground (the same rule as every reward, see [ENTITIES.md](../../../architecture/ENTITIES.md)), one every 0.16 seconds, each with a pop and a spark. A practice gets the reveal chord. Each thing can be collected 0.6 seconds after it lands. Once the last thing has left the mouth the chest is empty: its model and its block are removed, whether or not anything was collected.
