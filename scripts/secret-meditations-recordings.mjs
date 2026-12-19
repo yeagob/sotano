@@ -87,10 +87,15 @@ const runs = {
     await rec.shot('library-triangle');
     assert.deepEqual(cards.filter(c => c.extra).map(c => c.id), SECRET.map(id => `seq:${id}`));
     rec.step('step with the arrows from Gratitude: up, left, then right along the lower row');
+    // the pointer leaves the cards first: a card under a resting pointer takes the selection on every redraw (mouseover)
+    await page.mouse.move(4, 700);
     await page.evaluate(() => { window.S.game.hud.sanctuary.app.selected = 'seq:dusk'; });
     for (const [key, expect] of [['ArrowUp', 'seq:mula'], ['ArrowDown', 'seq:dusk'], ['ArrowLeft', 'seq:ground'], ['ArrowLeft', 'seq:sufi'], ['ArrowRight', 'seq:ground'], ['ArrowDown', 'seq:box'], ['ArrowRight', 'seq:warm'], ['ArrowRight', 'seq:river'], ['ArrowRight', 'seq:fire']]) {
-      await page.keyboard.press(key);
-      await page.waitForTimeout(500);
+      // held for a few frames: a press that goes down and up inside one frame is not seen by the game's input
+      await page.keyboard.down(key);
+      await page.waitForTimeout(150);
+      await page.keyboard.up(key);
+      await page.waitForTimeout(600);
       const sel = await page.evaluate(() => window.S.game.hud.sanctuary.app.selected);
       rec.element('selected', sel);
       assert.equal(sel, expect, `${key}`);
@@ -116,7 +121,8 @@ for (const [id, slug] of [['mula', 'mula-bandha-sitting'], ['sufi', 'sufi-circle
     assert.ok(!plan.tiles.includes('extend'), 'no Add time');
     await page.waitForTimeout(2500);
     await rec.shot('first-part');
-    const ended = await followSitting(rec, plan.seconds * 1000 + 15000);
+    // headless software rendering can draw under four frames a second, and the app clock counts at most 250 ms a frame
+    const ended = await followSitting(rec, plan.seconds * 3000 + 30000);
     assert.ok(ended, 'the sitting reached its end');
     rec.element('end screen', await page.textContent('#sanctuary h2'));
     await page.waitForTimeout(6000);
