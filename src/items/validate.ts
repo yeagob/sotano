@@ -55,6 +55,7 @@ export function validateItem(d: ItemDef): string[] {
   }
   if (d.stack) {
     if (!(Number.isInteger(d.stack.max) && d.stack.max >= 1 && d.stack.max <= 99)) e.push(`${at}: stack max must be an integer 1..99`);
+    if (d.stack.initial !== undefined && !(Number.isInteger(d.stack.initial) && d.stack.initial >= 0 && d.stack.initial <= d.stack.max)) e.push(`${at}: initial stacks must be an integer between zero and the maximum`);
     if (!d.stack.stats?.length) e.push(`${at}: a stack needs at least one stat modifier`);
     for (const m of d.stack.stats ?? []) {
       if (!STATS.has(m.stat)) e.push(`${at}: unknown stack stat "${m.stat}"`);

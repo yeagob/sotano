@@ -8,6 +8,7 @@ import { Rng } from '../src/core/rng';
 import { BASE_STATS, StatSheet } from '../src/core/stats';
 import { createBus, type GameBus } from '../src/game/events';
 import { Inventory } from '../src/items/inventory';
+import { duplicateChoices } from '../src/items/pool';
 import { validateCatalogue } from '../src/items/validate';
 import type { HostApi, ItemDef } from '../src/items/types';
 
@@ -45,7 +46,8 @@ describe('practice definitions', () => {
     for (const id of DRINK_FAMILY.filter(i => i !== 'nourishment')) expect(stackOf(id).quality, id).toBe(1);
     expect(stackOf('nourishment').quality).toBe(2);
     expect(stackOf('nourishment').stack?.max).toBe(8);
-    for (const id of DRINK_FAMILY.filter(i => i !== 'nourishment')) expect(stackOf(id).stack?.max, id).toBe(6);
+    for (const id of DRINK_FAMILY.filter(i => i !== 'nourishment' && i !== 'distillation')) expect(stackOf(id).stack?.max, id).toBe(6);
+    expect(stackOf('distillation').stack?.max).toBe(7);
   });
 
   it('the catalogue validates with the stack rules (no problems reported)', () => {
@@ -55,6 +57,37 @@ describe('practice definitions', () => {
   it('a stack modifier that is not additive is refused by validation', () => {
     const bad: ItemDef = { ...stackOf('teaceremony'), id: 'bad-stack', stack: { max: 2, stats: [{ stat: 'moveSpeed', layer: 'mul', value: 1.05 }] } };
     expect(validateCatalogue([bad], []).join(' ')).toMatch(/additive/);
+  });
+});
+
+describe('Macerate', () => {
+  it('starts at +7%, counts six potions to +49%, and cannot be duplicated', () => {
+    const { inv, stats, drink, toasts } = setup();
+    expect(inv.gain('distillation')?.instance.stacks).toBe(1);
+    expect(stats.all.jump).toBeCloseTo(1.07);
+    expect(inv.gain('distillation')).toBeNull();
+    expect(duplicateChoices(inv)).not.toContain('distillation');
+    drink('meal-small');
+    expect(inv.items[0].stacks).toBe(1);
+    for (let i = 1; i <= 6; i++) {
+      drink('plain-tonic');
+      expect(stats.all.jump).toBeCloseTo(1 + 0.07 * (i + 1));
+    }
+    drink('plain-tonic');
+    expect(inv.items[0].stacks).toBe(7);
+    expect(stats.all.jump).toBeCloseTo(1.49);
+    expect(toasts.at(-1)?.params).toEqual({ n: 7, value: 49 });
+  });
+
+  it('retains the highest restored tier from old copies, and applies the baseline to a plain ID', () => {
+    const { inv, stats, drink } = setup();
+    inv.restore(['distillation', { id: 'distillation', stacks: 5 }, { id: 'distillation', stacks: 3 }]);
+    expect(inv.serialize()).toEqual([{ id: 'distillation', stacks: 5 }]);
+    expect(stats.all.jump).toBeCloseTo(1.35);
+    drink('plain-tonic');
+    expect(stats.all.jump).toBeCloseTo(1.42);
+    inv.restore(['distillation']);
+    expect(stats.all.jump).toBeCloseTo(1.07);
   });
 });
 

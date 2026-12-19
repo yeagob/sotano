@@ -422,7 +422,7 @@ describe('reviewed practice cards (#1101)', () => {
     expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.quote);
   });
 
-  it('shows the approved Macerar line on pickup and pause', () => {
+  it('shows the approved Macerar line on pickup and pause and teaching in practice details', () => {
     setLocale('es');
     const def = ITEM_BY_ID.get('distillation')!;
     const tx = itemText(def), lesson = practiceTeaching(def);
@@ -431,5 +431,7 @@ describe('reviewed practice cards (#1101)', () => {
     expect(lesson.quote).toBe(tx.description);
     expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(lesson.quote);
     expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.quote);
+    expect(lesson.lesson).toBe('No puedes acelerar el tiempo que necesita una planta para florecer. Entender los ritmos es aceptar que cada cosa necesita su tiempo');
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.lesson);
   });
 });

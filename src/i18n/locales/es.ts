@@ -1191,7 +1191,7 @@ export const ES: Catalog = {
     'teach.herbalism.quote': 'Cada planta guarda una medicina paciente.',
     'teach.herbalism.lesson': 'Aprende el nombre de tres plantas cerca de ti y para qué las han usado. Las hierbas no curan por sí solas, pero el cuidado que pones en ellas suma. Consulta a alguien de confianza o a un farmacéutico antes de usar una planta como medicina.',
     'teach.distillation.quote': 'Con tiempo y paciencia, todas las cosas desprenden su esencia',
-    'teach.distillation.lesson': 'Cuando la mente esté llena, escribe todo lo que te ronda. Luego separa: qué es un hecho, qué es preocupación y qué puedes hacer hoy. Deja que lo pesado se asiente de un día para otro y vuelve a leerlo mañana.',
+    'teach.distillation.lesson': 'No puedes acelerar el tiempo que necesita una planta para florecer. Entender los ritmos es aceptar que cada cosa necesita su tiempo',
     'teach.spagyric.quote': 'Toma la planta entera y vuelve a unirla.',
     'teach.spagyric.lesson': 'Sanar no es quitar una sola cosa, es volver a juntar las partes. Cuando te sientas disperso, nombra lo que está separado en tu vida y elige una pieza para volver a unirla: una amistad, una rutina, una tarea. La totalidad crece con uniones pequeñas.',
     'teach.mindfuleating.quote': 'Saborea el primer bocado como si fuera el único.',
@@ -1879,8 +1879,8 @@ export const ES: Catalog = {
       distillation: {
         name: 'Macerar',
         description: 'Con tiempo y paciencia, todas las cosas desprenden su esencia',
-        effect: 'Cada poción que bebes: salto +6 %, hasta 6 veces (empieza en 1).',
-        messages: { stack: 'Macerar ×{n}: salto +{value} %' },
+        effect: 'Saltas un 7 % más alto. Cada poción que bebes añade 7 puntos porcentuales, hasta un 49 % más.',
+        messages: { stack: 'Macerar ({n}/7): salto +{value} %' },
       },
       spagyric: {
         name: 'Arte espagírico',
