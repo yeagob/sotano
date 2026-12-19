@@ -925,6 +925,8 @@ export class Game {
   /** The run save (RUN-SAVE §6): a random id made at the run's start, the game time the run started at, the generation
    *  inputs read from the record then (§6.1), and whether a debug override (S.roots, S.mastery) started it. */
   private runId = '';
+  /** Bumped whenever the bomb and key counts are set wholesale (new run, save load, sandbox), so the HUD takes the new value as its baseline and plays no pickup pulse (#1083). */
+  countersEpoch = 0;
   private playStart = 0;
   private startInputs: Omit<GenInputs, 'seed'> = { mastery: 0, difficulty: 1, rootsPage: 1, echoFloor: null, echoKept: null, staircase: false };
   /** The run carves the corner staircase and its walkway (a run saved before issue #900). */
@@ -1380,6 +1382,7 @@ export class Game {
     this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
     const p = this.player;
+    this.countersEpoch++;
     p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false, true); this.setBerserkLevel(0); this.stats.removeSource(BLOOD_SLOT_SOURCE); this.stats.removeSource(TRICKSTER_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     p.clearStates();
     this.tempWater.clear();
@@ -1450,6 +1453,7 @@ export class Game {
     const p = this.player;
     p.hand = (s.hand ?? []).map(carriedFromId);
     p.bombs = p.keys = COUNTER_CAP;
+    this.countersEpoch++;
     p.hp = this.maxHp;
     if (s.god) p.invulnT = 1e9;
     for (const [x, y, z] of box.keys) this.pickups.add('key', x + 0.5, y + 0.5, z + 0.5, box.room.id);
@@ -1935,6 +1939,7 @@ export class Game {
     p.starT = q.starT;
     p.blood = q.blood ? { t: q.blood.t } : null;
     p.keys = q.keys; p.bombs = q.bombs;
+    this.countersEpoch++;
     p.hand = q.hand.map(c => carriedFrom(c)!);
     p.restoreHandCharges(q.handCharges);
     p.activeSlot = q.activeSlot;

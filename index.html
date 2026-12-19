@@ -157,6 +157,35 @@
     #status[data-polarity="negative"] #bombs { color: var(--pal-ink-void);
       text-shadow: 1px 0 var(--pal-bone-dim), -1px 0 var(--pal-bone-dim), 0 1px var(--pal-bone-dim), 0 -1px var(--pal-bone-dim); }
     .ico.key { background-image: var(--ico-key); }
+    /* pickup feedback (#1083, src/game/counter-pulse.ts): when the count rises the counter grows to 1.5x from its left
+       edge (so it stays in the corner), shakes once sideways, damped, and settles in 0.6 s, with up to 8 square sparks of
+       its own colour that fly 10 to 18 px out and fade in 0.5 s. Under reduced motion only the grow stays. Art:
+       provisional until the gallery gate. */
+    .counter { transform-origin: left center; }
+    .counter.pulse { animation: counter-pulse .6s cubic-bezier(.2, .7, .3, 1); }
+    @keyframes counter-pulse {
+      0% { transform: scale(1); }
+      15% { transform: scale(1.5) translateX(0); }
+      27% { transform: scale(1.5) translateX(-3px); }
+      39% { transform: scale(1.5) translateX(2.5px); }
+      51% { transform: scale(1.46) translateX(-1.5px); }
+      63% { transform: scale(1.38) translateX(1px); }
+      75% { transform: scale(1.25) translateX(0); }
+      100% { transform: scale(1); } }
+    @keyframes counter-grow { 30% { transform: scale(1.5); } }
+    .counter .ico { position: relative; }
+    .bomb-counter { --spark: var(--ui-text); }
+    .key-counter { --spark: var(--ui-gold); }
+    #status[data-polarity="positive"] .bomb-counter { --spark: var(--pal-bone-paper); }
+    #status[data-polarity="negative"] .bomb-counter { --spark: var(--pal-ink-void); --spark-edge: var(--pal-bone-dim); }
+    .counter .spark { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px;
+      background: var(--spark); box-shadow: 0 0 0 1px var(--spark-edge, var(--ui-line)); pointer-events: none;
+      animation: counter-spark .5s ease-out forwards; }
+    @keyframes counter-spark { from { transform: translate(0, 0); opacity: 1; }
+      to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .counter.pulse { animation: counter-grow .6s ease-in-out; }
+      .counter .spark { display: none; } }
     /* the loaded intention (F): a square pixel frame in its polarity colour (gold, or ember) round a 10 × 10 miniature of the
        intention itself at 2×: a gold bead with a white core for the good one, an ash bead with an ember core for the bad one.
        The value of the bead says it (light against charred); the frame's hue only confirms it. Static, never animated. The 1 px ink outline keeps it
@@ -921,8 +950,8 @@
       <div id="spirit-num" class="spirit-num" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
     </div>
     <div id="breath"></div>
-    <div class="counter"><span class="ico bomb"></span><span id="bombs">01</span></div>
-    <div class="counter"><span class="ico key"></span><span id="keys">00</span></div>
+    <div class="counter bomb-counter"><span class="ico bomb"></span><span id="bombs">01</span></div>
+    <div class="counter key-counter"><span class="ico key"></span><span id="keys">00</span></div>
     <div id="status-effects">
       <div id="potion-effects" aria-live="off"></div>
       <div id="impairments" role="status" aria-atomic="true">
