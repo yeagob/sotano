@@ -39,12 +39,12 @@ Checked in the code on 2026-11-15 for this prologue:
 - **Floors**: kitchens on the odd floors 1, 3, 5, 7; the way down after each boss.
 - **Places** (page 5, checked on 2026-11-29): the roots have every door open and no projection (`docs/design/built/levels/floors/ROOTS.md`); floors 1 to 5 are the Tree of Life, ten emanation rooms joined by paths, larger each floor, and floor 5 ends in a great pit (`TREE-OF-LIFE.md`); floors 6 to 9 are random plans (`CIRCLES.md`); the circles' names on the HUD are Limbo, the winds, the rain, the weights, the marsh, the walls, the rivers, the ditches and the ice (`level.circle1`–`9` in `src/i18n`), the ninth frozen; standing still in the silence carries the player up above the giant tree (`SILENCE.md`); the tree's levels are the trunk, the branches and the leaves (`level.trunk`, `level.branches`, `level.leaves`); past the plain round the tree the land goes on without end (`OUTER-VOID.md`); good intentions turn a projection to the player's side and make a creature grow.
 
-Not closed in the design (not named on any panel, as the owner asked): the presences of [not-built/presences](../../../not-built/presences/README.md) (the Elder, the Child, the Cartographer, the Mender, the Wanderer, the Trickster, the Echo), the bosses of [not-built/bosses](../../../not-built/bosses/README.md), and the creature acts of [not-built/creatures](../../../not-built/creatures/README.md). `4-bridge-s` and `4-spring-s` say, without naming any of them, that there are presences and forms still to come.
+Not closed in the design (not named on any panel, as the owner asked): the presences of [not-built/presences](../../../not-built/presences/README.md) (the Elder, the Child, the Cartographer, the Mender, the Wanderer, the Trickster, the Echo), the bosses of [not-built/bosses](../../../not-built/bosses/README.md), and the creature acts of [not-built/creatures](../../../not-built/creatures/README.md). `4-spring-s` says, without naming any of them, that there are presences and forms still to come. `4-bridge-s` now teaches the heart limit and recovery.
 
 ## Corrections the owner decided (2026-11-15)
 
 - `1-place-jump-s` has the key cap `jump`; `easy-step-s` has the key cap `place`.
-- Before issue #911, the rare hearts were one plate on page 3; the red heart remains the page 4 plate `4-crates-n`.
+- The page-4 hearts lesson is `4-bridge-s`, in the bridge south slot. The earlier red-heart plate at the crates north slot was replaced by the current firing-patterns lesson.
 - Before issue #911, `3-door-n` marked the end of the earlier hands-on lessons. It now covers the effect and discovery of a chakra.
 - The Machado epigraph and the author's page are on the book side of the book ([HIDDEN-BOOK](../../../not-built/levels/roots/HIDDEN-BOOK.md)).
 
@@ -146,11 +146,11 @@ The tables are generated from the English file; the Spanish file has the same id
 | pit N | 4-pit-n | plate | Creatures (The ones beside you) | They are alive, they never attack and they never die. Good intentions make them grow. |  | bestiary/wonder |
 | pit S | 4-pit-s | prose |  | Their names are small good things. Wonder is curiosity; Mossling, rest; Huddler, warmth shared; Drifter, lightness; Ferryback, being carried. They are here to remind you that not everything down here is an obstacle. |  |  |
 | bridge N | 4-bridge-n | plate | Presences (The ones who know) | They are the parts of you that already know. Not gods, not people. They offer a deal or a rest. |  | bestiary/listener |
-| bridge S | 4-bridge-s | prose |  | The Listener asks for something and always gives something back. The Boundary keeps a place for you to sit. There are more presences than you will meet today: some have not come down to these floors yet. |  |  |
+| bridge S | 4-bridge-s | lesson | Staying alive | Hearts: up to 15 total. Red hearts heal one; you cannot pick them up at full health. Invulnerability: after a hit. Breath: time underwater. |  | training/en/resist |
 | seal N | 4-seal-n | plate | Guardians (The ones in the crown) | Above the roots, a tree rises. Five guardians and their herds: panda, koala, elephant, lion, horse. |  | bestiary/guardian-panda |
 | seal S | 4-seal-s | prose |  | Above and below are the same journey. What you see in the crown gives you heart to go down; what you learn at the bottom is what lets you climb. |  |  |
-| crates N | 4-crates-n | plate | Hearts (What holds you up) | The red ones are the everyday ones. The rare ones come now and then, the way help comes: unannounced. |  | icon/heart/red |
-| crates S | 4-crates-s | prose |  | Keys, bombs, blocks: what you carry speaks of you too. A key opens what someone closed. A bomb opens what does not want to open. A block is a piece of wall you now carry yourself. |  |  |
+| crates N | 4-crates-n | lesson | Casting patterns | Twin Cast: alternate hands. Triad: three strands spread apart. Spiral: three strands twist around. |  | training/en/patterns |
+| crates S | 4-crates-s | lesson | Special abilities | Flight Force: grows as a shot flies. Freeze Sphere: freezes as it expands. Air Shield: protects you in the air. |  | training/en/special |
 | spring N | 4-spring-n | prose |  | Water puts out fire and turns lava to stone. What calms also builds. |  |  |
 | spring S | 4-spring-s | prose |  | If something down here has no name yet, it is because it is still being made, like you. This world is not finished, and that is why it is still alive. |  |  |
 | gift N | 4-gift-n | plate | The Sanctuary (Behind the Boundary) | A place to sit. Staying to the end of a meditation gives a better gift than leaving early. |  | bestiary/boundary |

@@ -32,7 +32,7 @@
         },
         "roots-seal": {
           "north": { "id": "1-keys-bombs-n", "layout": "plate", "title": "Beings of Imagination", "subtitle": "Wonder", "text": "Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear.", "image": "bestiary/wonder", "note": "Grow them for a possible gift." },
-          "south": { "id": "1-negative-bombs-s", "layout": "plate", "title": "Mossling", "subtitle": "A creature of rest", "text": "Stand still beside it. It will slowly heal you for up to half a heart.", "image": "bestiary/mossling", "note": "Limit per Mossling." }
+          "south": { "id": "1-negative-bombs-s", "layout": "plate", "title": "Mossling", "subtitle": "A creature of rest", "text": "Stand still beside it. It slowly heals up to half a heart if you’re hurt. At full health, it won’t heal you; it just enjoys your company.", "image": "bestiary/mossling", "note": "Limit per Mossling." }
         },
         "roots-crates": {
           "north": { "id": "1-positive-bombs-n", "layout": "lesson", "title": "Keys and bombs", "text": "Keys open locks. Bombs can open doors, too.", "image": "lesson/counters" },
@@ -178,7 +178,7 @@
         },
         "roots-bridge": {
           "north": { "id": "4-celestial-realms-n", "layout": "lesson", "title": "Moving cubes", "text": "Kick: how hard you kick a cube.\nThrow: how hard you throw a cube.", "image": "training/en/cubes" },
-          "south": { "id": "4-bridge-s", "layout": "lesson", "title": "Staying alive", "text": "Hearts: your health capacity.\nInvulnerability: after a hit.\nBreath: time you can stay underwater.", "image": "training/en/resist" }
+          "south": { "id": "4-bridge-s", "layout": "lesson", "title": "Staying alive", "text": "Hearts: up to 15 total. Red hearts heal one; at full health, you can't pick them up.\nInvulnerability: after a hit.\nBreath: time underwater.", "image": "training/en/resist" }
         },
         "roots-seal": {
           "north": { "id": "4-seal-n", "layout": "lesson", "title": "Crossing terrain", "text": "Lava: time you can walk on it.\nTerrain glide: on sand or clouds.\nWalk Slowly: crouch to slow the world.", "image": "training/en/terrain" },
