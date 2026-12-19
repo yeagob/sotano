@@ -628,6 +628,9 @@ export class Beam implements Weapon {
         (x, y, z) => !current.ignore.has(`${x},${y},${z}`) && solid(x, y, z),
         (p, d) => this.aimAt(p, d, targets));
       const pts = actual.points, hit = actual.hit;
+      // Match intention pierce: classify the struck material before burn or aura mutates it.
+      const pierceable = hit && current.spec.pierce > 0 &&
+        (this.host.tier?.(hit.x, hit.y, hit.z) ?? Infinity) <= current.spec.pierceTier;
       paths.push(actual);
       segs.push({ points: pts, strand: !!formation, hit: !!hit, helix: null });
       const distance = pts.slice(1).reduce((sum, p, k) => sum + p.distanceTo(pts[k]), 0);
@@ -695,7 +698,7 @@ export class Beam implements Weapon {
           reach: Math.max(0, current.reach - distance - 0.001), flown: current.flown + distance + 0.001 });
         continue;
       }
-      if (current.spec.phase > 0 || (broke && current.spec.pierce > 0 && (this.host.tier?.(hit.x, hit.y, hit.z) ?? Infinity) <= current.spec.pierceTier)) {
+      if (current.spec.phase > 0 || (broke && pierceable)) {
         const phased = current.spec.phase > 0;
         const skip = new Set(current.ignore);
         if (phased) skip.add(key);
