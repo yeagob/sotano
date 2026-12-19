@@ -1,6 +1,6 @@
 // The Sanctuary's meditations (docs/design/built/presences/MEDITATION-APP.md): the six guided sittings the
-// Boundary's meditation app runs, each one a tier 1 or 2 practice of the game, and the rules of a sitting's
-// time. A sitting is planned from a meditation and a length; `momentAt` says what the screen shows at any
+// Boundary's meditation app runs, each one a tier 1 or 2 practice of the game, the three secret sittings that open
+// after them (§3a, issue #1077), and the rules of a sitting's time. A sitting is planned from a meditation and a length; `momentAt` says what the screen shows at any
 // elapsed time (the part, the guidance line, the breath). Nothing here reads a clock or the DOM.
 
 import type { MessageKey } from '../../i18n';
@@ -31,8 +31,16 @@ const LONG_OUT: Pace = [['in', 4], ['out', 8]];
 const BOX4: Pace = [['in', 4], ['full', 4], ['out', 4], ['empty', 4]];
 const BOX5: Pace = [['in', 5], ['full', 5], ['out', 5], ['empty', 5]];
 const NATURAL: Pace = [];
+/** The secret sittings' paces (§3a). Mula bandha: one in-breath, then one held breath for the whole hold part. */
+const ONE_IN: Pace = [['in', 4]];
+const HELD: Pace = [['full', 25]];
+const LET_GO: Pace = [['out', 6], ['in', 4]];
+/** Sufi circle: one circle of the chest per breath, forward on the in-breath, back on the out-breath. */
+const CIRCLE: Pace = [['in', 2.5], ['out', 2.5]];
+/** Breath of fire: about one quick breath a second through the nose; the out-breath is the forceful one. */
+const FIRE: Pace = [['in', 0.5], ['out', 0.5]];
 
-export type SceneId = 'ground' | 'dusk' | 'night' | 'box' | 'warm' | 'river';
+export type SceneId = 'ground' | 'dusk' | 'night' | 'box' | 'warm' | 'river' | 'mula' | 'sufi' | 'fire';
 export type TextureId = 'earth' | 'wind' | 'air' | 'none' | 'breath' | 'river';
 
 export interface Part {
@@ -79,13 +87,22 @@ export interface Sequence {
   id: SceneId;
   /** The tier of the practice it comes from: what it asks of attention, not what it gives. */
   tier: 1 | 2;
-  /** The game's practice this meditation is (an item id) and its sources in docs/lore/SOURCES.md. */
-  practice: string;
+  /** The game's practice this meditation is (an item id), or null for a secret sitting (it is no practice of the
+   *  game), and its sources in docs/lore/SOURCES.md. */
+  practice: string | null;
   sources: readonly string[];
   scene: SceneId;
   parts: readonly Part[];
   music: Music;
   sounds: Sounds;
+  /** A secret sitting (§3a): shown only once `secretMeditationsOpen`, with no achievement of its own. */
+  secret?: true;
+  /** A fixed length range in whole seconds, rolled inclusive, instead of MIN_LENGTH_SEC to MAX_LENGTH_SEC. A sitting
+   *  with one holds a timed technique: Add time is not offered, and Next part shortens the sitting instead of
+   *  lengthening the parts that follow (a held breath must never grow past its range). */
+  length?: readonly [number, number];
+  /** Where the library's live preview shows the scene (part plus progress). 2.75 when unset. */
+  preview?: number;
 }
 
 export const SEQUENCES: readonly Sequence[] = [
@@ -163,9 +180,75 @@ export const SEQUENCES: readonly Sequence[] = [
   },
 ];
 
+/**
+ * The three secret sittings (§3a, issue #1077; the owner's names and timings). They are extras to meditate more: no
+ * achievement, no practice of the game. Each part's share is chosen with the sitting's length range so that the
+ * technique itself lands on the owner's numbers: Mula bandha's hold is 56 % of 36 to 53 s (20.2 to 29.7 s); the Sufi
+ * circle is exactly 40 s, 20 s each way; the Breath of fire is 60 % of 34 to 50 s (20.4 to 30 s). Each sitting's
+ * first line holds its safety line, so it is always shown (a part with one line always shows it).
+ */
+export const SECRET_SEQUENCES: readonly Sequence[] = [
+  {
+    id: 'mula', tier: 2, practice: null, sources: ['mula-bandha'], scene: 'mula', secret: true, length: [36, 53], preview: 2.5,
+    parts: [
+      { id: 'arrive', share: 16, pace: NATURAL, effect: 'emberAtBase', chord: [0, 7, 12], lines: 1 },
+      { id: 'inhale', share: 8, pace: ONE_IN, effect: 'lightClimbs', chord: [0, 5, 10, 14], lines: 1 },
+      { id: 'hold', share: 56, pace: HELD, effect: 'ringHolds', chord: [-5, 2, 7, 12], lines: 3 },
+      { id: 'release', share: 20, pace: LET_GO, effect: 'ringOpens', chord: [0, 4, 7, 14], lines: 2 },
+    ],
+    music: { root: 98, scale: [0, 2, 3, 7, 8], pad: 'triangle', bell: 'sine', bellEvery: [10, 18], bellOctave: 2, texture: 'earth' },
+    sounds: { timbre: 'sine', in: [-12, 0], out: [0, -12], hold: -5, part: [-12, -5, 0] },
+  },
+  {
+    id: 'sufi', tier: 2, practice: null, sources: ['sufi-circle'], scene: 'sufi', secret: true, length: [40, 40], preview: 0.5,
+    parts: [
+      { id: 'one', share: 50, pace: CIRCLE, effect: 'circleOneWay', chord: [0, 7, 10, 15], lines: 1 },
+      { id: 'other', share: 50, pace: CIRCLE, effect: 'circleOtherWay', chord: [-2, 5, 10, 14], lines: 2 },
+    ],
+    music: { root: 207.65, scale: [0, 1, 4, 5, 7, 8, 11], pad: 'sine', bell: 'triangle', bellEvery: [4, 9], bellOctave: 1, texture: 'wind' },
+    sounds: { timbre: 'triangle', in: [0, 5], out: [5, 0], hold: null, part: [7, 12] },
+  },
+  {
+    id: 'fire', tier: 2, practice: null, sources: ['breath-of-fire'], scene: 'fire', secret: true, length: [34, 50], preview: 1.5,
+    parts: [
+      { id: 'arrive', share: 20, pace: NATURAL, effect: 'embersGather', chord: [0, 7, 14], lines: 1 },
+      { id: 'fire', share: 60, pace: FIRE, effect: 'pulseFlares', chord: [0, 5, 7, 12], lines: 3 },
+      { id: 'rest', share: 20, pace: NATURAL, effect: 'coalsSettle', chord: [-3, 4, 9, 12], lines: 2 },
+    ],
+    music: { root: 123.47, scale: [0, 2, 3, 5, 7, 10], pad: 'triangle', bell: 'triangle', bellEvery: [8, 14], bellOctave: 2, texture: 'breath' },
+    sounds: { timbre: 'sine', in: [0, 2], out: [7, 0], hold: null, part: [0, 7, 12] },
+  },
+];
+
+/** Every sitting the app can run: the six, then the three secret ones. */
+export const ALL_SEQUENCES: readonly Sequence[] = [...SEQUENCES, ...SECRET_SEQUENCES];
+
 export type SequenceId = Sequence['id'];
+/** The six meditations (the library before the secret ones open, the ascent, the achievements). */
 export const SEQUENCE_IDS: readonly SequenceId[] = SEQUENCES.map(s => s.id);
-export const SEQUENCE: Readonly<Record<SequenceId, Sequence>> = Object.fromEntries(SEQUENCES.map(s => [s.id, s])) as Record<SequenceId, Sequence>;
+export const SECRET_SEQUENCE_IDS: readonly SequenceId[] = SECRET_SEQUENCES.map(s => s.id);
+export const SEQUENCE: Readonly<Record<SequenceId, Sequence>> = Object.fromEntries(ALL_SEQUENCES.map(s => [s.id, s])) as Record<SequenceId, Sequence>;
+
+/** The achievement that one hour of meditation in all unlocks (src/content/achievements.ts). */
+export const HOUR_ACHIEVEMENT = 'meditation.hour';
+/** The six achievements of the six meditations, each earned by finishing one three times. */
+export const SIX_ACHIEVEMENTS: readonly string[] = SEQUENCE_IDS.map(id => `meditation.${id}`);
+
+/**
+ * Whether the three secret sittings are open (§3a, the owner's rule): all six meditation achievements are
+ * unlocked, or the hour of meditation is. Read from the achievements the save keeps (`has` is the keeper's
+ * `unlocked`); nothing new is stored and no achievement is added.
+ */
+export function secretMeditationsOpen(has: (achievement: string) => boolean): boolean {
+  return has(HOUR_ACHIEVEMENT) || SIX_ACHIEVEMENTS.every(id => has(id));
+}
+
+/** A sitting's length in whole seconds: the secret sittings roll inside their own range, the six from 20 to 40. */
+export function sittingLengthSec(seq: Sequence, rng: () => number): number {
+  if (!seq.length) return randomLengthSec(rng);
+  const [lo, hi] = seq.length, range = hi - lo;
+  return lo + Math.min(range, Math.max(0, Math.floor(rng() * (range + 1))));
+}
 
 export const palOf = (id: SceneId | 'app', role: PaletteRole): PalToken => `med.${id}.${role}` as PalToken;
 
@@ -207,11 +290,16 @@ export function partAt(plan: Plan, elapsedMs: number): number {
 }
 
 /** Next part: the part in course ends now and the time it had left goes to the parts that follow, by their
- *  shares. The sitting keeps its length. The last part cannot be skipped. */
+ *  shares. The sitting keeps its length. The last part cannot be skipped. A sitting with a fixed `length` (a timed
+ *  technique) instead keeps every part that follows as long as it was, so the sitting is shorter by the time skipped. */
 export function skipPart(plan: Plan, elapsedMs: number): Plan {
   const i = partAt(plan, elapsedMs);
   if (i >= plan.seq.parts.length - 1 || elapsedMs >= plan.totalMs) return plan;
   const now = Math.max(plan.bounds[i], Math.round(elapsedMs));
+  if (plan.seq.length) {
+    const cut = plan.bounds[i + 1] - now;
+    return { ...plan, totalMs: plan.totalMs - cut, bounds: [...plan.bounds.slice(0, i + 1), ...plan.bounds.slice(i + 1).map(b => b - cut)] };
+  }
   return { ...plan, bounds: [...plan.bounds.slice(0, i + 1), now, ...share(plan.seq, i + 1, now, plan.totalMs)] };
 }
 
@@ -246,7 +334,7 @@ export interface Moment {
   breath: BreathKind;
   /** How far into this beat of the breath, 0 to 1. */
   breathT: number;
-  /** The seconds this beat lasts, for the count on screen. */
+  /** The seconds this beat lasts as the part stretches it to hold whole breaths, for the count on screen. */
   beatS: number;
   /** A count of beats since the part began, so a new beat can be told from the last. */
   beat: number;
@@ -275,7 +363,7 @@ export function momentAt(plan: Plan, elapsedMs: number): Moment {
     for (const [i, [kind, s]] of def.pace.entries()) {
       const len = s * 1000 * stretch;
       if (at < len || i === def.pace.length - 1) {
-        breath = kind; breathT = Math.min(1, at / len); beat = n * def.pace.length + i; beatS = s;
+        breath = kind; breathT = Math.min(1, at / len); beat = n * def.pace.length + i; beatS = s * stretch;
         break;
       }
       at -= len;

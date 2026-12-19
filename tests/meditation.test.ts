@@ -37,8 +37,8 @@ describe('the collection', () => {
     expect(new Set(SEQUENCE_IDS).size).toBe(SEQUENCES.length);
     const sources = readFileSync(join(__dirname, '..', 'docs/lore/SOURCES.md'), 'utf8');
     for (const s of SEQUENCES) {
-      const item = ITEM_BY_ID.get(s.practice);
-      expect(item, s.practice).toBeDefined();
+      const item = ITEM_BY_ID.get(s.practice ?? '');
+      expect(item, s.id).toBeDefined();
       expect(item!.quality, s.id).toBe(s.tier);
       expect([1, 2]).toContain(s.tier);
       for (const id of s.sources) expect(sources, id).toContain(`\`${id}\``);
