@@ -1136,8 +1136,8 @@ export const ES: Catalog = {
     'teach.constellation.lesson': 'Cuando un problema se repita, mira el cuadro entero: tu familia, tu equipo, su historia. Las constelaciones familiares proponen representar a cada persona con una figura u objeto. Colócalos como ves la situación hoy. Fíjate en quién queda fuera y quién ocupa un lugar que no le corresponde. Luego prueba a mover las figuras y observa qué cambia en tu manera de ver el conjunto.',
     'teach.deepfocus.quote': 'Una cosa cada vez, y toda tu atención en ella.',
     'teach.deepfocus.lesson': 'Elige una tarea y dale un bloque de tiempo sin nada más abierto. Silencia el móvil y cierra las otras pestañas. Una hora de atención entera suele rendir más que un día disperso.',
-    'teach.discharge.quote': 'Lo que el cuerpo guarda, el cuerpo lo puede soltar.',
-    'teach.discharge.lesson': 'Tras el estrés, deja que el cuerpo lo saque: sacude las manos, pisa fuerte, camina rápido, suspira en voz alta. Los animales tiemblan tras el peligro y siguen. Siente los pies en el suelo hasta que la carga se asiente.',
+    'teach.discharge.quote': 'Pisa fuerte al andar; tu actitud transforma quién eres en realidad.',
+    'teach.discharge.lesson': 'La actitud es dar lo máximo siempre: afrontar cada reto con toda tu energía y, cuando toca parar, entregarte al máximo al descanso para así recuperar fuerzas.',
     'teach.drlauncher.quote': 'Un límite es solo el borde de lo que has probado hasta ahora.',
     'teach.drlauncher.lesson': 'Cuando te oigas decir «imposible», pregúntate qué has probado de verdad. Prueba una forma más, un poco más lejos que la última vez. Cada intento mueve el borde.',
     'teach.irimi.quote': 'Cuando algo viene hacia ti, no retrocedas. Entra en ello.',
@@ -1935,9 +1935,9 @@ export const ES: Catalog = {
         effect: 'Cada otra intención en vuelo en la sala suma un 1% de fuerza a la intención que disparas.',
       },
       discharge: {
-        name: 'Descarga',
-        description: 'La energía acumulada sale del cuerpo por el suelo que pisas.',
-        effect: 'Caer desde unos dos bloques o más lanza una onda de choque desde tus pies: 4.25 bloques, 8 de daño a cada proyección dentro, empujadas con fuerza hacia atrás. El suelo bajo tus pies recibe una marca leve, el 10% de tu fuerza de excavación. El primer aterrizaje agrieta un bloque intacto sin romperlo; los siguientes pueden romperlo.',
+        name: 'Actitud',
+        description: 'Pisa fuerte al andar; tu actitud transforma quién eres en realidad.',
+        effect: 'Al caer desde unos dos bloques o más, lanzas una onda de choque de 4,25 bloques que causa 8 de daño y empuja menos cuanto más lejos. Cada copia extra suma un 25 % del radio base y un 50 % del empuje base. El suelo bajo tus pies se desgasta levemente; el primer aterrizaje no rompe un bloque intacto.',
       },
       kindling: {
         name: 'Yesca',
