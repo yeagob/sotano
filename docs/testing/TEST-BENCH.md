@@ -4,6 +4,8 @@ Up: [testing](README.md) · a panel, opened with `?test`, to test the whole game
 
 The bench ships in the bundle but builds nothing unless `?test` is in the URL: without it, no panel, no tick and no change to play (`tests/test-bench.test.ts`). It owns no rule of its own: every button calls a real game path. Code: `src/debug/test-bench.ts` (the logic and the guide's data, no DOM), `src/debug/test-panel.ts` (the panel), `Game.debugFloor`, `Game.debugSkyFloor` and `Game.refillSpirit` in `src/game/game.ts`, the words in `src/i18n/locales/test-bench.en.ts` and `test-bench.es.ts`.
 
+With `?test`, a small FPS counter also stays on screen at all times, under the status line on every screen: the frame rate, and the worst frame of the last second in milliseconds, to find frame drops on a phone (`src/debug/fps-counter.ts`, `tests/fps-counter.test.ts`).
+
 ## 1. Start the dev server
 
 ```bash

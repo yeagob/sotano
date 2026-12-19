@@ -1,3 +1,4 @@
+import { MAX_DASH_COPIES } from '../entities/dash';
 // Layered stats, recomputed from scratch (see docs/TECHNICAL.md §4.3).
 // value = clamp((base + Σ adds) × Π multipliers, min, max) → final overrides
 //
@@ -45,7 +46,7 @@ export const BASE_STATS: Stats = {
   ledgeGrab: 0,    // catch a reachable edge; forward climbs, back releases
   grapple: 0,      // Tender la mano (#1076): the right button throws a grappling hook when it is not placing
   wallSlide: 0,
-  wallJumps: 0,    // the last of the airJumps that need a solid block touching your side (floored; Wall Jump, WALL-JUMP.md; 0 = none)
+  wallJumps: 0,    // additional jumps that need a solid block touching your side (floored; Wall Jump, WALL-JUMP.md; 0 = none)
   reach: 4,        // reach for placing blocks, in blocks (4 = 20% less than the old 5; issue #162)
   carry: 2,        // how many blocks you can hold (floored): one per hand
   kick: 1,         // kick strength multiplier
@@ -99,14 +100,14 @@ export const STAT_LIMITS: Record<StatName, [number, number]> = {
   throw: [0.2, 6],
   crush: [0, 200],
   headbutt: [-1, 3],
-  maxHearts: [1, 12],
+  maxHearts: [1, 15],
   invuln: [0.2, 5],
   bombRadius: [1, 8],
   magnet: [0, 8],
   bombDamage: [5, 500],
   breath: [1, 120],
   missile: [0, 1],
-  dash: [0, 1],
+  dash: [0, MAX_DASH_COPIES],
   run: [0, 1],
   crouch: [0, 1],
   lavaWalk: [0, 6],

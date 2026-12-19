@@ -1,5 +1,5 @@
 import { clingSide, wallAt } from '../physics/wall-slide';
-import { WU_WEI_ASCENT, WU_WEI_SWIM } from '../physics/wu-wei';
+import { WU_WEI_ASCENT, WU_WEI_BREACH_HEIGHT, WU_WEI_SWIM } from '../physics/wu-wei';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
 // Movement reads stats every frame; jumping and landing go through the game's events
 // (via `PlayerHooks`) so items can change them.
@@ -20,7 +20,7 @@ import type { Flask } from '../content/potions';
 import type { Actor, ActorId, Faction } from './actors';
 import type { BloodCharge, HeartLayer } from './hearts';
 import type { DashDir } from '../input/gestures';
-import { dashCells, dashDisplacement, DASH_COOLDOWN, DASH_SAMPLE, DASH_TIME } from './dash';
+import { dashCells, irimiDash, DASH_SAMPLE, DASH_TIME } from './dash';
 import { CROUCH_H, CROUCH_SPEED, EYE_CROUCH, EYE_STAND, RUN_SPEED, roomToStand, STAND_H, supportedAt } from './stance';
 
 export const EYE = EYE_STAND;
@@ -45,7 +45,7 @@ const FLY_SPEED = 9;
 export type Carried = number | PartDef | Flask;
 
 /** What the player's body is in this frame (docs/design/built/player/SWIMMING.md: wade with your feet in, swim with your head under). */
-export interface PlayerMedium { feet: ElementDef | null; head: ElementDef | null; slippery?: boolean; wuWei?: boolean }
+export interface PlayerMedium { feet: ElementDef | null; head: ElementDef | null; slippery?: boolean; wuWei?: boolean; waterSurface?: number }
 
 /** Options of one `Player.update` call. */
 export interface PlayerUpdateOptions {
@@ -135,6 +135,9 @@ export class Player implements Actor {
   dashDir: DashDir | null = null;
   dashHits = new Set<ActorId>();
   private dashFloor = 0;
+  private dashFollowsJump = false;
+  /** Successful dry jump presses in this flight. Falling, swimming and automatic pops are not jumps. */
+  private dashJumps = 0;
   private dashV = { x: 0, y: 0, z: 0 };
   /** How far through the dash the body is, 0 to 1 (0 when it is not dashing). */
   get dashProgress() { return this.dashT > 0 ? 1 - this.dashT / DASH_TIME : 0; }
@@ -169,6 +172,7 @@ export class Player implements Actor {
   /** Air jumps made since the last landing: the `airJumps` stat minus this is what is left, and the next
    *  one climbs to step `airStep + 1` of the ladder. Landing sets it back to 0. */
   airStep = 0;
+  private jumpWallContact = false;
   /** The hand the next shot leaves from (game.ts reads it only while the `twinCast` stat is on). */
   castSide: CastSide = 1;
   /** The air's force on the body this frame, blocks/s² (0 on the ground): the sum of `PlayerUpdateOptions.air`. */
@@ -177,6 +181,10 @@ export class Player implements Actor {
   airControl = 0;
   private airQuery: AirQuery = { x: 0, y: 0, z: 0, control: 0 };
   private jumpBuffer = 0;
+  /** A fresh press in water can launch once; an already-held jump cannot arm on re-entry. */
+  private waterLeapRequested = false;
+  private waterLeapUsed = false;
+  private waterLeapWasWet = false;
   private coyote = 0;
   /** An external push, blocks/s, laid over the walk and fading on its own (a vertical push goes straight to `vy`). */
   private pushX = 0; private pushZ = 0;
@@ -284,7 +292,10 @@ export class Player implements Actor {
     this.pushX = this.pushZ = 0;
     this.holdT = 0;
     this.ice.reset();
+    this.waterLeapRequested = this.waterLeapUsed = this.waterLeapWasWet = false;
+    this.dashJumps = 0;
     this.airStep = 0;
+    this.jumpWallContact = false;
     this.jumpBuffer = 0;
     this.coyote = 0;
     this.wishX = this.wishZ = 0;
@@ -296,6 +307,7 @@ export class Player implements Actor {
     this.muteT = 0;
     this.float = false;
     this.dashT = 0; this.dashCool = 0; this.dashAirUsed = false; this.dashAge = Infinity;
+    this.dashJumps = 0; this.dashFollowsJump = false;
   }
 
   /**
@@ -316,10 +328,13 @@ export class Player implements Actor {
       if (this.dashAirUsed) return false;
       this.dashAirUsed = true;
     }
-    const d = dashDisplacement(dir, this.yaw, this.pitch, !!(medium.feet?.fluid || medium.head?.swim));
+    const wet = !!(medium.feet?.fluid || medium.head?.swim);
+    const { displacement: d, cooldown, followsJump } = irimiDash(dir, this.yaw, this.pitch, wet, dashStat,
+      b.onGround || this.flying || this.float ? 0 : this.dashJumps);
+    this.dashFollowsJump = followsJump;
     this.dashV = { x: d.x / DASH_TIME, y: d.y / DASH_TIME, z: d.z / DASH_TIME };
     this.dashT = DASH_TIME;
-    this.dashCool = DASH_COOLDOWN;
+    this.dashCool = cooldown;
     this.dashDir = dir;
     this.dashStarted = true;
     this.dashAge = 0;
@@ -336,22 +351,46 @@ export class Player implements Actor {
     const step = Math.min(dt, this.dashT);
     this.dashT -= step;
     const b = this.body, v = this.dashV;
-    if (hooks.dashBreak) this.dashClear(step, solid, hooks.dashBreak);
-    b.vx = v.x; b.vy = v.y; b.vz = v.z;
-    moveBody(solid, b, step);
-    // a blocked axis stops the dash on that axis only: the rest slides along the wall
-    if (b.vx === 0) v.x = 0;
-    if (b.vy === 0) v.y = 0;
-    if (b.vz === 0) v.z = 0;
+    if (this.dashFollowsJump) {
+      // Preserve the jump's normal vertical physics. Keep travel/mining bounded per voxel even at 16×.
+      b.vy = Math.max(-40, b.vy - GRAVITY * dt);
+      const rise = b.vy, beganGrounded = b.onGround;
+      const n = Math.max(1, Math.ceil(Math.hypot(v.x, b.vy, v.z) * step / DASH_SAMPLE));
+      for (let i = 0; i < n; i++) {
+        const velocity = { x: v.x, y: b.vy, z: v.z };
+        if (hooks.dashBreak) this.dashClear(step / n, solid, hooks.dashBreak, velocity);
+        b.vx = v.x; b.vz = v.z;
+        const wasGround = b.onGround;
+        moveBody(solid, b, step / n);
+        if (wasGround && b.vy === 0) b.onGround = true;
+        if (b.vx === 0) v.x = 0;
+        if (b.vz === 0) v.z = 0;
+      }
+      if (dt > step && b.vy !== 0) {
+        b.vx = b.vz = 0;
+        moveBody(solid, b, dt - step);
+      }
+      if (b.onGround && !beganGrounded && rise < -2) hooks.land(-rise, b.x, b.y, b.z);
+      if (rise > 0 && b.vy === 0 && !b.onGround) b.vy = hooks.bump(rise);
+    } else {
+      if (hooks.dashBreak) this.dashClear(step, solid, hooks.dashBreak);
+      b.vx = v.x; b.vy = v.y; b.vz = v.z;
+      moveBody(solid, b, step);
+      // a blocked axis stops the dash on that axis only: the rest slides along the wall
+      if (b.vx === 0) v.x = 0;
+      if (b.vy === 0) v.y = 0;
+      if (b.vz === 0) v.z = 0;
+    }
     if (this.dashT <= 0) {
       this.dashT = 0;
       // no fall build-up after a dash: the vertical speed restarts at 0
-      b.vx = b.vy = b.vz = 0;
+      b.vx = b.vz = 0;
+      if (!this.dashFollowsJump) b.vy = 0;
     }
   }
 
-  private dashClear(step: number, solid: (x: number, y: number, z: number) => boolean, breaks: (x: number, y: number, z: number) => boolean) {
-    const b = this.body, v = this.dashV;
+  private dashClear(step: number, solid: (x: number, y: number, z: number) => boolean, breaks: (x: number, y: number, z: number) => boolean, v = this.dashV) {
+    const b = this.body;
     const n = Math.max(1, Math.ceil(Math.hypot(v.x, v.y, v.z) * step / DASH_SAMPLE));
     for (let i = 1; i <= n; i++) {
       const k = step * i / n;
@@ -430,6 +469,7 @@ export class Player implements Actor {
     this.dashStarted = false;
     this.dashCool = Math.max(0, this.dashCool - dt);
     if (b.onGround) this.dashAirUsed = false;
+    if (b.onGround || medium.feet?.fluid || medium.head?.swim || this.flying || opts.phased || this.carrying) this.dashJumps = 0;
     // crouching is a stance, not a move: it changes the body's height before anything moves it (a dash keeps it)
     this.setStance(stats.crouch >= 1 && input.held('crouch'), solid);
     if (input.hit('dash') && input.dashDir) this.startDash(input.dashDir, stats.dash, medium);
@@ -536,6 +576,7 @@ export class Player implements Actor {
     if (this.clingDrop) { wx = wz = 0; this.wishX = this.wishZ = 0; }
     // reeling in pulls the body off a wall or a ledge, and nothing catches it while the rope pulls (#1076)
     const reeling = this.grapple.mode === 'reel';
+    this.refreshJumpsAtWall(stats, solid);
     const grab = stats.ledgeGrab >= 1 && !held && !crouch && !swim && !fluid && !this.ghost && !reeling;
     const clingOk = stats.wallSlide >= 1 && !held && !swim && !fluid && !this.float && !this.ghost && !reeling;
     if (this.ledge) {
@@ -614,10 +655,27 @@ export class Player implements Actor {
 
     // jump with a little leeway (coyote time and input buffer)
     if (held) this.jumpBuffer = 0;
-    else if (input.hit('jump')) this.jumpBuffer = JUMP_BUFFER;
+    const jumpPressed = !held && input.hit('jump');
+    if (jumpPressed) this.jumpBuffer = JUMP_BUFFER;
     this.jumpBuffer -= dt;
     this.coyote = b.onGround ? COYOTE : this.coyote - dt;
-    if (swim) {
+    const wet = medium.wuWei === true && (fluid?.key === 'water' || wuWei)
+      && fluid?.key !== 'lava' && medium.head?.key !== 'lava';
+    const jumpHeld = !held && input.held('jump');
+    if (!wet || !jumpHeld) this.waterLeapRequested = false;
+    // A real descent back into water (or full submersion under a low ceiling) re-arms, but still needs a new press.
+    if (!wet || (b.vy <= 0 && (!this.waterLeapWasWet || wuWei))) this.waterLeapUsed = false;
+    this.waterLeapWasWet = wet;
+    if (wet && jumpPressed && !this.waterLeapUsed) this.waterLeapRequested = true;
+    const surface = medium.waterSurface;
+    if (this.waterLeapRequested && !swim && surface !== undefined && surface - b.y <= 0.35
+        && (b.vy >= 0 || jumpPressed) && !this.ghost) {
+      // The target is from the free surface, not the underwater starting point. Compensate for discrete gravity.
+      b.vy = Math.sqrt(2 * GRAVITY * (WU_WEI_BREACH_HEIGHT + Math.max(0, surface - b.y))) - GRAVITY * dt / 2;
+      this.waterLeapRequested = false;
+      this.waterLeapUsed = true;
+      this.jumpBuffer = this.coyote = 0;
+    } else if (swim) {
       // you lose your footing: you sink slowly, and holding Space swims up (and out at the edge)
       this.jumpBuffer = 0;
       b.vy = Math.max(b.vy - GRAVITY * SWIM_G * dt, -SINK);
@@ -630,6 +688,7 @@ export class Player implements Actor {
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat) * (fluid ? Math.sqrt(WADE_JUMP) : 1), 0);
         if (v !== null) {
           b.vy = v;
+          if (!fluid && v > 0) this.dashJumps++;
           if (b.onGround) { this.airStep = 0; this.mantledGround = false; }
         }
         this.jumpBuffer = 0; this.coyote = 0;
@@ -638,7 +697,10 @@ export class Player implements Actor {
         const step = Math.min(this.airStep + 1, LADDER.length - 1);
         this.airStep++;
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat * LADDER[step]), this.airStep);
-        if (v !== null) b.vy = v;
+        if (v !== null) {
+          b.vy = v;
+          if (!fluid && v > 0) this.dashJumps++;
+        }
         this.jumpBuffer = 0;
         this.clingDrop = false;
       }
@@ -661,6 +723,7 @@ export class Player implements Actor {
     // after the move too: a rope whose line now crosses a block snaps at once, so it never lies through one (#1076)
     const moved = this.grapple.rope;
     if (moved && !ropeClear(moved, b.x, b.y + TIE_Y, b.z, solid)) { this.grapple.cut(); this.ropeSnapped = true; }
+    this.refreshJumpsAtWall(stats, solid);
     if (grab && !b.onGround && fall >= 0) {
       const l = findLedge(solid, b, oldHead), drop = this.droppedLedge;
       if (l && !(drop && Math.floor(drop.x) === Math.floor(l.x) && drop.y === l.y && Math.floor(drop.z) === Math.floor(l.z))) {
@@ -668,6 +731,7 @@ export class Player implements Actor {
         // Walking off a ledge must catch even while the old movement away is still held.
         this.ledgeDropArmed = wx * l.dx + wz * l.dz >= -0.3;
         Object.assign(b, { x: l.hangX, y: l.hangY, z: l.hangZ, vx: 0, vy: 0, vz: 0 });
+        this.refreshJumpsAtWall(stats, solid);
         hooks.ledgeCatch?.();
         this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
         return;
@@ -698,13 +762,20 @@ export class Player implements Actor {
     if (r) r.length = Math.max(r.length, Math.hypot(b.x - r.ax, b.y + TIE_Y - r.ay, b.z - r.az));
   }
 
+  /** A new lateral contact restores the entire jump ladder, not every frame spent against a wall. */
+  private refreshJumpsAtWall(stats: Stats, solid: (x: number, y: number, z: number) => boolean): void {
+    const touching = !this.ghost && stats.wallJumps >= 1 && this.touchesWall(solid);
+    if (touching && !this.jumpWallContact) this.airStep = 0;
+    this.jumpWallContact = touching;
+  }
+
   /** Whether the next air jump may be made now. The `airJumps` count is one counter; the last `wallJumps` of it (the
    *  Wall Jump's) need a solid block touching a side, and the others need open air. Every air jump needs no ground
    *  within `AIR_JUMP_CLEARANCE` below the feet, so the Wall Jump is never a ground jump either. */
   private airJumpReady(stats: Stats, solid: (x: number, y: number, z: number) => boolean): boolean {
-    const air = Math.floor(stats.airJumps), wall = Math.min(Math.floor(stats.wallJumps), air);
-    if (this.airStep >= air || this.groundNear(solid)) return false;
-    return this.airStep < air - wall || this.touchesWall(solid);
+    const air = Math.floor(stats.airJumps), wall = Math.floor(stats.wallJumps);
+    if (this.airStep >= air + wall || this.groundNear(solid)) return false;
+    return this.airStep < air || this.touchesWall(solid);
   }
 
   /** A solid block against one of the body's sides, at feet level and above (the Wall Jump's test). */
