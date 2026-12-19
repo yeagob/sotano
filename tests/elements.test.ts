@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
 import { BURN_TICKS, EL_FIRE, EL_LAVA, EL_WATER, SOURCE, SPREAD_MAX, elemKind, elemLevel, isFalling } from '../src/content/elements';
-import { ElementSim, type ElementHost, spreadChance } from '../src/world/elements';
+import { ElementSim, igniteFireRing, type ElementHost, spreadChance } from '../src/world/elements';
 import { VoxelWorld } from '../src/world/world';
 
 /** A 24³ world with a stone floor at y = 0. The game's burn-out removes the block (tests stand in for it). */
@@ -280,5 +280,37 @@ describe('cubes as weapons', () => {
     expect(cubeDamage(MAT.stone, 9)).toBeGreaterThan(cubeDamage(MAT.dirt, 9));
     expect(cubeDamage(MAT.stone, 18)).toBe(cubeDamage(MAT.stone, 40));
     expect(cubeDamage(MAT.obsidian, 9)).toBeGreaterThan(7);
+  });
+});
+
+describe('Gather Around the Fire: supported temporary crater ring', () => {
+  it('leaves a 2-block ring outside the crater on nonflammable ground and expires', () => {
+    const { w, sim } = setup();
+    // Crater: no support inside the radius; the surrounding floor is stone.
+    for (let z = 0; z < 24; z++) for (let x = 0; x < 24; x++)
+      if (Math.hypot(x + 0.5 - 12.5, z + 0.5 - 12.5) <= 2.6) w.set(x, 0, z, AIR);
+    const before = w.get(16, 0, 12);
+    const n = igniteFireRing(w, (x, y, z) => w.solid(x, y, z), 12.5, 1.5, 12.5, 2.6);
+    expect(n).toBeGreaterThan(0);
+    expect(elemKind(w.elemAt(16, 1, 12))).toBe(EL_FIRE);
+    expect(w.get(16, 0, 12)).toBe(before);
+    expect(w.elemAt(12, 1, 12)).toBe(0);
+    expect(w.elemAt(17, 1, 12)).toBe(0);
+    for (let z = 0; z < 24; z++) for (let x = 0; x < 24; x++) {
+      if (elemKind(w.elemAt(x, 1, z)) !== EL_FIRE) continue;
+      const d = Math.hypot(x + 0.5 - 12.5, z + 0.5 - 12.5);
+      expect(d).toBeGreaterThan(2.6);
+      expect(d).toBeLessThanOrEqual(4.6);
+    }
+    run(sim, 50);
+    expect(count(w, EL_FIRE)).toBe(0);
+  });
+  it('does not replace water or create unsupported flames', () => {
+    const { w } = setup();
+    w.setElem(16, 1, 12, EL_WATER, SOURCE);
+    w.set(8, 0, 12, AIR);
+    igniteFireRing(w, (x, y, z) => w.solid(x, y, z), 12.5, 1.5, 12.5, 2.6);
+    expect(elemKind(w.elemAt(16, 1, 12))).toBe(EL_WATER);
+    expect(w.elemAt(8, 1, 12)).toBe(0);
   });
 });

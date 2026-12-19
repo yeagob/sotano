@@ -29,18 +29,14 @@ Effects that could explode a bomb again (fire that reaches a loose bomb) run at 
 - **Mechanics:** `bombRadius` add +0.8 (2.6 becomes 3.4), `bombDamage` mul ×1.6 (40 becomes 64). `onGain` gives two bombs once; a rebuild never gives them again. No hooks.
 - **Positive outcome:** the bigger blast and the two bombs are the outcome. It has no cost.
 
-## 2. Controlled Burn (`controlledburn`)
+## 2. Gather Around the Fire (`controlledburn`)
 
-- **Meaning:** the forest burns a little on purpose, so it never burns all at once. Inspired by controlled burns in forest management.
-- **Path:** will. Tags: will, explosive, bomb, fire. Quality 2. Pools: treasure 1.
-- **Effect:** your bomb blasts set flammable blocks in their radius on fire and burn projections for +4 damage. The fire never hurts you within 4 blocks of a blast, for 8 seconds.
-- **Mechanics** (on a negative blast only; a love explosion sets nothing alight):
-  - `api.shieldFire(x, y, z, radius + 4, 8)`: a fire shield at the blast, immediately (no deferral, so the fire of the same frame is covered).
-  - Deferred: `api.igniteArea(block of the centre, radius)` sets every flammable block in the radius alight, then `api.pulse(..., radius, 4, ..., 'controlledburn')` hits every projection inside the radius for 4 points through the normal actor damage pipeline.
-- **Why a shield and not a tag on the fire:** fire is an element of the cell grid and spreads from cell to cell, so a fire cell has no memory of which blast lit it. A shield in space and time is the cleanest safe rule. It covers fire that the blast lit near you; fire that spreads further than radius + 4 after 8 seconds is ordinary fire.
-- **Core change:** `shieldFire` is a new `ItemApi` verb (see [ITEMS](../../../architecture/ITEMS.md)). The game keeps the last eight shields and drops them with a new run. Fire damage to the player is skipped only for the `fire` element inside a live shield (lava still hurts).
-- **Also fixed:** `igniteArea` took its loops from the radius itself, so a fractional blast radius (2.6) ignited nothing. It now walks the whole blocks up to the ceiling of the radius and keeps the sphere test, so integer radii (kindling, 2) behave as before.
-- **Positive outcome:** blocks that would burn later burn now, while you stand clear; projections take extra damage; you are never hurt by the fire of your own blast nearby.
+- **Meaning:** fire gives warmth and light and brings people together; it must be tended.
+- **Path:** will. Tags: will, explosive, bomb, fire. Quality 2. Pools: treasure 1. Non-stackable.
+- **Effect:** a negative bomb or missile leaves a two-block-wide annulus of normal temporary fire just outside the blast radius, on supported ground. It does not depend on the ground being flammable; the crater interior is not filled. Existing fluids and solid blocks are not replaced. As before, flammable blocks within the blast radius can ignite.
+- **Immunity:** a local fire shield lasts eight seconds within the blast radius plus four blocks. Lava is not covered.
+- **Polarity:** positive bombs do not ignite fire. There is no separate +4 instant damage; fire uses the normal element damage path and burns out normally.
+- **Boundaries:** fire can be placed in the stored voxel volume. Streamed outer terrain currently does not support storing or simulating element cells, so no ring is placed beyond it.
 
 ## 3. Receiving Insight (`boltfromtheblue`)
 
@@ -66,7 +62,7 @@ Effects that could explode a bomb again (fire that reaches a loose bomb) run at 
 - **Fire shield instead of a fire tag:** the owner allowed either; the shield is in space and time (see Controlled Burn). The effect text states its limit (4 blocks, 8 seconds), so the promise is true.
 - **Once per blast per practice:** the owner's text says "a chance per blast" and "one key, bomb or heart". Duplicates of one practice would otherwise each roll and each burn. The `acted` set makes each practice act once per blast; its stats still stack, as every stat does.
 - **Love blasts count for Serendipity and Receiving Insight, not for Controlled Burn:** a love explosion sets nothing alight and hurts nothing.
-- **Damage source of Controlled Burn:** its +4 goes through the projection damage pipeline with the source `controlledburn` (the pulse's cause `item`), not a separate fire cause. Projections are the only targets, so the death screen never shows it.
+- **Damage source of Gather Around the Fire:** normal fire element damage, with no separate +4 pulse.
 - **Receiving Insight's radius:** the search radius is the blast's real radius (after every hook on `explosion`) plus 3, measured from the centre to each projection's middle.
 
 ## Open for the owner

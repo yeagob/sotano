@@ -1310,8 +1310,8 @@ export const ES: Catalog = {
     'teach.reframing.lesson': 'Cuando algo sale mal, pregúntate qué más podría significar y qué podría enseñarte. Escribe la explicación que le darías a un amigo y pregúntate cuál te ayuda a actuar. Elige la mirada que abre el siguiente paso.',
     'teach.pressurevalve.quote': 'Lo que sueltas a propósito no tiene por qué estallar.',
     'teach.pressurevalve.lesson': 'Cuando crezca la ira o la presión, busca una salida segura antes de que la encuentre sola: camina, escríbelo, díselo a alguien de confianza. Nombrar el sentimiento le baja la temperatura. La presión soltada a tiempo no necesita estallar.',
-    'teach.controlledburn.quote': 'Un fuego pequeño que enciendes tú aleja al grande.',
-    'teach.controlledburn.lesson': 'Atiende a las pequeñas tensiones a propósito, en dosis que puedas manejar: una conversación difícil que planeas, una tarea que terminas antes de que se acumule. Suelta la presión poco a poco, mientras la ves. Esperar a que todo arda de golpe es el camino peligroso.',
+    'teach.controlledburn.quote': 'El fuego que enciendes puede dar calor y luz; cuídalo para que no se vuelva incendio.',
+    'teach.controlledburn.lesson': 'Durante miles de años, el fuego nos ha dado calor, luz y una forma de cocinar. A su alrededor hemos compartido comida, conversación e historias. Si enciendes uno, elige un sitio despejado, lejos de la vegetación. Rodéalo con piedras, mantenlo pequeño y ten agua a mano. No lo dejes solo. Al terminar, moja y remueve las brasas hasta que estén frías.',
     'teach.boltfromtheblue.quote': 'La intuición no llega en pasos pequeños. Golpea de una vez, y todo lo que hay alrededor se ilumina.',
     'teach.boltfromtheblue.lesson': 'Toda la información está disponible. A veces accedes a ella sin saber cómo: una idea llega de golpe. A ese destello lo llamamos intuición. Te señala un camino, pero hace falta valor para recorrerlo. En Las Raíces, a eso lo llamamos bajar información de la Latiz.',
     'teach.serendipity.quote': 'Mantente abierto, y lo que no buscabas puede encontrarte.',
@@ -2395,9 +2395,9 @@ export const ES: Catalog = {
         effect: 'Bombas: radio de explosión +0,8 bloques y daño ×1,6. Te dan 2 bombas.',
       },
       controlledburn: {
-        name: 'Fuego controlado',
-        description: 'El bosque arde un poco a propósito para no arder de golpe. Un fuego pequeño que enciendes tú, junto al que puedes quedarte, consume lo que de otro modo prendería después.',
-        effect: 'Tus explosiones de bomba prenden fuego a los bloques inflamables de su radio y queman a las proyecciones: +4 de daño. El fuego no te hiere a menos de 4 bloques de una explosión, durante 8 segundos.',
+        name: 'Reunirse alrededor del fuego',
+        description: 'El fuego que enciendes puede dar calor y luz; cuídalo para que no se vuelva incendio.',
+        effect: 'Las explosiones negativas dejan un anillo de fuego de dos bloques alrededor del cráter. Eres inmune al fuego cercano durante ocho segundos.',
       },
       boltfromtheblue: {
         name: 'Bajar información',

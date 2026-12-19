@@ -11,7 +11,7 @@ The folder holds the practices whose first path tag is will. Practices that also
 | Practice | Quality | Also on | Found in |
 |---|---|---|---|
 | [Stoic Resolve](STOIC-RESOLVE.md) | 2 | none | treasure rooms, boss rewards |
-| [Controlled Burn](../BOMBS.md#2-controlled-burn-controlledburn) | 2 | none | treasure rooms |
+| [Gather Around the Fire](../BOMBS.md#2-gather-around-the-fire-controlledburn) | 2 | none | treasure rooms |
 | [Kaizen](KAIZEN.md) | 2 | none | treasure rooms |
 | [Habit Stacking](HABIT-STACKING.md) | 3 | none | treasure rooms |
 | [Daily Meditation](MEDITATIONS.md) | 4 | Mind | treasure rooms, vault rooms |

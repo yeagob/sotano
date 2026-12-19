@@ -175,7 +175,7 @@ import { ascentOf, carveStairNow, NEW_RUN_ASCENT, STAIR_START_FLOOR, SURFACE_ARR
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
-import { ElementSim } from '../world/elements';
+import { ElementSim, igniteFireRing } from '../world/elements';
 import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, NEW_TREE_LAYOUT, STARS_DISC_R, TREE_STORIES, TREE_ZONES } from '../world/tree';
 import { GROUND } from '../world/grid';
 import { BALL_R, BRANCH_PRACTICES } from '../world/branches';
@@ -3505,6 +3505,7 @@ export class Game {
       freeze: (id, s) => this.freezeAt(id, s),
       frighten: id => this.frighten(id),
       igniteArea: (x, y, z, r) => this.igniteArea(x, y, z, r),
+      igniteFireRing: (x, y, z, r) => igniteFireRing(this.world, (a, b, c) => this.solid(a, b, c), x, y, z, r),
       shieldFire: (x, y, z, r, s) => this.shieldFire(x, y, z, r, s),
       convertFluid: (x, y, z, from, to, cap, src) => this.convertFluid(x, y, z, from, to, cap, src),
       tempWater: (x, y, z, s) => this.placeTempWater(x, y, z, s),

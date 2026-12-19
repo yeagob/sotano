@@ -1,14 +1,14 @@
 import { pal } from '../palette';
 import { defineItem, hook } from '../../items/types';
 
-// A forest burns a little on purpose so it never burns all at once. The fire of your own blasts is
-// set and kept small: it lights the dry blocks around the blast, burns projections, and is shielded
-// for the player near the blast (see Game.shieldFire). Positive (love) blasts set nothing alight.
+// Fire gathers people. Negative bombs leave a ring of real, temporary fire on the ground around their crater.
+// A local shield protects the player. Positive (love) blasts set nothing alight.
 export default defineItem({
   id: 'controlledburn',
-  name: 'Controlled Burn',
-  description: 'The forest burns a little on purpose, so it never burns all at once. A small fire that you light yourself, where you can stand near it, clears what would otherwise catch later.',
-  effect: 'Your bomb blasts set flammable blocks in their radius on fire and burn projections for +4 damage. The fire never hurts you within 4 blocks of a blast, for 8 seconds.',
+  name: 'Gather Around the Fire',
+  description: 'The fire you light brings warmth and light; tend it well and keep it bright.',
+  effect: 'Negative bomb blasts leave a two-block-wide ring of fire around the crater. You are immune to nearby fire for eight seconds.',
+  stackable: false,
   pools: { treasure: 1 },
   tags: ['solar', 'will', 'explosive', 'bomb', 'fire'],
   color: pal('path.will.glow'),
@@ -37,10 +37,10 @@ export default defineItem({
       e.acted.add('controlledburn');
       const { x, y, z, radius } = e;
       api.shieldFire(x, y, z, radius + 4, 8);
-      // igniting and burning run at the end of the frame: a bomb caught in the fire goes off as its own blast
+      // Run after the blast has carved the crater, so the ring lands on surviving ground.
       api.defer(() => {
         api.igniteArea(Math.floor(x), Math.floor(y), Math.floor(z), radius);
-        api.pulse(x, y, z, radius, 4, 0, pal('el.fire.hi'), 'controlledburn');
+        api.igniteFireRing?.(x, y, z, radius);
       });
     }, { id: 'burn', priority: 200 }),
   ],

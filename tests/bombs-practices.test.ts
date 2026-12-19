@@ -35,7 +35,7 @@ beforeAll(async () => {
 
 interface Proj { id: number; x: number; y: number; z: number }
 interface Calls {
-  shield: unknown[][]; igniteArea: unknown[][]; pulse: unknown[][]; arc: { to: number; d: number; src: string; pol: string }[];
+  shield: unknown[][]; igniteArea: unknown[][]; igniteFireRing: unknown[][]; pulse: unknown[][]; arc: { to: number; d: number; src: string; pol: string }[];
   spawn: unknown[][]; collect: unknown[][]; explode: unknown[][]; nearest: number[]; fan: unknown[][];
 }
 
@@ -43,7 +43,7 @@ interface Calls {
 function host(projections: Proj[] = []) {
   const bus = createBus();
   const stats = new StatSheet();
-  const calls: Calls = { shield: [], igniteArea: [], pulse: [], arc: [], spawn: [], collect: [], explode: [], nearest: [], fan: [] };
+  const calls: Calls = { shield: [], igniteArea: [], igniteFireRing: [], pulse: [], arc: [], spawn: [], collect: [], explode: [], nearest: [], fan: [] };
   const api: HostApi = {
     get bus() { return bus; },
     stats: () => stats.all,
@@ -82,6 +82,7 @@ function host(projections: Proj[] = []) {
     freeze: () => {},
     frighten: () => {},
     igniteArea: (...a) => { calls.igniteArea.push(a); },
+    igniteFireRing: (...a) => { calls.igniteFireRing.push(a); },
     shieldFire: (...a) => { calls.shield.push(a); },
     launch: () => {},
     intentsHere: () => 0,
@@ -126,16 +127,16 @@ describe('Pressure Valve: stats and two bombs on gain', () => {
 });
 
 describe('Controlled Burn: fire of your own blasts', () => {
-  it('a negative blast shields fire, ignites the flammable blocks and burns projections for +4', () => {
+  it('a negative blast shields the player and defers one ground fire ring', () => {
     const h = host();
     h.inv.gain('controlledburn');
     const b = blast({ radius: 2.6 });
     explodeOnBus(h.bus, b);
     // shield: radius + 4 for 8 seconds, at the blast's centre
     expect(h.calls.shield).toEqual([[10.5, 2.5, 10.5, 2.6 + 4, 8]]);
-    // the blocks are whole coordinates: the centre's block, floored
     expect(h.calls.igniteArea).toEqual([[10, 2, 10, 2.6]]);
-    expect(h.calls.pulse).toEqual([[10.5, 2.5, 10.5, 2.6, 4, 0, expect.any(Number), 'controlledburn']]);
+    expect(h.calls.igniteFireRing).toEqual([[10.5, 2.5, 10.5, 2.6]]);
+    expect(h.calls.pulse).toEqual([]);
   });
 
   it('a love blast (positive) sets nothing alight and shields nothing', () => {
@@ -144,6 +145,7 @@ describe('Controlled Burn: fire of your own blasts', () => {
     explodeOnBus(h.bus, blast({ polarity: 'positive' }));
     expect(h.calls.shield).toEqual([]);
     expect(h.calls.igniteArea).toEqual([]);
+    expect(h.calls.igniteFireRing).toEqual([]);
     expect(h.calls.pulse).toEqual([]);
   });
 
@@ -151,9 +153,9 @@ describe('Controlled Burn: fire of your own blasts', () => {
     const h = host();
     h.inv.gain('controlledburn');
     h.bus.emit('bombBlast', blast());
-    expect(h.calls.igniteArea).toEqual([]);
+    expect(h.calls.igniteFireRing).toEqual([]);
     h.bus.flush();
-    expect(h.calls.igniteArea).toHaveLength(1);
+    expect(h.calls.igniteFireRing).toHaveLength(1);
   });
 });
 
@@ -284,7 +286,8 @@ describe('the four practices only act on the player\'s own bombs and missiles', 
     explodeOnBus(h.bus, blast());
     expect(h.calls.shield.length).toBe(1);
     expect(h.calls.igniteArea.length).toBe(1);
-    expect(h.calls.pulse.length).toBe(1);
+    expect(h.calls.igniteFireRing.length).toBe(1);
+    expect(h.calls.pulse.length).toBe(0);
     expect(h.calls.arc.length).toBeLessThanOrEqual(4);
     expect(h.calls.spawn.length).toBeLessThanOrEqual(1);
   });
