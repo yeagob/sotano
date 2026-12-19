@@ -1,8 +1,17 @@
-// The shutter takes the photo one rendered frame after the press (issue #1090), so the block-break effects of the press
-// frame are gone from the photo and the hole stays. A real Game built in Node, as in photo-wall-intention.test.ts: the
-// render, WebGL, the DOM, input and audio are stubbed. The capture is a counting stub; the HUD records its flash and toast.
+// The photo waits for the block-break effects of its press (issue #1090). The shutter's sound, flash and toast fire at the
+// press; the capture waits until the break effects alive at the press have ended (their real lifetimes: the particles
+// are the real Particles class here, not a stub), or until the 1.0 s cap, whichever comes first. The automatic camera of
+// a toll hole waits the same way. A real Game built in Node, as in photo-wall-intention.test.ts: the render, WebGL, the
+// DOM, input and audio are stubbed. The capture is a counting stub; the HUD records its flash and toast.
 
 import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { HEART } from '../src/entities/actors';
+import { createBus } from '../src/game/events';
+import { StatSheet } from '../src/core/stats';
+import { PhotoAlbum } from '../src/game/polaroid';
+import { noStore } from '../src/game/meta';
+import { Particles } from '../src/render/particles';
 
 const probe = vi.hoisted(() => ({
   captures: [] as { renderer: unknown; pos: [number, number, number] }[],
@@ -44,7 +53,6 @@ vi.mock('../src/render/hands', async () => (await S())());
 vi.mock('../src/render/mastery-stone', async () => (await S())());
 vi.mock('../src/render/missile-view', async () => (await S())({ LOVE_BLAST: 0, MISSILE_TRAIL: 0 }));
 vi.mock('../src/render/page-stone', async () => (await S())());
-vi.mock('../src/render/particles', async () => (await S())());
 vi.mock('../src/render/photo-board', async () => {
   const { stub } = await import('./helpers/stub');
   return { ...(await import('../src/render/photo-board')), PhotoBoard: class { constructor() { return stub(); } } };
@@ -64,6 +72,8 @@ vi.mock('../src/sky/render/meditation-sky', async () => (await S())({ STAR_DIM: 
 vi.mock('../src/input/input', async () => (await S())({ activeDevice: () => 'keyboard', onDeviceChange: () => undefined }));
 vi.mock('../src/input/touch', async () => (await S())());
 vi.mock('../src/input/fullscreen-button', async () => (await S())());
+// the opening of a hole is a stand-in: the timing of the photo is what these tests read, not the floor's geometry
+vi.mock('../src/world/floor', async (orig) => ({ ...(await orig<typeof import('../src/world/floor')>()), openHole: vi.fn() }));
 // the HUD: every method is a stub, except the flash and the toast this test counts
 vi.mock('../src/game/hud', async () => {
   const { stub, stubModule } = await import('./helpers/stub');
@@ -77,7 +87,7 @@ vi.mock('../src/game/hud', async () => {
   return stubModule({ Hud });
 });
 vi.mock('../src/realms/spinner', async () => (await S())());
-vi.mock('../src/audio/sfx', async () => (await S())({ sfx3: { shutter: probe.shutter, photoGone: () => undefined } }));
+vi.mock('../src/audio/sfx', async () => (await S())({ sfx3: { shutter: probe.shutter, photoGone: () => undefined, rumble: () => undefined } }));
 vi.mock('../src/audio/music', async () => (await S())());
 vi.mock('../src/audio/meditation', async () => (await S())());
 vi.mock('../src/audio/meditation-voice', async () => (await S())({ clipUrl: () => '' }));
@@ -86,68 +96,197 @@ vi.mock('../src/game/book-download', async () => (await S())());
 
 type Any = any;
 
-describe('the shutter takes the photo on the frame after the press (issue #1090)', () => {
-  it('the press plays its cues at once, and the photo is taken one rendered frame later', { timeout: 120000 }, async () => {
-    const { Game } = await import('../src/game/game');
-    const x = new Game({} as HTMLCanvasElement, 'ABCD-EFGH') as Any;
-    probe.captures.length = 0; probe.shutter.mockClear(); probe.flash.mockClear(); probe.toast.mockClear();
+async function realGame(): Promise<Any> {
+  const { Game } = await import('../src/game/game');
+  return new Game({} as HTMLCanvasElement, 'ABCD-EFGH') as Any;
+}
+
+/** One real frame, as frame() runs it: the world moves on (simulate), then the world is drawn (drawWorld). */
+function frame(x: Any, dt = 0.05) {
+  x.simulate(dt);
+  x.drawWorld(dt, true);
+}
+
+function resetProbe() {
+  probe.captures.length = 0; probe.shutter.mockClear(); probe.flash.mockClear(); probe.toast.mockClear();
+}
+
+describe('the shutter takes the photo once its break effects have settled (issue #1090)', () => {
+  it('the press plays its cues at once, and the press frame does not take the photo', { timeout: 120000 }, async () => {
+    const x = await realGame();
+    resetProbe();
     x.enterPhoto('key');
-    expect(x.photoMode).toBe(true);
     x.camera.position.set(1, 2, 3);
 
     expect(x.shutter()).toBe(true);
-    // the press frame: the sound, the flash and the toast fire; no photo yet, photo mode is closed
     expect(probe.shutter).toHaveBeenCalledTimes(1);
     expect(probe.flash).toHaveBeenCalledTimes(1);
-    expect(probe.toast).toHaveBeenCalledWith('toast.photo.taken');
     expect(probe.toast).toHaveBeenCalledTimes(1);
-    expect(x.photoMode).toBe(false);
-    expect(x.album.count).toBe(0);
-    expect(probe.captures).toHaveLength(0);
+    expect(probe.toast).toHaveBeenCalledWith('toast.photo.taken');
+    expect(x.photo).toBeNull();
 
-    // the press frame is drawn: the photo is still not taken on it
+    // the press frame is drawn: it only arms the photo
     x.drawWorld(0.016, true);
     expect(probe.captures).toHaveLength(0);
     expect(x.album.count).toBe(0);
 
-    // the next rendered frame takes the photo, once, with the renderer, and adds it to the album
-    x.drawWorld(0.016, true);
+    // with no break effect alive at the press, the next frame takes it, once
+    frame(x);
     expect(probe.captures).toHaveLength(1);
     expect(probe.captures[0].renderer).toBe(x.renderer);
     expect(x.album.count).toBe(1);
-    x.drawWorld(0.016, true);
+    frame(x);
     expect(probe.captures).toHaveLength(1);
-    expect(x.album.count).toBe(1);
-    // the cues were not repeated by the capture
     expect(probe.shutter).toHaveBeenCalledTimes(1);
     expect(probe.flash).toHaveBeenCalledTimes(1);
+    expect(probe.toast).toHaveBeenCalledTimes(1);
   });
 
-  it('the photo keeps the camera pose of the press, not the pose of the frame it is taken on', { timeout: 120000 }, async () => {
-    const { Game } = await import('../src/game/game');
-    const x = new Game({} as HTMLCanvasElement, 'ABCD-EFGH') as Any;
-    probe.captures.length = 0;
+  it('a block-break effect alive at the press holds the photo until the effect has ended', { timeout: 120000 }, async () => {
+    const x = await realGame();
+    resetProbe();
+    x.enterPhoto('key');
+    x.camera.position.set(1, 2, 3);
+    // a real break: the block's chips are real particles with their own lifetimes
+    x.breakBlock(4, 4, 4, 'hit', 'test', false);
+    expect(x.particles.list.length).toBeGreaterThan(0);
+
+    const pressAt: number = x.time;
+    x.shutter();
+    x.drawWorld(0.016, true);
+    const settle: number = x.pendingShot.settleAt;
+    expect(settle).toBeGreaterThan(x.time);
+
+    // the frames run until the photo is taken: it is taken on the first frame at or after the end of the effect
+    let frames = 0;
+    while (probe.captures.length === 0 && frames++ < 100) frame(x);
+    expect(probe.captures).toHaveLength(1);
+    expect(frames).toBeGreaterThan(1);
+    expect(x.time).toBeGreaterThanOrEqual(settle - 1e-9);
+    expect(x.time - 0.05).toBeLessThan(settle);
+    expect(pressAt).toBeLessThanOrEqual(x.time);
+    expect(x.album.count).toBe(1);
+    expect(probe.shutter).toHaveBeenCalledTimes(1);
+  });
+
+  it('the cap of 1.0 s takes the photo even if an effect is still alive', { timeout: 120000 }, async () => {
+    const x = await realGame();
+    resetProbe();
     x.enterPhoto('key');
     x.camera.position.set(4, 5, 6);
+    // a break effect that outlives the cap (synthetic: no real effect lasts past 1.0 s)
+    x.noteBreakFx(5);
+    const t0: number = x.time;
+
     x.shutter();
-    x.camera.position.set(40, 50, 60);
     x.drawWorld(0.016, true);
+    expect(x.pendingShot.settleAt).toBeCloseTo(t0 + 1.0, 9);
+
+    let frames = 0;
+    while (probe.captures.length === 0 && frames++ < 100) frame(x);
+    expect(probe.captures).toHaveLength(1);
+    expect(x.time - t0).toBeGreaterThanOrEqual(1.0 - 1e-9);
+    expect(x.time - t0).toBeLessThan(1.0 + 0.05 + 1e-9);
+    // the photo keeps the press pose, not the pose of the frame it is taken on
+    expect(probe.captures[0].pos).toEqual([4, 5, 6]);
+    expect(x.album.count).toBe(1);
+  });
+
+  it('a floor change clears the pending shot and the pending toll camera', { timeout: 120000 }, async () => {
+    const x = await realGame();
+    resetProbe();
+    x.enterPhoto('key');
+    x.noteBreakFx(5);
+    x.shutter();
     x.drawWorld(0.016, true);
-    expect(probe.captures.map(c => c.pos)).toEqual([[4, 5, 6]]);
+    x.pendingToll = { floor: 1, settleAt: x.time + 0.5 };
+    expect(x.pendingShot).not.toBeNull();
+
+    // the floor's carving and activation are stand-ins: the floor change is what the test reads
+    x.carve = () => undefined;
+    x.activate = () => undefined;
+    x.enterFloor(1, { x: 0, y: 0, z: 0 });
+    expect(x.pendingShot).toBeNull();
+    expect(x.pendingToll).toBeNull();
+
+    for (let i = 0; i < 4; i++) frame(x);
+    expect(probe.captures).toHaveLength(0);
+    expect(x.album.count).toBe(0);
   });
 
   it('a press with no photo mode open does nothing', { timeout: 120000 }, async () => {
-    const { Game } = await import('../src/game/game');
-    const x = new Game({} as HTMLCanvasElement, 'ABCD-EFGH') as Any;
-    probe.captures.length = 0; probe.shutter.mockClear(); probe.flash.mockClear(); probe.toast.mockClear();
-    expect(x.photoMode).toBe(false);
+    const x = await realGame();
+    resetProbe();
+    expect(x.photo).toBeNull();
     expect(x.shutter()).toBe(false);
     x.drawWorld(0.016, true);
-    x.drawWorld(0.016, true);
+    frame(x);
     expect(probe.captures).toHaveLength(0);
     expect(probe.shutter).not.toHaveBeenCalled();
     expect(probe.flash).not.toHaveBeenCalled();
     expect(probe.toast).not.toHaveBeenCalled();
     expect(x.album.count).toBe(0);
+  });
+});
+
+describe('the automatic toll camera waits for the hole\'s break effects (issue #1090)', () => {
+  type Rig = Any;
+  /** A run at floor `k` with the hole open to pay, the polaroid held, and the real particles (their lifetimes are real). */
+  async function tollRig(k: number): Promise<Rig> {
+    const { Game } = await import('../src/game/game');
+    const hole = { x: 0, z: 0, size: 2, yTop: 0 };
+    const st = { open: false };
+    const player = { id: 1, dead: false, hp: 16, layers: [{ kind: 'blue', hp: HEART }, { kind: 'stone', hp: HEART }], hand: [] as unknown[], keys: 2, bombs: 1, body: { x: 0, y: 0, z: 0 }, invulnT: 0 };
+    return Object.assign(Object.create(Game.prototype), {
+      player, stats: new StatSheet(), st,
+      floors: new Map([[k, { hole }]]), bossRooms: new Map([[k, st]]),
+      inventory: { items: [], lose: () => undefined, has: () => true },
+      album: new PhotoAlbum(noStore), photoSpent: new Set<number>(),
+      hud: { setItems: () => undefined, shake: () => undefined, toast: () => undefined },
+      particles: new Particles(new THREE.Scene()),
+      bus: createBus(),
+      dw: {},
+      time: 10, breakFxEndsAt: -Infinity, pendingShot: null, pendingToll: null, photo: null, sandbox: null,
+      input: { suppress: () => undefined, takePinch: () => undefined, cameraMode: false },
+    });
+  }
+  /** One frame's clock as simulate runs it: the time moves on, the toll camera is checked, then the particles move. */
+  function tick(g: Rig, dt = 0.05) {
+    g.time += dt;
+    g.settleTollPhoto();
+    g.particles.update(dt, { x: 0, z: 0 });
+  }
+
+  it('the frame the hole opens does not enter photo mode; the camera comes up once the effects are gone', { timeout: 120000 }, async () => {
+    const { Game } = await import('../src/game/game');
+    const g = await tollRig(1);
+    expect(Game.prototype.payToll.call(g, 1, ['layer:1', 'key:0'])).toBe(true);
+    // the hole's burst is alive, and the camera is not up on the frame it opens
+    expect(g.particles.list.length).toBeGreaterThan(0);
+    expect(g.photo).toBeNull();
+    const settle: number = g.pendingToll.settleAt;
+
+    let ticks = 0;
+    while (!g.photo && ticks++ < 100) tick(g);
+    expect(g.photo).toEqual({ floor: 1, reason: 'toll', zoom: 1 });
+    expect(ticks).toBeGreaterThan(1);
+    expect(g.time).toBeGreaterThanOrEqual(settle - 1e-9);
+    expect(g.time - 0.05).toBeLessThan(settle);
+    expect(g.pendingToll).toBeNull();
+  });
+
+  it('the 1.0 s cap brings the toll camera up even if an effect is still alive', { timeout: 120000 }, async () => {
+    const { Game } = await import('../src/game/game');
+    const g = await tollRig(1);
+    g.noteBreakFx(5);
+    const t0: number = g.time;
+    expect(Game.prototype.payToll.call(g, 1, ['layer:1', 'key:0'])).toBe(true);
+    expect(g.pendingToll.settleAt).toBeCloseTo(t0 + 1.0, 9);
+
+    let ticks = 0;
+    while (!g.photo && ticks++ < 100) tick(g);
+    expect(g.photo).toEqual({ floor: 1, reason: 'toll', zoom: 1 });
+    expect(g.time - t0).toBeGreaterThanOrEqual(1.0 - 1e-9);
+    expect(g.time - t0).toBeLessThan(1.0 + 0.05 + 1e-9);
   });
 });
