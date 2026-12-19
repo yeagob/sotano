@@ -13,6 +13,7 @@ import { TREE_STORIES } from '../src/world/tree';
 import { walkSlowSpot } from '../src/game/branch-gifts';
 import { CLOUD_SANCTUARIES_GENERATION } from '../src/core/seed';
 import { BASE_STATS } from '../src/core/stats';
+import { MAX_TOTAL_HEARTS } from '../src/entities/hearts';
 import { Player } from '../src/entities/player';
 import type { Input } from '../src/input/input';
 
@@ -134,12 +135,15 @@ describe('the late-game loadout', () => {
     g.player.bombs = 99;
     g.player.layers = [{ kind: 'blue', hp: 2 }];
     g.player.blood = { t: 15 };
-    let containers = 9;
+    // Leave one free slot after counting the existing blue layer and blood charge.
+    let containers = MAX_TOTAL_HEARTS - 3;
     const add = vi.fn(() => { containers++; });
     g.stats = { get: () => containers, add };
     const result = bench.giveLateGame();
-    expect(result).toMatchObject({ keys: 1, bombs: 0, blood: 2, stone: 1, blue: 1 });
+    expect(result).toMatchObject({ keys: 1, bombs: 0, blood: 1, stone: 0, blue: 0 });
+    expect(add).toHaveBeenCalledTimes(1);
     expect(add).toHaveBeenCalledWith({ stat: 'maxHearts', layer: 'add', value: 1, source: 'bloodHeart' });
+    expect(containers + g.player.layers.length + Number(g.player.blood !== null)).toBe(MAX_TOTAL_HEARTS);
     expect(g.player.layers).toEqual([{ kind: 'blue', hp: 2 }]);
     expect(g.player.blood).toEqual({ t: 15 });
   });
