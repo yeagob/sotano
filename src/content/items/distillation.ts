@@ -5,7 +5,7 @@ import { pct, stackOf, stackOnDrink } from './stacking';
 export default defineItem({
   id: 'distillation',
   name: 'Macerate',
-  description: 'Separate the subtle from the gross: what is clear rises, and what is heavy settles.',
+  description: 'Given time and patience, everything yields its essence.',
   effect: 'Every potion you drink: jump +6%, up to 6 times (starts at 1).',
   pools: { treasure: 0.5 },
   tags: ['solar', 'mind', 'potion', 'nourish'],

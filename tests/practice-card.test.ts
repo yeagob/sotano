@@ -422,12 +422,14 @@ describe('reviewed practice cards (#1101)', () => {
     expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.quote);
   });
 
-  it('renames Macerar without replacing the phrase still in review', () => {
+  it('shows the approved Macerar line on pickup and pause', () => {
     setLocale('es');
     const def = ITEM_BY_ID.get('distillation')!;
     const tx = itemText(def), lesson = practiceTeaching(def);
     expect(tx.name).toBe('Macerar');
-    expect(tx.description).toBe('Separar lo sutil de lo grueso: lo claro sube y lo pesado se asienta.');
-    expect(lesson.quote).toBe('Guarda lo claro y deja asentar lo pesado.');
+    expect(tx.description).toBe('Con tiempo y paciencia, todas las cosas desprenden su esencia');
+    expect(lesson.quote).toBe(tx.description);
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(lesson.quote);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.quote);
   });
 });

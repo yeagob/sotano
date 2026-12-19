@@ -1194,7 +1194,7 @@ const messages = {
   'teach.teaceremony.lesson': 'Make one cup of tea and do nothing else. Feel the warmth in your hands, watch the steam, taste the first sip. Attention given to small things steadies the whole day.',
   'teach.herbalism.quote': 'Every plant keeps a patient medicine.',
   'teach.herbalism.lesson': 'Learn the names of three plants near you and what people have used them for. Herbs do not cure by themselves, but the care you put into them adds up. Ask someone you trust or a pharmacist before you use any plant as medicine.',
-  'teach.distillation.quote': 'Keep what is clear, and let the heavy settle.',
+  'teach.distillation.quote': 'Given time and patience, everything yields its essence.',
   'teach.distillation.lesson': 'When your mind is full, write down everything that circles. Then separate: what is a fact, what is worry, what you can act on today. Let the heavy part settle overnight and read it again tomorrow.',
   'teach.spagyric.quote': 'Take the whole plant, and make it whole again.',
   'teach.spagyric.lesson': 'Healing is not removing one thing; it is joining the parts again. When you feel scattered, name what is separate in your life and choose one piece to bring back together: a friend, a routine, a task. Wholeness grows from small joinings.',

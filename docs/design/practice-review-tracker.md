@@ -2,9 +2,7 @@
 
 Fuente única para el cursor de revisión, en orden alfabético de ID. No cambiar identificadores al renombrar. Antes de revisar, leer ficha completa y después validar por separado nombre, frases, enseñanza y efecto. Mantener la misma frase al recoger y en pausa, salvo decisión explícita. Intentar que tenga ritmo y rima natural en castellano e inglés, sin perder el sentido; no sustituir texto aprobado por propuestas sin validar. La fuente es opcional: solo se muestra si se conserva deliberadamente. Uso del lector: [READ-PRACTICE](../../tools/book-editor/READ-PRACTICE.md).
 
-**Siguiente/en curso:** `distillation` (Macerar). Retomar la frase corta, después la enseñanza y el resto de la ficha.
-
-**Borrador de frase, no aprobado:** «Deja el tiempo trabajar; lo que reposa emite su esencia». No sustituye a la frase vigente.
+**Siguiente/en curso:** `distillation` (Macerar). Nombre y frase corta aprobados. Retomar la enseñanza y el resto de la ficha.
 
 | ID | Revisión | Integración |
 | --- | --- | --- |
@@ -33,7 +31,7 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `deepfocus` | Atención plena; texto revisado y bonos de excavación/fuerza decrecientes por copia, icono y etiquetas intactos | Paquete #1101 |
 | `dialectic` | Sumar fuerzas; textos revisados, efecto e icono intactos | Paquete #1101 |
 | `discharge` | Actitud; empuje radial, radio y empuje apilables; icono pendiente de validación visual | Seguimiento #1100 |
-| `distillation` | Macerar; solo el nombre aprobado, frase corta aún en revisión | Paquete #1101 para el nombre |
+| `distillation` | Macerar; nombre y frase corta aprobados, enseñanza pendiente | Paquete #1101 para el nombre y la frase corta |
 
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.

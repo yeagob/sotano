@@ -1190,7 +1190,7 @@ export const ES: Catalog = {
     'teach.teaceremony.lesson': 'Prepara una taza de té sin hacer nada más. Siente el calor en las manos, mira el vapor, prueba el primer sorbo. La atención puesta en lo pequeño calma el día entero.',
     'teach.herbalism.quote': 'Cada planta guarda una medicina paciente.',
     'teach.herbalism.lesson': 'Aprende el nombre de tres plantas cerca de ti y para qué las han usado. Las hierbas no curan por sí solas, pero el cuidado que pones en ellas suma. Consulta a alguien de confianza o a un farmacéutico antes de usar una planta como medicina.',
-    'teach.distillation.quote': 'Guarda lo claro y deja asentar lo pesado.',
+    'teach.distillation.quote': 'Con tiempo y paciencia, todas las cosas desprenden su esencia',
     'teach.distillation.lesson': 'Cuando la mente esté llena, escribe todo lo que te ronda. Luego separa: qué es un hecho, qué es preocupación y qué puedes hacer hoy. Deja que lo pesado se asiente de un día para otro y vuelve a leerlo mañana.',
     'teach.spagyric.quote': 'Toma la planta entera y vuelve a unirla.',
     'teach.spagyric.lesson': 'Sanar no es quitar una sola cosa, es volver a juntar las partes. Cuando te sientas disperso, nombra lo que está separado en tu vida y elige una pieza para volver a unirla: una amistad, una rutina, una tarea. La totalidad crece con uniones pequeñas.',
@@ -1878,7 +1878,7 @@ export const ES: Catalog = {
       },
       distillation: {
         name: 'Macerar',
-        description: 'Separar lo sutil de lo grueso: lo claro sube y lo pesado se asienta.',
+        description: 'Con tiempo y paciencia, todas las cosas desprenden su esencia',
         effect: 'Cada poción que bebes: salto +6 %, hasta 6 veces (empieza en 1).',
         messages: { stack: 'Macerar ×{n}: salto +{value} %' },
       },
