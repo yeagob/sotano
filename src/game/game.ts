@@ -7787,6 +7787,7 @@ export class Game {
     if (!inp.hookHit()) return;
     const verb = inp.hookTouch.hit ? 'hook' : rightButtonVerb({ hook: true, holding: p.hand.length > 0, placeZone: this.inPlaceZone() });
     if (verb === 'place') { this.tryPlace(); return; }
+    if (p.ropeReleasedByMove) return; // a jump/dash wins over firing a hook on the same frame
     this.hookPress = true;
     if (g.press(this.time, () => this.fireHook()) === 'fired') sfx.place();
   }
@@ -10891,17 +10892,17 @@ export class Game {
     const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
     this.checkRope();
     this.player.update(dt, inp, this.stats.all, solid, {
-      jump: (v, air) => {
+      jump: (v, air, source) => {
         // seated on a tame head the jump is the worm's (#648): it lifts its head or, held, steps off (wormAfter)
         if (below && this.worm?.seated) return null;
         const ev = this.bus.emit('jump', { velocity: v });
         if (ev.cancelled) return null;
-        if (air === 0 && below && !phasing && !this.player.ghost && !this.player.flying) {
+        if (air === 0 && source !== 'rope' && below && !phasing && !this.player.ghost && !this.player.flying) {
           const escape = this.worm?.shoveEscape(b, this.player.wishX, this.player.wishZ);
           if (escape) this.player.push(escape[0], 0, escape[1]);
         }
         sfx.jump(air > 0);
-        if(air===0&&this.egoGodsVisual&&this.sky&&!this.sky.ascension.started)
+        if(air===0&&source!=='rope'&&this.egoGodsVisual&&this.sky&&!this.sky.ascension.started)
           return egoLaunchVelocity(b,this.player.forward,this.sky.plans.totality.sun,ev.velocity);
         return ev.velocity;
       },
