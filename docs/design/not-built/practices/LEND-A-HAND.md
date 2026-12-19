@@ -19,12 +19,14 @@ Only in the ball of leaves at the end of the giant tree's first branch (branch 0
 | lets go | swings: the rope stays on, the body hangs as a pendulum, with a small steer in the air |
 | holds again, lets go again | reels in more, swings again, as often as wanted |
 | taps (press and release within 0.2 s) with a rope out | cuts the rope: the body is free. The press that fired a hook never counts as a tap |
+| presses jump while attached | lets go and makes one normal-strength jump, reeling or swinging, carrying the current swing momentum; it neither spends nor restores any air jumps |
+| starts a dash while attached | lets go before moving along the normal dash path; a refused dash leaves the rope attached |
 
 **Placement wins.** With a block (or anything placeable) in hand and the aim on a block within the placing reach (the placement zone), the right button places exactly as without the practice, and the hook never fires. Anywhere else the button is the hook. Without the practice nothing changes (with nothing in reach the block is still thrown). The one rule is `rightButtonVerb` (`src/input/context-button.ts`); the input side is [input README §3.1](../../../architecture/input/README.md).
 
 **The rope ends by itself** when its anchor block is broken or replaced by another material, when a block comes between the hand and the anchor (it snaps: there is no wrap round edges yet), on death, a respawn, a floor change, travel or a world swap, when the practice is lost, and on a carry, flight or a phase. No rope is saved: a load starts with none.
 
-**Climbing.** With the hook, the cling (Yielding to the Wall) and the Wall Jump work as before; a swing into a wall clings. Reeling in pulls the body off a wall or a ledge, and nothing catches it while the rope pulls; let go and the wall or the ledge can catch it again.
+**Climbing.** With the practice held and no rope, the cling (Yielding to the Wall) and Wall Jump work as before. A swing into a wall clings, but a fresh jump from a live rope is the normal-strength rope launch. Reeling in pulls the body off a wall or a ledge, and nothing catches it while the rope pulls; let go and the wall or the ledge can catch it again.
 
 ## The numbers (src/physics/grapple.ts)
 
