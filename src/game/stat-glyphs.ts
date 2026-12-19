@@ -19,6 +19,7 @@ export const STAT_PIXELS = {
   wallSlide: '41095129110901',   // down a wall
   wallJumps: '41050911294501',   // away from wall
   ledgeGrab: '00070c141c1010',   // hooked ledge
+  grapple: '0e110101020408',     // a hook on its line (provisional, #1076)
   reach: '000e14143c407f',       // hand extended
   carry: '1c227f4141417f',       // carrier
   kick: '181830307c0600',        // extended leg
@@ -69,7 +70,7 @@ export function statGlyph(stat: StatName): string {
 export function statLegendRow(stat: StatName, value: number, without?: number): string {
   const changed = without !== undefined && Math.abs(without - value) > 1e-9;
   const before = changed ? `<span class="stat-before">${escape(fmtStat(stat, without))} → </span>` : '';
-  const switches = new Set<StatName>(['ledgeGrab', 'missile', 'dash', 'run', 'crouch', 'twinCast', 'triad', 'spiral', 'recipes', 'walkSlow', 'flightDamage', 'freezeSphere', 'airShield', 'prescience', 'sandTravel']);
+  const switches = new Set<StatName>(['ledgeGrab', 'grapple', 'missile', 'dash', 'run', 'crouch', 'twinCast', 'triad', 'spiral', 'recipes', 'walkSlow', 'flightDamage', 'freezeSphere', 'airShield', 'prescience', 'sandTravel']);
   const delta = changed && !switches.has(stat) ? ` <small>(${escape(formattedMod({ stat, layer: 'add', value: value - without }))})</small>` : '';
   return `<div class="stat-entry${changed ? ' stat-changed' : ''}"><dt><span class="stat-legend-icon" aria-hidden="true">${statGlyph(stat)}</span><span class="stat-label">${escape(statLabel(stat))}</span></dt><dd>${before}${escape(fmtStat(stat, value))}${delta}</dd></div>`;
 }

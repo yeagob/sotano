@@ -11,7 +11,7 @@ The desktop scheme. Part of [Input](README.md).
 | jump (hold to swim up; with air jumps, again in the air) | Space |
 | cast (hold) | left click |
 | launch a missile (with Dr. Launcher) | a quick double click of the left button (within 0.3 s; counts only while the pointer is locked) |
-| place | right click (throws the block if there is nowhere to place it) |
+| place | right click (throws the block if there is nowhere to place it; with Tender la mano, the grappling hook when not placing: README §3.1) |
 | miracle (Kairos, when charged: stops time; press again to release the marks) | V |
 | photo (with the Instant Camera, issue #355) | P in play opens the square viewfinder, once per floor, and again each time the player changes zone (issue #899); P again puts the camera away; left click is the shutter. After a toll paid below the Roots the viewfinder opens by itself |
 | zoom the camera (camera out, issue #499) | the mouse wheel (up zooms in, down zooms out), or = and - (the numpad's + and - too): one step is a quarter, from 1 to 4 times. While the camera is out the wheel zooms and does not switch the carried item |
