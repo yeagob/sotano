@@ -2033,7 +2033,7 @@ export const ES: Catalog = {
       freediving: {
         name: 'Wu Wei',
         description: 'Bajo el puerto se apaga el bullicio. Cuando dejas de luchar contra la corriente, ella te lleva.',
-        effect: 'Al recogerla bajo la zona de buceo del puerto recuperas todo el aire. Recuperas aire el doble de rápido cuando puedes respirar. Bajo el agua: aire ×4 (de 8 a 32 s de base), visión ×2,4, +90 % de velocidad al nadar, +60 % al subir y +35 % de daño contra enemigos sumergidos (hasta 6 puntos extra por golpe).',
+        effect: 'Al recogerla bajo la zona de buceo del puerto recuperas todo el aire. Recuperas aire el doble de rápido cuando puedes respirar. Bajo el agua: aire ×4 (de 8 a 32 s de base), visión ×2,4, +90 % de velocidad al nadar, +60 % al subir y +35 % de daño contra enemigos sumergidos (hasta 6 puntos extra por golpe). Pulsa y mantén el salto desde el agua para elevarte unos diez bloques sobre la superficie.',
       },
       journey: {
         name: 'Journey',
@@ -2176,7 +2176,7 @@ export const ES: Catalog = {
       irimi: {
         name: 'Irimi',
         description: 'Entrar, no retroceder. Cuando algo viene hacia ti, la salida no es hacia atrás: da el paso hacia el movimiento, rápido y limpio, y estarás en otro sitio antes de que llegue.',
-        effect: 'Doble toque en una dirección (doble empujón del stick, o el botón del cuerpo en el móvil) para impulsarte 4,5 bloques en esa dirección. Impulso hacia delante mirando hacia arriba para subir (hasta 3,5 bloques). Intocable mientras impulsas: cada proyección que atraviesas recibe 7 de daño, y los bloques en tu camino se rompen (hasta la piedra profunda; la obsidiana, los marcos y lo más duro te detienen, y el impulso nunca excava bajo tus pies). Enfriamiento de 0,8 s; un impulso en el aire hasta que aterrizas. En el agua, el impulso cubre la mitad del camino.',
+        effect: 'Doble toque en una dirección (doble empujón del stick, o el botón del cuerpo en el móvil) para impulsarte 4,5 bloques en esa dirección. Impulso hacia delante mirando hacia arriba para subir (hasta 3,5 bloques). Intocable mientras impulsas: cada proyección que atraviesas recibe 7 de daño, y los bloques en tu camino se rompen (hasta la piedra profunda; la obsidiana, los marcos y lo más duro te detienen, y el impulso nunca excava bajo tus pies). Enfriamiento de 0,8 s; un impulso en el aire hasta que aterrizas. En el agua, el impulso cubre la mitad del camino. Un impulso horizontal durante el primer, segundo, tercer o cuarto salto te lleva 2, 4, 8 o 16 veces más lejos sin cambiar la altura del salto. Cada copia extra añade un 10 % de distancia horizontal en seco y reduce el enfriamiento en 0,1 s, hasta un máximo de +30 % y un mínimo de 0,5 s.',
       },
       fartlek: {
         name: 'Fartlek',
@@ -2268,7 +2268,7 @@ export const ES: Catalog = {
       'wall-jump': {
         name: 'Salto desde la pared',
         description: 'Una pared no es solo lo que te detiene. Apóyate en lo sólido que tienes al lado, y el cuerpo puede impulsarse una vez más.',
-        effect: 'Un salto más en el aire, y solo desde una pared: pulsa saltar mientras estás fuera del suelo con un bloque sólido tocando tu costado. Sube como el siguiente salto en el aire (2× un salto en tierra el primero, luego 8× y 16× como máximo) y no te empuja hacia delante. Al aterrizar se recupera. Cuenta entre los saltos en el aire: con el Triple salto, es el último y necesita una pared.',
+        effect: 'Tocar una pared sólida con el costado restaura todos tus saltos, igual que aterrizar. Cada copia añade un salto que solo puedes usar desde una pared, después de tus saltos aéreos normales. Permanecer pegado a la misma pared no vuelve a restaurarlos.',
       },
       occamsrazor: {
         name: 'Corta con las relaciones tóxicas',

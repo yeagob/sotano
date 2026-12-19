@@ -1,4 +1,4 @@
-import { CardinalJourney } from '../audio/cardinal-journey';
+import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
 import { FootstepPace, footstepUnder } from '../audio/footsteps';
 import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
@@ -926,6 +926,8 @@ export class Game {
   /** The run save (RUN-SAVE §6): a random id made at the run's start, the game time the run started at, the generation
    *  inputs read from the record then (§6.1), and whether a debug override (S.roots, S.mastery) started it. */
   private runId = '';
+  /** Bumped whenever the bomb and key counts are set wholesale (new run, save load, sandbox), so the HUD takes the new value as its baseline and plays no pickup pulse (#1083). */
+  countersEpoch = 0;
   private playStart = 0;
   private startInputs: Omit<GenInputs, 'seed'> = { mastery: 0, difficulty: 1, rootsPage: 1, echoFloor: null, echoKept: null, staircase: false };
   /** The run carves the corner staircase and its walkway (a run saved before issue #900). */
@@ -1065,10 +1067,10 @@ export class Game {
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
       mirrorAxis: id => (this.enemies.get(id)?.def === 'hall-of-mirrors' ? 'z' : null),
-      touched: (x, y, z, polarity, mining, damage) => {
+      touched: (x, y, z, polarity, mining, damage, flight) => {
         if (this.below && this.iceGuards?.touch(x, y, z, polarity === 'negative' ? mining : 0)) return true;
         if (this.wormIntention(x, y, z, polarity, damage)) return true;
-        this.hearPresences(x, z, polarity);
+        this.hearPresences(x, y, z, polarity, flight);
         return false;
       },
       hitEnemy: (uid, v, t) => {
@@ -1172,6 +1174,7 @@ export class Game {
   }
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
+    this.cardinalJourney.reset();
     this.clearEgo();
     this.treeLandmark?.dispose(); this.treeLandmark = null;
     this.roundCache = null; // same story number can have a different section after Continue
@@ -1388,6 +1391,7 @@ export class Game {
     this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
     const p = this.player;
+    this.countersEpoch++;
     p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false, true); this.setBerserkLevel(0); this.stats.removeSource(BLOOD_SLOT_SOURCE); this.stats.removeSource(TRICKSTER_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     p.clearStates();
     this.tempWater.clear();
@@ -1458,6 +1462,7 @@ export class Game {
     const p = this.player;
     p.hand = (s.hand ?? []).map(carriedFromId);
     p.bombs = p.keys = COUNTER_CAP;
+    this.countersEpoch++;
     p.hp = this.maxHp;
     if (s.god) p.invulnT = 1e9;
     for (const [x, y, z] of box.keys) this.pickups.add('key', x + 0.5, y + 0.5, z + 0.5, box.room.id);
@@ -1944,6 +1949,7 @@ export class Game {
     p.starT = q.starT;
     p.blood = q.blood ? { t: q.blood.t } : null;
     p.keys = q.keys; p.bombs = q.bombs;
+    this.countersEpoch++;
     p.hand = q.hand.map(c => carriedFrom(c)!);
     p.restoreHandCharges(q.handCharges);
     p.activeSlot = q.activeSlot;
@@ -7040,7 +7046,7 @@ export class Game {
       const ab = a.body, ox = ab.x - x, oz = ab.z - z, d = Math.hypot(ox, ab.y + ab.h / 2 - y, oz);
       if (d < r + 0.4) this.intentTouch(a.id, actorDamage, ox / (d || 1), oz / (d || 1), 'item', 'missile', 'positive', true);
     }
-    this.hearPresences(x, z, 'positive');
+    this.hearPresences(x, y, z, 'positive');
     this.bus.emit('bombBlast', { x, y, z, radius: r, polarity: 'positive', source, acted: new Set() });
     const LOVE_HEAL_HALF_HEARTS = 2;
     const body = this.player.body;
@@ -7218,10 +7224,18 @@ export class Game {
       else this.burningDue = Math.max(0, this.burningDue - dt);
     }
     const slowWater = feet?.key === 'water' && (this.inSky || this.tempWater.near(this.world, Math.floor(b.x), Math.floor(b.y + 0.1), Math.floor(b.z)));
+    const wuWei = this.inventory?.has(FREEDIVING_ID);
+    let waterSurface: number | undefined;
+    if (wuWei && m.feet?.key === 'water') {
+      const w = this.egoWorld ?? this.world;
+      const x = Math.floor(b.x), y = Math.floor(b.y + 0.1), z = Math.floor(b.z);
+      const cell = w.elemAt(x, y, z);
+      if (!isFalling(cell) && !elemKind(w.elemAt(x, y + 1, z))) waterSurface = y + fluidHeight(cell);
+    }
     this.playerMedium = {
       ...m, feet: slowWater && feet ? { ...feet, wade: WATER_PACE } : feet,
       slippery: !!mat(this.world.get(Math.floor(b.x), Math.floor(b.y - 0.05), Math.floor(b.z))).slippery,
-      wuWei: m.head?.key === 'water' && this.inventory?.has(FREEDIVING_ID),
+      wuWei, waterSurface,
     };
     this.actorEnterLeave(p.id, 'player', 'player', this.playerIn, m);
     // the hottest thing touching you hurts (the invulnerability window paces it)
@@ -8199,9 +8213,15 @@ export class Game {
       if (!c) continue;
       if (dist > 3) c.refused = false;
       if (c.refused || !near) continue;
-      this.openSanctuary((outcome, meditation, seconds) => this.answerGuard(c, outcome, meditation, seconds), 1, undefined, 'vault');
+      this.openGuardSanctuary(c);
       return;
     }
+  }
+
+  /** The Sanctuary of a Boundary's guarded chest: opened by a walk up to the Boundary (touchGuards) and by a positive
+   *  intention that reaches it (approachByIntention), through the same call. */
+  private openGuardSanctuary(c: { spec: ChestSpec; opened: boolean; refused: boolean; view: ChestView }) {
+    this.openSanctuary((outcome, meditation, seconds) => this.answerGuard(c, outcome, meditation, seconds), 1, undefined, 'vault');
   }
 
   /** Opens the Sanctuary over the paused world and hands the mouse back to play when it closes. `rate` speeds
@@ -8515,7 +8535,10 @@ export class Game {
     }
   }
 
-  private hearPresences(x: number, z: number, polarity: Polarity) {
+  /** An intention's impact (or a bomb's blast) is heard by the presences: a positive one lifts the silence of those within
+   *  LIFT_REACH, a negative one silences those within SILENCE_REACH. A positive impact also starts the interaction of the
+   *  nearest presence or Boundary it reaches (issue #1082), once per flight. */
+  private hearPresences(x: number, y: number, z: number, polarity: Polarity, flight?: object) {
     for (const e of this.enemies.list) {
       if (!e.alive || !e.tags.has('presence') || !e.tags.has('met') || this.elderStory?.enemyId === e.id) continue;
       const reaction = presenceReaction(polarity, Math.hypot(e.body.x - x, e.body.z - z));
@@ -8527,18 +8550,47 @@ export class Game {
         this.hud.presenceCard(PRESENCE_TALK[e.def as PresenceId].name, [PRESENCE_TALK[e.def as PresenceId].silent]);
       }
     }
+    if (polarity === 'positive') this.approachByIntention(x, y, z, flight);
   }
 
-  private updatePresences() {
-    if (this.pendingPresenceOffer || this.pendingPresenceChoice) return;
-    const b = this.player.body;
+  /** A positive intention that reaches a presence starts its interaction, as if the player had walked into its zone: the
+   *  nearest presence or Boundary whose body is within TALK_REACH of the impact (and 2 blocks up or down). The presence's
+   *  own branch runs (updatePresences, with the impact as the point of approach), and so does the Boundary's Sanctuary
+   *  (touchGuards). A flight starts at most one interaction (`flight` is the intention in flight; a blast has none). */
+  private approachByIntention(x: number, y: number, z: number, flight?: object) {
+    if (flight && this.reachedByIntention.has(flight)) return;
+    let best: Enemy | null = null, bestD = Infinity;
     for (const e of this.enemies.list) {
+      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary'))) continue;
+      if (e.tags.has('walking') || e.tags.has('silent') || this.elderStory?.enemyId === e.id) continue;
+      const d = Math.hypot(e.body.x - x, e.body.z - z);
+      if (d > TALK_REACH || Math.abs(e.body.y - y) > 2 || d >= bestD) continue;
+      best = e; bestD = d;
+    }
+    if (!best) return;
+    if (flight) this.reachedByIntention.add(flight);
+    if (!best.tags.has('boundary')) { this.updatePresences({ x, y, z }, best); return; }
+    const target = best;
+    const c = this.chests.find(q => q.spec.guard && !q.opened && q.spec.room === target.room);
+    if (!c || c.refused || this.hud.tollOpen || this.hud.sanctuaryOpen || this.hud.bannerOpen) return;
+    this.openGuardSanctuary(c);
+  }
+
+  /** The intention flights that already started their interaction (issue #1082): one interaction per impact. */
+  private reachedByIntention = new WeakSet<object>();
+
+  /** The presences' interactions. `at` is where the player stands, or the impact of a positive intention; `only` limits
+   *  the pass to one presence (the one an intention reached). */
+  private updatePresences(at: { x: number; y: number; z: number } = this.player.body, only?: Enemy) {
+    if (this.pendingPresenceOffer || this.pendingPresenceChoice) return;
+    for (const e of this.enemies.list) {
+      if (only && e !== only) continue;
       if (!e.alive || e.hidden || !e.tags.has('presence') || e.tags.has('silent')) continue;
       const id = e.def as PresenceId, talk = PRESENCE_TALK[id];
       const pieces = id === 'cartographer' ? this.secretPiecesInHand(e) : [];
       // a walking Wanderer is not met again: the walk runs on its own, and the gift comes at the end of one lap
       if (e.tags.has('walking')) continue;
-      const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= TALK_REACH && Math.abs(e.body.y - b.y) <= 2;
+      const near = Math.hypot(e.body.x - at.x, e.body.z - at.z) <= TALK_REACH && Math.abs(e.body.y - at.y) <= 2;
       if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('mind-declined'); continue; }
       // The Cartographer's reply must not be overwritten while the player is still reading it.
       if (e.tags.has('offer-declined') || (id === 'cartographer' && this.hud.bannerOpen)) continue;
@@ -9130,6 +9182,14 @@ export class Game {
     this.starMarks.secret = { floor: secret.floor, gx: secret.gx, gz: secret.gz };
   }
 
+  /** Submerged exterior is uncharted, even at the same elevation as the Roots or a dungeon floor. */
+  exteriorMapSubmerged(): boolean {
+    const terrain = this.dw?.terrain;
+    if (!terrain || this.world !== this.dw || this.realm !== 'dungeon') return false;
+    const { x, y, z } = this.player.body;
+    return terrain.voidAt(x, z) && this.elementAt(x, y + this.player.eyeHeight, z)?.key === 'water';
+  }
+
   /** Realm precedes height: the coast can be below floor 0 and the mountain can be as high as the crown. */
   exteriorMapZone() {
     const t = this.dw?.terrain;
@@ -9138,12 +9198,14 @@ export class Game {
     return outerMapZone(t.biomes.outerLandmarks, t.surfaceY, x, y, z, t.biomeAt(x,z));
   }
 
-  /** Prescience reads the current run's real entrances, only while out in the exterior world. */
+  /** Prescience reads the current run's real entrances, only beyond the exterior horizon cue. */
   prescienceCompass(): PrescienceFrame | null {
     if (this.stats.get('prescience') < 1 || this.player.dead || !this.below || this.world !== this.dw) return null;
     const terrain = this.dw?.terrain;
     if (!terrain) return null;
     const { x, y, z } = this.player.body;
+    // Use the same radial boundary and terrain origin as the journey cue, not its playback state.
+    if (!reachesHorizon(Math.hypot(x - terrain.cx, z - terrain.cz))) return null;
     const tree = { x: terrain.cx + 0.5, z: terrain.cz + 0.5 };
     // Use the local ground, not the dungeon bands: both the coast and high mountain have different elevations.
     if (y < terrain.groundAt(Math.floor(x), Math.floor(z)) - 3) return null;
@@ -9157,6 +9219,7 @@ export class Game {
 
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
   starMap(showPickups = false): StarMap {
+    if (this.exteriorMapSubmerged()) return { kind: 'uncharted' };
     const b = this.player.body;
     const zone = this.exteriorMapZone();
     if (zone) return { kind: 'outer', zone, cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
@@ -9594,13 +9657,13 @@ export class Game {
 
   private tickMusic(inSilence: boolean) {
     const ms = performance.now();
+    const b = this.player.body, band = bandOf(b.y), t = this.dw?.terrain, x = Math.floor(b.x), z = Math.floor(b.z);
+    const journeyEvent = this.cardinalJourney.sample(b.x, b.z, t?.cx ?? 0, t?.cz ?? 0,
+      !!(this.below && !this.inSky && !this.dimension && !this.player.dead && band === SURFACE && t && !inSilence), ms);
+    if (journeyEvent === 'stop') music.journey('stop');
+    if (journeyEvent === 'start' && music.journey('start')) this.cardinalJourney.acceptStart();
     if (ms - this.musicAt < 250) return;
     this.musicAt = ms;
-    const b = this.player.body, band = bandOf(b.y), t = this.dw?.terrain, x = Math.floor(b.x), z = Math.floor(b.z);
-    const journeyEvent = this.cardinalJourney.sample(b.x,b.z,t?.cx ?? 0,t?.cz ?? 0,
-      !!(this.below && !this.inSky && !this.dimension && !this.player.dead && band===SURFACE && t && !inSilence),ms,
-      !!t && Math.abs(b.y - t.groundAt(x,z)) < 14);
-    if(journeyEvent) music.journey(journeyEvent);
     const skyFloor = this.inSky ? this.sky?.floorAt(b.y) ?? 0 : undefined;
     const r = this.below && band >= 0 ? this.roomAt(b.x, b.y, b.z) : null;
     const outer = this.below && band === SURFACE && t?.voidAt(x, z) ? {

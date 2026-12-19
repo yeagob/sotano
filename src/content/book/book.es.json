@@ -32,7 +32,7 @@
         },
         "roots-seal": {
           "north": { "id": "1-keys-bombs-n", "layout": "plate", "title": "Seres de la imaginación", "subtitle": "Maravilla", "text": "Viven en las raíces y el árbol. Las intenciones positivas los hacen crecer; las negativas pueden ocultarlos.", "image": "bestiary/wonder", "note": "Hazlos crecer: quizá un regalo" },
-          "south": { "id": "1-negative-bombs-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate quiet@ a su lado. Empezará a curarte poco a poco, hasta medio corazón.", "image": "bestiary/mossling", "note": "Límite por Musguito." }
+          "south": { "id": "1-negative-bombs-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate quiet@ a su lado. Cura poco a poco hasta medio corazón si te falta vida. Con la vida llena, no te cura: solo disfruta de tu compañía.", "image": "bestiary/mossling", "note": "Límite por Musguito." }
         },
         "roots-crates": {
           "north": { "id": "1-positive-bombs-n", "layout": "lesson", "title": "Llaves y bombas", "text": "Las llaves abren cerrojos. Las bombas también pueden abrir puertas.", "image": "lesson/counters" },
@@ -178,7 +178,7 @@
         },
         "roots-bridge": {
           "north": { "id": "4-celestial-realms-n", "layout": "lesson", "title": "Mover cubos", "text": "Patada: fuerza al patear un cubo.\nLanzamiento: fuerza al lanzarlo.", "image": "training/es/cubes" },
-          "south": { "id": "4-bridge-s", "layout": "lesson", "title": "Resistir", "text": "Corazones: capacidad de vida.\nInvulnerabilidad: tras un golpe.\nAliento: tiempo bajo el agua.", "image": "training/es/resist" }
+          "south": { "id": "4-bridge-s", "layout": "lesson", "title": "Resistir", "text": "Corazones: hasta 15 en total. Los rojos curan uno; con la vida llena, no se recogen.\nInvulnerabilidad: tras un golpe.\nAliento: tiempo bajo el agua.", "image": "training/es/resist" }
         },
         "roots-seal": {
           "north": { "id": "4-seal-n", "layout": "lesson", "title": "Atravesar el terreno", "text": "Lava: cuánto aguantas sobre ella.\nDeslizamiento: en arena o nubes.\nAl agacharte, el mundo va más lento.", "image": "training/es/terrain" },
