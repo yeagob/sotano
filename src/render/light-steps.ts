@@ -34,3 +34,12 @@ export function shotProjector(canvas: HTMLCanvasElement, open: boolean, show: (c
   if (!open) show(canvas);
   return true;
 }
+
+/**
+ * A shot at the face of a tutorial panel (issue #1086): a positive intention opens its tutorial full screen; a negative one
+ * only darkens the sheet (tablets.ts hit) and opens nothing. Returns true: the shot ends at the panel either way.
+ */
+export function shotPanelFace(canvas: HTMLCanvasElement, polarity: Polarity, show: (canvas: HTMLCanvasElement) => void): boolean {
+  if (polarity === 'positive') show(canvas);
+  return true;
+}

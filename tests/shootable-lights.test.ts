@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { GAME_CENSUS } from '../src/save/run-census';
-import { LIGHT_BASE, LIGHT_MAX, LIGHT_MIN, LIGHT_STEP, shotProjector, stepLight } from '../src/render/light-steps';
+import { LIGHT_BASE, LIGHT_MAX, LIGHT_MIN, LIGHT_STEP, shotPanelFace, shotProjector, stepLight } from '../src/render/light-steps';
 import { RoomDressing } from '../src/render/room-dressing';
 import { RoomLight } from '../src/render/room-light';
 import type { DressingRoom, DressingWorld } from '../src/render/dressing-plan';
@@ -175,6 +175,25 @@ describe('a tutorial projector opens its tutorial once (tablets.ts lampAt, light
     // the tutorial is now open: the next shot ends at the projector but opens nothing new
     expect(shotProjector(canvas, true, show)).toBe(true);
     expect(opened).toHaveLength(1);
+  });
+
+  it('a positive intention on a panel face opens its tutorial; a negative one only darkens the sheet and opens nothing', () => {
+    const canvas = { id: 'face' } as unknown as HTMLCanvasElement;
+    const opened: HTMLCanvasElement[] = [];
+    const show = (c: HTMLCanvasElement) => { opened.push(c); };
+    expect(shotPanelFace(canvas, 'negative', show)).toBe(true);
+    expect(opened).toEqual([]);
+    expect(shotPanelFace(canvas, 'positive', show)).toBe(true);
+    expect(opened).toEqual([canvas]);
+  });
+
+  it('a negative intention on a projector lamp opens its tutorial once', () => {
+    const canvas = { id: 'lamp' } as unknown as HTMLCanvasElement;
+    const opened: HTMLCanvasElement[] = [];
+    const show = (c: HTMLCanvasElement) => { opened.push(c); };
+    expect(shotProjector(canvas, false, show)).toBe(true);
+    expect(shotProjector(canvas, true, show)).toBe(true);
+    expect(opened).toEqual([canvas]);
   });
 
   it('an intention that hits a projector is taken there: it does not reach the enemies or the walls', () => {
