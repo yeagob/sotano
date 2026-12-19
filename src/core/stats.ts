@@ -9,7 +9,7 @@ import { fmtNum, t } from '../i18n';
 
 export type StatName =
   | 'damage' | 'fireRate' | 'shotSpeed' | 'range' | 'gravity' | 'size' | 'luck' | 'mining'
-  | 'moveSpeed' | 'jump' | 'airJumps' | 'wallSlide' | 'wallJumps' | 'ledgeGrab' | 'reach'
+  | 'moveSpeed' | 'jump' | 'airJumps' | 'wallSlide' | 'wallJumps' | 'ledgeGrab' | 'grapple' | 'reach'
   | 'carry' | 'kick' | 'throw' | 'crush' | 'headbutt'
   | 'maxHearts' | 'invuln' | 'bombRadius' | 'bombDamage' | 'breath' | 'missile' | 'dash' | 'run' | 'crouch' | 'lavaWalk'
   | 'twinCast' | 'triad' | 'spiral' | 'recipes' | 'walkSlow' | 'magnet' | 'flightDamage' | 'freezeSphere' | 'airShield'
@@ -43,6 +43,7 @@ export const BASE_STATS: Stats = {
   jump: 1,         // relative jump height (1 ≈ 1.25 blocks)
   airJumps: 0,     // jumps you may make in the air before landing (floored; at most 3: two Triple Jump copies, SKY.md §9)
   ledgeGrab: 0,    // catch a reachable edge; forward climbs, back releases
+  grapple: 0,      // Tender la mano (#1076): the right button throws a grappling hook when it is not placing
   wallSlide: 0,
   wallJumps: 0,    // the last of the airJumps that need a solid block touching your side (floored; Wall Jump, WALL-JUMP.md; 0 = none)
   reach: 4,        // reach for placing blocks, in blocks (4 = 20% less than the old 5; issue #162)
@@ -92,6 +93,7 @@ export const STAT_LIMITS: Record<StatName, [number, number]> = {
   wallSlide: [0, 1],
   wallJumps: [0, 3],
   ledgeGrab: [0, 1],
+  grapple: [0, 1],
   carry: [1, 9],
   kick: [0.2, 6],
   throw: [0.2, 6],
@@ -139,6 +141,7 @@ const STAT_FMT: Record<StatName, (v: number) => string> = {
   wallSlide: v => fmtNum(v, 0),
   wallJumps: v => fmtNum(Math.floor(v), 0),
   ledgeGrab: v => t(v < 1 ? 'unit.off' : 'unit.on'),
+  grapple: v => t(v < 1 ? 'unit.off' : 'unit.on'),
   reach: v => blocks(v, 1),
   carry: v => blocks(Math.floor(v), 0),
   kick: times,

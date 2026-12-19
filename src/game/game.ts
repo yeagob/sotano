@@ -117,6 +117,9 @@ import { validateCatalogue, validateItem } from '../items/validate';
 import { CUBE_HIT_SPEED, DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
 import { RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight } from '../physics/rapport-charge';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
+import { castHook, HOOK_RANGE, ropeHolds, TIE_Y } from '../physics/grapple';
+import { rightButtonVerb } from '../input/context-button';
+import { GrappleRopeView } from '../render/grapple-rope';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
 import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH, dealMarks, type KairosMark } from './kairos';
 import { worldFrame } from './time-scale';
@@ -790,6 +793,10 @@ export class Game {
   /** Bombs in flight, launched by a double tap with the `missile` stat (Dr. Launcher). */
   private missiles = new Missiles();
   private missileView: MissileView;
+  /** Tender la mano (#1076): the rope and hook drawn from the right hand (provisional art). */
+  private ropeView: GrappleRopeView;
+  /** The right button is held for the hook (its press was the hook's, not a placement): its release swings or cuts. */
+  private hookPress = false;
   /** Game time of the last press of the fire control, for the double tap. */
   private lastCastTap = -Infinity;
   /** The double-tap hint has been shown this run. */
@@ -1034,6 +1041,7 @@ export class Game {
     this.scene.add(this.stars);
     this.debrisView = new DebrisView(this.scene, this.atlas, MAX_CUBES);
     this.missileView = new MissileView(this.scene);
+    this.ropeView = new GrappleRopeView(this.scene);
     this.cutHalves = new CutHalves(this.scene, this.atlas);
     this.cracks = new CrackView(this.scene);
     // a cracking block's cracks take the light of the block under them (practices and intentions too)
@@ -7673,6 +7681,67 @@ export class Game {
   }
 
   /** Right click: place the top block on the face you look at; with nowhere to place it, throw it. */
+  /**
+   * The right button (the `place` action; on touch also the use button in its hook state): placement, or the hook of
+   * Tender la mano (#1076, LEND-A-HAND.md). The rule is one function, `rightButtonVerb` (src/input/context-button.ts): a
+   * block in hand in the placement zone places exactly as before; anything else, with the practice, is the hook. A press
+   * that was the hook's keeps the hook until its release (swing, or a tap's cut), whatever the hand does meanwhile.
+   */
+  private rightButton() {
+    const p = this.player, g = p.grapple, inp = this.input;
+    if (this.stats.get('grapple') < 1) {
+      if (g.rope || g.held) g.cut();
+      this.hookPress = false;
+      this.tryPlace();
+      return;
+    }
+    if (this.hookPress && !inp.hookHeld()) {
+      this.hookPress = false;
+      if (g.release(this.time) === 'cut') sfx.select();
+    }
+    // the tap on the world (touch) always places: the hook on touch is the use button (TOUCH.md §1.1)
+    if (inp.hit('place') && inp.hitBy('place') === 'touch') { this.tryPlace(); return; }
+    if (!inp.hookHit()) return;
+    const verb = inp.hookTouch.hit ? 'hook' : rightButtonVerb({ hook: true, holding: p.hand.length > 0, placeZone: this.inPlaceZone() });
+    if (verb === 'place') { this.tryPlace(); return; }
+    this.hookPress = true;
+    if (g.press(this.time, () => this.fireHook()) === 'fired') sfx.place();
+  }
+
+  /** Casts the hook from the eye along the aim (what the crosshair points at), tied to the right hand: the first solid
+   *  block within HOOK_RANGE, or null (a miss does nothing). */
+  private fireHook() {
+    const p = this.player, e = this.camera.position, d = p.forward, b = p.body;
+    return castHook((x, y, z) => this.solid(x, y, z), (x, y, z) => this.world.get(x, y, z), e.x, e.y, e.z, d.x, d.y, d.z,
+      { x: b.x, y: b.y + TIE_Y, z: b.z });
+  }
+
+  /** The rope ends when its anchor block is broken or changed (#1076): checked before the body moves on it. */
+  private checkRope() {
+    const g = this.player.grapple;
+    if (g.rope && !ropeHolds(g.rope, (x, y, z) => this.solid(x, y, z), (x, y, z) => this.world.get(x, y, z))) { g.cut(); sfx.select(); }
+  }
+
+  /** The aim meets a block within the placing reach: the placement zone of the right button's rule (rightButtonVerb). */
+  inPlaceZone(): boolean {
+    const p = this.player, e = this.camera.position, d = p.forward;
+    return !!raycastVoxels((x, y, z) => this.solid(x, y, z), e.x, e.y, e.z, d.x, d.y, d.z, this.stats.get('reach'));
+  }
+
+  /** A block the hook could bite lies along the aim within HOOK_RANGE (the touch use button shows the hook then). */
+  hookTarget(): boolean {
+    const p = this.player, e = this.camera.position, d = p.forward;
+    const hit = raycastVoxels((x, y, z) => this.solid(x, y, z), e.x, e.y, e.z, d.x, d.y, d.z, HOOK_RANGE);
+    return !!hit && hit.t > 0;
+  }
+
+  /** Where the rope leaves the body on screen: the right hand, a little ahead of and below the eye. */
+  private ropeHand() {
+    const p = this.player, e = this.camera.position, f = p.forward;
+    const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+    return { x: e.x + rx * 0.3 + f.x * 0.35, y: e.y - 0.3 + f.y * 0.35, z: e.z + rz * 0.3 + f.z * 0.35 };
+  }
+
   private tryPlace() {
     const p = this.player;
     if (!this.input.hit('place')) return;
@@ -10663,6 +10732,7 @@ export class Game {
     } else this.iceGuards?.suspend();
     this.iceGuardsView?.update(below ? this.iceGuards : null, b);
     const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
+    this.checkRope();
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air) => {
         // seated on a tame head the jump is the worm's (#648): it lifts its head or, held, steps off (wormAfter)
@@ -10728,7 +10798,8 @@ export class Game {
     this.tapMissile();
     if (this.weapon) this.weapon.update(dt);
     if (!this.weapon || WEAPONS_KEEPING_SHOT.has(this.weaponId)) this.fire();
-    this.tryPlace();
+    if (this.player.ropeSnapped) sfx.select();
+    this.rightButton();
     if (inp.hit('throw')) this.throwTop();
     if (inp.hit('drink')) this.drink();
     if (inp.hit('bomb')) this.placeBomb();
@@ -10789,6 +10860,7 @@ export class Game {
     else this.skyWindView?.clear();
     this.debrisView.update(this.debris);
     this.missileView.update(this.missiles.list);
+    this.ropeView.update(this.player.grapple.rope, this.ropeHand());
     this.cutHalves.update(dt);
     const marks = holeMarksOf(this.world);
     this.cracks.update(this.world, i => marks.has(i));

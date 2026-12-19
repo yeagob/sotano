@@ -26,6 +26,7 @@ The ideas for practices, parts and their uses that are decided or proposed and a
 | [JOURNEY.md](JOURNEY.md) | Status: built in code, awaits the owner's playtest | Body, unique castle reward: glide on desert sand at double pace, walk low steps and hop off a small crest |
 | [STACKING-DEFAULT.md](STACKING-DEFAULT.md) | Status: decided (rules and caps proposed, #342) | Every practice stacks unless flagged `stackable: false`: one more step per copy, a taken stackable stays in the pools, a cap for every stat |
 | [DOUBLE-JUMP.md](DOUBLE-JUMP.md) | Status: built in code, awaiting the owner's acceptance before it moves to built/practices | Body, quality 3. One more air jump (2× a ground jump, no forward push); with the Triple Jump, four jumps in all. The name is provisional |
+| [LEND-A-HAND.md](LEND-A-HAND.md) | Status: built in code, waits for the owner's acceptance (art provisional) | Body, quality 3, unique, the giant tree's first branch (in Fartlek's place). Tender la mano: the right button throws a grappling hook when it is not placing; hold reels in, release swings, a tap cuts (#1076) |
 
 ## Decided design rule
 
