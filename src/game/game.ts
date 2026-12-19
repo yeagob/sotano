@@ -1058,10 +1058,10 @@ export class Game {
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
       mirrorAxis: id => (this.enemies.get(id)?.def === 'hall-of-mirrors' ? 'z' : null),
-      touched: (x, y, z, polarity, mining, damage) => {
+      touched: (x, y, z, polarity, mining, damage, flight) => {
         if (this.below && this.iceGuards?.touch(x, y, z, polarity === 'negative' ? mining : 0)) return true;
         if (this.wormIntention(x, y, z, polarity, damage)) return true;
-        this.hearPresences(x, z, polarity);
+        this.hearPresences(x, y, z, polarity, flight);
         return false;
       },
       hitEnemy: (uid, v, t) => {
@@ -6994,7 +6994,7 @@ export class Game {
       const ab = a.body, ox = ab.x - x, oz = ab.z - z, d = Math.hypot(ox, ab.y + ab.h / 2 - y, oz);
       if (d < r + 0.4) this.intentTouch(a.id, actorDamage, ox / (d || 1), oz / (d || 1), 'item', 'missile', 'positive', true);
     }
-    this.hearPresences(x, z, 'positive');
+    this.hearPresences(x, y, z, 'positive');
     this.bus.emit('bombBlast', { x, y, z, radius: r, polarity: 'positive', source, acted: new Set() });
     const LOVE_HEAL_HALF_HEARTS = 2;
     const body = this.player.body;
@@ -8161,9 +8161,15 @@ export class Game {
       if (!c) continue;
       if (dist > 3) c.refused = false;
       if (c.refused || !near) continue;
-      this.openSanctuary((outcome, meditation, seconds) => this.answerGuard(c, outcome, meditation, seconds), 1, undefined, 'vault');
+      this.openGuardSanctuary(c);
       return;
     }
+  }
+
+  /** The Sanctuary of a Boundary's guarded chest: opened by a walk up to the Boundary (touchGuards) and by a positive
+   *  intention that reaches it (approachByIntention), through the same call. */
+  private openGuardSanctuary(c: { spec: ChestSpec; opened: boolean; refused: boolean; view: ChestView }) {
+    this.openSanctuary((outcome, meditation, seconds) => this.answerGuard(c, outcome, meditation, seconds), 1, undefined, 'vault');
   }
 
   /** Opens the Sanctuary over the paused world and hands the mouse back to play when it closes. `rate` speeds
@@ -8477,7 +8483,10 @@ export class Game {
     }
   }
 
-  private hearPresences(x: number, z: number, polarity: Polarity) {
+  /** An intention's impact (or a bomb's blast) is heard by the presences: a positive one lifts the silence of those within
+   *  LIFT_REACH, a negative one silences those within SILENCE_REACH. A positive impact also starts the interaction of the
+   *  nearest presence or Boundary it reaches (issue #1082), once per flight. */
+  private hearPresences(x: number, y: number, z: number, polarity: Polarity, flight?: object) {
     for (const e of this.enemies.list) {
       if (!e.alive || !e.tags.has('presence') || !e.tags.has('met') || this.elderStory?.enemyId === e.id) continue;
       const reaction = presenceReaction(polarity, Math.hypot(e.body.x - x, e.body.z - z));
@@ -8489,18 +8498,47 @@ export class Game {
         this.hud.presenceCard(PRESENCE_TALK[e.def as PresenceId].name, [PRESENCE_TALK[e.def as PresenceId].silent]);
       }
     }
+    if (polarity === 'positive') this.approachByIntention(x, y, z, flight);
   }
 
-  private updatePresences() {
-    if (this.pendingPresenceOffer || this.pendingPresenceChoice) return;
-    const b = this.player.body;
+  /** A positive intention that reaches a presence starts its interaction, as if the player had walked into its zone: the
+   *  nearest presence or Boundary whose body is within TALK_REACH of the impact (and 2 blocks up or down). The presence's
+   *  own branch runs (updatePresences, with the impact as the point of approach), and so does the Boundary's Sanctuary
+   *  (touchGuards). A flight starts at most one interaction (`flight` is the intention in flight; a blast has none). */
+  private approachByIntention(x: number, y: number, z: number, flight?: object) {
+    if (flight && this.reachedByIntention.has(flight)) return;
+    let best: Enemy | null = null, bestD = Infinity;
     for (const e of this.enemies.list) {
+      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary'))) continue;
+      if (e.tags.has('walking') || e.tags.has('silent') || this.elderStory?.enemyId === e.id) continue;
+      const d = Math.hypot(e.body.x - x, e.body.z - z);
+      if (d > TALK_REACH || Math.abs(e.body.y - y) > 2 || d >= bestD) continue;
+      best = e; bestD = d;
+    }
+    if (!best) return;
+    if (flight) this.reachedByIntention.add(flight);
+    if (!best.tags.has('boundary')) { this.updatePresences({ x, y, z }, best); return; }
+    const target = best;
+    const c = this.chests.find(q => q.spec.guard && !q.opened && q.spec.room === target.room);
+    if (!c || c.refused || this.hud.tollOpen || this.hud.sanctuaryOpen || this.hud.bannerOpen) return;
+    this.openGuardSanctuary(c);
+  }
+
+  /** The intention flights that already started their interaction (issue #1082): one interaction per impact. */
+  private reachedByIntention = new WeakSet<object>();
+
+  /** The presences' interactions. `at` is where the player stands, or the impact of a positive intention; `only` limits
+   *  the pass to one presence (the one an intention reached). */
+  private updatePresences(at: { x: number; y: number; z: number } = this.player.body, only?: Enemy) {
+    if (this.pendingPresenceOffer || this.pendingPresenceChoice) return;
+    for (const e of this.enemies.list) {
+      if (only && e !== only) continue;
       if (!e.alive || e.hidden || !e.tags.has('presence') || e.tags.has('silent')) continue;
       const id = e.def as PresenceId, talk = PRESENCE_TALK[id];
       const pieces = id === 'cartographer' ? this.secretPiecesInHand(e) : [];
       // a walking Wanderer is not met again: the walk runs on its own, and the gift comes at the end of one lap
       if (e.tags.has('walking')) continue;
-      const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= TALK_REACH && Math.abs(e.body.y - b.y) <= 2;
+      const near = Math.hypot(e.body.x - at.x, e.body.z - at.z) <= TALK_REACH && Math.abs(e.body.y - at.y) <= 2;
       if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('mind-declined'); continue; }
       // The Cartographer's reply must not be overwritten while the player is still reading it.
       if (e.tags.has('offer-declined') || (id === 'cartographer' && this.hud.bannerOpen)) continue;
