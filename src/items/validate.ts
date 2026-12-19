@@ -47,8 +47,15 @@ export function validateItem(d: ItemDef): string[] {
     if (m.layer === 'mul' && m.value <= 0) e.push(`${at}: multiplier for ${m.stat} must be > 0`);
   }
   if (d.copyStats && d.stats) e.push(`${at}: give stats or copyStats, not both`);
+  if (d.copyStatFalloff !== undefined) {
+    if (!(d.copyStatFalloff > 0 && d.copyStatFalloff < 1)) e.push(`${at}: copyStatFalloff must be between 0 and 1`);
+    if (d.copyStats || !d.stats?.length || d.stats.some(m => m.layer !== 'mul' || m.value <= 1)) {
+      e.push(`${at}: copyStatFalloff requires positive multiplicative bonuses in stats, not copyStats`);
+    }
+  }
   if (d.stack) {
     if (!(Number.isInteger(d.stack.max) && d.stack.max >= 1 && d.stack.max <= 99)) e.push(`${at}: stack max must be an integer 1..99`);
+    if (d.stack.initial !== undefined && !(Number.isInteger(d.stack.initial) && d.stack.initial >= 0 && d.stack.initial <= d.stack.max)) e.push(`${at}: initial stacks must be an integer between zero and the maximum`);
     if (!d.stack.stats?.length) e.push(`${at}: a stack needs at least one stat modifier`);
     for (const m of d.stack.stats ?? []) {
       if (!STATS.has(m.stat)) e.push(`${at}: unknown stack stat "${m.stat}"`);

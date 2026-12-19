@@ -138,7 +138,7 @@ export class Inventory {
     const before: Stats = { ...this.stats.all };
     if (def.companion) this.held = this.held.filter(i => !i.def.companion);
     const wasActive = new Set(this.active.map(s => s.id));
-    const instance: ItemInstance = { uid: this.nextUid++, def, stacks: 0 };
+    const instance: ItemInstance = { uid: this.nextUid++, def, stacks: def.stack?.initial ?? 0 };
     this.held.push(instance);
     this.rebuild();
     const copy = this.held.filter(h => h.def.id === id).length - 1;
@@ -182,14 +182,19 @@ export class Inventory {
       const id = typeof s === 'string' ? s : s.id;
       const def = this.catalog.get(id) ?? this.retired.get(id);
       if (!def) { console.warn(`[items] restore: unknown item "${id}" skipped`); continue; }
-      if (!isStackable(def) && this.has(id)) continue;
       if (def.harmful && this.held.some(i => i.def.harmful)) continue;
       if (def.companion) {
         if (this.held.some(i => i.def.companion && i.def.quality >= def.quality)) continue;
         this.held = this.held.filter(i => !i.def.companion);
       }
       const raw = typeof s === 'string' ? 0 : Math.floor(s.stacks);
-      const stacks = Number.isFinite(raw) ? Math.min(def.stack?.max ?? 0, Math.max(0, raw)) : 0;
+      const stacks = Math.min(def.stack?.max ?? 0, Math.max(def.stack?.initial ?? 0, Number.isFinite(raw) ? raw : 0));
+      const existing = isStackable(def) ? undefined : this.held.find(copy => copy.def.id === id);
+      if (existing) {
+        // Legacy copies of a now-unique practice may record the same drinks. Keep the highest tier, without double-counting.
+        existing.stacks = Math.max(existing.stacks, stacks);
+        continue;
+      }
       this.held.push({ uid: this.nextUid++, def, stacks });
     }
     this.rebuild();

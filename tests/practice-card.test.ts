@@ -405,3 +405,33 @@ describe('reviewed practice copy (#974)', () => {
     });
   }
 });
+
+describe('reviewed practice cards (#1101)', () => {
+  it.each([
+    ['es', 'deepfocus', 'Atención plena'],
+    ['en', 'deepfocus', 'Mindful Focus'],
+    ['es', 'dialectic', 'Sumar fuerzas'],
+    ['en', 'dialectic', 'Join Forces'],
+  ] as const)('shows the same short line in pickup and pause (%s / %s)', (language, id, name) => {
+    setLocale(language);
+    const def = ITEM_BY_ID.get(id)!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx.name).toBe(name);
+    expect(tx.description).toBe(lesson.quote);
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(lesson.quote);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.quote);
+  });
+
+  it('shows the approved Macerar line on pickup and pause and teaching in practice details', () => {
+    setLocale('es');
+    const def = ITEM_BY_ID.get('distillation')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx.name).toBe('Macerar');
+    expect(tx.description).toBe('Con tiempo y paciencia, todas las cosas desprenden su esencia');
+    expect(lesson.quote).toBe(tx.description);
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(lesson.quote);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.quote);
+    expect(lesson.lesson).toBe('No puedes acelerar el tiempo que necesita una planta para florecer. Entender los ritmos es aceptar que cada cosa necesita su tiempo');
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.lesson);
+  });
+});
