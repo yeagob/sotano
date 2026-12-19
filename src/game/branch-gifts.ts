@@ -31,6 +31,8 @@ export const NEVER_A_BRANCH_SWAP = 'triple-jump';
 export const BRANCH_SWAP_MOVEMENT: readonly string[] = [
   'fartlek', 'flow', 'irimi', 'balasana', 'lionsmane', 'double-jump', 'wall-jump', 'wall-slide', 'ledge-grab',
 ];
+// Tender la mano (#1076) is a movement practice too, but it is handed out by id only (the first branch's ball), so it is
+// never a swap: `branchSwapCandidates` leaves out every practice no pool draws.
 
 /** The duplicate rule (owner's decision on #891): when the player already holds the practice a course's ball holds, the
  *  ball holds instead one random movement practice the player does not hold. These are the candidates: the movement

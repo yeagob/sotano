@@ -21,7 +21,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   hands: D(VIEW), touch: D('the device'), dungeonRoot: D(VIEW), skyRoot: D(VIEW), portalView: D(VIEW), atlas: D(VIEW),
   chunks: D(VIEW), treeLandmark: D(VIEW), outerSightlines: D(VIEW), extraTreeDetail: D('recomputed from the current exterior camera; streaming detail only'),
   debrisView: D(VIEW), cutHalves: D(VIEW), cracks: D('cracks are never saved (decision 4)'), particles: D(VIEW),
-  missileView: D(VIEW), stars: D(VIEW), tablets: D(VIEW), pageStone: D(VIEW), masteryStone: D(VIEW), chakraWall: D(VIEW),
+  missileView: D(VIEW), ropeView: D(VIEW), hookPress: D('the right button held for the hook (#1076): no rope is saved, a load starts with none'), stars: D(VIEW), tablets: D(VIEW), pageStone: D(VIEW), masteryStone: D(VIEW), chakraWall: D(VIEW),
   photoBoard: D(VIEW), checkpointMark: D(VIEW), cloudLayer: D(VIEW), outerAtmosphere: D(VIEW), outerWind: D(VIEW), climateFrame: D(FX), chestViews: D(VIEW), alembicViews: D(VIEW),
   kitchenViews: D(VIEW), companionView: D(VIEW), escortView: D(VIEW), escortFlight: D('the companion\'s flight: it gathers again at its spot beside the player on load (#994)'), escortSolid: D(FX), wormView: D(VIEW), wormTameCard: D('the tame card of this moment (#648)'), wormCrouchSpent: D('a crouch spent this frame (#648)'), iceGuardsView: D(VIEW), skyWindView: D(VIEW), fogColor: D(VIEW), camDir: D(FX),
   frustum: D(FX), frustumM: D(FX), rootsBoxes: D('rebuilt by hangRoots'), walls: D('a sink of closures'), loader: D('the realm loader'),
