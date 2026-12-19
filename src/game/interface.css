@@ -9,7 +9,7 @@
 #recipebook .field-guide b { color: var(--ui-text); font: 600 18px/1.1 var(--ui-display); }
 #recipebook .field-guide small { color: var(--p); margin-left: 6px; }
 #recipebook .traces { display: flex; gap: 3px 8px; flex-wrap: wrap; margin-top: 6px; }
-#recipebook .traces span { display: inline-flex; gap: 4px; align-items: center; font-size: 14px; color: var(--ui-text-2); }
+#recipebook .traces button { display: inline-flex; gap: 4px; align-items: center; font-size: 14px; color: var(--ui-text-2); }
 #recipebook .traces img { width: 18px; height: 18px; image-rendering: pixelated; }
 #recipebook .field-guide [hidden] { display: none; }
 
@@ -286,3 +286,25 @@ body.dev-touch .prescience-markers { gap: 4px; }
 #recipebook .potion-search input { width: 100%; box-sizing: border-box; font-size: max(16px, 1em); color: var(--ui-text); background: transparent; border: 1px solid var(--ui-line); }
 #recipebook .potion-search button:disabled { opacity: .5; }
 #recipebook [data-potion][hidden], #recipebook .potion-search-empty:empty { display: none; }
+
+/* Details reuse the book slate. The dialog owns its scroll and leaves the index unchanged. */
+#recipebook .recipe-inspect { appearance: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; color: inherit; text-align: start; }
+#recipebook .recipe-inspect:focus-visible { outline: 2px solid var(--ui-focus, #ffe091); outline-offset: 3px; }
+#recipebook .recipe-inspect[data-recipe-open] { color: var(--ui-text); }
+#recipebook .recipe-inspect[data-recipe-open]:hover { text-decoration: underline; }
+#recipebook .field-guide [data-specimen][hidden] { display: none; }
+#recipebook [data-chapter="potions"] [data-potion] { cursor: pointer; }
+#recipebook .recipe-detail { width: min(760px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; overflow: auto; overscroll-behavior: contain; color: var(--ui-text); background: var(--ui-panel); border: 1px solid var(--ui-edge); }
+#recipebook .recipe-detail::backdrop { background: rgb(0 0 0 / 65%); }
+#overlay #recipebook .recipe-detail .card { width: auto; margin: 0; padding: clamp(14px, 3vw, 26px); }
+#recipebook .recipe-detail .card > header { position: sticky; top: 0; z-index: 1; background: var(--ui-panel); }
+#recipebook .recipe-detail #recipe-detail-title { padding-inline-end: 40px; }
+#recipebook .recipe-detail .recipe-detail-close { position: absolute; top: 0; inset-inline-end: 0; min-width: 40px; min-height: 40px; }
+#recipebook .recipe-detail-content .flask { width: 65px; height: 65px; image-rendering: pixelated; }
+#recipebook .recipe-detail-content :is(.effect, .chip, .rule) { font-size: clamp(16px, 2.8vw, 18px); }
+#recipebook .recipe-detail-content .chip img { width: 34px; height: 34px; }
+#recipebook .recipe-detail-content .ways { display: grid; gap: 8px; }
+#recipebook .recipe-piece { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 12px; margin-block-end: 12px; border: 1px solid var(--ui-edge); }
+#recipebook .recipe-piece b { flex-basis: 100%; }
+#recipebook .recipe-piece img { width: 60px; height: 60px; object-fit: contain; image-rendering: pixelated; }
+#recipebook .recipe-detail-content [aria-current="true"] .chip { outline: 2px solid var(--ui-focus, #ffe091); }

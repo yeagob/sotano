@@ -6,7 +6,6 @@ export default defineItem({
   name: 'Dual Process',
   description: 'Two ways of seeing at once: a quick glance and a careful look.',
   effect: 'Each shot fires two intentions; the second carries 60% of the force and mining.',
-  inspiredBy: 'Dual-process theory (Daniel Kahneman, Thinking, Fast and Slow, 2011)',
   pools: { treasure: 1 },
   tags: ['brow', 'mind', 'intent'],
   color: pal('path.mind.glow'),

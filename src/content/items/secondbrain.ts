@@ -6,7 +6,6 @@ export default defineItem({
   name: 'Second Brain',
   description: 'Let something else hold what you carry: carry one more block.',
   effect: 'Carry 1 more block. Reach +1 block.',
-  inspiredBy: 'Building a Second Brain (Tiago Forte); external memory',
   pools: { treasure: 1 },
   tags: ['brow', 'mind', 'blocks'],
   color: pal('path.mind.glow'),

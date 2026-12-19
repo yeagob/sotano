@@ -6,7 +6,6 @@ export default defineItem({
   name: 'Take Perspective',
   description: 'When you stop thinking about the problem, you give the solution room to arrive.',
   effect: 'Intentions that hit a projection arc to the nearest other projection within 4 blocks, carrying half their force, up to 2 times.',
-  inspiredBy: 'Insight learning (Wolfgang Köhler, The Mentality of Apes, 1925)',
   pools: { treasure: 1 },
   tags: ['brow', 'mind', 'electric'],
   color: pal('path.mind.glow'),

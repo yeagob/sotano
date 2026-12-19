@@ -3,7 +3,27 @@ import { meshChunk, type MeshData } from './mesher';
 import type { Mountains } from './mountains';
 import type { OuterLandmarkKey } from './outer-landmark';
 
-export type SightlineMesh = MeshData & { key: OuterLandmarkKey };
+export type SightlineMesh = MeshData & {
+  key: OuterLandmarkKey;
+  ground: Float32Array;
+  summit?: Float32Array;
+};
+
+// The central relief fades out before the uphill approach. Continue the real
+// summit behind the model instead of leaving the stairs against the sky.
+export const SUMMIT_HALF = 16, SUMMIT_STEP = 8;
+function summitPatch(t: Mountains, x: number, z: number) {
+  const side = 2 * SUMMIT_HALF + 1;
+  const points = new Float32Array(side * side * 3);
+  let i = 0;
+  for (let j = -SUMMIT_HALF; j <= SUMMIT_HALF; j++) for (let k = -SUMMIT_HALF; k <= SUMMIT_HALF; k++) {
+    const px = x + k * SUMMIT_STEP, pz = z + j * SUMMIT_STEP;
+    points[i++] = px;
+    points[i++] = t.surfaceY + 1 + t.heightOf(px, pz) - .06;
+    points[i++] = pz;
+  }
+  return points;
+}
 
 /** A cheap silhouette from the actual authored cells. Do not copy the countryside or the harbour's long approach:
  *  real chunks own footing, decoration and collision. No gameplay voxel ever consumes this buffer. */
@@ -48,5 +68,13 @@ export function meshOuterSightline(t: Mountains, key: OuterLandmarkKey): Sightli
     mesh.positions[i + 1] = y0 + mesh.positions[i + 1]! * step;
     mesh.positions[i + 2] = z0 + mesh.positions[i + 2]! * step;
   }
-  return { ...mesh, key };
+  // The height grid is already resident here. Sample at each vertex, not once at the
+  // entrance: steps, foundations and piers can sit on very different contours.
+  const ground = new Float32Array(mesh.positions.length / 3);
+  for (let i = 0; i < ground.length; i++) {
+    const x = Math.min(mesh.positions[3*i]!, x1-1), z = Math.min(mesh.positions[3*i+2]!, z1-1);
+    ground[i] = t.surfaceY + 1 + Math.max(0, cols[x-x0 + (z-z0)*(x1-x0)]!);
+  }
+  const summit = key === 'mountain' ? summitPatch(t, Math.floor((s.x0+s.x1)/2), Math.floor((s.z0+s.z1)/2)) : undefined;
+  return { ...mesh, key, ground, summit };
 }

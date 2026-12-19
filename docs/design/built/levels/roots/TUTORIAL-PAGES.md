@@ -109,7 +109,7 @@ The tables are generated from the English file; the Spanish file has the same id
 | Slot | Id | Layout | Title | Text (English) | Key | Image |
 |---|---|---|---|---|---|---|
 | hall N | 3-hall-n | lesson | Your practices | Every practice you find gives you upgrades or new abilities. To see what you’ve gained in this run, press Tab or open the menu with Esc and choose Practices. |  | training/en/practices |
-| hall S | 3-hall-s | lesson | Your stats | In your Practices menu, open the State section to see your stats. Select a practice to see what it changes. |  | training/en/stats |
+| hall S | 3-hall-s | lesson | Your stats | In your Practices menu, open the Statistics section to see your current stats. Select a practice to see what it changes. |  | training/en/stats |
 | step N | 3-step-n | lesson | Your chakras | In Practices, open Chakras. See which ones you’ve discovered and how close you are to opening each one in this run. |  | training/en/chakras |
 | step S | 3-step-s | lesson | Casting | Force: strength against beings. / Fire rate: shots per second. / Size: how big your shot is. |  | training/en/cast |
 | dig N | 3-dig-n | lesson | Trajectory | Shot speed: how fast it travels. / Straight Flight: time before it falls. / Shot drop: how much gravity bends it. |  | training/en/trajectory |

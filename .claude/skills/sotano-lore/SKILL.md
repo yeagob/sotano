@@ -35,7 +35,7 @@ The owner will keep sharing references (books, courses, techniques, therapies, g
 ## 3. Rules for content built on references
 
 - **Respect.** Practices aren't magic cures; therapies and spiritual paths aren't jokes or enemies. Projections are *patterns*, never people, groups, diagnoses or traditions.
-- **Credit every practice**: `inspiredBy` names the source as in SOURCES.md.
+- **Optional in-game practice credit**: `inspiredBy` may be omitted. Include it only when the owner wants it; if retained, use the correct source as in SOURCES.md. This does not remove attribution obligations for actual quoted material.
 - **No impersonation**: don't present quotes as said by real people in the game; don't use authors' likenesses.
 - **Short quotes only**, in docs, when needed; never reproduce substantial text.
 - **Winks at games** (owner rule: the project is a love letter to games): a reference to another game is welcome as a paraphrased line, a familiar mechanic or a situation, never as its names, characters, assets or exact quotes. Each game gets a row in SOURCES.md "Games" (what we take, what we never take), and the wink must still mean something in our story (STORY.md, "A love letter to games").

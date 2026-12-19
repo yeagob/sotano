@@ -7,7 +7,6 @@ export default defineItem({
   name: 'Spagyric Art',
   description: 'Separate, purify and join again: a medicine made from the whole of the plant, sparks and all.',
   effect: 'Every potion you drink: fire rate +0.12 per second, up to 6 times (starts at 1).',
-  inspiredBy: 'Paracelsus\' spagyric medicine (16th century)',
   pools: { treasure: 0.5 },
   tags: ['solar', 'will', 'potion', 'nourish'],
   color: pal('path.will.glow'),

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { CHUNK } from '../world/world';
+import { CHUNK, type VoxelWorld } from '../world/world';
 import { MATERIALS } from '../content/materials';
+import { ATLAS_COLS, ATLAS_ROWS, TILE_PX } from '../content/tiles';
 import { pal } from '../content/palette';
 import { LANDSCAPE_MATERIAL, LANDSCAPE_RADIUS, type ExteriorLandscapeMesh } from '../world/exterior-landscape';
 import type { TreeLandmarkReply } from '../world/tree-landmark.worker';
-import { scenicGroundFog, scenicRootContact, scenicTileSample, type ScenicRootContact } from './scenic-tile';
+import { landmarkFog, landmarkTileSample, scenicGroundFog, scenicRootContact, type ScenicRootContact } from './scenic-tile';
 import {
-  TREE_CONTACT_SIZE, TREE_GRANDEUR, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, treeLandmarkBounds, treeLandmarkStory, treeLodStep, treeGrandeur,
+  TREE_CONTACT_SIZE, TREE_GRANDEUR, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, TREE_LANDMARK_FULL_NATIVE, TREE_LANDMARK_SCENIC_NEAR, treeLandmarkBounds, treeLandmarkStory, treeLodStep, treeGrandeur, treeCoarseWeight,
   type TreeLandmarkSource, type TreeLandmarkStep,
 } from '../world/tree-landmark';
 
@@ -14,12 +15,20 @@ import {
 // so there is no seam where a larger, wider crown meets the trunk. Used in the depth pass as well as color.
 const sculptTree = /* glsl */ `
   uniform vec3 treeBodyOrigin;
-  uniform float grandeur;
+  uniform float grandeur, treeAir, seamY, seamCorrection;
   vec3 shapeTree(vec3 p) {
+    // The relief sits 0.06 below grass to prevent z-fighting. Seat only the bottom
+    // of the visual proxy just inside it, in both the colour and depth pass.
+    if (p.y == treeBodyOrigin.y) p.y -= 0.08 * treeAir;
     if (grandeur <= 0.0) return p;
     vec3 local = p - treeBodyOrigin;
     float h = local.y;
-    if (h <= 81.0) return p;
+    if (h <= 81.0) {
+      // Draw the join slightly inside the live bark. The real mesh stays opaque and unmodified.
+      float nearSeam = 1.0 - smoothstep(1.0, 11.0, abs(p.y - seamY));
+      float rooted = smoothstep(4.0, 12.0, h) * (1.0 - smoothstep(76.0, 81.0, h));
+      return p - vec3(local.x, 0.0, local.z) / max(length(local.xz), 1.0) * (1.45 * nearSeam * rooted * seamCorrection);
+    }
     float r = length(local.xz);
     // Keep the entire shaft still. Beyond its shoulder the same bark and branch mesh fans laterally;
     // extend the dome upwards only above that shoulder, not by stretching the lower trunk.
@@ -44,10 +53,12 @@ export interface TreeNativeDetail {
   // Same drawn rows as the chunk renderer; both bounds are in block coordinates.
   minY: number; maxY: number;
   grown: number;
+  opaqueHandoff?: number;
+  preferEditedNative?: boolean;
   ready: (x: number, y: number, z: number) => boolean;
 }
 
-/** One tree LOD at a time, optionally with its own depth pass. The native voxel renderer wins at each ready chunk;
+/** Only the handoff between resolutions draws both tree meshes. The native voxel renderer wins at each ready chunk;
  *  the approximate shell stays behind the rest of the tree instead of vanishing a story at a time as you fly. */
 export class TreeLandmark {
   private worker: Worker | null;
@@ -58,7 +69,14 @@ export class TreeLandmark {
   private readonly contactWeight = { value: 0 };
   readonly groundContact: ScenicRootContact;
   private readonly depthModel: THREE.Mesh;
+  private readonly treeAir = { value: 0 };
+  private readonly coarseWeight = { value: 0 };
   private readonly grandeur = { value: 0 };
+  private readonly barkTileBlend = { value: 0 };
+  private readonly handoffNativeY = { value: 1e6 };
+  private readonly seamY = { value: 0 };
+  private readonly seamCorrection = { value: 0 };
+
   private readonly emptyGeometry = new THREE.BufferGeometry();
   private readonly models = new Map<TreeLandmarkStep, THREE.Mesh>();
   private readonly bounds;
@@ -67,6 +85,7 @@ export class TreeLandmark {
   private readonly mask: THREE.DataTexture;
   private readonly material: THREE.MeshBasicMaterial;
   private maskKey = '';
+  private editCheck: { world: VoxelWorld; revision: number; edited: boolean } | null = null;
   private step: TreeLandmarkStep = 4;
   private shown: TreeLandmarkStep | null = null;
 
@@ -86,7 +105,7 @@ export class TreeLandmark {
     this.material = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, transparent: true });
     const depth = new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, fog: false });
     const treeOrigin = new THREE.Vector3(source.sx >> 1, source.surfaceY + 1, source.sz >> 1);
-    const shape = { treeBodyOrigin: { value: treeOrigin }, grandeur: this.grandeur };
+    const shape = { treeAir: this.treeAir, coarseWeight: this.coarseWeight, barkTileBlend: this.barkTileBlend, handoffNativeY: this.handoffNativeY, seamY: this.seamY, seamCorrection: this.seamCorrection, treeBodyOrigin: { value: treeOrigin }, grandeur: this.grandeur };
     // Conservative frustum bounds for the largest shader-deformed silhouette, with no CPU work per frame.
     const rx = Math.max(treeOrigin.x - b.x0, b.x1 - treeOrigin.x);
     const rz = Math.max(treeOrigin.z - b.z0, b.z1 - treeOrigin.z);
@@ -110,23 +129,47 @@ export class TreeLandmark {
       shader.uniforms.treeMaskOrigin = { value: new THREE.Vector3(b.x0, b.y0, b.z0) };
       shader.uniforms.treeMaskSize = { value: new THREE.Vector3(this.colsX, this.colsX * this.colsZ, b.y1 - b.y0) };
       shader.vertexShader = contourVertex(shader.vertexShader)
-        .replace('#include <common>', '#include <common>\nattribute vec3 landmarkSample; varying vec3 vLandmarkSample, vLandmarkWorld;')
+        .replace('#include <common>', '#include <common>\nattribute float coarse; varying float vCoarse; attribute vec3 landmarkSample; varying vec3 vLandmarkSample, vLandmarkWorld;')
         .replace('transformed = shapeTree(transformed);',
-          'transformed = shapeTree(transformed);\nvLandmarkWorld = transformed;\nvLandmarkSample = landmarkSample;');
+          'transformed = shapeTree(transformed);\nvCoarse = coarse; vLandmarkWorld = transformed;\nvLandmarkSample = landmarkSample;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vLandmarkSample, vLandmarkWorld; uniform sampler2D treeNative; uniform vec3 treeMaskOrigin, treeMaskSize;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLandmarkSample, vLandmarkWorld; varying float vCoarse; uniform float treeAir, coarseWeight, barkTileBlend, handoffNativeY; uniform sampler2D treeNative; uniform vec3 treeMaskOrigin, treeMaskSize;' + landmarkFog)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          // Complementary coverage in the narrow transition. Each pixel sees a
+          // single opaque surface, including where the branch silhouettes differ.
+          if (coarseWeight > 0.0 && coarseWeight < 1.0) {
+            float threshold = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))));
+            if ((threshold < coarseWeight) != (vCoarse > 0.5)) discard;
+          }
           vec3 local = vLandmarkSample - treeMaskOrigin;
           vec2 column = floor(local.xz / ${CHUNK}.0);
           float u = (column.x + column.y * treeMaskSize.x + 0.5) / treeMaskSize.y;
           float v = (floor(local.y) + 0.5) / treeMaskSize.z;
-          if (texture2D(treeNative, vec2(u, v)).r > 0.5) discard;`)
-        .replace('#include <map_fragment>', scenicTileSample)
+          if (vLandmarkSample.y < handoffNativeY && texture2D(treeNative, vec2(u, v)).r > 0.5) discard;`)
+        .replace('#include <map_fragment>', landmarkTileSample('vLandmarkWorld', 'treeAir') + /* glsl */ `
+          #ifdef USE_MAP
+          // The coarse sculpt keeps its silhouette, but near the real trunk use voxel-sized grain
+          // instead of stretching one tile across a four-block face. Only the proxy uses this sample.
+          if (barkTileBlend > 0.0 && vCoarse > 0.5) {
+            vec2 grid = vec2(${ATLAS_COLS}.0, ${ATLAS_ROWS}.0);
+            vec2 inTile = fract(vMapUv * grid);
+            vec2 tile = floor(vMapUv * grid);
+            vec2 repeatUV = (tile + vec2(0.02) + 0.96 * fract((inTile - 0.02) * (4.0 / 0.96))) / grid;
+            vec2 du = 4.0 * dFdx(vMapUv), dv = 4.0 * dFdy(vMapUv);
+            vec2 pixels = grid * ${TILE_PX}.0;
+            float limit = ${TILE_PX}.0 / max(${TILE_PX}.0, max(length(du * pixels), length(dv * pixels)));
+            vec4 original = textureGrad(map, vMapUv, dFdx(vMapUv), dFdy(vMapUv));
+            vec4 repeated = textureGrad(map, repeatUV, du * limit, dv * limit);
+            float shaft = 1.0 - smoothstep(54.0, 81.0, vLandmarkWorld.y - ${source.surfaceY + 1}.0);
+            diffuseColor *= mix(vec4(1.0), max(repeated, vec4(0.01)) / max(original, vec4(0.01)), shaft * barkTileBlend);
+          }
+          #endif` )
         .replace('#include <fog_fragment>', `#ifdef USE_FOG
-          float d = distance(cameraPosition.xz, vLandmarkWorld.xz);
-          float localFeet = (1.0 - smoothstep(0.0, 15.0, vLandmarkSample.y - ${source.surfaceY}.0))
-            * smoothstep(166.0, 208.0, d) * (1.0 - smoothstep(300.0, 430.0, d));
-          float haze = 0.38 * smoothstep(205.0, 770.0, d) + 0.045 * localFeet;
+          float d = landmarkRange;
+          float height = vLandmarkWorld.y - ${source.surfaceY + 1}.0;
+          float air = scenicMist(d);
+          float crown = air * (0.44 + 0.45 * smoothstep(245.0, 800.0, d));
+          float haze = treeAir * landmarkMist(height, 86.0, crown, air);
           gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, haze);
           float veil = 0.94 * smoothstep(590.0, 1380.0, d);
           float fade = 1.0 - smoothstep(1480.0, ${TREE_LANDMARK_FAR}.0, d);
@@ -179,6 +222,7 @@ export class TreeLandmark {
       g.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
       g.setAttribute('uv', new THREE.BufferAttribute(data.uvs, 2));
       g.setAttribute('color', new THREE.BufferAttribute(data.colors, 3));
+      g.setAttribute('coarse', new THREE.BufferAttribute(new Uint8Array(data.positions.length / 3).fill(data.step === 4 ? 1 : 0), 1));
       g.setAttribute('landmarkSample', new THREE.BufferAttribute(data.sample, 3));
       g.setIndex(new THREE.BufferAttribute(data.indices, 1));
       g.computeBoundingSphere();
@@ -195,6 +239,15 @@ export class TreeLandmark {
   }
 
   get ready() { return this.models.size > 0; }
+
+  hasLiveTreeEdits(world: VoxelWorld, height: number) {
+    if (this.editCheck?.world !== world || this.editCheck.revision !== world.version) {
+      const { sx, sz, surfaceY } = this.source;
+      this.editCheck = { world, revision: world.version,
+        edited: world.hasPlayEditsInTree(sx >> 1, sz >> 1, surfaceY + 1, height, 96) };
+    }
+    return this.editCheck.edited;
+  }
 
   private addTerrain(data: ExteriorLandscapeMesh) {
     // Mip-distance equivalents of the real outdoor palette; no extra texture or per-face state.
@@ -216,11 +269,11 @@ export class TreeLandmark {
   updateHorizon(distance: number, nativeRadius: number): number {
     // Inside native range the editable blocks must not leave a baked footprint. At far range the entire forest
     // already sits in the haze. Shade the original bark-to-ground join between those two views.
-    this.contactWeight.value = this.groundContact.strength = THREE.MathUtils.smoothstep(distance, TREE_LANDMARK_NATIVE, 216)
-      * (1 - THREE.MathUtils.smoothstep(distance, 315, 425));
+    this.contactWeight.value = this.groundContact.strength = THREE.MathUtils.smoothstep(distance, TREE_LANDMARK_SCENIC_NEAR, 216)
+      * (1 - THREE.MathUtils.smoothstep(distance, 390, 650));
     if (!this.terrain) return 0;
     // At great range the natural belt of fog should swallow the land, not uncover a broad low-poly floor.
-    this.terrainStrength.value = THREE.MathUtils.smoothstep(distance, TREE_LANDMARK_NATIVE, TREE_LANDMARK_NATIVE + 28)
+    this.terrainStrength.value = THREE.MathUtils.smoothstep(distance, TREE_LANDMARK_SCENIC_NEAR, TREE_LANDMARK_SCENIC_NEAR + 28)
       * (1 - THREE.MathUtils.smoothstep(distance, 760, 1040));
     this.terrainStart.value = nativeRadius;
     this.terrain.visible = this.terrainStrength.value > 0;
@@ -228,7 +281,9 @@ export class TreeLandmark {
   }
 
   show(distance: number, detail: TreeNativeDetail) {
+    this.treeAir.value = THREE.MathUtils.smoothstep(distance, TREE_LANDMARK_SCENIC_NEAR, 280);
     this.grandeur.value = treeGrandeur(distance);
+    this.barkTileBlend.value = 1 - THREE.MathUtils.smoothstep(distance, 103, 180);
     this.step = treeLodStep(distance, this.step);
     const step = this.models.has(this.step) ? this.step : this.models.has(4) ? 4 : null;
     if (this.shown !== step) {
@@ -240,10 +295,18 @@ export class TreeLandmark {
       }
       this.shown = step;
     }
+    const blend = this.coarseWeight.value = this.models.size === 2 ? treeCoarseWeight(distance) : 1;
+    for (const [resolution, model] of this.models)
+      model.visible = this.models.size === 1 || (resolution === 2 ? blend < 1 : blend > 0);
     this.depthModel.visible = step !== null && distance > 520;
     if (!step) return;
-    const native = distance <= TREE_LANDMARK_NATIVE;
+    const native = distance < TREE_LANDMARK_NATIVE || detail.preferEditedNative === true;
     const minRow = Math.floor(detail.minY / CHUNK), maxRow = Math.ceil(detail.maxY / CHUNK) - 1;
+    // A small opaque skirt on the proxy seals cut faces while the depth test selects a single surface.
+    this.handoffNativeY.value = detail.opaqueHandoff === undefined ? 1e6 : detail.opaqueHandoff - 5;
+    this.seamY.value = detail.opaqueHandoff ?? 0;
+    this.seamCorrection.value = detail.opaqueHandoff === undefined ? 0
+      : THREE.MathUtils.smoothstep(distance, TREE_LANDMARK_FULL_NATIVE, 94) * (1 - THREE.MathUtils.smoothstep(distance, 97, TREE_LANDMARK_NATIVE));
     const key = native ? `${detail.revision}:${minRow}:${maxRow}:${detail.grown}` : 'far';
     if (key === this.maskKey) return;
     this.maskKey = key;
@@ -266,7 +329,7 @@ export class TreeLandmark {
   }
 
   hide() {
-    if (this.shown) this.models.get(this.shown)!.visible = false;
+    for (const model of this.models.values()) model.visible = false;
     this.shown = null;
     this.depthModel.visible = false;
   }

@@ -28,7 +28,6 @@ export default defineItem({
   name: 'Waymark',
   description: 'A cairn on the path: stones stacked by someone who walked here before. Wherever you last knew yourself, you can always return to it.',
   effect: 'Marks where you stand, and the start of each new floor. When you would die, you return there with full hearts, 2.5 s of invulnerability and everything you carry. Used up when it saves you: one copy, one extra life.',
-  inspiredBy: 'Cairns and waymarks on pilgrim routes',
   pools: { vault: 1, boss: 0.5 },
   tags: ['solar', 'will', 'life', CHECKPOINT_TAG],
   color: pal('path.will.glow'),

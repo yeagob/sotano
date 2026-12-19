@@ -8,10 +8,12 @@ The built levels are in [built/levels](../../built/levels/README.md). This folde
 |---|---|---|
 | [roots/](roots/README.md) | open | What is not built of the Roots' book (issue #147): the hidden book's pages 7 to 9, the open questions, the pictures and achievements still pending. The built parts are in [built/levels/roots](../../built/levels/roots/README.md) |
 | [MOUNTAIN-TEMPLE.md](MOUNTAIN-TEMPLE.md) | staged generator; runtime integration pending | Summit labyrinth, approaches, treasure, historical worlds and verification (#663) |
+| [TRUNK-PROFILE.md](TRUNK-PROFILE.md) | local prototype | Continuous trunk profile, local roots and run compatibility |
 | [TREE-PATHS.md](TREE-PATHS.md) | proposal | Seeded variation: which corridors of the Tree are open, locked or hidden |
 | [TREE-CORE.md](TREE-CORE.md) | built in part, open | What issues #328 (the core), #317 (the gaps) and #329 (the six branches) still leave open, now that the broken climb and the six branch courses are built |
 | [FLOOR-KINDS.md](FLOOR-KINDS.md) | proposal, open | The trunk, branches and leaves as maps of rooms, and the contradiction with seven stories |
 | [ROUTE-FROM-ROOTS.md](ROUTE-FROM-ROOTS.md) | decided, not built | The climb from the roots to the surface, however you can |
+| [STAGED-STAIRS.md](STAGED-STAIRS.md) | local prototype | Four fixed stair routes and their original saved layouts |
 | [WIND-ABOVE-THE-CROWN.md](WIND-ABOVE-THE-CROWN.md) | proposal, open | What issue #373 leaves open about the wind above the crown: how the Lion's shield stops it, the stars' route in the wind, a sound, the turn's warning |
 | [TREE-CONSTELLATIONS.md](TREE-CONSTELLATIONS.md) | proposal, open | Where the constellations belong: the leaves (design) or the heaven zone (build) |
 | [ENDING-AND-RETURN.md](ENDING-AND-RETURN.md) | open | What ends a run, the mechanism of the silence and heaven loop, and the link between heaven and the bottom |

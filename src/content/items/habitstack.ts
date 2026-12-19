@@ -1,5 +1,5 @@
 import { pal } from '../palette';
-import { mat } from '../materials';
+import { mat, sameMaterial } from '../materials';
 import { defineItem, hook } from '../../items/types';
 
 export const NEIGHBOURS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
@@ -12,7 +12,6 @@ export default defineItem({
   name: 'Habit Stacking',
   description: 'One change triggers the next: breaking a block damages its same-material neighbours.',
   effect: 'When you break a block, its same-material neighbours take 60% of their HP as damage.',
-  inspiredBy: 'Habit stacking (Atomic Habits, James Clear; Tiny Habits, BJ Fogg)',
   pools: { treasure: 1 },
   tags: ['sacral', 'will', 'blocks'],
   color: pal('path.will.glow'),
@@ -43,7 +42,7 @@ export default defineItem({
         const x = e.x + dx, y = e.y + dy, z = e.z + dz;
         // deferred: runs after this break finishes, within the per-frame budget
         api.defer(() => {
-          if (api.materialAt(x, y, z) === m) api.damageBlock(x, y, z, mat(m).hp * 0.6, 'crush', CHAIN_SOURCE);
+          if (sameMaterial(api.materialAt(x, y, z), m)) api.damageBlock(x, y, z, mat(m).hp * 0.6, 'crush', CHAIN_SOURCE);
         });
       }
     }, { id: 'spread', priority: 200 }),

@@ -6,7 +6,6 @@ export default defineItem({
   name: 'Kindling',
   description: 'Pain can light a warmth that answers it back.',
   effect: 'When a projection hurts you, fire bursts out of you: 2.5 blocks, 4 points to projections in it, and flammable blocks within 2 blocks catch fire.',
-  inspiredBy: 'Kindling, the growing warmth of a fire (a nod to the kindling model in neuroscience)',
   pools: { treasure: 1 },
   tags: ['solar', 'will', 'fire'],
   color: pal('path.will.glow'),

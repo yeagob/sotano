@@ -175,3 +175,9 @@ A negative intention makes the individual sheet less transparent in two incremen
 ### Isolated cave below the Shadow
 
 Only the new realm uses the cave atlas, baked wall facets and black distance fog (`fog.ego`, 2–50 blocks). The two nearest blocks stay clear, nearby molten banks remain readable, and the longer tunnel disappears into black before the end of the minimum 64-block render window. Cave terrain has a .79 ambient multiplier; model-only cave scene ambient intensity is .96. Lava surfaces stay luminous and warm the surrounding surfaces with quadratic falloff over roughly six blocks, baked over a padded seam-independent field, fading vertically. It does not brighten the ice high overhead or add draw calls. No scene lights on terrain, bloom or flashing. Each visible 32-block strip draws one opaque mesh. See [the cave](../design/built/levels/EGO-CAVE.md).
+
+### Distant landmark contact
+
+The tree and outer structures share the scenic fog colour and atlas sampling limit. Increase the texture footprint gradually with horizontal range. Keep the crown and roofs legible while blending the foot into the local atmosphere. Tree contact shading fades between 390 and 650 blocks. The two tree resolutions share complementary pixel coverage only from 280 to 328 blocks.
+
+Measure outer visibility from the entrance (500 blocks) and the native handoff from the model centre (102–150). The worker supplies local ground heights, bounded below by water level at the harbour. The mountain also needs its seeded summit beyond the streamed terrain. Its 33 × 33 grid reuses the structure material and adds one draw with 2,048 triangles while visible. All these surfaces are visual only.

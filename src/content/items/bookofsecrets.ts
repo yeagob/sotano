@@ -14,7 +14,6 @@ export default defineItem({
   name: 'The Roots Recipe Book',
   description: 'What you learn below is worth writing down. A book of secrets keeps the remedies, the meals and the small arts in one place, so nothing you found has to be found twice.',
   effect: 'Opens the Recipe Book (J, D-pad Down, or its tab in the menu): potion recipes that use parts, meals, and what each presence takes.',
-  inspiredBy: 'The Renaissance books of secrets (Alessio Piemontese, Secreti, 1555)',
   pools: { roots: 1 },
   stackable: false,
   tags: ['throat', 'mind', 'potion'],

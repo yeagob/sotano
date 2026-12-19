@@ -42,6 +42,8 @@ export class Inventory {
     private api: () => HostApi,
     /** The RNG for one held copy of an item: `fork('item', id, copyIndex)` in the game. */
     private rngFor: (id: string, copy: number) => Rng = (id, copy) => new Rng(id.length * 7919 + copy),
+    /** Retired items (paused, #997): gained never, but a saved copy restores here, inert. Not in `catalog`. */
+    private retired: ReadonlyMap<string, ItemDef> = new Map(),
   ) {}
 
   /** Per-copy RNGs, kept across rebuilds so a pickup doesn't replay another item's rolls. */
@@ -102,6 +104,27 @@ export class Inventory {
     if (!isChakra(tag)) return this.held.filter(i => !i.def.harmful && i.def.tags?.includes(tag)).length;
     return this.held.filter(i => i.def.id !== KUNDALINI_ITEM && !i.def.harmful && i.def.tags?.includes(tag)).length + Number(this.has(KUNDALINI_ITEM));
   }
+  /** Effective current sheet if all held copies of this practice were absent. This is read-only:
+   * neither the live sheet, inventory nor hooks/RNGs are mutated. External runtime modifiers stay fixed. */
+  statsWithoutPractice(id: string): Stats | null {
+    const omitted = this.held.filter(it => it.def.id === id);
+    if (!omitted.length) return null;
+    const remaining = this.held.filter(it => it.def.id !== id);
+    const has = (itemId: string) => remaining.some(it => it.def.id === itemId);
+    const countTag = (tag: string) => {
+      if (!isChakra(tag)) return remaining.filter(it => !it.def.harmful && it.def.tags?.includes(tag)).length;
+      return remaining.filter(it => it.def.id !== KUNDALINI_ITEM && !it.def.harmful && it.def.tags?.includes(tag)).length + Number(has(KUNDALINI_ITEM));
+    };
+    const sources = new Set<string>();
+    for (const it of omitted) { sources.add(`item:${it.uid}`); sources.add(`item:${it.uid}:stack`); }
+    for (const synergy of this.active) {
+      if (!synergy.requires.every(req => typeof req === 'string' ? has(req) : countTag(req.tag) >= (req.count ?? 1))) {
+        sources.add(`syn:${synergy.id}`);
+      }
+    }
+    return this.stats.withoutSources(sources);
+  }
+
   hasTag(tag: string) { return this.countTag(tag) > 0; }
 
   meets(r: Req) { return typeof r === 'string' ? this.has(r) : this.countTag(r.tag) >= (r.count ?? 1); }
@@ -151,13 +174,13 @@ export class Inventory {
     return this.held.filter(i => !newRun || !i.def.harmful).map(i => (i.stacks > 0 ? { id: i.def.id, stacks: i.stacks } : i.def.id));
   }
 
-  /** Restores from saved items. Does not run `onGain` (those effects already happened). */
+  /** Restores from saved items. Does not run `onGain` (those effects already happened). A retired item stays held. */
   restore(saved: readonly SavedItem[]) {
     this.held = [];
     this.rngs.clear();
     for (const s of saved) {
       const id = typeof s === 'string' ? s : s.id;
-      const def = this.catalog.get(id);
+      const def = this.catalog.get(id) ?? this.retired.get(id);
       if (!def) { console.warn(`[items] restore: unknown item "${id}" skipped`); continue; }
       if (!isStackable(def) && this.has(id)) continue;
       if (def.harmful && this.held.some(i => i.def.harmful)) continue;

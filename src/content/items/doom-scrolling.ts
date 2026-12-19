@@ -7,7 +7,6 @@ export default defineItem({
   description: "The page has no bottom. The stone hardly moves.",
   effect: "Mining ×0.3 for this run.",
   teaching: "Before scrolling again, ask what you came looking for. If you have found it, you can stop.",
-  inspiredBy: 'The Roots · Santiago Dopazo (#802)',
   hideVisibleCredit: true,
   pools: { unlock: 1 },
   harmful: true,

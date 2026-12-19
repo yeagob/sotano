@@ -67,7 +67,7 @@ import selfDistancing from './self-distancing';
 import guardingTheCentre from './guarding-the-centre';
 import likeWater from './like-water';
 import shield from './shield';
-import dowsing from './dowsing';
+import dowsing, { DOWSING_PAUSED } from './dowsing';
 import eyecontact from './eyecontact';
 import dialectic from './dialectic';
 import reframing from './reframing';
@@ -154,6 +154,11 @@ export const GENERATION_ITEMS: readonly ItemDef[] = [
 ];
 
 // Dowsing still participates in deterministic reservation generation so no other pedestal changes.
-// It is absent from every playable catalogue and keeps its stable ID for the redesign (#997).
-export const ITEMS: readonly ItemDef[] = GENERATION_ITEMS.filter(i => i.id !== dowsing.id);
+// While DOWSING_PAUSED it is absent from every playable catalogue and keeps its stable ID for the redesign (#997).
+export const ITEMS: readonly ItemDef[] = GENERATION_ITEMS.filter(i => !(DOWSING_PAUSED && i.id === dowsing.id));
 export const ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(ITEMS.map(i => [i.id, i]));
+// Retired items (paused until their redesign, #997): never gained, since no pool and no grant path can name them,
+// but a saved run that still holds one restores it, inert (the Inventory restores from here, not from ITEM_BY_ID).
+export const RETIRED_ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(
+  GENERATION_ITEMS.filter(i => !ITEM_BY_ID.has(i.id)).map(i => [i.id, i]),
+);

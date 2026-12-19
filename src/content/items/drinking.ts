@@ -7,7 +7,6 @@ export default defineItem({
   description: "A wavering horizon is hard to follow.",
   effect: "Straight flight ×0.85. Your intentions start falling sooner.",
   teaching: "If the ground feels unsteady, pause. A trusted hand can help you find your balance.",
-  inspiredBy: 'The Roots · Santiago Dopazo (#808)',
   hideVisibleCredit: true,
   pools: { unlock: 1 },
   harmful: true,

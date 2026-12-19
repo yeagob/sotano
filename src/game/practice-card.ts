@@ -26,9 +26,9 @@ export interface PracticeWords { name: string; description: string; effect: stri
 export interface PracticeLesson { quote: string; lesson: string }
 export type StatChange = { stat: StatName; from: number; to: number };
 
-/** Reading time for a pickup card: three to five seconds based on its displayed characters. */
+/** Reading time for a pickup card: six to ten seconds based on its displayed characters. */
 export function practiceBannerMillis(length: number): number {
-  return Math.min(5000, Math.max(3000, 3000 + Math.max(0, length) * 5));
+  return Math.min(10000, 6000 + Math.max(0, length) * 10);
 }
 
 

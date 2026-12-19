@@ -8,7 +8,6 @@ export default defineItem({
   name: 'Share Your Food',
   description: 'When you share your food, friendship grows. A shared table is a little peace.',
   effect: 'You and your allied projections gain +0.35 force on pickup and with each meal, up to six times per copy.',
-  inspiredBy: 'Sharing a meal as reconciliation (many traditions)',
   pools: { treasure: 0.5 },
   tags: ['heart', 'emotion', 'meal', 'nourish'],
   color: pal('path.emotion.glow'),

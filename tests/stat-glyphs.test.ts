@@ -4,6 +4,7 @@ import { setLocale, t } from '../src/i18n';
 import { STAT_PIXELS, statGlyph, formattedMod, statLegendRow, statModsHtml } from '../src/game/stat-glyphs';
 import { potionStatReadout } from '../src/game/potion-stat-readout';
 import { ECHO_ITEMS } from '../src/content/echo';
+import { flaskEffect } from '../src/content/potion-text';
 
 afterEach(() => setLocale('en'));
 describe('stat readouts', () => {
@@ -56,5 +57,30 @@ describe('stat readouts', () => {
     expect(potionStatReadout({potion:'echo-draught', echo:ECHO_ITEMS[0].id})).toContain('data-stat');
     expect(potionStatReadout({potion:'questioning-tincture'})).toBeNull();
     expect(potionStatReadout({potion:'plain-tonic'})).toBeNull();
+  });
+  it.each(['en','es'])('keeps the localized potion explanation beside stat glyphs (%s)', lang => {
+    setLocale(lang);
+    const flask = {potion:'clear-infusion', iced:true} as const;
+    const result = potionStatReadout(flask)!;
+    expect(result).toContain(flaskEffect(flask));
+    const compact = potionStatReadout(flask, true)!;
+    expect(compact).not.toContain(flaskEffect(flask));
+    expect(compact).toContain('data-stat="range"');
+    expect(compact).toContain('data-stat="shotSpeed"');
+    expect(result).toContain('data-stat="range"');
+    expect(result).toContain('data-stat="shotSpeed"');
+    expect(result).toContain('240');
+    expect(potionStatReadout({potion:'questioning-tincture'})).toBeNull();
+  });
+
+});
+
+describe('selected practice comparison', () => {
+  it('shows effective old and new values only when changed', () => {
+    setLocale('es');
+    expect(statLegendRow('damage', 5.5, 3.5)).toContain('3,5');
+    expect(statLegendRow('damage', 5.5, 3.5)).toContain('→');
+    expect(statLegendRow('damage', 5.5, 5.5)).not.toContain('→');
+    expect(statLegendRow('run', 1, 0)).toContain('→');
   });
 });

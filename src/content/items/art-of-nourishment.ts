@@ -13,7 +13,6 @@ export default defineItem({
   name: 'The Art of Nourishment',
   description: 'Learning what nourishes you is a practice in itself.',
   effect: 'Opens a recipe book for potions made exclusively from plant and mineral ingredients.',
-  inspiredBy: 'The everyday practice of learning what nourishes you',
   pools: { treasure: 1 },
   runtimeLootOnly: true,
   stackable: false,

@@ -6,7 +6,6 @@ export default defineItem({
   name: 'Furoshiki',
   description: 'One cloth, folded with care, carries more than a bag.',
   effect: 'Carry 2 more things in your hand.',
-  inspiredBy: 'Furoshiki, the Japanese wrapping cloth',
   pools: { treasure: 1 },
   tags: ['root', 'body', 'blocks'],
   color: pal('path.body.glow'),

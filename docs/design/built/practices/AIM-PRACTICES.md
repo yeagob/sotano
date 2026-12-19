@@ -2,7 +2,7 @@
 
 Up: [practices](README.md) · [built design](../README.md)
 
-This package changes three things: Affirmation stops aiming and places copies, and two new practices steer intentions, one toward blocks and one toward projections. The two steering practices are mutually exclusive, and the one acquired last overrides the other.
+This package changes three things: Affirmation stops aiming and places copies, and two new practices steer intentions, one toward blocks and one toward projections. The two steering practices are mutually exclusive, and the one acquired last overrides the other. Dowsing is paused until its redesign (issue #997): while it is paused, Eye Contact guides alone and a held Dowsing has no effect. The rule below is the one Dowsing returns with.
 
 ## The rule
 
@@ -14,10 +14,10 @@ This package changes three things: Affirmation stops aiming and places copies, a
 
 | Practice | Path | Quality | Targets | Range | Effect |
 |---|---|---|---|---|---|
-| [Dowsing](mind/DOWSING.md) | Mind | 2 | blocks | 6 blocks | Homing at least 3 toward the nearest block |
+| [Dowsing](mind/DOWSING.md) | Mind | 2 | blocks | 6 blocks | Homing at least 3 toward the nearest block. **Paused (#997)**: never gained, inert when held |
 | [Eye Contact](will/EYE-CONTACT.md) | Will | 3 | projections | 8 blocks | Homing at least 3 toward the nearest projection |
 
-Both add homing only. Neither lowers damage. Both have a found-in of treasure rooms and a pool weight of 1.
+Both add homing only. Neither lowers damage. Both have a found-in of treasure rooms and a pool weight of 1, except that Dowsing has no pool and no found-in while it is paused.
 
 ## Affirmation (changed)
 
@@ -36,7 +36,7 @@ Both add homing only. Neither lowers damage. Both have a found-in of treasure ro
 
 ## Tests and sandbox
 
-- `tests/aim-practices.test.ts`: the copy's placement and refusals, no homing for Affirmation, each aim's target and range, a negative intention's polarity, the last-gained rule in every order (gain, lose, restore), no loss of damage, and the toasts.
+- `tests/aim-practices.test.ts`: the copy's placement and refusals, no homing for Affirmation, Eye Contact's target and range, a negative intention's polarity, and the paused Dowsing (never gained, inert when restored, no Eye Contact toast). The Dowsing cases (its target and range, the last-gained rule in every order, the toasts) are skipped while `DOWSING_PAUSED` is set and run again when it is cleared.
 - Sandbox scenarios: `affirmation-copy` (a crate is copied), `affirmation-chest` (a chest is not), `dowsing-aim` (the shot bends toward the block and ignores the projection), `eyecontact-aim` (the shot bends toward the projection and ignores the block), `aim-last-gained` (Dowsing, then Eye Contact: the projection wins).
 
 ## Open for the owner

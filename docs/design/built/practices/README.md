@@ -53,7 +53,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Walk Slowly](body/WALK-SLOWLY.md) | Body (movement) | 4 | no pool: an achievement lays it |
 | [Instant Camera](mind/INSTANT-CAMERA.md) | Mind | 1 | no pool: the Roots lay it from mastery level 7 |
 | [Aha Moment](mind/AHA-MOMENT.md) | Mind | 2 | treasure rooms |
-| [As a Man Thinketh](mind/AS-A-MAN-THINKETH.md) | Mind | 4 | treasure rooms, vault rooms |
+| [Manifest](mind/AS-A-MAN-THINKETH.md) | Mind | 4 | treasure rooms, vault rooms |
 | [Chunking](mind/CHUNKING.md) | Mind | 3 | treasure rooms |
 | [Cut Ties with Toxic Relationships](mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md) | Mind | 4 | boss rewards |
 | [Deep Focus](mind/DEEP-FOCUS.md) | Mind | 2 | treasure rooms, boss rewards |
@@ -68,7 +68,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Thinking, Waiting, Fasting](mind/THINKING-WAITING-FASTING.md) | Mind | 2 | treasure rooms |
 | [Thought Stopping](mind/THOUGHT-STOPPING.md) | Mind | 3 | treasure rooms |
 | [Triangulation](mind/TRIANGULATION.md) | Mind | 4 | treasure rooms, vault rooms |
-| [Dowsing](mind/DOWSING.md) | Mind | 2 | treasure rooms |
+| [Dowsing](mind/DOWSING.md) | Mind | 2 | paused until its redesign (#997) |
 | [Visualization](mind/VISUALIZATION.md) | Mind | 1 | treasure rooms, boss rewards |
 | [Receiving Insight](BOMBS.md#3-receiving-insight-boltfromtheblue) | Mind | 3 | treasure rooms |
 | [Affirmation](emotion/AFFIRMATION.md) | Emotion | 3 | treasure rooms |
@@ -143,7 +143,6 @@ Credit questions:
 | Code | Practices | Where | Question |
 |---|---|---|---|
 | C1 | Cut Ties with Toxic Relationships and Remember Breathing | mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md and will/REMEMBER-BREATHING.md | first draft, section 5 credits William of Ockham and the Japanese martial arts; the code and SOURCES credit the owner's words (Santiago, Game Glover). The code follows SOURCES. |
-| C2 | Systemic Constellation | emotion/SYSTEMIC-CONSTELLATION.md | The credit names Bert Hellinger, whose work is contested; SOURCES asks to avoid founder-branded terms. |
 
 Scope and mechanic questions:
 

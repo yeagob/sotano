@@ -9,7 +9,6 @@ export default defineItem({
   name: 'Controlled Burn',
   description: 'The forest burns a little on purpose, so it never burns all at once. A small fire that you light yourself, where you can stand near it, clears what would otherwise catch later.',
   effect: 'Your bomb blasts set flammable blocks in their radius on fire and burn projections for +4 damage. The fire never hurts you within 4 blocks of a blast, for 8 seconds.',
-  inspiredBy: 'Controlled burns in forest management',
   pools: { treasure: 1 },
   tags: ['solar', 'will', 'explosive', 'bomb', 'fire'],
   color: pal('path.will.glow'),

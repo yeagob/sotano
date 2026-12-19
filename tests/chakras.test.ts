@@ -41,6 +41,15 @@ function inventory() {
 
 const quiet = (c: string) => ITEMS.filter(d => chakraOf(d) === c && !d.onGain && !d.weapon && d.id !== KUNDALINI_ITEM);
 
+describe('optional practice credit', () => {
+  it('accepts absent and empty credit without weakening other validation', () => {
+    const example = ITEMS[0]!;
+    expect(validateItem({ ...example, inspiredBy: undefined })).toEqual([]);
+    expect(validateItem({ ...example, inspiredBy: '' })).toEqual([]);
+    expect(validateItem({ ...example, name: '', inspiredBy: undefined })).toEqual(expect.arrayContaining([expect.stringContaining('missing name')]));
+  });
+});
+
 describe('the seven chakras (#362)', () => {
   it('are seven, in order from root to crown, each with its own glyph and colour token', () => {
     expect(CHAKRAS).toEqual(['root', 'sacral', 'solar', 'heart', 'throat', 'brow', 'crown']);

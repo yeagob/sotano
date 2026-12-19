@@ -7,7 +7,6 @@ export default defineItem({
   description: "Someone once held a light where you could not see.",
   effect: "Befriend a boss to gain or upgrade your single companion. It echoes ordinary shots at ×1.2 speed, ×1.3 Force and ×1.3 straight-line distance.",
   teaching: "Think of something you learned from someone else. Who could you teach it to today?",
-  inspiredBy: 'The Roots · Santiago Dopazo (#799)',
   hideVisibleCredit: true,
   pools: { unlock: 1 },
   rarity: 'special',

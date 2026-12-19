@@ -1,3 +1,4 @@
+import { sameMaterial } from './materials';
 import { defineSynergy, hook, type SynergyDef } from '../items/types';
 import { CHAIN_SOURCE, NEIGHBOURS } from './items/habitstack';
 import { VOLATILE, VOLATILE_POSITIVE } from './items/catharsis';
@@ -49,7 +50,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
         for (const [dx, dy, dz] of NEIGHBOURS) {
           const x = e.x + dx, y = e.y + dy, z = e.z + dz;
           api.defer(() => {
-            if (api.materialAt(x, y, z) === e.material) api.damageBlock(x, y, z, 999, 'crush', CHAIN_SOURCE);
+            if (sameMaterial(api.materialAt(x, y, z), e.material)) api.damageBlock(x, y, z, 999, 'crush', CHAIN_SOURCE);
           });
         }
       }, { id: 'shatter', priority: 200 }),

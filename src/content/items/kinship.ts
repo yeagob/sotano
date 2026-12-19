@@ -9,7 +9,6 @@ export default defineItem({
   name: 'Kinship',
   description: 'Those you turned toward you walk beside you.',
   effect: 'Each projection you turn to your side heals you a quarter heart, once per room visit.',
-  inspiredBy: 'Kinship with all beings (many traditions)',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'allies'],
   color: pal('path.emotion.glow'),

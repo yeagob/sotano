@@ -12,7 +12,7 @@ import type { Body } from '../../src/physics/voxel-collide';
 export type Solid = (x: number, y: number, z: number) => boolean;
 export interface Point { x: number; y: number; z: number }
 /** A target: where to stand (feet), or a live one recomputed each frame; `ready` holds the hop until it says go. */
-export interface Target { at: Point | ((t: number) => Point); ready?: (t: number, b: Body) => boolean; swim?: boolean }
+export interface Target { at: Point | ((t: number) => Point); ready?: (t: number, b: Body) => boolean; swim?: boolean; doubleJump?: boolean }
 
 export const DT = 1 / 60;
 const LEG_TIMEOUT = 20;
@@ -20,10 +20,12 @@ const LEG_TIMEOUT = 20;
 export interface ParkourResult { ok: boolean; reached: number; at: Point; time: number }
 
 export function parkour(solid: Solid, from: Point, route: readonly Target[], opts: {
+  airJumps?: number;
   tick?: (t: number, dt: number, b: Body) => void;
   elem?: (x: number, y: number, z: number) => number;
 } = {}): ParkourResult {
   const p = new Player();
+  const stats = { ...BASE_STATS, airJumps: opts.airJumps ?? 0 };
   p.spawnAt(from.x, from.y, from.z);
   p.body.onGround = true;
   const pressed = new Set<string>();
@@ -81,8 +83,9 @@ export function parkour(solid: Solid, from: Point, route: readonly Target[], opt
           if ((d > 0.6 && !ahead(0.32) && w.y > b.y - 2.5) || (w.y > b.y + 0.2 && step(0.5))) pressed.add('jump');
         }
       }
+      if (r.doubleJump && !b.onGround && b.vy > 0 && b.vy < 1 && b.y < w.y) pressed.add('jump');
       opts.tick?.(t, DT, b);
-      p.update(DT, input, BASE_STATS, solid, hooks, medium);
+      p.update(DT, input, stats, solid, hooks, medium);
       t += DT;
     }
   }
