@@ -35,7 +35,8 @@ Effects that could explode a bomb again (fire that reaches a loose bomb) run at 
 - **Path:** will. Tags: will, explosive, bomb, fire. Quality 2. Pools: treasure 1. Non-stackable.
 - **Effect:** a negative bomb or missile leaves a two-block-wide annulus of normal temporary fire just outside the blast radius, on supported ground. It does not depend on the ground being flammable; the crater interior is not filled. Existing fluids and solid blocks are not replaced. As before, flammable blocks within the blast radius can ignite.
 - **Immunity:** a local fire shield lasts eight seconds within the blast radius plus four blocks. Lava is not covered.
-- **Polarity:** positive bombs do not ignite fire. There is no separate +4 instant damage; fire uses the normal element damage path and burns out normally.
+- **Polarity:** a positive bomb or missile heals the player and wounded friendly actors up to two blocks farther, at the same strength. The usual inner hit still happens once. The extra range does not extend persuasion, growth, deity interactions, block mending, lava cooling, or other bomb practices. Positive blasts do not ignite fire or grant a shield.
+- **Damage:** there is no separate +4 instant damage; fire uses the normal element damage path and burns out normally.
 - **Boundaries:** fire can be placed in the stored voxel volume. Streamed outer terrain currently does not support storing or simulating element cells, so no ring is placed beyond it.
 
 ## 3. Receiving Insight (`boltfromtheblue`)
@@ -59,14 +60,13 @@ Effects that could explode a bomb again (fire that reaches a loose bomb) run at 
 
 ## Decisions taken without the owner
 
-- **Fire shield instead of a fire tag:** the owner allowed either; the shield is in space and time (see Controlled Burn). The effect text states its limit (4 blocks, 8 seconds), so the promise is true.
+- **Fire shield instead of a fire tag:** the shield is local and temporary; see Gather Around the Fire.
 - **Once per blast per practice:** the owner's text says "a chance per blast" and "one key, bomb or heart". Duplicates of one practice would otherwise each roll and each burn. The `acted` set makes each practice act once per blast; its stats still stack, as every stat does.
-- **Love blasts count for Serendipity and Receiving Insight, not for Controlled Burn:** a love explosion sets nothing alight and hurts nothing.
+- **Love blasts count for Serendipity and Receiving Insight:** their existing effects and radii are unchanged by Gather Around the Fire.
 - **Damage source of Gather Around the Fire:** normal fire element damage, with no separate +4 pulse.
 - **Receiving Insight's radius:** the search radius is the blast's real radius (after every hook on `explosion`) plus 3, measured from the centre to each projection's middle.
 
 ## Open for the owner
 
-- The Controlled Burn text now reads "for 8 seconds, within 4 blocks of a blast" instead of "that fire never hurts you". Say if you want a different window.
 - Recipes for the crafting table (rule 14, once issue #112 is resolved): none of the four has one yet. Their tiers would ask for a potion or several for quality 3 (Receiving Insight) and a monster part for the quality 2 ones.
 - Receiving Insight is “Bajar información” in Spanish (#978).

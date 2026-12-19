@@ -40,8 +40,7 @@ interface Calls {
 }
 
 /** A host with the projections the test places; every call an item makes is recorded. */
-function host(projections: Proj[] = []) {
-  const bus = createBus();
+function host(projections: Proj[] = [], bus = createBus()) {
   const stats = new StatSheet();
   const calls: Calls = { shield: [], igniteArea: [], igniteFireRing: [], pulse: [], arc: [], spawn: [], collect: [], explode: [], nearest: [], fan: [] };
   const api: HostApi = {
@@ -126,7 +125,7 @@ describe('Pressure Valve: stats and two bombs on gain', () => {
   });
 });
 
-describe('Controlled Burn: fire of your own blasts', () => {
+describe('Gather Around the Fire: fire of your own blasts', () => {
   it('is non-stackable even if a second copy is granted directly', () => {
     const h = host();
     expect(h.inv.gain('controlledburn')).not.toBeNull();
@@ -359,7 +358,78 @@ describe('bombBlast is emitted by the game for the player\'s own blasts', () => 
   });
 });
 
-describe('fire shields (Controlled Burn): the player is not hurt by a blast\'s fire near it', () => {
+describe('Gather Around the Fire: extended positive healing through Game.loveBlast', () => {
+  function healingRig(held = true) {
+    const { g, emitted } = gameRig();
+    const h = host([], g.bus);
+    if (held) h.inv.gain('controlledburn');
+    g.inventory = h.inv;
+    g.stats = { get: (k: string) => k === 'maxHearts' ? 3 : h.stats.get(k as keyof typeof h.stats.all) };
+    g.player.hp = 8;
+    g.player.body = { x: 0, y: 0, z: 0, h: 1 };
+    g.repairBlock = vi.fn();
+    g.loveLava = vi.fn();
+    g.router.blast = vi.fn();
+    const actor = (id: number, x: number, faction = 'self', kind = 'projection', hp = 8) => ({
+      id, faction, hp, maxHp: 20, kind, def: 'doubt', alive: true, spawning: 0, spec: { kind },
+      body: { x, y: 0, z: 0, h: 1 }, scale: 1, tags: new Set<string>(),
+    });
+    const core = actor(2, 1);
+    const paddedCore = actor(3, 2.9);
+    const ring = actor(4, 4.6);
+    const far = actor(5, 4.601);
+    const hostile = actor(6, 4, 'projection');
+    const creature = actor(7, 4, 'neutral', 'creature');
+    const healthy = actor(8, 4, 'self', 'projection', 20);
+    const spawning = { ...actor(9, 4), spawning: 1 };
+    const sky = actor(10, 4, 'self', 'sky');
+    const actors = [core, paddedCore, ring, far, hostile, creature, healthy, spawning, sky];
+    g.actors.all = () => actors;
+    g.enemies = {
+      get: (id: number) => actors.find(e => e.id === id),
+      revealBar: vi.fn(),
+      grow: vi.fn(),
+    };
+    return { g, emitted, h, actors, core, paddedCore, ring, far, hostile, creature };
+  }
+
+  it.each(['bomb', 'missile'] as const)('heals the core once and the outer band of a positive %s, without widening other effects', source => {
+    const { g, emitted, h, actors, core, paddedCore, ring, far, hostile, creature } = healingRig();
+    g.player.body.x = 4.6;
+    g.loveBlast(0, 0.5, 0, source, 2.6, 40, 10);
+    g.bus.flush();
+    expect(g.player.hp).toBe(16);
+    expect(actors.map(a => a.hp)).toEqual([13, 13, 13, 8, 8, 13, 20, 8, 8]);
+    expect(g.enemies.revealBar.mock.calls).toEqual([[core], [paddedCore], [ring], [creature]]);
+    expect(g.enemies.grow).not.toHaveBeenCalled();
+    expect([far.hp, hostile.hp]).toEqual([8, 8]);
+    expect(g.router.blast).toHaveBeenCalledExactlyOnceWith({ x: 0, y: 0.5, z: 0 }, 2.6, 'positive', true, 'explosion');
+    expect(emitted).toMatchObject([{ radius: 2.6, polarity: 'positive', source }]);
+    for (const calls of [g.repairBlock.mock.calls, g.loveLava.mock.calls]) {
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls.every(([x, y, z]: [number, number, number]) => Math.hypot(x + 0.5, y, z + 0.5) <= 2.6)).toBe(true);
+    }
+    expect(h.calls.shield).toEqual([]);
+    expect(h.calls.igniteArea).toEqual([]);
+    expect(h.calls.igniteFireRing).toEqual([]);
+  });
+
+  it.each([[true, 0, 16], [true, 4.601, 8], [false, 0, 16], [false, 4, 8]] as const)(
+    'held=%s, player distance %s: uses the normal heal once within the applicable radius',
+    (held, distance, expected) => {
+      const { g, ring, core } = healingRig(held);
+      g.player.body.x = distance;
+      const heal = vi.spyOn(g, 'heal');
+      g.loveBlast(0, 0.5, 0, 'bomb');
+      expect(g.player.hp).toBe(expected);
+      expect(heal).toHaveBeenCalledTimes(expected === 16 ? 1 : 0);
+      expect(core.hp).toBe(12);
+      expect(ring.hp).toBe(held ? 12 : 8);
+    },
+  );
+});
+
+describe('fire shields (Gather Around the Fire): the player is not hurt by a blast\'s fire near it', () => {
   it('a shield covers its radius for its seconds and then ends', () => {
     const { g } = gameRig();
     g.shieldFire(10, 2, 10, 6, 8);

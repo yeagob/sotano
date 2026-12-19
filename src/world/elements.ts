@@ -77,6 +77,8 @@ interface Catch { x: number; y: number; z: number; m: number; by: 'fire' | 'lava
 /** A flammable block that is burning: it keeps its material until it burns out or is broken. */
 interface Burn { x: number; y: number; z: number; m: number; by: 'fire' | 'lava'; left: number; next: number }
 
+export const BOMB_FIRE_RING_WIDTH = 2;
+
 /**
  * Lay a two-block annulus of ordinary, decaying fire over solid ground just outside a blast.
  * Search a small vertical band for steps and avoid replacing fluids or closed doors. Only the
@@ -87,7 +89,7 @@ export function igniteFireRing(
   x: number, y: number, z: number, radius: number,
 ): number {
   if (![x, y, z, radius].every(Number.isFinite) || radius < 0 || radius > 16) return 0;
-  const outer = radius + 2, bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z);
+  const outer = radius + BOMB_FIRE_RING_WIDTH, bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z);
   const reach = Math.ceil(outer) + 1;
   let lit = 0;
   for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {

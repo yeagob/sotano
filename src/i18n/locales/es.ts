@@ -2397,7 +2397,7 @@ export const ES: Catalog = {
       controlledburn: {
         name: 'Reunirse alrededor del fuego',
         description: 'El fuego que enciendes puede dar calor y luz; cuídalo para que no se vuelva incendio.',
-        effect: 'Las explosiones negativas dejan un anillo de fuego de dos bloques alrededor del cráter. Eres inmune al fuego cercano durante ocho segundos.',
+        effect: 'Las explosiones negativas dejan un anillo de fuego de dos bloques alrededor del cráter. Eres inmune al fuego cercano durante ocho segundos. Las explosiones positivas curan hasta dos bloques más lejos.',
       },
       boltfromtheblue: {
         name: 'Bajar información',

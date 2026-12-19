@@ -175,7 +175,7 @@ import { ascentOf, carveStairNow, NEW_RUN_ASCENT, STAIR_START_FLOOR, SURFACE_ARR
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
-import { ElementSim, igniteFireRing } from '../world/elements';
+import { BOMB_FIRE_RING_WIDTH, ElementSim, igniteFireRing } from '../world/elements';
 import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, NEW_TREE_LAYOUT, STARS_DISC_R, TREE_STORIES, TREE_ZONES } from '../world/tree';
 import { GROUND } from '../world/grid';
 import { BALL_R, BRANCH_PRACTICES } from '../world/branches';
@@ -5187,23 +5187,7 @@ export class Game {
     const e = this.enemies.get(id);
     if (!e) return false;
     if (this.intentFaction(e) !== 'projection' && polarity === 'positive') {
-      // a warm love shot grows a friendly creature (issue #51, #102); a beam's repeat ticks do not
-      const oldScale = e.scale;
-      if (warm && growsUnder(e)) { this.enemies.grow(e); e.flashWarm = true; e.flash = 0.15; }
-      const heal = allyHeal(damage, e.hp, e.maxHp);
-      this.enemies.revealBar(e);
-      const b = e.body;
-      e.hp += heal;
-      // A boss already allied in an earlier run must be reaffirmed in this run.
-      // It starts at half health; fill its ally bar with player intentions, not a saved achievement.
-      if (warm && e.spec.kind === 'boss' && e.faction === 'self' && e.hp >= e.maxHp) {
-        const floor = this.rooms.get(e.room)?.floor;
-        const state = floor === undefined ? undefined : this.bossRooms.get(floor);
-        const authored = floor === undefined ? undefined : this.floors.get(floor);
-        if (state?.room === e.room && authored?.boss === e.def && this.room === e.room) this.creditBossAlly(floor!);
-      }
-      this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 4, 1, 0.05);
-      if (warm && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
+      this.healFriendlyIntention(e, damage, warm);
       return true;
     }
     // a warm negative shot takes a grown friendly creature one step back down (#102); it still harms it as before
@@ -5213,6 +5197,27 @@ export class Game {
       this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('mat.dirt.base'), 4, 1, 0.05);
     }
     return this.damageActor(e, damage, kind, source, this.player.id, kx, kz, { polarity, warm });
+  }
+
+  /** The shared friendly healing route. A warm hit can also grow a creature or reaffirm a boss. */
+  private healFriendlyIntention(e: Enemy, damage: number, warm: boolean): void {
+    // a warm love shot grows a friendly creature (issue #51, #102); a beam's repeat ticks do not
+    const oldScale = e.scale;
+    if (warm && growsUnder(e)) { this.enemies.grow(e); e.flashWarm = true; e.flash = 0.15; }
+    const heal = allyHeal(damage, e.hp, e.maxHp);
+    this.enemies.revealBar(e);
+    const b = e.body;
+    e.hp += heal;
+    // A boss already allied in an earlier run must be reaffirmed in this run.
+    // It starts at half health; fill its ally bar with player intentions, not a saved achievement.
+    if (warm && e.spec.kind === 'boss' && e.faction === 'self' && e.hp >= e.maxHp) {
+      const floor = this.rooms.get(e.room)?.floor;
+      const state = floor === undefined ? undefined : this.bossRooms.get(floor);
+      const authored = floor === undefined ? undefined : this.floors.get(floor);
+      if (state?.room === e.room && authored?.boss === e.def && this.room === e.room) this.creditBossAlly(floor!);
+    }
+    this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 4, 1, 0.05);
+    if (warm && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
   }
 
   private dropCreatureGrowthGift(e: Enemy) {
@@ -6993,18 +6998,25 @@ export class Game {
       const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
       if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r)); this.loveLava(bx, by, bz); }
     }
+    // Gather Around the Fire extends only healing, not terrain effects, conversion, growth or other blast hooks.
+    const healRadius = r + (this.inventory?.has('controlledburn') ? BOMB_FIRE_RING_WIDTH : 0);
     // Route one blast per target; the deity, not the radius or damage, sets its alliance worth (SKY.md §5.7).
     this.router.blast({ x, y, z }, r, 'positive', true, 'explosion');
     for (const a of [...this.actors.all()]) {
       if (a.kind === 'player' || a.kind === 'sky' || !a.alive || a.spawning > 0) continue;
       const ab = a.body, ox = ab.x - x, oz = ab.z - z, d = Math.hypot(ox, ab.y + ab.h / 2 - y, oz);
-      if (d < r + 0.4) this.intentTouch(a.id, actorDamage, ox / (d || 1), oz / (d || 1), 'item', 'missile', 'positive', true);
+      if (d < r + 0.4) {
+        this.intentTouch(a.id, actorDamage, ox / (d || 1), oz / (d || 1), 'item', 'missile', 'positive', true);
+      } else if (d <= healRadius && !this.router.owns(a.id)) {
+        const e = this.enemies.get(a.id);
+        if (e && this.intentFaction(e) !== 'projection' && e.hp < e.maxHp) this.healFriendlyIntention(e, actorDamage, false);
+      }
     }
     this.hearPresences(x, y, z, 'positive');
     this.bus.emit('bombBlast', { x, y, z, radius: r, polarity: 'positive', source, acted: new Set() });
     const LOVE_HEAL_HALF_HEARTS = 2;
     const body = this.player.body;
-    if (Math.hypot(body.x - x, body.y + body.h / 2 - y, body.z - z) <= r) {
+    if (Math.hypot(body.x - x, body.y + body.h / 2 - y, body.z - z) <= healRadius) {
       this.heal(LOVE_HEAL_HALF_HEARTS * HALF_HEART, 'bomb');
       this.particles.hearts(body.x, body.y + 0.9, body.z, pal(HEART_FX.red), 8, 0.7, 0.18);
     }
