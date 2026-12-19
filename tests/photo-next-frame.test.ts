@@ -192,7 +192,7 @@ describe('the shutter takes the photo once its break effects have settled (issue
     expect(x.album.count).toBe(1);
   });
 
-  it('a floor change clears the pending shot and the pending toll camera', { timeout: 120000 }, async () => {
+  it('a floor change clears the pending shot but keeps the pending toll camera (owner decision, #1090)', { timeout: 120000 }, async () => {
     const x = await realGame();
     resetProbe();
     x.enterPhoto('key');
@@ -207,7 +207,7 @@ describe('the shutter takes the photo once its break effects have settled (issue
     x.activate = () => undefined;
     x.enterFloor(1, { x: 0, y: 0, z: 0 });
     expect(x.pendingShot).toBeNull();
-    expect(x.pendingToll).toBeNull();
+    expect(x.pendingToll).not.toBeNull();
 
     for (let i = 0; i < 4; i++) frame(x);
     expect(probe.captures).toHaveLength(0);

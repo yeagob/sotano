@@ -9885,7 +9885,8 @@ export class Game {
    *  arrival of its floorEnter (the waymark's checkpoint), the HUD's floor name and its toast. `at` is the body, used where
    *  a band has no floor plan (the sandbox's rock under its one room). */
   private enterFloor(k: number, at: { x: number; y: number; z: number }) {
-    this.dropPendingPhotos();
+    // a shot pressed above is dropped; the automatic toll camera stays, even when the player fell through the hole (#1090)
+    this.pendingShot = null;
     this.maxDepth = k;
     this.activate(k);
     this.carve(k + 1);
