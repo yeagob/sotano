@@ -17,7 +17,6 @@ export default defineItem({
   name: 'Kairos',
   description: 'The right moment is not counted on the clock. When it comes, you stop the clock and choose where your intentions land.',
   effect: 'Clear 3 rooms to charge (starts charged). Press {miracle} to stop time; mark up to five places with {cast}; press {miracle} again to fire five intentions at once, one at each mark, piercing.',
-  inspiredBy: 'Kairos, the Greek idea of the opportune moment',
   pools: { vault: 1, boss: 0.5 },
   messages: {
     notReady: 'The moment has {n} of {max} charges. Clear rooms to fill it.',

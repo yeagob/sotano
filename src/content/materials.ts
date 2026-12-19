@@ -142,6 +142,8 @@ const DEFS: Def[] = [
   { id: 57, key: 'breathleaf', name: 'Breath leaves', tier: 3, hp: 60, armor: 3, ramp: 'breathleaf', pattern: 'leaves', concept: 'what comes and goes with the breath' },
   { id: 58, key: 'sand', name: 'Sand', tier: 0, hp: 2, armor: 0, ramp: 'palestone', pattern: 'earth', concept: 'what the years ground fine, still keeping every footprint' },
   { id: 59, key: 'diamond', name: 'Diamond', tier: 4, hp: 160, armor: 3, heavy: true, ramp: 'diamond', pattern: 'diamond', concept: 'a defence grown so perfect it became a prison' },
+  // Player-created copies preserve their identity through debris, carry and save data.
+  { id: 60, key: 'affirmedcrate', name: 'Crate', tier: 0, hp: 4, armor: 0, flammable: true, ramp: 'crate', accent: 'iron.base', pattern: 'planks', concept: 'a crate copied without its contents' },
 ];
 
 export const MATERIALS: MaterialDef[] = DEFS.map(d => {
@@ -154,6 +156,11 @@ export const MAT: Record<string, number> = Object.fromEntries(MATERIALS.map(m =>
 export const MODEL_DRAWN = Uint8Array.from({ length: 256 }, (_, i) => (MATERIALS[i]?.model ? 1 : 0));
 
 export function mat(id: number): MaterialDef { return MATERIALS[id]; }
+
+/** Compare gameplay material without erasing loot provenance from stored IDs. */
+export function sameMaterial(a: number, b: number): boolean {
+  return a === b || (a === MAT.crate && b === MAT.affirmedcrate) || (a === MAT.affirmedcrate && b === MAT.crate);
+}
 
 /** The ores of the zones, top to bottom (iron for the roots and Zone I): every one counts as an ore wherever an ore is
  *  asked for (a recipe slot, the Cartographer's chart). */

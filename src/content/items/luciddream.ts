@@ -20,7 +20,6 @@ export default defineItem({
   name: 'Lucid Dream',
   description: 'In a lucid dream you know the walls are made of you. Pick up a bomb, a key or a heart and, for a few seconds, you fly through what holds you.',
   effect: 'Picking up a bomb, key or heart lets you fly for 5 seconds: no gravity, and you pass through every block, bedrock included (more pickups add time, up to 10). Doors stay solid. You always come out in free space.',
-  inspiredBy: 'Lucid dreaming (Frederik van Eeden, 1913)',
   pools: { unlock: 1 }, // a permanent Roots gift after reaching the Sun; not a random draw
   tags: ['crown', 'milagros', 'miracle', 'movement'],
   color: pal('path.milagros.glow'),

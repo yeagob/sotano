@@ -15,7 +15,6 @@ export default defineItem({
   name: 'Symbolic Act',
   description: 'A symbolic act reaches where words cannot.',
   effect: 'Blocks you throw explode on impact with the same effects as your bombs. Each copy lets you throw blocks farther and adds 10% to the blast\'s force and radius.',
-  inspiredBy: 'Psychomagic (Alejandro Jodorowsky); catharsis in psychodrama (J. L. Moreno)',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'blocks', 'explosive'],
   color: pal('path.emotion.glow'),

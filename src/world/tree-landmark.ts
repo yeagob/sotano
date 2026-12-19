@@ -2,7 +2,7 @@ import { AIR, MAT } from '../content/materials';
 import { RunRandom } from '../core/rng';
 import { GROUND } from './grid';
 import { meshChunk, type MeshData } from './mesher';
-import { GiantTree, TREE_STORIES } from './tree';
+import { GiantTree, TREE_STORIES, trunkBoundary, TRUNK_WALL, type TreeLayout } from './tree';
 import { CHUNK, VoxelWorld } from './world';
 
 export interface TreeLandmarkSource {
@@ -11,24 +11,29 @@ export interface TreeLandmarkSource {
   seed: number;
   generation: number;
   walkway: boolean;
+  layout?: TreeLayout;
 }
 
 export const TREE_CONTACT_SIZE = 560;
 export const TREE_LANDMARK_STEPS = [2, 4] as const;
 export type TreeLandmarkStep = typeof TREE_LANDMARK_STEPS[number];
 export const TREE_LANDMARK_FAR = 1920;
-export const TREE_LANDMARK_NATIVE = 172;
+export const TREE_LANDMARK_NATIVE = 100;
+export const TREE_LANDMARK_SCENIC_NEAR = 172;
+export const TREE_LANDMARK_FULL_NATIVE = 90;
 export const TREE_LANDMARK_APPROACH = 132;
-export const TREE_LANDMARK_SWITCH = 304;
-export const TREE_LANDMARK_HYSTERESIS = 24;
-// Presentation only: keep native and 255-block approaches at their true dimensions, then let the outer silhouette grow.
+export const TREE_LANDMARK_SWITCH = 82;
+export const TREE_LANDMARK_HYSTERESIS = 8;
+// Presentation only: preserve the established 500-block silhouette until the near handoff.
 export const TREE_GRANDEUR = {
   start: 270, full: 620, core: 22, branch: 1.75, crown: 1.80, lift: 1.10, liftBase: 106,
 } as const;
 
 export function treeGrandeur(distance: number): number {
-  const t = Math.max(0, Math.min(1, (distance - TREE_GRANDEUR.start) / (TREE_GRANDEUR.full - TREE_GRANDEUR.start)));
-  return t * t * (3 - 2 * t);
+  // The 500-block silhouette is held between 100 and 500; ease towards it below 100.
+  const t = Math.max(0, Math.min(1, (Math.max(500, distance) - TREE_GRANDEUR.start) / (TREE_GRANDEUR.full - TREE_GRANDEUR.start)));
+  const near = Math.max(0, Math.min(1, (distance - 60) / 40));
+  return t * t * (3 - 2 * t) * near * near * (3 - 2 * near);
 }
 
 const CROWN_TOP = TREE_STORIES.find(s => s.key === 'stars')!.y0;
@@ -56,11 +61,23 @@ export function treeLandmarkStory(y: number, surfaceY: number): number {
 }
 
 /** Do not draw the distant approximation inside the trunk, behind its boughs, or inside the crown. */
-export function outsideTree(radius: number, y: number, surfaceY: number): boolean {
+export function outsideTree(radius: number, y: number, surfaceY: number, layout?: TreeLayout): boolean {
   const story = treeLandmarkStory(Math.max(surfaceY + 1, y), surfaceY);
   if (story < 0) return true;
   const ring = TREE_STORIES[story]!;
-  return radius >= (ring.key === 'canopy' ? 56 : ring.r - 3);
+  if (layout?.taperedTrunk && ring.zone === 'trunk') return radius >= trunkBoundary(y - surfaceY - 1, 1) - TRUNK_WALL;
+  return radius >= (ring.key === 'canopy' ? 56 : ring.r - TRUNK_WALL);
+}
+
+/** Number of whole rows handed from the seeded visual shell to the real, editable trunk. */
+export function treeNativeRows(distance: number, height: number): number {
+  const t = Math.max(0, Math.min(1, (TREE_LANDMARK_NATIVE - distance) / (TREE_LANDMARK_NATIVE - TREE_LANDMARK_FULL_NATIVE)));
+  return Math.floor(height * t * t * (3 - 2 * t));
+}
+
+export function treeCoarseWeight(distance: number): number {
+  const t = Math.max(0, Math.min(1, (distance - TREE_LANDMARK_SWITCH + TREE_LANDMARK_HYSTERESIS) / (2 * TREE_LANDMARK_HYSTERESIS)));
+  return t * t * (3 - 2 * t);
 }
 
 export function treeLodStep(distance: number, previous: TreeLandmarkStep): TreeLandmarkStep {
@@ -74,7 +91,8 @@ export type TreeLandmarkMesh = MeshData & { sample: Float32Array; step: TreeLand
 export function landmarkTree(source: TreeLandmarkSource): VoxelWorld {
   const w = new VoxelWorld(source.sx, source.sy, source.sz);
   const run = new RunRandom(source.seed, source.generation);
-  const tree = new GiantTree(w, source.surfaceY, i => run.fork('tree', i), () => source.walkway, source.generation);
+  const tree = new GiantTree(w, source.surfaceY, i => run.fork('tree', i), () => source.walkway,
+    source.generation, undefined, source.layout);
   for (let i = 0; TREE_STORIES[i]!.y0 < CROWN_TOP; i++) tree.grow(i);
   return w;
 }

@@ -6,7 +6,6 @@ export default defineItem({
   name: 'Growth Mindset',
   description: 'Believing you can grow lifts you higher: jump much higher.',
   effect: 'Jump height ×1.7.',
-  inspiredBy: 'Mindset (Carol Dweck)',
   pools: { treasure: 1, boss: 1 },
   tags: ['sacral', 'mind', 'movement'],
   color: pal('path.mind.glow'),

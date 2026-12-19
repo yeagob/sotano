@@ -106,6 +106,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     chunks: { busy: false, update() {}, streamOuter() {}, setVisibleRange() {}, setExteriorLook() {}, animate() {} },
     // the world's simulation: the real place and boss-room step, and the rest of the world is left out
     failures: new Set(), simulated: 0,
+    releaseHandOverflow() {}, // the stand-in has no carried items or world drops
     simulate(this: any, dt: number) { this.simulated++; if (this.below) this.trackPlace(dt); },
     stream() {},
     // newRun's part in this test: the boss state and the enemies are new, and the player lives again

@@ -53,7 +53,6 @@ export default defineItem({
   name: 'Dialectic',
   description: 'Every clash of ideas gives birth to two new ones.',
   effect: 'Intentions bounce once more. Each bounce splits the intention into two going opposite ways, each carrying half force (at most twice per shot).',
-  inspiredBy: 'The dialectical method (Hegel; Socratic dialogue)',
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'intent', 'bounce'],
   color: pal('path.mind.glow'),

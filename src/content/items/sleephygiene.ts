@@ -6,7 +6,6 @@ export default defineItem({
   name: 'Sleep Hygiene',
   description: 'Rest is not lost time: it is where the body rebuilds what the day wore down.',
   effect: '+1 heart container, and invulnerability after a hit lasts 0.5 s longer.',
-  inspiredBy: 'Sleep hygiene (cognitive behavioural therapy for insomnia)',
   pools: { treasure: 1 },
   tags: ['root', 'body'],
   color: pal('path.body.glow'),

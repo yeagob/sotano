@@ -26,7 +26,7 @@ The seven paths are the seven chakras and the seven states of being (issue #362,
 Every practice is on exactly one path. The historical 93-practice roster below holds Root 18, Sacral 9, Solar plexus 7, Heart 16, Throat 13, Third eye 14 and Crown 16. The live catalogue in `src/content/items/` also includes later additions.
 
 - **Crown (Coronal):** Daily Meditation, Dr. Launcher, Guarding the Centre, Kairos, Like Water, Lucid Dream, Receiving Insight, Satori, Serendipity, Shield, Solve et Coagula, Spiral Growth, Stolen Fire, Tao Te Ching, Tea Ceremony, “Thinking, Waiting, Fasting”.
-- **Third eye (Tercer ojo):** Aha Moment, As a Man Thinketh, Chunking, Deep Focus, Dowsing, Dual Process, Flow, Instant Camera, Lion's Mane, Prescience, Rule of Three, Second Brain, Triangulation, Visualization.
+- **Third eye (Tercer ojo):** Aha Moment, Manifest, Chunking, Deep Focus, Dowsing, Dual Process, Flow, Instant Camera, Lion's Mane, Prescience, Rule of Three, Second Brain, Triangulation, Visualization.
 - **Throat (Garganta):** Affirmation, Apprenticeship, Book of Secrets, Cut Ties with Toxic Relationships, Dialectic, Eye Contact, Letters from a Stoic, Reframing, Remember Breathing, Resonance, Self-Distancing, Socratic Questioning, Thought Stopping.
 - **Heart (Corazón):** Breaking Bread, Exposure, Follow the Omens, Forgiveness, Grace Before Meals, Gratitude Journal, Kinship, Mender's Thread, Nothing Personal, Post-Traumatic Growth, Pressure Valve, Acceptance, Rapport, Self-Compassion, Symbolic Act, Systemic Constellation.
 - **Solar plexus (Plexo solar):** Controlled Burn, Distillation, Firewalking, Inner Fire, Kindling, Spagyric Art, Waymark.

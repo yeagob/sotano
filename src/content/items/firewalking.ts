@@ -15,7 +15,6 @@ export default defineItem({
   name: 'Firewalking',
   description: 'Walking the coals is walking through fear: the fire was never the thing you were afraid of.',
   effect: 'Fire never hurts you. Standing in fire heals a quarter heart every 3 seconds (up to 1 heart per room). Lava still burns.',
-  inspiredBy: 'Firewalking rituals (e.g. the Anastenaria of Greece and Bulgaria)',
   pools: { treasure: 1 },
   tags: ['solar', 'will', 'fire'],
   color: pal('path.will.glow'),

@@ -11,6 +11,11 @@ import { heartMouthAir } from './heart-well';
 import { GROUND } from './grid';
 import type { VoxelWorld } from './world';
 
+/** Generation choices local to the tree. Absence on a saved run means the
+ * original shape, even for storeys that have not grown yet. */
+export interface TreeLayout { readonly taperedTrunk?: boolean; readonly stagedStairs?: boolean }
+export const NEW_TREE_LAYOUT: TreeLayout = Object.freeze({ taperedTrunk: true, stagedStairs: true });
+
 export type TreeZone = 'trunk' | 'branches' | 'leaves' | 'heaven';
 
 export interface TreeStory {
@@ -52,6 +57,25 @@ export const TRUNK_WALL = WALL;
 export const CROWN_RX = 54;
 export const CANOPY_FLOOR_R = 30;
 export const STARS_DISC_R = 9;
+
+const DOOR_HEIGHT = 8;
+const FOOT = TREE_STORIES[0].r + 0.5;
+const NECK = TREE_STORIES.find(s => s.key === 'branches')!.r + 0.5;
+const RIB_HEIGHT = 1.8;
+
+/** A single height coordinate across independently streamed storeys. Keep the
+ * doorway footprint and meet the branch hall exactly on its first row. */
+export function trunkBoundary(h: number, rib = 0): number {
+  const t = Math.min(1, Math.max(0, (h - DOOR_HEIGHT) / (TREE_ZONES.branches - DOOR_HEIGHT)));
+  const radius = FOOT - t * (FOOT - NECK - 4 * (1 - t));
+  const relief = Math.min(RIB_HEIGHT, Math.max(0, (h - DOOR_HEIGHT) / 6), (TREE_ZONES.branches - h) / 22);
+  return Math.min(FOOT, radius + rib * Math.max(0, relief));
+}
+
+function wallDepth(h: number, rib: number): number {
+  return WALL + Math.min(1, Math.max(0, (h - DOOR_HEIGHT) / 5)) * (0.75 + 0.25 * rib);
+}
+
 const STAIR_R = 6.5;
 const STAIR_CORE = 2;
 const STAIR_DA = 2 / 4.5;
@@ -60,19 +84,20 @@ const STAIR_HEAD = 3;
  *  reaches the stair over its washed-out steps: the walkway's edge is three blocks of air from the tread. */
 const GALLERY_CLEAR = 4;
 
-/** The gap in each trunk story's stair (issue #317, TRUNK.md): steps `from` to `from + len − 1` of the stair that
- *  climbs out of that story are missing. A step rises one block, so a gap of `len` steps is a rise of `len + 1` from
- *  the last step below it to the first above it, far over a ground jump (1.26). The gaps start at step 13, above the
- *  highest thing a story's floor lets you stand on (the hollows' decks, 10), so no ledge reaches past them; they grow
- *  by one step a story, so the climb gets harder as it goes. One block laid per missing step crosses a gap. */
-export const STAIR_GAPS: Readonly<Partial<Record<TreeStory['key'], { from: number; len: number }>>> = {
-  roots: { from: 13, len: 5 },
-  rings: { from: 13, len: 6 },
-  galleries: { from: 13, len: 7 },
-  hollows: { from: 13, len: 8 },
+/** A missing step costs one placed block, or a jump with enough rise to reach
+ * the next whole tread. Roots has only broken treads, never a missing step. */
+type Gaps = Readonly<Partial<Record<TreeStory['key'], { from: number; len: number }>>>;
+const ORIGINAL_GAPS: Gaps = {
+  roots: { from: 13, len: 5 }, rings: { from: 13, len: 6 },
+  galleries: { from: 13, len: 7 }, hollows: { from: 13, len: 8 },
+};
+export const STAIR_GAPS: Gaps = {
+  rings: { from: 11, len: 1 },
+  galleries: { from: 16, len: 2 },
+  hollows: { from: 13, len: 2 },
 };
 
-/** The broken climb of the trunk (issue #328, TRUNK.md): what each stair asks below its gap.
+/** The broken climb of the trunk (issue #328, TRUNK.md): the obstacles along each stair.
  *  - `treads`: steps `from` to `to` lose the first half of their tread: a hop of one block up over a block of air;
  *  - `leap`: steps `from` to `to` lose the first two thirds of their tread (LEAP): a longer hop of one block up;
  *  - `plug`: earth fills the headroom over steps `from` to `to`, three high: dig through it (it gives the blocks the gap
@@ -81,11 +106,23 @@ export const STAIR_GAPS: Readonly<Partial<Record<TreeStory['key'], { from: numbe
  *    ceiling to its floor: swim up it, and step out onto the stair. */
 export type StairWorkKind = 'treads' | 'leap' | 'plug' | 'falls';
 export interface StairWork { kind: StairWorkKind; from: number; to: number }
-export const STAIR_WORKS: Readonly<Partial<Record<TreeStory['key'], readonly StairWork[]>>> = {
+type Works = Readonly<Partial<Record<TreeStory['key'], readonly StairWork[]>>>;
+const ORIGINAL_WORKS: Works = {
   roots: [{ kind: 'treads', from: 4, to: 4 }, { kind: 'treads', from: 6, to: 6 }, { kind: 'plug', from: 8, to: 9 }],
   rings: [{ kind: 'treads', from: 3, to: 3 }, { kind: 'leap', from: 5, to: 5 }, { kind: 'plug', from: 8, to: 9 }, { kind: 'treads', from: 11, to: 11 }],
   galleries: [{ kind: 'falls', from: 2, to: 8 }, { kind: 'leap', from: 10, to: 10 }],
   hollows: [{ kind: 'leap', from: 3, to: 3 }, { kind: 'plug', from: 6, to: 7 }, { kind: 'leap', from: 9, to: 9 }],
+};
+/** Leave whole steps between jumps for a running start. Galleries keeps the
+ * water exit. Hollows asks you to dig, then use both blocks you can carry. */
+export const STAIR_WORKS: Works = {
+  roots: [4, 10, 17].map(from => ({ kind: 'treads', from, to: from })),
+  rings: [{ kind: 'treads', from: 3, to: 3 }, { kind: 'leap', from: 7, to: 7 }, { kind: 'leap', from: 16, to: 16 }],
+  galleries: [{ kind: 'falls', from: 2, to: 8 }, { kind: 'leap', from: 11, to: 11 }],
+  hollows: [
+    { kind: 'leap', from: 3, to: 3 }, { kind: 'plug', from: 6, to: 6 },
+    { kind: 'leap', from: 9, to: 9 }, { kind: 'leap', from: 11, to: 11 }, { kind: 'leap', from: 18, to: 18 },
+  ],
 };
 /** The share of its step a leap takes away: about a block and a third of air on the line you walk (a ground jump carries
  *  two at a block's rise), less on the inner side of the stair, more on the outer. */
@@ -94,21 +131,21 @@ export const LEAP = 0.65;
 export const PLUG = MAT.dirt;
 
 /** The steps of stair `i` that are missing (STAIR_GAPS), or null when its stair is whole. */
-export function stairGap(i: number): { from: number; to: number } | null {
-  const g = STAIR_GAPS[TREE_STORIES[i]?.key];
+export function stairGap(i: number, staged = true): { from: number; to: number } | null {
+  const g = (staged ? STAIR_GAPS : ORIGINAL_GAPS)[TREE_STORIES[i]?.key];
   return g ? { from: g.from, to: g.from + g.len - 1 } : null;
 }
 
 /** The works of stair `i` (STAIR_WORKS), none when it has none. */
-export function stairWorks(i: number): readonly StairWork[] {
-  return STAIR_WORKS[TREE_STORIES[i]?.key] ?? [];
+export function stairWorks(i: number, staged = true): readonly StairWork[] {
+  return (staged ? STAIR_WORKS : ORIGINAL_WORKS)[TREE_STORIES[i]?.key] ?? [];
 }
 
 /** Is the tread cell of step `j` at share `frac` of its step missing (a gap, a washed-out flight, a broken tread)? */
-export function treadMissing(i: number, j: number, frac: number): boolean {
-  const g = stairGap(i);
+export function treadMissing(i: number, j: number, frac: number, staged = true): boolean {
+  const g = stairGap(i, staged);
   if (g && j >= g.from && j <= g.to) return true;
-  return stairWorks(i).some(w =>
+  return stairWorks(i, staged).some(w =>
     (w.kind === 'falls' && j >= w.from && j <= w.to)
     || (w.kind === 'treads' && j >= w.from && j <= w.to && frac < 0.5)
     || (w.kind === 'leap' && j >= w.from && j <= w.to && frac < LEAP));
@@ -312,7 +349,11 @@ export class GiantTree {
    *  roots leave the walkway's air alone. `heartOn` says whether the heart well (issue #900) is carved; when it is, the
    *  roots leave the air over its mouth alone (heart-well.ts). Read when a story grows, so the run's flags decide it,
    *  never the tree's build. */
-  constructor(private w: VoxelWorld, surfaceY: number, private fork: (story: number) => Rng, private readonly walkwayOn: () => boolean = () => false, private readonly generation: number = 54, private readonly heartOn: () => boolean = () => false) {
+  constructor(
+    private w: VoxelWorld, surfaceY: number, private fork: (story: number) => Rng,
+    private readonly walkwayOn: () => boolean = () => false, private readonly generation: number = 54,
+    private readonly heartOn: () => boolean = () => false, readonly layout: TreeLayout = NEW_TREE_LAYOUT,
+  ) {
     this.cx = w.sx >> 1; this.cz = w.sz >> 1; this.base = surfaceY + 1;
     this.gx0 = this.cx - (GROUND.sx >> 1); this.gz0 = this.cz - (GROUND.sz >> 1);
     this.gx1 = this.gx0 + GROUND.sx - 1; this.gz1 = this.gz0 + GROUND.sz - 1;
@@ -443,6 +484,9 @@ export class GiantTree {
     const s = TREE_STORIES[i], r = s.r, { cx, cz } = this;
     const knots: number[] = [];
     for (let n = 3 + rng.int(0, 2); n > 0; n--) knots.push(rng.range(0, Math.PI * 2));
+    // Keep the old knot draws so every subsequent feature keeps its seed
+    // stream. Only the four trunk storeys replace the through-windows.
+    if (s.zone === 'trunk' && this.layout.taperedTrunk) return this.taperedHall(s, put, fy, ceil);
     for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
       const d = Math.hypot(dx, dz);
       if (d > r + 0.5) continue;
@@ -453,6 +497,51 @@ export class GiantTree {
         const h = y - fy;
         const knot = h >= 3 && h <= 6 && knots.some(k => Math.abs(angleDiff(a, k)) * r < 2.2);
         put(x, y, z, knot ? AIR : BARK);
+      }
+    }
+  }
+
+  /** The round map describes the walking floor, not the narrower ceiling.
+   * Average over the ribs without moving the stairs or any habitat anchor. */
+  hallSection(i: number) {
+    const s = TREE_STORIES[i];
+    if (!this.layout.taperedTrunk || s.zone !== 'trunk') return { r: s.r, wall: WALL };
+    const h = s.y0 + (i === 0 ? 0 : 2);
+    const meanRib = 5 / 16; // representative rib (the mean of cos^6 before the phase warp)
+    return { r: trunkBoundary(h, meanRib) - 0.5, wall: wallDepth(h, meanRib) };
+  }
+
+  private taperedHall(s: TreeStory, put: Put, fy: number, ceil: number) {
+    const bottom = this.base + s.y0, reach = Math.ceil(trunkBoundary(s.y0, 1));
+    const interior = trunkBoundary(ceil - this.base) - WALL - 1;
+    for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
+      const d = Math.hypot(dx, dz);
+      if (d > reach) continue;
+      const x = this.cx + dx, z = this.cz + dz;
+      if (d <= interior) {
+        for (let y = bottom; y < fy; y++) put(x, y, z, BARK);
+        continue;
+      }
+      // Each rib follows the same bearing through all four growth passes.
+      const a = Math.atan2(dz, dx);
+      const phase = 11 * a + Math.sin(5 * a + this.salt % 31) + Math.sin(3 * a);
+      const rib = (0.5 + 0.5 * Math.cos(phase)) ** 3;
+      const grain = hash3(this.salt, dx >> 1, 0, dz >> 1);
+      for (let y = bottom; y <= ceil; y++) {
+        const h = y - this.base, outer = trunkBoundary(h, rib);
+        if (d > outer) break;
+        if (d <= outer - wallDepth(h, rib)) {
+          if (y < fy) put(x, y, z, BARK);
+          continue;
+        }
+        // Vertical bark fibres span both sides of a material change. Keep
+        // the floor, carved features and stairs on their authored materials.
+        const lower = h < TREE_STORIES[2].y0;
+        const seam = TREE_STORIES[lower ? 1 : 3].y0;
+        const fleck = hash3(this.salt + 2, dx, h >> 2, dz);
+        const upper = (h - seam + 12) / 24 > 0.65 * grain + 0.35 * fleck;
+        const bark = lower ? (upper ? MAT.log : MAT.rootbark) : (upper ? MAT.oldbark : MAT.log);
+        put(x, y, z, bark);
       }
     }
   }
@@ -483,10 +572,11 @@ export class GiantTree {
     const R = Math.ceil(STAIR_R);
     for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++)
       if (Math.hypot(dx, dz) <= STAIR_CORE) for (let y = fy; y < fy + steps; y++) put(sx + dx, y, sz + dz, MAT.log);
-    const cells = this.stairCells(i), works = stairWorks(i);
+    const staged = this.layout.stagedStairs === true;
+    const cells = this.stairCells(i), works = stairWorks(i, staged);
     const plugged = (j: number) => works.some(w => w.kind === 'plug' && j >= w.from && j <= w.to);
     for (const [x, y, z, j] of cells) for (let h = 1; h <= STAIR_HEAD; h++) put(x, y + h, z, plugged(j) ? PLUG : AIR);
-    for (const [x, y, z, j, f] of cells) put(x, y, z, treadMissing(i, j, f) ? AIR : MAT.log);
+    for (const [x, y, z, j, f] of cells) put(x, y, z, treadMissing(i, j, f, staged) ? AIR : MAT.log);
     // the waterfall is the story's own: written once, when the story it falls in grows
     if (own) for (const w of works) if (w.kind === 'falls') this.waterfall(i, w.to + 1);
   }
@@ -519,13 +609,37 @@ export class GiantTree {
     this.waters.push({ x0: Math.min(...xs) - 1, y0: fy - 1, z0: Math.min(...zs) - 1, x1: Math.max(...xs) + 1, y1: top, z1: Math.max(...zs) + 1 });
   }
 
+  /** Four broad shoulders on the long sides of the clearing. Each sweeps
+   * down to the turf and reappears as a low winding ridge. The original roots,
+   * ground plane, four approaches and all cells below the surface stay put. */
+  private buttresses(put: Put, fy: number) {
+    for (const [east, south, offset, length, curl] of [
+      [1, 1, 15, 21, 1], [1, -1, 19, 20, -1], [-1, 1, 17, 21, -1], [-1, -1, 14, 23, 1],
+    ]) {
+      for (let j = 0; j <= length; j++) {
+        const t = j / length;
+        const spine = offset + t * 9 + curl * 1.8 * Math.sin(t * Math.PI * 2);
+        const half = 1.45 + 4.4 * (1 - t) ** 1.6;
+        const rise = 17 * Math.max(0, 1 - t / 0.70) ** 1.7
+          + 1.75 * Math.max(0, 1 - ((t - 0.81) / 0.17) ** 2);
+        for (let k = Math.ceil(spine - half); k <= spine + half; k++) {
+          const dx = 28 + j, d = Math.hypot(dx, k);
+          if (d < 32 || k < 9) continue;
+          const height = Math.round(rise * (1 - ((k - spine) / half) ** 2));
+          for (let y = 0; y < height; y++) put(this.cx + east * dx, fy + y, this.cz + south * k, MAT.rootbark);
+        }
+      }
+    }
+  }
+
   private roots(put: Put, fy: number, ceil: number, rng: Rng) {
     const { cx, cz } = this, r = TREE_STORIES[0].r;
     const doors = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
-    for (const a of doors) for (let s = r - WALL - 1; s <= r + 1; s++) for (let o = -3; o <= 3; o++) for (let y = fy; y < fy + 8; y++) {
+    for (const a of doors) for (let s = r - WALL - 1; s <= r + 1; s++) for (let o = -3; o <= 3; o++) for (let y = fy; y < fy + DOOR_HEIGHT; y++) {
       if (y - fy >= 6 && Math.abs(o) === 3) continue;
       put(cx + Math.round(Math.cos(a) * s - Math.sin(a) * o), y, cz + Math.round(Math.sin(a) * s + Math.cos(a) * o), AIR);
     }
+    if (this.layout.taperedTrunk) this.buttresses(put, fy);
     const n = 10 + rng.int(0, 2);
     for (let k = 0; k < n; k++) {
       const a = (k + 0.5) / n * Math.PI * 2 + rng.range(-0.12, 0.12);

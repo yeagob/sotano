@@ -9,7 +9,6 @@ export default defineItem({
   name: 'Fartlek',
   description: 'Speed play. Run for a while because it feels good, then walk, then run again, as the body likes. Nothing to win and nothing to measure; only the pace you choose.',
   effect: 'Hold Shift (L3, or push the stick to its edge) to run 45% faster.',
-  inspiredBy: 'Fartlek, the Swedish "speed play" training',
   pools: { treasure: 1 },
   tags: ['root', 'body', 'movement'],
   color: pal('path.body.glow'),

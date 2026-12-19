@@ -7,7 +7,6 @@ export default defineItem({
   description: "Hurrying through a meal can weigh on your steps.",
   effect: "Movement speed ×0.9.",
   teaching: "Notice a smell, a colour, a taste. There is time to enjoy what is in front of you.",
-  inspiredBy: 'The Roots · Santiago Dopazo (#810)',
   hideVisibleCredit: true,
   pools: { unlock: 1 },
   harmful: true,

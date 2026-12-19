@@ -8,7 +8,6 @@ export default defineItem({
   name: 'Resonance',
   description: 'When one thought rings true, the ones near it start to hum.',
   effect: 'Each other intention in flight in the room adds 1% to the force of the intention you fire.',
-  inspiredBy: 'Sympathetic resonance (physics); a nod to attunement in therapy',
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'electric', 'intent'],
   color: pal('path.mind.glow'),

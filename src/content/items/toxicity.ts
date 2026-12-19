@@ -7,7 +7,6 @@ export default defineItem({
   description: "A dark ring grows where warmth used to be.",
   effect: "Black heart aura (does not stack). Meals hurt instead of healing. Potions work, then deal half a heart of damage. This can be lethal.",
   teaching: "Sometimes a hard day spills over onto those around you. Pause and ask what needs care.",
-  inspiredBy: 'The Roots · Santiago Dopazo (#805)',
   hideVisibleCredit: true,
   pools: { unlock: 1 },
   harmful: true,

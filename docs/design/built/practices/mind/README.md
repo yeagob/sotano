@@ -16,7 +16,7 @@ The folder holds the practices whose first path tag is mind. Practices that also
 | [Visualization](VISUALIZATION.md) | 1 | none | treasure rooms, boss rewards |
 | [Receiving Insight](../BOMBS.md#3-receiving-insight-boltfromtheblue) | 3 | none | treasure rooms |
 | [Tao Te Ching](TAO-TE-CHING.md) | 4 | Emotion | treasure rooms, vault rooms |
-| [As a Man Thinketh](AS-A-MAN-THINKETH.md) | 4 | none | treasure rooms, vault rooms |
+| [Manifest](AS-A-MAN-THINKETH.md) | 4 | none | treasure rooms, vault rooms |
 | [Socratic Questioning](SOCRATIC-QUESTIONING.md) | 1 | none | treasure rooms |
 | [Thinking, Waiting, Fasting](THINKING-WAITING-FASTING.md) | 2 | Will | treasure rooms |
 | [Follow the Omens](FOLLOW-THE-OMENS.md) | 2 | Emotion | treasure rooms |

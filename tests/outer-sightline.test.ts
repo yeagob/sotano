@@ -67,6 +67,15 @@ describe('outer landmark sightlines', () => {
     for (const kind of zones) {
       const m = meshOuterSightline(t, kind)!;
       expect(m.positions.length).toBeGreaterThan(100);
+      expect(m.ground.length).toBe(m.positions.length / 3);
+      expect(m.ground.every(h => Number.isFinite(h) && h >= SURFACE_Y + 1)).toBe(true);
+      if (kind === 'mountain') {
+        const patch = m.summit!;
+        expect(patch.length).toBe(33 * 33 * 3);
+        for (let i = 0; i < patch.length; i += 3) {
+          expect(patch[i + 1]).toBeCloseTo(SURFACE_Y + 1 + t.heightOf(patch[i]!, patch[i + 2]!) - 0.06, 4);
+        }
+      } else expect(m.summit).toBeUndefined();
       expect(m.indices.length / 3).toBeLessThan(17_000);
       const s = t.biomes.outerLandmarks![kind]!.structure;
       for (let i = 0; i < m.positions.length; i += 3) {
