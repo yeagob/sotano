@@ -33,7 +33,7 @@ import { bandOf, ROOM_ID_STRIDE, SURFACE, type FloorResult } from '../world/floo
 import { AIR } from '../content/materials';
 import {
   ARROW_BORDER, ARROW_BORDER_PX, arrowFill, arrowPoints, bandRange, COMPASS_FONT_PX, COMPASS_PX, COMPASS_TONE, FOLLOW_MARGIN, followView, gridPx,
-  knownRooms, MAP_CELL, MAP_PAD, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
+  knownRooms, MAP_CELL, MAP_PAD, mapBackingScale, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
 } from './minimap';
 import { level, tollOf } from '../content/levels';
 import { carriedDef, flaskIcon, flaskSeconds, isFlask, POTIONS, type Flask } from '../content/potions';
@@ -301,6 +301,8 @@ export class Hud {
   private mapFollow = false;
   private mapView: MapView | null = null;
   private mapDrawn = '';
+  /** The whole-number factor the map's canvas is drawn at (sizeMapCanvas, issue #872). */
+  private mapK = 1;
   private outerMapWait = 0;
   private outerMapZoneKey = '';
   private outerMapRevision = -1;
@@ -359,6 +361,8 @@ export class Hud {
     this.renderControls();
     this.mapSizeInput.min = String(MAP_SIZE_MIN); this.mapSizeInput.max = String(MAP_SIZE_MAX); this.mapSizeInput.step = String(MAP_SIZE_STEP);
     this.mapSizeInput.addEventListener('input', () => this.setMapSize(Number(this.mapSizeInput.value)));
+    // the shown size and the pixel ratio both follow the window (issue #872): redraw the map at the new sharpness
+    addEventListener('resize', () => { this.mapDrawn = ''; });
     this.mapSizeInput.addEventListener('keydown', e => {
       const dir = e.code === 'ArrowLeft' || e.code === 'ArrowDown' ? -1 : e.code === 'ArrowRight' || e.code === 'ArrowUp' ? 1 : 0;
       if (!dir && e.code !== 'Home' && e.code !== 'End') return;
@@ -502,7 +506,10 @@ export class Hud {
     this.mapSizeShown = loadMapSize(d); this.applyMapSize();
   }
 
-  private applyMapSize() { this.map.style.setProperty('--map-size', `${(activeDevice() === 'touch' ? 130 : 180) * this.mapSizeShown / 100}px`); }
+  private applyMapSize() {
+    this.map.style.setProperty('--map-size', `${(activeDevice() === 'touch' ? 130 : 180) * this.mapSizeShown / 100}px`);
+    this.mapDrawn = ''; // the canvas is drawn at the size it is shown (sizeMapCanvas): a new size is a new drawing
+  }
 
   private setMapSize(size: number) {
     this.mapSizeShown = clampMapSize(size, activeDevice());
@@ -1113,6 +1120,7 @@ export class Hud {
   setMinimap(on: boolean) {
     this.mapOn = on;
     this.map.style.display = on ? '' : 'none';
+    this.mapDrawn = '';
   }
 
   /** The realm gate's fade, set each frame (0 clear → 1 black). At 0 the restart's own fade takes over again. */
@@ -1156,7 +1164,7 @@ export class Hud {
     const b0 = g.player.body;
     const zone = g.exteriorMapZone();
     if (zone) {
-      this.map.style.display = '';
+      if (this.map.style.display !== '') { this.map.style.display = ''; this.mapDrawn = ''; }
       const sampleKey = `outer:${zone}:${Math.floor(b0.x)}:${Math.floor(b0.y)}:${Math.floor(b0.z)}`;
       this.outerMapWait -= dt;
       const moved = sampleKey !== this.outerMapSampleKey;
@@ -1170,16 +1178,16 @@ export class Hud {
       const key = `${sampleKey}:${Math.round(this.mapYaw * 16)}`;
       if (key !== this.mapDrawn || sample) {
         this.mapDrawn = key;
-        const c = this.map, ctx = c.getContext('2d')!, side = 2 * OUTER_MAP_RADIUS + 1, px = 2;
-        c.width = c.height = side * px + 2 * COMPASS_PX;
-        ctx.clearRect(0, 0, c.width, c.height);
+        const side = 2 * OUTER_MAP_RADIUS + 1, px = 2, lw = side * px + 2 * COMPASS_PX;
+        const ctx = this.sizeMapCanvas(lw, lw);
+        ctx.clearRect(0, 0, lw, lw);
         for (const tile of this.outerMapCells) {
           ctx.fillStyle = palCss(outerMapInk(tile));
           ctx.fillRect(COMPASS_PX + (tile.x + OUTER_MAP_RADIUS) * px, COMPASS_PX + (tile.z + OUTER_MAP_RADIUS) * px, px, px);
         }
         ctx.globalAlpha = 1;
         this.mapArrow(ctx, COMPASS_PX + (OUTER_MAP_RADIUS + 0.5) * px, COMPASS_PX + (OUTER_MAP_RADIUS + 0.5) * px, false);
-        this.mapCompass(ctx, c.width, c.height);
+        this.mapCompass(ctx, lw, lw);
       }
       return;
     }
@@ -1187,7 +1195,7 @@ export class Hud {
     // the giant tree above the ground and the sky's floors have a round map each; Totality has none (round-map.ts)
     const round = g.roundMap();
     const shown = round === null ? 'none' : '';
-    if (this.map.style.display !== shown) this.map.style.display = shown;
+    if (this.map.style.display !== shown) { this.map.style.display = shown; this.mapDrawn = ''; }
     if (round !== 'grid') { if (round) this.drawRound(round, g.player.body.x, g.player.body.z); return; }
     if (!this.mapState) return;
     const b = g.player.body;
@@ -1220,17 +1228,32 @@ export class Hud {
     this.drawMap(floor, this.mapState.room, g.visited);
   }
 
+  /**
+   * Sizes the map's canvas for the width it is shown at (issue #872). The backing store is the logical size (the map
+   * pixels the drawing uses) times mapBackingScale, and the context is scaled by the same factor, so the drawing code
+   * keeps its map pixels and the canvas shows them sharp. The shown width is read from the page; a hidden map reads 0.
+   */
+  private sizeMapCanvas(lw: number, lh: number): CanvasRenderingContext2D {
+    const c = this.map, cs = getComputedStyle(c);
+    const shown = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    this.mapK = mapBackingScale(shown, lw, devicePixelRatio || 1);
+    c.width = lw * this.mapK; c.height = lh * this.mapK;
+    const g = c.getContext('2d')!;
+    g.setTransform(this.mapK, 0, 0, this.mapK, 0, 0);
+    return g;
+  }
+
   /** Isaac-style minimap: visited rooms, their neighbours as outlines, special rooms marked, the dug tunnels, the player. */
   private drawMap(floor: FloorResult, current: number, visited: Set<number>) {
-    const c = this.map, g = c.getContext('2d')!;
     const { w: cw, h: ch, gap } = MAP_CELL;
     // on the surface the window (the grid's size) is cut out of the map and the compass strips frame it; under the
     // ground the grid sits inside a border of rock (MAP_PAD), so the tunnels and the arrow in the floor's margin stay on it (#305)
     const view: MapView | null = this.mapFollow ? this.mapView ?? { x: 0, y: 0 } : null;
     const [gridW, gridH] = gridPx(floor.plan);
     const [padX, padZ] = view ? [COMPASS_PX, COMPASS_PX] : MAP_PAD;
-    c.width = gridW + 2 * padX; c.height = gridH + 2 * padZ;
-    g.clearRect(0, 0, c.width, c.height);
+    const lw = gridW + 2 * padX, lh = gridH + 2 * padZ;
+    const g = this.sizeMapCanvas(lw, lh);
+    g.clearRect(0, 0, lw, lh);
     const [vx, vy] = view ? [Math.round(view.x), Math.round(view.y)] : [0, 0];
     g.translate(padX - vx, padZ - vy);
     if (view) { g.save(); g.beginPath(); g.rect(vx, vy, gridW, gridH); g.clip(); }
@@ -1298,7 +1321,7 @@ export class Hud {
     const here = current >= 0 ? floor.rooms.find(r => r.id === current) : undefined;
     if (place) { const [px, pz] = mapPx(place.u, place.v); this.mapArrow(g, px, pz, place.room >= 0); }
     else if (here) this.mapArrow(g, gap + here.gx * (cw + gap) + cw / 2, gap + here.gz * (ch + gap) + ch / 2, true);
-    if (view) { g.restore(); this.mapCompass(g, c.width, c.height); }
+    if (view) { g.restore(); this.mapCompass(g, lw, lh); }
   }
 
   /**
@@ -1306,7 +1329,8 @@ export class Hud {
    * letters stay on its edges and the arrow shows the way the player looks.
    */
   private mapCompass(g: CanvasRenderingContext2D, width: number, height: number) {
-    g.resetTransform();
+    // width and height are the logical size: the letters are drawn at the canvas's scale (sizeMapCanvas)
+    g.setTransform(this.mapK, 0, 0, this.mapK, 0, 0);
     g.fillStyle = palCss(COMPASS_TONE);
     g.font = `${COMPASS_FONT_PX}px "Pixelify Sans", system-ui, sans-serif`;
     g.textAlign = 'center';
@@ -1333,9 +1357,11 @@ export class Hud {
       b.globalAlpha = 1;
       this.roundBase = { id: m.id, canvas: base };
     }
-    const c = this.map, g = c.getContext('2d')!;
-    c.width = ROUND_MAP.disc + ROUND_MAP.pips; c.height = ROUND_MAP.disc;
-    g.clearRect(0, 0, c.width, c.height);
+    const lw = ROUND_MAP.disc + ROUND_MAP.pips, lh = ROUND_MAP.disc;
+    const g = this.sizeMapCanvas(lw, lh);
+    g.clearRect(0, 0, lw, lh);
+    // the base is one canvas pixel per map pixel: copied whole and unsmoothed, it stays sharp at the canvas's scale
+    g.imageSmoothingEnabled = false;
     g.drawImage(this.roundBase.canvas, 0, 0);
     this.mapArrow(g, px, pz, false);
   }
