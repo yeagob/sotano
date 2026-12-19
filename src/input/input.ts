@@ -68,6 +68,9 @@ export class Input {
   readonly touchMove = { x: 0, y: 0 };
   /** Where the last tap on the world landed (screen pixels); `place` aims at it. */
   readonly touchTap = { x: 0, y: 0 };
+  /** The touch use button in its hook state (Tender la mano, #1076, TOUCH.md §1.1): the `place` verb's hook on touch,
+   *  kept apart from the tap on the world (which always places). `hit` is this frame's press, `held` the finger on it. */
+  readonly hookTouch = { held: false, hit: false };
   /** The camera is out (the Instant Camera's photo mode, #499): two fingers on the look side pinch the zoom, and do not turn the view. */
   cameraMode = false;
   private pinchRatio = 1;
@@ -339,6 +342,18 @@ export class Input {
 
   hit(a: Action) { return !this.suppressed.has(a) && this.rawHit(a); }
 
+  /** The right button pressed for the hook this frame, and held now, on any device (#1076): right click or LT (the `place`
+   *  action's mouse and pad inputs; never the tap on the world), or the touch use button in its hook state. A suppressed
+   *  `place` (a card open, a prompt) suppresses the hook too. */
+  hookHit(): boolean {
+    if (this.suppressed.has('place')) return false;
+    return this.hookTouch.hit || (this.rawHit('place') && !this.touchPressed.has('place'));
+  }
+  hookHeld(): boolean {
+    if (this.suppressed.has('place')) return false;
+    return this.hookTouch.held || this.raw('place');
+  }
+
   hitBy(a: Action): Device | null {
     if (this.suppressed.has(a)) return null;
     const b = BINDING[a];
@@ -430,6 +445,7 @@ export class Input {
 
   endFrame() {
     this.pressed.clear(); this.closingKeys.clear(); this.mousePressed.clear(); this.touchPressed.clear(); this.wheelHit.clear();
+    this.hookTouch.hit = false;
     this.gestureNow = null;
     this.lookDX = 0; this.lookDY = 0;
   }

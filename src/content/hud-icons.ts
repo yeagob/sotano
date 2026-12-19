@@ -255,6 +255,42 @@ export const HUD_ICONS = {
     ],
     palette: { o: 'ink.void', f: 'bone.dim', h: 'mat.crate.hi', b: 'mat.crate.base', d: 'mat.crate.dark' },
   },
+  // Tender la mano (#1076): the use button while the hook can bite (a hook on its rope), and while a rope is out (the
+  // rope cut, with the cut's cross). PROVISIONAL art until the gallery gate (sotano-art).
+  touchHook: {
+    rows: [
+      '.....ooo....',
+      '....offfo...',
+      '....ofoofo..',
+      '.....o.ofo..',
+      '.......ofo..',
+      '......ofo...',
+      '.....oro....',
+      '....oro.....',
+      '...oro......',
+      '..oro.......',
+      '.oro........',
+      '.oo.........',
+    ],
+    palette: { o: 'ink.void', f: 'bone.dim', r: 'copper.base' },
+  },
+  touchHookCut: {
+    rows: [
+      '.....ooo....',
+      '....offfo...',
+      '....ofoofo..',
+      '.....o.ofo..',
+      '.......ofo..',
+      '......ofo...',
+      '.....oro....',
+      '............',
+      '.ff...ff....',
+      '..ff.ff.....',
+      '...fff......',
+      '..ff.ff.....',
+    ],
+    palette: { o: 'ink.void', f: 'bone.paper', r: 'copper.base' },
+  },
   touchInventory: {
     rows: [
       'oooooooooooo',

@@ -50,8 +50,8 @@ export function markSplit(tags: Set<string>, gen: number) {
 
 export default defineItem({
   id: 'dialectic',
-  name: 'Dialectic',
-  description: 'Every clash of ideas gives birth to two new ones.',
+  name: 'Join Forces',
+  description: 'What is hard to picture on your own begins to take shape together.',
   effect: 'Intentions bounce once more. Each bounce splits the intention into two going opposite ways, each carrying half force (at most twice per shot).',
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'intent', 'bounce'],

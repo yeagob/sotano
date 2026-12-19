@@ -57,6 +57,7 @@ import doubleJump from './double-jump';
 import wallSlide from './wall-slide';
 import wallJump from './wall-jump';
 import ledgeGrab from './ledge-grab';
+import lendAHand from './lend-a-hand';
 import irimi from './irimi';
 import fartlek from './fartlek';
 import balasana from './balasana';
@@ -151,6 +152,7 @@ export const GENERATION_ITEMS: readonly ItemDef[] = [
   toxicity,
   friendship,
   teachers,
+  lendAHand,
 ];
 
 // Dowsing still participates in deterministic reservation generation so no other pedestal changes.

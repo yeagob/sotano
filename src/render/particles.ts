@@ -5,6 +5,10 @@ import * as THREE from 'three';
 import { pal } from '../content/palette';
 import { HEART_PICKUP } from '../content/heart-art';
 
+/** A burst mote lives between these many seconds. */
+const BURST_LIFE_MIN = 0.35;
+const BURST_LIFE_MAX = 0.75;
+
 interface P {
   x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; s: number; calm?: boolean;
   /** A streak: a thin box `len` blocks long, laid along (ux, uy, uz). */
@@ -130,11 +134,16 @@ export class Particles {
     }
   }
 
-  /** A burst of cubes from a point. `calm` motes feel no gravity (light, not matter: DECISIONS §7.3). */
-  burst(x: number, y: number, z: number, color: number, n: number, speed = 3, size = 0.08, calm = false) {
+  /**
+   * A burst of cubes from a point. `calm` motes feel no gravity (light, not matter: DECISIONS §7.3). Returns the life of
+   * the longest mote it made, in seconds (0 for none): the time after which the burst is gone (issue #1090).
+   */
+  burst(x: number, y: number, z: number, color: number, n: number, speed = 3, size = 0.08, calm = false): number {
+    let longest = 0;
     for (let i = 0; i < n; i++) {
       if (this.list.length >= this.max) { this.list.shift(); this.rgb.shift(); }
-      const life = 0.35 + fx.random() * 0.4;
+      const life = BURST_LIFE_MIN + fx.random() * (BURST_LIFE_MAX - BURST_LIFE_MIN);
+      longest = Math.max(longest, life);
       this.list.push({
         x, y, z,
         vx: (fx.random() - 0.5) * 2 * speed, vy: fx.random() * speed * 1.2, vz: (fx.random() - 0.5) * 2 * speed,
@@ -142,6 +151,7 @@ export class Particles {
       });
       this.rgb.push(color);
     }
+    return longest;
   }
 
   /** One mote exactly as given (Irimi's aura and speed streaks, issue #306). */

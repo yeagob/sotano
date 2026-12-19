@@ -27,13 +27,15 @@ import { locale } from '../i18n';
 import type { Device } from '../input/bindings';
 import { activeDevice } from '../input/input';
 import { iconCanvas } from './icons';
-import { disposeHoloSheet, hash1, holoSheet } from './panel-holo';
+import { disposeHoloSheet, hash1, holoSheet, SEED_DROP, SEED_OUT } from './panel-holo';
 import {
   IMAGE_CAPTION, PANEL_H, PANEL_W, authorLine, controlLabelKey, fillControls, fitBlock, fitLine, hashString, imageFrame,
   keycapGlyph, keycapLabelKey, keycapVerbKey, keycapWidth, panelImageIds, panelMount, panelSurfaceContains, seededRandom, showsTranslationNote,
   type MeasureAt, type Mount, type MountVariant, type SizeRange, type Size,
 } from './panel-layout';
 
+/** How far (blocks) past a shot's own radius its reach extends to a tutorial projector's lamp (issue #1086). */
+export const PROJECTOR_REACH = 0.3;
 const SANS = 'system-ui, "Segoe UI", sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
@@ -729,6 +731,23 @@ export class Tablets {
         material.userData.holoOpacityGain.value = Math.min(1, material.userData.holoOpacityGain.value + 0.5);
       }
       return slot.canvas;
+    }
+    return null;
+  }
+
+  /**
+   * A shot at a tutorial projector's lamp (issue #1086): the seed of light under a shown panel, and the zone round it
+   * (`PROJECTOR_REACH` past the shot's own radius `r`). Returns the panel's canvas, or null. Any intention counts.
+   */
+  lampAt(x: number, y: number, z: number, r: number): HTMLCanvasElement | null {
+    for (const slot of this.slots.values()) {
+      if (!slot.shown || !slot.mesh.visible) continue;
+      const h = (slot.mesh.geometry as THREE.PlaneGeometry).parameters.height;
+      // the seed in the sheet's own frame (panel-holo.ts holoEmitter): under the sheet, out from the wall
+      const lx = 0, ly = -h / 2 - SEED_DROP, lz = SEED_OUT;
+      const c = Math.cos(slot.mesh.rotation.y), s = Math.sin(slot.mesh.rotation.y);
+      const sx = slot.mesh.position.x + lx * c + lz * s, sy = slot.mesh.position.y + ly, sz = slot.mesh.position.z - lx * s + lz * c;
+      if (Math.hypot(x - sx, y - sy, z - sz) <= r + PROJECTOR_REACH) return slot.canvas;
     }
     return null;
   }

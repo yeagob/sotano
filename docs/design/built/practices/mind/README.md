@@ -10,7 +10,7 @@ The folder holds the practices whose first path tag is mind. Practices that also
 
 | Practice | Quality | Also on | Found in |
 |---|---|---|---|
-| [Deep Focus](DEEP-FOCUS.md) | 2 | Will | treasure rooms, boss rewards |
+| [Mindful Focus](DEEP-FOCUS.md) | 2 | Will | treasure rooms, boss rewards |
 | [Second Brain](SECOND-BRAIN.md) | 3 | none | treasure rooms |
 | [Growth Mindset](GROWTH-MINDSET.md) | 1 | none | treasure rooms, boss rewards |
 | [Visualization](VISUALIZATION.md) | 1 | none | treasure rooms, boss rewards |
@@ -25,7 +25,7 @@ The folder holds the practices whose first path tag is mind. Practices that also
 | [Chunking](CHUNKING.md) | 3 | none | treasure rooms |
 | [Instant Camera](INSTANT-CAMERA.md) | 1 | none | no pool: the Roots lay it from mastery level 7 (issue #355) |
 | [Dual Process](DUAL-PROCESS.md) | 2 | none | treasure rooms |
-| [Dialectic](DIALECTIC.md) | 3 | none | treasure rooms |
+| [Join Forces](DIALECTIC.md) | 3 | none | treasure rooms |
 | [Resonance](RESONANCE.md) | 3 | none | treasure rooms |
 | [Thought Stopping](THOUGHT-STOPPING.md) | 3 | none | treasure rooms |
 | [Triangulation](TRIANGULATION.md) | 4 | none | treasure rooms, vault rooms |
