@@ -11017,7 +11017,7 @@ export class Game {
     else this.skyWindView?.clear();
     this.debrisView.update(this.debris);
     this.missileView.update(this.missiles.list);
-    this.ropeView.update(this.player.grapple.rope, this.ropeHand());
+    this.ropeView.update(this.player.grapple.rope, this.ropeHand(), this.player);
     this.cutHalves.update(dt);
     const marks = holeMarksOf(this.world);
     this.cracks.update(this.world, i => marks.has(i));
