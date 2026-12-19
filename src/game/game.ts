@@ -1,4 +1,4 @@
-import { CardinalJourney } from '../audio/cardinal-journey';
+import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
 import { FootstepPace, footstepUnder } from '../audio/footsteps';
 import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
@@ -1165,6 +1165,7 @@ export class Game {
   }
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
+    this.cardinalJourney.reset();
     this.clearEgo();
     this.treeLandmark?.dispose(); this.treeLandmark = null;
     this.roundCache = null; // same story number can have a different section after Continue
@@ -7171,10 +7172,18 @@ export class Game {
       else this.burningDue = Math.max(0, this.burningDue - dt);
     }
     const slowWater = feet?.key === 'water' && (this.inSky || this.tempWater.near(this.world, Math.floor(b.x), Math.floor(b.y + 0.1), Math.floor(b.z)));
+    const wuWei = this.inventory?.has(FREEDIVING_ID);
+    let waterSurface: number | undefined;
+    if (wuWei && m.feet?.key === 'water') {
+      const w = this.egoWorld ?? this.world;
+      const x = Math.floor(b.x), y = Math.floor(b.y + 0.1), z = Math.floor(b.z);
+      const cell = w.elemAt(x, y, z);
+      if (!isFalling(cell) && !elemKind(w.elemAt(x, y + 1, z))) waterSurface = y + fluidHeight(cell);
+    }
     this.playerMedium = {
       ...m, feet: slowWater && feet ? { ...feet, wade: WATER_PACE } : feet,
       slippery: !!mat(this.world.get(Math.floor(b.x), Math.floor(b.y - 0.05), Math.floor(b.z))).slippery,
-      wuWei: m.head?.key === 'water' && this.inventory?.has(FREEDIVING_ID),
+      wuWei, waterSurface,
     };
     this.actorEnterLeave(p.id, 'player', 'player', this.playerIn, m);
     // the hottest thing touching you hurts (the invulnerability window paces it)
@@ -9083,6 +9092,14 @@ export class Game {
     this.starMarks.secret = { floor: secret.floor, gx: secret.gx, gz: secret.gz };
   }
 
+  /** Submerged exterior is uncharted, even at the same elevation as the Roots or a dungeon floor. */
+  exteriorMapSubmerged(): boolean {
+    const terrain = this.dw?.terrain;
+    if (!terrain || this.world !== this.dw || this.realm !== 'dungeon') return false;
+    const { x, y, z } = this.player.body;
+    return terrain.voidAt(x, z) && this.elementAt(x, y + this.player.eyeHeight, z)?.key === 'water';
+  }
+
   /** Realm precedes height: the coast can be below floor 0 and the mountain can be as high as the crown. */
   exteriorMapZone() {
     const t = this.dw?.terrain;
@@ -9091,12 +9108,14 @@ export class Game {
     return outerMapZone(t.biomes.outerLandmarks, t.surfaceY, x, y, z, t.biomeAt(x,z));
   }
 
-  /** Prescience reads the current run's real entrances, only while out in the exterior world. */
+  /** Prescience reads the current run's real entrances, only beyond the exterior horizon cue. */
   prescienceCompass(): PrescienceFrame | null {
     if (this.stats.get('prescience') < 1 || this.player.dead || !this.below || this.world !== this.dw) return null;
     const terrain = this.dw?.terrain;
     if (!terrain) return null;
     const { x, y, z } = this.player.body;
+    // Use the same radial boundary and terrain origin as the journey cue, not its playback state.
+    if (!reachesHorizon(Math.hypot(x - terrain.cx, z - terrain.cz))) return null;
     const tree = { x: terrain.cx + 0.5, z: terrain.cz + 0.5 };
     // Use the local ground, not the dungeon bands: both the coast and high mountain have different elevations.
     if (y < terrain.groundAt(Math.floor(x), Math.floor(z)) - 3) return null;
@@ -9110,6 +9129,7 @@ export class Game {
 
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
   starMap(showPickups = false): StarMap {
+    if (this.exteriorMapSubmerged()) return { kind: 'uncharted' };
     const b = this.player.body;
     const zone = this.exteriorMapZone();
     if (zone) return { kind: 'outer', zone, cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
@@ -9547,13 +9567,13 @@ export class Game {
 
   private tickMusic(inSilence: boolean) {
     const ms = performance.now();
+    const b = this.player.body, band = bandOf(b.y), t = this.dw?.terrain, x = Math.floor(b.x), z = Math.floor(b.z);
+    const journeyEvent = this.cardinalJourney.sample(b.x, b.z, t?.cx ?? 0, t?.cz ?? 0,
+      !!(this.below && !this.inSky && !this.dimension && !this.player.dead && band === SURFACE && t && !inSilence), ms);
+    if (journeyEvent === 'stop') music.journey('stop');
+    if (journeyEvent === 'start' && music.journey('start')) this.cardinalJourney.acceptStart();
     if (ms - this.musicAt < 250) return;
     this.musicAt = ms;
-    const b = this.player.body, band = bandOf(b.y), t = this.dw?.terrain, x = Math.floor(b.x), z = Math.floor(b.z);
-    const journeyEvent = this.cardinalJourney.sample(b.x,b.z,t?.cx ?? 0,t?.cz ?? 0,
-      !!(this.below && !this.inSky && !this.dimension && !this.player.dead && band===SURFACE && t && !inSilence),ms,
-      !!t && Math.abs(b.y - t.groundAt(x,z)) < 14);
-    if(journeyEvent) music.journey(journeyEvent);
     const skyFloor = this.inSky ? this.sky?.floorAt(b.y) ?? 0 : undefined;
     const r = this.below && band >= 0 ? this.roomAt(b.x, b.y, b.z) : null;
     const outer = this.below && band === SURFACE && t?.voidAt(x, z) ? {
