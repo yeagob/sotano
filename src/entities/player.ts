@@ -75,7 +75,7 @@ export interface PlayerHooks {
   /** Asked before jumping with the stat-based velocity; return the velocity to use, or null to cancel.
    *  `air` is the jump's step in the air: 0 on the ground (or within the coyote time), 1 for the first
    *  air jump, 2 for the second (SKY.md §9). */
-  jump(velocity: number, air: number): number | null;
+  jump(velocity: number, air: number, source?: 'rope'): number | null;
   /** Touched the ground after falling at `fallSpeed` blocks/s. */
   land(fallSpeed: number, x: number, y: number, z: number): void;
   /** The head hit a ceiling while rising at `speed` blocks/s; returns the upward speed to keep. */
@@ -273,6 +273,8 @@ export class Player implements Actor {
   readonly grapple = new Grapple();
   /** The rope snapped this frame (a block came between the hand and the anchor): the game plays the cut. */
   ropeSnapped = false;
+  /** An intentional jump/dash cut the rope this update; the hook cannot relatch on the same input frame. */
+  ropeReleasedByMove = false;
 
   /**
    * Puts the body at a point, still, and drops every motion in progress: a carry, a push, a hold, the
@@ -343,6 +345,7 @@ export class Player implements Actor {
     this.invulnT = Math.max(this.invulnT, DASH_TIME);
     this.pushX = this.pushZ = 0;
     this.jumpBuffer = 0;
+    this.releaseRopeForMove();
     return true;
   }
 
@@ -467,6 +470,7 @@ export class Player implements Actor {
     this.ice.tick(dt);
     const b = this.body;
     this.dashStarted = false;
+    this.ropeReleasedByMove = false;
     this.dashCool = Math.max(0, this.dashCool - dt);
     if (b.onGround) this.dashAirUsed = false;
     if (b.onGround || medium.feet?.fluid || medium.head?.swim || this.flying || opts.phased || this.carrying) this.dashJumps = 0;
@@ -481,7 +485,7 @@ export class Player implements Actor {
     // a carry, flight, a phase or a ghost body is not held by a rope: it ends (#1076)
     if (this.grapple.rope && (this.carrying || this.flying || opts.phased || this.ghost || this.dead)) this.grapple.cut();
     if (this.carrying) this.carryStep(dt, solid);
-    else if (this.dashT > 0) { this.dashStep(dt, solid, hooks); this.slackRope(); }
+    else if (this.dashT > 0) this.dashStep(dt, solid, hooks);
     else if (this.flying || opts.phased) this.flyStep(dt, input, solid);
     else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, opts.air, opts.dune);
     this.dashAge += dt;
@@ -554,6 +558,8 @@ export class Player implements Actor {
   private walk(dt: number, input: Input, stats: Stats, jumpStat: number, solid: (x: number, y: number, z: number) => boolean,
     hooks: PlayerHooks, medium: PlayerMedium, airForces?: AirForces, dune?: DuneFooting) {
     const held = this.heldT > 0;
+    const jumpPressed = !held && input.hit('jump');
+    const ropeJump = jumpPressed && !!this.grapple.rope;
     const { x: s, y: f } = held ? { x: 0, y: 0 } : input.move;
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     let wx = -sin * f + cos * s, wz = -cos * f - sin * s;
@@ -572,13 +578,14 @@ export class Player implements Actor {
       * (wuWei ? WU_WEI_SWIM : 1);
     const b = this.body;
     // a cling let go without an air jump drops straight down: no steering until the body lands or hangs from a ledge
+    if (ropeJump) { this.ledge = null; this.cling = null; this.clingDrop = false; }
     if (this.clingDrop && (b.onGround || swim || !!fluid || this.ledge)) this.clingDrop = false;
     if (this.clingDrop) { wx = wz = 0; this.wishX = this.wishZ = 0; }
     // reeling in pulls the body off a wall or a ledge, and nothing catches it while the rope pulls (#1076)
     const reeling = this.grapple.mode === 'reel';
     this.refreshJumpsAtWall(stats, solid);
-    const grab = stats.ledgeGrab >= 1 && !held && !crouch && !swim && !fluid && !this.ghost && !reeling;
-    const clingOk = stats.wallSlide >= 1 && !held && !swim && !fluid && !this.float && !this.ghost && !reeling;
+    const grab = stats.ledgeGrab >= 1 && !held && !crouch && !swim && !fluid && !this.ghost && !reeling && !ropeJump;
+    const clingOk = stats.wallSlide >= 1 && !held && !swim && !fluid && !this.float && !this.ghost && !reeling && !ropeJump;
     if (this.ledge) {
       const l = this.ledge, toward = wx * l.dx + wz * l.dz;
       if (toward >= -0.3) this.ledgeDropArmed = true;
@@ -597,7 +604,7 @@ export class Player implements Actor {
     }
     if (this.cling) {
       if (!clingOk || b.onGround || !wallAt(b, solid, this.cling)) this.cling = null;
-      else if (input.hit('jump')) {
+      else if (jumpPressed) {
         // only a jump lets go. The Double Jump or the Wall Jump jumps from the cling (the air jump below); without one
         // the body drops straight down
         this.cling = null;
@@ -633,7 +640,7 @@ export class Player implements Actor {
     }
     // hanging from the rope in the air, the swing keeps its way: the walk's pull would brake it, so the body's own steer
     // is the rope's small push instead (ropeStep, SWING_PUSH)
-    const swinging = !!this.grapple.rope && !b.onGround && !swim;
+    const swinging = ropeJump || (!!this.grapple.rope && !b.onGround && !swim);
     if (!swinging) {
       b.vx = ownX + (wx * speed - ownX) * blend + this.pushX;
       b.vz = ownZ + (wz * speed - ownZ) * blend + this.pushZ;
@@ -655,8 +662,7 @@ export class Player implements Actor {
 
     // jump with a little leeway (coyote time and input buffer)
     if (held) this.jumpBuffer = 0;
-    const jumpPressed = !held && input.hit('jump');
-    if (jumpPressed) this.jumpBuffer = JUMP_BUFFER;
+    if (jumpPressed && !ropeJump) this.jumpBuffer = JUMP_BUFFER;
     this.jumpBuffer -= dt;
     this.coyote = b.onGround ? COYOTE : this.coyote - dt;
     const wet = medium.wuWei === true && (fluid?.key === 'water' || wuWei)
@@ -666,25 +672,36 @@ export class Player implements Actor {
     // A real descent back into water (or full submersion under a low ceiling) re-arms, but still needs a new press.
     if (!wet || (b.vy <= 0 && (!this.waterLeapWasWet || wuWei))) this.waterLeapUsed = false;
     this.waterLeapWasWet = wet;
-    if (wet && jumpPressed && !this.waterLeapUsed) this.waterLeapRequested = true;
+    if (wet && jumpPressed && !ropeJump && !this.waterLeapUsed) this.waterLeapRequested = true;
     const surface = medium.waterSurface;
-    if (this.waterLeapRequested && !swim && surface !== undefined && surface - b.y <= 0.35
+    if (!ropeJump && this.waterLeapRequested && !swim && surface !== undefined && surface - b.y <= 0.35
         && (b.vy >= 0 || jumpPressed) && !this.ghost) {
       // The target is from the free surface, not the underwater starting point. Compensate for discrete gravity.
       b.vy = Math.sqrt(2 * GRAVITY * (WU_WEI_BREACH_HEIGHT + Math.max(0, surface - b.y))) - GRAVITY * dt / 2;
       this.waterLeapRequested = false;
       this.waterLeapUsed = true;
       this.jumpBuffer = this.coyote = 0;
-    } else if (swim) {
+    } else if (!ropeJump && swim) {
       // you lose your footing: you sink slowly, and holding Space swims up (and out at the edge)
       this.jumpBuffer = 0;
       b.vy = Math.max(b.vy - GRAVITY * SWIM_G * dt, -SINK);
       if (!held && input.held('jump')) b.vy += (SWIM_UP * (wuWei ? WU_WEI_ASCENT : 1) * Math.sqrt(jumpStat) - b.vy) * (1 - Math.exp(-6 * dt));
-    } else if (fluid?.swim && !b.onGround && !held && input.held('jump')) {
+    } else if (!ropeJump && fluid?.swim && !b.onGround && !held && input.held('jump')) {
       // treading at the surface: Space lifts you out over the edge, like climbing onto a jetty
       b.vy = Math.max(b.vy - GRAVITY * dt, SWIM_OUT * Math.sqrt(jumpStat));
     } else {
-      if (this.jumpBuffer > 0 && this.coyote > 0) {
+      if (ropeJump) {
+        // This is a normal launch from the current position, not an air-jump spend
+        // or refill. The momentum on the rope is preserved by the steering path above.
+        this.releaseRopeForMove();
+        this.waterLeapRequested = false;
+        this.jumpBuffer = this.coyote = 0;
+        const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat), 0, 'rope');
+        if (v !== null) {
+          b.vy = v;
+          if (!fluid && !swim && v > 0) this.dashJumps++;
+        }
+      } else if (this.jumpBuffer > 0 && this.coyote > 0) {
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat) * (fluid ? Math.sqrt(WADE_JUMP) : 1), 0);
         if (v !== null) {
           b.vy = v;
@@ -756,10 +773,10 @@ export class Player implements Actor {
     if (rise > 0 && b.vy === 0 && !b.onGround) b.vy = hooks.bump(rise);
   }
 
-  /** After a dash the rope pays out to the distance the dash went: the dash frees the body, the rope does not yank it back. */
-  private slackRope() {
-    const r = this.grapple.rope, b = this.body;
-    if (r) r.length = Math.max(r.length, Math.hypot(b.x - r.ax, b.y + TIE_Y - r.ay, b.z - r.az));
+  private releaseRopeForMove() {
+    if (!this.grapple.rope) return;
+    this.grapple.cut();
+    this.ropeReleasedByMove = true;
   }
 
   /** A new lateral contact restores the entire jump ladder, not every frame spent against a wall. */
