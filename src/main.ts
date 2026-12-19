@@ -14,6 +14,7 @@ import { IndexedDbRunStore } from './save/run-store';
 import { RunAutosave } from './save/run-autosave';
 import { initAchievementsPage } from './game/achievements-page';
 import { isolatedEgoOn, testBenchOn } from './debug/test-bench';
+import { mountFpsCounter, type FpsCounter } from './debug/fps-counter';
 import type { HeartKind } from './content/heart-art';
 
 import { prepareBootAtlas } from './render/atlas';
@@ -147,6 +148,8 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   };
   (window as any).S = S;
   // ?test: the test bench, a panel to skip floors, hold god mode and read the guide (docs/testing/TEST-BENCH.md)
+  // the always-on FPS counter, also only with ?test (docs/testing/TEST-BENCH.md)
+  const fpsCounter: FpsCounter | null = mountFpsCounter(params);
   if (testBenchOn(params)) {
     const { mountEgoTestExit, mountTestPanel } = await import('./debug/test-panel');
     if(egoScratch){
@@ -169,6 +172,7 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
     const dt = (now - last) / 1000;
     last = now;
     try { game.frame(dt); } catch (err) { console.error('[frame] failed', err); }
+    fpsCounter?.frame(dt);
   };
   requestAnimationFrame(loop);
 }
