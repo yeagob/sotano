@@ -31,6 +31,8 @@ import { chakraNames, enemyText, itemText, materialName, partText } from '../i18
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
 import { fireCompanion } from './companion';
+import { CompanionFlight } from './companion-flight';
+import { FlyingCompanionView } from '../render/flying-companion';
 import { updateComparison } from './comparison-burden';
 import { GENERATION_ITEMS, ITEM_BY_ID, ITEMS, RETIRED_ITEM_BY_ID } from '../content/items';
 import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
@@ -569,6 +571,10 @@ export class Game {
   /** The meditations whose sounds the companions play, one per kind that joins; its own bus, apart from the Sanctuary's. */
   private readonly companionAudio = new MeditationAudio();
   private companionChimes = 0;
+  /** The Friendship or Teachers companion flying beside the player (issue #994); the echo leaves from where it is. */
+  private readonly escortFlight = new CompanionFlight();
+  private escortView!: FlyingCompanionView;
+  private readonly escortSolid = (x: number, y: number, z: number) => this.solid(x, y, z);
   /** The meditations of the ascent (ILLUMINATION.md §3a): the 40-second blocks of sky and sound, from the first checkpoint on. */
   private ascentBlocks: AscentBlocks | null = null;
   private ascentSky: MeditationSky | null = null;
@@ -1017,6 +1023,7 @@ export class Game {
     // each world's scene objects hang under its own group; only the active one is visible (SKY.md §2.3)
     this.scene.add(this.dungeonRoot, this.skyRoot);
     this.skyRoot.visible = false;
+    this.escortView = new FlyingCompanionView(this.scene);
     this.gate = new RealmGate(this.realmGateHost());
     this.scene.add(new THREE.HemisphereLight(pal('light.core'), pal('rock.f1.outline'), 2.0));
     const sun = new THREE.DirectionalLight(pal('sky.albedo'), 1.0);
@@ -7409,7 +7416,7 @@ export class Game {
     const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
     const from = castOrigin(p.eye, right, side, dir);
     this.intents.fire(ev.intent, from, dir, new THREE.Vector3(p.body.vx, 0, p.body.vz));
-    fireCompanion(this.inventory?.companion, this.intents, ev.intent, p.eye, dir, right);
+    fireCompanion(this.inventory?.companion, this.intents, ev.intent, p.eye, dir, right, this.escortOrigin());
     this.enemies.mirror(p.body.x, p.body.z, 16, dir.x, dir.y, dir.z);
     this.hands.fire(side);
     if (this.stats.all.twinCast >= 1) p.castSide = nextCastSide(side);
@@ -10536,8 +10543,22 @@ export class Game {
 
   private drawHands(dt: number, active: number) {
     const p = this.player, top = p.hand.length - 1, second = top === active ? top - 1 : top;
-    this.hands.update(dt, p.walkPhase, p.active ?? 0, p.hand[second] ?? 0, p.chargeAt(active), p.chargeAt(second), this.inventory?.companion);
+    this.hands.update(dt, p.walkPhase, p.active ?? 0, p.hand[second] ?? 0, p.chargeAt(active), p.chargeAt(second));
+    this.flyEscort(dt);
   }
+
+  /** The companion follows a loose spot beside the view, round walls and under ceilings (issue #994). */
+  private flyEscort(dt: number) {
+    const def = this.inventory?.companion, p = this.player, b = p.body;
+    if (!def) { this.escortFlight.reset(); this.escortView.hide(); return; }
+    const ex = b.x, ey = b.y + p.eyeHeight, ez = b.z;
+    this.escortFlight.update(dt, ex, ey, ez, -Math.sin(p.yaw), -Math.cos(p.yaw), this.escortSolid);
+    const f = this.escortFlight;
+    this.escortView.update(def, f.x, f.y, f.z, { x: ex, y: ey, z: ez });
+  }
+
+  /** Where the echo leaves from: the flying companion, or undefined before it has a place (the old shoulder origin). */
+  private escortOrigin() { return this.escortFlight.ready ? this.escortFlight : undefined; }
 
   private setViewDistance(far: number) {
     if (this.camera.far === far) return;
@@ -10785,6 +10806,7 @@ export class Game {
     this.companionView?.dispose();
     this.companionView = null;
     this.companionChimes = 0;
+    this.escortFlight.reset();
     this.ascentBlocks?.stop();
     this.ascentBlocks = null;
     this.ascentSky?.dispose();
@@ -11377,7 +11399,7 @@ export class Game {
     if(ev.cancelled)return;
     const b=this.player.body;
     this.egoIntents?.fire(ev.intent,from,dir,new THREE.Vector3(b.vx,0,b.vz));
-    if (this.egoIntents) fireCompanion(this.inventory?.companion, this.egoIntents, ev.intent, this.player.eye, dir, right);
+    if (this.egoIntents) fireCompanion(this.inventory?.companion, this.egoIntents, ev.intent, this.player.eye, dir, right, this.escortOrigin());
     const side=this.castHand();
     this.hands.fire(side);
     if(this.stats.all.twinCast>=1)this.player.castSide=nextCastSide(side);
