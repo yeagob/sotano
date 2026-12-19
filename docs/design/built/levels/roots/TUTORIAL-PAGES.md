@@ -149,7 +149,7 @@ The tables are generated from the English file; the Spanish file has the same id
 | bridge S | 4-bridge-s | lesson | Staying alive | Hearts: up to 15 total. Red hearts heal one; you cannot pick them up at full health. Invulnerability: after a hit. Breath: time underwater. |  | training/en/resist |
 | seal N | 4-seal-n | plate | Guardians (The ones in the crown) | Above the roots, a tree rises. Five guardians and their herds: panda, koala, elephant, lion, horse. |  | bestiary/guardian-panda |
 | seal S | 4-seal-s | prose |  | Above and below are the same journey. What you see in the crown gives you heart to go down; what you learn at the bottom is what lets you climb. |  |  |
-| crates N | 4-crates-n | lesson | Casting patterns | Twin Cast: alternate hands. Triad: three strands spread apart. Spiral: three strands twist around. |  | training/en/patterns |
+| crates N | 4-distant-lands-n | lesson | Casting patterns | Twin Cast: alternate hands. Triad: three strands spread apart. Spiral: three strands twist around. |  | training/en/patterns |
 | crates S | 4-crates-s | lesson | Special abilities | Flight Force: grows as a shot flies. Freeze Sphere: freezes as it expands. Air Shield: protects you in the air. |  | training/en/special |
 | spring N | 4-spring-n | prose |  | Water puts out fire and turns lava to stone. What calms also builds. |  |  |
 | spring S | 4-spring-s | prose |  | If something down here has no name yet, it is because it is still being made, like you. This world is not finished, and that is why it is still alive. |  |  |
