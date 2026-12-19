@@ -2,7 +2,7 @@
 
 Fuente única para el cursor de revisión, en orden alfabético de ID. No cambiar identificadores al renombrar. Antes de revisar, leer ficha completa y después validar por separado nombre, frases, enseñanza y efecto. Mantener la misma frase al recoger y en pausa, salvo decisión explícita. Intentar que tenga ritmo y rima natural en castellano e inglés, sin perder el sentido; no sustituir texto aprobado por propuestas sin validar. La fuente es opcional: solo se muestra si se conserva deliberadamente. Uso del lector: [READ-PRACTICE](../../tools/book-editor/READ-PRACTICE.md).
 
-**Siguiente/en curso:** `distillation` (Macerar). Nombre, textos, efecto e icono aprobados; retomar con la siguiente práctica por identificador.
+**Siguiente/en curso:** `double-jump`. Nombre elegido en la revisión: «Impulso doble» (pendiente de aplicar al cerrar la ficha). Retomar la frase corta: las dos frases actuales se rechazaron y no hay reemplazo aprobado. No se ha modificado la ficha en el juego.
 
 | ID | Revisión | Integración |
 | --- | --- | --- |
