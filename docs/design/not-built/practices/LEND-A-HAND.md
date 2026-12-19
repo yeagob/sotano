@@ -52,7 +52,7 @@ The practice only adds a way to move: it reaches ledges, crosses gaps, slows a f
 
 ## Art and sound (provisional)
 
-The rope is a thin copper strand (`copper.base`) from the right hand to the anchor; the hook a small bone-grey shape (`bone.dim`) on the bitten face; both unlit (`src/render/grapple-rope.ts`). The icon is an open hand under a hook on its rope (`bone.paper`, `copper.base`, `bone.dim`, the grass outline). The touch glyphs are `touchHook` and `touchHookCut` (`src/content/hud-icons.ts`). All of it waits for the gallery gate (sotano-art). Sound uses the existing cues: the place knock when the hook bites, the select click when the rope is cut or snaps. Missing (sotano-sound): a throw whoosh, a rope creak while swinging, a reel ratchet.
+The rope is a thin copper strand (`copper.base`) from the right hand to the anchor; the hook a small bone-grey shape (`bone.dim`) on the bitten face; both unlit (`src/render/grapple-rope.ts`). When fully reeled in and the body is already near the anchor, the visible strand blends down to a tiny stub at the hook (#1105). The change is visual only: if the body is still far away or the rope is still long, the full strand is visible; cutting hides both meshes. The icon is an open hand under a hook on its rope (`bone.paper`, `copper.base`, `bone.dim`, the grass outline). The touch glyphs are `touchHook` and `touchHookCut` (`src/content/hud-icons.ts`). All of it waits for the gallery gate (sotano-art). Sound uses the existing cues: the place knock when the hook bites, the select click when the rope is cut or snaps. Missing (sotano-sound): a throw whoosh, a rope creak while swinging, a reel ratchet.
 
 ## Code and tests
 
