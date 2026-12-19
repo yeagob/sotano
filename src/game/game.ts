@@ -3594,6 +3594,7 @@ export class Game {
       },
       solid: (x, y, z) => this.solid(x, y, z),
       // a positive stroke only reaches blocks it can mend: the damaged ones
+      tier: (x, y, z) => mat(this.world.get(x, y, z)).tier,
       breakable: (x, y, z) => {
         const id = this.world.get(x, y, z);
         if (id === AIR || !isFinite(mat(id).hp)) return false;
@@ -3620,18 +3621,23 @@ export class Game {
           this.world.get(hit.x, hit.y, hit.z), 'affirmation'),
       // a stroke that reaches the alembic brews at it, exactly as a shot does (intentHitsBlock)
       answer: (x, y, z) => { if (this.world.get(x, y, z) === MAT.alembic) this.hitLab(x, y, z, this.stroke.polarity); },
+      bounced: event => { this.bus.emit('intentBounce', event); },
+      beamBlockHit: (hit, point, dir, intent) => {
+        this.intentHit('block', -1, point, new THREE.Vector3(hit.nx, hit.ny, hit.nz),
+          dir.clone().multiplyScalar(intent.speed), intent, { x: hit.x, y: hit.y, z: hit.z });
+      },
       targets: () => [
         ...this.router.targets(),
         ...this.enemies.list
           .filter(e => e.alive && e.spawning <= 0 && this.meets(e, this.stroke.polarity))
           .map(e => ({ id: e.id, x: e.body.x, y: e.body.y, z: e.body.z, hw: e.body.hw, h: e.body.h })),
       ],
-      hit: (id, damage, kx, kz, source) => {
+      hit: (id, damage, kx, kz, source, beamIntent) => {
         const warm = !this.stroke.warmed.has(id);
         this.stroke.warmed.add(id);
         this.intentTouch(id, damage, kx, kz, source === 'beam' ? 'beam' : 'cut', source, this.stroke.polarity, warm);
         // a routed actor takes the stroke through the router alone: no projection effects reach it
-        if (warm && source !== 'blade' && this.stroke.intent && !this.router.owns(id)) this.strokeHit(id, kx, kz, this.stroke.intent);
+        if (warm && source !== 'blade' && this.stroke.intent && !this.router.owns(id)) this.strokeHit(id, kx, kz, beamIntent ?? this.stroke.intent);
       },
       clearProjectiles: inside => { this.enemies.clearProjectiles(p.faction, inside); },
       sweep: (points, damage) => this.wormBreath(points, damage),
