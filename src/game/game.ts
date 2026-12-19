@@ -981,6 +981,8 @@ export class Game {
   /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
   private photo: { floor: number; reason: PhotoReason; zoom: number } | null = null;
   private photoTaken = 0;
+  /** A press whose photo is not yet rendered: taken from the press's pose, on the frame after the press (#1090). */
+  private pendingShot: { floor: number; at: number; id: string; pose: THREE.PerspectiveCamera; armed: boolean } | null = null;
   private readonly walls: WallSink = {
     show: (room, side, panel, page) => this.tablets.show(room, side, panel, page),
     stone: page => this.setStone(page),
@@ -2723,22 +2725,37 @@ export class Game {
     return false;
   }
 
+  /**
+   * The shutter (#1090): the press keeps the camera's pose (its bob, its shake and its zoom), closes photo mode, and
+   * plays the shutter, the flash and the toast on this frame. The photo is rendered one frame later, in drawWorld
+   * (takePendingPhoto), when the block-break effects of the press frame have gone and the hole stays.
+   */
   shutter(): boolean {
     const shot = this.photo;
     if (!shot) return false;
-    // the photo is the view on the screen: the camera as the last frame drew it, with its bob, its shake and its zoom
-    const src = capturePhoto(this.renderer, this.scene, this.camera);
-    this.leavePhoto();
-    if (!src) return false;
     const at = Date.now();
-    const slot = this.album.add({ id: photoId(shot.floor, at, ++this.photoTaken), floor: shot.floor, at, src });
-    if (slot === null) return false;
+    this.pendingShot = { floor: shot.floor, at, id: photoId(shot.floor, at, ++this.photoTaken), pose: this.camera.clone(), armed: false };
     this.photoSpent.add(shot.floor);
+    this.leavePhoto();
     sfx3.shutter();
     this.hud.flash(pal('bone.paper'));
     this.hud.toast('toast.photo.taken');
-    if (this.album.full) this.bus.emit('photoPanelFull', { photos: this.album.count });
     return true;
+  }
+
+  /**
+   * Takes the pending photo on the frame after its press (#1090): the press frame only arms it. The camera is the
+   * press's pose; the world is the frame drawn now. A photo that cannot be kept gives its floor's photo back.
+   */
+  private takePendingPhoto() {
+    const shot = this.pendingShot;
+    if (!shot) return;
+    if (!shot.armed) { shot.armed = true; return; }
+    this.pendingShot = null;
+    const src = capturePhoto(this.renderer, this.scene, shot.pose);
+    const slot = src ? this.album.add({ id: shot.id, floor: shot.floor, at: shot.at, src }) : null;
+    if (slot === null) { this.photoSpent.delete(shot.floor); return; }
+    if (this.album.full) this.bus.emit('photoPanelFull', { photos: this.album.count });
   }
 
   private photoFrame() {
@@ -10539,6 +10556,7 @@ export class Game {
       this.renderer.clearDepth();
       if (!this.photo && !rite) this.renderer.render(this.hands.scene, this.hands.camera);
     }
+    this.takePendingPhoto();
     return true;
   }
 
