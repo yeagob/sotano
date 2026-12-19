@@ -11,7 +11,7 @@ Any controller the browser exposes with the **standard mapping** (Xbox, PlayStat
 | jump (hold to swim up; with air jumps, again in the air) | A |
 | cast (hold) | RT |
 | launch a missile (with Dr. Launcher) | a quick double press of RT (within 0.3 s) |
-| place | LT |
+| place | LT (with Tender la mano, the grappling hook when not placing: README §3.1) |
 | throw | B |
 | drink | X |
 | miracle (Kairos) | D-pad Up |

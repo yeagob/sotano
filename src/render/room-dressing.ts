@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import { pal, palCss, type PalToken } from '../content/palette';
 import { templeSeal } from './temple-seal';
+import { LIGHT_BASE, LIGHT_REACH, stepLight } from './light-steps';
+import type { Polarity } from '../combat/polarity';
 import { TorchMotion, type TorchPasser } from './torch-motion';
 import type { LightSource, RoomLight } from './room-light';
 import type { Mount } from './panel-layout';
@@ -110,6 +112,9 @@ interface LampView {
   readonly group: THREE.Object3D;
   /** The wall block its bracket is fixed to: when it is gone, the torch goes too. */
   readonly support: BlockCell;
+  /** The point an intention shoots at, and its brightness level (light-steps.ts; 1 is the base). */
+  readonly at: LightPoint;
+  level: number;
   lit: number;
 }
 
@@ -182,7 +187,8 @@ function buildLamp(p: LampPlace, room: number, parent: THREE.Object3D, light?: R
   const fx = ox + dx * 0.3125, fy = p.y + 0.75, fz = oz + dz * 0.3125;
   // the light sits a little into the room from the flame, so the wall behind takes it as a pool, not a hot spot
   const source = light?.addSource(room, ox + dx * 0.5, fy, oz + dz * 0.5);
-  return { room, motion: new TorchMotion(fx, fy, fz, unit(room, p.x, p.z, 9) * 10), flame: flameMesh, wallPool, floorPool, source, group, support: lampSupport(p), lit: 0 };
+  return { room, motion: new TorchMotion(fx, fy, fz, unit(room, p.x, p.z, 9) * 10), flame: flameMesh, wallPool, floorPool, source, group, support: lampSupport(p), lit: 0,
+    at: { x: ox + dx * 0.5, y: fy, z: oz + dz * 0.5 }, level: LIGHT_BASE };
 }
 
 // Twig wedges and a forked root carry a shallow fired-earth oil cup. Each step is one atlas texel.
@@ -207,7 +213,7 @@ function rootsSconce(p: LampPlace, room: number, parent: THREE.Object3D, light: 
   const inward = 0.375;
   const sx = p.x + (p.side === 'x-' ? inward : p.side === 'x+' ? 1 - inward : 0.5);
   const sz = p.z + (p.side === 'z-' ? inward : p.side === 'z+' ? 1 - inward : 0.5);
-  return { mesh: fire, motion, source: light.addSource(room, sx, p.y + 0.75, sz), group: g, support: lampSupport(p) };
+  return { mesh: fire, motion, source: light.addSource(room, sx, p.y + 0.75, sz), group: g, support: lampSupport(p), at: { x: sx, y: p.y + 0.75, z: sz }, level: LIGHT_BASE };
 }
 
 /** The Roots' sconce: a root out of the wall holding a fired-earth oil cup, in texels (X out of the wall, Y up). */
@@ -269,7 +275,7 @@ function sanctuaryPendant(room: DressingRoom, world: DressingWorld, group: THREE
   lamp.position.set(x, y + 0.25, z);
   g.add(lamp);
   // the pendant hangs free in the middle of the room: brighter than a sconce (2.6 ×), the room's main light
-  return { mesh: fire, motion: new TorchMotion(x, y + 0.25, z, 2.7), source: light.addSource(room.id, x, y + 0.25, z, 2.6), light: lamp, group: g, support: hung };
+  return { mesh: fire, motion: new TorchMotion(x, y + 0.25, z, 2.7), source: light.addSource(room.id, x, y + 0.25, z, 2.6), light: lamp, group: g, support: hung, at: { x, y: y + 0.25, z }, level: LIGHT_BASE };
 }
 
 /** The opening composition of the Roots (the first look and the turn to the Sanctuary): its fixtures are placed by hand. */
@@ -279,6 +285,9 @@ const ROOTS_FIXTURES: Record<string, SconceMount[]> = {
   'roots-gift': [{ column: 6, side: 'z-' }, { column: 9, side: 'z+' }],
   'roots-door': [{ column: 8, side: 'z+' }],
 };
+
+/** A point of light in the world, where an intention can shoot it (issue #1086). */
+export interface LightPoint { readonly x: number; readonly y: number; readonly z: number }
 
 /** A fixture that is always lit (the Roots have no projections): its flame, its motion and its light. */
 interface Wick {
@@ -290,6 +299,9 @@ interface Wick {
   readonly group: THREE.Object3D;
   /** The block it hangs on; a fixture with none is not taken down. */
   readonly support?: BlockCell;
+  /** The point an intention shoots at, and its brightness level (light-steps.ts; 1 is the base). */
+  readonly at: LightPoint;
+  level: number;
 }
 
 const ember = new THREE.Color(pal('light.ember'));
@@ -454,8 +466,8 @@ export class RoomDressing {
     const shaded = !!this.light?.enabled;
     for (const { wicks } of this.floors.values()) for (const wick of wicks) {
       animateFlame(wick.mesh, wick.motion, this.t, dt, body);
-      wick.source.energy = wick.motion.energy;
-      if (wick.light) wick.light.intensity = 24 * wick.motion.energy;
+      wick.source.energy = wick.motion.energy * wick.level;
+      if (wick.light) wick.light.intensity = 24 * wick.motion.energy * wick.level;
     }
     for (const { lamps } of this.floors.values()) for (const l of lamps) {
       const target = cleared(l.room) ? 1 : 0;
@@ -469,15 +481,15 @@ export class RoomDressing {
         const k = 0.7 + 0.3 * strength;
         l.flame.scale.set(k, l.motion.height * k, k);
         l.wallPool.visible = l.floorPool.visible = false;
-        if (l.source) l.source.energy = strength * l.motion.energy;
+        if (l.source) l.source.energy = strength * l.motion.energy * l.level;
         continue;
       }
       if (l.source) l.source.energy = 0;
       if (l.lit <= 0.001) { l.lit = 0; l.flame.visible = l.wallPool.visible = l.floorPool.visible = false; continue; }
       animateFlame(l.flame, l.motion, this.t, dt, body);
       l.flame.visible = l.wallPool.visible = l.floorPool.visible = true;
-      (l.wallPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.34 * l.motion.energy;
-      (l.floorPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.22 * l.motion.energy;
+      (l.wallPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.34 * l.motion.energy * l.level;
+      (l.floorPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.22 * l.motion.energy * l.level;
     }
   }
 
@@ -510,6 +522,24 @@ export class RoomDressing {
         (o.material as THREE.Material).dispose();
       }
     });
+  }
+
+  /**
+   * An intention reaches a point of light (issue #1086): the nearest torch or wall lamp within its radius `r` (plus
+   * LIGHT_REACH) takes one step of its brightness, up for a positive intention and down for a negative one. Returns
+   * true when a light was hit, so the intention ends there. A light at its limit still takes the hit and does not change.
+   */
+  shootLight(x: number, y: number, z: number, r: number, polarity: Polarity): boolean {
+    const reach = r + LIGHT_REACH;
+    let best: LampView | Wick | undefined;
+    let bestD = reach * reach;
+    for (const { lamps, wicks } of this.floors.values()) for (const item of [...lamps, ...wicks]) {
+      const d = (item.at.x - x) ** 2 + (item.at.y - y) ** 2 + (item.at.z - z) ** 2;
+      if (d <= bestD) { bestD = d; best = item; }
+    }
+    if (!best) return false;
+    best.level = stepLight(best.level, polarity);
+    return true;
   }
 
   dispose() {

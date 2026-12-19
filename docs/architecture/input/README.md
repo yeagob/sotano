@@ -47,7 +47,7 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 | look | axis | play | mouse | right stick | drag on the right |
 | jump | hold | play | Space | A | the arrow |
 | cast | hold | play | left click | RT | the bead of light |
-| place | press | play | right click | LT | a tap on the block (aims at the tap) |
+| place | press | play | right click (with Tender la mano: the hook when not placing, §3.1) | LT (the same rule) | a tap on the block (aims at the tap); the hook is the use button in its hook state (TOUCH §1.1) |
 | throw | press | play | Q | B | the use button (the flying block): one button for the active hand, shared with drink |
 | drink | press | play | G | X | the use button, while a flask is on top of the hand (drawn as that flask) |
 | bomb | press | play | E | RB | the bomb |
@@ -113,9 +113,22 @@ Every verb the player has, against each device, including the verbs that are a n
 | confirm, navigate, back | menus | Enter / click, arrows, Esc | A, d-pad, B | tap, tap, ✕ / Keep | had it |
 | the Sanctuary (skip, mute, calm, voice) | the Boundary | N, M, C, V | RB, X, Y, LB | its bar's buttons | had it |
 
-Count: 33 actions in `BINDINGS`, plus 6 verbs that are a new meaning of one (air jumps, missile, slow time, brewing, polarity's half turn, riding the deep desert's worm). Before #377 two actions (crouch, dash) and the slow time that rides on crouch had no visible touch control; after it, none.
+Count: 33 actions in `BINDINGS`, plus 7 verbs that are a new meaning of one (air jumps, missile, slow time, brewing, polarity's half turn, riding the deep desert's worm, the grappling hook of Tender la mano). Before #377 two actions (crouch, dash) and the slow time that rides on crouch had no visible touch control; after it, none.
 
-**Shared touch buttons.** One: the **body button**, for crouch and dash (`touch.shared: 'body'`, `SHARED_TOUCH` in `bindings.ts`, the rule in `src/input/context-button.ts`). They share because both are body verbs given by a practice, and most runs hold only one of them, so one place on screen is enough; with both, the stick decides: still kneels, moving dashes (TOUCH §1.1). No other touch control is shared; the test lists every clash and allows only this one.
+**Shared touch buttons.** One: the **body button**, for crouch and dash (`touch.shared: 'body'`, `SHARED_TOUCH` in `bindings.ts`, the rule in `src/input/context-button.ts`). The use button (throw and drink) also takes the hook of Tender la mano in its hook state (§3.1); that is a state of the button, not a binding, so it adds no clash. They share because both are body verbs given by a practice, and most runs hold only one of them, so one place on screen is enough; with both, the stick decides: still kneels, moving dashes (TOUCH §1.1). No other touch control is shared; the test lists every clash and allows only this one.
+
+### 3.1 The right button: place or the hook (Tender la mano, #1076)
+
+No new action: the hook is a new meaning of `place` (right click, LT), decided by one function, `rightButtonVerb` in `src/input/context-button.ts`, which `Game.rightButton` asks at every press:
+
+| At the press | The right button |
+|---|---|
+| without Tender la mano (the `grapple` stat) | places as before (throws the block when nothing is in reach) |
+| a block (or anything placeable) in hand, and the aim meets a block within the placing reach (the placement zone) | places, exactly as without the practice; the hook never fires |
+| anything else, with no rope out | fires the hook along the aim (HOOK_RANGE, 14 blocks); a miss does nothing. Keep holding to reel in at once |
+| anything else, with a rope out | hold reels in; release swings; a tap (press and release within TAP_S, 0.2 s) cuts the rope |
+
+A press that was the hook's stays the hook's until its release (`Game.hookPress`), whatever the hand does meanwhile. The press that fired never counts as a tap, so a quick click fires a hook and leaves it on. The state machine is `Grapple` (`src/physics/grapple.ts`). The gamepad gets the same rule on LT (`Input.hookHit`, `Input.hookHeld` read the `place` action's mouse and pad inputs). On touch, `place` stays the tap on the world (always placement); the hook is the use button in its hook state (`useButtonHooks`, TOUCH §1.1), never a new place on screen. A suppressed `place` (a card, a prompt) suppresses the hook too. References: Minecraft (the use button does what the held thing does: a fishing rod is cast and reeled on the same right click), Noita (one button, the held tool decides), Isaac (an item changes what a button does, never adds one).
 
 **Air jumps** (with the Triple Jump, [built/player/TRIPLE-JUMP.md](../../design/built/player/TRIPLE-JUMP.md)). No new action: while you are off the ground, a second press of jump is the next air jump (the Triple Jump gives two, the Double Jump one). It is the same button, the same press on every device, and it needs no `BINDINGS` change. The words for jump name the air jumps (`controls.jump`, every device's row). References: Minecraft (a double jump is the same jump button, pressed again in the air), Noita (the levitate key is held, not a new key), Isaac (a practice changes what the one button does, never adds a button).
 

@@ -170,8 +170,9 @@ describe('the Shadow: the mirror', () => {
     expect(fast.shot.interval).toBeLessThan(FALLBACK.shot.interval / 2);
   });
 
-  it('carries your burdens: Deep Focus lowers its damage as it lowers yours', () => {
-    expect(mirrorOf(['deepfocus']).shot.damage).toBeCloseTo(FALLBACK.shot.damage * 0.8, 9);
+  it('copies the diminishing Force bonus of Mindful Focus', () => {
+    expect(mirrorOf(['deepfocus']).shot.damage).toBeCloseTo(FALLBACK.shot.damage * 1.2, 9);
+    expect(mirrorOf(['deepfocus', 'deepfocus', 'deepfocus']).shot.damage).toBeCloseTo(FALLBACK.shot.damage * 1.35, 9);
   });
 
   it('weapons, missiles, dash and jumps', () => {

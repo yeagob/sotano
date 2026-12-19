@@ -117,6 +117,9 @@ import { validateCatalogue, validateItem } from '../items/validate';
 import { CUBE_HIT_SPEED, DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
 import { RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight } from '../physics/rapport-charge';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
+import { castHook, HOOK_RANGE, ropeHolds, TIE_Y } from '../physics/grapple';
+import { rightButtonVerb } from '../input/context-button';
+import { GrappleRopeView } from '../render/grapple-rope';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
 import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH, dealMarks, type KairosMark } from './kairos';
 import { worldFrame } from './time-scale';
@@ -130,10 +133,11 @@ import { TreeLandmark } from '../render/tree-landmark';
 import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, TREE_LANDMARK_FULL_NATIVE, TREE_LANDMARK_SCENIC_NEAR, treeNativeRows } from '../world/tree-landmark';
 import { OuterSightlineView } from '../render/outer-sightline-view';
 import { OUTER_SIGHTLINE_START } from '../world/outer-sightlines';
-import { CrackView, CutHalves, DebrisView, HoleMarks } from '../render/debris-view';
+import { CrackView, CutHalves, DebrisView, HALF_LIFE as CUT_HALF_LIFE, HoleMarks } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
 import { Hands } from '../render/hands';
 import { Particles } from '../render/particles';
+import { photoSettled, photoSettleAt } from './photo-wait';
 import { WindView } from '../render/wind-view';
 import { OuterAtmosphere } from '../render/outer-atmosphere';
 import { calmClimate, coastSunCorridor, exteriorWeight, holdCoastalSun, OUTDOOR_ATMOSPHERE_FROM, sampleClimate, WEST_SUN_FIRST_LIGHT } from '../render/outer-climate';
@@ -143,6 +147,7 @@ import { Wind } from './wind';
 import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
+import { shotPanelFace, shotProjector } from '../render/light-steps';
 import { RoomLight, roomLightOff } from '../render/room-light';
 import { BOMB_LIGHT_ENERGY, BOMB_LIGHT_RADIUS, BURST_ENERGY, BURST_LIFE, BURST_SPILL, burstEnvelope, DynamicLights } from '../render/dynamic-lights';
 import { addFriendlyLights } from '../render/friendly-light';
@@ -790,6 +795,10 @@ export class Game {
   /** Bombs in flight, launched by a double tap with the `missile` stat (Dr. Launcher). */
   private missiles = new Missiles();
   private missileView: MissileView;
+  /** Tender la mano (#1076): the rope and hook drawn from the right hand (provisional art). */
+  private ropeView: GrappleRopeView;
+  /** The right button is held for the hook (its press was the hook's, not a placement): its release swings or cuts. */
+  private hookPress = false;
   /** Game time of the last press of the fire control, for the double tap. */
   private lastCastTap = -Infinity;
   /** The double-tap hint has been shown this run. */
@@ -983,6 +992,12 @@ export class Game {
   /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
   private photo: { floor: number; reason: PhotoReason; zoom: number } | null = null;
   private photoTaken = 0;
+  /** A press whose photo is not yet rendered: taken from the press's pose, once its break effects have settled (#1090). */
+  private pendingShot: { floor: number; at: number; id: string; pose: THREE.PerspectiveCamera; armed: boolean; settleAt: number } | null = null;
+  /** The automatic camera of a hole opened by a toll: entered once the hole's break effects have settled (#1090). */
+  private pendingToll: { floor: number; settleAt: number } | null = null;
+  /** The game time at which the latest break effect (a burst of chips, a slice) ends: a photo waits for the effects alive at its press (#1090). */
+  private breakFxEndsAt = -Infinity;
   private readonly walls: WallSink = {
     show: (room, side, panel, page) => this.tablets.show(room, side, panel, page),
     stone: page => this.setStone(page),
@@ -1036,6 +1051,7 @@ export class Game {
     this.scene.add(this.stars);
     this.debrisView = new DebrisView(this.scene, this.atlas, MAX_CUBES);
     this.missileView = new MissileView(this.scene);
+    this.ropeView = new GrappleRopeView(this.scene);
     this.cutHalves = new CutHalves(this.scene, this.atlas);
     this.cracks = new CrackView(this.scene);
     // a cracking block's cracks take the light of the block under them (practices and intentions too)
@@ -1047,8 +1063,16 @@ export class Game {
         if (this.photo || this.hud.screenOpen || this.hud.bannerOpen || this.player.dead || this.sandbox) return false;
         const canvas = this.tablets?.hit(p.x, p.y, p.z, n.z, t.polarity);
         if (!canvas) return false;
-        if (t.polarity === 'positive') this.hud.bookPanel(canvas);
-        return true;
+        // a negative intention only darkens the sheet (tablets.hit); a positive one opens its tutorial (issue #1086)
+        return shotPanelFace(canvas, t.polarity, c => this.hud.bookPanel(c));
+      },
+      // a tutorial projector's lamp opens its tutorial; a torch or wall lamp steps its light (issue #1086)
+      shootLight: (x, y, z, r, polarity) => {
+        if (this.photo || this.hud.screenOpen || this.player.dead) return false;
+        const canvas = this.tablets?.lampAt(x, y, z, r);
+        if (canvas) return shotProjector(canvas, this.hud.bannerOpen, c => this.hud.bookPanel(c));
+        if (this.hud.bannerOpen) return false;
+        return this.dressing?.shootLight(x, y, z, r, polarity) ?? false;
       },
       hitBlock: (hit, t, shot) => this.intentHitsBlock(hit, t.mining, t.polarity, shot),
       absorbAt: (x, y, z, r) => this.absorbBlocksAt(x, y, z, r),
@@ -1243,6 +1267,7 @@ export class Game {
     this.photoMount = null;
     this.photoSpent.clear();
     this.photoZone = undefined;
+    this.dropPendingPhotos();
     this.leavePhoto();
     // the walls exist before floor 0 is carved: the page the run starts on decides its layout (EASY-LAYOUT §7)
     this.roots = openRoots(sandbox !== null, {
@@ -1758,6 +1783,7 @@ export class Game {
    */
   resume(s: RunSnapshot): ResumeResult {
     if(this.isolatedEgoTest)return {ok:false,reason:'invalid'};
+    this.dropPendingPhotos();
     const cls = classifyRun(s, { runVersion: RUN_VERSION, genVersion: GEN_VERSION });
     if (cls !== 'resumable') return { ok: false, reason: cls === 'readOnly' ? 'newer' : 'older' };
     const unknown = this.unknownIds(s);
@@ -2729,22 +2755,58 @@ export class Game {
     return false;
   }
 
+  /**
+   * The shutter (#1090): the press keeps the camera's pose (its bob, its shake and its zoom), closes photo mode, and
+   * plays the shutter, the flash and the toast on this frame. The photo is rendered one frame later, in drawWorld
+   * (takePendingPhoto), when the block-break effects of the press frame have gone and the hole stays.
+   */
   shutter(): boolean {
     const shot = this.photo;
     if (!shot) return false;
-    // the photo is the view on the screen: the camera as the last frame drew it, with its bob, its shake and its zoom
-    const src = capturePhoto(this.renderer, this.scene, this.camera);
-    this.leavePhoto();
-    if (!src) return false;
     const at = Date.now();
-    const slot = this.album.add({ id: photoId(shot.floor, at, ++this.photoTaken), floor: shot.floor, at, src });
-    if (slot === null) return false;
+    this.pendingShot = { floor: shot.floor, at, id: photoId(shot.floor, at, ++this.photoTaken), pose: this.camera.clone(), armed: false, settleAt: photoSettleAt(this.time, this.breakFxEndsAt) };
     this.photoSpent.add(shot.floor);
+    this.leavePhoto();
     sfx3.shutter();
     this.hud.flash(pal('bone.paper'));
     this.hud.toast('toast.photo.taken');
-    if (this.album.full) this.bus.emit('photoPanelFull', { photos: this.album.count });
     return true;
+  }
+
+  /**
+   * Takes the pending photo once its break effects have settled (#1090): the press frame only arms it, and it waits for
+   * the game time `settleAt` (the effects alive at the press have ended, or the 1.0 s cap). The camera is the press's
+   * pose; the world is the frame drawn now. A photo that cannot be kept gives its floor's photo back.
+   */
+  private takePendingPhoto() {
+    const shot = this.pendingShot;
+    if (!shot) return;
+    if (!shot.armed) { shot.armed = true; return; }
+    if (!photoSettled(this.time, shot.settleAt)) return;
+    this.pendingShot = null;
+    const src = capturePhoto(this.renderer, this.scene, shot.pose);
+    const slot = src ? this.album.add({ id: shot.id, floor: shot.floor, at: shot.at, src }) : null;
+    if (slot === null) { this.photoSpent.delete(shot.floor); return; }
+    if (this.album.full) this.bus.emit('photoPanelFull', { photos: this.album.count });
+  }
+
+  /** A break effect that lasts `life` seconds starts now: a photo pressed while it lives waits for it (#1090). */
+  private noteBreakFx(life: number) {
+    this.breakFxEndsAt = Math.max(this.breakFxEndsAt, this.time + life);
+  }
+
+  /** A pending photo belongs to the world it was made in: a floor change, a save load or a new run drops it (#1090). */
+  private dropPendingPhotos() {
+    this.pendingShot = null;
+    this.pendingToll = null;
+  }
+
+  /** The automatic camera of a toll hole comes up once its break effects have settled, not on the frame it opens (#1090). */
+  private settleTollPhoto() {
+    const t = this.pendingToll;
+    if (!t || !photoSettled(this.time, t.settleAt)) return;
+    this.pendingToll = null;
+    if (!this.sandbox && !this.photo && tollOpensPhoto(this.photoRule(t.floor))) this.enterPhoto('toll', t.floor);
   }
 
   private photoFrame() {
@@ -2918,6 +2980,7 @@ export class Game {
   nextFloor() {
     const f = this.floors.get(this.depth);
     if (!f?.hole) return;
+    this.dropPendingPhotos();
     this.activate(this.depth + 1);
     const st = this.bossRooms.get(this.depth);
     if (st) { st.defeated = true; st.open = true; }
@@ -3600,6 +3663,8 @@ export class Game {
       },
       solid: (x, y, z) => this.solid(x, y, z),
       // a positive stroke only reaches blocks it can mend: the damaged ones
+      tier: (x, y, z) => mat(this.world.get(x, y, z)).tier,
+      absorbAt: (x, y, z, radius) => this.absorbBlocksAt(x, y, z, radius),
       breakable: (x, y, z) => {
         const id = this.world.get(x, y, z);
         if (id === AIR || !isFinite(mat(id).hp)) return false;
@@ -3626,18 +3691,23 @@ export class Game {
           this.world.get(hit.x, hit.y, hit.z), 'affirmation'),
       // a stroke that reaches the alembic brews at it, exactly as a shot does (intentHitsBlock)
       answer: (x, y, z) => { if (this.world.get(x, y, z) === MAT.alembic) this.hitLab(x, y, z, this.stroke.polarity); },
+      bounced: event => { this.bus.emit('intentBounce', event); },
+      beamBlockHit: (hit, point, dir, intent) => {
+        this.intentHit('block', -1, point, new THREE.Vector3(hit.nx, hit.ny, hit.nz),
+          dir.clone().multiplyScalar(intent.speed), intent, { x: hit.x, y: hit.y, z: hit.z });
+      },
       targets: () => [
         ...this.router.targets(),
         ...this.enemies.list
           .filter(e => e.alive && e.spawning <= 0 && this.meets(e, this.stroke.polarity))
           .map(e => ({ id: e.id, x: e.body.x, y: e.body.y, z: e.body.z, hw: e.body.hw, h: e.body.h })),
       ],
-      hit: (id, damage, kx, kz, source) => {
+      hit: (id, damage, kx, kz, source, beamIntent) => {
         const warm = !this.stroke.warmed.has(id);
         this.stroke.warmed.add(id);
         this.intentTouch(id, damage, kx, kz, source === 'beam' ? 'beam' : 'cut', source, this.stroke.polarity, warm);
         // a routed actor takes the stroke through the router alone: no projection effects reach it
-        if (warm && source !== 'blade' && this.stroke.intent && !this.router.owns(id)) this.strokeHit(id, kx, kz, this.stroke.intent);
+        if (warm && source !== 'blade' && this.stroke.intent && !this.router.owns(id)) this.strokeHit(id, kx, kz, beamIntent ?? this.stroke.intent);
       },
       clearProjectiles: inside => { this.enemies.clearProjectiles(p.faction, inside); },
       sweep: (points, damage) => this.wormBreath(points, damage),
@@ -3667,8 +3737,9 @@ export class Game {
       if (d.isBomb(i)) { d.fuse[i] = Math.min(d.fuse[i], 0.05); continue; }
       if (slash && slices-- > 0) {
         this.cutHalves.cut(d.material[i], new THREE.Vector3(x, y, z), slash.along, slash.across, this.player.forward, 3.2 + fx.range(0, 1.2));
-        if (fxLeft-- > 0) this.particles.burst(x, y, z, pal('light.hot'), 4, 2, 0.05);
-      } else if (fxLeft-- > 0) this.particles.burst(x, y, z, mat(d.material[i]).colors[0], 8, 3, 0.08);
+        this.noteBreakFx(CUT_HALF_LIFE);
+        if (fxLeft-- > 0) this.noteBreakFx(this.particles.burst(x, y, z, pal('light.hot'), 4, 2, 0.05));
+      } else if (fxLeft-- > 0) this.noteBreakFx(this.particles.burst(x, y, z, mat(d.material[i]).colors[0], 8, 3, 0.08));
       d.remove(i);
     }
   }
@@ -6003,7 +6074,7 @@ export class Game {
     this.world.set(x, y, z, AIR);
     this.chunks.remeshNow(this.world.keysAround?.(x, y, z) ?? []);
     this.debris.wake(x, y, z);
-    if (this.breakFx++ < BREAK_FX_PER_FRAME) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 10, 3.5, 0.09);
+    if (this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 10, 3.5, 0.09));
     if (ev.spawnDebris) {
       // launch direction is cosmetic (variable dt means debris never replays anyway)
       const i = this.debris.spawn(id, x + 0.5, y + 0.5, z + 0.5, fx.spread(1.6), fx.range(1, 2.8), fx.spread(1.6));
@@ -6123,6 +6194,12 @@ export class Game {
   private intentHitsBlock(hit: VoxelHit, mining: number, polarity: Polarity, shot?: object) {
     const id = this.world.get(hit.x, hit.y, hit.z);
     if (id === AIR) return false; // a door
+    // a chest stops the intention and is unbreakable: a positive hit on a closed one opens it (issue #1087); a negative hit,
+    // and any hit on an open chest, does nothing (no sound, no change)
+    if (id === MAT.chest || id === MAT.chestopen) {
+      if (polarity === 'positive' && id === MAT.chest) this.intentOpensChest(hit.x, hit.y, hit.z);
+      return false;
+    }
     if (id === MAT.alembic) {
       if (polarity === 'positive' && this.labAt(hit.x, hit.y, hit.z)) this.allyStationHit(shot);
       this.hitLab(hit.x, hit.y, hit.z, polarity);
@@ -7700,6 +7777,68 @@ export class Game {
   }
 
   /** Right click: place the top block on the face you look at; with nowhere to place it, throw it. */
+  /**
+   * The right button (the `place` action; on touch also the use button in its hook state): placement, or the hook of
+   * Tender la mano (#1076, LEND-A-HAND.md). The rule is one function, `rightButtonVerb` (src/input/context-button.ts): a
+   * block in hand in the placement zone places exactly as before; anything else, with the practice, is the hook. A press
+   * that was the hook's keeps the hook until its release (swing, or a tap's cut), whatever the hand does meanwhile.
+   */
+  private rightButton() {
+    const p = this.player, g = p.grapple, inp = this.input;
+    if (this.stats.get('grapple') < 1) {
+      if (g.rope || g.held) g.cut();
+      this.hookPress = false;
+      this.tryPlace();
+      return;
+    }
+    if (this.hookPress && !inp.hookHeld()) {
+      this.hookPress = false;
+      if (g.release(this.time) === 'cut') sfx.select();
+    }
+    // the tap on the world (touch) always places: the hook on touch is the use button (TOUCH.md §1.1)
+    if (inp.hit('place') && inp.hitBy('place') === 'touch') { this.tryPlace(); return; }
+    if (!inp.hookHit()) return;
+    const verb = inp.hookTouch.hit ? 'hook' : rightButtonVerb({ hook: true, holding: p.hand.length > 0, placeZone: this.inPlaceZone() });
+    if (verb === 'place') { this.tryPlace(); return; }
+    if (p.ropeReleasedByMove) return; // a jump/dash wins over firing a hook on the same frame
+    this.hookPress = true;
+    if (g.press(this.time, () => this.fireHook()) === 'fired') sfx.place();
+  }
+
+  /** Casts the hook from the eye along the aim (what the crosshair points at), tied to the right hand: the first solid
+   *  block within HOOK_RANGE, or null (a miss does nothing). */
+  private fireHook() {
+    const p = this.player, e = this.camera.position, d = p.forward, b = p.body;
+    return castHook((x, y, z) => this.solid(x, y, z), (x, y, z) => this.world.get(x, y, z), e.x, e.y, e.z, d.x, d.y, d.z,
+      { x: b.x, y: b.y + TIE_Y, z: b.z });
+  }
+
+  /** The rope ends when its anchor block is broken or changed (#1076): checked before the body moves on it. */
+  private checkRope() {
+    const g = this.player.grapple;
+    if (g.rope && !ropeHolds(g.rope, (x, y, z) => this.solid(x, y, z), (x, y, z) => this.world.get(x, y, z))) { g.cut(); sfx.select(); }
+  }
+
+  /** The aim meets a block within the placing reach: the placement zone of the right button's rule (rightButtonVerb). */
+  inPlaceZone(): boolean {
+    const p = this.player, e = this.camera.position, d = p.forward;
+    return !!raycastVoxels((x, y, z) => this.solid(x, y, z), e.x, e.y, e.z, d.x, d.y, d.z, this.stats.get('reach'));
+  }
+
+  /** A block the hook could bite lies along the aim within HOOK_RANGE (the touch use button shows the hook then). */
+  hookTarget(): boolean {
+    const p = this.player, e = this.camera.position, d = p.forward;
+    const hit = raycastVoxels((x, y, z) => this.solid(x, y, z), e.x, e.y, e.z, d.x, d.y, d.z, HOOK_RANGE);
+    return !!hit && hit.t > 0;
+  }
+
+  /** Where the rope leaves the body on screen: the right hand, a little ahead of and below the eye. */
+  private ropeHand() {
+    const p = this.player, e = this.camera.position, f = p.forward;
+    const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+    return { x: e.x + rx * 0.3 + f.x * 0.35, y: e.y - 0.3 + f.y * 0.35, z: e.z + rz * 0.3 + f.z * 0.35 };
+  }
+
   private tryPlace() {
     const p = this.player;
     if (!this.input.hit('place')) return;
@@ -7846,7 +7985,7 @@ export class Game {
       const ev = this.bus.emit('touchBlock', { x, y, z, material: id, crush: true });
       if (ev.cancelled || !ev.crush) continue;
       if (!this.damageBlock(x, y, z, starBreak ? 1e6 : crush * CONTACT_TICK, 'crush', 'contact')) {
-        if (this.breakFx++ < BREAK_FX_PER_FRAME) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 3, 1.5, 0.06);
+        if (this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 3, 1.5, 0.06));
         if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.hit(Math.min(3, isFinite(mat(id).tier) ? mat(id).tier : 3));
       }
     }
@@ -8120,13 +8259,31 @@ export class Game {
       if (c.refused || dist > 1.5 || b.y < s.y - 1.2 || b.y > s.y + 2.2) continue;
       // A proximity check must not spend keys through a landmark's wall.
       if (s.outerId && !this.visibleOuterChest(s, b.x, b.y + this.player.eyeHeight, b.z)) continue;
-      if (s.meditation) {
-        c.refused = true;
-        this.openSanctuary((outcome, meditation, seconds) => this.answerTutorialChest(c, outcome, meditation, seconds), 1, () => this.rootsGuard(c.spec).next(), 'roots');
-        continue;
-      }
-      this.openKeyedChest(c);
+      this.useChest(c);
     }
+  }
+
+  /** A positive intention that stops at a closed chest opens it as walking up to it and touching it does (issue #1087):
+   *  the same keys, toast and opening, once (useChest). A guarded chest is not opened by a hit: its Boundary comes first.
+   *  The hit reached the chest through no wall: the intention's voxel ray stops at the first solid block, and a chest is one. */
+  private intentOpensChest(x: number, y: number, z: number) {
+    if (!this.below) return;
+    const c = this.chests.find(q => !q.opened && !q.spec.guard && q.spec.x === x && q.spec.y === y && q.spec.z === z);
+    // a refused keyed chest waits for the player to move away (touchChests clears refused), as touching does: a hit
+    // toasts once per approach. A Sanctuary chest reopens on every positive hit, even after a refusal (issue #1082).
+    if (!c || (c.refused && !c.spec.meditation)) return;
+    this.useChest(c);
+  }
+
+  /** What touching a closed chest does, and what a positive hit on it does too: a Sanctuary chest opens its meditation,
+   *  any other spends the keys it asks for. */
+  private useChest(c: { spec: ChestSpec; opened: boolean; refused: boolean; view: ChestView }) {
+    if (c.spec.meditation) {
+      c.refused = true;
+      this.openSanctuary((outcome, meditation, seconds) => this.answerTutorialChest(c, outcome, meditation, seconds), 1, () => this.rootsGuard(c.spec).next(), 'roots');
+      return;
+    }
+    this.openKeyedChest(c);
   }
 
   private visibleOuterChest(s: ChestSpec, x: number, y: number, z: number): boolean {
@@ -9851,6 +10008,8 @@ export class Game {
    *  arrival of its floorEnter (the waymark's checkpoint), the HUD's floor name and its toast. `at` is the body, used where
    *  a band has no floor plan (the sandbox's rock under its one room). */
   private enterFloor(k: number, at: { x: number; y: number; z: number }) {
+    // a shot pressed above is dropped; the automatic toll camera stays, even when the player fell through the hole (#1090)
+    this.pendingShot = null;
     this.maxDepth = k;
     this.activate(k);
     this.carve(k + 1);
@@ -10145,9 +10304,11 @@ export class Game {
     for (const j of [...plan.layers].sort((a, b) => b - a)) this.heartLost(p.layers.splice(j, 1)[0].kind);
     st.open = true;
     openHole(this.dw, f.hole);
-    if (!this.sandbox && tollOpensPhoto(this.photoRule(k))) this.enterPhoto('toll', k);
+    // the opening, its burst and its sound stay here; only the automatic camera waits for the break effects (#1090)
+    const opensCamera = !this.sandbox && tollOpensPhoto(this.photoRule(k));
     const h = f.hole;
-    this.particles.burst(h.x + h.size / 2, h.yTop + 1, h.z + h.size / 2, pal('limestone.dark'), 40, 4, 0.15);
+    this.noteBreakFx(this.particles.burst(h.x + h.size / 2, h.yTop + 1, h.z + h.size / 2, pal('limestone.dark'), 40, 4, 0.15));
+    if (opensCamera) this.pendingToll = { floor: k, settleAt: photoSettleAt(this.time, this.breakFxEndsAt) };
     this.hud.shake(0.5);
     this.hud.toast('toast.wayDown');
     sfx3.rumble();
@@ -10615,6 +10776,7 @@ export class Game {
       this.renderer.clearDepth();
       if (!this.photo && !rite) this.renderer.render(this.hands.scene, this.hands.camera);
     }
+    this.takePendingPhoto();
     return true;
   }
 
@@ -10708,6 +10870,7 @@ export class Game {
     const dt = frame.dt;
     this.timeScale = frame.scale;
     this.time += dt;
+    this.settleTollPhoto();
     this.potionsEnded(this.potions.tick(realDt));
     this.simFrame++;
     this.breakSfx = this.breakFx = this.elemFx = this.elemSfx = 0;
@@ -10740,18 +10903,19 @@ export class Game {
     } else this.iceGuards?.suspend();
     this.iceGuardsView?.update(below ? this.iceGuards : null, b);
     const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
+    this.checkRope();
     this.player.update(dt, inp, this.stats.all, solid, {
-      jump: (v, air) => {
+      jump: (v, air, source) => {
         // seated on a tame head the jump is the worm's (#648): it lifts its head or, held, steps off (wormAfter)
         if (below && this.worm?.seated) return null;
         const ev = this.bus.emit('jump', { velocity: v });
         if (ev.cancelled) return null;
-        if (air === 0 && below && !phasing && !this.player.ghost && !this.player.flying) {
+        if (air === 0 && source !== 'rope' && below && !phasing && !this.player.ghost && !this.player.flying) {
           const escape = this.worm?.shoveEscape(b, this.player.wishX, this.player.wishZ);
           if (escape) this.player.push(escape[0], 0, escape[1]);
         }
         sfx.jump(air > 0);
-        if(air===0&&this.egoGodsVisual&&this.sky&&!this.sky.ascension.started)
+        if(air===0&&source!=='rope'&&this.egoGodsVisual&&this.sky&&!this.sky.ascension.started)
           return egoLaunchVelocity(b,this.player.forward,this.sky.plans.totality.sun,ev.velocity);
         return ev.velocity;
       },
@@ -10805,7 +10969,8 @@ export class Game {
     this.tapMissile();
     if (this.weapon) this.weapon.update(dt);
     if (!this.weapon || WEAPONS_KEEPING_SHOT.has(this.weaponId)) this.fire();
-    this.tryPlace();
+    if (this.player.ropeSnapped) sfx.select();
+    this.rightButton();
     if (inp.hit('throw')) this.throwTop();
     if (inp.hit('drink')) this.drink();
     if (inp.hit('bomb')) this.placeBomb();
@@ -10866,6 +11031,7 @@ export class Game {
     else this.skyWindView?.clear();
     this.debrisView.update(this.debris);
     this.missileView.update(this.missiles.list);
+    this.ropeView.update(this.player.grapple.rope, this.ropeHand(), this.player.body);
     this.cutHalves.update(dt);
     const marks = holeMarksOf(this.world);
     this.cracks.update(this.world, i => marks.has(i));

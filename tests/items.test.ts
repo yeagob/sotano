@@ -28,6 +28,32 @@ function setup(catalog: readonly ItemDef[] = ITEMS, synergies: readonly SynergyD
   return { bus, stats, inv, api };
 }
 
+describe('Mindful Focus copies', () => {
+  it('adds half the preceding excavation and Force bonuses on every extra copy', () => {
+    const { inv, stats } = setup(ITEMS, []);
+    const multipliers = [[1.5, 1.2], [1.75, 1.3], [1.875, 1.35], [1.9375, 1.375]];
+    for (const [mining, force] of multipliers) {
+      expect(inv.gain('deepfocus')).not.toBeNull();
+      expect(stats.get('mining')).toBeCloseTo(BASE_STATS.mining * mining, 9);
+      expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage * force, 9);
+    }
+    const saved = inv.serialize();
+    inv.restore(saved);
+    expect(stats.get('mining')).toBeCloseTo(BASE_STATS.mining * 1.9375, 9);
+    inv.loseCopy(inv.items[0].uid);
+    expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage * 1.35, 9);
+    expect(inv.statsWithoutPractice('deepfocus')?.damage).toBe(BASE_STATS.damage);
+  });
+
+  it('multiplies its combined bonus with independently sourced modifiers', () => {
+    const { inv, stats } = setup(ITEMS, []);
+    stats.add({ stat: 'damage', layer: 'mul', value: 2, source: 'other' });
+    inv.gain('deepfocus');
+    inv.gain('deepfocus');
+    expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage * 1.3 * 2, 9);
+  });
+});
+
 describe('item catalogue', () => {
   it('has unique ids, shared with no synergy', () => {
     const ids = ITEMS.map(i => i.id);
@@ -221,9 +247,9 @@ describe('split damage', () => {
     expect(stats.get('damage')).toBeGreaterThan(BASE_STATS.damage);
     expect(stats.get('mining')).toBe(BASE_STATS.mining);
     const b = setup();
-    b.inv.gain('deepfocus');
-    expect(b.stats.get('mining')).toBeCloseTo(BASE_STATS.mining * 2);
-    expect(b.stats.get('damage')).toBeLessThan(BASE_STATS.damage);
+    b.inv.gain('taoteching');
+    expect(b.stats.get('mining')).toBeCloseTo(BASE_STATS.mining * 1.5);
+    expect(b.stats.get('damage')).toBe(BASE_STATS.damage);
   });
 });
 

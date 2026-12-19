@@ -171,7 +171,7 @@ Every panel carries its id (`1-hall-n`, `3-pit-s`, `7-gift-n`; [BOOK-DATA §2](B
 
 ## Intentions and reading
 
-A positive intention on the front of a projected book panel opens its current page on a full-screen opaque backdrop. Confirm dismisses it. A negative intention increases that individual panel's opacity, making its text easier to read without darkening the ink. Repeated negative shots increase the effect to a cap; it lasts until the displayed page changes or the panel is remounted. Hits are intercepted before the supporting wall is damaged.
+A positive intention on the front of a projected book panel opens its current page on a full-screen opaque backdrop. Confirm dismisses it. A projector (the seed of light under a panel) is shot the same way: any intention that reaches its lamp or its zone opens that tutorial full screen, once; a shot while it is open does nothing more, and the panel does not move (issue #1086). A negative intention on the front does not open it (`shotPanelFace`); it only increases that individual panel's opacity, making its text easier to read without darkening the ink. Repeated negative shots increase the effect to a cap; it lasts until the displayed page changes or the panel is remounted. Hits are intercepted before the supporting wall is damaged.
 This is an interaction with thrown intentions (including formation strands), not the separate beam, melee or bomb systems.
 
 

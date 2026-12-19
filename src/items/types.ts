@@ -146,10 +146,12 @@ export function hook<K extends keyof GameEvents>(
   return { event, fn, ...opts };
 }
 
-/** The stat modifiers one held copy of an effect adds: its `copyStats` entry when it has them, else its `stats` for every copy.
- *  `index` is the copy's place in the order it was gained (0 is the first copy). */
-export function copyMods(e: { stats?: StatModSpec[]; copyStats?: StatModSpec[][] }, index = 0): StatModSpec[] {
-  return e.copyStats ? e.copyStats[index] ?? [] : e.stats ?? [];
+/** The modifiers a held copy contributes. The zero-based index follows acquisition order after a restore or loss. */
+export function copyMods(e: Effect & { copyStatFalloff?: number }, index = 0): StatModSpec[] {
+  if (e.copyStats) return e.copyStats[index] ?? [];
+  if (e.copyStatFalloff === undefined || index === 0) return e.stats ?? [];
+  const share = e.copyStatFalloff ** index;
+  return (e.stats ?? []).map(m => ({ ...m, value: 1 + (m.value - 1) * share }));
 }
 
 /** The part shared by items and synergies. */
@@ -218,11 +220,14 @@ export interface ItemDef extends Effect {
    *  hooks and `onGain` install again for every copy, and the practice stays in the pools once taken. `false` marks a
    *  practice held at most once; use `isStackable` to read it (absent is stackable). */
   stackable?: boolean;
+  /** Scale the bonus above ×1 for the nth extra copy by this factor to the nth power.
+   *  Only positive multiplicative stats are supported, and the same-practice increments add. */
+  copyStatFalloff?: number;
   /** 12×12 pixel-art icon: rows of palette keys ('.' = transparent). */
   icon: ItemIcon;
   /** Stacks (docs/design/built/practices/STACKING.md): each held copy counts its own stacks; every
    *  stack adds `stats` once more (an `add` layer, times the stacks). Installed by the inventory. */
-  stack?: { max: number; stats: StatModSpec[] };
+  stack?: { max: number; stats: StatModSpec[]; initial?: number };
   /** One-shot effect when picked up (heal, spawn something…). Never re-run by rebuilds or restores. */
   onGain?(api: ItemApi): void;
 }
