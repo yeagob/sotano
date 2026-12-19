@@ -38,7 +38,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Solve et Coagula](milagros/SOLVE-ET-COAGULA.md) | Miracles | 3 | treasure rooms, vault rooms |
 | [Box Breathing](body/BOX-BREATHING.md) | Body | 2 | treasure rooms, boss rewards |
 | [Join Forces](mind/DIALECTIC.md) | Mind | 3 | treasure rooms |
-| [Discharge](body/DISCHARGE.md) | Body | 2 | treasure rooms |
+| [Attitude](body/DISCHARGE.md) | Body | 2 | treasure rooms |
 | [Furoshiki](HAND-LIFE-ALLIES-TABLES.md) | Body | 2 | treasure rooms |
 | [Kinship](HAND-LIFE-ALLIES-TABLES.md) | Emotion | 2 | treasure rooms |
 | [Apprenticeship](HAND-LIFE-ALLIES-TABLES.md) | Mind | 2 | treasure rooms |

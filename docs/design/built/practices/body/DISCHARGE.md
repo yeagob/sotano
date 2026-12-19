@@ -1,4 +1,4 @@
-# Discharge
+# Attitude (formerly Discharge)
 
 Up: [Body folder](README.md) · [all practices](../README.md) · [built design](../../README.md)
 
@@ -8,12 +8,12 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 | Path (chakra) | [Root](../chakras/ROOT.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
-| Inspired by | Somatic Experiencing (Peter Levine, Waking the Tiger, 1997) |
+| Inspired by | — |
 | Code | `src/content/items/discharge.ts` |
 
 ## What it means
 
-Stored energy leaves the body through the ground it lands on.
+Step strongly as you walk; your attitude transforms who you really are.
 
 ## What it does
 
@@ -23,7 +23,7 @@ The wave is a ring on the ground that expands to its full radius in 0.35 s, with
 
 ## Stats and events
 
-- when you land after a fall of about two blocks (fall speed 10 or more): a shockwave of 4.25 blocks (about twice the area of the old 3), 8 damage to projections (twice the old 4), knocked away with a strength of 12 (twice the old 6), once per landing
+- when you land after a fall of about two blocks (fall speed 10 or more): a shockwave of 4.25 blocks (about twice the area of the old 3), 8 damage to projections (twice the old 4), knocked away with a maximum strength of 24, falling linearly to zero at the outer edge, once per landing. Each extra copy adds 25% of the first radius and 50% of the first maximum push, additively; damage and floor wear do not scale
 - the same landing: 10% of the `mining` stat (3.5 by default: 0.35) of damage to the block the feet stand on, through the shared block damage (armour applies, so a dirt block breaks in about 9 landings and a stone block takes about 286)
 
 ## Synergies and chakra

@@ -57,7 +57,7 @@ function host() {
   return { bus, stats, inv, pulse, blocks };
 }
 
-const landing = (fallSpeed: number, x = 10.5, y = 3, z = 10.5) => ({ fallSpeed, cause: 'fall' as const, x, y, z });
+const landing = (fallSpeed: number, x = 10.5, y = 3, z = 10.5) => ({ fallSpeed, cause: 'fall' as const, x, y, z, acted: new Set<string>() });
 
 describe('Discharge: the landing wave', () => {
   it('a long landing sends one wave of 4.25 blocks, 8 damage and a strong knock', () => {
@@ -65,7 +65,7 @@ describe('Discharge: the landing wave', () => {
     h.inv.gain('discharge');
     h.bus.emit('land', landing(12));
     h.bus.flush();
-    expect(h.pulse).toEqual([[10.5, 3, 10.5, 4.25, 8, 12, expect.any(Number), 'discharge', true]]);
+    expect(h.pulse).toEqual([[10.5, 3, 10.5, 4.25, 8, 24, expect.any(Number), 'discharge', true]]);
   });
 
   it('damage is at least twice the old 4 and the area about twice the old 3-block sphere', () => {
@@ -77,6 +77,18 @@ describe('Discharge: the landing wave', () => {
     expect(damage).toBeGreaterThanOrEqual(2 * 4);
     expect((radius * radius) / (3 * 3)).toBeCloseTo(2, 1);
     expect(knock).toBeGreaterThan(6);
+  });
+
+
+  it('extra copies scale one wave and one floor mark, without compounding or extra damage', () => {
+    const h = host();
+    h.inv.gain('discharge');
+    h.inv.gain('discharge');
+    h.inv.gain('discharge');
+    h.bus.emit('land', landing(12));
+    expect(h.pulse).toEqual([[10.5, 3, 10.5, 4.25 * 1.5, 8, 48, expect.any(Number), 'discharge', true]]);
+    expect(h.blocks).toHaveLength(1);
+    expect(h.blocks[0][3]).toBeCloseTo(h.stats.all.mining * 0.1);
   });
 
   it('a short fall (under about two blocks) sends nothing and wears nothing', () => {
@@ -147,8 +159,51 @@ describe('Discharge: the wave hits the projections inside it, once each', () => 
     expect(kind).toBe('item');
     expect(source).toBe('discharge');
     expect(owner).toBe(1);
-    expect(kx).toBeCloseTo(4, 6);   // knock 12 / 3, pointing away from the landing
+    expect(kx).toBeCloseTo(4 * (1 - Math.hypot(2, 0.5) / 4.25), 6); // source-specific radial falloff
     expect(kz).toBeCloseTo(0, 6);
+  });
+
+
+  it('push falls off radially while damage remains the same, and other pulse sources stay unchanged', () => {
+    const a = foe(20, 10.6, 10.5), b = foe(21, 14.5, 10.5);
+    const {g, damageActor} = rig([a,b]);
+    (Game.prototype as any).pulse.call(g,10.5,2,10.5,4.25,8,24,0,'discharge',true);
+    expect(damageActor).toHaveBeenCalledTimes(2);
+    const [near, far] = damageActor.mock.calls as unknown as [Foe, number, string, string, number, number, number][];
+    expect(near[1]).toBe(8); expect(far[1]).toBe(8);
+    expect(near[5]).toBeGreaterThan(far[5]); expect(far[5]).toBeGreaterThan(0);
+    expect(near[5]).toBeCloseTo(8 * (1 - Math.hypot(0.1, 0.5) / 4.25));
+    damageActor.mockClear();
+    (Game.prototype as any).pulse.call(g,10.5,2,10.5,4.25,8,12,0,'other',false);
+    expect((damageActor.mock.calls[0] as unknown as [Foe, number, string, string, number, number, number])[5]).toBeCloseTo(4);
+    expect((damageActor.mock.calls[1] as unknown as [Foe, number, string, string, number, number, number])[5]).toBeCloseTo(4);
+  });
+
+  it('the real damage and enemy hurt pipeline applies the radial velocity, not just a mocked pulse', async () => {
+    const { Enemies } = await import('../src/entities/enemies');
+    const g: any = Object.create(Game.prototype);
+    const enemy: any = Object.assign(foe(10, 10.6, 10.5), {
+      spec: { armor: 0 }, tags: new Set<string>(), hp: 100, maxHp: 100,
+      body: { x: 10.6, y: 1.5, z: 10.5, h: 1, vx: 0, vz: 0 },
+    });
+    const far: any = Object.assign(foe(11, 14.5, 10.5), {
+      spec: { armor: 0 }, tags: new Set<string>(), hp: 100, maxHp: 100,
+      body: { x: 14.5, y: 1.5, z: 10.5, h: 1, vx: 0, vz: 0 },
+    });
+    const enemies: any = Object.create(Enemies.prototype);
+    enemies.revealBar = vi.fn();
+    Object.assign(g, {
+      player: { id: 1, kind: 'player', body: {} }, actors: { all: () => [enemy, far] },
+      enemies, blasts: { current: null }, bus: createBus(), waves: [],
+      hud: { shake: vi.fn(), rumble: vi.fn() }, particles: { burst: vi.fn(), mote: vi.fn() },
+      splitOnHit: vi.fn(),
+    });
+    (Game.prototype as any).pulse.call(g,10.5,2,10.5,4.25,8,24,0,'discharge',true);
+    expect(enemy.hp).toBe(92); expect(far.hp).toBe(92);
+    expect(enemy.body.vx).toBeCloseTo(24 * (1 - 0.1 / 4.25));
+    expect(far.body.vx).toBeCloseTo(24 * (1 - 4 / 4.25));
+    expect(enemy.body.vx).toBeGreaterThan(12);
+    expect(far.body.vx).toBeGreaterThan(0);
   });
 
   it('one landing hits each projection once, never twice', () => {
