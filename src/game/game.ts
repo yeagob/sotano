@@ -303,6 +303,14 @@ import { WATER_PACE } from '../sky/laws/water';
 
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
 
+/** The boss-hole marks of each world (issue #1000), kept per world object rather than on the Game instance. */
+const HOLE_MARKS = new WeakMap<VoxelSpace, HoleMarks>();
+function holeMarksOf(world: VoxelSpace): HoleMarks {
+  let marks = HOLE_MARKS.get(world);
+  if (!marks) { marks = new HoleMarks(); HOLE_MARKS.set(world, marks); }
+  return marks;
+}
+
 // safety layer 1 at startup: report catalogue problems, and keep invalid items out of the pools
 /** One reward a presence or a creature launches (launchGiftPickups). */
 type GiftReward = { type: 'item'; item: ItemDef } | { type: 'heart'; heart: HeartKind } | { type: 'key' | 'bomb' };
@@ -736,8 +744,6 @@ export class Game {
   private debrisView: DebrisView;
   private cutHalves: CutHalves;
   private cracks: CrackView;
-  /** The boss-hole cracks on the seal (issue #1000): hidden by the crack view, their damage still counts. */
-  private holeMarks = new HoleMarks();
   private particles: Particles;
   /** The forces of the air on the body (ENTITIES.md, "Forces in the air"); the wind is one source, a practice may filter it. */
   readonly airForces = new AirForces();
@@ -5951,7 +5957,7 @@ export class Game {
     if (hp > 1e-6) {
       const key = this.damageKey(x, y, z);
       this.world.damaged.set(key, hp);
-      this.holeMarks.playerWrote(key);
+      holeMarksOf(this.world).playerWrote(key);
       return false;
     }
     return this.breakBlock(x, y, z, kind, source, debris);
@@ -6409,7 +6415,7 @@ export class Game {
     if (hp === undefined || !isFinite(full)) return false;
     const next = Math.min(full, hp + amount);
     if (next >= full - 1e-6) this.world.damaged.delete(i); else this.world.damaged.set(i, next);
-    this.holeMarks.playerWrote(i);
+    holeMarksOf(this.world).playerWrote(i);
     if (this.breakFx++ < BREAK_FX_PER_FRAME) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, pal('light.gold'), 4, 1.2, 0.06);
     if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.mend();
     return true;
@@ -10068,7 +10074,7 @@ export class Game {
       const before = this.world.damaged.get(i) ?? max, after = Math.min(before, max * (1 - 0.95 * Math.max(0.05, p)));
       this.world.damaged.set(i, after);
       // the boss's mark on a circular seal is hidden (issue #1000); a player's crack on the same block takes it away
-      this.holeMarks.stage(i, before, after, hole.shape === 'circle');
+      holeMarksOf(this.world).stage(i, before, after, hole.shape === 'circle');
     }
   }
 
@@ -10756,7 +10762,8 @@ export class Game {
     this.debrisView.update(this.debris);
     this.missileView.update(this.missiles.list);
     this.cutHalves.update(dt);
-    this.cracks.update(this.world, i => this.holeMarks.has(i));
+    const marks = holeMarksOf(this.world);
+    this.cracks.update(this.world, i => marks.has(i));
     // the active item is the one in the right hand; the item under the choice goes in the other
     const p = this.player, active = p.activeIndex;
     this.drawHands(dt, active);

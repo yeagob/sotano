@@ -105,7 +105,6 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   floors: R('carved again in world.floors order'), rooms: R('from the floors'), seedCode: R('from the seed'),
   dressing: R('the lamps and decals, rebuilt from the world as each floor is carved; not saved'),
   roomLight: R('the room light of the world, rebuilt with each world; not saved'),
-  holeMarks: R('a per-frame cache of the cracks crackHole rewrites while the hole is shut; not saved'),
   tree: R('stories grown again in world.stories order'), habitats: R('planStoryLife on growth'), habitatSeed: R('a fork'),
   courses: R('on growth'), watersWoken: R('on growth'), bossUsed: R('carve order'), boundaryRing: R('activate'),
   leavesGift: R('laid at start; matched to the saved pickups'), branchGifts: R('laid at start; matched to the saved pickups'),
