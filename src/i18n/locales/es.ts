@@ -2263,7 +2263,7 @@ export const ES: Catalog = {
       'lend-a-hand': {
         name: 'Tender la mano',
         description: 'Ayudar a los demás es ayudarte a ti. Tiende la mano, y la mano que ofreces es la que te levanta.',
-        effect: 'Clic derecho (LT; el botón de uso en el móvil) cuando no estás colocando un bloque lanza un gancho hasta 14 bloques hacia donde miras. Mantén para recoger cuerda, suelta para balancearte, un toque corto corta la cuerda. Con un bloque en la mano y algo al alcance, sigue colocando.',
+        effect: 'Clic derecho (LT; el botón de uso en el móvil) cuando no estás colocando un bloque lanza un gancho hasta 14 bloques hacia donde miras. Mantén para recoger cuerda, suelta para balancearte, un toque corto corta la cuerda. Salta para soltarte con un salto normal; hacer un dash también te suelta. Con un bloque en la mano y algo al alcance, sigue colocando.',
       },
       'ledge-grab': {
         name: 'Agarre de bordes',
