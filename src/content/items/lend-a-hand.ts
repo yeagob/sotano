@@ -11,7 +11,7 @@ export default defineItem({
   name: 'Lend a Hand',
   description: 'Helping others is helping yourself. Reach out, and the hand you offer is the one that pulls you up.',
   // the 14 is HOOK_RANGE (src/physics/grapple.ts; tests/lend-a-hand.test.ts checks they agree)
-  effect: 'Right click (LT; the use button on touch) when you are not placing a block throws a hook up to 14 blocks along your aim. Hold to reel in, let go to swing, tap to cut the rope. A block in hand with something in reach still places.',
+  effect: 'Right click (LT; the use button on touch) when you are not placing a block throws a hook up to 14 blocks along your aim. Hold to reel in, let go to swing, tap to cut the rope. Jump to let go with a normal jump; dashing also releases the rope. A block in hand with something in reach still places.',
   pools: { unlock: 1 }, // handed out by id only: the giant tree's sideways branch (#1076), never drawn, so no seed moves
   stackable: false,
   tags: ['root', 'body', 'movement'],
