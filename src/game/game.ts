@@ -143,6 +143,7 @@ import { Wind } from './wind';
 import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
+import { shotProjector } from '../render/light-steps';
 import { RoomLight, roomLightOff } from '../render/room-light';
 import { BOMB_LIGHT_ENERGY, BOMB_LIGHT_RADIUS, BURST_ENERGY, BURST_LIFE, BURST_SPILL, burstEnvelope, DynamicLights } from '../render/dynamic-lights';
 import { addFriendlyLights } from '../render/friendly-light';
@@ -1045,8 +1046,17 @@ export class Game {
         if (this.photo || this.hud.screenOpen || this.hud.bannerOpen || this.player.dead || this.sandbox) return false;
         const canvas = this.tablets?.hit(p.x, p.y, p.z, n.z, t.polarity);
         if (!canvas) return false;
-        if (t.polarity === 'positive') this.hud.bookPanel(canvas);
+        // a projected tutorial opens full screen on any intention (issue #1086)
+        this.hud.bookPanel(canvas);
         return true;
+      },
+      // a tutorial projector's lamp opens its tutorial; a torch or wall lamp steps its light (issue #1086)
+      shootLight: (x, y, z, r, polarity) => {
+        if (this.photo || this.hud.screenOpen || this.player.dead) return false;
+        const canvas = this.tablets?.lampAt(x, y, z, r);
+        if (canvas) return shotProjector(canvas, this.hud.bannerOpen, c => this.hud.bookPanel(c));
+        if (this.hud.bannerOpen) return false;
+        return this.dressing?.shootLight(x, y, z, r, polarity) ?? false;
       },
       hitBlock: (hit, t, shot) => this.intentHitsBlock(hit, t.mining, t.polarity, shot),
       absorbAt: (x, y, z, r) => this.absorbBlocksAt(x, y, z, r),

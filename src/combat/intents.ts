@@ -236,6 +236,9 @@ export interface IntentHooks {
   /** An intention is at this point: presences hear it (silence on negative, lift on positive). True when something
    *  took it there (the deep desert's worm, a body that is not an actor): the intention ends with a splash. */
   touched?(x: number, y: number, z: number, polarity: Polarity, mining: number, damage: number): boolean | void;
+  /** An intention reaches a shootable light (a tutorial projector's lamp, a torch or a wall lamp; issue #1086). True when
+   *  the light took the hit: the intention ends there. Any polarity may hit; what the light does is the game's rule. */
+  shootLight?(x: number, y: number, z: number, r: number, polarity: Polarity): boolean;
   splash(p: THREE.Vector3, color: number, big: boolean): void;
   /** The element at a point ('water' slows an intention, 'lava' puts it out), or null. */
   elementAt?(x: number, y: number, z: number): 'water' | 'lava' | 'fire' | null;
@@ -435,6 +438,7 @@ export class Intents {
       // against loose cubes: push them
       // against projections: damage and knock them back
       if (h.touched?.(t.pos.x, t.pos.y, t.pos.z, t.spec.polarity, t.spec.mining, t.spec.flightDamage ? flightDamage(t.spec, flown) : t.spec.damage)) { h.splash(t.pos, t.spec.color, true); this.list.splice(i, 1); continue; }
+      if (h.shootLight?.(t.pos.x, t.pos.y, t.pos.z, t.spec.radius, t.spec.polarity)) { h.splash(t.pos, t.spec.color, false); this.list.splice(i, 1); continue; }
       const seen = h.enemyAt(t.pos.x, t.pos.y, t.pos.z, t.spec.radius, t.spec.polarity);
       const foe = seen >= 0 && t.calm && t.calm[0] === seen && t.age < t.calm[1] ? -1 : seen;
       if (foe >= 0) {
