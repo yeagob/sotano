@@ -2278,7 +2278,7 @@ export const ES: Catalog = {
       kiai: {
         name: 'Recuerda respirar',
         description: 'Respirar con conciencia es lo más importante que puedes hacer. Reúne el aire, sostenlo y suéltalo de golpe: nada en su camino sigue en pie.',
-        effect: 'Sustituye tus intenciones por un rayo cargado: mantén pulsado para cargar (2,7 ÷ cadencia segundos, entre 0,35 y 2) y suelta para un rayo de 1 segundo con 10 tics. Cada tic hace 2× minado al bloque en su camino (lo atraviesa a medida que los rompe) y 1× daño a cada proyección que toca, y destruye sus proyectiles. Las prácticas que cambian tu disparo cambian el rayo: más intenciones son más rayos y las hebras son hebras de luz, todas exhaladas desde tu boca, el centro de tu cuerpo; tus manos nunca se turnan.',
+        effect: 'Sustituye tus intenciones por un rayo cargado: la cadencia reduce el tiempo de carga y el vuelo recto alarga su duración. Hace diez tics por segundo, con el doble de excavación y fuerza o curación normal al contacto. Bilateral da dos rayos y los efectos de disparo múltiple hasta tres; también se aplican efectos de las intenciones como guiado y rebote.',
       },
       solvecoagula: {
         name: 'Solve et coagula',
