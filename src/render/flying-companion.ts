@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import type { ItemDef } from '../items/types';
 import { glowTexture, iconTexture } from './icons';
 
+// PROVISIONAL ART (#994): the icon size, the halo size and the halo strength below are the agent's first choice. They have
+// not passed the gallery gate (greyscale and colour-blind captures) and are not recorded in docs/art/DECISIONS.md yet.
 /** Side of the icon and of its halo, in blocks. */
 const ICON_SIZE = 0.34, HALO_SIZE = 0.75;
 /** The halo's strength: present, never a flash. */
