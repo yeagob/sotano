@@ -75,6 +75,8 @@ export interface ItemApi {
   freeze(id: ActorId, seconds: number): void;
   frighten(id: ActorId): void;
   igniteArea(x: number, y: number, z: number, radius: number): void;
+  /** Place temporary fire on supported ground just outside a bomb blast. */
+  igniteFireRing?(x: number, y: number, z: number, radius: number): void;
   /** For `seconds`, fire never hurts you within `radius` of (x, y, z): the fire of a blast of yours (Controlled Burn). */
   shieldFire(x: number, y: number, z: number, radius: number, seconds: number): void;
   /** Turn the connected cells of one fluid (`from`) into another (`to`), breadth-first in the room of (x, y, z), nearest

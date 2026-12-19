@@ -295,7 +295,7 @@ describe('the Shadow: its bombs are yours', () => {
     f.run(4);
     expect(f.bombs().length).toBeGreaterThan(0);
     expect(f.bombs()[0].blast).toEqual({ radius: BASE_STATS.bombRadius, blocks: BASE_STATS.bombDamage, damage: BLAST_ACTOR_DAMAGE });
-    expect(mirrorOf(['controlledburn']).bomb.damage).toBe(BLAST_ACTOR_DAMAGE + 4);
+    expect(mirrorOf(['controlledburn']).bomb.damage).toBe(BLAST_ACTOR_DAMAGE);
     expect(mirrorOf(['pressurevalve']).bomb.blocks).toBeCloseTo(BASE_STATS.bombDamage * 1.6, 9);
   });
 });

@@ -60,7 +60,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   catharsis: S('world'),
   chunking: { how: 'adapted', strands: [0.5, 0.5] },
   constellation: S('foes'),
-  controlledburn: { how: 'adapted', blast: 4 },
+  controlledburn: S('world'), // a ground fire ring, not extra direct bomb damage
   deepfocus: C,
   dialectic: { how: 'adapted', strands: [0.5, 0.5] },
   discharge: { how: 'adapted', landing: true },
