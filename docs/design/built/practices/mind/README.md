@@ -29,7 +29,7 @@ The folder holds the practices whose first path tag is mind. Practices that also
 | [Resonance](RESONANCE.md) | 3 | none | treasure rooms |
 | [Thought Stopping](THOUGHT-STOPPING.md) | 3 | none | treasure rooms |
 | [Triangulation](TRIANGULATION.md) | 4 | none | treasure rooms, vault rooms |
-| [Dowsing](DOWSING.md) | 2 | none | treasure rooms |
+| [Dowsing](DOWSING.md) | 2 | none | paused until its redesign (#997): no pool, inert when held |
 
 ## Also on this path (first path tag elsewhere)
 

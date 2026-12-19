@@ -32,7 +32,7 @@ import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OM
   type Cell, type Omen, waveDue } from './omens';
 import { fireCompanion } from './companion';
 import { updateComparison } from './comparison-burden';
-import { GENERATION_ITEMS, ITEM_BY_ID, ITEMS } from '../content/items';
+import { GENERATION_ITEMS, ITEM_BY_ID, ITEMS, RETIRED_ITEM_BY_ID } from '../content/items';
 import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
 import { SECRETS_ITEM } from '../content/items/bookofsecrets';
 import type { RecipeAccess } from './recipe-navigation';
@@ -1065,7 +1065,7 @@ export class Game {
     this.api = this.makeApi();
     this.weaponHost = this.makeWeaponHost();
     this.inventory = new Inventory(ITEM_BY_ID, SYNERGIES, this.stats, () => this.bus, () => this.api,
-      (id, copy) => this.rng.fork('item', id, copy));
+      (id, copy) => this.rng.fork('item', id, copy), RETIRED_ITEM_BY_ID);
     document.addEventListener('mousedown', unlockAudio);
     document.addEventListener('ego-history-changed',()=>{
       if(!localHistoryEnabled())this.egoJournal=createEgoJournalRecorder(null,null,this.egoJournal.summary());
@@ -1808,7 +1808,8 @@ export class Game {
 
   /** The first id in a snapshot this build does not know (an item, a being, a carried thing), or null. */
   private unknownIds(s: RunSnapshot): string | null {
-    for (const it of s.practices.items) { const id = typeof it === 'string' ? it : it.id; if (!ITEM_BY_ID.has(id)) return `item ${id}`; }
+    // a retired practice (paused, #997) is still a known id: a saved copy restores inert
+    for (const it of s.practices.items) { const id = typeof it === 'string' ? it : it.id; if (!ITEM_BY_ID.has(id) && !RETIRED_ITEM_BY_ID.has(id)) return `item ${id}`; }
     for (const q of s.things.pickups) {
       if (!PICKUP_TYPES.has(q.type)) return `pickup ${q.type}`;
       if (q.item !== null && !ITEM_BY_ID.has(q.item)) return `item ${q.item}`;
