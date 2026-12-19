@@ -98,6 +98,8 @@ Renamed from the first draft, whose single boss achievement became the "destroye
 
 The ids use the meditation ids of `src/content/presences/meditations.ts` (`ground`, `dusk`, `night`, `box`, `warm`, `river`). The names come from each sitting's scene (lanterns rising at dusk, the square of the breath, the river) or its practice.
 
+**What these achievements open.** The three secret sittings of the Sanctuary (Mula bandha, the Sufi circle and the Breath of fire, [MEDITATION-APP §3a](../presences/MEDITATION-APP.md), issue #1077) open when the save holds all six meditation achievements above, or `meditation.hour`. The unlock reads the achievements the save keeps (`secretMeditationsOpen`, `src/content/presences/meditations.ts`); it is not an achievement and adds none. The three secret sittings have **no achievement of their own**: a finished one matches no `where: { meditation }` entry, though its seconds still count toward `meditation.hour`. Tested in `tests/secret-meditations.test.ts`.
+
 ### Stations: the first brew, the first meal and the Rebirth Draught (3)
 
 | Id | Rule | Name (EN) | Name (ES) | Description (EN) | Description (ES) |

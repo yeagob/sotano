@@ -217,7 +217,7 @@ import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, SUN_FLOOR, completedCategories, 
 import { LUCID_DREAM_ID, SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
 import { generationPoolItems } from '../content/items/generation-pools';
 import { downloadRootsBook } from './book-download';
-import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
+import { rewardBand, secretMeditationsOpen, type Outcome, type SequenceId } from '../content/presences/meditations';
 import { clampLevel, CRATE_CHANCE_CAP, ROOTS_CURVE, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
@@ -8227,7 +8227,8 @@ export class Game {
   }
 
   /** Opens the Sanctuary over the paused world and hands the mouse back to play when it closes. `rate` speeds
-   *  its clock for the debug console only. */
+   *  its clock for the debug console only. The three secret sittings are offered once the save holds the six meditation
+   *  achievements or the hour (MEDITATION-APP.md §3a). */
   openSanctuary(done: (outcome: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, guard: () => number = () => this.rng.stream('guard').next(), source?: 'roots' | 'vault') {
     if (this.hud.sanctuaryOpen) return;
     this.input.modal = true;
@@ -8239,7 +8240,7 @@ export class Game {
       done(outcome, meditation, seconds);
     }, rate, guard, source === undefined ? undefined : meditation => {
       this.bus.emit('meditationAnother', { meditation, source });
-    });
+    }, secretMeditationsOpen(id => this.keeper.unlocked(id)));
   }
 
   /** The Sanctuary sittings' random draws for a Roots chest: one fork per chest, continued across a "not now" (REWARDS §5). */
