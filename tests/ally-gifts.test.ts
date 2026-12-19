@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PART_BY_ID } from '../src/content/parts';
 import { RunRandom } from '../src/core/rng';
 import {
-  ALLY_EXCHANGE_CHANCE, ALLY_GIFT_ROOMS, ALLY_GIFT_TRIALS, ALLY_STATION_CHANCE, countAllyRoom,
+  ALLY_GIFT_ROOMS, ALLY_GIFT_TRIALS, ALLY_STATION_CHANCE, countAllyRoom,
   missingAllyExchangeParts, newAllyGiftMemory, rejoinForGifts, rollAllyExchange, rollAllyStation,
 } from '../src/game/ally-gifts';
 import { encodeRunSnapshot } from '../src/save/run-snapshot';
@@ -61,18 +61,27 @@ describe('allied projection gifts', () => {
     expect(a.trials).toBe(4);
   });
 
-  it('only spends the 20% roll for a matching exact exchange ingredient and never rerolls the same demand', () => {
+  it('gives the exact exchange ingredient with no roll, only to a companion that has the part, once per demand', () => {
     const a = ally(), { run, fork, chance } = seededRoll(false);
     const silk = missingAllyExchangeParts('silk', [], new Set())!;
     expect(rollAllyExchange(a, 'doubt', run, '103:cartographer:silk', silk).changed).toBe(false);
-    expect(rollAllyExchange(a, 'critic', run, '103:cartographer:silk', silk)).toEqual({ changed: true, part: null });
+    expect(rollAllyExchange(a, 'critic', run, '103:cartographer:silk', silk).part).not.toBeNull();
     expect(rollAllyExchange(a, 'critic', run, '103:cartographer:silk', silk).changed).toBe(false);
     expect(fork).toHaveBeenCalledExactlyOnceWith('ally-gift', 0, 'exchange', '103:cartographer:silk');
-    expect(chance).toHaveBeenCalledExactlyOnceWith(ALLY_EXCHANGE_CHANCE);
+    expect(chance).not.toHaveBeenCalled();
+    expect(a.exchanges).toEqual(['103:cartographer:silk']);
     expect(a.trials).toBe(0);
-    chance.mockReturnValue(true);
     const shell = missingAllyExchangeParts('shell', [], new Set())!;
     expect(rollAllyExchange(a, 'panic', run, '103:cartographer:shell', shell).part?.id).toBe('panic.flesh');
+  });
+
+  it('gives the Listener heart for every run seed, with no roll, to a companion with four closed rooms', () => {
+    const heart = missingAllyExchangeParts('heart', [], new Set())!;
+    for (let seed = 1; seed <= 40; seed++) {
+      const a = ally();
+      const gift = rollAllyExchange(a, 'doubt', new RunRandom(seed), '103:listener:heart', heart);
+      expect(gift.part?.id, `seed ${seed}`).toBe('doubt.heart');
+    }
   });
 
   it('does not replace a part in the hand, an offered secret, or the Mender’s already available kinds', () => {

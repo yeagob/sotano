@@ -191,9 +191,7 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     const r = x.rooms.get(g.player.room);
     expect(r).toBeTruthy();
     const demand = `${r.id}:listener:heart`;
-    const slot = Array.from({ length: 64 }, (_, n) => n)
-      .find(n => g.rng.fork('ally-gift', n, 'exchange', demand).chance(.20))!;
-    expect(slot).toBeDefined();
+    const slot = 0; // the run's first companion: its heart is guaranteed, with no roll to find a slot for (#903)
     x.nextAllyGiftSlot = slot;
     const ally = x.spawnEnemy('doubt', r, 240, b.x + 1.5, b.y, b.z + 0.3);
     ally.spawning = 0;
@@ -688,4 +686,74 @@ it('takes one exterior claim from a true defeat through pickup, alchemy, Continu
   h.newRun(encodeSeed(42));
   expect((h as Any).exteriorPartClaims.size).toBe(0);
   expect(defeat(h)).toHaveLength(1);
+});
+
+describe('companion heart offer after four closed rooms (#903)', () => {
+  const T = { timeout: 60000 };
+
+  /** A companion of `source` in the player's room, four closed rooms behind it, at `slot` of the stable order. */
+  async function companion(g: GameT, source: string, slot: number, offset: number) {
+    const { countAllyRoom } = await import('../src/game/ally-gifts');
+    const x = g as Any, b = g.player.body, r = x.rooms.get(g.player.room);
+    x.nextAllyGiftSlot = slot;
+    const ally = x.spawnEnemy(source, r, 240, b.x + offset, b.y, b.z + 0.3);
+    ally.spawning = 0;
+    x.convert(ally);
+    for (const id of [...x.rooms.keys()].slice(0, 4) as number[]) countAllyRoom(ally.allyGifts, id, ally.allyGifts.joinedMs + 1);
+    return ally;
+  }
+
+  /** A Listener beside the player, unmet, in the player's room. */
+  async function listener(g: GameT) {
+    const { PRESENCE_BY_ID } = await import('../src/content/presences');
+    const x = g as Any, b = g.player.body;
+    const e = x.enemies.spawn(PRESENCE_BY_ID.get('listener')!, x.actors.newId(), g.player.room, b.x + 1.6, b.y, b.z, 1, 0, 0, new Set(['presence']));
+    e.faction = 'neutral';
+    e.spawning = 0;
+    x.actors.add(e);
+    return e;
+  }
+
+  const hearts = (g: GameT, id: string) => (g as Any).pickups.list.filter((p: Any) => !p.taken && p.carried?.id === id).length;
+
+  it('offers the heart every time, with no roll, for a lone companion with four closed rooms', { timeout: 120000 }, async () => {
+    for (const seed of ['ABCD-EFGH', 'WXYZ-2345', 'QRST-6789', 'KLMN-1357', 'BCDF-2468', 'GHJK-9753']) {
+      const g = await calmGame(seed), x = g as Any;
+      const ally = await companion(g, 'doubt', 0, 1.5);
+      const e = await listener(g);
+      expect(g.player.hand.some((p: Any) => p?.kind === 'heart'), seed).toBe(false);
+      x.updatePresences();
+      expect(ally.allyGifts.exchanges, seed).toEqual([`${e.room}:listener:heart`]);
+      expect(ally.allyGifts.given, seed).toEqual(['heart']);
+      expect(hearts(g, 'doubt.heart'), seed).toBe(1);
+    }
+  });
+
+  it('gives exactly one heart, from the first eligible companion in slot order', T, async () => {
+    const g = await calmGame('ABCD-EFGH'), x = g as Any;
+    const later = await companion(g, 'doubt', 1, 1.2); // listed first, but its slot is second
+    const first = await companion(g, 'critic', 0, 1.8);
+    await listener(g);
+    x.updatePresences();
+    expect(first.allyGifts.given).toEqual(['heart']);
+    expect(later.allyGifts.given).toEqual([]);
+    expect(later.allyGifts.exchanges).toEqual([]);
+    expect(hearts(g, 'critic.heart')).toBe(1);
+    expect(hearts(g, 'doubt.heart')).toBe(0);
+    x.updatePresences();
+    expect(hearts(g, 'critic.heart')).toBe(1);
+  });
+
+  it('does not give a second heart for the same demand once the first companion has answered it', T, async () => {
+    const g = await calmGame('ABCD-EFGH'), x = g as Any;
+    const later = await companion(g, 'doubt', 1, 1.2);
+    const first = await companion(g, 'critic', 0, 1.8);
+    await listener(g);
+    x.updatePresences();
+    for (const p of x.pickups.list) if (p.carried?.id === 'critic.heart') p.taken = true; // the gift is lost before the Listener is met
+    x.updatePresences();
+    expect(first.allyGifts.given).toEqual(['heart']);
+    expect(later.allyGifts.given).toEqual([]);
+    expect(hearts(g, 'doubt.heart')).toBe(0);
+  });
 });
