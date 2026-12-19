@@ -272,8 +272,8 @@ describe('the Player dashes through the voxel collision', () => {
     expect(r.p.body.x - x0).toBeCloseTo(0, 1);
   });
 
-  it('the dash stat is a 0 or 1 switch with its own label and format', () => {
-    expect(STAT_LIMITS.dash).toEqual([0, 1]);
+  it('the dash stat counts up to four effective copies and keeps its base label', () => {
+    expect(STAT_LIMITS.dash).toEqual([0, 4]);
     expect(fmtStat('dash', 0)).not.toBe(fmtStat('dash', 1));
   });
 });
