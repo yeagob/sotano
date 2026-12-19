@@ -3595,6 +3595,7 @@ export class Game {
       solid: (x, y, z) => this.solid(x, y, z),
       // a positive stroke only reaches blocks it can mend: the damaged ones
       tier: (x, y, z) => mat(this.world.get(x, y, z)).tier,
+      absorbAt: (x, y, z, radius) => this.absorbBlocksAt(x, y, z, radius),
       breakable: (x, y, z) => {
         const id = this.world.get(x, y, z);
         if (id === AIR || !isFinite(mat(id).hp)) return false;
