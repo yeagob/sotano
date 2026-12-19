@@ -130,10 +130,11 @@ import { TreeLandmark } from '../render/tree-landmark';
 import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, TREE_LANDMARK_FULL_NATIVE, TREE_LANDMARK_SCENIC_NEAR, treeNativeRows } from '../world/tree-landmark';
 import { OuterSightlineView } from '../render/outer-sightline-view';
 import { OUTER_SIGHTLINE_START } from '../world/outer-sightlines';
-import { CrackView, CutHalves, DebrisView, HoleMarks } from '../render/debris-view';
+import { CrackView, CutHalves, DebrisView, HALF_LIFE as CUT_HALF_LIFE, HoleMarks } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
 import { Hands } from '../render/hands';
 import { Particles } from '../render/particles';
+import { photoSettled, photoSettleAt } from './photo-wait';
 import { WindView } from '../render/wind-view';
 import { OuterAtmosphere } from '../render/outer-atmosphere';
 import { calmClimate, coastSunCorridor, exteriorWeight, holdCoastalSun, OUTDOOR_ATMOSPHERE_FROM, sampleClimate, WEST_SUN_FIRST_LIGHT } from '../render/outer-climate';
@@ -983,6 +984,12 @@ export class Game {
   /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
   private photo: { floor: number; reason: PhotoReason; zoom: number } | null = null;
   private photoTaken = 0;
+  /** A press whose photo is not yet rendered: taken from the press's pose, once its break effects have settled (#1090). */
+  private pendingShot: { floor: number; at: number; id: string; pose: THREE.PerspectiveCamera; armed: boolean; settleAt: number } | null = null;
+  /** The automatic camera of a hole opened by a toll: entered once the hole's break effects have settled (#1090). */
+  private pendingToll: { floor: number; settleAt: number } | null = null;
+  /** The game time at which the latest break effect (a burst of chips, a slice) ends: a photo waits for the effects alive at its press (#1090). */
+  private breakFxEndsAt = -Infinity;
   private readonly walls: WallSink = {
     show: (room, side, panel, page) => this.tablets.show(room, side, panel, page),
     stone: page => this.setStone(page),
@@ -1243,6 +1250,7 @@ export class Game {
     this.photoMount = null;
     this.photoSpent.clear();
     this.photoZone = undefined;
+    this.dropPendingPhotos();
     this.leavePhoto();
     // the walls exist before floor 0 is carved: the page the run starts on decides its layout (EASY-LAYOUT §7)
     this.roots = openRoots(sandbox !== null, {
@@ -1758,6 +1766,7 @@ export class Game {
    */
   resume(s: RunSnapshot): ResumeResult {
     if(this.isolatedEgoTest)return {ok:false,reason:'invalid'};
+    this.dropPendingPhotos();
     const cls = classifyRun(s, { runVersion: RUN_VERSION, genVersion: GEN_VERSION });
     if (cls !== 'resumable') return { ok: false, reason: cls === 'readOnly' ? 'newer' : 'older' };
     const unknown = this.unknownIds(s);
@@ -2729,22 +2738,58 @@ export class Game {
     return false;
   }
 
+  /**
+   * The shutter (#1090): the press keeps the camera's pose (its bob, its shake and its zoom), closes photo mode, and
+   * plays the shutter, the flash and the toast on this frame. The photo is rendered one frame later, in drawWorld
+   * (takePendingPhoto), when the block-break effects of the press frame have gone and the hole stays.
+   */
   shutter(): boolean {
     const shot = this.photo;
     if (!shot) return false;
-    // the photo is the view on the screen: the camera as the last frame drew it, with its bob, its shake and its zoom
-    const src = capturePhoto(this.renderer, this.scene, this.camera);
-    this.leavePhoto();
-    if (!src) return false;
     const at = Date.now();
-    const slot = this.album.add({ id: photoId(shot.floor, at, ++this.photoTaken), floor: shot.floor, at, src });
-    if (slot === null) return false;
+    this.pendingShot = { floor: shot.floor, at, id: photoId(shot.floor, at, ++this.photoTaken), pose: this.camera.clone(), armed: false, settleAt: photoSettleAt(this.time, this.breakFxEndsAt) };
     this.photoSpent.add(shot.floor);
+    this.leavePhoto();
     sfx3.shutter();
     this.hud.flash(pal('bone.paper'));
     this.hud.toast('toast.photo.taken');
-    if (this.album.full) this.bus.emit('photoPanelFull', { photos: this.album.count });
     return true;
+  }
+
+  /**
+   * Takes the pending photo once its break effects have settled (#1090): the press frame only arms it, and it waits for
+   * the game time `settleAt` (the effects alive at the press have ended, or the 1.0 s cap). The camera is the press's
+   * pose; the world is the frame drawn now. A photo that cannot be kept gives its floor's photo back.
+   */
+  private takePendingPhoto() {
+    const shot = this.pendingShot;
+    if (!shot) return;
+    if (!shot.armed) { shot.armed = true; return; }
+    if (!photoSettled(this.time, shot.settleAt)) return;
+    this.pendingShot = null;
+    const src = capturePhoto(this.renderer, this.scene, shot.pose);
+    const slot = src ? this.album.add({ id: shot.id, floor: shot.floor, at: shot.at, src }) : null;
+    if (slot === null) { this.photoSpent.delete(shot.floor); return; }
+    if (this.album.full) this.bus.emit('photoPanelFull', { photos: this.album.count });
+  }
+
+  /** A break effect that lasts `life` seconds starts now: a photo pressed while it lives waits for it (#1090). */
+  private noteBreakFx(life: number) {
+    this.breakFxEndsAt = Math.max(this.breakFxEndsAt, this.time + life);
+  }
+
+  /** A pending photo belongs to the world it was made in: a floor change, a save load or a new run drops it (#1090). */
+  private dropPendingPhotos() {
+    this.pendingShot = null;
+    this.pendingToll = null;
+  }
+
+  /** The automatic camera of a toll hole comes up once its break effects have settled, not on the frame it opens (#1090). */
+  private settleTollPhoto() {
+    const t = this.pendingToll;
+    if (!t || !photoSettled(this.time, t.settleAt)) return;
+    this.pendingToll = null;
+    if (!this.sandbox && !this.photo && tollOpensPhoto(this.photoRule(t.floor))) this.enterPhoto('toll', t.floor);
   }
 
   private photoFrame() {
@@ -2918,6 +2963,7 @@ export class Game {
   nextFloor() {
     const f = this.floors.get(this.depth);
     if (!f?.hole) return;
+    this.dropPendingPhotos();
     this.activate(this.depth + 1);
     const st = this.bossRooms.get(this.depth);
     if (st) { st.defeated = true; st.open = true; }
@@ -3673,8 +3719,9 @@ export class Game {
       if (d.isBomb(i)) { d.fuse[i] = Math.min(d.fuse[i], 0.05); continue; }
       if (slash && slices-- > 0) {
         this.cutHalves.cut(d.material[i], new THREE.Vector3(x, y, z), slash.along, slash.across, this.player.forward, 3.2 + fx.range(0, 1.2));
-        if (fxLeft-- > 0) this.particles.burst(x, y, z, pal('light.hot'), 4, 2, 0.05);
-      } else if (fxLeft-- > 0) this.particles.burst(x, y, z, mat(d.material[i]).colors[0], 8, 3, 0.08);
+        this.noteBreakFx(CUT_HALF_LIFE);
+        if (fxLeft-- > 0) this.noteBreakFx(this.particles.burst(x, y, z, pal('light.hot'), 4, 2, 0.05));
+      } else if (fxLeft-- > 0) this.noteBreakFx(this.particles.burst(x, y, z, mat(d.material[i]).colors[0], 8, 3, 0.08));
       d.remove(i);
     }
   }
@@ -6004,7 +6051,7 @@ export class Game {
     this.world.set(x, y, z, AIR);
     this.chunks.remeshNow(this.world.keysAround?.(x, y, z) ?? []);
     this.debris.wake(x, y, z);
-    if (this.breakFx++ < BREAK_FX_PER_FRAME) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 10, 3.5, 0.09);
+    if (this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 10, 3.5, 0.09));
     if (ev.spawnDebris) {
       // launch direction is cosmetic (variable dt means debris never replays anyway)
       const i = this.debris.spawn(id, x + 0.5, y + 0.5, z + 0.5, fx.spread(1.6), fx.range(1, 2.8), fx.spread(1.6));
@@ -7840,7 +7887,7 @@ export class Game {
       const ev = this.bus.emit('touchBlock', { x, y, z, material: id, crush: true });
       if (ev.cancelled || !ev.crush) continue;
       if (!this.damageBlock(x, y, z, starBreak ? 1e6 : crush * CONTACT_TICK, 'crush', 'contact')) {
-        if (this.breakFx++ < BREAK_FX_PER_FRAME) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 3, 1.5, 0.06);
+        if (this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 3, 1.5, 0.06));
         if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.hit(Math.min(3, isFinite(mat(id).tier) ? mat(id).tier : 3));
       }
     }
@@ -9845,6 +9892,8 @@ export class Game {
    *  arrival of its floorEnter (the waymark's checkpoint), the HUD's floor name and its toast. `at` is the body, used where
    *  a band has no floor plan (the sandbox's rock under its one room). */
   private enterFloor(k: number, at: { x: number; y: number; z: number }) {
+    // a shot pressed above is dropped; the automatic toll camera stays, even when the player fell through the hole (#1090)
+    this.pendingShot = null;
     this.maxDepth = k;
     this.activate(k);
     this.carve(k + 1);
@@ -10139,9 +10188,11 @@ export class Game {
     for (const j of [...plan.layers].sort((a, b) => b - a)) this.heartLost(p.layers.splice(j, 1)[0].kind);
     st.open = true;
     openHole(this.dw, f.hole);
-    if (!this.sandbox && tollOpensPhoto(this.photoRule(k))) this.enterPhoto('toll', k);
+    // the opening, its burst and its sound stay here; only the automatic camera waits for the break effects (#1090)
+    const opensCamera = !this.sandbox && tollOpensPhoto(this.photoRule(k));
     const h = f.hole;
-    this.particles.burst(h.x + h.size / 2, h.yTop + 1, h.z + h.size / 2, pal('limestone.dark'), 40, 4, 0.15);
+    this.noteBreakFx(this.particles.burst(h.x + h.size / 2, h.yTop + 1, h.z + h.size / 2, pal('limestone.dark'), 40, 4, 0.15));
+    if (opensCamera) this.pendingToll = { floor: k, settleAt: photoSettleAt(this.time, this.breakFxEndsAt) };
     this.hud.shake(0.5);
     this.hud.toast('toast.wayDown');
     sfx3.rumble();
@@ -10609,6 +10660,7 @@ export class Game {
       this.renderer.clearDepth();
       if (!this.photo && !rite) this.renderer.render(this.hands.scene, this.hands.camera);
     }
+    this.takePendingPhoto();
     return true;
   }
 
@@ -10702,6 +10754,7 @@ export class Game {
     const dt = frame.dt;
     this.timeScale = frame.scale;
     this.time += dt;
+    this.settleTollPhoto();
     this.potionsEnded(this.potions.tick(realDt));
     this.simFrame++;
     this.breakSfx = this.breakFx = this.elemFx = this.elemSfx = 0;
