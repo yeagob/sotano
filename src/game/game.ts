@@ -6111,6 +6111,12 @@ export class Game {
   private intentHitsBlock(hit: VoxelHit, mining: number, polarity: Polarity, shot?: object) {
     const id = this.world.get(hit.x, hit.y, hit.z);
     if (id === AIR) return false; // a door
+    // a chest stops the intention and is unbreakable: a positive hit on a closed one opens it (issue #1087); a negative hit,
+    // and any hit on an open chest, does nothing (no sound, no change)
+    if (id === MAT.chest || id === MAT.chestopen) {
+      if (polarity === 'positive' && id === MAT.chest) this.intentOpensChest(hit.x, hit.y, hit.z);
+      return false;
+    }
     if (id === MAT.alembic) {
       if (polarity === 'positive' && this.labAt(hit.x, hit.y, hit.z)) this.allyStationHit(shot);
       this.hitLab(hit.x, hit.y, hit.z, polarity);
@@ -8093,13 +8099,28 @@ export class Game {
       if (c.refused || dist > 1.5 || b.y < s.y - 1.2 || b.y > s.y + 2.2) continue;
       // A proximity check must not spend keys through a landmark's wall.
       if (s.outerId && !this.visibleOuterChest(s, b.x, b.y + this.player.eyeHeight, b.z)) continue;
-      if (s.meditation) {
-        c.refused = true;
-        this.openSanctuary((outcome, meditation, seconds) => this.answerTutorialChest(c, outcome, meditation, seconds), 1, () => this.rootsGuard(c.spec).next(), 'roots');
-        continue;
-      }
-      this.openKeyedChest(c);
+      this.useChest(c);
     }
+  }
+
+  /** A positive intention that stops at a closed chest opens it as walking up to it and touching it does (issue #1087):
+   *  the same keys, toast and opening, once (useChest). A guarded chest is not opened by a hit: its Boundary comes first.
+   *  The hit reached the chest through no wall: the intention's voxel ray stops at the first solid block, and a chest is one. */
+  private intentOpensChest(x: number, y: number, z: number) {
+    if (!this.below) return;
+    const c = this.chests.find(q => !q.opened && !q.spec.guard && q.spec.x === x && q.spec.y === y && q.spec.z === z);
+    if (c) this.useChest(c);
+  }
+
+  /** What touching a closed chest does, and what a positive hit on it does too: a Sanctuary chest opens its meditation,
+   *  any other spends the keys it asks for. */
+  private useChest(c: { spec: ChestSpec; opened: boolean; refused: boolean; view: ChestView }) {
+    if (c.spec.meditation) {
+      c.refused = true;
+      this.openSanctuary((outcome, meditation, seconds) => this.answerTutorialChest(c, outcome, meditation, seconds), 1, () => this.rootsGuard(c.spec).next(), 'roots');
+      return;
+    }
+    this.openKeyedChest(c);
   }
 
   private visibleOuterChest(s: ChestSpec, x: number, y: number, z: number): boolean {
