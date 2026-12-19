@@ -127,6 +127,13 @@ describe('Pressure Valve: stats and two bombs on gain', () => {
 });
 
 describe('Controlled Burn: fire of your own blasts', () => {
+  it('is non-stackable even if a second copy is granted directly', () => {
+    const h = host();
+    expect(h.inv.gain('controlledburn')).not.toBeNull();
+    expect(h.inv.gain('controlledburn')).toBeNull();
+    expect(h.inv.items.filter(i => i.def.id === 'controlledburn')).toHaveLength(1);
+  });
+
   it('a negative blast shields the player and defers one ground fire ring', () => {
     const h = host();
     h.inv.gain('controlledburn');
