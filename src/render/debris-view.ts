@@ -171,7 +171,7 @@ export class HoleMarks {
 }
 
 /** Seconds a sliced half flies apart before it has shrunk away. */
-const HALF_LIFE = 0.7;
+export const HALF_LIFE = 0.7;
 const HALF_GRAVITY = 12;
 
 /**
