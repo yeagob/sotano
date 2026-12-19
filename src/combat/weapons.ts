@@ -6,9 +6,10 @@
 import * as THREE from 'three';
 import { pal } from '../content/palette';
 import type { Stats } from '../core/stats';
-import type { Formation, IntentSpec, WeaponId } from '../game/events';
+import type { Formation, IntentBounce, IntentSpec, WeaponId } from '../game/events';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
-import { orbitOffset, strandOrbit, VOLLEY_SHARE, VOLLEY_SPREAD, HELIX_SHARE, TRIAD_SHARE, INTENT_KNOCK } from './intents';
+import { castOrigin } from '../entities/stance';
+import { orbitOffset, strandOrbit, VOLLEY_SHARE, VOLLEY_SPREAD, HELIX_SHARE, TRIAD_SHARE, INTENT_KNOCK, flightDamage } from './intents';
 import type { Polarity } from './polarity';
 
 export interface WeaponTarget { id: number; x: number; y: number; z: number; hw: number; h: number }
@@ -30,6 +31,7 @@ export interface WeaponHost {
   solid(x: number, y: number, z: number): boolean;
   /** A world block that weapons can break (not air, not unbreakable). */
   breakable(x: number, y: number, z: number): boolean;
+  tier?(x: number, y: number, z: number): number;
   /** Cut a block clean (full HP, kind 'cut'). */
   cut(x: number, y: number, z: number, source: string): void;
   /** Damage a block (kind 'beam'); true if it broke. */
@@ -41,7 +43,11 @@ export interface WeaponHost {
   targets(): WeaponTarget[];
   /** Optional placement on a beam contact; returning true ends this activation's copy budget. */
   affirmBeam?(hit: VoxelHit): boolean;
-  hit(id: number, damage: number, kx: number, kz: number, source: string): void;
+  hit(id: number, damage: number, kx: number, kz: number, source: string, intent?: IntentSpec): void;
+  /** Transform a reflected beam with the same rebound hooks as a projectile. */
+  bounced?(event: IntentBounce): void;
+  /** Notify the first contact with a block during this cast. */
+  beamBlockHit?(hit: VoxelHit, point: THREE.Vector3, dir: THREE.Vector3, intent: IntentSpec): void;
   /** Optional: the beam's path this tick and its damage, for a body that is not a voxel or a target (the worm, #648). */
   sweep?(points: readonly THREE.Vector3[], damage: number): void;
   clearProjectiles(inside: (x: number, y: number, z: number) => boolean): void;
@@ -200,7 +206,9 @@ class Charge {
 
 const BEAM_TIME = 1;
 const BEAM_TICK = 0.1;
-const BEAM_TICKS = Math.round(BEAM_TIME / BEAM_TICK);
+/** One tick per tenth second, with the original 1s at base straight flight and an upper bound. */
+export const beamDuration = (flight: number) => Math.min(6, Math.max(BEAM_TICK, BEAM_TIME * flight / 0.5));
+export const BEAM_MAX_BASE = 3;
 const BEAM_REACH = 24;
 /** Most rays of one cast: a fan of beams, each three strands when it has a formation. */
 export const BEAM_MAX_RAYS = 24;
@@ -252,6 +260,7 @@ export interface BeamRay { origin: THREE.Vector3; dir: THREE.Vector3; share: num
 /** What a beam takes from its shot at release (frozen): the fan, the strands and the homing. */
 export interface BeamShape {
   readonly volley: number;
+  readonly twoHands?: boolean;
   readonly formation?: Formation;
   readonly homing: number;
   readonly homingTarget: 'block' | 'projection';
@@ -269,12 +278,14 @@ export function beamMouth(eye: THREE.Vector3): THREE.Vector3 {
  * Formation: each beam becomes three strands on their orbits (age = elapsed). Pure: the same inputs give the same rays.
  */
 export function beamRays(shape: BeamShape, eye: THREE.Vector3, _forward: THREE.Vector3, end: THREE.Vector3, elapsed: number): BeamRay[] {
-  const origin = beamMouth(eye);
-  const aim = end.clone().sub(origin).normalize();
+  const mouth = beamMouth(eye);
+  const right = _forward.clone().cross(UP).normalize();
   const f = shape.formation, per = f ? 3 : 1;
-  const beams = Math.min(Math.max(1, Math.round(shape.volley)), Math.floor(BEAM_MAX_RAYS / per));
+  const beams = Math.min(Math.max(1, Math.round(shape.volley)), BEAM_MAX_BASE, Math.floor(BEAM_MAX_RAYS / per));
   const out: BeamRay[] = [];
   for (let k = 0; k < beams; k++) {
+    const origin = shape.twoHands && k < 2 ? castOrigin(eye, right, k === 0 ? -1 : 1, _forward) : mouth;
+    const aim = end.clone().sub(origin).normalize();
     const turn = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * VOLLEY_SPREAD;
     const dir = k === 0 ? aim : aim.clone().applyAxisAngle(UP, turn);
     const beam = k === 0 ? 1 : VOLLEY_SHARE;
@@ -461,13 +472,17 @@ export class Beam implements Weapon {
   private firing = 0;
   private tick = 0;
   private ticksLeft = 0;
+  private tickCount = 0;
+  private duration = BEAM_TIME;
+  private shotSpec: IntentSpec | null = null;
+  private touchedBlocks = new Set<string>();
   private spec = { damage: 0, mining: 0, reach: BEAM_REACH };
   private affirmed = false;
   private positive = false;
   /** The shot's knock: how hard a positive breath pushes a loose cube (issue #641). */
   private knock = 0;
   private shape: BeamShape = { volley: 1, homing: 0, homingTarget: 'block' };
-  /** What the last tick cast, all from the mouth. */
+  /** What the last tick cast, from the mouth or the hands when both are used. */
   private segs: Seg[] = [];
   private helixSlots: HelixSlot[] = [];
   private breathSlots: BreathSlot[] = [];
@@ -539,7 +554,7 @@ export class Beam implements Weapon {
     // a fixed accumulator: exactly BEAM_TICKS ticks per beam, whatever the frame rate
     while (this.tick <= 0 && this.ticksLeft > 0) {
       this.tick += BEAM_TICK;
-      const i = BEAM_TICKS - this.ticksLeft;
+      const i = this.tickCount - this.ticksLeft;
       this.ticksLeft--;
       this.doTick(i);
     }
@@ -555,13 +570,17 @@ export class Beam implements Weapon {
     const ev = this.host.strike('beam', shot.damage, shot.mining * 2, BEAM_REACH, shot);
     if (!ev) { this.charge.refund(); return; }
     this.spec = { damage: ev.damage, mining: ev.mining, reach: ev.reach };
+    this.shotSpec = { ...shot, damage: ev.damage, mining: ev.mining, tags: new Set([...shot.tags, ...ev.tags]) };
+    this.touchedBlocks.clear();
     this.affirmed = false;
     this.positive = shot.polarity === 'positive';
     this.knock = shot.knock;
-    this.shape = Object.freeze({ volley: shot.volley, formation: shot.formation, homing: shot.homing, homingTarget: shot.homingTarget, speed: shot.speed });
-    this.firing = BEAM_TIME;
+    this.shape = Object.freeze({ volley: Math.max(shot.volley, this.host.stats().twinCast >= 1 ? 2 : 1), twoHands: this.host.stats().twinCast >= 1, formation: shot.formation, homing: shot.homing, homingTarget: shot.homingTarget, speed: shot.speed });
+    this.duration = beamDuration(shot.flight);
+    this.firing = this.duration;
     this.tick = 0;
-    this.ticksLeft = BEAM_TICKS;
+    this.tickCount = Math.ceil(this.duration / BEAM_TICK);
+    this.ticksLeft = this.tickCount;
     this.segs = [];
     for (const s of this.breathSlots) s.shown = null;
     this.host.sound('beam');
@@ -579,40 +598,103 @@ export class Beam implements Weapon {
       origin, dir, this.spec.reach, this.shape.homing, this.shape.speed ?? BEAM_SPEED, solid, (p, d) => this.aimAt(p, d, targets),
     );
     const paths: BeamPath[] = [];
-    for (const ray of rays) {
-      const path = trace(ray.origin, ray.dir);
-      const pts = path.points, hit = path.hit;
-      paths.push(path);
-      if (hit) {
-        if (this.host.breakable(hit.x, hit.y, hit.z)) this.host.burn(hit.x, hit.y, hit.z, this.spec.mining * ray.share, 'beam');
-        else this.host.answer(hit.x, hit.y, hit.z);
-      }
+    const segs: Seg[] = [];
+    const formation = this.shape.formation;
+    // Each queue entry is a physical segment. Branches from rebound hooks have a hard ceiling;
+    // no projectile is spawned per tick and no reflected path is simulated but left undrawn.
+    type Pending = { origin: THREE.Vector3; dir: THREE.Vector3; reach: number; flown: number; ignore: Set<string>; spec: IntentSpec; bounce: number; seen: Set<number> };
+    const pending: Pending[] = rays.map(ray => ({
+      origin: ray.origin, dir: ray.dir, reach: this.spec.reach, flown: 0, ignore: new Set<string>(),
+      spec: { ...this.shotSpec!, damage: this.spec.damage * ray.share, mining: this.spec.mining * ray.share,
+        tags: new Set(this.shotSpec!.tags) },
+      bounce: 0, seen: new Set<number>(),
+    }));
+    let segments = 0;
+    while (pending.length && segments++ < BEAM_MAX_RAYS * 2) {
+      const current = pending.shift()!;
+      if (current.reach <= 1e-5 || current.dir.lengthSq() < 1e-10) continue;
+      // A bounce consumes the remaining geometric path, rather than inventing more reach.
+      const actual = beamPath(
+        current.origin, current.dir, current.reach, this.shape.homing, current.spec.speed,
+        (x, y, z) => !current.ignore.has(`${x},${y},${z}`) && solid(x, y, z),
+        (p, d) => this.aimAt(p, d, targets));
+      const pts = actual.points, hit = actual.hit;
+      paths.push(actual);
+      segs.push({ points: pts, strand: !!formation, hit: !!hit, helix: null });
+      const distance = pts.slice(1).reduce((sum, p, k) => sum + p.distanceTo(pts[k]), 0);
+      const tangent = pts[pts.length - 1].clone().sub(pts[pts.length - 2]).normalize();
       for (const t of targets) {
+        if (current.seen.has(t.id)) continue;
         const near = pathDistance(new THREE.Vector3(t.x, t.y + t.h / 2, t.z), pts);
         if (near.dist > t.hw + BEAM_PAD) continue;
+        current.seen.add(t.id);
         const along = pts[near.piece + 1].clone().sub(pts[near.piece]);
-        const dir = along.lengthSq() > 1e-12 ? along.normalize() : ray.dir;
-        this.host.hit(t.id, this.spec.damage * ray.share, dir.x, dir.z, 'beam');
+        const dir = along.lengthSq() > 1e-12 ? along.normalize() : current.dir;
+        let flown = current.flown;
+        for (let k = 0; k < near.piece; k++) flown += pts[k].distanceTo(pts[k + 1]);
+        const piece = pts[near.piece + 1].clone().sub(pts[near.piece]);
+        const at = new THREE.Vector3(t.x, t.y + t.h / 2, t.z).sub(pts[near.piece]);
+        flown += Math.max(0, Math.min(piece.length(), at.dot(piece.normalize())));
+        const impact = current.spec.flightDamage ? { ...current.spec, damage: flightDamage(current.spec, flown) } : current.spec;
+        this.host.hit(t.id, impact.damage, dir.x, dir.z, 'beam', impact);
       }
-      this.host.sweep?.(pts, this.spec.damage * ray.share);
+      this.host.sweep?.(pts, current.spec.damage);
       this.host.clearProjectiles((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.5);
       if (this.positive) {
-        // a positive breath mends or pushes the rubble on its path and never breaks it (issue #641)
         this.host.touchCubes((x, y, z) => {
           const near = pathDistance(new THREE.Vector3(x, y, z), pts);
           if (near.dist >= 0.6) return null;
           const along = pts[near.piece + 1].clone().sub(pts[near.piece]);
-          return along.lengthSq() > 1e-12 ? along.normalize() : ray.dir;
+          return along.lengthSq() > 1e-12 ? along.normalize() : current.dir;
         }, this.knock);
       } else this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6);
+      if (!hit) continue;
+      const key = `${hit.x},${hit.y},${hit.z}`;
+      if (!this.touchedBlocks.has(key)) {
+        this.touchedBlocks.add(key);
+        this.host.beamBlockHit?.(hit, pts[pts.length - 1], tangent, current.spec);
+      }
+      let broke = false;
+      if (this.host.breakable(hit.x, hit.y, hit.z)) broke = this.host.burn(hit.x, hit.y, hit.z, current.spec.mining, 'beam');
+      else this.host.answer(hit.x, hit.y, hit.z);
+      if (current.spec.phase > 0 || (broke && current.spec.pierce > 0 && (this.host.tier?.(hit.x, hit.y, hit.z) ?? Infinity) <= current.spec.pierceTier)) {
+        const phased = current.spec.phase > 0;
+        const skip = new Set(current.ignore);
+        if (phased) skip.add(key);
+        const nextSpec = { ...current.spec, phase: current.spec.phase - (phased ? 1 : 0), pierce: current.spec.pierce - (phased ? 0 : 1) };
+        pending.push({ ...current, origin: pts.at(-1)!.clone().addScaledVector(tangent, 0.001), dir: tangent,
+          reach: Math.max(0, current.reach - distance - 0.001), flown: current.flown + distance + 0.001, ignore: skip, spec: nextSpec });
+        continue;
+      }
+      if (broke || current.spec.bounces <= 0 || !this.host.bounced) continue;
+      const normal = new THREE.Vector3(hit.nx, hit.ny, hit.nz);
+      if (normal.lengthSq() < 0.5) continue;
+      const reflected = tangent.clone().reflect(normal).multiplyScalar(current.spec.speed * 0.75);
+      const event: IntentBounce = {
+        intent: { ...current.spec, bounces: current.spec.bounces - 1, tags: new Set(current.spec.tags) },
+        x: pts.at(-1)!.x, y: pts.at(-1)!.y, z: pts.at(-1)!.z,
+        vx: reflected.x, vy: reflected.y, vz: reflected.z, nx: hit.nx, ny: hit.ny, nz: hit.nz,
+        bounce: current.bounce + 1, launch: [],
+      };
+      this.host.bounced(event);
+      const next = new THREE.Vector3(event.vx, event.vy, event.vz);
+      const at = pts.at(-1)!.clone().addScaledVector(normal, 0.001);
+      const remaining = Math.max(0, current.reach - distance - 0.001);
+      if (next.lengthSq() > 1e-10) pending.push({ origin: at, dir: next.normalize(), reach: remaining, flown: current.flown + distance, ignore: new Set(current.ignore), spec: event.intent, bounce: event.bounce, seen: current.seen });
+      for (const branch of event.launch) {
+        if (pending.length + segments >= BEAM_MAX_RAYS * 2) break;
+        const dir = new THREE.Vector3(branch.vx, branch.vy, branch.vz);
+        if (dir.lengthSq() > 1e-10) pending.push({ origin: at.clone(), dir: dir.normalize(), reach: remaining, flown: current.flown + distance, ignore: new Set(current.ignore), spec: branch.spec, bounce: branch.bounce, seen: new Set(current.seen) });
+      }
     }
-    // Place after tracing all rays: the copy must not obstruct another strand in this tick.
     const affirm = this.host.affirmBeam;
     if (this.positive && !this.affirmed && affirm) {
       this.affirmed = paths.some(({ hit }) => hit !== null && affirm(hit));
     }
-    const segs: Seg[] = [];
-    const formation = this.shape.formation;
+    // Preserve the established spiral-core rendering when no path can reflect.
+    // Reflected spirals use the actual strands so collision and display remain aligned.
+    if (!this.shotSpec!.bounces && this.shape.formation?.spiral && !this.shape.formation.triad) {
+      segs.length = 0;
     const spiral = !!formation && formation.spiral && !formation.triad;
     for (let r = 0; r < rays.length; r++) {
       if (!spiral) { segs.push({ points: paths[r].points, strand: !!formation, hit: !!paths[r].hit, helix: null }); continue; }
@@ -626,6 +708,7 @@ export class Beam implements Weapon {
         const o = strandOrbit(formation, BEAM_TIME, j);
         segs.push({ points: core.points, strand: true, hit: false, helix: { phase: o.phase, spin: o.spin } });
       }
+    }
     }
     this.segs = segs;
     const tip = paths.length ? paths[0].points[paths[0].points.length - 1] : null;
@@ -650,13 +733,13 @@ export class Beam implements Weapon {
 
   /** The swell at release and the fade at the end, as a share of the width (the brightness stays constant). */
   private envelope(): number {
-    const t = BEAM_TIME - this.firing;
+    const t = this.duration - this.firing;
     return Math.min(1, t / BREATH_IN) * Math.min(1, Math.max(0, this.firing) / BREATH_OUT);
   }
 
   /** Draws the breath at constant brightness: only the width breathes, swells and fades. */
   private draw(dt: number) {
-    const t = BEAM_TIME - this.firing;
+    const t = this.duration - this.firing;
     const w = (BEAM_WIDTH + Math.sin(t * 9) * 0.015) * Math.max(0.05, this.envelope());
     let nb = 0, nh = 0;
     for (const seg of this.segs) {
