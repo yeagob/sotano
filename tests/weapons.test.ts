@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { ITEMS } from '../src/content/items';
 import { SYNERGIES } from '../src/content/synergies';
-import { Beam, BEAM_HELIX_R, BEAM_MAX_RAYS, BEAM_MOUTH_DROP, BEAM_WIDTH, beamMouth, beamPath, beamRays, breathCurve, breathTaper, Blade, HALO_WIDTH, helixRadiusAt, BLADE_MAX_REACH, chargeTime, GreatCut, GREATCUT_MAX_REACH, type WeaponHost, type WeaponTarget } from '../src/combat/weapons';
+import { Beam, BEAM_HELIX_R, BEAM_MAX_BASE, beamDuration, BEAM_MOUTH_DROP, BEAM_WIDTH, beamMouth, beamPath, beamRays, breathCurve, breathTaper, Blade, HALO_WIDTH, helixRadiusAt, BLADE_MAX_REACH, chargeTime, GreatCut, GREATCUT_MAX_REACH, type WeaponHost, type WeaponTarget } from '../src/combat/weapons';
 import { HELIX_SHARE, intentFromStats, TRIAD_SHARE, VOLLEY_SHARE, VOLLEY_SPREAD } from '../src/combat/intents';
 import { Rng } from '../src/core/rng';
 import { BASE_STATS, StatSheet, type Stats } from '../src/core/stats';
@@ -291,8 +291,7 @@ describe('Remember Breathing (beam)', () => {
     for (const r of beamRays({ volley: 3, homing: 0, homingTarget: 'block' }, eye, f, end, 0)) expect(r.origin.distanceTo(mouth)).toBeCloseTo(0);
   });
 
-  it('Bilateral Stimulation no longer turns the breath into hand turns: every tick leaves the mouth, as without it', () => {
-    // no blocks, so every tick reaches the target straight ahead; the push of each hit runs along the ray that hit
+  it('Bilateral Stimulation adds one beam without duplicating the strike', () => {
     const cast = (twinCast: number) => {
       const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7, twinCast } });
       const beam = new Beam(new THREE.Scene(), host);
@@ -301,10 +300,77 @@ describe('Remember Breathing (beam)', () => {
       return state;
     };
     const twin = cast(1), single = cast(0);
+    expect(single.hits).toHaveLength(10);
     expect(twin.strikes).toBe(1);
-    expect(twin.hits).toHaveLength(10);
-    expect(twin.kx).toEqual(single.kx);
-    for (const k of twin.kx) expect(k).toBeCloseTo(0, 6);
+    expect(twin.hits).toHaveLength(20);
+    expect(twin.dmg.slice(0, 2)).toEqual([BASE_STATS.damage, BASE_STATS.damage * VOLLEY_SHARE]);
+    const eye = new THREE.Vector3(0.5, 1.6, 0.5), forward = new THREE.Vector3(0, 0, -1);
+    const rays = beamRays({ volley: 2, twoHands: true, homing: 0, homingTarget: 'block' },
+      eye, forward, eye.clone().addScaledVector(forward, 24), 0);
+    expect(rays[0].origin.x).not.toBeCloseTo(rays[1].origin.x);
+    expect(rays[0].origin.z).toBeCloseTo(eye.z - 0.3);
+
+  });
+
+  it('straight flight changes beam time and charge time uses fire rate', () => {
+    expect(beamDuration(0.5)).toBe(1);
+    expect(beamDuration(1)).toBe(2);
+    expect(beamDuration(0)).toBe(0.1);
+    expect(beamDuration(99)).toBe(6);
+    expect(chargeTime({ ...BASE_STATS, fireRate: 3 })).toBeLessThan(chargeTime({ ...BASE_STATS, fireRate: 1 }));
+    const cast = (range: number) => {
+      const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7, range } });
+      const beam = new Beam(new THREE.Scene(), host);
+      state.casting = true; run(beam, 1.05, 1 / 60);
+      state.casting = false; run(beam, 2.1, 1 / 60);
+      return state.hits.length;
+    };
+    expect(cast(1)).toBe(10);
+    expect(cast(2)).toBe(20);
+  });
+
+  it('reflects and hits a projection behind the player with rebound-hook force', () => {
+    const { host, state } = fakeHost({
+      fill: 0, stats: { fireRate: 2.7 }, shot: { bounces: 1 },
+      extra: [[0, 1, -3]],
+      targets: [{ id: 8, x: 0.5, y: 0.6, z: 2.5, hw: 0.4, h: 1.6 }],
+    });
+    let calls = 0;
+    host.breakable = () => false;
+    host.bounced = e => { calls++; e.intent.damage *= 0.75; };
+    const scene = new THREE.Scene(), beam = new Beam(scene, host);
+    state.casting = true; run(beam, 1.05, 1 / 60);
+    state.casting = false; run(beam, 0.22, 1 / 60);
+    expect(state.hits.length).toBeGreaterThan(0);
+    expect(state.dmg[0]).toBeCloseTo(BASE_STATS.damage * 0.75);
+    expect(state.kx[0]).toBeCloseTo(0);
+    expect(calls).toBeGreaterThan(0);
+    const drawn = visibleBeam(scene).tubes;
+    expect(drawn.length).toBeGreaterThanOrEqual(2);
+    expect((drawn[1].userData.dir as THREE.Vector3).z).toBeGreaterThan(0);
+  });
+
+  it('phase goes through intact solids and applies the impact only once per cast', () => {
+    const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7 }, shot: { phase: 1 },
+      extra: [[0, 1, -3]], targets: [{ id: 8, x: 0.5, y: 0.6, z: -4.5, hw: 0.4, h: 1.6 }] });
+    let contacts = 0;
+    host.breakable = () => false;
+    host.beamBlockHit = () => { contacts++; };
+    const scene = new THREE.Scene(), beam = new Beam(scene, host);
+    state.casting = true; run(beam, 1.05, 1 / 60);
+    state.casting = false; run(beam, 1.15, 1 / 60);
+    expect(state.hits).toHaveLength(10);
+    expect(contacts).toBe(1);
+  });
+
+  it('distance-boosted force is read at the actual contact point', () => {
+    const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7 }, shot: { flightDamage: true },
+      targets: [{ id: 7, x: 0.5, y: 0.6, z: -7.5, hw: 0.4, h: 1.6 }] });
+    const beam = new Beam(new THREE.Scene(), host);
+    state.casting = true; run(beam, 1.05, 1 / 60);
+    state.casting = false; run(beam, 1.15, 1 / 60);
+    expect(state.hits).toHaveLength(10);
+    expect(state.dmg[0]).toBeGreaterThan(BASE_STATS.damage);
   });
 
   it('Eye Contact bends the rays toward the nearest projection in its cone, and not one outside it', () => {
@@ -343,10 +409,10 @@ describe('Remember Breathing (beam)', () => {
   it('caps its rays at BEAM_MAX_RAYS, dropping the outermost fan beams first', () => {
     const eye = new THREE.Vector3(0.5, 1.6, 0.5), f = new THREE.Vector3(0, 0, -1), end = eye.clone().addScaledVector(f, 24);
     const flat = beamRays({ volley: 30, homing: 0, homingTarget: 'block' }, eye, f, end, 0);
-    expect(flat).toHaveLength(BEAM_MAX_RAYS);
+    expect(flat).toHaveLength(BEAM_MAX_BASE);
     expect(flat[0].share).toBe(1);
     const formed = beamRays({ volley: 10, formation: { triad: true, spiral: true }, homing: 0, homingTarget: 'block' }, eye, f, end, 0.4);
-    expect(formed).toHaveLength(BEAM_MAX_RAYS);
+    expect(formed).toHaveLength(BEAM_MAX_BASE * 3);
     expect(formed[0].share).toBeCloseTo(TRIAD_SHARE);
   });
 
