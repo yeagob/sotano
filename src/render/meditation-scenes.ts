@@ -29,6 +29,8 @@ export interface SceneFrame {
   sway: boolean;
   /** 0 to 1 at the end of a sitting: the motes drift to the centre. */
   gather: number;
+  /** The part in course, not eased (the secret Sufi circle turns on it). Unset: the whole part of `p`. */
+  part?: number;
 }
 
 /** The effect each part of each scene paints, in the order of the parts. */
@@ -39,6 +41,10 @@ export const EFFECTS: Record<SceneId, readonly string[]> = {
   box: ['squareDraws', 'beadAndTrail', 'nestedSquares', 'tileField', 'squareToCircle'],
   warm: ['orbSteadies', 'ringsStayClose', 'twoOrbsMeet', 'manyOrbsJoined', 'oneGlow'],
   river: ['firstDrop', 'streamsAndRings', 'leavesDrift', 'wideShimmer', 'moonOnStillWater'],
+  // the secret sittings (issue #1077), provisional until the gallery gate (docs/art/DECISIONS.md §10.8)
+  mula: ['emberAtBase', 'lightClimbs', 'ringHolds', 'ringOpens'],
+  sufi: ['circleOneWay', 'circleOtherWay'],
+  fire: ['embersGather', 'pulseFlares', 'coalsSettle'],
 };
 
 const TAU = Math.PI * 2;
@@ -681,6 +687,165 @@ class River extends Scene {
   }
 }
 
+// The three secret sittings (MEDITATION-APP.md §3a, issue #1077). PROVISIONAL: they have not yet passed the gallery
+// gate (greyscale and colour-blind captures, docs/art/DECISIONS.md §10.8). Same language as the six: a still
+// background, one shape that follows the breath, motes, and nothing that flashes; no figure, no body, no symbol.
+
+/** Mula bandha: an ember at the base of a column of light. The in-breath climbs the column; while the breath is held
+ *  the ring at the base draws tight and stands still, and a thin arc around it runs down with the hold; the
+ *  out-breath opens the ring and lets the motes rise. */
+class Mula extends Scene {
+  constructor() { super('mula', 79); }
+
+  protected draw(c: C, w: number, h: number, f: SceneFrame) {
+    // the base sits above the breath word and the line, the column's top under the clock
+    const m = Math.min(w, h), cx = w / 2, by = h * (short(h) ? 0.5 : 0.54), p = f.p;
+    const top = by - h * (short(h) ? 0.22 : 0.28);
+    const ember = ramp(p, 0, 0.8), tight = ramp(p, 2, 2.15) * (1 - ramp(p, 3, 3.3)), open = ramp(p, 3, 4);
+    const holding = (f.part ?? Math.floor(p)) === 2;
+    glow(c, cx, by + h * 0.1, Math.max(w, h) * 0.55, 'mula', 'accent2', 0.12 + 0.08 * ember);
+    // the column: it climbs with the in-breath, stays full while held, and empties with the out-breath
+    const climb = ramp(p, 0.9, 1.1) * f.lung, ty = lerp(by, top, climb);
+    if (climb > 0.01) {
+      for (const k of [0.2, 0.55, 0.9]) glow(c, cx, lerp(by, ty, k), m * 0.08, 'mula', 'glow', 0.12 * climb);
+      c.strokeStyle = col('mula', 'glow', 0.18 + 0.2 * climb);
+      c.lineWidth = Math.max(1, m * 0.004);
+      c.lineCap = 'round';
+      c.beginPath(); c.moveTo(cx, by); c.lineTo(cx, ty); c.stroke();
+      glow(c, cx, ty, m * 0.05, 'mula', 'glow', 0.4 * climb);
+    }
+    // the ring: soft and breathing, then tight and still for the hold, then open and fading
+    const loose = m * 0.13 * (1 + 0.05 * f.lung * (1 - tight));
+    const R = lerp(lerp(loose, m * 0.072, tight), m * 0.3, open), a = ember * (1 - 0.85 * open);
+    glow(c, cx, by, R * 1.9, 'mula', 'accent', a * (0.16 + 0.14 * tight));
+    ring(c, cx, by, R, col('mula', 'accent', a * (0.55 + 0.35 * tight)), Math.max(1.5, m * lerp(0.005, 0.011, tight)));
+    ring(c, cx, by, R * 0.78, col('mula', 'glow', a * 0.22 * (1 - open)), Math.max(1, m * 0.003));
+    if (tight > 0.01) {
+      // what is left of the hold, as an arc that shortens clockwise
+      const left = f.breath === 'full' ? 1 - f.breathT : holding ? 1 : 0;
+      if (left > 0.002) {
+        c.strokeStyle = col('mula', 'mote', tight * 0.5);
+        c.lineWidth = Math.max(1, m * 0.003);
+        c.beginPath();
+        c.arc(cx, by, R * 1.45, -Math.PI / 2, -Math.PI / 2 + TAU * left);
+        c.stroke();
+      }
+    }
+    disc(c, cx, by, m * (0.012 + 0.006 * ember), col('mula', 'glow', 0.4 + 0.55 * ember));
+    const r = this.rng, rising = p >= 3, land = by / h;
+    this.stepMotes(f, holding ? 0 : rising ? 7 : 3,
+      () => rising
+        ? this.mote(0.5 + r.range(-0.05, 0.05), land, r.range(-0.012, 0.012), -r.range(0.04, 0.08), 9, r.range(0.0015, 0.003))
+        : this.mote(r.next(), r.range(0.08, 0.5), 0, r.range(0.012, 0.024), 22, r.range(0.0015, 0.003)),
+      (o, dt) => {
+        if (holding) return;
+        o.x += (o.vx + Math.sin(o.age * 0.5 + o.seed) * 0.004) * dt;
+        o.y += o.vy * dt;
+        if (o.vy > 0 && o.y > land) o.life = Math.min(o.life, o.age + 1);
+      });
+    for (const o of this.motes) disc(c, o.x * w, o.y * h, o.size * m, col('mula', 'mote', fade(o, 2) * 0.5));
+  }
+}
+
+/** The Sufi circle: a light, the chest, draws a slow ring seen a little from above: it comes forward (lower and
+ *  nearer) on the in-breath and goes back on the out-breath. Motes whirl around it the same way; at the halfway
+ *  point they slow, stop and turn, and the light swings forward into the other way. */
+class Sufi extends Scene {
+  private orbit: { a: number; r: number; y: number; s: number }[] = [];
+  private spin = 0;
+  private ang: number | null = null;
+  private moving = 1;
+
+  constructor() {
+    super('sufi', 83);
+    const r = this.rng;
+    for (let i = 0; i < 30; i++) this.orbit.push({ a: r.range(0, TAU), r: r.range(0.26, 0.5), y: r.range(-0.05, 0.05), s: r.range(0.7, 1.4) });
+  }
+
+  protected draw(c: C, w: number, h: number, f: SceneFrame) {
+    const m = Math.min(w, h), cx = w / 2, cy = h * (short(h) ? 0.4 : 0.44), p = f.p;
+    const rx = m * (short(h) ? 0.17 : 0.21), ry = rx * 0.36, part = f.part ?? Math.floor(p);
+    const drawn = ramp(p, 0, 0.12), turn = lerp(1, -1, ramp(p, 0.97, 1.1));
+    this.spin += f.dt * 0.32 * turn;
+    glow(c, cx, cy, m * (0.5 + 0.04 * f.lung), 'sufi', 'accent2', 0.1 + 0.06 * f.lung);
+    // the whirl: motes on wide rings, brighter in front
+    for (const o of this.orbit) {
+      const a = o.a + this.spin * (1.2 - o.r), x = cx + Math.cos(a) * o.r * m * 1.05, y = cy + Math.sin(a) * o.r * m * 0.34 + o.y * m;
+      const near = (Math.sin(a) + 1) / 2;
+      disc(c, x, y, m * 0.0028 * o.s * (0.7 + 0.5 * near), col('sufi', 'mote', drawn * (0.18 + 0.32 * near)));
+    }
+    c.strokeStyle = col('sufi', 'accent', 0.32 * drawn);
+    c.lineWidth = Math.max(1, m * 0.004);
+    c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, TAU); c.stroke();
+    // the chest's place on the ring: in-breath across the front half, out-breath across the back; the way turns at part 2
+    const u = f.breath === 'in' ? f.breathT / 2 : f.breath === 'out' ? 0.5 + f.breathT / 2 : f.breathT;
+    const target = part === 0 ? Math.PI - u * TAU : u * TAU;
+    if (this.ang === null) this.ang = target;
+    let d = Math.atan2(Math.sin(target - this.ang), Math.cos(target - this.ang));
+    if (Math.abs(d) > 0.5) {
+      // a turn of the way puts the target on the far side: swing there through the front, never across the back
+      if (Math.sin(this.ang + d / 2) < 0) d -= Math.sign(d) * TAU;
+      const step = Math.sign(d) * Math.min(Math.abs(d), f.dt * 4.5);
+      this.ang += step;
+    } else this.ang = target;
+    if (Math.abs(d) > 1e-4) this.moving = Math.sign(d);
+    for (let k = 14; k >= 1; k--) {
+      const ta = this.ang - this.moving * k * 0.06, near = (Math.sin(ta) + 1) / 2;
+      disc(c, cx + Math.cos(ta) * rx, cy + Math.sin(ta) * ry, m * 0.008 * (1 - k / 18) * (0.75 + 0.4 * near), col('sufi', 'accent', drawn * 0.45 * (1 - k / 15)));
+    }
+    const near = (Math.sin(this.ang) + 1) / 2, x = cx + Math.cos(this.ang) * rx, y = cy + Math.sin(this.ang) * ry;
+    glow(c, x, y, m * (0.05 + 0.03 * near) * (0.9 + 0.2 * f.lung), 'sufi', 'glow', drawn * (0.45 + 0.2 * near));
+    disc(c, x, y, m * (0.009 + 0.006 * near), col('sufi', 'glow', drawn * 0.95));
+  }
+}
+
+/** The Breath of fire: a core of light. Each quick out-breath swells it and throws a few sparks; each in-breath lets
+ *  it settle. Only the size moves with the quick breath; its light changes slowly, so nothing flashes. */
+class Fire extends Scene {
+  private swell = 0;
+  private lastBeat = -1;
+
+  constructor() { super('fire', 97); }
+
+  protected draw(c: C, w: number, h: number, f: SceneFrame) {
+    const m = Math.min(w, h), cx = w / 2, cy = h * (short(h) ? 0.4 : 0.42), p = f.p;
+    const lit = ramp(p, 0, 0.9), live = ramp(p, 0.95, 1.1) * (1 - ramp(p, 2, 2.4)), settle = ramp(p, 2, 3);
+    const quick = live > 0.5 && (f.breath === 'in' || f.breath === 'out');
+    this.swell += ((quick && f.breath === 'out' ? 1 : 0) - this.swell) * (1 - Math.exp(-f.dt / 0.09));
+    glow(c, cx, h * 1.06, Math.max(w, h) * 0.62, 'fire', 'accent', 0.1 + 0.12 * settle);
+    const r = this.rng;
+    if (f.beat !== this.lastBeat) {
+      this.lastBeat = f.beat;
+      if (quick && f.breath === 'out') for (let i = 0; i < 4 && this.motes.length < f.cap; i++) {
+        const a = r.range(0, TAU), v = r.range(0.05, 0.1);
+        const o = this.mote(cx / w, cy / h, Math.cos(a) * v * (h / w), Math.sin(a) * v - 0.01, r.range(1.2, 1.8), r.range(0.0016, 0.003));
+        o.state = 1;
+        this.motes.push(o);
+      }
+    }
+    const slow = 1 - live;
+    const R = m * (0.07 + 0.02 * f.lung * slow) * (1 + 0.3 * this.swell * live) * (0.6 + 0.4 * lit);
+    glow(c, cx, cy, R * 3.4, 'fire', 'accent', lit * 0.3);
+    glow(c, cx, cy, R * 1.9, 'fire', 'accent2', lit * 0.42);
+    ring(c, cx, cy, R * 1.25, col('fire', 'accent2', lit * 0.3), Math.max(1, m * 0.003));
+    glow(c, cx, cy, R, 'fire', 'glow', lit * 0.65);
+    disc(c, cx, cy, R * 0.32, col('fire', 'glow', 0.3 + 0.6 * lit));
+    const gathering = p < 1, resting = p >= 2;
+    this.stepMotes(f, gathering ? 7 : resting ? 2.5 : 0,
+      () => {
+        if (resting) { const o = this.mote(r.range(0.3, 0.7), 1.02, r.range(-0.005, 0.005), -r.range(0.02, 0.04), 14, r.range(0.0014, 0.0028)); o.state = 2; return o; }
+        const a = r.range(0, TAU);
+        return this.mote(0.5 + Math.cos(a) * 0.5, 0.42 + Math.sin(a) * 0.45, 0, 0, 7, r.range(0.0014, 0.0028));
+      },
+      (o, dt) => {
+        if (o.state === 0) { o.x += (0.5 - o.x) * 0.22 * dt; o.y += (cy / h - o.y) * 0.22 * dt; }
+        else if (o.state === 1) { o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= 1 - 1.2 * dt; o.vy = o.vy * (1 - 1.2 * dt) - 0.01 * dt; }
+        else { o.x += (o.vx + Math.sin(o.age * 0.6 + o.seed) * 0.004) * dt; o.y += o.vy * dt; }
+      });
+    for (const o of this.motes) disc(c, o.x * w, o.y * h, o.size * m, col('fire', o.state === 1 ? 'accent2' : 'mote', fade(o, o.state === 1 ? 0.6 : 1.5) * 0.6));
+  }
+}
+
 export interface ScenePainter { readonly motes: readonly unknown[]; paint(c: C, w: number, h: number, f: SceneFrame): void }
 
 export function makeScene(id: SceneId): ScenePainter {
@@ -691,6 +856,9 @@ export function makeScene(id: SceneId): ScenePainter {
     case 'box': return new Box();
     case 'warm': return new Warm();
     case 'river': return new River();
+    case 'mula': return new Mula();
+    case 'sufi': return new Sufi();
+    case 'fire': return new Fire();
   }
 }
 

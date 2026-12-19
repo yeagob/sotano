@@ -1,24 +1,48 @@
-import { describe,it,expect } from 'vitest';
-import { CardinalJourney } from '../src/audio/cardinal-journey';
-describe('cardinal journey',()=>{
- for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]) it('plays only after walking out past 50',()=>{
-  const j=new CardinalJourney();let events:string[]=[];
-  for(let n=0;n<68;n++){const e=j.sample(x*n,z*n,0,0,true,n*250);if(e)events.push(e)}
-  expect(events).toEqual(['start']);
-  for(let n=68;n>55;n--){const e=j.sample(x*n,z*n,0,0,true,(136-n)*250);if(e)events.push(e)}
-  expect(events).toEqual(['start','stop']);
- });
- it('never begins from a far save, a teleport or tangential walk',()=>{
-  const j=new CardinalJourney();let events:string[]=[];
-  for(let n=0;n<200;n++){const e=j.sample(100,n*.25,0,0,true,n*250);if(e)events.push(e)}
-  expect(events).toEqual([]);
-  j.sample(0,0,0,0,true,50100);j.sample(100,0,0,0,true,50350);
-  expect(j.sample(101,0,0,0,true,50600)).toBeNull();
- });
+import { describe, expect, it } from 'vitest';
+import { CardinalJourney, HORIZON_CUE_RADIUS } from '../src/audio/cardinal-journey';
 
- it('does not start while travelling high in the tree',()=>{
-  const j=new CardinalJourney();let events:string[]=[];
-  for(let n=0;n<68;n++){const e=j.sample(n,0,0,0,true,n*250,n<40);if(e)events.push(e)}
-  expect(events).toEqual([]);
- });
+describe('tree horizon journey', () => {
+  for (const [label, angle] of [['east', 0], ['north', -Math.PI / 2], ['diagonal', Math.PI / 4]] as const) {
+    it(`starts on the radial crossing, including ${label} and changing headings`, () => {
+      const j = new CardinalJourney();
+      const events: string[] = [];
+      for (let r = 0; r <= HORIZON_CUE_RADIUS + 4; r++) {
+        const a = angle + r * 0.007;
+        const e = j.sample(Math.cos(a) * r, Math.sin(a) * r, 0, 0, true, r * 100);
+        if (e) { expect(r).toBeGreaterThanOrEqual(HORIZON_CUE_RADIUS); expect(r).toBeLessThanOrEqual(HORIZON_CUE_RADIUS + 1); events.push(e); j.acceptStart(); }
+      }
+      expect(events).toEqual(['start']);
+    });
+  }
+
+  it('does not stop on return, detours or a second crossing; stops when leaving the surface context', () => {
+    const j = new CardinalJourney();
+    let t = 0;
+    for (let r = 5; r <= HORIZON_CUE_RADIUS + 2; r++) {
+      if (j.sample(r, 0, 0, 0, true, t += 50) === 'start') j.acceptStart();
+    }
+    for (let r = HORIZON_CUE_RADIUS + 2; r >= 60; r--) expect(j.sample(r, 0, 0, 0, true, t += 50)).toBeNull();
+    for (let r = 60; r <= HORIZON_CUE_RADIUS + 2; r++) expect(j.sample(r, 0, 0, 0, true, t += 50)).toBeNull();
+    for (let r = HORIZON_CUE_RADIUS + 2; r >= 3; r--) expect(j.sample(r, 0, 0, 0, true, t += 50)).toBeNull();
+    expect(j.sample(3, 0, 0, 0, false, t += 50)).toBe('stop');
+  });
+
+  it('never begins from a distant Continue or a teleport across the circle', () => {
+    const j = new CardinalJourney();
+    expect(j.sample(96, 0, 0, 0, true, 0)).toBeNull();
+    expect(j.sample(97, 0, 0, 0, true, 100)).toBeNull();
+    j.reset();
+    expect(j.sample(0, 0, 0, 0, true, 200)).toBeNull();
+    expect(j.sample(96, 0, 0, 0, true, 300)).toBeNull();
+    expect(j.sample(97, 0, 0, 0, true, 400)).toBeNull();
+  });
+
+  it('retries a temporarily refused cue on the same departure', () => {
+    const j = new CardinalJourney();
+    for (let r = 0; r < HORIZON_CUE_RADIUS; r++) expect(j.sample(r, 0, 0, 0, true, r * 50)).toBeNull();
+    expect(j.sample(HORIZON_CUE_RADIUS, 0, 0, 0, true, 5000)).toBe('start');
+    expect(j.sample(HORIZON_CUE_RADIUS + 1, 0, 0, 0, true, 5050)).toBe('start');
+    j.acceptStart();
+    expect(j.sample(HORIZON_CUE_RADIUS + 2, 0, 0, 0, true, 5100)).toBeNull();
+  });
 });

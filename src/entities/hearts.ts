@@ -6,7 +6,7 @@ export interface HeartLayer { kind: LayerKind; hp: number }
 /** The blood heart's provisional container: seconds of uninterrupted charge so far (#498). */
 export interface BloodCharge { t: number }
 export const HEALTH_UNIT = HEART / 100;
-export const MAX_TOTAL_HEARTS = 12;
+export const MAX_TOTAL_HEARTS = 15;
 export const STAR_SECONDS = 30;
 /** Seconds of charge without a hit before the provisional container becomes a heart container (#498). */
 export const BLOOD_CHARGE_SECONDS = 30;

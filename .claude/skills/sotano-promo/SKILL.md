@@ -1,11 +1,11 @@
 ---
 name: sotano-promo
-description: How to make a promotional video of a The Roots feature for social networks, first YouTube (16:9 and Shorts) and X. Use it EVERY time the owner asks for a promo, a trailer, a teaser, a clip or a video of a feature for social media. Captures the real game with Playwright from a fixed seed, narrates with a local text-to-speech model (Chatterbox), mixes with ffmpeg and exports one file per platform. Also use sotano-art (anything visible), sotano-i18n (every word in English and Spanish) and sotano-docs.
+description: How to make a promotional video of a The Roots feature for social networks, first YouTube (16:9 and Shorts) and X. Use it EVERY time the owner asks for a promo, a trailer, a teaser, a clip or a video of a feature for social media. Captures the real game with Playwright from a fixed seed, adds Gemini narration, music and subtitles, mixes with ffmpeg and exports one file per platform. Also use sotano-art (anything visible), sotano-i18n (every word in English and Spanish) and sotano-docs.
 ---
 
 # The Roots promotional video skill
 
-A promotional video shows **one feature, playing for real**, in under a minute, with a narrator and captions, in English and in Spanish. It is made from the game itself, never from mock-ups, and every frame passes the art bar. The first one presents the berserker heart ([built/player/hearts/BERSERKER.md](../../../docs/design/built/player/hearts/BERSERKER.md)).
+A promotional video shows **one feature, playing for real**, in under a minute, with Gemini narration, music and captions, in English and in Spanish. It is made from the game itself, never from mock-ups, and every frame passes the art bar. The first one presents the berserker heart ([built/player/hearts/BERSERKER.md](../../../docs/design/built/player/hearts/BERSERKER.md)).
 
 ## 1. Platforms
 
@@ -20,7 +20,7 @@ in their existing private workspace, outside Git.
 | YouTube Shorts | 1080 × 1920, 9:16 | ≤ 60 s | same codec; the action kept in the centre third |
 | X | 1920 × 1080 (16:9) or 1080 × 1080 (1:1) | ≤ 2 min 20 s, aim for 20–45 s | H.264, AAC, ≤ 512 MB, ≤ 40 fps is safest |
 
-Every output gets burned-in captions (people watch muted) and a separate `.srt` for YouTube.
+Every social video has music, Gemini narration, and burned-in captions (people watch muted). Export a separate `.srt` per language for YouTube.
 
 All new Shorts must finish on the official **Umbral cover with the game title**, irrespective of
 whether the cover was also used as a thumbnail. Hold it for about two seconds through the last
@@ -40,15 +40,14 @@ Existing masters are left as-is; if an older cut later needs this treatment, cre
 - Run the game with Vite and drive it with Playwright (Chromium is preinstalled; `require('playwright')`), with WebGL through SwiftShader: `chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })`, as `scripts/sandbox.mjs` does.
 - Open a **fixed seed** (`?seed=ABCD-EFGH`) or a sandbox scenario (`?sandbox=<id>`), and drive every shot from the debug console (`window.S`, docs/architecture/OVERVIEW.md): `S.heart('berserker')`, `S.give(id)`, `S.tp(x, y, z)`, `S.game.simulateUnlocked = true` so it runs without a captured mouse. Never edit the game for a video; if a shot needs a hook, add it to the console and document it.
 - SwiftShader is slow: record with Playwright's `recordVideo` at the target size, or take screenshots of a fixed-step simulation and assemble them with ffmpeg (`-framerate 30 -i f%05d.png`) for smooth motion. Hide the debug readout.
-- The game's sound is synthesised in the browser and is not in Playwright's video: the soundtrack is the narration plus, when wanted, synthesised cues rendered separately.
+- The game's sound is synthesised in the browser and is not in Playwright's video: build the soundtrack separately with Gemini narration and music; add game cues separately only when they help.
 
-## 4. Narration with a local text-to-speech model
+## 4. Narration and music
 
-- **Chatterbox** (Resemble AI, MIT licence) is the owner's choice. Install it in a virtual environment outside the repository (the scratchpad), CPU is enough for short lines:
-  `python3 -m venv tts && tts/bin/pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu && tts/bin/pip install chatterbox-tts`
-- English: `ChatterboxTTS.from_pretrained(device='cpu')`, `model.generate(text, exaggeration=0.5–0.8, cfg_weight=0.3–0.5)`, save with `torchaudio.save(path, wav, model.sr)`. Spanish: the multilingual model (`ChatterboxMultilingualTTS`, `language_id='es'`) when the installed version has it; otherwise say so and use the English voice for the English cut only.
-- One file per line, so timings can be adjusted. Never clone a real person's voice without their written consent; the default voice or an original reference voice only.
-- Normalise to −16 LUFS (`ffmpeg -af loudnorm=I=-16:TP=-1.5:LRA=11`).
+- Generate every social video's narration with **Gemini**, using the existing configured API workflow for offline media production. Generate one file per line in each export's language so the timing can be adjusted. Keep the provider, any credential, and audio production out of the game/runtime and repository. Send only the narration text needed for synthesis. Never clone a real person's voice without their written consent.
+- If Gemini is unavailable, report the blocker and keep the edit as a draft. Do not silently substitute local TTS or ship it without narration.
+- Every edit includes music: reuse a track cleared for social media (prefer the game's soundtrack when it fits), or generate music that is cleared for reuse. Never take music from another game.
+- Match narration levels line to line and lower the music under speech. Avoid clipping the voice at any stage; use the final mix to check an integrated loudness around −16 LUFS and a true peak no higher than −1.5 dBTP. Listen to the full final export on speakers or a phone at ordinary volume: narration should be intelligible, music audible but not competitive, and no distortion or abrupt cutoff.
 
 ## 5. Edit and export
 
@@ -60,7 +59,8 @@ Existing masters are left as-is; if an older cut later needs this treatment, cre
 
 - [ ] Every frame is the real game, passing the `sotano-art` red lines (no assets, names or music from other games; no gore; gentle flashes, ≤ 3 Hz).
 - [ ] The feature is visible in the first 5 seconds, and every rule the narration names is shown.
-- [ ] Narration and captions in English and Spanish; numbers as in the design document.
+- [ ] Narration generated by Gemini in English and Spanish; captions match the final speech and timing, are legible at phone size, and are included both burned in and as a separate `.srt`; numbers match the design document.
+- [ ] Generated or reused music is cleared for social media. The final mix has clear speech at ordinary listening volume, no clipping or distortion, and a clean ending.
 - [ ] Sizes, lengths and codecs as in §1 (`ffprobe` each file).
 - [ ] For Shorts: last frame still shows the official Umbral cover, with the title and icon legible at phone size, even with player controls and sound off. Check the closing audio for a clean exit and log the review.
 - [ ] The script is in `docs/promo/<feature>/SCRIPT.md`, indexed in `docs/promo/README.md`.
@@ -68,5 +68,6 @@ Existing masters are left as-is; if an older cut later needs this treatment, cre
 
 ## 7. Feedback log (append, newest last)
 
-- **2026-11-03, owner:** the berserker heart is the first feature with a promo video; YouTube and X first; local TTS, Chatterbox preferred.
-- **2026-11-03, the first video (berserker):** (1) capture by pausing the sandbox and stepping it a fixed tick per frame (`S.sb.pause(true)`, `S.sb.step(2)` at 30 fps), never by recording real time under SwiftShader; (2) the sandbox room is small: a feature that speeds the player up crosses it in two seconds, so shots are short passes reset between them; (3) loose-block shots need blocks with only one solid neighbour, spaced apart; (4) clear the hand each frame if the shot should not show what the player picks up; (5) the multilingual Chatterbox voice sometimes adds babble after a line: check every line with Whisper and cut after its last word; (6) the cover already carries the logo: the title card adds only the call and the link.
+- **2026-11-03, owner:** the berserker heart is the first feature with a promo video; YouTube and X first; local TTS, Chatterbox preferred at the time (superseded by the Gemini requirement below).
+- **2026-11-03, the first video (berserker):** (1) capture by pausing the sandbox and stepping it a fixed tick per frame (`S.sb.pause(true)`, `S.sb.step(2)` at 30 fps), never by recording real time under SwiftShader; (2) the sandbox room is small: a feature that speeds the player up crosses it in two seconds, so shots are short passes reset between them; (3) loose-block shots need blocks with only one solid neighbour, spaced apart; (4) clear the hand each frame if the shot should not show what the player picks up; (5) the TTS then used sometimes added babble after a line: check every generated line against the script and cut unwanted tails; (6) the cover already carries the logo: the title card adds only the call and the link.
+- **2026-12-19, owner:** all social videos must include music (generated or reused), subtitles, and Gemini-generated narration. This supersedes the earlier local-voice workflow.

@@ -55,3 +55,11 @@ The owner's rules for the music (issue #217), as built in `src/audio/music-plan.
 ## Randomness
 
 Every musical choice draws from the cosmetic stream (`fx`, [RNG.md](../../../../architecture/RNG.md)): the music decides no outcome, and the same seed does not give the same music.
+
+## The tree's horizon cue (#1044)
+
+Something on the Horizon starts on a continuous surface departure, crossing a radius of 88 blocks from the tree after being near it. It is not tied to headings, gaze, or holding a direction. The radius is a presentation approximation: a level-view calibration at seed F6AA AAAB, viewport 520 × 320, found the horizon clear at 85 blocks on the sampled east, north and northeast approaches, faint ridges by 95 north and northeast, and around 115 toward the east. Rendering, viewport and terrain may move the first glimpse. An arrival by teleport or a distant Continue does not arm it.
+
+Once the full 177-second recording starts, turning back, stopping, and repeatedly crossing the radius do not fade or restart it. Pause and mute retain their existing handling; leaving the surface context and taking over with a boss, ending or meditation use the normal music priority. A refused start can retry on the same eligible departure until it is accepted or the player returns inside the radius.
+
+The exterior Prescience panel uses that same horizontal radius, but not the music playback state: if the practice is active and the player is in its existing exterior context, the panel appears at the boundary and hides inside it even while the recording keeps playing.

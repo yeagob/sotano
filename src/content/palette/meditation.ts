@@ -31,4 +31,19 @@ export const MEDITATION_PALETTE = {
   'med.river.high': '#0A282C', 'med.river.mid': '#0F3D43', 'med.river.deep': '#071F24',
   'med.river.glow': '#E8F5EF', 'med.river.accent': '#6FC7B1', 'med.river.accent2': '#3E8FA8',
   'med.river.mote': '#D2EAE1', 'med.river.ink': '#EEF7F3',
+
+  // The three secret sittings (issue #1077): hues none of the six use. Mula bandha is a deep garnet with a rose ring,
+  // the Sufi circle an emerald night with a gold ring, the Breath of fire a charcoal with an orange-white core.
+  // Provisional until the gallery gate (docs/art/DECISIONS.md §10.8).
+  'med.mula.high': '#240A16', 'med.mula.mid': '#45122A', 'med.mula.deep': '#14050C',
+  'med.mula.glow': '#FFE3E6', 'med.mula.accent': '#E8566E', 'med.mula.accent2': '#A83A78',
+  'med.mula.mote': '#F6BFC8', 'med.mula.ink': '#FFF1F2',
+
+  'med.sufi.high': '#071F17', 'med.sufi.mid': '#0F3826', 'med.sufi.deep': '#04130D',
+  'med.sufi.glow': '#FFF6DA', 'med.sufi.accent': '#E6C15C', 'med.sufi.accent2': '#43B97E',
+  'med.sufi.mote': '#E2EFC9', 'med.sufi.ink': '#F6F8EC',
+
+  'med.fire.high': '#1A0F0A', 'med.fire.mid': '#33190D', 'med.fire.deep': '#0C0604',
+  'med.fire.glow': '#FFF3D6', 'med.fire.accent': '#FF8C2E', 'med.fire.accent2': '#FFC84A',
+  'med.fire.mote': '#FFD9A8', 'med.fire.ink': '#FFF6EA',
 } as const;

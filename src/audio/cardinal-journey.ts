@@ -1,38 +1,55 @@
-// Detect a genuine journey from the tree instead of a teleport or loading an old distant save.
+// A real surface departure arms at the tree and crosses the calibrated horizon cue radius.
+// Seed F6AA AAAB, level view (75° vertical FOV, 520×320): first ridge traces at r=95 north/NE
+// and r≈115 east. Start a few blocks before the earliest sampled trace. The renderer remains independent.
+export const HORIZON_CUE_RADIUS = 88;
+const TREE_DEPARTURE_RADIUS = 35;
+const MAX_CONTINUOUS_STEP = 12;
+/** Shared radial threshold for the surface journey and the exterior Prescience panel. */
+export const reachesHorizon = (distance: number): boolean => distance >= HORIZON_CUE_RADIUS;
+
 export type JourneyEvent = 'start' | 'stop' | null;
+
 export class CardinalJourney {
-  private last: { x:number; z:number; ms:number } | null = null;
+  private last: { x: number; z: number; ms: number } | null = null;
   private armed = false;
-  private active = false;
-  private spent = false;
-  private outwardSince: number | null = null;
-  private inwardSince: number | null = null;
-  reset() { this.last=null; this.armed=false; this.active=false; this.spent=false; this.outwardSince=null; this.inwardSince=null; }
-  sample(x:number,z:number,cx:number,cz:number,eligible:boolean,ms:number,nearGround=true):JourneyEvent {
-    if (!eligible || !Number.isFinite(x+z+ms)) {
-      const was=this.active; this.reset(); return was ? 'stop' : null;
+  private claimed = false;
+  private pending = false;
+  private playing = false;
+
+  reset() {
+    this.last = null; this.armed = false; this.claimed = false; this.pending = false; this.playing = false;
+  }
+
+  /** A priority cue or locked context can refuse a start. Retry while this departure is still outside. */
+  acceptStart() {
+    this.claimed = this.playing = true;
+    this.pending = false;
+  }
+
+  sample(x: number, z: number, cx: number, cz: number, eligible: boolean, ms: number): JourneyEvent {
+    if (!eligible || !Number.isFinite(x + z + ms)) {
+      const wasPlaying = this.playing;
+      this.reset();
+      return wasPlaying ? 'stop' : null;
     }
-    const distance=Math.hypot(x-cx,z-cz), prev=this.last;
-    this.last={x,z,ms};
-    if (distance<35) { const was=this.active; this.armed=true; this.active=false; this.spent=false; this.outwardSince=null; this.inwardSince=null; return was?'stop':null; }
-    if (!prev || ms<=prev.ms || ms-prev.ms>1500) { this.outwardSince=null; return null; }
-    const dx=x-prev.x,dz=z-prev.z, step=Math.hypot(dx,dz);
-    if (step>12) { const was=this.active; this.reset(); return was?'stop':null; }
-    const prevDist=Math.hypot(prev.x-cx,prev.z-cz), radial=distance-prevDist;
-    if (this.active) {
-      if (radial < -.05) {
-        this.inwardSince ??= prev.ms;
-        if(ms-this.inwardSince>=650) {this.active=false;this.spent=true;this.inwardSince=null;return 'stop';}
-      } else if(radial>.02) this.inwardSince=null;
+    const distance = Math.hypot(x - cx, z - cz), prev = this.last;
+    this.last = { x, z, ms };
+    if (distance < TREE_DEPARTURE_RADIUS) {
+      this.armed = true;
+      this.claimed = this.pending = false;
+      // Returning within the ring never interrupts the original track.
       return null;
     }
-    if (!this.armed || this.spent || distance<=50 || !nearGround) { this.outwardSince=null; return null; }
-    const dominant=Math.max(Math.abs(x-cx),Math.abs(z-cz));
-    const direction=Math.max(Math.abs(dx),Math.abs(dz));
-    const outward=step>.03 && radial>step*.7 && dominant>=distance*.88 && direction>=step*.9;
-    if(!outward) {this.outwardSince=null;return null;}
-    this.outwardSince ??= prev.ms;
-    if(ms-this.outwardSince>=1500) {this.active=true;this.spent=true;this.outwardSince=null;return 'start';}
-    return null;
+    if (!prev || ms <= prev.ms) return null;
+    if (Math.hypot(x - prev.x, z - prev.z) > MAX_CONTINUOUS_STEP) {
+      this.armed = this.pending = false;
+      return null;
+    }
+    if (!this.armed || this.claimed || !reachesHorizon(distance)) {
+      this.pending = false;
+      return null;
+    }
+    this.pending ||= !reachesHorizon(Math.hypot(prev.x - cx, prev.z - cz));
+    return this.pending ? 'start' : null;
   }
 }

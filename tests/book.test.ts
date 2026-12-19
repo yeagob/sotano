@@ -101,6 +101,31 @@ describe('the shipped book', () => {
     });
   });
 
+  it('explains the fifteen-heart limit, red-heart pickup rule and Mossling at full health in both languages', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const heartPanel = panelAt(shipped(lang), 4, 'roots-bridge', 'south');
+      const mosslingPanel = panelById(shipped(lang), '1-negative-bombs-s');
+      expect(heartPanel).toHaveProperty('text');
+      expect(mosslingPanel).toHaveProperty('text');
+      const heartText = 'text' in heartPanel ? heartPanel.text : '';
+      const mosslingText = mosslingPanel && 'text' in mosslingPanel ? mosslingPanel.text : '';
+      if (lang === 'en') {
+        expect(heartText).toContain('15 total');
+        expect(heartText).toMatch(/red hearts.*you can't pick them up/i);
+        expect(heartText).toMatch(/at full health/i);
+        expect(mosslingText).toContain('At full health');
+        expect(mosslingText).toContain('won’t heal you');
+        expect(mosslingText).toContain('company');
+      } else {
+        expect(heartText).toContain('15 en total');
+        expect(heartText).toMatch(/rojos.*no se recogen/i);
+        expect(heartText).toMatch(/vida llena/i);
+        expect(mosslingText).toMatch(/vida llena.*no te cura/i);
+        expect(mosslingText).toContain('compañía');
+      }
+    }
+  });
+
   it('every image of the shipped files resolves to the manifest', () => {
     const images = new Set<string>();
     for (const page of shipped('en').pages) {
