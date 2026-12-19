@@ -3,9 +3,9 @@ import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'deepfocus',
-  name: 'Deep Focus',
-  description: 'Undistracted effort breaks through obstacles twice as fast, at some cost to force.',
-  effect: 'Breaks blocks twice as fast (mining ×2). Force ×0.8.',
+  name: 'Mindful Focus',
+  description: 'One thing at a time, with all your attention on it.',
+  effect: 'Excavation ×1.5 and Force ×1.2 on the first copy. Each extra copy adds half the previous copy’s bonus.',
   pools: { treasure: 1, boss: 1 },
   tags: ['brow', 'mind', 'will', 'mining'],
   color: pal('path.mind.glow'),
@@ -27,8 +27,9 @@ export default defineItem({
     ],
     palette: { p: pal('bone.paper'), b: pal('path.mind.base'), d: pal('path.mind.shadow'), g: pal('chakra.brow.base') },
   },
+  copyStatFalloff: 0.5,
   stats: [
-    { stat: 'mining', layer: 'mul', value: 2 },
-    { stat: 'damage', layer: 'mul', value: 0.8 },
+    { stat: 'mining', layer: 'mul', value: 1.5 },
+    { stat: 'damage', layer: 'mul', value: 1.2 },
   ],
 });

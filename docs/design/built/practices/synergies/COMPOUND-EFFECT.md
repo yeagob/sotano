@@ -4,7 +4,7 @@ Up: [synergies](README.md) · [practices](../README.md) · [built design](../../
 
 | | |
 |---|---|
-| Requires | [Kaizen](../will/KAIZEN.md) + [Deep Focus](../mind/DEEP-FOCUS.md) |
+| Requires | [Kaizen](../will/KAIZEN.md) + [Mindful Focus](../mind/DEEP-FOCUS.md) |
 | Code | `src/content/synergies.ts` |
 
 ## Effect as built

@@ -4,7 +4,7 @@ import { pct, stackOf, stackOnDrink } from './stacking';
 
 export default defineItem({
   id: 'distillation',
-  name: 'Distillation',
+  name: 'Macerate',
   description: 'Separate the subtle from the gross: what is clear rises, and what is heavy settles.',
   effect: 'Every potion you drink: jump +6%, up to 6 times (starts at 1).',
   pools: { treasure: 0.5 },
@@ -30,6 +30,6 @@ export default defineItem({
   },
   stack: stackOf(6, [{ stat: 'jump', layer: 'add', value: 0.06 }]),
   hooks: [stackOnDrink('potion', n => ({ value: pct(n, 0.06) }))],
-  messages: { stack: 'Distillation ×{n}: jump +{value}%' },
+  messages: { stack: 'Macerate ×{n}: jump +{value}%' },
   onGain: api => { api.addStack(1); },
 });

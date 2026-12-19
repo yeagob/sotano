@@ -405,3 +405,29 @@ describe('reviewed practice copy (#974)', () => {
     });
   }
 });
+
+describe('reviewed practice cards (#1101)', () => {
+  it.each([
+    ['es', 'deepfocus', 'Atención plena'],
+    ['en', 'deepfocus', 'Mindful Focus'],
+    ['es', 'dialectic', 'Sumar fuerzas'],
+    ['en', 'dialectic', 'Join Forces'],
+  ] as const)('shows the same short line in pickup and pause (%s / %s)', (language, id, name) => {
+    setLocale(language);
+    const def = ITEM_BY_ID.get(id)!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx.name).toBe(name);
+    expect(tx.description).toBe(lesson.quote);
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(lesson.quote);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.quote);
+  });
+
+  it('renames Macerar without replacing the phrase still in review', () => {
+    setLocale('es');
+    const def = ITEM_BY_ID.get('distillation')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx.name).toBe('Macerar');
+    expect(tx.description).toBe('Separar lo sutil de lo grueso: lo claro sube y lo pesado se asienta.');
+    expect(lesson.quote).toBe('Guarda lo claro y deja asentar lo pesado.');
+  });
+});
