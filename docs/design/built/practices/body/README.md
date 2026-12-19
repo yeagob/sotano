@@ -15,7 +15,7 @@ The folder holds the practices whose first path tag is body. Practices that also
 | [Satori](SATORI.md) | 4 | Mind, Emotion, Will | treasure rooms, vault rooms |
 | [Box Breathing](BOX-BREATHING.md) | 2 | Emotion | treasure rooms, boss rewards |
 | [Lion's Mane](LIONS-MANE.md) | 2 | none | treasure rooms, boss rewards |
-| [Discharge](DISCHARGE.md) | 2 | none | treasure rooms |
+| [Attitude](DISCHARGE.md) | 2 | none | treasure rooms |
 | [Sleep Hygiene](SLEEP-HYGIENE.md) | 2 | none | treasure rooms |
 | [Ledge Grab](LEDGE-GRAB.md) | 2 | none | treasure rooms (from generation 62), and the beams' branch of the giant tree |
 | [Wall Jump](WALL-JUMP.md) | 3 | none | treasure rooms |

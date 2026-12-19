@@ -6254,9 +6254,12 @@ export class Game {
       if (exposedOnly && (('hidden' in a && a.hidden) || a.tags.has('shut'))) continue;
       const b = a.body;
       const dx = b.x - x, dy = b.y + b.h / 2 - y, dz = b.z - z;
-      if (Math.hypot(dx, dy, dz) > radius) continue;
+      const distance = Math.hypot(dx, dy, dz);
+      if (distance > radius) continue;
       const l = Math.hypot(dx, dz) || 1;
-      this.damageActor(a, damage, 'item', source, p.id, dx / l * knock / 3, dz / l * knock / 3);
+      // Only Attitude's landing wave weakens towards its edge; all other pulses keep their existing push.
+      const strength = source === 'discharge' && radius > 0 ? Math.max(0, 1 - distance / radius) : 1;
+      this.damageActor(a, damage, 'item', source, p.id, dx / l * knock * strength / 3, dz / l * knock * strength / 3);
     }
   }
 
@@ -10760,7 +10763,7 @@ export class Game {
           const foot = this.world.get(Math.floor(x), Math.floor(y - .005), Math.floor(z));
           this.worm.landing(fall, foot === MAT.diamond ? 'diamond' : foot === MAT.sand ? 'sand' : 'other');
         }
-        this.bus.emit('land', { fallSpeed: fall, cause, x, y, z });
+        this.bus.emit('land', { fallSpeed: fall, cause, x, y, z, acted: new Set<string>() });
       },
       bump: speed => this.headBump(speed),
       ledgeCatch: () => sfx.land(2.5),
@@ -11270,7 +11273,7 @@ export class Game {
         this.breakFx=this.breakSfx=0;
         this.player.update(dt,inp,this.stats.all,(x,y,z)=>this.egoWorld!.solid(x,y,z),{
           jump:v=>{sfx.jump(false);return v;},
-          land:(fall,x,y,z)=>this.withEgoBlocks(()=>{sfx.land(fall);this.bus.emit('land',{fallSpeed:fall,cause:'fall',x,y,z});}),
+          land:(fall,x,y,z)=>this.withEgoBlocks(()=>{sfx.land(fall);this.bus.emit('land',{fallSpeed:fall,cause:'fall',x,y,z,acted:new Set<string>()});}),
           bump:()=>0,
           dashBreak:(x,y,z)=>this.egoDashBreak(x,y,z),
         });
