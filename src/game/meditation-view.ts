@@ -6,7 +6,7 @@
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import { palCss } from '../content/palette';
 import {
-  BREATH_KEY, MAX_SITTING_SEC, SEQUENCE, SEQUENCES, blurbKey, lineKey, nameKey, palOf, partKey,
+  BREATH_KEY, MAX_SITTING_SEC, SECRET_SEQUENCES, SEQUENCE, SEQUENCES, blurbKey, lineKey, nameKey, palOf, partKey,
   type Moment, type Outcome, type PaletteRole, type SceneId, type SequenceId,
 } from '../content/presences/meditations';
 import { MeditationAudio } from '../audio/meditation';
@@ -17,6 +17,31 @@ import { activeDevice, type Input } from '../input/input';
 import { controlParams } from '../input/labels';
 import { localStore, type MetaStore } from './meta';
 import { AppClock, MeditationApp, sceneBudget, type Prefs, type Screen } from './meditation-app';
+
+/** Where each secret sitting sits around the six (MEDITATION-APP.md §3a): one above, one at each side. */
+const SECRET_PLACE: Readonly<Record<string, 'top' | 'left' | 'right'>> = { mula: 'top', sufi: 'left', fire: 'right' };
+
+/** The choice a step reaches from the tile `from`, by the tiles' places on screen: the nearest whose centre lies past
+ *  its edge that way, preferring one in line with it. Null when nothing lies that way. Exported for the layout test. */
+export function nearestTile(tiles: readonly { id: string; x: number; y: number; w: number; h: number }[], from: string, dx: number, dy: number): string | null {
+  const a = tiles.find(t => t.id === from);
+  if (!a || (!dx && !dy)) return null;
+  const ax = a.x + a.w / 2, ay = a.y + a.h / 2, horizontal = dx !== 0;
+  let best: string | null = null, score = Infinity;
+  for (const b of tiles) {
+    if (b === a) continue;
+    const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+    const along = horizontal ? (bx - ax) * Math.sign(dx) : (by - ay) * Math.sign(dy);
+    // only a tile whose centre lies past this tile's own edge that way: a neighbour in the same row is not "above"
+    if (along < (horizontal ? a.w : a.h) / 2) continue;
+    // the gap across the move: zero when the two tiles overlap on the other axis
+    const gap = horizontal ? Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)) : Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w));
+    const off = horizontal ? Math.abs(by - ay) : Math.abs(bx - ax);
+    const s = along + gap * 10 + off * 0.05;
+    if (s < score) { score = s; best = b.id; }
+  }
+  return best;
+}
 
 const ROLES: readonly PaletteRole[] = ['high', 'mid', 'deep', 'glow', 'accent', 'accent2', 'mote', 'ink'];
 
@@ -132,11 +157,13 @@ export class MeditationView {
 
   /** Opens the app. `done` is called once, with the outcome that closed it, the meditation the app was on (its sequence)
    *  and the seconds of every sitting finished in the visit (each at its full length). */
-  show(done: (o: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, random: () => number = () => 0, onAnother?: (finished: SequenceId) => void) {
+  show(done: (o: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, random: () => number = () => 0, onAnother?: (finished: SequenceId) => void, secret = false) {
     if (this.app) return;
     this.mount();
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.app = new MeditationApp(loadPrefs(prefsStore, reduced), random, onAnother);
+    this.app = new MeditationApp(loadPrefs(prefsStore, reduced), random, onAnother, secret);
+    // with the secret sittings open the library is no plain grid: a step goes to the nearest tile that way
+    if (secret) this.app.neighbour = (from, dx, dy) => this.app?.screen === 'library' ? nearestTile(this.tileRects(), from, dx, dy) : undefined;
     this.app.rate = rate;
     this.done = done;
     this.key = '';
@@ -155,6 +182,13 @@ export class MeditationView {
   }
 
   private touched() { this.lastInput = performance.now(); }
+
+  private tileRects() {
+    return [...this.ui.querySelectorAll<HTMLElement>('.tile')].map(b => {
+      const r = b.getBoundingClientRect();
+      return { id: b.dataset.id ?? '', x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+  }
 
   /** Runs one press through the app and answers whatever it changed: sound, the sitting's start, the close. */
   private run(press: (app: MeditationApp) => Outcome | null) {
@@ -238,8 +272,9 @@ export class MeditationView {
       else if (tick.line) this.audio.line();
       if (tick.beat) this.audio.breath(m.breath, m.beatS);
       this.audio.tick(dt);
-      // the breath is never spoken: only the guidance lines are (their clips are cached per language)
-      if (tick.line && app.prefs.voice && !app.prefs.mute) this.voice.say(lineKey(SEQUENCE[app.seq], m.part, m.line));
+      // the breath is never spoken: only the guidance lines are (their clips are cached per language). The secret
+      // sittings have no clips yet (scripts/meditation-voice/generate.py has not been run for them): their lines are read
+      if (tick.line && app.prefs.voice && !app.prefs.mute && !SEQUENCE[app.seq].secret) this.voice.say(lineKey(SEQUENCE[app.seq], m.part, m.line));
     }
     const key = `${app.screen}|${app.selected}|${app.paused}|${app.prefs.mute}|${app.prefs.calm}|${app.prefs.voice}|${app.seq}|${app.seconds}|${app.extensions}|${app.earned}|${app.canExtend}|${activeDevice()}`;
     if (key !== this.key) { this.key = key; this.render(app); }
@@ -268,17 +303,17 @@ export class MeditationView {
     if (!scene) { scene = makeScene(id); this.scenes.set(id, scene); }
     let f: SceneFrame;
     if (sitting && m) {
-      const target = m.done ? 5 : m.part + m.partT;
+      const target = m.done ? SEQUENCE[app.seq].parts.length : m.part + m.partT;
       this.pShown += (target - this.pShown) * (1 - Math.exp(-dt / 1.2));
       const e = this.endAt ? (now - this.endAt) / 1000 : 0;
-      f = { p: this.pShown, lung: m.lung, breath: m.breath, breathT: m.breathT, beat: m.beat, t: this.sceneT, dt: app.running || e > 0 ? dt : 0, cap: budget.particles, effects: budget.effects, sway: budget.sway, gather: Math.min(1, e / 3) };
+      f = { p: this.pShown, lung: m.lung, breath: m.breath, breathT: m.breathT, beat: m.beat, t: this.sceneT, dt: app.running || e > 0 ? dt : 0, cap: budget.particles, effects: budget.effects, sway: budget.sway, gather: Math.min(1, e / 3), part: m.done ? undefined : m.part };
       scene.paint(c, w, h, f);
       if (e > 0) paintEnding(c, w, h, e, clock, budget.effects);
       return;
     }
     // the library and the length screen show the chosen meditation's scene, in the middle of its practice
     const tide = 0.5 - Math.cos(clock * 0.6) / 2;
-    f = { p: 2.75, lung: tide, breath: 'natural', breathT: (clock * 0.095) % 1, beat: Math.floor(clock / 10.5), t: clock, dt, cap: budget.particles, effects: budget.effects, sway: budget.sway, gather: 0 };
+    f = { p: SEQUENCE[id].preview ?? 2.75, lung: tide, breath: 'natural', breathT: (clock * 0.095) % 1, beat: Math.floor(clock / 10.5), t: clock, dt, cap: budget.particles, effects: budget.effects, sway: budget.sway, gather: 0 };
     scene.paint(c, w, h, f);
   }
 
@@ -343,12 +378,21 @@ export class MeditationView {
       ui.append(this.closeButton('sanctuary.close'), el('i', 'mark'), el('h1', '', t('sanctuary.name')), el('p', 'lead', t('sanctuary.lead')), choices,
         el('p', 'note', t('sanctuary.once')), el('p', 'note', t('sanctuary.note')), this.switches(app), hint('sanctuary.hint'), hint('sanctuary.hint.switches'));
     } else if (app.screen === 'library') {
-      const grid = el('div', 'library');
-      for (const s of SEQUENCES) {
+      const card = (s: typeof SEQUENCES[number], cls: string) => {
         const sw = el('i', 'swatch');
         for (const r of ['high', 'mid', 'glow', 'accent'] as const) sw.style.setProperty(`--s-${r}`, palCss(palOf(s.id, r)));
-        grid.appendChild(this.tile(`seq:${s.id}`, 'card', app, sw, el('b', '', t(nameKey(s))), el('span', '', t(blurbKey(s))), el('em', '', t(`sanctuary.tier.${s.tier}` as MessageKey))));
-      }
+        const b = this.tile(`seq:${s.id}`, cls, app, sw, el('b', '', t(nameKey(s))), el('span', '', t(blurbKey(s))), el('em', '', t(s.secret ? 'sanctuary.secret' : `sanctuary.tier.${s.tier}` as MessageKey)));
+        if (s.secret) b.style.setProperty('--s-ring', palCss(palOf(s.id, 'accent')));
+        return b;
+      };
+      const grid = el('div', app.secret ? 'library secret' : 'library');
+      if (app.secret) {
+        // the secret sittings sit around the six: one above, one at each side (index.html places them)
+        const six = el('div', 'six');
+        for (const s of SEQUENCES) six.appendChild(card(s, 'card'));
+        const around = (place: 'top' | 'left' | 'right') => SECRET_SEQUENCES.filter(s => SECRET_PLACE[s.id] === place).map(s => card(s, `card extra at-${place}`));
+        grid.append(...around('top'), ...around('left'), six, ...around('right'));
+      } else for (const s of SEQUENCES) grid.appendChild(card(s, 'card'));
       ui.append(this.closeButton('sanctuary.backLabel'), el('h2', '', t('sanctuary.library')), grid, hint('sanctuary.hint'));
     } else if (app.screen === 'session') {
       const top = el('div', 'top');
@@ -367,7 +411,8 @@ export class MeditationView {
       ctl.append(
         this.tile('pause', 'ctl', app, t(app.paused ? 'sanctuary.resume' : 'sanctuary.pause')),
         this.tile('skip', 'ctl', app, t('sanctuary.skip')),
-        this.tile('extend', app.canExtend ? 'ctl' : 'ctl spent', app, t(app.canExtend ? 'sanctuary.extend' : 'sanctuary.extend.max', { span: spanText(app.nextExtendSec) })),
+        // a secret sitting keeps its own length: no Add time (MeditationApp.tiles)
+        ...(app.tiles.includes('extend') ? [this.tile('extend', app.canExtend ? 'ctl' : 'ctl spent', app, t(app.canExtend ? 'sanctuary.extend' : 'sanctuary.extend.max', { span: spanText(app.nextExtendSec) }))] : []),
         this.tile('mute', 'ctl', app, lamp(!app.prefs.mute), t(app.prefs.mute ? 'sanctuary.sound.off' : 'sanctuary.sound.on')),
         this.tile('calm', 'ctl', app, lamp(app.prefs.calm), t(app.prefs.calm ? 'sanctuary.calm.on' : 'sanctuary.calm.off')),
         this.tile('voice', 'ctl', app, lamp(app.prefs.voice), t(app.prefs.voice ? 'sanctuary.voice.on' : 'sanctuary.voice.off')),
@@ -410,7 +455,8 @@ export class MeditationView {
     set('.partname', 'part', t('sanctuary.part', { n: m.part + 1, total: seq.parts.length, name: t(partKey(seq, m.part)) }));
     set('.line', 'line', app.paused ? t('sanctuary.paused') : m.line ? t(lineKey(seq, m.part, m.line)) : '');
     const left = Math.max(1, Math.ceil(m.beatS * (1 - m.breathT)));
-    set('.breath', 'breath', m.breath === 'natural' ? t(BREATH_KEY.natural) : `${t(BREATH_KEY[m.breath])} · ${t('sanctuary.count', { n: left })}`);
+    // a beat shorter than two seconds (the Breath of fire's quick breaths) shows the word alone: in, out, in, out
+    set('.breath', 'breath', m.breath === 'natural' ? t(BREATH_KEY.natural) : m.beatS < 2 ? t(BREATH_KEY[m.breath]) : `${t(BREATH_KEY[m.breath])} · ${t('sanctuary.count', { n: left })}`);
     const pct = Math.round(1000 * app.elapsed / app.plan!.totalMs);
     if (pct !== s.bar) { s.bar = pct; ui.querySelector<HTMLElement>('.progress i')?.style.setProperty('width', `${pct / 10}%`); }
   }
