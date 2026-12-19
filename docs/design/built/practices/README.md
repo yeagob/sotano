@@ -37,13 +37,13 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Child's Pose](RUN-AND-CROUCH.md) | Body (movement) | 2 | treasure rooms |
 | [Solve et Coagula](milagros/SOLVE-ET-COAGULA.md) | Miracles | 3 | treasure rooms, vault rooms |
 | [Box Breathing](body/BOX-BREATHING.md) | Body | 2 | treasure rooms, boss rewards |
-| [Dialectic](mind/DIALECTIC.md) | Mind | 3 | treasure rooms |
+| [Join Forces](mind/DIALECTIC.md) | Mind | 3 | treasure rooms |
 | [Discharge](body/DISCHARGE.md) | Body | 2 | treasure rooms |
 | [Furoshiki](HAND-LIFE-ALLIES-TABLES.md) | Body | 2 | treasure rooms |
 | [Kinship](HAND-LIFE-ALLIES-TABLES.md) | Emotion | 2 | treasure rooms |
 | [Apprenticeship](HAND-LIFE-ALLIES-TABLES.md) | Mind | 2 | treasure rooms |
 | [Kairos](MIRACLES.md#kairos) | Miracles | 4 | vault rooms, boss rewards |
-| [Stacking practices](STACKING.md) | Potion and meal | 1–2 | treasure rooms (nine: Tea Ceremony, Herbal Lore, Distillation, Spagyric Art, Mindful Eating, Breaking Bread, Hara Hachi Bu, Grace Before Meals, Nourishment) |
+| [Stacking practices](STACKING.md) | Potion and meal | 1–2 | treasure rooms (nine: Tea Ceremony, Herbal Lore, Macerate, Spagyric Art, Mindful Eating, Breaking Bread, Hara Hachi Bu, Grace Before Meals, Nourishment) |
 | [Flow](body/FLOW.md) | Body | 2 | treasure rooms, boss rewards |
 | [Grounding](body/GROUNDING.md) | Body | 1 | treasure rooms |
 | [Inner Fire](FIRE.md) | Body | 2 | treasure rooms |
@@ -56,7 +56,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Manifest](mind/AS-A-MAN-THINKETH.md) | Mind | 4 | treasure rooms, vault rooms |
 | [Chunking](mind/CHUNKING.md) | Mind | 3 | treasure rooms |
 | [Cut Ties with Toxic Relationships](mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md) | Mind | 4 | boss rewards |
-| [Deep Focus](mind/DEEP-FOCUS.md) | Mind | 2 | treasure rooms, boss rewards |
+| [Mindful Focus](mind/DEEP-FOCUS.md) | Mind | 2 | treasure rooms, boss rewards |
 | [Dual Process](mind/DUAL-PROCESS.md) | Mind | 2 | treasure rooms |
 | [Follow the Omens](mind/FOLLOW-THE-OMENS.md) | Mind | 2 | treasure rooms |
 | [Growth Mindset](mind/GROWTH-MINDSET.md) | Mind | 1 | treasure rooms, boss rewards |
@@ -116,7 +116,7 @@ Like in Isaac, two practices replace the intention. Remember Breathing turns it 
 
 ## Synergies and paths
 
-- [The Bounce family](BOUNCE.md): Bounce Back, Dialectic and Reframing, the three practices that act when an intention rebounds, and the event they share.
+- [The Bounce family](BOUNCE.md): Bounce Back, Join Forces and Reframing, the three practices that act when an intention rebounds, and the event they share.
 - [Synergies](synergies/README.md): six combinations of two practices, built in `src/content/synergies.ts`.
 - [The seven paths](chakras/README.md): the chakras. Every practice is on one path; four practices of one path open it. They are also synergies in code, with a tag-count requirement (#362).
 - [Kundalini Serpent](chakras/KUNDALINI-SERPENT.md): the serpent the seven paths wake. Root path; no pool draws it; it stands in front of the chakra map from the start of every later run (#362).

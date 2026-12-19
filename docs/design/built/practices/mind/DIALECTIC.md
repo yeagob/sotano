@@ -1,4 +1,4 @@
-# Dialectic
+# Join Forces
 
 Up: [Mind folder](README.md) · [all practices](../README.md) · [Bounce family](../BOUNCE.md) · [built design](../../README.md)
 
@@ -13,7 +13,7 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [Bounce family]
 
 ## What it means
 
-Every clash of ideas gives birth to two new ones.
+Joining forces lets you go further than one person could alone. When everyone does their part, the work is shared and you achieve more together.
 
 ## What it does
 

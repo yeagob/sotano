@@ -244,9 +244,16 @@ export function mirrorOf(held: readonly string[]): Mirror {
   const synergies = resolve(defs);
   const mods: StatMod[] = [];
   const copies = new Map<string, number>();
-  const take = (id: string, list: readonly StatModSpec[]) => { for (const m of list) if (MIRROR_STATS.includes(m.stat)) mods.push({ ...m, source: id }); };
-  // each held copy adds its own modifiers, as in the inventory (Triple Jump's second copy adds one jump)
-  for (const d of defs) { const k = copies.get(d.id) ?? 0; copies.set(d.id, k + 1); take(d.id, copyMods(d, k)); }
+  const take = (id: string, list: readonly StatModSpec[], family?: string) => {
+    for (const m of list) if (MIRROR_STATS.includes(m.stat)) mods.push({ ...m, source: id, family });
+  };
+  // Diminishing copies use the same per-practice sum as inventory, without changing other mirror adaptations.
+  for (const d of defs) {
+    const k = copies.get(d.id) ?? 0;
+    copies.set(d.id, k + 1);
+    const family = d.copyStatFalloff === undefined ? undefined : d.id;
+    take(family ? `${d.id}:${k}` : d.id, copyMods(d, k), family);
+  }
   for (const syn of synergies) take(syn.id, copyMods(syn));
   const s = computeStats(mods);
 

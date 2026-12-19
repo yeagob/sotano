@@ -8,7 +8,7 @@ A synergy is a rule that switches on while a set of practices is held together. 
 |---|---|---|
 | [One Clear Cut](ONE-CLEAR-CUT.md) | Cut Ties with Toxic Relationships + Remember Breathing | Charge and release a giant blade of light that sweeps 140 degrees and cuts everything in it. The combination outranks the weapon of either practice. |
 | [Somatic Release](SOMATIC-RELEASE.md) | Symbolic Act + Grounding | Blocks you kick become volatile: they burst on impact, like thrown blocks under Symbolic Act. |
-| [Compound Effect](COMPOUND-EFFECT.md) | Kaizen + Deep Focus | Intentions pierce stone and brick as well: the pierce tier is at least 1. |
+| [Compound Effect](COMPOUND-EFFECT.md) | Kaizen + Mindful Focus | Intentions pierce stone and brick as well: the pierce tier is at least 1. |
 | [Hearth](../FIRE.md#hearth-synergy) | Three practices with the fire tag (Kindling counts) | Damage +1 and fire rate ×1.1. A fire burst (Kindling's flare, Stolen Fire's burst) warms you a quarter heart, at most every 4 s, while you are hurt. |
 | [Flooding](FLOODING.md) | Exposure + Habit Stacking | Habit Stacking's neighbour rule is switched off while Flooding is held. In its place, every block break (except the chain of a break that came from this rule) shatters the same-material neighbours outright. |
 

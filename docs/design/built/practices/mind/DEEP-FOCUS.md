@@ -1,4 +1,4 @@
-# Deep Focus
+# Mindful Focus
 
 Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](../../README.md)
 
@@ -13,16 +13,17 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 ## What it means
 
-Undistracted effort breaks through obstacles twice as fast, at some cost to force.
+One thing at a time, with all your attention on it.
 
 ## What it does
 
-Breaks blocks twice as fast (mining x2). Damage x0.8.
+Excavation ×1.5 and Force ×1.2 on the first copy. Each extra copy adds half the previous copy’s bonus.
 
 ## Stats and events
 
-- mining: x2
-- damage: x0.8
+- First copy: excavation ×1.5, Force ×1.2.
+- Second copy: ×1.75 and ×1.30 total; third: ×1.875 and ×1.35.
+- Each copy adds half the previous increment to its own practice family. Other practice families multiply with that total as usual. The existing overall stat limits still apply.
 
 ## Synergies and chakra
 
