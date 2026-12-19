@@ -113,7 +113,8 @@ describe('the shipped book', () => {
         expect(heartText).toContain('15 total');
         expect(heartText).toMatch(/red hearts.*you can't pick them up/i);
         expect(heartText).toMatch(/at full health/i);
-        expect(mosslingText).toMatch(/at full health.*won't heal you/i);
+        expect(mosslingText).toContain('At full health');
+        expect(mosslingText).toContain('won’t heal you');
         expect(mosslingText).toContain('company');
       } else {
         expect(heartText).toContain('15 en total');

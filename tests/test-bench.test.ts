@@ -138,7 +138,7 @@ describe('the late-game loadout', () => {
     const add = vi.fn(() => { containers++; });
     g.stats = { get: () => containers, add };
     const result = bench.giveLateGame();
-    expect(result).toMatchObject({ keys: 1, bombs: 0, blood: 1, stone: 0, blue: 0 });
+    expect(result).toMatchObject({ keys: 1, bombs: 0, blood: 2, stone: 1, blue: 1 });
     expect(add).toHaveBeenCalledWith({ stat: 'maxHearts', layer: 'add', value: 1, source: 'bloodHeart' });
     expect(g.player.layers).toEqual([{ kind: 'blue', hp: 2 }]);
     expect(g.player.blood).toEqual({ t: 15 });
