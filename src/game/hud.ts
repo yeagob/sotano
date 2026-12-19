@@ -52,7 +52,8 @@ import { controlKey, controlParams, forDevice, keyLabel } from '../input/labels'
 import type { CardKeys } from './achievement-keeper';
 import { PARTS, partPercent, type Completion } from './completion';
 import { bookButtonHtml } from './book-download';
-import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT } from './settings';
+import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, prefersReducedMotion } from './settings';
+import { CounterRise, PULSE_CLASS, PULSE_SPARKS, restartPulse, sparkCount, sparkPaths } from './counter-pulse';
 import { BRIGHTNESS_DESKTOP, BRIGHTNESS_MAX, BRIGHTNESS_MIN, BRIGHTNESS_STEP } from '../render/brightness';
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { elderCanContinue, elderRevealed } from '../content/presences/elder-story';
@@ -163,6 +164,9 @@ export class Hud {
   private breathKey = '';
   private bombsEl = $('bombs');
   private keysEl = $('keys');
+  /** Pickup feedback (#1083): each counter watches its own rise; the pulse class leaves on animationend. */
+  private bombRise = new CounterRise();
+  private keyRise = new CounterRise();
   private potionEffectsEl = $('potion-effects');
   private potionEffectsKey = '';
   private polarityEl = $('polarity');
@@ -943,6 +947,31 @@ export class Hud {
     el.title = t(positive ? 'hud.polarity.positive' : 'hud.polarity.negative');
   }
 
+  /** A corner counter: the two-digit count, written only when it changes, and the pickup pulse when it rises (#1083). */
+  private showCounter(el: HTMLElement, rise: CounterRise, n: number, epoch: number) {
+    const text = String(n).padStart(2, '0');
+    if (el.textContent !== text) el.textContent = text;
+    if (!rise.rose(n, epoch)) return;
+    const counter = el.parentElement;
+    if (!counter) return;
+    if (!counter.dataset.pulse) {
+      counter.dataset.pulse = '1';
+      counter.addEventListener('animationend', e => { if (e.target === counter) counter.classList.remove(PULSE_CLASS); });
+    }
+    restartPulse(counter);
+    const icon = counter.querySelector<HTMLElement>('.ico');
+    if (!icon) return;
+    icon.querySelectorAll('.spark').forEach(s => s.remove());
+    for (const { dx, dy } of sparkPaths(sparkCount(PULSE_SPARKS, prefersReducedMotion()))) {
+      const s = document.createElement('i');
+      s.className = 'spark';
+      s.style.setProperty('--dx', `${dx}px`);
+      s.style.setProperty('--dy', `${dy}px`);
+      s.addEventListener('animationend', () => s.remove(), { once: true });
+      icon.appendChild(s);
+    }
+  }
+
   update(g: Game, running: boolean, dt: number) {
     this.shakeT = Math.max(0, this.shakeT - dt);
     if (running) this.tickAchievement(dt);
@@ -1021,8 +1050,8 @@ export class Hud {
       for (let i = 0; i < bubbles; i++) html += `<span class="bubble${i < full ? (i === full - 1 ? ' last' : '') : ' empty'}"></span>`;
       this.breathEl.innerHTML = bk ? html : '';
     }
-    this.bombsEl.textContent = String(g.player.bombs).padStart(2, '0');
-    this.keysEl.textContent = String(g.player.keys).padStart(2, '0');
+    this.showCounter(this.bombsEl, this.bombRise, g.player.bombs, g.countersEpoch);
+    this.showCounter(this.keysEl, this.keyRise, g.player.keys, g.countersEpoch);
     const effects = g.potions.active;
     const effectKey = effects.map(a => `${a.potion}:${Math.ceil(a.seconds)}:${Math.round(100 * a.seconds / a.totalSeconds)}:${a.echo ?? ''}`).join('|');
     if (effectKey !== this.potionEffectsKey) {
