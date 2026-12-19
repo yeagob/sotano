@@ -243,7 +243,7 @@ export class VoxelWorld implements VoxelSpace {
   }
 
   outerVersion(): number {
-    return this.terrain ? this.terrain.editVersion : 0;
+    return this.terrain ? this.terrain.outerRangeVersion : 0;
   }
 
   markElemDirty(x: number, y: number, z: number) {
