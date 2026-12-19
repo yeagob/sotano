@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { pal } from '../content/palette';
+import { COPIED } from '../content/items/affirmation';
 import type { Stats } from '../core/stats';
 import type { Formation, IntentBounce, IntentSpec, WeaponId } from '../game/events';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
@@ -32,6 +33,8 @@ export interface WeaponHost {
   /** A world block that weapons can break (not air, not unbreakable). */
   breakable(x: number, y: number, z: number): boolean;
   tier?(x: number, y: number, z: number): number;
+  /** Positive intention aura consumes destructible blocks and returns their armor. */
+  absorbAt?(x: number, y: number, z: number, radius: number): number;
   /** Cut a block clean (full HP, kind 'cut'). */
   cut(x: number, y: number, z: number, source: string): void;
   /** Damage a block (kind 'beam'); true if it broke. */
@@ -476,6 +479,8 @@ export class Beam implements Weapon {
   private duration = BEAM_TIME;
   private shotSpec: IntentSpec | null = null;
   private touchedBlocks = new Set<string>();
+  private auraBonus = new Map<number, number>();
+  private auraWarm = new Map<string, number>();
   private spec = { damage: 0, mining: 0, reach: BEAM_REACH };
   private affirmed = false;
   private positive = false;
@@ -572,6 +577,8 @@ export class Beam implements Weapon {
     this.spec = { damage: ev.damage, mining: ev.mining, reach: ev.reach };
     this.shotSpec = { ...shot, damage: ev.damage, mining: ev.mining, tags: new Set([...shot.tags, ...ev.tags]) };
     this.touchedBlocks.clear();
+    this.auraBonus.clear();
+    this.auraWarm.clear();
     this.affirmed = false;
     this.positive = shot.polarity === 'positive';
     this.knock = shot.knock;
@@ -602,14 +609,16 @@ export class Beam implements Weapon {
     const formation = this.shape.formation;
     // Each queue entry is a physical segment. Branches from rebound hooks have a hard ceiling;
     // no projectile is spawned per tick and no reflected path is simulated but left undrawn.
-    type Pending = { origin: THREE.Vector3; dir: THREE.Vector3; reach: number; flown: number; ignore: Set<string>; spec: IntentSpec; bounce: number; seen: Set<number> };
-    const pending: Pending[] = rays.map(ray => ({
+    type Pending = { rayId: number; origin: THREE.Vector3; dir: THREE.Vector3; reach: number; flown: number; ignore: Set<string>; spec: IntentSpec; bounce: number; seen: Set<number> };
+    const pending: Pending[] = rays.map((ray, rayId) => ({
+      rayId,
       origin: ray.origin, dir: ray.dir, reach: this.spec.reach, flown: 0, ignore: new Set<string>(),
-      spec: { ...this.shotSpec!, damage: this.spec.damage * ray.share, mining: this.spec.mining * ray.share,
+      spec: { ...this.shotSpec!, damage: this.spec.damage * ray.share + (this.auraBonus.get(rayId) ?? 0), mining: this.spec.mining * ray.share,
         tags: new Set(this.shotSpec!.tags) },
       bounce: 0, seen: new Set<number>(),
     }));
-    let segments = 0;
+    const blockContacts: { hit: VoxelHit; point: THREE.Vector3; dir: THREE.Vector3; intent: IntentSpec }[] = [];
+    let segments = 0, auraSamples = 0;
     while (pending.length && segments++ < BEAM_MAX_RAYS * 2) {
       const current = pending.shift()!;
       if (current.reach <= 1e-5 || current.dir.lengthSq() < 1e-10) continue;
@@ -623,10 +632,32 @@ export class Beam implements Weapon {
       segs.push({ points: pts, strand: !!formation, hit: !!hit, helix: null });
       const distance = pts.slice(1).reduce((sum, p, k) => sum + p.distanceTo(pts[k]), 0);
       const tangent = pts[pts.length - 1].clone().sub(pts[pts.length - 2]).normalize();
+      const aura = this.positive ? current.spec.radius * (current.spec.absorb ?? 0) : 0;
+      if (aura > 0 && this.host.absorbAt) {
+        // Bound each tick's work even when several beams split and bounce.
+        for (let k = 0; k + 1 < pts.length && auraSamples < 96; k++) {
+          const span = pts[k + 1].clone().sub(pts[k]);
+          const length = span.length(), count = Math.max(1, Math.ceil(length / Math.max(0.5, 2 * aura)));
+          for (let j = 0; j <= count && auraSamples < 96; j++, auraSamples++) {
+            const point = pts[k].clone().addScaledVector(span, j / count);
+            const armor = this.host.absorbAt(point.x, point.y, point.z, aura);
+            if (armor > 0) {
+              current.spec.damage += armor;
+              this.auraBonus.set(current.rayId, (this.auraBonus.get(current.rayId) ?? 0) + armor);
+            }
+          }
+        }
+      }
       for (const t of targets) {
         if (current.seen.has(t.id)) continue;
         const near = pathDistance(new THREE.Vector3(t.x, t.y + t.h / 2, t.z), pts);
-        if (near.dist > t.hw + BEAM_PAD) continue;
+        if (near.dist > t.hw + Math.max(BEAM_PAD, aura)) continue;
+        const auraOnly = near.dist > t.hw + BEAM_PAD;
+        if (auraOnly) {
+          const warmKey = `${current.rayId}:${t.id}`;
+          if ((this.auraWarm.get(warmKey) ?? -Infinity) > elapsed + 1e-9) continue;
+          this.auraWarm.set(warmKey, elapsed + 0.5);
+        }
         current.seen.add(t.id);
         const along = pts[near.piece + 1].clone().sub(pts[near.piece]);
         const dir = along.lengthSq() > 1e-12 ? along.normalize() : current.dir;
@@ -652,11 +683,18 @@ export class Beam implements Weapon {
       const key = `${hit.x},${hit.y},${hit.z}`;
       if (!this.touchedBlocks.has(key)) {
         this.touchedBlocks.add(key);
-        this.host.beamBlockHit?.(hit, pts[pts.length - 1], tangent, current.spec);
+        // Defer hooks until all paths are traced: a copied block must not obstruct
+        // a later ray of the same tick.
+        blockContacts.push({ hit, point: pts[pts.length - 1].clone(), dir: tangent.clone(), intent: current.spec });
       }
       let broke = false;
       if (this.host.breakable(hit.x, hit.y, hit.z)) broke = this.host.burn(hit.x, hit.y, hit.z, current.spec.mining, 'beam');
       else this.host.answer(hit.x, hit.y, hit.z);
+      if (this.positive && current.spec.absorb && !solid(hit.x, hit.y, hit.z)) {
+        pending.push({ ...current, origin: pts.at(-1)!.clone().addScaledVector(tangent, 0.001), dir: tangent,
+          reach: Math.max(0, current.reach - distance - 0.001), flown: current.flown + distance + 0.001 });
+        continue;
+      }
       if (current.spec.phase > 0 || (broke && current.spec.pierce > 0 && (this.host.tier?.(hit.x, hit.y, hit.z) ?? Infinity) <= current.spec.pierceTier)) {
         const phased = current.spec.phase > 0;
         const skip = new Set(current.ignore);
@@ -678,14 +716,20 @@ export class Beam implements Weapon {
       };
       this.host.bounced(event);
       const next = new THREE.Vector3(event.vx, event.vy, event.vz);
+      event.intent.speed = next.length();
       const at = pts.at(-1)!.clone().addScaledVector(normal, 0.001);
       const remaining = Math.max(0, current.reach - distance - 0.001);
-      if (next.lengthSq() > 1e-10) pending.push({ origin: at, dir: next.normalize(), reach: remaining, flown: current.flown + distance, ignore: new Set(current.ignore), spec: event.intent, bounce: event.bounce, seen: current.seen });
+      if (next.lengthSq() > 1e-10) pending.push({ rayId: current.rayId, origin: at, dir: next.normalize(), reach: remaining, flown: current.flown + distance, ignore: new Set(current.ignore), spec: event.intent, bounce: event.bounce, seen: current.seen });
       for (const branch of event.launch) {
         if (pending.length + segments >= BEAM_MAX_RAYS * 2) break;
         const dir = new THREE.Vector3(branch.vx, branch.vy, branch.vz);
-        if (dir.lengthSq() > 1e-10) pending.push({ origin: at.clone(), dir: dir.normalize(), reach: remaining, flown: current.flown + distance, ignore: new Set(current.ignore), spec: branch.spec, bounce: branch.bounce, seen: new Set(current.seen) });
+        if (dir.lengthSq() > 1e-10) pending.push({ rayId: current.rayId, origin: at.clone(), dir: dir.normalize(), reach: remaining, flown: current.flown + distance, ignore: new Set(current.ignore), spec: branch.spec, bounce: branch.bounce, seen: new Set(current.seen) });
       }
+    }
+    for (const contact of blockContacts) {
+      if (this.affirmed) contact.intent.tags.add(COPIED);
+      this.host.beamBlockHit?.(contact.hit, contact.point, contact.dir, contact.intent);
+      if (contact.intent.tags.has(COPIED)) this.affirmed = true;
     }
     const affirm = this.host.affirmBeam;
     if (this.positive && !this.affirmed && affirm) {
@@ -693,7 +737,7 @@ export class Beam implements Weapon {
     }
     // Preserve the established spiral-core rendering when no path can reflect.
     // Reflected spirals use the actual strands so collision and display remain aligned.
-    if (!this.shotSpec!.bounces && this.shape.formation?.spiral && !this.shape.formation.triad) {
+    if (!this.shotSpec!.bounces && !this.shotSpec!.phase && !this.shotSpec!.pierce && this.shape.formation?.spiral && !this.shape.formation.triad) {
       segs.length = 0;
     const spiral = !!formation && formation.spiral && !formation.triad;
     for (let r = 0; r < rays.length; r++) {
