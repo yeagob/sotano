@@ -8109,7 +8109,10 @@ export class Game {
   private intentOpensChest(x: number, y: number, z: number) {
     if (!this.below) return;
     const c = this.chests.find(q => !q.opened && !q.spec.guard && q.spec.x === x && q.spec.y === y && q.spec.z === z);
-    if (c) this.useChest(c);
+    // a refused keyed chest waits for the player to move away (touchChests clears refused), as touching does: a hit
+    // toasts once per approach. A Sanctuary chest reopens on every positive hit, even after a refusal (issue #1082).
+    if (!c || (c.refused && !c.spec.meditation)) return;
+    this.useChest(c);
   }
 
   /** What touching a closed chest does, and what a positive hit on it does too: a Sanctuary chest opens its meditation,

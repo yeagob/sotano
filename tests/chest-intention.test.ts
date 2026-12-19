@@ -149,6 +149,34 @@ describe('a positive intention that hits a closed chest opens it, as touching it
     expect(touch.player.keys).toBe(1);
   });
 
+  it('two positive hits with too few keys toast and play the denied sound once; a hit after the player moves away toasts again', () => {
+    sounds.length = 0;
+    const r = rig({ keys: 1, polarity: 'positive' });
+    r.shoot();
+    r.shoot();
+    expect(r.hud.toast).toHaveBeenCalledTimes(1);
+    expect(sounds.filter(s => s === 'denied')).toHaveLength(1);
+    expect(r.chest.refused).toBe(true);
+    expect(r.player.keys).toBe(1);
+
+    // the player walks away (more than 3 blocks): touchChests clears the refusal, as it does for touch
+    r.player.body = { x: 0.5, y: 1, z: 0.5 };
+    r.g.touchChests();
+    expect(r.chest.refused).toBe(false);
+
+    r.shoot();
+    expect(r.hud.toast).toHaveBeenCalledTimes(2);
+    expect(sounds.filter(s => s === 'denied')).toHaveLength(2);
+    expect(r.player.keys).toBe(1);
+  });
+
+  it('a refused Sanctuary chest still reopens its meditation on a positive hit', () => {
+    const r = rig({ keys: 0, polarity: 'positive', spec: { meditation: true } });
+    r.chest.refused = true;
+    r.shoot();
+    expect(r.hud.sanctuary.show).toHaveBeenCalledTimes(1);
+  });
+
   it('a negative intention does nothing to the chest: no toast, no sound, no change', () => {
     sounds.length = 0;
     const r = rig({ keys: 3, polarity: 'negative' });
