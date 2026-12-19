@@ -98,7 +98,7 @@ export const STAT_LIMITS: Record<StatName, [number, number]> = {
   throw: [0.2, 6],
   crush: [0, 200],
   headbutt: [-1, 3],
-  maxHearts: [1, 12],
+  maxHearts: [1, 15],
   invuln: [0.2, 5],
   bombRadius: [1, 8],
   magnet: [0, 8],
