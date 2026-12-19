@@ -373,6 +373,65 @@ describe('Remember Breathing (beam)', () => {
     expect(state.dmg[0]).toBeGreaterThan(BASE_STATS.damage);
   });
 
+  it.each(['positive', 'negative'] as const)('ticks preserve %s polarity and modified force', polarity => {
+    const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7 }, shot: { polarity, damage: 4 } });
+    const recorded: { value: number; polarity: string | undefined }[] = [];
+    host.hit = (_id, value, _x, _z, _source, intent) => { recorded.push({ value, polarity: intent?.polarity }); };
+    const beam = new Beam(new THREE.Scene(), host);
+    state.casting = true; run(beam, 1.05, 1 / 60); state.casting = false; run(beam, 1.15, 1 / 60);
+    expect(recorded).toHaveLength(10);
+    expect(recorded.every(r => r.value === 4 && r.polarity === polarity)).toBe(true);
+  });
+
+  it('a positive Kundalini aura is bounded, warms nearby actors and keeps absorbed force', () => {
+    const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7 },
+      shot: { polarity: 'positive', radius: 0.4, absorb: 3 },
+      targets: [{ id: 8, x: 1.6, y: 0.6, z: -4.5, hw: 0.2, h: 1.6 }] });
+    let calls = 0;
+    host.absorbAt = () => ++calls === 1 ? 2 : 0;
+    const beam = new Beam(new THREE.Scene(), host);
+    state.casting = true; run(beam, 1.05, 1 / 60); state.casting = false; run(beam, 1.15, 1 / 60);
+    expect(calls).toBeGreaterThan(0);
+    expect(calls).toBeLessThanOrEqual(960);
+    expect(state.hits).toHaveLength(2);
+    expect(state.dmg[0]).toBeCloseTo(BASE_STATS.damage + 2);
+    expect(state.dmg[1]).toBeCloseTo(BASE_STATS.damage + 2);
+  });
+
+  it('never applies an absorption aura to a negative beam', () => {
+    const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7 }, shot: { polarity: 'negative', absorb: 3 } });
+    let calls = 0;
+    host.absorbAt = () => { calls++; return 0; };
+    const beam = new Beam(new THREE.Scene(), host);
+    state.casting = true; run(beam, 1.05, 1 / 60); state.casting = false; run(beam, 1.15, 1 / 60);
+    expect(calls).toBe(0);
+  });
+
+  it('two rebound hooks see successively reduced force without creating repeated projectile launches', () => {
+    const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7 }, shot: { bounces: 2 },
+      extra: [[0, 1, -3], [0, 1, 1]], targets: [] });
+    const values: number[] = [];
+    host.breakable = () => false;
+    host.bounced = e => { e.intent.damage *= 0.75; values.push(e.intent.damage); };
+    const beam = new Beam(new THREE.Scene(), host);
+    state.casting = true; run(beam, 1.05, 1 / 60); state.casting = false; run(beam, 0.05, 1 / 60);
+    expect(values.slice(0, 2)).toEqual([BASE_STATS.damage * 0.75, BASE_STATS.damage * 0.75 ** 2]);
+  });
+
+  it('shares Affirmation one-copy budget with block-impact hooks across all rays', () => {
+    const { host, state } = fakeHost({ stats: { fireRate: 2.7 }, shot: { polarity: 'positive', volley: 3 } });
+    host.breakable = () => false;
+    let copies = 0, fallback = 0;
+    host.beamBlockHit = (_hit, _point, _dir, intent) => {
+      if (!intent.tags.has('affirmed')) { copies++; intent.tags.add('affirmed'); }
+    };
+    host.affirmBeam = () => { fallback++; return true; };
+    const beam = new Beam(new THREE.Scene(), host);
+    state.casting = true; run(beam, 1.05, 1 / 60); state.casting = false; run(beam, 1.15, 1 / 60);
+    expect(copies).toBe(1);
+    expect(fallback).toBe(0);
+  });
+
   it('Eye Contact bends the rays toward the nearest projection in its cone, and not one outside it', () => {
     const shot = { homing: 10, homingTarget: 'projection' as const };
     const inCone = fakeHost({ fill: 0, stats: { fireRate: 2.7 }, shot, targets: [{ id: 3, x: 1.5, y: 0.6, z: -4.5, hw: 0.4, h: 1.6 }] });
