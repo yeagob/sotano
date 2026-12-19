@@ -18,7 +18,7 @@ Part of [the player](../README.md). Health itself (points, quarters, invulnerabi
 
 - **The unit.** The design counts a heart as 100 health and a quarter as 25. The game counts a heart as 8 points (a quarter is 2), so 100 design health is one heart, and every number below is in design health.
 - **Order of loss.** Extra hearts (blue, stone, berserker) are drawn after the containers, in the order they were picked up. A hit always takes the most recently picked up extra heart first, then the one before it, and only then the red health in the containers.
-- **Room for hearts.** Containers and extra hearts together are at most 12; a blood charge in progress counts as one. A heart that has no room stays on the floor.
+- **Room for hearts.** Containers and extra hearts together are at most 15; a blood charge in progress counts as one. A heart that has no room stays on the floor.
 - **Where they come from.** Every heart the game drops (projections, cleared rooms, crates, the Listener) is one kind or another. Each rare kind has a chance range; each floor of each run draws its exact chance inside that range from the seed, and each drop rolls its kind from those chances. Red is what is left.
 
 | Kind | Chance range per heart drop |

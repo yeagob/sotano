@@ -104,7 +104,6 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
   document.body.append(tab, panel);
 
   let status: HTMLElement | null = null;
-  let fpsEl: HTMLElement | null = null;
   let godBtn: HTMLButtonElement | null = null;
   let flyBtn: HTMLButtonElement | null = null;
   let ghostBtn: HTMLButtonElement | null = null;
@@ -127,7 +126,6 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
       const label = t(`test.zone.${zone}` as MessageKey), direction = game.debugZoneDirection?.(zone);
       b.textContent = direction ? t('test.zone.withDirection', { zone: label, direction: t(`test.zone.direction.${direction}` as MessageKey) }) : label;
     }
-    if (fpsEl) fpsEl.textContent = t('test.fps', { n: fps.value });
     if (!status) return;
     status.textContent = ego && !game.inSky
       ? t('test.where.floor',{n:10,name:t('level.ego')})
@@ -142,8 +140,7 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
     const head = el('header');
     head.append(el('h2', undefined, t('test.title')), button(t('test.hide'), () => show(false)));
     status = el('p', 'status');
-    fpsEl = el('p', 'fps');
-    panel.append(head, status, fpsEl);
+    panel.append(head, status);
 
     panel.append(el('h3', undefined, t('test.god')));
     godBtn = button('', () => { bench.setGod(!bench.god); refresh(); });
@@ -245,24 +242,10 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
     refresh();
   };
 
-  const fps = startFpsMeter();
   render();
   onLocaleChange(render);
   setInterval(() => { bench.tick(); if (!panel.hidden) refresh(); }, TICK_MS);
   return bench;
-}
-
-/** Frames per second, counted over each second by requestAnimationFrame (the test bench shows it). */
-function startFpsMeter(): { value: number } {
-  const meter = { value: 0 };
-  let frames = 0, since = performance.now();
-  const frame = (now: number) => {
-    frames++;
-    if (now - since >= 1000) { meter.value = Math.round(frames * 1000 / (now - since)); frames = 0; since = now; }
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-  return meter;
 }
 
 /** Return from the isolated tab without changing its original run. */

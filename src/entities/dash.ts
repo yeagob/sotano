@@ -9,6 +9,25 @@ export const DASH_DIST = 4.5;
 export const DASH_TIME = 0.18;
 /** Seconds from the start of one dash to the next. */
 export const DASH_COOLDOWN = 0.8;
+export const MAX_DASH_COPIES = 4;
+const DASH_STACK_DISTANCE = 0.1;
+const DASH_STACK_COOLDOWN = 0.1;
+/** Forward dashes within 15 degrees of the horizon count as horizontal during a jump. */
+const DASH_LEVEL_PITCH = Math.PI / 12;
+const DASH_JUMP_MULTIPLIERS = [1, 2, 4, 8, 16] as const;
+
+export function irimiDash(dir: DashDir, yaw: number, pitch: number, fluid: boolean, copies: number, jump: number) {
+  const horizontal = !fluid && (dir !== 'forward' || Math.abs(pitch) <= DASH_LEVEL_PITCH);
+  const followsJump = horizontal && jump > 0;
+  const displacement = dashDisplacement(dir, yaw, followsJump ? 0 : pitch, fluid);
+  const more = Math.max(0, Math.min(MAX_DASH_COPIES, Math.floor(copies)) - 1);
+  // Stack distance applies to dry horizontal dashes; aimed vertical and fluid distances stay unchanged.
+  const scale = (horizontal ? 1 + DASH_STACK_DISTANCE * more : 1)
+    * (followsJump ? DASH_JUMP_MULTIPLIERS[Math.min(jump, DASH_JUMP_MULTIPLIERS.length - 1)] : 1);
+  displacement.x *= scale;
+  displacement.z *= scale;
+  return { displacement, followsJump, cooldown: DASH_COOLDOWN - DASH_STACK_COOLDOWN * more };
+}
 /** A forward dash follows the camera pitch, up or down, but never by more than this many blocks vertically. */
 export const DASH_RISE = 3.5;
 /** In water (wading or swimming) a dash covers half the distance. */

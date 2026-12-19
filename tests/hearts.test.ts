@@ -100,12 +100,15 @@ describe('black heart', () => {
     expect(berserk(layers)).toBe(false);
   });
 
-  it('counts against the room for hearts: containers and extra hearts are at most twelve', () => {
+  it('counts against the room for hearts: containers and extra hearts are at most fifteen', () => {
     expect(hasHeartRoom(8, [])).toBe(true);
     expect(hasHeartRoom(10, [{ kind: 'blue', hp: HEART }])).toBe(true);
-    expect(hasHeartRoom(10, [{ kind: 'blue', hp: HEART }, { kind: 'black', hp: HEART }])).toBe(false);
+    expect(hasHeartRoom(10, [{ kind: 'blue', hp: HEART }, { kind: 'black', hp: HEART }])).toBe(true);
+    expect(hasHeartRoom(14, [])).toBe(true);
+    expect(hasHeartRoom(14, [{ kind: 'blue', hp: HEART }])).toBe(false);
+    expect(hasHeartRoom(15, [])).toBe(false);
+    expect(hasHeartRoom(14, [], true)).toBe(false);
     // a running blood charge is a provisional container, so it holds a slot too (#498)
-    expect(hasHeartRoom(11, [], true)).toBe(false);
     expect(hasHeartRoom(10, [], true)).toBe(true);
   });
 
@@ -153,10 +156,10 @@ describe('black heart', () => {
     it('stays on the floor when the room for hearts is full', () => {
       const player = new Player();
       player.hp = HEART * 2;
-      player.layers = Array.from({ length: 10 }, () => ({ kind: 'blue' as const, hp: HEART }));
+      player.layers = Array.from({ length: 13 }, () => ({ kind: 'blue' as const, hp: HEART }));
       const { game, toasts } = stub(player);
       expect(methods.collectHeart.call(game, 'black')).toBe(false);
-      expect(player.layers).toHaveLength(10);
+      expect(player.layers).toHaveLength(13);
       expect(toasts).toEqual([]);
     });
 
@@ -313,13 +316,13 @@ describe('blood heart at full health (#146)', () => {
     expect(stats.get('maxHearts')).toBe(3);
   });
 
-  it('never opens past the twelve heart slots shared with blue, stone and berserker hearts', () => {
+  it('never opens past the fifteen heart slots shared with blue, stone and berserker hearts', () => {
     const stats = new StatSheet();
     for (let i = 0; i < 20; i++) slot(stats);
-    expect(stats.get('maxHearts')).toBe(12);
+    expect(stats.get('maxHearts')).toBe(15);
     expect(hasHeartRoom(stats.get('maxHearts'), [])).toBe(false);
     expect(hasHeartRoom(10, [{ kind: 'blue', hp: HEART }])).toBe(true);
-    expect(hasHeartRoom(11, [{ kind: 'blue', hp: HEART }])).toBe(false);
+    expect(hasHeartRoom(14, [{ kind: 'blue', hp: HEART }])).toBe(false);
     expect(hasHeartRoom(3, [])).toBe(true);
   });
 });
@@ -367,13 +370,13 @@ describe('blood heart in the game (#498)', () => {
     expect(toast).toHaveBeenCalledWith('heart.blood');
   });
 
-  it('a second blood heart waits while a charge runs, and the twelve-slot cap refuses one outright', () => {
+  it('a second blood heart waits while a charge runs, and the fifteen-slot cap refuses one outright', () => {
     const { g, player, toast } = rig(0, max => max);
     player.blood = { t: 5 };
     expect(m.collectHeart.call(g, 'blood')).toBe(false);
     expect(player.blood).toEqual({ t: 5 });
     expect(toast).not.toHaveBeenCalled();
-    const full = rig(9, max => max);
+    const full = rig(15, max => max);
     expect(m.collectHeart.call(full.g, 'blood')).toBe(false);
     expect(full.player.blood).toBeNull();
     expect(heartFits('blood', HEART * 3, HEART * 3, 3, [], true)).toBe(false);

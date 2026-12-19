@@ -22,12 +22,13 @@ The direction is the camera's: forward, back, left or right.
 
 | Rule | Value |
 |---|---|
-| Distance | 4.5 blocks |
+| Distance | 4.5 blocks. With a successful dry jump, a horizontal dash on jump 1–4 multiplies horizontal speed and distance ×2, ×4, ×8 or ×16 (9, 18, 36 or 72 blocks at one copy). Falling off a ledge or entering flight without a jump does not qualify. Forward counts as horizontal within 15° of level; otherwise its aimed trajectory is unchanged. |
+| Copies | Each additional effective copy adds 10 percentage points to dry horizontal range and subtracts 0.1 s from cooldown. The bonuses cap at four effective copies (+30%, 0.5 s), for a maximum of 93.6 blocks. Fluid and aimed vertical dashes keep their original distances. |
 | Duration | 0.18 s (25 blocks/s) |
 | Cooldown | 0.8 s from the start of a dash |
 | Air | one dash before landing; landing refreshes it |
 | Forward and the pitch | forward follows the camera pitch. Looking up dashes up, looking down dashes down; the vertical part is capped at 3.5 blocks. Back, left and right stay horizontal |
-| After a dash | the vertical speed restarts at 0 (no fall build-up) |
+| After a dash | An amplified horizontal dash preserves ordinary jump gravity and vertical speed, including ceiling and ground collision. Other dashes reset vertical speed to 0 as before. |
 | Collision | the dash moves through the voxel collision: it slides along walls, never clips into a block, and stops at a ceiling it cannot break |
 | Blocks in the way | every block the body would enter during the dash takes 27 block damage (`DASH_MINING`) through the block pipeline (`blockDamage`, `blockBreak`), but only if that breaks it outright: dirt, stone, brick, wood, ore and deepstone break; obsidian, door frames, pedestals and the unbreakable blocks are left untouched and stop the dash on that axis, and nothing behind them breaks. The path is read every quarter block. The dash never breaks a block below the level of the feet it started from, so a dash looking down does not dig into the floor |
 | Contact damage | each hostile projection the body touches during the dash (its box, plus a quarter block of reach, read along the whole path of each frame) takes 7 damage points (`DASH_DAMAGE`, kind `melee`, source `irimi`) through `actorDamage`, with a knockback away from the path. Each projection is hit once per dash. Allies (projections turned to your side) and presences are never hit |
