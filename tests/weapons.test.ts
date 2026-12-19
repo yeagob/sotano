@@ -363,6 +363,18 @@ describe('Remember Breathing (beam)', () => {
     expect(contacts).toBe(1);
   });
 
+  it.each([[3, false], [2, true]] as const)('uses the struck tier %i before the beam removes the block', (tier, continues) => {
+    const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7 }, shot: { polarity: 'negative', pierce: 1, pierceTier: 2 },
+      extra: [[0, 1, -3]], targets: [{ id: 8, x: 0.5, y: 0.6, z: -4.5, hw: 0.4, h: 1.6 }] });
+    host.tier = (x, y, z) => host.solid(x, y, z) ? tier : 0;
+    const beam = new Beam(new THREE.Scene(), host);
+    state.casting = true; run(beam, 1.05, 1 / 60);
+    state.casting = false; run(beam, 0.05, 1 / 60); // only the first tick sees the solid block
+    expect(state.burns).toBe(1);
+    expect(host.solid(0, 1, -3)).toBe(false);
+    expect(state.hits).toEqual(continues ? [8] : []);
+  });
+
   it('distance-boosted force is read at the actual contact point', () => {
     const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7 }, shot: { flightDamage: true },
       targets: [{ id: 7, x: 0.5, y: 0.6, z: -7.5, hw: 0.4, h: 1.6 }] });
