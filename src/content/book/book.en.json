@@ -1299,6 +1299,57 @@
           "north": { "id": "82-step-n", "layout": "prose", "text": "Like heartbeats of Being, I felt each infinite instant Was. In the midst of silence, I felt everything. They were, they Were. Each one absolute, without further definition, Was. I returned to my body. The next day I told him. He was not surprised; he just said: «Of course, it's the symbol you wear on your neck»." }
         }
       }
+    },
+    {
+      "id": "book-end",
+      "kind": "book",
+      "blank": true,
+      "panels": {
+        "roots-hall": {
+          "north": { "id": "83-hall-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "83-hall-s", "layout": "title", "text": "THE END" }
+        },
+        "roots-step": {
+          "north": { "id": "83-step-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "83-step-s", "layout": "title", "text": "THE END" }
+        },
+        "roots-dig": {
+          "north": { "id": "83-dig-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "83-dig-s", "layout": "title", "text": "THE END" }
+        },
+        "roots-mend": {
+          "north": { "id": "83-mend-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "83-mend-s", "layout": "title", "text": "THE END" }
+        },
+        "roots-pit": {
+          "north": { "id": "83-pit-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "83-pit-s", "layout": "title", "text": "THE END" }
+        },
+        "roots-bridge": {
+          "north": { "id": "83-bridge-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "83-bridge-s", "layout": "title", "text": "THE END" }
+        },
+        "roots-seal": {
+          "north": { "id": "83-seal-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "83-seal-s", "layout": "title", "text": "THE END" }
+        },
+        "roots-crates": {
+          "north": { "id": "83-crates-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "83-crates-s", "layout": "title", "text": "THE END" }
+        },
+        "roots-spring": {
+          "north": { "id": "83-spring-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "83-spring-s", "layout": "title", "text": "THE END" }
+        },
+        "roots-gift": {
+          "north": { "id": "83-gift-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "83-gift-s", "layout": "title", "text": "THE END" }
+        },
+        "roots-door": {
+          "north": { "id": "83-door-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "83-door-s", "layout": "title", "text": "THE END" }
+        }
+      }
     }
   ],
   "easy": {

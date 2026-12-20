@@ -16,6 +16,9 @@ import { elderMessageCount } from '../presences/elder-story';
 
 export type Lang = 'en' | 'es';
 
+/** The visual end card is a normal editable spread, not a story the Elder can read. */
+export const BOOK_END_PAGE = 'book-end';
+
 /** The eleven rooms of the Roots that carry panels (their template ids). */
 export const ROOM_KEYS = [
   'roots-hall', 'roots-step', 'roots-dig', 'roots-mend', 'roots-pit', 'roots-bridge',
@@ -696,6 +699,7 @@ export function bookPageMessages(lang: Lang, id: string, count: number): string[
 /** The number of messages a page gives the Elder (3 to 7, ELDER.md), the same in both languages: the fewer sentences of the two
  *  languages decide it. Undefined when the page cannot give three messages. */
 export function elderPageMessages(id: string): number | undefined {
+  if (id === BOOK_END_PAGE) return undefined;
   return elderMessageCount([bookPageSentences('en', id).length, bookPageSentences('es', id).length]);
 }
 

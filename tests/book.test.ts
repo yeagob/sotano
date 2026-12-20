@@ -59,13 +59,13 @@ describe('the shipped book', () => {
     expect(loadBook('es').pages.map(p => p.id)).toEqual(shipped('en').pages.map(p => p.id));
   });
 
-  it('has eighty-two pages: six tutorial pages, then the front matter, the sixty-two Kamino pages and three book pages', () => {
+  it('has eighty-three pages: tutorial, front matter, the manuscript and its ending', () => {
     const book = shipped('en');
-    expect(pageCount(book)).toBe(82);
+    expect(pageCount(book)).toBe(83);
     expect(book.pages.map(p => p.kind)).toEqual([
       'tutorial', 'tutorial', 'tutorial', 'tutorial', 'tutorial', 'tutorial',
       'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book',
-      ...Array(62).fill('book'),
+      ...Array(63).fill('book'),
     ]);
     expect(book.pages.map(p => p.id)).toEqual([
       'tutorial-1', 'tutorial-2', 'tutorial-3', 'tutorial-4', 'tutorial-5', 'tutorial-meaning',
@@ -87,16 +87,16 @@ describe('the shipped book', () => {
       'kamino-enemigos', 'kamino-molesta', 'kamino-playa', 'kamino-ego-soy-yo',
       'kamino-uno-se-pregunta', 'kamino-om-mani', 'kamino-om-mani-2', 'kamino-om-mani-3',
       'kamino-om-mani-4', 'kamino-om-mani-5', 'kamino-om-mani-6', 'kamino-om-mani-7',
-      'kamino-om-mani-8', 'kamino-om-mani-9',
+      'kamino-om-mani-8', 'kamino-om-mani-9', 'book-end',
     ]);
   });
 
-  it('the front matter and the Kamino pages are blank pages; the tutorial and the old book pages are not', () => {
+  it('the front matter, Kamino and end card are explicit book layouts; the tutorial and the old book pages are not', () => {
     const book = shipped('en');
     book.pages.forEach((page, i) => {
-      // blank: front matter (6-9), Kamino (10-16), new Kamino (20-81)
+      // blank: front matter (6-9), Kamino (10-16), new Kamino and end (20-82)
       // not blank: tutorial (0-5), old book pages (17-19)
-      const blank = (i >= 6 && i <= 16) || (i >= 20 && i <= 81);
+      const blank = (i >= 6 && i <= 16) || (i >= 20 && i <= 82);
       expect(page.blank === true, page.id).toBe(blank);
     });
   });
