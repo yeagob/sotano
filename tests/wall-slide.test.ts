@@ -16,7 +16,7 @@ describe('the cling (Yielding to the Wall, owner review of #891: it is glue)', (
     expect(clingSide(body, wall, -1, 0)).toBeNull();
     expect(clingSide(body, wall, 0, 0)).toBeNull();
   });
-  it('never on the ground, never while rising (a cling never climbs), never where the wall ends', () => {
+  it('the initial catch requires falling and a wall, not ground or rising', () => {
     expect(clingSide({ ...body, onGround: true }, wall, 1, 0)).toBeNull();
     expect(clingSide({ ...body, vy: 5 }, wall, 1, 0)).toBeNull();
     expect(clingSide({ ...body, z: 1.5 }, wall, 1, 0)).toBeNull();

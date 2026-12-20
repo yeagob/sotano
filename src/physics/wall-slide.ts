@@ -10,7 +10,7 @@ export function wallAt(b: Body, solid: (x: number, y: number, z: number) => bool
 }
 
 /** The side of the wall a falling body leans into (its step, (dx, dz)), or null: never on the ground, never while it rises
- *  (a cling never climbs), never without a deliberate lean toward a wall that touches that side. */
+ *  (the initial catch requires falling), never without a deliberate lean toward a wall that touches that side. */
 export function clingSide(b: Body, solid: (x: number, y: number, z: number) => boolean, wishX: number, wishZ: number): [number, number] | null {
   if (b.onGround || b.vy > 0) return null;
   const sides: [number, number, number][] = [[1, 0, wishX], [-1, 0, -wishX], [0, 1, wishZ], [0, -1, -wishZ]];
