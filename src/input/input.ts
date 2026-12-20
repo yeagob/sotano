@@ -276,11 +276,11 @@ export class Input {
     }
   }
 
-  /** Three distinct movement presses dismiss the card; Enter/Escape and pad buttons remain explicit controls.
+  /** Three distinct movement presses dismiss the card; jump/Escape and pad buttons remain explicit controls.
    * Presses begun before opening and keyboard repeats do not count. Pointer dismissal is handled on release. */
   get closesPractice(): boolean {
     if (!this.practiceCardOpen) return false;
-    if (this.closingKeys.has('Enter') || this.closingKeys.has('Escape')) return true;
+    if (BINDING.jump.keyboard.keys?.some(k => this.closingKeys.has(k)) || this.closingKeys.has('Escape')) return true;
     if (this.practiceMovePresses >= 3 && [...this.closingKeys].some(k => KEY_DIR[k])) return true;
     if (this.practiceMovePresses >= 3 && this.practicePadMovement) return true;
     return [PAD.A, PAD.B].some(i => this.padHeld.has(i) && !this.padPrev.has(i));
