@@ -142,6 +142,8 @@ export class Mountains {
   private readonly edits = new Map<number, Map<number, number>>();
   private readonly editLow = new Map<number, number>();
   editVersion = 0;
+  /** Changes only when an edited column extends the vertical range of streamed chunks. */
+  outerRangeVersion = 0;
   readonly biomes: Biomes;
 
   /** (cx, cz): the tree's axis; `surfaceY`: the grass; `inner`: the dungeon array's size (sx, sz). */
@@ -479,7 +481,7 @@ export class Mountains {
     if (kind) { if (!e) { e = new Map(); this.edits.set(k, e); } e.set(li, m | kind << 8); }
     else if (e) { e.delete(li); if (!e.size) this.edits.delete(k); }
     const ck = colKey(x >> 4, z >> 4), low = this.editLow.get(ck);
-    if (low === undefined || y >> 4 < low) this.editLow.set(ck, y >> 4);
+    if (low === undefined || y >> 4 < low) { this.editLow.set(ck, y >> 4); this.outerRangeVersion++; }
     this.editVersion++;
     const c = this.cache.peek(k);
     if (c === EMPTY) this.cache.delete(k);
@@ -513,7 +515,7 @@ export class Mountains {
       if (!e) { e = new Map(); this.edits.set(k, e); }
       e.set(li, m | kind << 8);
       const ck = colKey(cx, cz), low = this.editLow.get(ck);
-      if (low === undefined || cy < low) this.editLow.set(ck, cy);
+      if (low === undefined || cy < low) { this.editLow.set(ck, cy); this.outerRangeVersion++; }
       this.editVersion++;
       const c = this.cache.peek(k);
       if (c === EMPTY) this.cache.delete(k);
