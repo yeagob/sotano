@@ -60,7 +60,7 @@ export const BASE_STATS: Stats = {
   breath: 8,       // seconds you can stay with your head under water before you start drowning
   missile: 0,      // 1 = a quick double tap of the fire control launches a bomb as a missile (0 = it does not)
   dash: 0,         // 1 = a double tap of a direction dashes 4.5 blocks that way (Irimi, DASH.md; 0 = no dash)
-  run: 0,          // 1 = holding the run control moves 45% faster (Fartlek; 0 = no running)
+  run: 0,          // 0 = no running, 1 = default pace, >1 = explicit pace multiplier
   crouch: 0,       // 1 = holding the crouch control makes the body a block shorter and slower (Child's Pose; 0 = no crouch)
   lavaWalk: 0,     // seconds you may walk on lava before it burns you (Post-Traumatic Growth: 2 per copy); 0 = none
   twinCast: 0,     // 1 = your two hands take turns casting; each shot leaves from the other hand (Bilateral Stimulation)
@@ -98,7 +98,7 @@ export const STAT_LIMITS: Record<StatName, [number, number]> = {
   carry: [1, 9],
   kick: [0.2, 6],
   throw: [0.2, 6],
-  crush: [0, 200],
+  crush: [0, Infinity], // Exposure adds 20 per copy without a cumulative cap.
   headbutt: [-1, 3],
   maxHearts: [1, 15],
   invuln: [0.2, 5],
@@ -108,7 +108,7 @@ export const STAT_LIMITS: Record<StatName, [number, number]> = {
   breath: [1, 120],
   missile: [0, 1],
   dash: [0, MAX_DASH_COPIES],
-  run: [0, 1],
+  run: [0, 2],
   crouch: [0, 1],
   lavaWalk: [0, 6],
   twinCast: [0, 1],

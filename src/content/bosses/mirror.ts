@@ -1,3 +1,4 @@
+import { runSpeedMultiplier } from '../../entities/stance';
 // The Shadow's mirror (issue #339, docs/design/built/bosses/SHADOW.md "The mirror"): what the floor 9 keystone
 // copies from the practices the player holds when the fight starts. Pure: practice ids in, numbers out. It never
 // runs an item's code (items are written against the player, ItemApi); it reads the practices' stat modifiers
@@ -175,7 +176,6 @@ export const shadowLife = (points: number) => Math.max(1, points) * LIFE_PER_POI
 const BOLT_SPEED = 9;
 /** Blocks its shots reach: your intention's 0.5 s straight flight and its drop, times your range and shot speed. */
 const RANGE = 12;
-const RUN = 1.45;
 const TRIAD_SHARE = 0.7;
 const SPIRAL_SHARE = 0.4;
 /** A ground jump: 1.25 blocks for the base jump stat, under a projection's gravity (26 blocks/s²). */
@@ -291,7 +291,7 @@ export function mirrorOf(held: readonly string[]): Mirror {
       seed: flags.seed,
     },
     harmless: flags.harmless,
-    move: s.moveSpeed * (s.run >= 1 ? RUN : 1),
+    move: s.moveSpeed * runSpeedMultiplier(s.run),
     jump: JUMP_V * Math.sqrt(s.jump),
     airJumps: Math.floor(s.airJumps),
     dash: s.dash >= 1,

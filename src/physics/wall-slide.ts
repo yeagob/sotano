@@ -1,7 +1,6 @@
 import { boxHits, type Body } from './voxel-collide';
 
-/** Yielding to the Wall (WALL-SLIDE.md, owner review of #891): the cling is glue. A body that falls against a wall while
- *  leaning into it sticks there and stays until it jumps. These are the two tests the Player makes. */
+/** Contact and movement for Yielding to the Wall. */
 const SIDE_PROBE = 0.045;
 const TOWARD_WALL = 0.05;
 
@@ -11,10 +10,62 @@ export function wallAt(b: Body, solid: (x: number, y: number, z: number) => bool
 }
 
 /** The side of the wall a falling body leans into (its step, (dx, dz)), or null: never on the ground, never while it rises
- *  (a cling never climbs), never without a deliberate lean toward a wall that touches that side. */
+ *  (the initial catch requires falling), never without a deliberate lean toward a wall that touches that side. */
 export function clingSide(b: Body, solid: (x: number, y: number, z: number) => boolean, wishX: number, wishZ: number): [number, number] | null {
   if (b.onGround || b.vy > 0) return null;
   const sides: [number, number, number][] = [[1, 0, wishX], [-1, 0, -wishX], [0, 1, wishZ], [0, -1, -wishZ]];
   for (const [dx, dz, toward] of sides) if (toward > TOWARD_WALL && wallAt(b, solid, [dx, dz])) return [dx, dz];
   return null;
+}
+
+/** Climb at walking-stick speed while the same wall continues to support the body.
+ * Substeps prevent crossing a gap or tunnelling through an obstacle, even on a long frame.
+ * Movement axes are tested separately: a blocked direction does not prevent the other. */
+export function moveAlongWall(
+  b: Body, solid: (x: number, y: number, z: number) => boolean, side: readonly [number, number],
+  vertical: number, lateral: number, yaw: number, dt: number,
+): void {
+  if (!Number.isFinite(dt) || dt <= 0) return;
+  const speed = 3, maxStep = 0.05;
+  const vx = -side[1], vz = side[0];
+  // Orient the tangent to the player's screen-right, with a stable fallback while looking along the wall.
+  const dot = Math.cos(yaw) * vx - Math.sin(yaw) * vz;
+  const orientation = dot < -0.001 ? -1 : 1;
+  const length = Math.hypot(vertical, lateral);
+  const scale = length > 1 ? 1 / length : 1;
+  const dy = Math.max(-1, Math.min(1, vertical)) * scale * speed * dt;
+  const dl = Math.max(-1, Math.min(1, lateral)) * scale * speed * dt * orientation;
+  const advance = (x: number, y: number, z: number): void => {
+    const n = Math.ceil(Math.hypot(x, y, z) / maxStep);
+    if (!n) return;
+    for (let i = 0; i < n; i++) {
+      const nx = b.x + x / n, ny = b.y + y / n, nz = b.z + z / n;
+      const probe = { ...b, x: nx, y: ny, z: nz };
+      if (boxHits(solid, nx, ny, nz, b.hw, b.h) || !wallAt(probe, solid, side)) break;
+      // Do not advance a leading edge past the supporting wall, including short holes that the
+      // rest of the torso would still overlap. The original side stays fixed at corners.
+      const skin = 0.0002;
+      const faceX = Math.floor(nx + side[0] * (b.hw + SIDE_PROBE));
+      const faceZ = Math.floor(nz + side[1] * (b.hw + SIDE_PROBE));
+      let supported = true;
+      if (y !== 0) {
+        const row = Math.floor(ny + (y > 0 ? b.h - skin : skin));
+        const first = Math.floor((side[0] ? nz : nx) - b.hw + skin);
+        const last = Math.floor((side[0] ? nz : nx) + b.hw - skin);
+        for (let k = first; k <= last; k++) {
+          if (!(side[0] ? solid(faceX, row, k) : solid(k, row, faceZ))) { supported = false; break; }
+        }
+      } else {
+        const along = Math.floor((side[0] ? nz + Math.sign(z) * (b.hw - skin) : nx + Math.sign(x) * (b.hw - skin)));
+        for (let row = Math.floor(ny + skin); row <= Math.floor(ny + b.h - skin); row++) {
+          if (!(side[0] ? solid(faceX, row, along) : solid(along, row, faceZ))) { supported = false; break; }
+        }
+      }
+      if (!supported) break;
+      b.x = nx; b.y = ny; b.z = nz;
+    }
+  };
+  advance(0, dy, 0);
+  advance(vx * dl, 0, vz * dl);
+  b.vx = b.vy = b.vz = 0;
 }

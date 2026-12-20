@@ -1,4 +1,4 @@
-import { clingSide, wallAt } from '../physics/wall-slide';
+import { clingSide, moveAlongWall, wallAt } from '../physics/wall-slide';
 import { WU_WEI_ASCENT, WU_WEI_BREACH_HEIGHT, WU_WEI_SWIM } from '../physics/wu-wei';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
 // Movement reads stats every frame; jumping and landing go through the game's events
@@ -21,7 +21,7 @@ import type { Actor, ActorId, Faction } from './actors';
 import type { BloodCharge, HeartLayer } from './hearts';
 import type { DashDir } from '../input/gestures';
 import { dashCells, irimiDash, DASH_SAMPLE, DASH_TIME } from './dash';
-import { CROUCH_H, CROUCH_SPEED, EYE_CROUCH, EYE_STAND, RUN_SPEED, roomToStand, STAND_H, supportedAt } from './stance';
+import { CROUCH_H, CROUCH_SPEED, EYE_CROUCH, EYE_STAND, runSpeedMultiplier, roomToStand, STAND_H, supportedAt } from './stance';
 
 export const EYE = EYE_STAND;
 /** The hand that casts: +1 is the right, -1 the left (Bilateral Stimulation and Spiral Growth take turns). */
@@ -573,7 +573,7 @@ export class Player implements Actor {
     // running is refused while crouched: the crouch is slower (Child's Pose), and the run needs the stick or the key held
     const crouch = this.crouching;
     const running = !crouch && stats.run >= 1 && input.held('run');
-    const pace = crouch ? CROUCH_SPEED : running ? RUN_SPEED : 1;
+    const pace = crouch ? CROUCH_SPEED : running ? runSpeedMultiplier(stats.run) : 1;
     const speed = WALK * stats.moveSpeed * pace * (fluid ? fluid.wade : 1) * (this.slowT > 0 ? SLOW_FACTOR : 1)
       * (wuWei ? WU_WEI_SWIM : 1);
     const b = this.body;
@@ -616,8 +616,9 @@ export class Player implements Actor {
           return;
         }
       } else {
-        // glue: the body holds where it is, never climbs, and can shoot and act from there
-        b.vx = b.vy = b.vz = 0;
+        // The movement stick becomes wall-relative: forward/back climb, left/right traverse.
+        // No gravity, momentum, or free movement; stop at obstacles and edges.
+        moveAlongWall(b, solid, this.cling, f, s, this.yaw, dt);
         this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
         return;
       }

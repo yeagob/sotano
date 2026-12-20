@@ -10,7 +10,7 @@ Part of [intentions](README.md).
 - **Pierce.** An intention that breaks a block keeps going through it, and loses one pierce for each block. By default pierce works only through the softest blocks, the ones of tier zero. Pierce never passes a projection: a projection stops the intention.
 - **Phase.** An intention passes through a block without breaking it, losing one phase for each block it passes through. A projection still stops it.
 - **Bounce.** An intention that hits a block that does not break rebounds from it, keeping most of its speed, and loses one bounce each time.
-- **Homing.** An intention bends toward the nearest target, re-aiming a few times a second; the stronger the homing, the sharper the bend. Dowsing homes on the nearest block within six blocks, and Eye Contact on the nearest projection within eight (`src/combat/intents.ts`).
+- **Homing.** An intention bends toward the nearest target, re-aiming a few times a second; the stronger the homing, the sharper the bend. Dowsing homes on the nearest block within six blocks, and Look into Someone’s Eyes on the nearest eligible projection without a search-distance cutoff (`src/combat/intents.ts`).
 
 Items compose: an intention can carry several of these, and each is read from the shot's own properties when it meets something.
 

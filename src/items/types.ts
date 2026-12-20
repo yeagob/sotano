@@ -220,6 +220,8 @@ export interface ItemDef extends Effect {
    *  hooks and `onGain` install again for every copy, and the practice stays in the pools once taken. `false` marks a
    *  practice held at most once; use `isStackable` to read it (absent is stackable). */
   stackable?: boolean;
+  /** Optional finite ownership cap for a stackable practice; drink progression is separate. */
+  maxCopies?: number;
   /** Scale the bonus above ×1 for the nth extra copy by this factor to the nth power.
    *  Only positive multiplicative stats are supported, and the same-practice increments add. */
   copyStatFalloff?: number;
@@ -239,6 +241,7 @@ export interface ItemIcon {
 
 /** Whether a practice may be held as several copies (the engine default is yes: only `stackable: false` says no). */
 export const isStackable = (d: Pick<ItemDef, 'stackable'>): boolean => d.stackable !== false;
+export const copyLimit = (d: Pick<ItemDef, 'stackable' | 'maxCopies'>): number => isStackable(d) ? d.maxCopies ?? Infinity : 1;
 
 /** A synergy requirement: an item id, or "at least `count` (default 1) items tagged `tag`". */
 export type Req = string | { tag: string; count?: number };

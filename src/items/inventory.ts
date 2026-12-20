@@ -15,7 +15,7 @@ import { isChakra, KUNDALINI_ITEM } from '../content/chakras';
 import { Rng } from '../core/rng';
 import { StatSheet, diffStats, type Stats } from '../core/stats';
 import type { GameBus, WeaponId } from '../game/events';
-import { copyMods, isStackable, type HostApi, type ItemApi, type ItemDef, type ItemInstance, type Req, type SynergyDef } from './types';
+import { copyMods, copyLimit, isStackable, type HostApi, type ItemApi, type ItemDef, type ItemInstance, type Req, type SynergyDef } from './types';
 import type { Params } from '../i18n';
 
 export interface GainResult {
@@ -99,6 +99,8 @@ export class Inventory {
   /** How the player casts now: resolved on every rebuild (docs/architecture/WEAPONS.md §1). */
   get weapon(): WeaponId { return this.activeWeapon; }
   has(id: string) { return this.held.some(i => i.def.id === id); }
+  copyCount(id: string) { return this.held.reduce((n, it) => n + Number(it.def.id === id), 0); }
+  canGainCopy(def: ItemDef) { const limit = copyLimit(def); return limit === Infinity || this.copyCount(def.id) < limit; }
   countTag(tag: string) {
     // The Serpent has a primary path in the catalogue/editor, but grants one slot in every chakra.
     if (!isChakra(tag)) return this.held.filter(i => !i.def.harmful && i.def.tags?.includes(tag)).length;
@@ -132,7 +134,7 @@ export class Inventory {
   gain(id: string): GainResult | null {
     const def = this.catalog.get(id);
     if (!def) { console.warn(`[items] unknown item "${id}"`); return null; }
-    if (!isStackable(def) && this.has(id)) return null;
+    if (!this.canGainCopy(def)) return null;
     if (def.harmful && this.held.some(i => i.def.harmful)) return null;
     if (def.companion && this.escort && this.escort.quality >= def.quality) return null;
     const before: Stats = { ...this.stats.all };
@@ -195,7 +197,7 @@ export class Inventory {
         existing.stacks = Math.max(existing.stacks, stacks);
         continue;
       }
-      this.held.push({ uid: this.nextUid++, def, stacks });
+      if (this.canGainCopy(def)) this.held.push({ uid: this.nextUid++, def, stacks });
     }
     this.rebuild();
   }

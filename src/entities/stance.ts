@@ -15,6 +15,7 @@ export const EYE_CROUCH = EYE_STAND - 1;
 
 /** Horizontal speed multipliers (on top of the moveSpeed stat). Crouching wins over running. */
 export const RUN_SPEED = 1.45;
+export const runSpeedMultiplier = (run: number): number => run > 1 ? run : run >= 1 ? RUN_SPEED : 1;
 export const CROUCH_SPEED = 0.45;
 
 /**

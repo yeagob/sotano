@@ -23,6 +23,23 @@ const ON_CLOSE = { startedOnCard: true, endedOnCard: true, endedOnClose: true };
 const ON_TEXT = { startedOnCard: true, endedOnCard: true, endedOnClose: false };
 const OUTSIDE = { startedOnCard: false, endedOnCard: false, endedOnClose: false };
 
+
+describe('Let It Flow bilingual copy', () => {
+  it.each([
+    ['es', ["Dejar que fluya","Cuando dejamos de forzar las cosas, cada movimiento encuentra su ritmo","Deja de forzar lo que no toca. Deja de intentar ser quien no eres. Relájate y disfruta de lo que está ocurriendo. Solo así podrás desatar el verdadero potencial de todo tu ser","Velocidad de movimiento +30 %. Altura de salto +15 %."]],
+    ['en', ["Let It Flow","When we stop forcing things, every movement finds its rhythm.","Stop forcing what isn’t called for. Stop trying to be someone you’re not. Relax and enjoy what’s happening. Only then can you unlock your full potential.","Movement speed +30%. Jump height +15%."]],
+  ] as const)('shows name, short line, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('flow')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name, description: line, effect });
+    expect(lesson).toEqual({ quote: line, lesson: teaching });
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(line);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(teaching);
+    expect(tx.inspiredBy).toBeUndefined();
+  });
+});
+
 describe('practice card press travel under a locked pointer (#552)', () => {
   // A locked pointer keeps its clientX and clientY, so only the movement tells how far a press went.
   const JITTER = [[3, 0], [-3, 0], [4, 1], [-4, -1], [5, 0], [-5, 0], [2, 2], [-2, -2]];
@@ -107,6 +124,23 @@ describe('practice card jump dismissal copy (#1108)', () => {
       expect(card).not.toContain(oldKey);
     },
   );
+});
+
+
+describe('Stay Calm bilingual copy', () => {
+  it.each([
+    ['es', ["No perder la calma","Cuando todo arde alrededor, no tienes por qué arder tú también","Cuando todo se acelera a tu alrededor, no tienes que responder a la misma velocidad. Haz una pausa, respira y pregúntate qué merece tu atención ahora. No perder la calma es no dejarte arrastrar por la intensidad de lo que está ocurriendo","El fuego nunca te hace daño. Estar en el fuego cura un cuarto de corazón cada 3 segundos (hasta 1 corazón por sala). La lava sigue quemando."]],
+    ['en', ["Stay Calm","When everything around you is burning, you don’t have to burn with it.","When everything around you speeds up, you don’t have to respond at the same pace. Pause, breathe, and ask yourself what deserves your attention right now. Staying calm means not getting swept up in the intensity of what’s happening.","Fire never hurts you. Standing in fire heals a quarter heart every 3 seconds (up to 1 heart per room). Lava still burns."]],
+  ] as const)('shows name, short line, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('firewalking')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name, description: line, effect });
+    expect(lesson).toEqual({ quote: line, lesson: teaching });
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(line);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(teaching);
+    expect(tx.inspiredBy).toBeUndefined();
+  });
 });
 
 describe('practice pickup reading time', () => {
@@ -459,6 +493,22 @@ describe('reviewed practice cards (#1101)', () => {
   });
 });
 
+describe('Walk at Your Own Pace bilingual copy', () => {
+  it.each([
+    ['es', ["Camina a tu propio ritmo","Descubre tu propio ritmo y camina a tu paso, no al de los demás","En el Camino de Santiago, intentar seguir el ritmo de los demás puede agotarte o acabar en una lesión. Encuentra un paso que puedas sostener y respétalo, aunque otros vayan más deprisa. No se trata de llegar primero, sino de llegar hasta el final","Mantén pulsado el control de correr para moverte más rápido"]],
+    ['en', ["Walk at Your Own Pace","Find your own rhythm and walk at your pace, not someone else’s.","On the Camino de Santiago, trying to keep up with others can leave you exhausted or injured. Find a pace you can sustain and stick to it, even when others walk faster. The point isn’t to get there first. It’s to make it all the way.","Hold the run control to move faster."]],
+  ] as const)('uses the approved name, phrase, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('fartlek')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name, description: line, effect });
+    expect(lesson).toEqual({ quote: line, lesson: teaching });
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(line);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(teaching);
+    expect(tx.inspiredBy).toBeUndefined();
+  });
+});
+
 describe('Doble Impulso', () => {
   it.each([
     ['es', {"name":"Doble Impulso","line":"El aire no parecía un lugar en el que apoyarse hasta que alguien lo hizo por primera vez","lesson":"Hay cosas que parecen imposibles hasta que alguien las hace por primera vez. Y en ese instante dejan de serlo. Muchas cosas que hoy hacemos sin pensarlo empezaron así. Lo que hoy nos parece imposible quizá solo esté esperando a que alguien lo intente de otra manera","effect":"Puedes dar un salto extra en el aire, el doble de alto que el primero"}],
@@ -499,5 +549,33 @@ describe('Compulsive Shopping bilingual copy', () => {
       expect(html).toContain(words.line);
     }
     expect(pause).toContain(words.lesson);
+  });
+});
+
+describe('reviewed practice phrases and teaching', () => {
+  it.each([
+    ['en', 'drinking', ["Drinking Alcohol","A wavering horizon is hard to follow.","Alcohol can make it easier for a while to talk, dance, or stop thinking about what’s bothering you. But the relief passes, what was underneath is still there, and your body pays a price too. Ask yourself what you’re looking for in that drink: there may be another way to loosen up or feel at ease."]],
+    ['es', 'drinking', ["Beber alcohol","Cuesta seguir un horizonte que se tambalea.","El alcohol puede hacer que por un rato resulte más fácil hablar, bailar o dejar de pensar en lo que te preocupa. Pero el alivio pasa, lo que había debajo sigue ahí, y el cuerpo también paga el precio. Pregúntate qué buscas en esa copa: quizá haya otra forma de soltarte o sentirte a gusto"]],
+    ['en', 'drlauncher', ["Preserving Knowledge","What we know stays alive when we share it and let others put it to the test.","Preserving knowledge isn’t about keeping answers in a drawer. It means passing on what we’ve found and showing others how we found it. Then they don’t have to start from scratch: they can pick up where we left off and go further in less time."]],
+    ['es', 'drlauncher', ["Conservar el saber","Lo que sabemos sigue vivo cuando lo compartimos y dejamos que otros lo pongan a prueba","Conservar el saber no es guardar respuestas en un cajón. Es pasar a otros lo que hemos descubierto y contarles cómo llegamos a saberlo. Así no tienen que empezar de cero: pueden retomar el trabajo donde lo dejamos y llegar más lejos en menos tiempo"]],
+    ['en', 'dualprocess', ["Contemplating Polarity","A pendulum doesn’t swing back all at once. Give it time and you’ll see it swing the other way.","Polarity is the relationship between two extremes: light and dark, heat and cold, activity and rest. The universe is always moving: what leans one way today may lean the other way in time. Notice how day turns slowly into night. To contemplate polarity is to watch that back and forth, a cosmic dance."]],
+    ['es', 'dualprocess', ["Contemplar la polaridad","El péndulo no vuelve de golpe. Dale tiempo y lo verás ir hacia el otro lado","La polaridad es la relación entre dos extremos: la luz y la oscuridad, el calor y el frío, la actividad y el descanso. El universo está en movimiento: lo que hoy se inclina hacia un lado, con el tiempo puede inclinarse hacia el otro. Fíjate en cómo el día se vuelve noche poco a poco. Contemplar la polaridad es observar ese vaivén, que es una danza cósmica"]],
+    ['en', 'exposure', ["Step Outside Your Comfort Zone","Our horizons widen when we dare to try something new.","Try something you’re curious about that you would usually avoid: take another route, start a conversation, or do something you’re not good at yet. That first step doesn’t have to go well. It’s enough if it shows you something you couldn’t see from where you stood."]],
+    ['es', 'exposure', ["Salir de tu zona de confort","Los horizontes se expanden al atrevernos a probar cosas nuevas","Prueba algo que te dé curiosidad y que normalmente evitarías: tomar otro camino, empezar una conversación o hacer algo en lo que todavía no eres bueno. Ese primer paso no tiene por qué salir bien; basta con que te muestre algo que desde donde estabas no podías ver"]],
+    ['en', 'eyecontact', ["Look into Someone’s Eyes","Sometimes it takes looking someone in the eye to see ourselves.","When someone is telling you something, listen without rehearsing your reply. Give yourself time to hear how they feel and to notice how you feel. Sometimes, when you look the person in front of you in the eye, you discover something about yourself too."]],
+    ['es', 'eyecontact', ["Mirada a los ojos","A veces hace falta mirar a alguien a los ojos para poder vernos a nosotr@s mism@s","Cuando alguien te esté contando algo, escucha sin preparar tu respuesta. Date tiempo para escuchar cómo se siente esa persona y para notar cómo te sientes tú. A veces, al mirar a los ojos a quien tienes delante, también descubres algo de ti"]],
+  ] as const)('uses the exact approved copy in %s / %s', (locale, id, [name, line, teaching]) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get(id)!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx.name).toBe(name);
+    expect(tx.description).toBe(line);
+    expect(lesson).toEqual({ quote: line, lesson: teaching });
+    const pickup = practiceBannerHtml(def, tx, [], [], 'keyboard');
+    const pause = practiceDetailHtml(def, tx, lesson);
+    expect(pickup).toContain(line);
+    expect(pause).toContain(line);
+    expect(pause).toContain(teaching);
+    expect(tx.inspiredBy).toBeUndefined();
   });
 });

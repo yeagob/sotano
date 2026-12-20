@@ -273,10 +273,14 @@ export interface IntentSpec {
   /** Labels effects can add and react to (e.g. 'burning'). */
   tags: Set<string>;
   volley: number;
+  /** Optional share for the lead intention of the volley. Other rays retain their existing share. */
+  leadVolleyShare?: number;
   bounces: number;
   homing: number;
   /** What homing steers toward: the nearest block, or the nearest projection (Eye Contact). */
   homingTarget: 'block' | 'projection';
+  /** Eye Contact has no search-distance cutoff; this does not change flight or beam length. */
+  unboundedProjectionHoming?: boolean;
   /** Positive only (the Transcendent state): an aura of `absorb` times its radius. It takes every destructible block it
    *  touches, adds their armor to its damage, and warms each projection it touches. 0 or absent: no aura. */
   absorb?: number;
