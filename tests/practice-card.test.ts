@@ -459,6 +459,22 @@ describe('reviewed practice cards (#1101)', () => {
   });
 });
 
+describe('Walk at Your Own Pace bilingual copy', () => {
+  it.each([
+    ['es', ["Camina a tu propio ritmo","Descubre tu propio ritmo y camina a tu paso, no al de los demás","En el Camino de Santiago, intentar seguir el ritmo de los demás puede agotarte o acabar en una lesión. Encuentra un paso que puedas sostener y respétalo, aunque otros vayan más deprisa. No se trata de llegar primero, sino de llegar hasta el final","Mantén pulsado el control de correr para moverte más rápido"]],
+    ['en', ["Walk at Your Own Pace","Find your own rhythm and walk at your pace, not someone else’s.","On the Camino de Santiago, trying to keep up with others can leave you exhausted or injured. Find a pace you can sustain and stick to it, even when others walk faster. The point isn’t to get there first. It’s to make it all the way.","Hold the run control to move faster."]],
+  ] as const)('uses the approved name, phrase, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('fartlek')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name, description: line, effect });
+    expect(lesson).toEqual({ quote: line, lesson: teaching });
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(line);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(teaching);
+    expect(tx.inspiredBy).toBeUndefined();
+  });
+});
+
 describe('Doble Impulso', () => {
   it.each([
     ['es', {"name":"Doble Impulso","line":"El aire no parecía un lugar en el que apoyarse hasta que alguien lo hizo por primera vez","lesson":"Hay cosas que parecen imposibles hasta que alguien las hace por primera vez. Y en ese instante dejan de serlo. Muchas cosas que hoy hacemos sin pensarlo empezaron así. Lo que hoy nos parece imposible quizá solo esté esperando a que alguien lo intente de otra manera","effect":"Puedes dar un salto extra en el aire, el doble de alto que el primero"}],

@@ -184,7 +184,10 @@ describe('the Shadow: the mirror', () => {
     expect(mirrorOf(['triple-jump']).airJumps).toBe(2);
     expect(mirrorOf(['mindset']).jump).toBeGreaterThan(FALLBACK.jump);
     expect(mirrorOf(['pressurevalve']).bomb.radius).toBeCloseTo(BASE_STATS.bombRadius + 0.8, 9);
-    expect(mirrorOf(['fartlek']).move).toBeCloseTo(1.45, 9);
+    // Four body copies also activate the existing Root movement bonus.
+    for (const [i, expected] of [1.4, 1.6, 1.8, 2 * 1.15].entries()) {
+      expect(mirrorOf(Array(i + 1).fill('fartlek')).move).toBeCloseTo(expected, 9);
+    }
   });
 });
 

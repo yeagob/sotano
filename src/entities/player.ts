@@ -21,7 +21,7 @@ import type { Actor, ActorId, Faction } from './actors';
 import type { BloodCharge, HeartLayer } from './hearts';
 import type { DashDir } from '../input/gestures';
 import { dashCells, irimiDash, DASH_SAMPLE, DASH_TIME } from './dash';
-import { CROUCH_H, CROUCH_SPEED, EYE_CROUCH, EYE_STAND, RUN_SPEED, roomToStand, STAND_H, supportedAt } from './stance';
+import { CROUCH_H, CROUCH_SPEED, EYE_CROUCH, EYE_STAND, runSpeedMultiplier, roomToStand, STAND_H, supportedAt } from './stance';
 
 export const EYE = EYE_STAND;
 /** The hand that casts: +1 is the right, -1 the left (Bilateral Stimulation and Spiral Growth take turns). */
@@ -573,7 +573,7 @@ export class Player implements Actor {
     // running is refused while crouched: the crouch is slower (Child's Pose), and the run needs the stick or the key held
     const crouch = this.crouching;
     const running = !crouch && stats.run >= 1 && input.held('run');
-    const pace = crouch ? CROUCH_SPEED : running ? RUN_SPEED : 1;
+    const pace = crouch ? CROUCH_SPEED : running ? runSpeedMultiplier(stats.run) : 1;
     const speed = WALK * stats.moveSpeed * pace * (fluid ? fluid.wade : 1) * (this.slowT > 0 ? SLOW_FACTOR : 1)
       * (wuWei ? WU_WEI_SWIM : 1);
     const b = this.body;

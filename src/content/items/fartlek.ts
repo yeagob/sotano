@@ -6,10 +6,11 @@ import { defineItem } from '../../items/types';
 // control is the `run` action of the input layer (src/input/bindings.ts).
 export default defineItem({
   id: 'fartlek',
-  name: 'Fartlek',
-  description: 'Speed play. Run for a while because it feels good, then walk, then run again, as the body likes. Nothing to win and nothing to measure; only the pace you choose.',
-  effect: 'Hold Shift (L3, or push the stick to its edge) to run 45% faster.',
+  name: "Walk at Your Own Pace",
+  description: "Find your own rhythm and walk at your pace, not someone else’s.",
+  effect: "Hold the run control to move faster.",
   pools: { treasure: 1 },
+  maxCopies: 4,
   tags: ['root', 'body', 'movement'],
   color: pal('path.body.glow'),
   quality: 2,
@@ -30,5 +31,6 @@ export default defineItem({
     ],
     palette: { a: pal('mat.grass.outline'), b: pal('path.body.dark'), c: pal('path.body.base'), d: pal('bone.paper') },
   },
-  stats: [{ stat: 'run', layer: 'add', value: 1 }],
+  // A stride tonic unlocks standard running; held copies override its pace.
+  copyStats: [1.4, 1.6, 1.8, 2].map(value => [{ stat: 'run', layer: 'final', value }]),
 });

@@ -1502,7 +1502,7 @@ export class Game {
     const r = this.inventory.gain(id);
     if (!r) return false;
     if (!r.instance.def.harmful) {
-      this.pools.gained(r.instance.def);
+      this.pools.gained(r.instance.def, r.instance.def.maxCopies === undefined ? undefined : this.inventory.copyCount(id));
       this.reofferRoots(id);
       this.bus.emit('itemGained', { id, uid: r.instance.uid });
     }
@@ -3594,6 +3594,8 @@ export class Game {
   /** Loses one copy of a practice. A checkpoint lasts while an item that carries the checkpoint tag is held. */
   loseItem(id: string): boolean {
     if (!this.inventory.lose(id)) return false;
+    const def = ITEM_BY_ID.get(id);
+    if (def?.maxCopies !== undefined) this.pools.syncCopyCapacity(def, this.inventory.copyCount(id));
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.hud.setItems(this.inventory.items.map(i => i.def));
     return true;
@@ -3601,7 +3603,9 @@ export class Game {
 
   /** Loses the exact chosen practice copy, retaining the others' own stacks. */
   loseItemCopy(uid: number): boolean {
+    const lost = this.inventory.items.find(i => i.uid === uid)?.def;
     if (!this.inventory.loseCopy(uid)) return false;
+    if (lost?.maxCopies !== undefined) this.pools.syncCopyCapacity(lost, this.inventory.copyCount(lost.id));
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.hud.setItems(this.inventory.items.map(i => i.def));
     return true;
@@ -3772,7 +3776,8 @@ export class Game {
    *  pedestal or console gift and a reroll's new practice (issue #345). */
   private showGain(id: string, r: GainResult, poolMoves = true) {
     // a copy that leaves no pool (a duplicate of a held practice, a reflection of one lying in the room) does not move the pools
-    if (poolMoves) this.pools.gained(r.instance.def);
+    if (poolMoves) this.pools.gained(r.instance.def, r.instance.def.maxCopies === undefined ? undefined : this.inventory.copyCount(id));
+    else if (r.instance.def.maxCopies !== undefined) this.pools.syncCopyCapacity(r.instance.def, this.inventory.copyCount(id));
     this.reofferRoots(id);
     const def = r.instance.def;
     this.bus.emit('itemGained', { id, uid: r.instance.uid });
@@ -4551,7 +4556,7 @@ export class Game {
     const eye = this.player.eye, fwd = this.player.forward;
     let best: Pickup | undefined, bestScore = Infinity;
     for (const q of this.lyingInRoom(room)) {
-      if (!q.item || !isDuplicable(q.item)) continue;
+      if (!q.item || !isDuplicable(q.item) || (q.item.maxCopies !== undefined && !this.inventory.canGainCopy(q.item))) continue;
       const dx = q.x - eye.x, dy = q.y + 0.5 - eye.y, dz = q.z - eye.z;
       const d = Math.hypot(dx, dy, dz) || 1e-6;
       const inView = (dx * fwd.x + dy * fwd.y + dz * fwd.z) / d >= REFLECT_VIEW_COS;
@@ -8169,6 +8174,7 @@ export class Game {
   private absorbPickup(p: Pickup): boolean {
     if (p.type === 'item') {
       if (!p.item || p.taken) return false;
+      if (p.item.maxCopies !== undefined && !this.inventory.canGainCopy(p.item)) return false;
       const id = p.item.id;
       const award = authoredOuterPractice(p);
       const journey = award?.source === JOURNEY_ANCHOR && id === JOURNEY_ID;
