@@ -327,16 +327,16 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "9-hall-n", "layout": "prose", "text": "My name is Santiago Dopazo. I am an artificial intelligence engineer, and I used to make video games. It makes me very happy to share and create a game based on everything I have learned in my life. Two of us sign this book: me, and Claude, co-author of the book and, above all, of this game." }
+          "north": { "id": "9-hall-n", "layout": "prose", "text": "My name is Santiago Dopazo. I am an artificial intelligence engineer and I used to make video games. It makes me very happy to share and create a game based on everything I have learned throughout my life." }
         },
         "roots-step": {
-          "north": { "id": "9-step-n", "layout": "title", "text": "Santiago Dopazo · Claude" }
+          "north": { "id": "9-step-n", "layout": "prose", "text": "Here are snippets from a blog I kept for over 15 years. Little lessons I picked up along the road of my life..." }
         },
         "roots-dig": {
-          "south": { "id": "9-dig-s", "layout": "prose", "text": "Thank you to my mother, Blanca Paloma, and my father, José. To my brother Hugo and my sister Silvia Dopazo. To all my family, who have helped me so much, at so many moments." }
+          "south": { "id": "9-dig-s", "layout": "prose", "text": "Thank you, my family, my friends, and you." }
         },
         "roots-mend": {
-          "south": { "id": "9-mend-s", "layout": "prose", "text": "Thank you to Silvia, my best friend. To Florencia and Luciana, artists who have walked beside me for a good part of my life and fed my spirit of creation. To Soma, for the red road we shared. To Mónica, for all her help along the way." }
+          "south": { "id": "9-mend-s", "layout": "prose", "text": "Thank you, my family, my friends, and you." }
         },
         "roots-pit": {
           "north": { "id": "9-pit-n", "layout": "prose", "text": "I am sitting in my study, looking out of the window. Birds cross the sky; I see the hills far off, a house in pastel colours with its roof turned orange by moss, a tilled field, a wizard with a dragon on his shoulder looking it over." }
@@ -581,7 +581,7 @@
           "south": { "id": "15-crates-s", "layout": "prose", "text": "The more perfect the needle's material, the better the quality. Diamonds cut better than anything else. Being diamonds means being perfect structures to carry out, with sound quality and good volume, our function in this world." }
         },
         "roots-spring": {
-          "south": { "id": "15-spring-s", "layout": "prose", "text": "I understood the depth of the process I am living. I was working on Manifiest because I hoped to get something in return. Then I came face to face with some well-written lines of code. I felt very at ease and understood: you have to enjoy the process, every step." }
+          "south": { "id": "15-spring-s", "layout": "prose", "text": "I saw how deep this journey goes. I was making Manifiest (my first video game) just to get something back. Then I saw clean lines of code. It felt so good, and it clicked: we must enjoy the journey, step by step." }
         },
         "roots-gift": {
           "south": { "id": "15-gift-s", "layout": "prose", "text": "When I focus on the result, I stop enjoying the path. Then I get overwhelmed and blocked. Only one person needs to believe in me: myself. I am going to keep enjoying the path that unfolds before me, patiently waiting for the opportunity that takes me to the next level." }
@@ -759,18 +759,6 @@
         },
         "roots-bridge": {
           "south": { "id": "20-bridge-s", "layout": "prose", "text": "Walk along the pavement, sit with your back straight, iron your shirts, diet, put on matching socks, feel ashamed, be afraid and scratch your back! It is not so hard, you did it yesterday. Stop looking out of the window!! Out there there is nothing, only forbidden freedom. Look! A new shadow!" }
-        },
-        "roots-seal": {
-          "north": { "id": "20-seal-n", "layout": "prose", "text": "I thought about telling you about my enlightenment experience. I wore an Om symbol on the back of my neck. With that symbol engraved, I invited my little sister, 16 years old, on a hallucinogen trip to Ortigueira, the festival that gathers a parallel universe of 12,000 tents." }
-        },
-        "roots-crates": {
-          "south": { "id": "20-crates-s", "layout": "prose", "text": "On the first night, in front of a bonfire, we took a good dose of mushrooms from my own harvest. The trip began beautifully. My sister was the last one it hit, but when it started she could not believe it. I followed a safe and familiar path of fire." }
-        },
-        "roots-spring": {
-          "north": { "id": "20-spring-n", "layout": "prose", "text": "The sand looked like water, stars were raining from the sky and the sea dedicated its song to us. I felt safe and without limits. I performed some capoeira acrobatics, disappointed at how easy it was. But in that state, I felt the usual unease in my approaches to the limits of existence." }
-        },
-        "roots-gift": {
-          "south": { "id": "20-gift-s", "layout": "prose", "text": "Something inside me pushed me again: «Take advantage, now, look for the truth in yourself». I convinced them to go back to the camp. But something was wrong, it was no longer all under control, I felt lost. I lit the fire. But nearby, a group of drunks shouted for our expanded perception." }
         }
       }
     },
@@ -780,49 +768,43 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "21-hall-n", "layout": "prose", "text": "Our realities melted into one single mind. Their phrases mixed with our conversation. I needed to move, something pushed me and I stood up. I walked away, I immersed myself in the beauty of the last light that illuminates the world, before the shadow makes its presence felt and then there is nothing..." }
+          "north": { "id": "21-hall-n", "layout": "title", "text": "My experience of enlightenment." },
+          "south": { "id": "21-hall-s", "layout": "prose", "text": "He had an Om symbol on the back of his neck. With that mark in his hair, I invited my 16-year-old little sister to Ortigueira, a festival conjuring a parallel universe of 12,000 tents." }
         },
         "roots-step": {
-          "south": { "id": "21-step-s", "layout": "prose", "text": "I heard one of the drunks answering my thoughts. I turned, began to laugh and said: «hahaha, you don't exist, my mind created you». They were confused; I could feel them sensing the whole of my mind. But I felt fear. There were at least 6 of them, turning nasty and raising their voices. I felt more fear." }
+          "north": { "id": "21-step-n", "layout": "prose", "text": "On the first night, in front of a bonfire, we took a good dose of mushrooms from my own harvest. The trip began beautifully. My sister was the last one it hit, but when it started she could not believe it. I followed a safe and familiar path of fire." },
+          "south": { "id": "21-step-s", "layout": "prose", "text": "The sand felt like water, stars rained from the sky, and the sea sang to us. I felt safe and limitless. I pulled off a capoeira move, disappointed by how easy it was. Yet I also felt that familiar unease as I neared the edges of existence." }
         },
         "roots-dig": {
-          "north": { "id": "21-dig-n", "layout": "prose", "text": "The nightmare began. My rational mind told me my sister was safe. But fear made me hear the other group's conversation. In my mind, my sister accepted their offer and decided to go with them. I peered out, overcame my fear a little, and looked: only darkness, the bonfire out, shouting, laughter, and little else." }
+          "north": { "id": "21-dig-n", "layout": "prose", "text": "Something inside me pushed me again: «Take this chance, look for the truth within you». I convinced them to go back to camp. But something was wrong, things were out of control, I felt lost. I lit the fire. But nearby, a group of drunk people shouted and disturbed our expanded awareness." },
+          "south": { "id": "21-dig-s", "layout": "prose", "text": "Our realities melted into one single mind. Their words mixed into our talk. I had to move, something pushed me and I stood up. I walked away, diving into the beauty of the last light shining on the world, before the shadow arrived and nothingness came..." }
         },
         "roots-mend": {
-          "north": { "id": "21-mend-n", "layout": "prose", "text": "I was afraid to ask and find my sister not in her tent, so I chose the faith of sanity. Two girls passed nearby saying: «Hi guys, do you want to get together?». I took the chance to ask, heart in my mouth: «did you hear that?». They answered: «yes dude, I'm freaking out so much»." },
-          "south": { "id": "21-mend-s", "layout": "prose", "text": "I was certain that everything had been unreal. My mind expanded and suddenly I was Ortigueira. The most absolute silence fell. I thought: «if I am Ortigueira, I am going to provoke a Scream». The scream is a wonderful effect of the festival: someone starts shouting and those around imitate it." }
+          "north": { "id": "21-mend-n", "layout": "prose", "text": "I heard one of the drunks reply to my thoughts. I turned, laughed and told them: haha, you are not real, my mind made you up. They were confused, and I could feel them sensing my whole mind. But I got scared. There were at least 6, acting tough and raising their voices. I got even more scared, so I suggested everyone head to their tents." },
+          "south": { "id": "21-mend-s", "layout": "prose", "text": "The nightmare began. My rational mind told me my sister was safe. But fear made me overhear the other group talking, planning to hurt us. I peeked, pushed my fear aside a little, and looked: only darkness, the campfire out, laughter, and nothing more..." }
         },
         "roots-pit": {
-          "south": { "id": "21-pit-s", "layout": "prose", "text": "The scream began... I WAS the scream! I felt myself running among the thousands of throats of the festival... the thousands of souls were me, and my mind was theirs... I thought: «I am inside all minds, can you hear what I think?». And I heard: «yeeeees, we hear you». People murmured in amazement." }
+          "north": { "id": "21-pit-n", "layout": "prose", "text": "Then I asked the others for the time while they were still in their tents. I knew that would anchor us to reality. My sister's voice reached me through the thin fabric, she told me the time and that changed everything. Reality splashed into the dream we were living. Sense returned: we were in a specific moment, on a single night, in a real context..." },
+          "south": { "id": "21-pit-s", "layout": "prose", "text": "I was certain that everything had been unreal. My mind expanded and suddenly I was Ortigueira. The most absolute silence fell. I thought: «if I am Ortigueira, I am going to provoke a Scream». The scream is a wonderful effect of the festival: someone starts shouting and those around imitate it." }
         },
         "roots-bridge": {
-          "north": { "id": "21-bridge-n", "layout": "prose", "text": "I could see, feel, hear!!! but I did not quite believe it. I thought: «If you can hear me, say Hello!!», and I heard half a dozen voices saying «Helloooo!». Fear returned. I feared I was not good enough. Being Ortigueira was a great responsibility. Another mind arrived and took over." }
+          "north": { "id": "21-bridge-n", "layout": "prose", "text": "The scream began... I WAS the scream! I felt myself running among the thousands of throats of the festival... the thousands of souls were me, and my mind was theirs... I thought: «I am inside all minds, can you hear what I think?». And I heard: «yeeeees, we hear you». People murmured in amazement." },
+          "south": { "id": "21-bridge-s", "layout": "prose", "text": "I could see, feel, hear!!! but I did not quite believe it. I thought: «If you can hear me, say Hello!!», and I heard half a dozen voices saying «Helloooo!». Fear returned. I feared I was not good enough. Being Ortigueira was a great responsibility. Another mind arrived and took over." }
         },
         "roots-seal": {
-          "north": { "id": "21-seal-n", "layout": "prose", "text": "I was no longer Ortigueira, but my mind was very expanded and I began to travel between existences. There was a limited number of minds creating other existences. They appeared as headless heads, and when I entered, I discovered immense universes. I was the mind of those universes, but then they threw me out." }
+          "north": { "id": "21-seal-n", "layout": "prose", "text": "I was no longer Ortigueira, but my mind was very expanded and I began to travel between existences. There was a limited number of minds creating other existences. They appeared as headless heads, and when I entered, I discovered immense universes. I was the mind of those universes, but then they threw me out." },
+          "south": { "id": "21-seal-s", "layout": "prose", "text": "I kept travelling until I found a world of suffering that nobody threw me out of. I felt a beating, but I was only a spectator. I came back to the night of San Juan and felt I was still there, that I had dreamed everything on that trip. My mind became chaos, and the fear came back with more force." }
         },
         "roots-crates": {
-          "south": { "id": "21-crates-s", "layout": "prose", "text": "I kept travelling until I found a world of suffering that nobody threw me out of. I felt a beating, but I was only a spectator. I came back to the night of San Juan and felt I was still there, that I had dreamed everything on that trip. My mind became chaos, and the fear came back with more force." }
+          "north": { "id": "21-crates-n", "layout": "prose", "text": "Trapped in a whirlwind, thousands of images circled before me. I was going mad, feeling as if I would never again exist outside that whirlwind of chaos and fear. I did not want to be like this for the rest of my life. I thought: «That's it: kill yourself!». My hands came up to my throat. Then it stopped." },
+          "south": { "id": "21-crates-s", "layout": "prose", "text": "«Everything passes, this will pass», I thought, and began to calm down... In the distance I heard Chambao... «let yourself go... with the sensations...». The music was delicious, it filled me with joy. I knew it was my mind that had made it sound. There was nothing left to fear. I relaxed and let the music carry me." }
         },
         "roots-spring": {
-          "north": { "id": "21-spring-n", "layout": "prose", "text": "Trapped in a whirlwind, thousands of images circled before me. I was going mad, feeling as if I would never again exist outside that whirlwind of chaos and fear. I did not want to be like this for the rest of my life. I thought: «That's it: kill yourself!». My hands came up to my throat. Then it stopped." },
-          "south": { "id": "21-spring-s", "layout": "prose", "text": "«Everything passes, this will pass», I thought, and began to calm down... In the distance I heard Chambao... «let yourself go... with the sensations...». The music was delicious, it filled me with joy. I knew it was my mind that had made it sound. There was nothing left to fear. I relaxed and let the music carry me." }
+          "north": { "id": "21-spring-n", "layout": "prose", "text": "As if rocked by a choir of angels, I felt myself being carried... suddenly a music infinitely more beautiful began to sound... like bells... endless choirs with infinite beauty, creating the most beautiful harmony ever heard. I felt myself rising in an ecstasy of light... I felt I was arriving somewhere..." },
+          "south": { "id": "21-spring-s", "layout": "prose", "text": "They were like stuffed animals, the light was too bright, yet it radiated an endless sense of light, friendship, and love. They witnessed my choice: I want to go all the way. I felt them nod. Then. I felt it. It was Me. The Sound of Silence. I felt I Was... I felt everything vanish and I became one with all things again. I was Oneness." }
         },
         "roots-gift": {
-          "north": { "id": "21-gift-n", "layout": "prose", "text": "As if rocked by a choir of angels, I felt myself being carried... suddenly a music infinitely more beautiful began to sound... like bells... endless choirs with infinite beauty, creating the most beautiful harmony ever heard. I felt myself rising in an ecstasy of light... I felt I was arriving somewhere..." }
-        }
-      }
-    },
-    {
-      "id": "kamino-om-mani-9",
-      "kind": "book",
-      "blank": true,
-      "panels": {
-        "roots-hall": {
-          "north": { "id": "22-hall-n", "layout": "prose", "text": "They were like stuffed animals, the light was too bright, yet it radiated an endless sense of light, friendship, and love. They witnessed my choice: I want to go all the way. I felt them nod. Then. I felt it. It was Me. The Sound of Silence. I felt I Was... I felt everything vanish and I became one with all things again. I was Oneness." }
-        },
-        "roots-step": {
-          "north": { "id": "22-step-n", "layout": "prose", "text": "Like heartbeats of Being, I felt each infinite instant Was. In the midst of silence, I felt everything. They were, they Were. Each one absolute, without further definition, Was. I returned to my body. The next day I told him. He was not surprised; he just said: «Of course, it's the symbol you wear on your neck»." }
+          "north": { "id": "21-gift-n", "layout": "prose", "text": "Like heartbeats of Being, I felt each infinite instant Was. In the midst of silence, I felt everything. They were, they Were. Each one absolute, without further definition, Was. I returned to my body. The next day I told him. He was not surprised; he just said: «Of course, it's the symbol you wear on your neck»." }
         }
       }
     },
@@ -832,48 +814,48 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "23-hall-n", "layout": "title", "text": "THE END" },
-          "south": { "id": "23-hall-s", "layout": "title", "text": "THE END" }
+          "north": { "id": "22-hall-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "22-hall-s", "layout": "title", "text": "THE END" }
         },
         "roots-step": {
-          "north": { "id": "23-step-n", "layout": "title", "text": "THE END" },
-          "south": { "id": "23-step-s", "layout": "title", "text": "THE END" }
+          "north": { "id": "22-step-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "22-step-s", "layout": "title", "text": "THE END" }
         },
         "roots-dig": {
-          "north": { "id": "23-dig-n", "layout": "title", "text": "THE END" },
-          "south": { "id": "23-dig-s", "layout": "title", "text": "THE END" }
+          "north": { "id": "22-dig-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "22-dig-s", "layout": "title", "text": "THE END" }
         },
         "roots-mend": {
-          "north": { "id": "23-mend-n", "layout": "title", "text": "THE END" },
-          "south": { "id": "23-mend-s", "layout": "title", "text": "THE END" }
+          "north": { "id": "22-mend-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "22-mend-s", "layout": "title", "text": "THE END" }
         },
         "roots-pit": {
-          "north": { "id": "23-pit-n", "layout": "title", "text": "THE END" },
-          "south": { "id": "23-pit-s", "layout": "title", "text": "THE END" }
+          "north": { "id": "22-pit-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "22-pit-s", "layout": "title", "text": "THE END" }
         },
         "roots-bridge": {
-          "north": { "id": "23-bridge-n", "layout": "title", "text": "THE END" },
-          "south": { "id": "23-bridge-s", "layout": "title", "text": "THE END" }
+          "north": { "id": "22-bridge-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "22-bridge-s", "layout": "title", "text": "THE END" }
         },
         "roots-seal": {
-          "north": { "id": "23-seal-n", "layout": "title", "text": "THE END" },
-          "south": { "id": "23-seal-s", "layout": "title", "text": "THE END" }
+          "north": { "id": "22-seal-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "22-seal-s", "layout": "title", "text": "THE END" }
         },
         "roots-crates": {
-          "north": { "id": "23-crates-n", "layout": "title", "text": "THE END" },
-          "south": { "id": "23-crates-s", "layout": "title", "text": "THE END" }
+          "north": { "id": "22-crates-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "22-crates-s", "layout": "title", "text": "THE END" }
         },
         "roots-spring": {
-          "north": { "id": "23-spring-n", "layout": "title", "text": "THE END" },
-          "south": { "id": "23-spring-s", "layout": "title", "text": "THE END" }
+          "north": { "id": "22-spring-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "22-spring-s", "layout": "title", "text": "THE END" }
         },
         "roots-gift": {
-          "north": { "id": "23-gift-n", "layout": "title", "text": "THE END" },
-          "south": { "id": "23-gift-s", "layout": "title", "text": "THE END" }
+          "north": { "id": "22-gift-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "22-gift-s", "layout": "title", "text": "THE END" }
         },
         "roots-door": {
-          "north": { "id": "23-door-n", "layout": "title", "text": "THE END" },
-          "south": { "id": "23-door-s", "layout": "title", "text": "THE END" }
+          "north": { "id": "22-door-n", "layout": "title", "text": "THE END" },
+          "south": { "id": "22-door-s", "layout": "title", "text": "THE END" }
         }
       }
     }

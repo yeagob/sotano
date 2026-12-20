@@ -90,6 +90,7 @@ export class RootsKeeper {
       authoredRounds: legacy,
       guidePages: TOTAL_GUIDE_PAGES,
       priorGuidePages: GUIDE_PAGES,
+      practiceGuideFirst: true,
       onForwardTurn: o.onForwardTurn,
       current: start,
       inView: room => o.inView(room as RoomKey),

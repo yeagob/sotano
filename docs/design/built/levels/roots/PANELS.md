@@ -99,7 +99,7 @@ The rule is pure maths in `src/render/panel-layout.ts` (`imageFrame`, `fitRect`,
 
 ## 5. Character budgets
 
-Every text in both languages must fit its budget. A budget counts characters after each `{placeholder}` is replaced by the **longest** label that control has on any device in that language. The book test enforces the budgets ([BOOK-DATA](BOOK-DATA.md#6-validation)); the gallery check in the browser enforces the real fit (no text past its last line).
+Budgeted fields in both languages must fit their budgets. Prose has no fixed character cap; check it in the visual preview. A budget counts characters after each `{placeholder}` is replaced by the **longest** label that control has on any device in that language. The book test enforces the budgets ([BOOK-DATA](BOOK-DATA.md#6-validation)); the gallery check in the browser enforces the real fit (no text past its last line).
 
 | Layout | Field | Budget | Lines |
 |---|---|---|---|
@@ -109,7 +109,7 @@ Every text in both languages must fit its budget. A budget counts characters aft
 | plate | `subtitle` | 30 | 1 |
 | plate | `text` | 150 | ≤ 6 |
 | plate | `note` | 30 | 1 |
-| prose | `text` | 320 | ≤ 8 |
+| prose | `text` | none | ≤ 8 |
 | quote | `text` | 440 | ≤ 9 |
 | quote | `author` | 40 | 1 |
 | quote | `work` | 48 | 1 |

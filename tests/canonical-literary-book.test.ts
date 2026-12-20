@@ -14,29 +14,36 @@ const sides = ['north', 'south'] as const;
 describe('the compact reading edition', () => {
   it.each(['en', 'es'] as const)('uses the single authored contents in the game (%s)', lang => {
     const source = loadBook(lang), reading = readingBook(source);
-    expect(source.pages).toHaveLength(23);
-    expect(reading.pages).toHaveLength(23 + TOTAL_GUIDE_PAGES);
+    expect(source.pages).toHaveLength(22);
+    expect(reading.pages).toHaveLength(22 + TOTAL_GUIDE_PAGES);
     expect(reading.pages.slice(6 + TOTAL_GUIDE_PAGES)).toEqual(source.pages.slice(6));
     let panels = 0;
-    for (let i = 8; i < source.pages.length - 2; i++) {
+    for (let i = 8; i < source.pages.length - 1; i++) {
       const authored = source.pages[i];
       expect(authored.blank).toBe(true);
       for (const room of rooms) {
         const entries = sides.map(side => panelAt(reading, i + 1 + TOTAL_GUIDE_PAGES, room, side, 'easy'));
-        expect(entries.some(panel => panel.layout !== 'blank')).toBe(true);
+        if (i < 19) expect(entries.some(panel => panel.layout !== 'blank')).toBe(true);
         for (const panel of entries) {
           if (panel.layout !== 'blank') panels++;
-          if (authored.id !== 'book-author') expect(panel.layout).not.toBe('title');
+          if (authored.id !== 'book-author' && panel.id !== '21-hall-n') expect(panel.layout).not.toBe('title');
         }
       }
     }
-    expect(panels).toBe(141);
-    const finale = source.pages.at(-2)!;
-    expect(finale.id).toBe('kamino-om-mani-9');
-    expect(finale.blank).toBe(true);
-    expect(Object.keys(finale.panels)).toEqual(['roots-hall', 'roots-step']);
-    const prose = finale.panels['roots-hall']?.north;
-    expect(prose?.layout === 'prose' && prose.text).toContain(lang === 'es' ? 'Era... \nSentí' : 'I felt I Was... I felt');
+    expect(panels).toBe(143 + Number(source.pages[20].panels['roots-hall']?.north !== undefined));
+    const penultimate = 21 + TOTAL_GUIDE_PAGES;
+    expect(source.pages[19].id).toBe('kamino-playa');
+    expect(panelAt(reading, 20 + TOTAL_GUIDE_PAGES, 'roots-pit', 'north', 'easy').layout).toBe('blank');
+    expect(source.pages.at(-2)?.id).toBe('kamino-om-mani-3');
+    const slots = [...rooms, layout.door as RoomKey].flatMap(room =>
+      sides.map(side => panelAt(reading, penultimate, room, side, 'easy')));
+    expect(['blank', 'prose', 'title']).toContain(slots[0].layout);
+    expect(slots.slice(1, 19).every(panel => panel.layout === 'prose')).toBe(true);
+    expect(slots.slice(19).every(panel => panel.layout === 'blank')).toBe(true);
+    expect(bookPageBlocks(lang, 'kamino-om-mani')[0]).toEqual([slots[1].layout === 'prose' ? slots[1].text : '']);
+    const closing = slots[17];
+    expect(closing.layout === 'prose' && closing.text).toContain(lang === 'es' ? 'Era... \nSentí' : 'I felt I Was... I felt');
+    expect(bookPageBlocks(lang, 'kamino-om-mani-9')).toEqual(slots.slice(17, 19).map(panel => [panel.layout === 'prose' ? panel.text : '']));
     expect(source.pages.at(-1)?.id).toBe(BOOK_END_PAGE);
     expect(elderPageMessages(BOOK_END_PAGE)).toBeUndefined();
     expect(elderBookPages()).not.toContain(BOOK_END_PAGE);
@@ -73,7 +80,7 @@ describe('the compact reading edition', () => {
 
   it('maps every existing save forward to its covering round, restores its cursor, and preserves completion', () => {
     const authored = loadBook('es'), ranges = bookProgressRanges(authored)!, bookEnd = ranges.at(-1)!.last;
-    expect(ranges.map(r => r.first)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 14, 18, 26, 34, 40, 46, 53, 59, 65, 71, 76, 82, 83]);
+    expect(ranges.map(r => r.first)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 14, 18, 26, 34, 40, 46, 53, 59, 65, 71, 76, 83]);
     const options = { pages: bookEnd, guidePages: TOTAL_GUIDE_PAGES, priorGuidePages: GUIDE_PAGES, authoredRounds: ranges };
     for (let legacy = 9; legacy <= bookEnd; legacy++) {
       const keeper = new RootsBook({ ...options, current: legacy });
@@ -91,7 +98,7 @@ describe('the compact reading edition', () => {
       for (const room of layout.rooms) keeper.enterRoom(room);
       expect(keeper.endRun()).toBe(legacy < bookEnd);
       expect(keeper.current).toBe(Math.min(bookEnd, round.last + 1));
-      expect(keeper.atBookEnd).toBe(legacy >= 82);
+      expect(keeper.atBookEnd).toBe(legacy >= 76);
     }
   });
   it('lets older readers land on the finale and browse from a sticky end back and forward', () => {

@@ -15,7 +15,10 @@ try {
   await page.locator('#loading.hide').waitFor({state:'attached',timeout:120_000});
   await page.locator('#play').click({timeout:60_000});
   await page.waitForFunction(() => window.S?.game?.input.playing, null, {timeout:120_000});
-  await page.waitForFunction(() => window.S?.game?.tablets?.shownAt('roots-hall','north')?.panel.id === 'guide-book.section.tutorial', null, {timeout:120_000});
+  await page.waitForFunction(async () => {
+    const { GUIDE_PRACTICES }=await import('/src/content/book/practice-guide.ts');
+    return window.S?.game?.tablets?.shownAt('roots-hall','north')?.panel.id === `practice-guide-${GUIDE_PRACTICES[0].id}`;
+  }, null, {timeout:120_000});
   const data = await page.evaluate(async () => {
     const g=window.S.game, slot=g.tablets.slots.get('roots-hall:north');
     const shown=g.tablets.shownAt('roots-hall','north');
@@ -23,23 +26,27 @@ try {
     const text=slot.canvas.toDataURL('image/png');
     const book=g.roots.book;
     const past=[];
-    for (let n=0;n<5;n++) {
+    const { GUIDE_PAGES } = await import('/src/content/book/achievement-guide.ts');
+    const { PRACTICE_GUIDE_START, ACHIEVEMENT_GUIDE_START, TOTAL_GUIDE_PAGES } = await import('/src/content/book/practice-guide.ts');
+    for (let n=0;n<TOTAL_GUIDE_PAGES;n++) {
       for (const room of [...book.layout.ring.slice(1),book.layout.ring[0]]) book.enterRoom(room);
       past.push(book.shown);
     }
     const restored=book.exportState();
     const { RootsBook }=await import('/src/game/roots-book.ts');
-    const { TOTAL_GUIDE_PAGES } = await import('/src/content/book/practice-guide.ts');
-    const other=new RootsBook({pages:82,current:7,guidePages:TOTAL_GUIDE_PAGES});
+    const other=new RootsBook({pages:82,current:7,guidePages:TOTAL_GUIDE_PAGES,
+      priorGuidePages:GUIDE_PAGES,practiceGuideFirst:true});
     other.importState(restored);
-    return {shown, current:g.roots.current, past, resume:other.shown, text};
+    return {shown, current:g.roots.current, past, resume:other.shown, text,
+      practiceStart:PRACTICE_GUIDE_START, achievementsStart:ACHIEVEMENT_GUIDE_START, guidePages:TOTAL_GUIDE_PAGES};
   });
-  assert.equal(data.shown.panel.id,'guide-book.section.tutorial');
+  assert.ok(data.shown.panel.id.startsWith('practice-guide-'));
   assert.equal(data.current,7);
-  assert.deepEqual(data.past,[8,9,10,11,12]);
-  assert.equal(data.resume,12);
+  assert.deepEqual(data.past,Array.from({length:data.guidePages},(_,i)=>data.practiceStart+i+1));
+  assert.ok(data.past.includes(data.achievementsStart));
+  assert.equal(data.resume,data.practiceStart+data.guidePages);
   mkdirSync('.local/recordings/achievement-guide',{recursive:true});
-  writeFileSync('.local/recordings/achievement-guide/first-wall-en.png', Buffer.from(data.text.split(',')[1], 'base64'));
+  writeFileSync('.local/recordings/achievement-guide/first-practice-wall-en.png', Buffer.from(data.text.split(',')[1], 'base64'));
   // Show the actual mounted tablet in a WebGL frame, not a separately composed mock-up.
   await page.evaluate(async () => {
     const g=window.S.game, slot=g.tablets.slots.get('roots-hall:north');
@@ -54,5 +61,5 @@ try {
     const overlay=document.getElementById('overlay'); if(overlay)overlay.style.display='none';
   });
   await page.screenshot({path:'.local/recordings/achievement-guide/world-frame.png',animations:'disabled',timeout:120_000});
-  console.log('PASS real wall',data.shown.panel.id,'five achievement spreads then practices; restored display',data.resume);
+  console.log('PASS real wall',data.shown.panel.id,'practices then achievements; restored display',data.resume);
 } finally { await browser.close(); server.httpServer.closeAllConnections(); server.httpServer.close(); }

@@ -134,7 +134,7 @@ test if labels change without recapturing. Artwork is not generated at run time.
 
 ### Practice catalogue (issue #1120)
 
-The bilingual wall practice catalogue comes after the achievement guide and before the book title.
+The bilingual wall practice catalogue comes after the tutorial, then the achievement guide, then the book title. The original achievement-first save coordinates still restore the same section and spread.
 The same ordinary page slots are filled in practice catalogue number order, excluding inactive definitions.
 Screenshots come from the production pause detail and the canonical item and teaching entries, with no assumed run
 inventory or copy counts. Regenerate with `node scripts/capture-practice-guide.mjs` (Playwright Chromium and Python/Pillow)

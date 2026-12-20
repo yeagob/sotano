@@ -9,8 +9,9 @@ export const GUIDE_PRACTICES = [...ITEMS].sort((a, b) =>
 
 const indexById = new Map(GUIDE_PRACTICES.map((d, i) => [d.id, i]));
 export const practiceGuideIndex = (id: string) => indexById.get(id);
-export const PRACTICE_GUIDE_START = GUIDE_FIRST + GUIDE_PAGES;
+export const PRACTICE_GUIDE_START = GUIDE_FIRST;
 export const PRACTICE_GUIDE_PAGES = Math.ceil(GUIDE_PRACTICES.length / GUIDE_SLOTS);
+export const ACHIEVEMENT_GUIDE_START = PRACTICE_GUIDE_START + PRACTICE_GUIDE_PAGES;
 export const TOTAL_GUIDE_PAGES = GUIDE_PAGES + PRACTICE_GUIDE_PAGES;
 
 const byLanguage = new Map<Lang, readonly BookPage[]>();

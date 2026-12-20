@@ -17,7 +17,6 @@ export type Lang = 'en' | 'es';
 
 /** The visual end card is a normal editable spread, not a story the Elder can read. */
 export const BOOK_END_PAGE = 'book-end';
-const FINALE_PAGE = 'kamino-om-mani-9';
 
 /** The eleven rooms of the Roots that carry panels (their template ids). */
 export const ROOM_KEYS = [
@@ -192,17 +191,12 @@ export const TITLE_BUDGET = 40;
 export const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
   lesson: { title: 26, text: 240 },
   plate: { title: 24, subtitle: 30, text: 220, note: 30 },
-  prose: { text: 320 },
+  // Literary prose is checked for visual fit, not a fixed character count.
+  prose: {},
   quote: { text: 440, author: 40, work: 48, publisher: 32 },
   image: { caption: IMAGE_CAPTION_BUDGET },
   title: { text: TITLE_BUDGET },
 };
-
-/** The author's final paragraph has an extra line; its original panel remains editable. */
-export function bookFieldBudget(layout: Layout, field: string, pageId?: unknown, room?: string, side?: string): number | undefined {
-  return pageId === FINALE_PAGE && room === 'roots-hall' && side === 'north' && layout === 'prose' && field === 'text'
-    ? 360 : BUDGET[layout][field];
-}
 
 /** The source line of a quote as drawn ("Work · Publisher, Year", PANELS §4b). */
 const QUOTE_SOURCE_BUDGET = 60;
@@ -352,8 +346,7 @@ function checkKeyCaps(where: string, lang: Lang, action: KeyAction, refs: BookRe
   }
 }
 
-function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, refs: BookRefs, problems: string[],
-  pageId?: unknown, room?: string, side?: string) {
+function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, refs: BookRefs, problems: string[]) {
   if (!isRecord(raw)) { problems.push(`${where}: the panel is not an object`); return; }
   const layout = raw.layout;
   if (!isLayout(layout)) { problems.push(`${where}: unknown layout ${show(layout)}`); return; }
@@ -400,7 +393,7 @@ function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, 
       : raw.id === '2-potion-effects-s' && field === 'text' ? 225
       : raw.id === '2-potion-effects-s' && field === 'title' ? 24
       : raw.id === '2-recipe-book-n' && field === 'title' ? 24
-      : bookFieldBudget(layout, field, pageId, room, side);
+      : BUDGET[layout][field];
     const count = budget === undefined ? undefined : measured(refs, lang, value);
     if (budget !== undefined && count !== undefined && count > budget) {
       problems.push(`${where}: "${field}" is ${count} characters with the longest labels, the budget is ${budget}`);
@@ -516,7 +509,7 @@ function checkPage(
     for (const side of Object.keys(slot)) {
       if (!SIDE_SET.has(side)) { problems.push(`${where}: ${room}: unknown side "${side}"`); continue; }
       const at = `${where} ${room} ${side}`;
-      checkPanel(at, lang, page.kind, slot[side], refs, problems, page.id, room, side);
+      checkPanel(at, lang, page.kind, slot[side], refs, problems);
       checkPanelId(at, number, room as RoomKey, side as Side, slot[side], state.panelIds, problems);
     }
   }
@@ -634,7 +627,7 @@ export function readingBook(book: Book): Book {
   if (cached) return cached;
   const pages = book.pages;
   const at = Math.min(GUIDE_FIRST - 1, pages.length);
-  const result = { ...book, pages: [...pages.slice(0, at), ...achievementPages(book.language), ...practicePages(book.language), ...pages.slice(at)] };
+  const result = { ...book, pages: [...pages.slice(0, at), ...practicePages(book.language), ...achievementPages(book.language), ...pages.slice(at)] };
   readingBooks.set(book, result);
   return result;
 }

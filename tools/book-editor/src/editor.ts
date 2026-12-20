@@ -1,4 +1,4 @@
-import { PRACTICE_GUIDE_PAGES, TOTAL_GUIDE_PAGES } from '../../../src/content/book/practice-guide';
+import { ACHIEVEMENT_GUIDE_START, PRACTICE_GUIDE_PAGES, PRACTICE_GUIDE_START, TOTAL_GUIDE_PAGES } from '../../../src/content/book/practice-guide';
 import { ITEM_BY_ID } from '../../../src/content/items';
 import { EN } from '../../../src/i18n/locales/en';
 import { ES } from '../../../src/i18n/locales/es';
@@ -8,7 +8,7 @@ import { ES } from '../../../src/i18n/locales/es';
 // which holds the Gemini key (server.mjs).
 
 import {
-  BOOK_SLOT_MAP, BUDGET, BookValidationError, bookFieldBudget, bookProgressRanges, KEY_ACTIONS, PLACEHOLDER_ACTIONS, ROOM_KEYS, bookRefs, measuredLength, panelAt,
+  BOOK_SLOT_MAP, BUDGET, BookValidationError, bookProgressRanges, KEY_ACTIONS, PLACEHOLDER_ACTIONS, ROOM_KEYS, bookRefs, measuredLength, panelAt,
   quoteSource, readingBook, validateBook, type Book, type FileLayout, type Lang, type Panel, type RoomKey, type Side,
 } from '../../../src/content/book';
 import { rootsLayout } from '../../../src/game/roots-book';
@@ -86,17 +86,25 @@ const pageCount = () => S.pair.en.pages.length;
 // Negative selections identify generated spreads; authored selections keep their file numbers,
 // so editing, history, Publish and old saved editor positions never renumber the book.
 const generated = (page: PageSel) => typeof page === 'number' && page < 0;
-const readingNumber = (page: number) => generated(page) ? GUIDE_FIRST - page - 1
-  : page >= GUIDE_FIRST ? page + TOTAL_GUIDE_PAGES : page;
+const achievementSelection = (page: number) => -page <= GUIDE_PAGES;
+const guideGroups = [
+  { title: 'Practice catalogue · Prácticas', selections: Array.from({ length: PRACTICE_GUIDE_PAGES }, (_, i) => -GUIDE_PAGES - i - 1) },
+  { title: 'Achievement guide · Logros', selections: Array.from({ length: GUIDE_PAGES }, (_, i) => -i - 1) },
+];
+const readingNumber = (page: number) => {
+  if (!generated(page)) return page >= GUIDE_FIRST ? page + TOTAL_GUIDE_PAGES : page;
+  // Preserve the saved editor selection IDs even though their reading positions moved.
+  return achievementSelection(page) ? ACHIEVEMENT_GUIDE_START - page - 1 : PRACTICE_GUIDE_START - page - GUIDE_PAGES - 1;
+};
 function navigationPages(): PageSel[] {
   return [
     ...S.pair.en.pages.slice(0, GUIDE_FIRST - 1).map((_, i) => i + 1),
-    ...Array.from({ length: TOTAL_GUIDE_PAGES }, (_, i) => -i - 1),
+    ...guideGroups.flatMap(group => group.selections),
     ...S.pair.en.pages.slice(GUIDE_FIRST - 1).map((_, i) => i + GUIDE_FIRST),
     'easy',
   ];
 }
-const generatedLabel = (page: number) => -page <= GUIDE_PAGES
+const generatedLabel = (page: number) => achievementSelection(page)
   ? `Achievements ${-page} / ${GUIDE_PAGES}`
   : `Practices ${-page - GUIDE_PAGES} / ${PRACTICE_GUIDE_PAGES}`;
 const practicePrefix = 'practice-guide-';
@@ -294,17 +302,18 @@ function renderPageList() {
       class: [S.page === page ? 'on' : '', pageHasProblem(page) ? 'bad' : '', hit ? 'hit' : ''].join(' '),
       onclick: () => goto(page),
       title: label,
-    }, el('span', { class: 'n' }, page === 'easy' ? '↺' : generated(page) ? `★${-page}` : String(page)), el('span', { class: 'pid' }, label), el('span', { class: 'meta' }, meta));
+    }, el('span', { class: 'n' }, page === 'easy' ? '↺' : generated(page) ? `★${readingNumber(page) - GUIDE_FIRST + 1}` : String(page)), el('span', { class: 'pid' }, label), el('span', { class: 'meta' }, meta));
     if (q && !hit) li.style.opacity = '.35';
     return li;
   };
   S.pair.en.pages.forEach((p, i) => {
     if (i === GUIDE_FIRST - 1) {
-      items.push(el('li', { class: 'sep' }, 'Achievement guide · Logros'));
-      for (let n = 1; n <= TOTAL_GUIDE_PAGES; n++) {
-        if (n === GUIDE_PAGES + 1) items.push(el('li', { class: 'sep' }, 'Practice catalogue · Prácticas'));
-        const own = allSlots(-n).filter(r => generatedPanel('en', r).layout !== 'blank').length;
-        items.push(pageItem(-n, generatedLabel(-n), String(own)));
+      for (const group of guideGroups) {
+        items.push(el('li', { class: 'sep' }, group.title));
+        for (const selection of group.selections) {
+          const own = allSlots(selection).filter(r => generatedPanel('en', r).layout !== 'blank').length;
+          items.push(pageItem(selection, generatedLabel(selection), String(own)));
+        }
       }
     }
     if (i === tutorials) items.push(el('li', { class: 'sep' }, `The book (${tutorials + 1}–${pageCount()})`));
@@ -338,7 +347,7 @@ function renderPageHead() {
     head.replaceChildren(
       el('h1', {}, generatedLabel(S.page)),
       el('button', { onclick: () => openGallery() }, 'Gallery ↗'),
-      el('div', { class: 'hint' }, -S.page <= GUIDE_PAGES ? 'Generated from the achievement catalogue. Click a wall panel to read how to unlock it.' : 'Generated from the active practice catalogue. Edit the canonical text in Practices, not on this wall.'),
+      el('div', { class: 'hint' }, achievementSelection(S.page) ? 'Generated from the achievement catalogue. Click a wall panel to read how to unlock it.' : 'Generated from the active practice catalogue. Edit the canonical text in Practices, not on this wall.'),
     );
     return;
   }
@@ -597,13 +606,8 @@ function factInput(ref: SlotRef, layout: FileLayout, field: string): HTMLElement
   return el('div', { class: 'row' }, label, input, count);
 }
 
-function sourceBudget(ref: SlotRef, layout: FileLayout, field: string): number | undefined {
-  const page = typeof ref.page === 'number' ? S.pair.en.pages[ref.page - 1] : undefined;
-  return bookFieldBudget(layout, field, page?.id, ref.room, ref.side);
-}
-
 function wordPair(ref: SlotRef, layout: FileLayout, field: string): HTMLElement {
-  const budget = sourceBudget(ref, layout, field);
+  const budget = BUDGET[layout][field];
   const big = field === 'text';
   const col = (lang: Lang) => {
     const p = panelOf(S.pair[lang], ref);
@@ -741,7 +745,7 @@ async function translateSlots(refs: SlotRef[], from: Lang, to: Lang, scope: 'all
     if (!src) continue;
     const layout = src.layout as FileLayout;
     const fields = scope === 'missing' ? untranslated(S.pair, ref, to) : wordFields(layout).filter(f => typeof src[f] === 'string' && src[f] !== '');
-    for (const field of fields) items.push({ key: `${refKey(ref)}|${field}`, text: String(src[field]), field, layout, budget: sourceBudget(ref, layout, field) });
+    for (const field of fields) items.push({ key: `${refKey(ref)}|${field}`, text: String(src[field]), field, layout, budget: BUDGET[layout][field] });
   }
   if (items.length === 0) { toast('Nothing to translate.'); return 0; }
   const t = toast(`Translating ${items.length} field${items.length > 1 ? 's' : ''} ${from.toUpperCase()} → ${to.toUpperCase()}…`, false, 0);
@@ -776,7 +780,7 @@ function translateField(ref: SlotRef, field: string, from: Lang, to: Lang) {
   if (!src || typeof src[field] !== 'string' || src[field] === '') { toast('The source field is empty.'); return; }
   const layout = src.layout as FileLayout;
   const t = toast('Translating…', false, 0);
-  requestTranslation(from, to, [{ key: 'one', text: String(src[field]), field, layout, budget: sourceBudget(ref, layout, field) }])
+  requestTranslation(from, to, [{ key: 'one', text: String(src[field]), field, layout, budget: BUDGET[layout][field] }])
     .then(out => {
       t.remove();
       const text = out.get('one');
