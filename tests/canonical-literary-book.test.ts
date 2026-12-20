@@ -1,52 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { BOOK_END_PAGE, BOOK_SLOT_MAP, bookRefs, elderBookPages, elderPageMessages, literaryRoundNumber, literaryRounds, loadBook, panelAt, readingBook, validateBook, type RoomKey } from '../src/content/book';
+import { BOOK_END_PAGE, bookPageBlocks, bookProgressRanges, bookRefs, elderBookPages, elderPageMessages, loadBook, panelAt, readingBook, validateBook, type RoomKey } from '../src/content/book';
 import { GUIDE_PAGES } from '../src/content/book/achievement-guide';
 import { TOTAL_GUIDE_PAGES } from '../src/content/book/practice-guide';
 import { RootsBook, rootsLayout } from '../src/game/roots-book';
 import { type Pair, panelOf, setField } from '../tools/book-editor/src/model';
+import legacy from '../src/content/book/legacy-reading.json';
 import { formatBook } from '../tools/book-editor/src/format';
 
 const layout = rootsLayout();
 const rooms = layout.ring as RoomKey[];
-const slots = [...rooms.map(room => BOOK_SLOT_MAP[room]), 'roots-door'] as RoomKey[];
 const sides = ['north', 'south'] as const;
-const omitId = <T extends { id: string }>({ id: _id, ...rest }: T) => rest;
 
 describe('the compact reading edition', () => {
-  it.each(['en', 'es'] as const)('presents the entire manuscript once, in physical reading order (%s)', lang => {
-    const source = loadBook(lang), rounds = literaryRounds(source), reading = readingBook(source);
-    expect(rounds).toHaveLength(23);
+  it.each(['en', 'es'] as const)('uses the single authored contents in the game (%s)', lang => {
+    const source = loadBook(lang), reading = readingBook(source);
+    expect(source.pages).toHaveLength(23);
     expect(reading.pages).toHaveLength(23 + TOTAL_GUIDE_PAGES);
-    const original = source.pages.slice(8, -2).flatMap(page => slots.flatMap(room => sides.flatMap(side => {
-      const tablet = page.panels[room]?.[side];
-      return !tablet || (tablet.layout === 'title' && page.id !== 'book-author') ? [] : [omitId(tablet)];
-    })));
-    const actual = rounds.slice(8, -2).flatMap((round, i) => {
-      expect(round.page.blank).toBe(true);
+    expect(reading.pages.slice(6 + TOTAL_GUIDE_PAGES)).toEqual(source.pages.slice(6));
+    let panels = 0;
+    for (let i = 8; i < source.pages.length - 2; i++) {
+      const authored = source.pages[i];
+      expect(authored.blank).toBe(true);
       for (const room of rooms) {
-        expect(sides.some(side => panelAt(reading, i + 9 + TOTAL_GUIDE_PAGES, room, side, 'easy').layout !== 'blank')).toBe(true);
+        const entries = sides.map(side => panelAt(reading, i + 1 + TOTAL_GUIDE_PAGES, room, side, 'easy'));
+        expect(entries.some(panel => panel.layout !== 'blank')).toBe(true);
+        for (const panel of entries) {
+          if (panel.layout !== 'blank') panels++;
+          if (authored.id !== 'book-author') expect(panel.layout).not.toBe('title');
+        }
       }
-      return rooms.flatMap(room => sides.flatMap(side => {
-        const panel = panelAt(reading, i + 9 + TOTAL_GUIDE_PAGES, room, side, 'easy');
-        if (panel.layout === 'blank') return [];
-        const ref = round.sources[BOOK_SLOT_MAP[room]]![side]!;
-        expect(omitId(panel)).toEqual(omitId(source.pages[ref.page - 1].panels[ref.room]![ref.side]!));
-        return [omitId(panel)];
-      }));
-    });
-    expect(actual).toEqual(original);
-    expect(rounds.slice(0, 8).map(r => r.page)).toEqual(source.pages.slice(0, 8));
-    const finale = rounds.at(-2)!;
-    expect(finale.page.id).toBe('kamino-om-mani-9');
-    expect(finale.page.blank).toBe(true);
-    expect(Object.keys(finale.page.panels)).toEqual(['roots-hall', 'roots-step']);
-    for (const room of ['roots-hall', 'roots-step'] as const) {
-      expect(omitId(finale.page.panels[room]!.north!)).toEqual(omitId(source.pages.at(-2)!.panels[room]!.north!));
-      expect(finale.page.panels[room]!.south).toBeUndefined();
     }
-    const prose = finale.page.panels['roots-hall']?.north;
+    expect(panels).toBe(141);
+    const finale = source.pages.at(-2)!;
+    expect(finale.id).toBe('kamino-om-mani-9');
+    expect(finale.blank).toBe(true);
+    expect(Object.keys(finale.panels)).toEqual(['roots-hall', 'roots-step']);
+    const prose = finale.panels['roots-hall']?.north;
     expect(prose?.layout === 'prose' && prose.text).toContain(lang === 'es' ? 'Era... \nSentí' : 'I felt I Was... I felt');
-    expect(rounds.at(-1)?.page.id).toBe(BOOK_END_PAGE);
+    expect(source.pages.at(-1)?.id).toBe(BOOK_END_PAGE);
     expect(elderPageMessages(BOOK_END_PAGE)).toBeUndefined();
     expect(elderBookPages()).not.toContain(BOOK_END_PAGE);
     const end = reading.pages.length;
@@ -57,25 +48,36 @@ describe('the compact reading edition', () => {
     }
   });
 
-  it('can edit and save a shown tablet through its unchanged authored slot', () => {
+  it('edits and saves the interactive source without redirecting the wall', () => {
     const pair = structuredClone({ en: loadBook('en'), es: loadBook('es') }) as unknown as Pair;
-    const before = validateBook(pair.en, pair.es, bookRefs());
-    const round = literaryRounds(before.es)[8];
-    const ref = round.sources['roots-hall']!.north!;
+    const ref = { page: 9, room: 'roots-gift', side: 'north' } as const;
     const originalEnglish = panelOf(pair.en, ref);
     setField(pair, ref, 'text', 'Texto de prueba para la edición.', 'es');
     const saved = validateBook(JSON.parse(formatBook(pair.en)), JSON.parse(formatBook(pair.es)), bookRefs());
-    expect(literaryRounds(saved.es)[8].page.panels['roots-hall']?.north).toMatchObject({ text: 'Texto de prueba para la edición.' });
+    expect(saved.es.pages[8].panels['roots-gift']?.north).toMatchObject({ text: 'Texto de prueba para la edición.' });
+    expect(panelAt(readingBook(saved.es), 9 + TOTAL_GUIDE_PAGES, 'roots-step', 'north')).toMatchObject({ text: 'Texto de prueba para la edición.' });
     expect(panelOf(pair.en, ref)).toEqual(originalEnglish);
   });
 
+  it('resolves old Elder excerpt IDs to canonical text without storing former title entries', () => {
+    const book = loadBook('es');
+    expect(book.pages.some(p => p.id === 'kamino-portico')).toBe(false);
+    const [page, ...slots] = legacy.elder['kamino-portico'];
+    const authored = book.pages.find(p => p.id === page)!;
+    const words = (slots as [RoomKey, (typeof sides)[number]][]).map(([room, side]) => {
+      const panel = authored.panels[room]?.[side];
+      return panel && 'text' in panel ? [panel.text] : [];
+    });
+    expect(bookPageBlocks('es', 'kamino-portico')).toEqual(words);
+  });
+
   it('maps every existing save forward to its covering round, restores its cursor, and preserves completion', () => {
-    const authored = loadBook('es'), ranges = literaryRounds(authored), bookEnd = authored.pages.length;
+    const authored = loadBook('es'), ranges = bookProgressRanges(authored)!, bookEnd = ranges.at(-1)!.last;
     expect(ranges.map(r => r.first)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 14, 18, 26, 34, 40, 46, 53, 59, 65, 71, 76, 82, 83]);
     const options = { pages: bookEnd, guidePages: TOTAL_GUIDE_PAGES, priorGuidePages: GUIDE_PAGES, authoredRounds: ranges };
     for (let legacy = 9; legacy <= bookEnd; legacy++) {
       const keeper = new RootsBook({ ...options, current: legacy });
-      const position = literaryRoundNumber(ranges, legacy);
+      const position = ranges.findIndex(r => legacy <= r.last) + 1;
       const round = ranges[position - 1];
       expect(keeper.shown).toBe(position + TOTAL_GUIDE_PAGES);
       expect(keeper.current).toBe(legacy);
@@ -93,7 +95,7 @@ describe('the compact reading edition', () => {
     }
   });
   it('lets older readers land on the finale and browse from a sticky end back and forward', () => {
-    const authored = loadBook('en'), ranges = literaryRounds(authored), bookEnd = authored.pages.length;
+    const authored = loadBook('en'), ranges = bookProgressRanges(authored)!, bookEnd = ranges.at(-1)!.last;
     const final = readingBook(authored).pages.length;
     const shownTurns: [number, number][] = [];
     const options = { pages: bookEnd, guidePages: TOTAL_GUIDE_PAGES, priorGuidePages: GUIDE_PAGES, authoredRounds: ranges,

@@ -1,5 +1,4 @@
-import { rootsLayout } from '../../game/roots-book';
-import { FINALE_PAGE, compactLiteraryPages, roundForSource, type LiteraryRound } from './literary-layout';
+import legacyReading from './legacy-reading.json';
 import { practicePages } from './practice-guide';
 import { achievementPages, GUIDE_FIRST } from './achievement-guide';
 // The Roots' book: two JSON files, one per language, loaded and validated at start
@@ -18,6 +17,7 @@ export type Lang = 'en' | 'es';
 
 /** The visual end card is a normal editable spread, not a story the Elder can read. */
 export const BOOK_END_PAGE = 'book-end';
+const FINALE_PAGE = 'kamino-om-mani-9';
 
 /** The eleven rooms of the Roots that carry panels (their template ids). */
 export const ROOM_KEYS = [
@@ -620,20 +620,19 @@ export function loadBook(lang: Lang): Book {
 
 const readingBooks = new WeakMap<Book, Book>();
 
-export function literaryRounds(book: Book): readonly LiteraryRound[] {
-  return compactLiteraryPages(book, rootsLayout().ring.map(room => BOOK_SLOT_MAP[room as RoomKey]), panelIdOf);
+/** Legacy save coordinates only. Nothing here orders or lays out wall panels. */
+const LEGACY_PROGRESS = (legacyReading.progress as [string, number, number][])
+  .map(([id, first, last]) => ({ id, first, last }));
+export function bookProgressRanges(book: Book): readonly { first: number; last: number }[] | undefined {
+  return book.pages.length === LEGACY_PROGRESS.length && book.pages.every((page, i) => page.id === LEGACY_PROGRESS[i].id)
+    ? LEGACY_PROGRESS : undefined;
 }
-
-export function literaryRoundNumber(rounds: readonly LiteraryRound[], source: number): number {
-  return roundForSource(rounds, source);
-}
-
 
 /** Shared reading order for the walls, gallery and editor. Only the authored book is persisted. */
 export function readingBook(book: Book): Book {
   const cached = readingBooks.get(book);
   if (cached) return cached;
-  const pages = literaryRounds(book).map(round => round.page);
+  const pages = book.pages;
   const at = Math.min(GUIDE_FIRST - 1, pages.length);
   const result = { ...book, pages: [...pages.slice(0, at), ...achievementPages(book.language), ...practicePages(book.language), ...pages.slice(at)] };
   readingBooks.set(book, result);
@@ -643,44 +642,45 @@ export function readingBook(book: Book): Book {
 /** The text fields a panel carries, in the order they are read. */
 const TEXT_FIELDS = ['title', 'subtitle', 'text', 'note', 'caption'] as const;
 
-/** The blocks of a page in reading order, in one language: one block per panel (room by room, north before south), each with
- *  its text fields in order (title, subtitle, text, note, caption). Placeholders stay as written; the reader fills them with
- *  the device's labels. The Elder reads one block per confirm (ELDER.md); the same data the walls draw. */
-export function bookPageBlocks(lang: Lang, id: string): string[][] {
-  const page = loadBook(lang).pages.find(p => p.id === id);
-  const blocks: string[][] = [];
-  for (const slot of Object.values(page?.panels ?? {})) {
-    for (const side of SIDES) {
-      const panel = slot?.[side] as unknown as Record<string, unknown> | undefined;
-      if (!panel) continue;
-      const fields = TEXT_FIELDS.map(field => panel[field]).filter((value): value is string => typeof value === 'string' && value !== '');
-      if (fields.length > 0) blocks.push(fields);
-    }
-  }
-  return blocks;
+type ElderExcerpt = readonly [string, ...(readonly [RoomKey, Side])[]];
+const elderExcerpts = new Map(Object.entries(legacyReading.elder) as unknown as [string, ElderExcerpt][]);
+const excerptIds = new Map<string, string[]>();
+for (const [id, [page]] of elderExcerpts) {
+  const ids = excerptIds.get(page) ?? [];
+  ids.push(id);
+  excerptIds.set(page, ids);
 }
 
-/** The sentences of one text: a sentence ends at . ! ? or … followed by a space (or at the end of the text). */
+/** Older Elder encounters reference short authored excerpts by ID. They now read the same
+ *  live book slots directly, without storing a second copy of their text. */
+function elderPanels(lang: Lang, id: string): readonly (Panel | undefined)[] {
+  const excerpt = elderExcerpts.get(id);
+  const page = loadBook(lang).pages.find(p => p.id === (excerpt?.[0] ?? id));
+  if (!page) return [];
+  if (excerpt) return excerpt.slice(1).map(slot => {
+    const [room, side] = slot as readonly [RoomKey, Side];
+    return page.panels[room]?.[side];
+  });
+  return Object.values(page.panels).flatMap(slot => SIDES.map(side => slot[side]));
+}
+
+/** One block per wall, in the order of the Elder’s excerpt. */
+export function bookPageBlocks(lang: Lang, id: string): string[][] {
+  return elderPanels(lang, id).flatMap(panel => {
+    if (!panel) return [];
+    const fields = panel as unknown as Record<string, unknown>;
+    const words = TEXT_FIELDS.map(field => fields[field]).filter((value): value is string => typeof value === 'string' && value !== '');
+    return words.length > 0 ? [words] : [];
+  });
+}
+
+/** A sentence ends at . ! ? or … followed by a space (or at the end of the text). */
 function sentencesOf(text: string): string[] {
   return text.split(/(?<=[.!?…])\s+/).map(s => s.trim()).filter(s => s !== '');
 }
 
-/** The sentences of a page in one language, in reading order: the text fields of its panels, room by room, north before south
- *  (the order of `bookPageBlocks`), each field cut into sentences. The Elder's messages are made from these (ELDER.md). */
 export function bookPageSentences(lang: Lang, id: string): string[] {
-  const page = loadBook(lang).pages.find(p => p.id === id);
-  const out: string[] = [];
-  for (const slot of Object.values(page?.panels ?? {})) {
-    for (const side of SIDES) {
-      const panel = slot?.[side] as unknown as Record<string, unknown> | undefined;
-      if (!panel) continue;
-      for (const field of TEXT_FIELDS) {
-        const value = panel[field];
-        if (typeof value === 'string' && value !== '') out.push(...sentencesOf(value));
-      }
-    }
-  }
-  return out;
+  return bookPageBlocks(lang, id).flatMap(block => block.flatMap(sentencesOf));
 }
 
 /** The messages of a page in one language for the Elder: its sentences, cut into `count` runs of consecutive sentences as
@@ -704,12 +704,12 @@ export function elderPageMessages(id: string): number | undefined {
 }
 
 /** The pages the Elder may read (ELDER.md): every page of the book's two files, in book order, whose text is written in both
- *  languages (no `PENDING` placeholder) and that gives its messages (elderPageMessages). 81 pages once the English of pages 21 to 82 is in (PR #841), 19 before it: every
- *  tutorial page and the hidden book's pages 8 to 82 with English written. The book's title page has one sentence and is out. */
+ *  languages (no `PENDING` placeholder) and that gives its messages (elderPageMessages). Literary pages
+ *  can contribute several older excerpts; cover and FIN are not stories. */
 export function elderBookPages(): readonly string[] {
   const written = (id: string, lang: Lang) => !bookPageSentences(lang, id).some(line => line.includes('PENDING'));
   return loadBook('en').pages
-    .map(page => page.id)
+    .flatMap(page => excerptIds.get(page.id) ?? [page.id])
     .filter(id => written(id, 'en') && written(id, 'es'))
     .filter(id => elderPageMessages(id) !== undefined);
 }

@@ -139,15 +139,19 @@ describe('quotes', () => {
     expect(authorLine(en.author)).toBe('— Antonio Machado');
   });
 
-  it('the Borja quote on page 18 is noted in English and not in Spanish', () => {
-    // The quote is stored under roots-gift in the JSON. With BOOK_SLOT_MAP,
-    // roots-step maps to roots-gift, so panelAt reads the quote at roots-step.
-    const en = panelAt(loadBook('en'), 18, 'roots-step', 'north') as QuotePanel;
-    const es = panelAt(loadBook('es'), 18, 'roots-step', 'north') as QuotePanel;
-    expect(en.layout).toBe('quote');
-    expect(showsTranslationNote('en', en)).toBe(true);
-    expect(showsTranslationNote('es', es)).toBe(false);
-    expect(authorLine(en.author)).toBe('— Guillermo Borja');
+  it('shows the preserved Borja quotation with a translation note in English only', () => {
+    const findBorja = (lang: 'en' | 'es'): QuotePanel[] => {
+      const book = loadBook(lang);
+      return book.pages.flatMap((_, i) => ROOM_KEYS.flatMap(room => SIDES.map(side => panelAt(book, i + 1, room, side))))
+        .filter((panel): panel is QuotePanel => panel.layout === 'quote' && panel.author === 'Guillermo Borja');
+    };
+    const en = findBorja('en'), es = findBorja('es');
+    expect(en).toHaveLength(1);
+    expect(es).toHaveLength(1);
+    expect(en[0].id).toBe(es[0].id);
+    expect(showsTranslationNote('en', en[0])).toBe(true);
+    expect(showsTranslationNote('es', es[0])).toBe(false);
+    expect(authorLine(en[0].author)).toBe('— Guillermo Borja');
   });
 });
 
@@ -237,7 +241,14 @@ describe('images', () => {
         for (const id of panelImageIds(panelAt(book, page, room, side))) expect(ids).toContain(id);
       }
     }
-    expect(PanelImages.pageIds(book, 18)).toContain('lesson/polarity'); // the old book-1 keeps page 1's lessons where it leaves a slot out
+  });
+
+  it('preloads inherited tutorial pictures on a nonblank sparse page, but not on the authored literary pages', () => {
+    const book = loadBook('es');
+    const page = 7; // sparse cover, deliberately outlined without any inherited lesson pictures
+    expect(PanelImages.pageIds(book, page)).not.toContain('lesson/polarity');
+    const pages = book.pages.map((p, i) => i === page - 1 ? { ...p, panels: {}, blank: undefined } : p);
+    expect(PanelImages.pageIds({ ...book, pages }, page)).toContain('lesson/polarity');
   });
 
   it('icons are always ready and an unknown id never blocks a panel', () => {
