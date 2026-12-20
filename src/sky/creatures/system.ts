@@ -204,6 +204,13 @@ export class SkyCreatures implements SkyCreaturesApi {
     a.scale = next;
   }
 
+  canFreeze(id: number): boolean {
+    const m = this.minionById.get(id);
+    if (m) return !m.actor.parked && m.minion.freezeReady;
+    const e = this.byId.get(id);
+    return !!e && !e.actor.parked && e.deity.freezeReady;
+  }
+
   freeze(id: number, seconds: number): boolean {
     const m = this.minionById.get(id);
     if (m) return !m.actor.parked && m.minion.freeze(seconds);

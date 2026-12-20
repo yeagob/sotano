@@ -101,7 +101,11 @@ function world(x: unknown): WorldPart {
 
 function rooms(x: unknown): RoomsPart {
   const o = obj(x, 'rooms');
-  const room = (v: unknown, w: string): RoomFlags => { const r = obj(v, w); return { id: int(r.id, w), cleared: bool(r.cleared, w), started: bool(r.started, w) }; };
+  const room = (v: unknown, w: string): RoomFlags => {
+    const r = obj(v, w);
+    const revisited = r.revisited === undefined ? false : bool(r.revisited, w);
+    return { id: int(r.id, w), cleared: bool(r.cleared, w), started: bool(r.started, w), ...(revisited ? { revisited: true } : {}) };
+  };
   const challenge = (v: unknown, w: string): ChallengeFlags => { const r = obj(v, w); return { room: int(r.room, w), entries: int(r.entries, w), done: bool(r.done, w) }; };
   const boss = (v: unknown, w: string): BossFlags => {
     const r = obj(v, w);

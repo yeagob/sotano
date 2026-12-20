@@ -63,6 +63,8 @@ export class DebrisSystem {
   readonly cooldown: Float32Array;
   /** Item-defined labels ('volatile'…) on cubes that were thrown or kicked. Sparse. */
   readonly tags: (Set<string> | null)[];
+  /** Original voxel for live rubble made by a block breaking; never carried, saved or reused with a recycled slot. */
+  readonly dislodgedFrom = new Map<number, readonly [number, number, number]>();
   /** Sparse electrical charge is independent of impact hooks and never leaks through a recycled slot. */
   readonly rapport = new Map<number, ChargedCube>();
   rapportLevel(i: number): CubeCharge { return this.rapport.get(i)?.level ?? 0; }
@@ -164,6 +166,7 @@ export class DebrisSystem {
     this.age[i] = 0;
     this.cooldown[i] = 0.25;
     this.tags[i] = null;
+    this.dislodgedFrom.delete(i);
     this.rapport.delete(i);
     this.thrown[i] = 0;
     this.kicked[i] = 0;
@@ -186,6 +189,7 @@ export class DebrisSystem {
     this.stuckSpinT[i] = 0;
     this.stuckPushes[i] = 0;
     this.tags[i] = null;
+    this.dislodgedFrom.delete(i);
     this.rapport.delete(i);
     this.thrown[i] = 0;
     this.kicked[i] = 0;
@@ -229,6 +233,17 @@ export class DebrisSystem {
       if (j === except || !this.state[j]) continue;
       const j3 = j * 3;
       if (Math.floor(this.pos[j3]) === x && Math.floor(this.pos[j3 + 1]) === y && Math.floor(this.pos[j3 + 2]) === z) return true;
+    }
+    return false;
+  }
+
+  /** Like holds, but excludes every live body intersecting the cell, even when its centre is in the next cell. */
+  overlapsCell(x: number, y: number, z: number, except: number): boolean {
+    for (let i = 0; i < this.max; i++) {
+      if (i === except || !this.state[i]) continue;
+      const j = i * 3;
+      if (Math.abs(this.pos[j] - x - 0.5) < 0.5 + HS && Math.abs(this.pos[j + 1] - y - 0.5) < 0.5 + HS
+          && Math.abs(this.pos[j + 2] - z - 0.5) < 0.5 + HS) return true;
     }
     return false;
   }

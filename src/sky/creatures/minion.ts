@@ -103,6 +103,7 @@ export class Minion implements MinionApi {
   }
 
   get frozen(): number { return this.ice.left; }
+  get freezeReady(): boolean { return this.ice.open && this.actor.state !== SPAWNING && this.actor.state !== FADING; }
 
   freeze(seconds: number): boolean {
     const a = this.actor;

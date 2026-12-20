@@ -39,11 +39,11 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Box Breathing](body/BOX-BREATHING.md) | Body | 2 | treasure rooms, boss rewards |
 | [Join Forces](mind/DIALECTIC.md) | Mind | 3 | treasure rooms |
 | [Attitude](body/DISCHARGE.md) | Body | 2 | treasure rooms |
-| [Furoshiki](HAND-LIFE-ALLIES-TABLES.md) | Body | 2 | treasure rooms |
+| [Take Responsibility](HAND-LIFE-ALLIES-TABLES.md) | Body | 2 | treasure rooms |
 | [Kinship](HAND-LIFE-ALLIES-TABLES.md) | Emotion | 2 | treasure rooms |
 | [Apprenticeship](HAND-LIFE-ALLIES-TABLES.md) | Mind | 2 | treasure rooms |
 | [Kairos](MIRACLES.md#kairos) | Miracles | 4 | vault rooms, boss rewards |
-| [Stacking practices](STACKING.md) | Potion and meal | 1–2 | treasure rooms (nine: Tea Ceremony, Herbal Lore, Macerate, Spagyric Art, Mindful Eating, Breaking Bread, Hara Hachi Bu, Grace Before Meals, Nourishment) |
+| [Stacking practices](STACKING.md) | Potion and meal | 1–2 | treasure rooms (nine: Tea Ceremony, Herbal Lore, Macerate, Spagyric Art, Mindful Eating, Breaking Bread, Hara Hachi Bu, Give Thanks for Your Food, Nourishment) |
 | [Flow](body/FLOW.md) | Body | 2 | treasure rooms, boss rewards |
 | [Grounding](body/GROUNDING.md) | Body | 1 | treasure rooms |
 | [Inner Fire](FIRE.md) | Body | 2 | treasure rooms |
@@ -75,7 +75,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Art Therapy](emotion/ART-THERAPY.md) | Emotion | 2 | treasure rooms |
 | [Exposure](emotion/EXPOSURE.md) | Emotion | 2 | treasure rooms |
 | [Forgiveness](emotion/FORGIVENESS.md) | Emotion | 3 | treasure rooms |
-| [Gratitude Journal](emotion/GRATITUDE-JOURNAL.md) | Emotion | 1 | treasure rooms |
+| [Write About What You’re Going Through](emotion/GRATITUDE-JOURNAL.md) | Emotion | 3 | treasure rooms |
 | [Nothing Personal](emotion/NOTHING-PERSONAL.md) | Emotion | 2 | treasure rooms |
 | [Post-Traumatic Growth](emotion/POST-TRAUMATIC-GROWTH.md) | Emotion | 2 | treasure rooms |
 | [Acceptance](emotion/RADICAL-ACCEPTANCE.md) | Emotion | 2 | treasure rooms |

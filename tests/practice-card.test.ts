@@ -24,6 +24,27 @@ const ON_TEXT = { startedOnCard: true, endedOnCard: true, endedOnClose: false };
 const OUTSIDE = { startedOnCard: false, endedOnCard: false, endedOnClose: false };
 
 
+describe('approved bilingual practice pickup and pause copy', () => {
+  it.each([
+    ['boltfromtheblue', 'es', 'Bajar información', 'A veces, una certeza llega de golpe. No sabes de dónde viene, pero se siente verdadera'],
+    ['boltfromtheblue', 'en', 'Receiving Insight', 'Sometimes a certainty arrives all at once. You don’t know where it comes from, but it feels true'],
+    ['freediving', 'es', 'Wu Wei', 'Cuando dejas de luchar contra la corriente, ella te lleva'],
+    ['freediving', 'en', 'Wu Wei', 'When you stop fighting the current, it carries you'],
+    ['furoshiki', 'es', 'Asumir la responsabilidad', 'A veces nos equivocamos. Reconocerlo es de sabios'],
+    ['furoshiki', 'en', 'Take Responsibility', 'We all make mistakes sometimes. Owning them is a sign of wisdom'],
+    ['grace', 'es', 'Dar gracias por la comida', 'Agradecer lo que comemos hace que cada bocado nos siente mejor'],
+    ['grace', 'en', 'Give Thanks for Your Food', 'Being thankful for our food helps every bite sit a little better'],
+  ] as const)('uses the same short line for %s in %s', (id, lang, name, line) => {
+    setLocale(lang);
+    const def = ITEM_BY_ID.get(id)!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name, description: line });
+    expect(lesson.quote).toBe(line);
+    expect(practiceBannerHtml(def, tx, [], [], "keyboard")).toContain(line);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(line);
+  });
+});
+
 describe('Let It Flow bilingual copy', () => {
   it.each([
     ['es', ["Dejar que fluya","Cuando dejamos de forzar las cosas, cada movimiento encuentra su ritmo","Deja de forzar lo que no toca. Deja de intentar ser quien no eres. Relájate y disfruta de lo que está ocurriendo. Solo así podrás desatar el verdadero potencial de todo tu ser","Velocidad de movimiento +30 %. Altura de salto +15 %."]],

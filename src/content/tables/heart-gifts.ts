@@ -1,3 +1,4 @@
+import { copyMods } from '../../items/types';
 import { isPromised, isUnlockGift } from '../../items/pool';
 import { table, type Table } from '../../core/tables';
 import type { Rng } from '../../core/rng';
@@ -36,7 +37,8 @@ export const CREATURE_GIFT_TABLE = table<CreatureGiftKind>('creature-max-growth-
   ...GIFT_HEART_KINDS.map(heart => ({ value: heart as CreatureGiftKind, weight: 15 / GIFT_HEART_KINDS.length })),
 ]);
 
-const HEALTH_PRACTICES = GIVEN.filter(item => item.stats?.some(stat => stat.stat === 'maxHearts'));
+const isHealthPractice = (item: (typeof ITEMS)[number]) => copyMods(item).some(stat => stat.stat === 'maxHearts');
+const HEALTH_PRACTICES = GIVEN.filter(isHealthPractice);
 export const HEALTH_PRACTICE_TABLE = table<(typeof HEALTH_PRACTICES)[number]>('listener-heart-practice', 'runtime',
   HEALTH_PRACTICES.map(item => ({ value: item, weight: 1 })),
 );
@@ -58,18 +60,18 @@ export const SPECIAL_COUNT_TABLE = table<number>('listener-special-heart-count',
 const GIFT_CONTEXT = { floor: 0 };
 
 // The Trickster's trade (docs/design/built/presences/TRICKSTER.md): one red heart container for one practice of quality three. Four
-// draws in five give a practice of quality three that is not a health practice; one in five gives the health practice
-// of quality three (the only one with a maximum-health stat today). Weights are proposed, pending the owner's ruling.
+// draws in five give an ordinary quality-three practice; the remaining draw prefers a quality-three health practice.
+// If that category is empty, the reward still comes from the ordinary quality-three pool.
 type TricksterKind = 'health' | 'practice';
 export const TRICKSTER_DEAL_TABLE = table<TricksterKind>('trickster-deal', 'runtime', [
   { value: 'practice', weight: 4 },
   { value: 'health', weight: 1 },
 ]);
 const QUALITY_THREE = GIVEN.filter(item => item.quality === 3);
-const TRICKSTER_HEALTH = QUALITY_THREE.filter(item => item.stats?.some(stat => stat.stat === 'maxHearts'));
+const TRICKSTER_HEALTH = QUALITY_THREE.filter(isHealthPractice);
 const TRICKSTER_PRACTICE = QUALITY_THREE.filter(item => !TRICKSTER_HEALTH.includes(item));
 export const TRICKSTER_HEALTH_TABLE = table<(typeof ITEMS)[number]>('trickster-health-practice', 'runtime',
-  TRICKSTER_HEALTH.map(item => ({ value: item, weight: 1 })),
+  (TRICKSTER_HEALTH.length ? TRICKSTER_HEALTH : TRICKSTER_PRACTICE).map(item => ({ value: item, weight: 1 })),
 );
 export const TRICKSTER_PRACTICE_TABLE = table<(typeof ITEMS)[number]>('trickster-practice', 'runtime',
   TRICKSTER_PRACTICE.map(item => ({ value: item, weight: 1 })),

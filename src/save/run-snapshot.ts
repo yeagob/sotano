@@ -49,7 +49,11 @@ export interface WorldPart {
   terrain: TerrainEditPlain[];
 }
 
-export interface RoomFlags { id: number; cleared: boolean; started: boolean }
+export interface RoomFlags {
+  id: number; cleared: boolean; started: boolean;
+  /** This room spent its single practice-triggered revisit, even if the reroll gave no reward. */
+  revisited?: true;
+}
 export interface ChallengeFlags { room: number; entries: number; done: boolean }
 /** `rewarded`: the floor's reward was given this run (issue #537). Optional in a save: a save without it reads as `defeated`. */
 export interface BossFlags { lift?: boolean; floor: number; spawned: boolean; defeated: boolean; open: boolean; asked: boolean; warned: boolean; rewarded: boolean; allyThisRun?: boolean }

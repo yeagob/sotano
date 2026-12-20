@@ -8,6 +8,7 @@ import type { ActorId, ActorKind, Faction, Owner } from '../entities/actors';
 import type { Polarity } from '../combat/polarity';
 import type { HeartKind } from '../content/heart-art';
 import type { LayerKind } from '../entities/hearts';
+import type { PotionId } from '../content/potions';
 
 export type { Owner } from '../entities/actors';
 
@@ -152,8 +153,8 @@ export interface GameEvents {
   berserkChange: { readonly on: boolean };
   itemGained: { id: string; uid: number };
   roomEnter: { room: number; floor: number; type: string; template: string; firstVisit: boolean };
-  /** Every projection of a room is gone; its doors open. `drops` is the room reward. */
-  roomClear: { room: number; drops: PickupKind[] };
+  /** A combat clear or challenge wave. A standard reward can be a potion instead of ordinary drops. */
+  roomClear: { room: number; drops: PickupKind[]; potion?: PotionId };
   /** The player entered a floor; `arrival` is that floor's arrival point (its feet position). */
   floorEnter: { depth: number; arrival: { x: number; y: number; z: number } };
   /** A run's end advanced the Roots' page (PAGES §1): the new current page, once per run. React only. */

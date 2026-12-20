@@ -5,7 +5,7 @@ export default defineItem({
   id: 'omens',
   name: 'Follow the Omens',
   description: 'The world speaks to those who listen: more luck, and every cleared room leaves something behind.',
-  effect: 'Luck +1. Every cleared room leaves a heart, bomb or key.',
+  effect: 'Luck +1. Every cleared room leaves a reward.',
   pools: { treasure: 1 },
   tags: ['heart', 'mind', 'emotion'],
   color: pal('path.mind.glow'),
@@ -30,7 +30,7 @@ export default defineItem({
   stats: [{ stat: 'luck', layer: 'add', value: 1 }],
   hooks: [
     hook('roomClear', (e, api) => {
-      if (!e.drops.length) e.drops.push(api.rng().pick(['heart', 'bomb', 'key'] as const));
+      if (!e.drops.length && !e.potion) e.drops.push(api.rng().pick(['heart', 'bomb', 'key'] as const));
     }, { id: 'sign', priority: 50 }),
   ],
 });

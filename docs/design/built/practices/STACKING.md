@@ -30,7 +30,7 @@ Built with issue #342; the rules are in [not-built/practices/STACKING-DEFAULT](.
 | `mindfuleating` | Mindful Eating | meal | move speed +0.05 | 6 | body | 1 | Mindful eating (contemplative practice) |
 | `breakingbread` | Breaking Bread | meal | force +0.35 | 6 | emotion | 1 | Sharing a meal as reconciliation (many traditions) |
 | `harahachibu` | Hara Hachi Bu | meal | jump +0.06 | 6 | body | 1 | Hara hachi bu, the Okinawan habit of eating until 80% full |
-| `grace` | Grace Before Meals | meal | fire rate +0.12 per second | 6 | emotion | 1 | Saying grace, gratitude before eating |
+| `grace` | Give Thanks for Your Food | meal | fire rate +13 percentage points | 6 | emotion | 1 | — |
 | `nourishment` | Nourishment | potion or meal | move speed +0.02, force +0.15, jump +0.025, fire rate +0.05 per second | 8 | body | 2 | Nourishment as care of the whole self |
 
 Every practice carries the tag `nourish` and `potion` or `meal` (Nourishment carries both). Pools: `treasure` weight 0.5 each. Each practice starts at one stack when gained.
@@ -52,7 +52,7 @@ Every drink of a stacking practice only ever adds to it. No drink hurts the play
 - Mindful Eating: every meal you eat: move speed +5%, up to 6 times (starts at 1).
 - Breaking Bread: every meal you eat: force +0.35, up to 6 times (starts at 1).
 - Hara Hachi Bu: every meal you eat: jump +6%, up to 6 times (starts at 1).
-- Grace Before Meals: every meal you eat: fire rate +0.12 per second, up to 6 times (starts at 1).
+- Give Thanks for Your Food: one copy only. +13% fire rate on pickup; the first five meals add 13 percentage points each, up to +78%.
 - Nourishment: every potion or meal you drink: move speed +2%, force +0.15, jump +2.5%, fire rate +0.05 per second, up to 8 times (starts at 1).
 
 ## Engine

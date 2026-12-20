@@ -54,8 +54,8 @@ describe('practice definitions', () => {
     expect(validateCatalogue(ITEMS, SYNERGIES)).toEqual([]);
   });
 
-  it('a stack modifier that is not additive is refused by validation', () => {
-    const bad: ItemDef = { ...stackOf('teaceremony'), id: 'bad-stack', stack: { max: 2, stats: [{ stat: 'moveSpeed', layer: 'mul', value: 1.05 }] } };
+  it('a multiplier with no positive stack step is refused by validation', () => {
+    const bad: ItemDef = { ...stackOf('teaceremony'), id: 'bad-stack', stack: { max: 2, stats: [{ stat: 'moveSpeed', layer: 'mul', value: 1 }] } };
     expect(validateCatalogue([bad], []).join(' ')).toMatch(/additive/);
   });
 });
@@ -88,6 +88,29 @@ describe('Macerate', () => {
     expect(stats.all.jump).toBeCloseTo(1.42);
     inv.restore(['distillation']);
     expect(stats.all.jump).toBeCloseTo(1.07);
+  });
+});
+
+describe('Give Thanks for Your Food', () => {
+  it('grants one percentage step on pickup and one for the first five meals, never for a potion', () => {
+    const { inv, stats, drink, toasts } = setup();
+    expect(inv.gain('grace')?.instance.stacks).toBe(1);
+    expect(stats.all.fireRate).toBeCloseTo(BASE_STATS.fireRate * 1.13);
+    expect(inv.gain('grace')).toBeNull();
+    expect(duplicateChoices(inv)).not.toContain('grace');
+    drink('plain-tonic');
+    expect(inv.items[0].stacks).toBe(1);
+    for (let i = 1; i <= 5; i++) {
+      drink('meal-small');
+      expect(stats.all.fireRate).toBeCloseTo(BASE_STATS.fireRate * (1 + 0.13 * (i + 1)));
+    }
+    drink('meal-small');
+    expect(inv.items[0].stacks).toBe(6);
+    expect(toasts).toHaveLength(5);
+    expect(toasts.at(-1)?.params).toEqual({ n: 6, value: 78 });
+    inv.restore([{ id: 'grace', stacks: 3 }, { id: 'grace', stacks: 6 }]);
+    expect(inv.serialize()).toEqual([{ id: 'grace', stacks: 6 }]);
+    expect(stats.all.fireRate).toBeCloseTo(BASE_STATS.fireRate * 1.78);
   });
 });
 

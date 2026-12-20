@@ -86,6 +86,8 @@ export interface PlayerHooks {
 
 /** The player: an actor like any projection (docs/architecture/ACTORS.md), plus input, a hand and counters. */
 export class Player implements Actor {
+  constructor(private readonly groundPushScale = () => 1) {}
+
   /** Set by the game at the start of each run (the first actor registered). */
   id: ActorId = 0;
   readonly kind = 'player' as const;
@@ -414,11 +416,12 @@ export class Player implements Actor {
    */
   get shielded(): boolean { return this.airShield && !this.body.onGround && !this.dead; }
 
-  push(vx: number, vy: number, vz: number) {
+  push(vx: number, vy: number, vz: number, source: 'external' | 'self' = 'external') {
     if (!Number.isFinite(vx + vy + vz) || this.carrying || this.shielded) return;
-    this.pushX += vx; this.pushZ += vz;
-    this.body.vx += vx; this.body.vz += vz;
-    this.body.vy += vy;
+    const scale = source === 'external' && this.body.onGround ? this.groundPushScale() : 1;
+    this.pushX += vx * scale; this.pushZ += vz * scale;
+    this.body.vx += vx * scale; this.body.vz += vz * scale;
+    this.body.vy += vy * scale;
   }
 
   /** Hold the body for `s` seconds (paralysis): no walking or jumping; looking and shooting stay. The longer hold wins. */

@@ -75,6 +75,10 @@ import { PART_BY_ID } from '../src/content/parts';
 import { dwellerFloorOf } from '../src/content/presences';
 import { ITEM_BY_ID } from '../src/content/items';
 import { DEITIES } from '../src/sky/creatures/deities';
+import { Rng } from '../src/core/rng';
+import { AIR, MAT } from '../src/content/materials';
+import { POTIONS, type PotionId } from '../src/content/potions';
+import { ROOM_ID_STRIDE, inRoomSpace, type RoomInfo } from '../src/world/floor';
 
 type Any = any; // the tests reach the Game's private parts, as the other game tests do
 
@@ -482,6 +486,160 @@ describe('the autosave in a whole Game (#497)', () => {
       expect.objectContaining({ type: 'key', x: key.x, y: key.y, z: key.z }),
     ]);
     kept(store);
+  });
+
+  it('rolls one eligible drink during a normal clear, including with Follow the Omens', T, async () => {
+    const { store } = memoryRecord();
+    const { g } = await game(encodeSeed(42), store, new MemoryRunStore());
+    const live = g as Any;
+    live.activate(1);
+    const room = [...live.rooms.values()].find((r: RoomInfo) => r.floor === 1 && r.type === 'normal' && r.enemies.length)! as RoomInfo;
+    g.inventory.gain('omens');
+    const fork = live.rng.fork.bind(live.rng);
+    vi.spyOn(live.rng, 'fork').mockImplementation((...path: unknown[]) => {
+      const r: Rng = fork(...path);
+      if (path[0] === 'floor' && path[3] === room.id % ROOM_ID_STRIDE && path[4] === 'clear') {
+        if (path[5] === 'potion') vi.spyOn(r, 'chance').mockReturnValue(true);
+        else vi.spyOn(r, 'next').mockReturnValue(0);
+      }
+      return r;
+    });
+    const former = new Set(g.pickups.list);
+    const clear = vi.fn();
+    g.bus.on('roomClear', { priority: 300, source: 'test', fn: clear });
+    const st = live.roomState.get(room.id);
+    st.started = true; st.wave = st.waves.length - 1;
+    live.updateCombat(0);
+    const drops = g.pickups.list.filter(p => !former.has(p) && !p.taken);
+    expect(drops).toHaveLength(1);
+    expect(drops[0]).toMatchObject({ type: 'flask', room: room.id });
+    const potion = (drops[0].carried as { potion: PotionId }).potion;
+    expect(POTIONS[potion].tier).toBeLessThan(3);
+    expect(POTIONS[potion].meal).toBeFalsy();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(clear.mock.calls[0][0]).toMatchObject({ drops: [], potion });
+  });
+
+  it('repairs and rerolls only the first owned return to each cleared room, even through Continue', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    const live = g as Any;
+    live.activate(1);
+    const candidates = [...g.rooms.values()].filter(r => r.floor === 1 && r.type === 'normal' && r.enemies.length);
+    expect(candidates.length).toBeGreaterThanOrEqual(2);
+    const [a, b] = candidates;
+    const go = (game: GameT, r: RoomInfo) => {
+      const runtime = game as Any, spot = runtime.spawnCells(r).cells.find(({ x, z }: { x: number; z: number }) => inRoomSpace(r, x, z));
+      expect(spot).toBeDefined();
+      game.player.spawnAt(spot.x, r.y0, spot.z);
+      game.player.body.onGround = true;
+      runtime.trackPlace(0);
+      expect(game.room).toBe(r.id);
+    };
+    const clear = vi.fn();
+    g.bus.on('roomClear', { priority: 300, source: 'test', fn: clear });
+    const marked = (runtime: Any, room: RoomInfo) => runtime.roomState.get(room.id).revisited;
+    const originalFork = live.rng.fork.bind(live.rng);
+    vi.spyOn(live.rng, 'fork').mockImplementation((...path: unknown[]) => {
+      const r: Rng = originalFork(...path);
+      if (path[0] === 'floor' && (path[4] === 'clear' || path[4] === 'revisit')) {
+        const empty = path[4] === 'clear' ? path[3] === a.id % ROOM_ID_STRIDE : path[3] === b.id % ROOM_ID_STRIDE;
+        if (path[5] === 'potion') vi.spyOn(r, 'chance').mockReturnValue(path[4] === 'revisit');
+        else vi.spyOn(r, 'next').mockReturnValue(empty ? .95 : 0);
+      }
+      return r;
+    });
+    const originalDrop = new Set(g.pickups.list);
+    const got = () => g.pickups.list.filter(p => !originalDrop.has(p) && !p.taken);
+    const finish = (r: RoomInfo) => {
+      const st = live.roomState.get(r.id);
+      st.started = true; st.wave = st.waves.length - 1;
+      live.updateCombat(0);
+      expect(st.cleared).toBe(true);
+    };
+    go(g, a);
+    const luck = live.stats.get('luck');
+    g.inventory.gain('gratitude');
+    expect(live.stats.get('luck')).toBe(luck);
+    expect(ITEM_BY_ID.get('gratitude')).toMatchObject({ quality: 3, stackable: false });
+    g.inventory.gain('gratitude');
+    expect(g.inventory.items.filter(it => it.def.id === 'gratitude')).toHaveLength(1);
+    go(g, b);
+    go(g, a);
+    expect(marked(live, a)).toBeUndefined(); // a first visit or an uncleared return cannot spend it
+    finish(a);
+    expect(got()).toHaveLength(0); // the original roll failed
+    go(g, b);
+    finish(b);
+    expect(got()).toHaveLength(1); // the original roll succeeded
+    const safeCells = (r: RoomInfo) => live.spawnCells(r).cells.filter(({ x, z }: { x: number; z: number }) =>
+      inRoomSpace(r, x, z) && !g.doors.inDoorway(Math.floor(x), r.y0, Math.floor(z)) &&
+      !g.pickups.list.some(p => Math.floor(p.x) === Math.floor(x) && Math.floor(p.z) === Math.floor(z)));
+    const chosen = safeCells(a).slice(0, 4);
+    expect(chosen).toHaveLength(4);
+    const [entry, breakHere, looseHere, pickupHere] = chosen;
+    const cell = (spot: { x: number; z: number }, room: RoomInfo) => [Math.floor(spot.x), room.y0, Math.floor(spot.z)] as const;
+    const origin = cell(breakHere, a);
+    g.dw.set(...origin, MAT.stone);
+    expect(g.breakBlock(...origin, 'intent', 'test')).toBe(true);
+    const rubble = [...g.debris.dislodgedFrom.keys()].at(-1)!;
+    expect(g.debris.dislodgedFrom.get(rubble)).toEqual(origin);
+    g.debris.pos.set([looseHere.x, a.y0 + .5, looseHere.z], rubble * 3);
+    const other = safeCells(b)[1];
+    const outside = g.debris.spawn(MAT.stone, other.x, b.y0 + .5, other.z);
+    const guarded = g.debris.spawn(MAT.stone, pickupHere.x, a.y0 + .5, pickupHere.z);
+    const oldPickup = g.pickups.add('key', pickupHere.x, a.y0 + .15, pickupHere.z, a.id, null);
+    const occupied = g.debris.spawn(MAT.crate, entry.x, a.y0 + .5, entry.z);
+    // Fix the feet position at the occupied test cell while using the real room-entry hook.
+    g.player.spawnAt(entry.x, a.y0, entry.z);
+    g.player.body.onGround = true;
+    live.trackPlace(0);
+    expect(g.room).toBe(a.id);
+    expect(marked(live, a)).toBe(true);
+    expect(g.dw.get(...origin)).toBe(MAT.stone);
+    expect(g.debris.isAlive(rubble)).toBe(false);
+    expect(g.debris.isAlive(outside)).toBe(true);
+    expect(g.debris.isAlive(guarded)).toBe(true);
+    expect(g.debris.isAlive(occupied)).toBe(true);
+    expect(g.dw.get(...cell(pickupHere, a))).toBe(AIR);
+    expect(g.dw.get(...cell(entry, a))).toBe(AIR);
+    expect(oldPickup.x).toBe(pickupHere.x);
+    expect(got().filter(p => p.type === 'flask')).toHaveLength(1);
+    expect(clear).toHaveBeenCalledTimes(2);
+    go(g, b);
+    expect(marked(live, b)).toBe(true); // the failed reroll is also spent
+    expect(got().filter(p => p.type === 'flask')).toHaveLength(1);
+    const n = got().length;
+    go(g, a); go(g, b);
+    expect(got()).toHaveLength(n);
+    expect(clear).toHaveBeenCalledTimes(2);
+    expect(calmRefusal(g.calmView())).toBeNull();
+    expect(autosave.saveNow(g)).toBe(true);
+    await autosave.flush();
+    const written = await autosave.savedRun();
+    expect(written?.rooms.rooms).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: a.id, revisited: true }),
+      expect.objectContaining({ id: b.id, revisited: true }),
+    ]));
+    const reloaded = await game('ZZZZ-ZZZZ', store, runs);
+    expect(reloaded.saved.kind).toBe('resumable');
+    if (reloaded.saved.kind !== 'resumable') throw new Error('the written run should be loadable');
+    expect(reloaded.g.resume(reloaded.saved.snapshot)).toEqual({ ok: true });
+    const restored = reloaded.g as Any;
+    expect(reloaded.g.dw.get(...origin)).toBe(MAT.stone);
+    expect(marked(restored, a)).toBe(true);
+    expect(marked(restored, b)).toBe(true);
+    const noReuse = vi.spyOn(restored, 'rollCombatReward');
+    go(reloaded.g, restored.rooms.get(a.id));
+    expect(noReuse).not.toHaveBeenCalled();
+    const legacy = structuredClone(reloaded.saved.snapshot);
+    for (const room of legacy.rooms.rooms) delete room.revisited;
+    legacy.practices.items.push('gratitude'); // formerly stackable copies should collapse harmlessly
+    const parsedLegacy = runFromPart(runPart(legacy));
+    expect(parsedLegacy).not.toBeNull();
+    expect(reloaded.g.resume(parsedLegacy!)).toEqual({ ok: true });
+    expect(marked(restored, a)).toBeUndefined();
+    expect(reloaded.g.inventory.items.filter(it => it.def.id === 'gratitude')).toHaveLength(1);
   });
 
   it('requests a challenge checkpoint only when the final wave and its reward are complete', T, async () => {

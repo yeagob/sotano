@@ -40,9 +40,8 @@ export const SYNERGIES: readonly SynergyDef[] = [
     name: 'Flooding',
     description: 'Fears you walk through take their neighbours with them.',
     requires: ['exposure', 'habitstack'],
-    // Exception example. Habit Stacking's hook already follows contact breaks, but only deals
-    // 60% of a block's HP to each neighbour. With Exposure we switch that hook off and install
-    // one that shatters same-material neighbours outright, for every break except its own.
+    // Existing exception: Exposure replaces Chain of Favors with this six-face,
+    // same-material shatter. Its redesign is tracked separately from the practice wave.
     suppress: ['habitstack.spread'],
     hooks: [
       hook('blockBreak', (e, api) => {

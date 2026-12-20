@@ -63,6 +63,8 @@ export interface ItemApi {
   counts(): { keys: number; bombs: number; hp: number; maxHp: number };
   /** Drop a key, bomb or heart in the world. */
   spawnPickup(kind: PickupKind, x: number, y: number, z: number): void;
+  /** Once per cleared room in the run, put live loose blocks back and retry its normal reward roll. */
+  revisitClearedRoom?(room: number): void;
   /** A burst that hits every projection in a sphere. `wave` draws it as a ring that expands to the full radius
    *  (and shakes the view lightly): Discharge's landing. Without it, the burst is a flash at the point. */
   pulse(x: number, y: number, z: number, radius: number, damage: number, knock: number, color: number, source: string, wave?: boolean): void;
@@ -148,7 +150,7 @@ export function hook<K extends keyof GameEvents>(
 
 /** The modifiers a held copy contributes. The zero-based index follows acquisition order after a restore or loss. */
 export function copyMods(e: Effect & { copyStatFalloff?: number }, index = 0): StatModSpec[] {
-  if (e.copyStats) return e.copyStats[index] ?? [];
+  if (e.copyStats) return e.copyStats[index] ?? (e.copyStatsRepeatLast ? e.copyStats.at(-1) : undefined) ?? [];
   if (e.copyStatFalloff === undefined || index === 0) return e.stats ?? [];
   const share = e.copyStatFalloff ** index;
   return (e.stats ?? []).map(m => ({ ...m, value: 1 + (m.value - 1) * share }));
@@ -160,6 +162,8 @@ export interface Effect {
   /** Stat modifiers per held copy, by the order the copies were gained: copy k adds `copyStats[k]`, and a copy past the
    *  list adds nothing. When set it replaces `stats` (the Triple Jump: the second copy adds one air jump, a third adds none). */
   copyStats?: StatModSpec[][];
+  /** Keep granting the final entry beyond the explicit list (e.g. first copy +14%, all the others +7%). */
+  copyStatsRepeatLast?: boolean;
   hooks?: HookSpec<any>[];
   /** Hooks to switch off while this is active, as "itemId.hookId". This is where exceptions live. */
   suppress?: string[];
@@ -228,7 +232,7 @@ export interface ItemDef extends Effect {
   /** 12×12 pixel-art icon: rows of palette keys ('.' = transparent). */
   icon: ItemIcon;
   /** Stacks (docs/design/built/practices/STACKING.md): each held copy counts its own stacks; every
-   *  stack adds `stats` once more (an `add` layer, times the stacks). Installed by the inventory. */
+   *  stack adds the listed `add` value, or the percentage above 1 of a `mul` factor. Installed by the inventory. */
   stack?: { max: number; stats: StatModSpec[]; initial?: number };
   /** One-shot effect when picked up (heal, spawn something…). Never re-run by rebuilds or restores. */
   onGain?(api: ItemApi): void;

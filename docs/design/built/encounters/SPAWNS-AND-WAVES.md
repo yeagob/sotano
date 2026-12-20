@@ -61,6 +61,10 @@ A roster is split into waves of at most three projections, in roster order.
 4. Between waves comes a breath of 1.5 seconds, with a low swell (unpositioned) that says more are coming, and then the omens of the next wave.
 5. The last wave's last projection clears the room.
 
+## Standard clear rewards
+
+At zero Luck a standard combat clear has a 50% chance of leaving one reward. Luck reweights hearts, bombs and keys as before. On a successful roll, a separate 5% chance replaces the result with one eligible tier-one or tier-two potion (2.5% per clear at zero Luck). This does not add a second drop or improve the overall drop rate. Challenge waves and boss rewards are unchanged. The writing practice's first return to an eligible cleared room uses the same table and a separate per-room roll.
+
 ## Not built here
 
 - Pacing by depth: one wave in some floors, three in others. Every normal room uses the same wave split.

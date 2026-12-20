@@ -1,38 +1,47 @@
 import { pal } from '../palette';
-import { defineItem, hook } from '../../items/types';
+import type { StatName } from '../../core/stats';
+import { defineItem, type StatModSpec } from '../../items/types';
+
+// Increase genuine scalable benefits. Ability flags and counts stay unchanged, as do
+// gravity (a trade-off) and signed luck (a multiplier could magnify a penalty).
+// Zero advantages stay zero; the shared caps and whole-heart rules still apply.
+const SCALED: readonly StatName[] = [
+  'damage', 'fireRate', 'shotSpeed', 'range', 'size', 'mining', 'moveSpeed', 'jump', 'reach',
+  'kick', 'throw', 'crush', 'maxHearts', 'invuln', 'bombRadius', 'bombDamage', 'breath',
+  'lavaWalk', 'magnet',
+];
+
+const modifiers = (factor: number): StatModSpec[] => [
+  ...SCALED.map(stat => ({ stat, layer: 'mul' as const, value: factor })),
+  { stat: 'carry', layer: 'add', value: 1 },
+];
 
 export default defineItem({
   id: 'forgiveness',
-  name: 'Forgiveness',
-  description: 'Release what touches you: projections that hit you are hurt by it, and half the time you are not.',
-  effect: 'Projections that touch you take 4 damage. Half of their contact hits on you are ignored. +1 heart container.',
+  name: 'Forgive',
+  description: 'Forgiving transforms the past: you reclaim the energy that was trapped in the conflict',
+  effect: 'Improves all your stats by 14% and adds 1 inventory slot',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),
-  quality: 3,
+  quality: 4,
   icon: {
     rows: [
       '............',
-      '.w..w.......',
-      '.ww.ww......',
-      '.lwwlw..ww..',
-      '..lwww.wwdw.',
-      '...lwwwwww..',
-      '...vlwwwl...',
-      '...lwwwl....',
-      '..wwvvl.....',
-      '.ww..l......',
-      '.l..........',
-      '............',
+      '.....pp.....',
+      '....phpd....',
+      '....phpd....',
+      '...phpdds...',
+      '...phpdds...',
+      '..phhpdsss..',
+      '..phhpdsss..',
+      '..hhdpddss..',
+      '...sdpsss...',
+      '...ss.sss...',
+      '...ss.sss...',
     ],
-    palette: { d: pal('rock.f4.base'), v: pal('path.mind.base'), l: pal('path.mind.glow'), w: pal('bone.paper') },
+    palette: { p: pal('bone.paper'), h: pal('copper.hi'), d: pal('path.emotion.glow'), s: pal('path.emotion.base') },
   },
-  stats: [{ stat: 'maxHearts', layer: 'add', value: 1 }],
-  hooks: [
-    hook('contact', (e, api) => {
-      // what touches you meets no resistance: it takes the blow, and often you don't
-      e.toAttacker += 4;
-      if (api.rng().chance(0.5)) e.toTarget = 0;
-    }, { id: 'release', priority: 40, target: 'player' }),
-  ],
+  copyStats: [modifiers(1.14), modifiers(1.07)],
+  copyStatsRepeatLast: true,
 });

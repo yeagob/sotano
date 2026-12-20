@@ -50,9 +50,9 @@ others     = layers held + (blood heart filling ? 1 : 0) + (star active ? 1 : 0)
 | Outcome | Weight | Meaning |
 |---|---|---|
 | A quality-three practice that is not a health practice | 4 (80%) | The usual shortcut |
-| The quality-three health practice (its maximum-health stat) | 1 (20%) | The better shortcut, of higher value |
+| A quality-three health practice, or an ordinary quality-three practice if none exists | 1 (20%) | The better shortcut, of higher value |
 
-Both are drawn from the run's `drops` stream when the trade is accepted, from `trickster-deal`, `trickster-practice` and `trickster-health-practice` in `src/content/tables/heart-gifts.ts`. Today the health practice of quality three is Forgiveness, the only one with a maximum-health stat. The Listener's 15/75/10 table is not changed by this.
+Both are drawn from the run's `drops` stream when the trade is accepted, from `trickster-deal`, `trickster-practice` and `trickster-health-practice` in `src/content/tables/heart-gifts.ts`. After Forgiveness moved to quality four, the second branch falls back to the ordinary quality-three pool. Neither the trade cost nor the Listener's 15/75/10 odds change.
 
 ## Decisions taken
 

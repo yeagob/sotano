@@ -231,6 +231,7 @@ export class Deity implements DeityApi {
   get won(): boolean { return this.wonFlag; }
 
   get frozen(): number { return this.ice.left; }
+  get freezeReady(): boolean { return !this.wonFlag && this.ice.open; }
 
   get pace(): number { return this.paceNow; }
 

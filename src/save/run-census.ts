@@ -57,7 +57,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   liftSpent: S('rooms.liftSpent, stepping clear of the landing rearms the wind'),
   duneFxAt: D('only the ground dust emission cooldown'),
   solidBreath: D('short, continuous exposure to recompute from restored solids; the voxel edits and player health are saved'),
-  sandFall: D('falling sand settles again'), spheres: D('freeze spheres melt'), tempWater: D('temporary water'),
+  sandFall: D('falling sand settles again'), freezeCrystals: D('airborne ice crystals reset'), freezeCrystalView: D('rebuilds orbit visuals'), tempWater: D('temporary water'),
   iceWalls: D('ice walls melt'), boundarySpoke: D('once per break'), inPortal: D(FX), wallsLoading: D(FX), wallsToken: D(FX),
   rawBand: D('last frame'), surfaceReached: D('session latch; profile award remains persisted'), hellReached: D('session latch; profile award remains persisted'), treeStoryNow: D('last frame'), outerZoneNow: D('last frame'), photoZone: D('last frame; the camera recharge compares it, a new run starts again'), bedrockSides: D('last frame'), fallLost: D('a toast count'),
   underground: D('a passage from the sky; the sky is not saved (§4)'), photoTaken: D('the album ids count'),
