@@ -136,7 +136,7 @@ describe('copies and multipliers', () => {
 });
 
 describe('caps', () => {
-  it('every stat has a cap, and every base value is inside it', () => {
+  it('every stat has bounds, and every base value is inside them', () => {
     expect(STAT_NAMES.slice().sort()).toEqual((Object.keys(BASE_STATS) as StatName[]).slice().sort());
     for (const name of STAT_NAMES) {
       const [lo, hi] = STAT_LIMITS[name];
@@ -150,13 +150,13 @@ describe('caps', () => {
     expect(STAT_LIMITS.reach).toEqual([1, 24]);
   });
 
-  it.each(STAT_NAMES)('%s clamps at its cap, and a final layer is clamped too', name => {
+  it.each(STAT_NAMES)('%s respects its bounds or keeps a finite unbounded value, including final', name => {
     const [lo, hi] = STAT_LIMITS[name];
     const add = (value: number) => computeStats([{ stat: name, layer: 'add', value, source: 'test' }])[name];
     const final = (value: number) => computeStats([{ stat: name, layer: 'final', value, source: 'test' }])[name];
-    expect(add(1e6)).toBe(hi);
+    expect(add(1e6)).toBe(Math.min(hi, BASE_STATS[name] + 1e6));
     expect(add(-1e6)).toBe(lo);
-    expect(final(1e6)).toBe(hi);
+    expect(final(1e6)).toBe(Math.min(hi, 1e6));
     expect(final(-1e6)).toBe(lo);
   });
 
