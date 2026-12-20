@@ -142,7 +142,7 @@ export const ES: Catalog = {
     'death.restart.pad': 'Pulsa A para empezar de nuevo',
     'banner.continue.touch': 'Toca para continuar',
     'banner.continue.pad': 'Pulsa A para continuar',
-    'banner.practice.continue': 'Haz clic, pulsa Intro o mueve tres veces para continuar',
+    'banner.practice.continue': 'Haz clic, pulsa {jump} o mueve tres veces para continuar',
     'banner.practice.continue.touch': 'Toca para continuar',
     'banner.practice.continue.pad': 'Pulsa A o B para continuar',
     'intro.play.touch': 'Toca para jugar',

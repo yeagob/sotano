@@ -44,7 +44,7 @@ export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: rea
     `<span>${esc(tx.description)}</span>` +
     `<p class="effect">${esc(fill(tx.effect, controlParams(device)))}</p>` +
     (!def.hideVisibleCredit && tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : '') +
-    `${lines.concat(syn).join('')}<p class="dismiss">${th(forDevice('banner.practice.continue', device))}</p></div></div>`;
+    `${lines.concat(syn).join('')}<p class="dismiss">${th(forDevice('banner.practice.continue', device), controlParams(device))}</p></div></div>`;
 }
 
 /**
