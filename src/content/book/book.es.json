@@ -1293,10 +1293,61 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "82-hall-n", "layout": "prose", "text": "Eran seres como animales de peluche, había demasiada luz, pero se desprendía una sensación de infinita luz, amistad y amor. Fueron testigos de mi decisión: «quiero ir hasta el final». Sentí como asentían. Entonces. Lo sentí. Era Yo. El Sonido del Silencio. Sentí como Era... Y como volvía a Ser." }
+          "north": { "id": "82-hall-n", "layout": "prose", "text": "Eran seres como animales de peluche, había demasiada luz, pero se desprendía una sensación de infinita luz, amistad y amor. Fueron testigos de mi decisión: «quiero ir hasta el final». Sentí como asentían. Entonces. Lo sentí. Era Yo. El Sonido del Silencio. Sentí que Era... \nSentí que todo desaparecía y que volvía a Ser uno con todo. Yo fui la Unidad." }
         },
         "roots-step": {
           "north": { "id": "82-step-n", "layout": "prose", "text": "Como latidos del Ser, sentía como cada instante infinito Era. En medio del silencio, lo sentía todo. Estaban, Eran. Absolutos cada uno, sin más definición, Era. Fui devuelto a mi cuerpo. Al día siguiente se lo conté. No se sorprendió, simplemente me dijo: «Claro, es por el símbolo que llevas grabado en tu nuca»" }
+        }
+      }
+    },
+    {
+      "id": "book-end",
+      "kind": "book",
+      "blank": true,
+      "panels": {
+        "roots-hall": {
+          "north": { "id": "83-hall-n", "layout": "title", "text": "FIN" },
+          "south": { "id": "83-hall-s", "layout": "title", "text": "FIN" }
+        },
+        "roots-step": {
+          "north": { "id": "83-step-n", "layout": "title", "text": "FIN" },
+          "south": { "id": "83-step-s", "layout": "title", "text": "FIN" }
+        },
+        "roots-dig": {
+          "north": { "id": "83-dig-n", "layout": "title", "text": "FIN" },
+          "south": { "id": "83-dig-s", "layout": "title", "text": "FIN" }
+        },
+        "roots-mend": {
+          "north": { "id": "83-mend-n", "layout": "title", "text": "FIN" },
+          "south": { "id": "83-mend-s", "layout": "title", "text": "FIN" }
+        },
+        "roots-pit": {
+          "north": { "id": "83-pit-n", "layout": "title", "text": "FIN" },
+          "south": { "id": "83-pit-s", "layout": "title", "text": "FIN" }
+        },
+        "roots-bridge": {
+          "north": { "id": "83-bridge-n", "layout": "title", "text": "FIN" },
+          "south": { "id": "83-bridge-s", "layout": "title", "text": "FIN" }
+        },
+        "roots-seal": {
+          "north": { "id": "83-seal-n", "layout": "title", "text": "FIN" },
+          "south": { "id": "83-seal-s", "layout": "title", "text": "FIN" }
+        },
+        "roots-crates": {
+          "north": { "id": "83-crates-n", "layout": "title", "text": "FIN" },
+          "south": { "id": "83-crates-s", "layout": "title", "text": "FIN" }
+        },
+        "roots-spring": {
+          "north": { "id": "83-spring-n", "layout": "title", "text": "FIN" },
+          "south": { "id": "83-spring-s", "layout": "title", "text": "FIN" }
+        },
+        "roots-gift": {
+          "north": { "id": "83-gift-n", "layout": "title", "text": "FIN" },
+          "south": { "id": "83-gift-s", "layout": "title", "text": "FIN" }
+        },
+        "roots-door": {
+          "north": { "id": "83-door-n", "layout": "title", "text": "FIN" },
+          "south": { "id": "83-door-s", "layout": "title", "text": "FIN" }
         }
       }
     }

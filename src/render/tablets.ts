@@ -526,7 +526,7 @@ function carveProse(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'pr
     g.fillStyle = css('ink.line'); g.fillText(first, x, top + lh + 26);
   }
   const measureAt = measurer(g, '', SERIF);
-  const fit = fitBlock(rest, width, 8, { from: px, to: px }, measureAt, { first: indent, lines: drop ? 2 : 0 });
+  const fit = fitBlock(rest, width, 8, { from: px, to: p.text.length > 320 ? 26 : px }, measureAt, { first: indent, lines: drop ? 2 : 0 });
   if (!fit.fits) over.push('text');
   font(g, '', fit.px, SERIF);
   fit.lines.forEach((line, i) => carveText(g, line, x + (i < 2 ? indent : 0), top + i * lh, 'ink.line'));

@@ -3,7 +3,7 @@
 // rules (RootsBook) and the save record (meta.ts), and speaks to the renderer only through WallSink, so the whole
 // of it runs in tests without three.js or the DOM. The game (game.ts) owns one keeper per run, made by `openRoots`.
 
-import { ROOM_KEYS, SIDES, pageCount, panelAt, readingBook, type Book, type BookLayout, type Panel, type RoomKey, type Side } from '../content/book';
+import { ROOM_KEYS, SIDES, literaryRounds, pageCount, panelAt, readingBook, type Book, type BookLayout, type Panel, type RoomKey, type Side } from '../content/book';
 import { GUIDE_FIRST, GUIDE_PAGES } from '../content/book/achievement-guide';
 import { TOTAL_GUIDE_PAGES } from '../content/book/practice-guide';
 import { rootsRoomKey } from '../content/rooms';
@@ -83,8 +83,10 @@ export class RootsKeeper {
 
   constructor(private readonly o: RootsKeeperOptions) {
     const start = o.startPage ?? o.resumePage ?? o.record.roots.page;
+    const authored = o.book();
     this.book = new RootsBook({
-      pages: pageCount(o.book()),
+      pages: pageCount(authored),
+      authoredRounds: literaryRounds(authored),
       guidePages: TOTAL_GUIDE_PAGES,
       priorGuidePages: GUIDE_PAGES,
       onForwardTurn: o.onForwardTurn,
