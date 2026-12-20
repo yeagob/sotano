@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import signatures from './fixtures/practice-guide-content.json';
 import { GUIDE_FIRST, GUIDE_PAGES, GUIDE_ROOMS, GUIDE_SLOTS } from '../src/content/book/achievement-guide';
-import { GUIDE_PRACTICES, PRACTICE_GUIDE_START, PRACTICE_GUIDE_PAGES, TOTAL_GUIDE_PAGES } from '../src/content/book/practice-guide';
+import { ACHIEVEMENT_GUIDE_START, GUIDE_PRACTICES, PRACTICE_GUIDE_START, PRACTICE_GUIDE_PAGES, TOTAL_GUIDE_PAGES } from '../src/content/book/practice-guide';
 import { BOOK_SLOT_MAP, loadBook, readingBook, panelAt } from '../src/content/book';
 import { resolveImage } from '../src/content/book/images';
 import { practiceNumber } from '../src/content/practice-order';
@@ -17,7 +17,7 @@ import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
 import { sampleSnapshot } from './helpers/run-snapshot';
 
 describe('the bilingual wall catalogue of practices', () => {
-  it('uses the real reading order and places every active practice exactly once between logros and book', () => {
+  it('uses the real reading order and places every active practice exactly once between the tutorial and achievements', () => {
     const ids = GUIDE_PRACTICES.map(d => d.id);
     expect(new Set(ids)).toEqual(new Set(ITEMS.map(d => d.id)));
     expect(ids).not.toContain('dowsing');
@@ -25,8 +25,9 @@ describe('the bilingual wall catalogue of practices', () => {
     expect(numbers.every((n, i) => n !== undefined && (i === 0 || n > numbers[i - 1]!))).toBe(true);
     for (const lang of ['en', 'es'] as const) {
       const authored = loadBook(lang), book = readingBook(authored);
-      expect(book.pages[PRACTICE_GUIDE_START - 2].id).toBe(`achievements-${GUIDE_PAGES}`);
-      expect(book.pages[PRACTICE_GUIDE_START + PRACTICE_GUIDE_PAGES - 1]).toBe(authored.pages[GUIDE_FIRST - 1]);
+      expect(book.pages[PRACTICE_GUIDE_START - 2]).toBe(authored.pages[GUIDE_FIRST - 2]);
+      expect(book.pages[ACHIEVEMENT_GUIDE_START - 1].id).toBe('achievements-1');
+      expect(book.pages[ACHIEVEMENT_GUIDE_START + GUIDE_PAGES - 1]).toBe(authored.pages[GUIDE_FIRST - 1]);
       expect(book.pages.at(-1)?.id).toBe(authored.pages.at(-1)?.id);
       const found: string[] = [];
       for (let page = PRACTICE_GUIDE_START; page < PRACTICE_GUIDE_START + PRACTICE_GUIDE_PAGES; ++page) {
@@ -65,7 +66,7 @@ describe('the bilingual wall catalogue of practices', () => {
   it('preserves save cursors before, within and after both wall guides, including the authored 69 milestone', () => {
     const layout = rootsLayout();
     const seen: [number, number][] = [];
-    const book = new RootsBook({ pages: 82, current: 7, guidePages: TOTAL_GUIDE_PAGES, priorGuidePages: GUIDE_PAGES,
+    const book = new RootsBook({ pages: 82, current: 7, guidePages: TOTAL_GUIDE_PAGES, priorGuidePages: GUIDE_PAGES, practiceGuideFirst: true,
       onForwardTurn: (from, to) => seen.push([from, to]) });
     const restore = (page: number, version?: 1 | 2) => {
       book.importState({ guideVersion: version, shown: page, painted: [[layout.start, page]],
@@ -76,17 +77,25 @@ describe('the bilingual wall catalogue of practices', () => {
     expect(restore(69)).toBe(69 + TOTAL_GUIDE_PAGES);
     expect(restore(69 + GUIDE_PAGES, 1)).toBe(69 + TOTAL_GUIDE_PAGES);
     expect(book.pageStone()).toBe(69);
-    expect(restore(PRACTICE_GUIDE_START - 1, 1)).toBe(PRACTICE_GUIDE_START - 1);
-    expect(restore(PRACTICE_GUIDE_START, 2)).toBe(PRACTICE_GUIDE_START);
+    const oldPracticeStart = GUIDE_FIRST + GUIDE_PAGES;
+    expect(restore(GUIDE_FIRST - 1, 1)).toBe(GUIDE_FIRST - 1);
+    expect(restore(GUIDE_FIRST, 1)).toBe(ACHIEVEMENT_GUIDE_START);
+    expect(restore(oldPracticeStart - 1, 2)).toBe(ACHIEVEMENT_GUIDE_START + GUIDE_PAGES - 1);
+    expect(restore(oldPracticeStart, 2)).toBe(PRACTICE_GUIDE_START);
     const saved = sampleSnapshot();
     saved.extra.book = book.exportState();
     const decoded = decodeRunSnapshot(encodeRunSnapshot(saved))?.extra.book;
     expect(decoded?.guideVersion).toBe(2);
+    expect(decoded?.shown).toBe(oldPracticeStart);
+    const previousEdition = new RootsBook({ pages: 82, current: 7, guidePages: TOTAL_GUIDE_PAGES, priorGuidePages: GUIDE_PAGES });
+    previousEdition.importState(decoded!);
+    expect(previousEdition.shown).toBe(oldPracticeStart);
     book.importState(decoded!);
+    expect(book.shown).toBe(PRACTICE_GUIDE_START);
     expect(restore(PRACTICE_GUIDE_START - 1, 2)).toBe(PRACTICE_GUIDE_START - 1);
     expect(seen).toEqual([]);
     book.enterRoom(layout.ring[0]);
-    for (let lap = 0; lap <= PRACTICE_GUIDE_PAGES; ++lap) {
+    for (let lap = 0; lap <= TOTAL_GUIDE_PAGES; ++lap) {
       for (const room of [...layout.ring.slice(1), layout.ring[0]]) book.enterRoom(room);
     }
     expect(seen[0]).toEqual([PRACTICE_GUIDE_START - 1, PRACTICE_GUIDE_START]);
@@ -94,6 +103,6 @@ describe('the bilingual wall catalogue of practices', () => {
     expect(book.current).toBe(7);
     expect(book.pageStone()).toBe(7);
     for (const room of [...layout.ring.slice(1).reverse(), layout.ring[0]]) book.enterRoom(room);
-    expect(seen).toHaveLength(PRACTICE_GUIDE_PAGES + 1);
+    expect(seen).toHaveLength(TOTAL_GUIDE_PAGES + 1);
   });
 });

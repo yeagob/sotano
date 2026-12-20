@@ -20,8 +20,7 @@
     ["kamino-camino-solitario",59,64],
     ["kamino-sucede",65,70],
     ["kamino-playa",71,75],
-    ["kamino-om-mani-3",76,81],
-    ["kamino-om-mani-9",82,82],
+    ["kamino-om-mani-3",76,82],
     ["book-end",83,83]
   ],
   "elder": {
@@ -90,13 +89,14 @@
     "kamino-playa": ["kamino-playa",["roots-hall","north"],["roots-step","south"]],
     "kamino-ego-soy-yo": ["kamino-playa",["roots-dig","south"],["roots-mend","north"]],
     "kamino-uno-se-pregunta": ["kamino-playa",["roots-pit","north"],["roots-bridge","south"]],
-    "kamino-om-mani": ["kamino-playa",["roots-seal","north"],["roots-crates","south"]],
-    "kamino-om-mani-2": ["kamino-playa",["roots-spring","north"],["roots-gift","south"]],
-    "kamino-om-mani-3": ["kamino-om-mani-3",["roots-hall","north"],["roots-step","south"]],
-    "kamino-om-mani-4": ["kamino-om-mani-3",["roots-dig","north"],["roots-mend","north"]],
-    "kamino-om-mani-5": ["kamino-om-mani-3",["roots-mend","south"],["roots-pit","south"]],
-    "kamino-om-mani-6": ["kamino-om-mani-3",["roots-bridge","north"],["roots-seal","north"]],
-    "kamino-om-mani-7": ["kamino-om-mani-3",["roots-crates","south"],["roots-spring","north"]],
-    "kamino-om-mani-8": ["kamino-om-mani-3",["roots-spring","south"],["roots-gift","north"]]
+    "kamino-om-mani": ["kamino-om-mani-3",["roots-hall","south"],["roots-step","north"]],
+    "kamino-om-mani-2": ["kamino-om-mani-3",["roots-step","south"],["roots-dig","north"]],
+    "kamino-om-mani-3": ["kamino-om-mani-3",["roots-dig","south"],["roots-mend","north"]],
+    "kamino-om-mani-4": ["kamino-om-mani-3",["roots-mend","south"],["roots-pit","north"]],
+    "kamino-om-mani-5": ["kamino-om-mani-3",["roots-pit","south"],["roots-bridge","north"]],
+    "kamino-om-mani-6": ["kamino-om-mani-3",["roots-bridge","south"],["roots-seal","north"]],
+    "kamino-om-mani-7": ["kamino-om-mani-3",["roots-seal","south"],["roots-crates","north"]],
+    "kamino-om-mani-8": ["kamino-om-mani-3",["roots-crates","south"],["roots-spring","north"]],
+    "kamino-om-mani-9": ["kamino-om-mani-3",["roots-spring","south"],["roots-gift","north"]]
   }
 }

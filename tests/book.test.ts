@@ -59,13 +59,13 @@ describe('the shipped book', () => {
     expect(loadBook('es').pages.map(p => p.id)).toEqual(shipped('en').pages.map(p => p.id));
   });
 
-  it('authors exactly six tutorial pages, then seventeen real literary pages', () => {
+  it('authors exactly six tutorial pages, then sixteen real literary pages', () => {
     const book = shipped('en');
-    expect(pageCount(book)).toBe(23);
-    expect(book.pages.map(p => p.kind)).toEqual([...Array(6).fill('tutorial'), ...Array(17).fill('book')]);
+    expect(pageCount(book)).toBe(22);
+    expect(book.pages.map(p => p.kind)).toEqual([...Array(6).fill('tutorial'), ...Array(16).fill('book')]);
     expect(book.pages[6].id).toBe('book-title');
     expect(book.pages[7].id).toBe('book-epigraph');
-    expect(book.pages.at(-2)?.id).toBe('kamino-om-mani-9');
+    expect(book.pages.at(-2)?.id).toBe('kamino-om-mani-3');
     expect(book.pages.at(-1)?.id).toBe('book-end');
     expect(book.pages.slice(6).every(page => page.blank)).toBe(true);
   });
@@ -368,10 +368,13 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
     expectProblem(problemsOf(en, es), '"text" is 221 characters with the longest labels, the budget is 220');
   });
 
-  it('rule 8: a prose text is within its budget of 320 characters', () => {
+  it('accepts long prose while still checking its whitespace', () => {
     const en = copyEn();
-    slot(en, 10, 'roots-hall', 'south').text = 'a'.repeat(321);
-    expectProblem(problemsOf(en, copyEs()), 'the budget is 320');
+    const panel = slot(en, 10, 'roots-hall', 'south');
+    panel.text = 'A long panel of text. '.repeat(24).trim();
+    expect(problemsOf(en, copyEs())).toEqual([]);
+    panel.text += ' ';
+    expectProblem(problemsOf(en, copyEs()), 'leading or trailing space');
   });
 
   it('rule 8: a placeholder counts at its longest label', () => {
