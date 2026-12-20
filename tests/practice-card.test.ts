@@ -98,14 +98,13 @@ describe('practice card scroll (#375)', () => {
 
 
 describe('practice card jump dismissal copy (#1108)', () => {
-  it.each([['en', 'Space', 'press Space'], ['es', 'Espacio', 'pulsa Espacio']])(
-    'names the jump key in %s', (lang, key, phrase) => {
+  it.each([['en', 'press space', 'Enter'], ['es', 'pulsa espacio', 'Intro']])(
+    'names the jump key in %s', (lang, phrase, oldKey) => {
       setLocale(lang);
       const def = ITEM_BY_ID.get('acceptance')!;
       const card = practiceBannerHtml(def, itemText(def), [], [], 'keyboard');
       expect(card).toContain(phrase);
-      expect(card).not.toContain(lang === 'en' ? 'Enter' : 'Intro');
-      expect(key).toBeTruthy();
+      expect(card).not.toContain(oldKey);
     },
   );
 });
