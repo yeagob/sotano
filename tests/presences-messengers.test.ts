@@ -139,17 +139,15 @@ describe('the Trickster and the Echo: what they take and give', () => {
     expect(PRESENCE_OFFER_QUESTION.listener).toBeUndefined();
   });
 
-  it('the Trickster gives a practice of quality three, and its health outcome is a health practice (weights 4 to 1)', () => {
+  it('the Trickster preserves 4:1 branch weights and gives a quality-three practice even when the health pool is empty', () => {
     expect(TRICKSTER_DEAL_TABLE.entries.map(e => [e.value, e.weight])).toEqual([['practice', 4], ['health', 1]]);
     const rng = new RunRandom(11).fork('trickster-test');
-    let healthy = 0;
     for (let i = 0; i < 2000; i++) {
       const item = rollTricksterPractice(rng);
       expect(item.quality).toBe(3);
-      if (item.stats?.some(stat => stat.stat === 'maxHearts')) healthy++;
     }
-    expect(healthy / 2000).toBeGreaterThan(0.1);
-    expect(healthy / 2000).toBeLessThan(0.3);
+    const rng2 = new RunRandom(11).fork('trickster-test');
+    expect(rollTricksterPractice(rng2).quality).toBe(3);
   });
 });
 

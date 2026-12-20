@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ITEM_BY_ID } from '../src/content/items';
 import { computeStats, BASE_STATS, type StatMod } from '../src/core/stats';
-import { itemText } from '../src/i18n/content';
+import { itemText, practiceTeaching } from '../src/i18n/content';
+import { practiceDetailHtml } from '../src/game/practice-card';
 import { setLocale } from '../src/i18n';
 
 // Four practices that did not add reach before (issue #162, owner decision on PR #171): each adds
-// one block of block reach through the existing `reach` stat, and says so in both languages.
+// one block of block reach through the existing `reach` stat. Grounding's reviewed prose describes its contact and launch changes; its stats list shows the retained reach.
 const REACH_PRACTICES = ['selfefficacy', 'secondbrain', 'grounding', 'kaizen'] as const;
 
 afterEach(() => setLocale('en'));
@@ -40,13 +41,22 @@ describe('reach practices (issue #162)', () => {
     }
   });
 
-  it('every effect text says the reach in English and in Spanish', () => {
-    for (const id of REACH_PRACTICES) {
+  it('the original three effect descriptions continue to state the reach in both languages', () => {
+    for (const id of REACH_PRACTICES.filter(id => id !== 'grounding')) {
       const def = ITEM_BY_ID.get(id)!;
       expect(def.effect, id).toMatch(/Reach \+1 block\.$/);
       setLocale('es');
       expect(itemText(def).effect, id).toMatch(/Alcance \+1 bloque\.$/);
       setLocale('en');
     }
+  });
+  it('Grounding retains the reach in its stats section without altering the approved effect', () => {
+    const def = ITEM_BY_ID.get('grounding')!;
+    for (const lang of ['en', 'es'] as const) {
+      setLocale(lang);
+      const html = practiceDetailHtml(def, itemText(def), practiceTeaching(def), [], () => '');
+      expect(html).toMatch(/stat-reach|reach|alcance/i);
+    }
+    expect(computeStats(mods('grounding')).reach).toBe(BASE_STATS.reach + 1);
   });
 });

@@ -1,9 +1,9 @@
 import { pal } from '../palette';
 import { defineItem, hook } from '../../items/types';
-import { GROUNDING_ID, GROUNDING_THROW_SPEED } from '../../combat/grounding';
+import { GROUNDING_THROW_SPEED } from '../../combat/grounding';
 
 export default defineItem({
-  id: GROUNDING_ID,
+  id: 'grounding',
   name: 'Grounding',
   description: 'Your feet connect you to the centre of the planet.',
   effect: 'With your feet on the ground, you take half the knockback and repel projections that run into you. Kick or throw a block and it flies faster, harder and farther.',
