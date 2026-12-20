@@ -74,6 +74,8 @@ const AIM_RANGE = 6;
 const AIM_RANGE_PROJECTION = 8;
 const BOUNCE_KEEP = 0.75;
 export const VOLLEY_SHARE = 0.6;
+export const volleyShare = (spec: Pick<IntentSpec, 'leadVolleyShare'>, k: number): number =>
+  k === 0 ? spec.leadVolleyShare ?? 1 : VOLLEY_SHARE;
 export const VOLLEY_SPREAD = 0.12;
 /** Seconds before an aura (the Transcendent state) touches the same projection again. */
 const AURA_CALM = 0.5;
@@ -313,9 +315,10 @@ export class Intents {
   fire(spec: IntentSpec, from: THREE.Vector3, dir: THREE.Vector3, inherit: THREE.Vector3) {
     const n = Math.max(1, Math.round(spec.volley));
     for (let k = 0; k < n; k++) {
-      if (k === 0) { this.shoot(spec, from, dir, inherit); continue; }
+      const multiplier = volleyShare(spec, k);
+      if (k === 0 && multiplier === 1) { this.shoot(spec, from, dir, inherit); continue; }
       const turn = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * VOLLEY_SPREAD;
-      const share = { ...spec, damage: spec.damage * VOLLEY_SHARE, mining: spec.mining * VOLLEY_SHARE, tags: new Set(spec.tags) };
+      const share = { ...spec, damage: spec.damage * multiplier, mining: spec.mining * multiplier, tags: new Set(spec.tags) };
       this.shoot(share, from, dir.clone().applyAxisAngle(UP, turn), inherit);
     }
   }
@@ -393,7 +396,7 @@ export class Intents {
     if (t.aimT <= 0) {
       t.aimT = AIM_EVERY;
       t.aim = t.spec.homingTarget === 'projection'
-        ? this.hooks.nearestEnemy(t.pos, AIM_RANGE_PROJECTION, t.spec.polarity)
+        ? this.hooks.nearestEnemy(t.pos, t.spec.unboundedProjectionHoming ? Infinity : AIM_RANGE_PROJECTION, t.spec.polarity)
         : this.hooks.nearestBlock(t.pos, AIM_RANGE);
     }
     if (!t.aim) return;

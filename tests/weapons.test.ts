@@ -246,11 +246,14 @@ describe('Remember Breathing (beam)', () => {
     expect(state.strikes).toBe(1);
   });
 
-  it('Dual Process fans two beams and Triangulation three, the extras at 60%', () => {
+  it('fans any volley with full lead by default; Contemplating Polarity deals 60% for every ray', () => {
     const eye = new THREE.Vector3(0.5, 1.6, 0.5), f = new THREE.Vector3(0, 0, -1), end = eye.clone().addScaledVector(f, 24);
     const fan = (volley: number) => beamRays({ volley, homing: 0, homingTarget: 'block' }, eye, f, end, 0);
     expect(fan(1).map(r => r.share)).toEqual([1]);
     expect(fan(2).map(r => r.share)).toEqual([1, VOLLEY_SHARE]);
+    const polarity = (volley: number) => beamRays({ volley, leadVolleyShare: 0.6, homing: 0, homingTarget: 'block' }, eye, f, end, 0);
+    expect(polarity(2).map(r => r.share)).toEqual([0.6, 0.6]);
+    expect(polarity(4).map(r => r.share)).toEqual([0.6, 0.6, 0.6]);
     const three = fan(3);
     expect(three.map(r => r.share)).toEqual([1, VOLLEY_SHARE, VOLLEY_SHARE]);
     // the extras turn around up, one to each side
@@ -460,6 +463,21 @@ describe('Remember Breathing (beam)', () => {
     expect(outside.state.hits).toEqual([]);
   });
 
+  it('Eye Contact can steer the breath toward targets beyond eight blocks without increasing beam reach', () => {
+    const far = [{ id: 8, x: 2.5, y: 0.6, z: -13.5, hw: 0.4, h: 1.6 }];
+    const base = { homing: 10, homingTarget: 'projection' as const };
+    const capped = castOnce({ fill: 0, stats: { fireRate: 2.7 }, shot: base, targets: far });
+    const contact = castOnce({ fill: 0, stats: { fireRate: 2.7 }, shot: { ...base, unboundedProjectionHoming: true }, targets: far });
+    const tip = (scene: THREE.Scene) => visibleBeam(scene).tubes[0].userData.end as THREE.Vector3;
+    const direction = new THREE.Vector3(0, 0, -1);
+    const aim = (beam: Beam) => (beam as unknown as {
+      aimAt(p: THREE.Vector3, d: THREE.Vector3, targets: typeof far): THREE.Vector3 | null;
+    }).aimAt(MOUTH, direction, far);
+    expect(aim(capped.beam)).toBeNull();
+    expect(aim(contact.beam)?.z).toBe(far[0].z);
+    expect(tip(contact.scene).distanceTo(MOUTH)).toBeLessThanOrEqual(24);
+  });
+
   it('Dowsing curves the rays toward the nearest block', () => {
     const shot = { homing: 3, homingTarget: 'block' as const };
     const target = [{ id: 3, x: 3.7, y: 0.6, z: -5, hw: 0.4, h: 1.6 }];
@@ -530,7 +548,7 @@ function castOnce(opts: Parameters<typeof fakeHost>[0], after = 0.15) {
   const beam = new Beam(scene, host);
   state.casting = true; run(beam, 1.05, 1 / 60);
   state.casting = false; run(beam, after, 1 / 60);
-  return { scene, state };
+  return { scene, state, beam };
 }
 
 describe('Remember Breathing takes the shot practices (issue #257)', () => {

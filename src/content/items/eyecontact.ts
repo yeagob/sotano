@@ -7,10 +7,11 @@ import { DOWSING_PAUSED } from './dowsing';
 // it has no effect, so it is not set aside and Eye Contact guides alone.
 export default defineItem({
   id: 'eyecontact',
-  name: 'Eye Contact',
-  description: 'Looking at what you fear instead of away from it.',
-  effect: 'Intentions curve toward the nearest projection within 8 blocks.',
+  name: "Look into Someone’s Eyes",
+  description: "Sometimes it takes looking someone in the eye to see ourselves.",
+  effect: "Your intentions curve toward the nearest projection.",
   pools: { treasure: 1 },
+  stackable: false,
   tags: ['throat', 'will', 'aim'],
   color: pal('path.will.glow'),
   quality: 3,
@@ -31,11 +32,11 @@ export default defineItem({
     ],
     palette: { i: pal('ink.bevel'), b: pal('path.will.glow'), p: pal('chakra.throat.base'), h: pal('bone.paper') },
   },
-  messages: { takesOver: 'Eye Contact now guides your intentions; Dowsing is set aside.' },
+  messages: { takesOver: 'Look into Someone’s Eyes now guides your intentions; Dowsing is set aside.' },
   onGain(api) { if (!DOWSING_PAUSED && api.has('dowsing')) api.toast('takesOver'); },
   hooks: [
     // strong enough to bend a shot into a projection a few blocks off the line (3 only grazes it);
     // the last gained of Dowsing and Eye Contact writes last, so it sets both the strength and the target
-    hook('fire', e => { e.intent.homing = 10; e.intent.homingTarget = 'projection'; }, { id: 'aim', priority: 20 }),
+    hook('fire', e => { e.intent.homing = 10; e.intent.homingTarget = 'projection'; e.intent.unboundedProjectionHoming = true; }, { id: 'aim', priority: 20 }),
   ],
 });

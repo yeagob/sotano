@@ -98,7 +98,7 @@ export const STAT_LIMITS: Record<StatName, [number, number]> = {
   carry: [1, 9],
   kick: [0.2, 6],
   throw: [0.2, 6],
-  crush: [0, 200],
+  crush: [0, Infinity], // Exposure adds 20 per copy without a cumulative cap.
   headbutt: [-1, 3],
   maxHearts: [1, 15],
   invuln: [0.2, 5],
