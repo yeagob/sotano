@@ -1152,8 +1152,8 @@ export const ES: Catalog = {
     'teach.dualprocess.lesson': 'Antes de una decisión importante, fíjate en tu primera respuesta rápida; luego para y revísala despacio. Pregúntate qué le dirías a un amigo. Usa la mente rápida para lo cotidiano y la lenta para lo que importa.',
     'teach.exposure.quote': 'El miedo al que te acercas despacio se hace más pequeño cada vez.',
     'teach.exposure.lesson': 'Haz una lista de lo que evitas, de lo más fácil a lo más difícil. Afronta lo más fácil y quédate hasta que el miedo empiece a bajar; luego da el siguiente paso. Para miedos fuertes, busca un profesional que lo recorra contigo.',
-    'teach.flow.quote': 'Cuando la tarea es justo lo bastante difícil, el tiempo desaparece.',
-    'teach.flow.lesson': 'Elige un reto un poco por encima de tu habilidad, con una meta clara y una respuesta rápida. Quita las interrupciones. Si te aburre, sube el listón; si te desborda, bájalo.',
+    'teach.flow.quote': "Cuando dejamos de forzar las cosas, cada movimiento encuentra su ritmo",
+    'teach.flow.lesson': "Deja de forzar lo que no toca. Deja de intentar ser quien no eres. Relájate y disfruta de lo que está ocurriendo. Solo así podrás desatar el verdadero potencial de todo tu ser",
     'teach.forgiveness.quote': 'Suéltalo, y tus manos vuelven a estar libres.',
     'teach.forgiveness.lesson': 'Perdonar no es decir que estuvo bien, ni quedarte cerca de quien te hizo daño. Es elegir dejar de cargar con el peso. Empieza por poco: escribe lo que hoy estás dispuesto a soltar.',
     'teach.gratitude.quote': 'Lo que notas, crece.',
@@ -2128,9 +2128,9 @@ export const ES: Catalog = {
         effect: 'Caminar contra cualquier bloque a tu alrededor (nunca los de abajo) lo desgasta: 20 de daño a bloques por segundo, la armadura sigue contando. Los bloques blandos caen al instante; la obsidiana tarda segundos.',
       },
       flow: {
-        name: 'Flujo',
-        description: 'Absorto en la tarea, todo se acelera: te mueves y lanzas más rápido.',
-        effect: 'Velocidad de movimiento +30 %. Cadencia +0,5 por segundo.',
+        name: "Dejar que fluya",
+        description: "Cuando dejamos de forzar las cosas, cada movimiento encuentra su ritmo",
+        effect: "Velocidad de movimiento +30 %. Altura de salto +15 %.",
       },
       forgiveness: {
         name: 'Perdón',

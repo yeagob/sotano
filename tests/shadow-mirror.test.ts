@@ -167,7 +167,8 @@ describe('the Shadow: the mirror', () => {
     expect(fast.shot.strands).toEqual([1, 0.6, 0.6]);
     expect(fast.shot.radius).toBeCloseTo(0.12 * 1.4, 9);
     expect(fast.move).toBeCloseTo(1.3, 9);
-    expect(fast.shot.interval).toBeLessThan(FALLBACK.shot.interval / 2);
+    expect(fast.shot.interval).toBeCloseTo(FALLBACK.shot.interval / 2, 9);
+    expect(fast.jump / FALLBACK.jump).toBeCloseTo(Math.sqrt(1.15), 9);
   });
 
   it('copies the diminishing Force bonus of Mindful Focus', () => {

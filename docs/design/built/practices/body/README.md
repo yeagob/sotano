@@ -10,7 +10,7 @@ The folder holds the practices whose first path tag is body. Practices that also
 
 | Practice | Quality | Also on | Found in |
 |---|---|---|---|
-| [Flow](FLOW.md) | 2 | none | treasure rooms, boss rewards |
+| [Let It Flow](FLOW.md) | 2 | none | treasure rooms, boss rewards |
 | [Grounding](GROUNDING.md) | 1 | none | treasure rooms |
 | [Satori](SATORI.md) | 4 | Mind, Emotion, Will | treasure rooms, vault rooms |
 | [Box Breathing](BOX-BREATHING.md) | 2 | Emotion | treasure rooms, boss rewards |
@@ -34,6 +34,5 @@ The folder holds the practices whose first path tag is body. Practices that also
 ## Open questions in this folder
 
 - [Walk Slowly](WALK-SLOWLY.md): the depth of the slowed sound, its visual feedback and recipe.
-- [Flow](FLOW.md): Naming N7: the name is the central term of the credited book. Verify whether the author coined it; if so, the lore rule (Caution) applies. The owner decides.
 
 - [Yielding to the Wall](WALL-SLIDE.md): cling to a wall you fall against, and stay there until you jump.

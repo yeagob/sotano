@@ -23,6 +23,23 @@ const ON_CLOSE = { startedOnCard: true, endedOnCard: true, endedOnClose: true };
 const ON_TEXT = { startedOnCard: true, endedOnCard: true, endedOnClose: false };
 const OUTSIDE = { startedOnCard: false, endedOnCard: false, endedOnClose: false };
 
+
+describe('Let It Flow bilingual copy', () => {
+  it.each([
+    ['es', ["Dejar que fluya","Cuando dejamos de forzar las cosas, cada movimiento encuentra su ritmo","Deja de forzar lo que no toca. Deja de intentar ser quien no eres. Relájate y disfruta de lo que está ocurriendo. Solo así podrás desatar el verdadero potencial de todo tu ser","Velocidad de movimiento +30 %. Altura de salto +15 %."]],
+    ['en', ["Let It Flow","When we stop forcing things, every movement finds its rhythm.","Stop forcing what isn’t called for. Stop trying to be someone you’re not. Relax and enjoy what’s happening. Only then can you unlock your full potential.","Movement speed +30%. Jump height +15%."]],
+  ] as const)('shows name, short line, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('flow')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name, description: line, effect });
+    expect(lesson).toEqual({ quote: line, lesson: teaching });
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(line);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(teaching);
+    expect(tx.inspiredBy).toBeUndefined();
+  });
+});
+
 describe('practice card press travel under a locked pointer (#552)', () => {
   // A locked pointer keeps its clientX and clientY, so only the movement tells how far a press went.
   const JITTER = [[3, 0], [-3, 0], [4, 1], [-4, -1], [5, 0], [-5, 0], [2, 2], [-2, -2]];

@@ -9,7 +9,7 @@ import { Rng } from '../src/core/rng';
 import { BASE_STATS, StatSheet, type StatName } from '../src/core/stats';
 import { createBus, type GameBus, type GameEvents } from '../src/game/events';
 import { Inventory } from '../src/items/inventory';
-import { ItemPools } from '../src/items/pool';
+import { choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, ItemPools } from '../src/items/pool';
 import { ACTOR_EVENTS, defineItem, defineSynergy, hook, type HostApi, type ItemDef, type SynergyDef } from '../src/items/types';
 
 const T = { quality: 0 as const, icon: { rows: [], palette: {} }, effect: '' };
@@ -27,6 +27,36 @@ function setup(catalog: readonly ItemDef[] = ITEMS, synergies: readonly SynergyD
   const inv = new Inventory(new Map(catalog.map(i => [i.id, i])), synergies, stats, () => bus, () => api);
   return { bus, stats, inv, api };
 }
+
+describe('Let It Flow', () => {
+  it('keeps additive movement, multiplies jump height and no longer affects cadence', () => {
+    const { inv, stats } = setup(ITEMS, []);
+    stats.add({ stat: 'moveSpeed', layer: 'add', value: 0.2, source: 'other' });
+    stats.add({ stat: 'jump', layer: 'mul', value: 2, source: 'other' });
+    const before = { ...stats.all };
+    expect(inv.gain('flow')).not.toBeNull();
+    expect(stats.get('moveSpeed')).toBeCloseTo(before.moveSpeed + 0.3);
+    expect(stats.get('jump')).toBeCloseTo(before.jump * 1.15);
+    expect(stats.get('fireRate')).toBe(before.fireRate);
+    expect(inv.gain('flow')).toBeNull();
+    inv.restore(['flow', 'flow']);
+    expect(inv.items.map(i => i.def.id)).toEqual(['flow']);
+  });
+
+  it('Choice grants the first copy and later pool, Twinning and Reflecting offers exclude it', () => {
+    const { inv } = setup(ITEMS, []);
+    const pools = new ItemPools(ITEMS);
+    const flow = ITEM_BY_ID.get('flow')!;
+    expect(choiceOffers(ITEMS, inv, pools)).toContain('flow');
+    expect(gainChosen(inv, pools, 'flow')?.instance.def).toBe(flow);
+    expect(pools.isTaken('flow')).toBe(true);
+    expect(choiceOffers(ITEMS, inv, pools)).not.toContain('flow');
+    expect(gainChosen(inv, pools, 'flow')).toBeNull();
+    expect(duplicateChoices(inv)).not.toContain('flow');
+    expect(duplicatePractice(inv, 'flow')).toBeNull();
+    expect(isDuplicable(flow)).toBe(false); // Reflecting uses this same eligibility for room targets.
+  });
+});
 
 describe('Mindful Focus copies', () => {
   it('adds half the preceding excavation and Force bonuses on every extra copy', () => {
