@@ -57,6 +57,7 @@ import { beingDef, carriedFrom, carriedPlain } from './run-carried';
 import { flaskName } from '../content/potion-text';
 import { heartTollPlan, tollIndex } from './toll';
 import { adoptMeta, defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaState, type MetaStore } from './meta';
+import { bookSectionAtLastPage } from './book-section-achievements';
 import { debugRootsPage, openRoots, roomKeyOf, type RootsKeeper, type WallSink } from './roots-keeper';
 import { FIRST_BOOK_PAGE } from './roots-book';
 import { mastery as achievedMastery, PLATINUM_ACHIEVEMENT, type Payload } from './achievements';
@@ -1276,6 +1277,10 @@ export class Game {
       book: () => loadBook(currentVoice().lang),
       images: panelImages,
       inView: room => this.rootsInView(room),
+      onForwardTurn: (from, to) => {
+        const section = to === from + 1 ? bookSectionAtLastPage(to) : undefined;
+        if (section) this.bus.emit('bookSectionReached', { section });
+      },
       startPage: resume ? undefined : this.debugRootsPage ?? undefined,
       resumePage: resume?.rootsPage,
     });
@@ -2229,10 +2234,16 @@ export class Game {
   private endRoots() {
     const book = this.roots;
     if (!book) return;
-    const wasUnlocked = book.current <= this.meta.roots.page;
+    const before = book.current;
+    const wasUnlocked = before <= this.meta.roots.page;
     const confirmedLast = book.canConfirmLastPage;
     const page = book.endRun();
-    if (page !== undefined) this.bus.emit('pageReached', { page, final: wasUnlocked && book.book.atBookEnd });
+    if (page !== undefined) {
+      if (wasUnlocked && page === before + 1 && bookSectionAtLastPage(page) === 'tutorial') {
+        this.bus.emit('bookSectionReached', { section: 'tutorial' });
+      }
+      this.bus.emit('pageReached', { page, final: wasUnlocked && book.book.atBookEnd });
+    }
     else if (confirmedLast) this.bus.emit('pageReached', { page: book.current, final: true });
   }
 
@@ -2278,6 +2289,7 @@ export class Game {
     this.bus.on('meditationAnother', { priority: 300, source, fn: p => this.achieved('meditationAnother', p) });
     this.bus.on('brew', { priority: 300, source, fn: p => this.achieved('brew', p) });
     this.bus.on('cook', { priority: 300, source, fn: p => this.achieved('cook', p) });
+    this.bus.on('bookSectionReached', { priority: 300, source, fn: p => this.achieved('bookSectionReached', p) });
     this.bus.on('pageReached', { priority: 300, source, fn: p => this.achieved('pageReached', p) });
     this.bus.on('playerDied', { priority: 300, source, fn: p => this.achieved('playerDied', p) });
     this.bus.on('surfaceEnter', { priority: 300, source, fn: p => this.achieved('surfaceEnter', p) });
@@ -2292,14 +2304,12 @@ export class Game {
     this.bus.on('bedrockTouch', { priority: 300, source, fn: p => this.achieved('bedrockTouch', p) });
     this.bus.on('treeStory', { priority: 300, source, fn: p => this.achieved('treeStory', p) });
     this.bus.on('completionPart', { priority: 300, source, fn: p => this.achieved('completionPart', p) });
-    this.bus.on('projectionConverted', { priority: 300, source, fn: p => this.achieved('projectionConverted', p) });
     this.bus.on('projectionConverted', { priority: 310, source: 'companion', fn: p => {
       if (this.sandbox || !this.keeper.live || !this.below) return;
       const def = ENEMY_BY_ID.get(p.def);
       if (!def || p.boss || (def.kind ?? 'projection') !== 'projection') return;
       this.bus.defer(() => this.welcomeCompanion('friendship'));
     } });
-    this.bus.on('projectionDestroyed', { priority: 300, source, fn: p => this.achieved('projectionDestroyed', p) });
     this.bus.on('synergyOn', { priority: 300, source, fn: p => {
       if (CHAKRAS.some(c => chakraSynergyId(c) === p.synergy)) this.hud.noteChakraUnlocked();
       this.achieved('synergyOn', p);

@@ -1,11 +1,11 @@
 // Frozen screenshot order. Re-capture the sheets if a name or description changes.
 export const GUIDE_IMAGE_IDS = [
-  'book.page.7', 'book.back', 'climb.surface', 'bedrock.touch', 'brew.first',
-  'cook.first', 'book.page.69', 'book.complete', 'photos.panel.full', 'meditation.ground',
+  'book.section.tutorial', 'book.back', 'climb.surface', 'bedrock.touch', 'brew.first',
+  'cook.first', 'book.section.achievements', 'book.complete', 'photos.panel.full', 'meditation.ground',
   'meditation.dusk', 'meditation.night', 'meditation.box', 'meditation.warm', 'meditation.river',
   'meditation.another', 'meditation.hour', 'presence.cartographer', 'presence.child', 'presence.echo',
   'presence.elder', 'presence.gardener', 'presence.listener', 'presence.mender', 'presence.trickster',
-  'presence.wanderer', 'projections.converted', 'projections.destroyed', 'boss.resistance.destroyed', 'boss.resistance.converted',
+  'presence.wanderer', 'book.section.practices', 'meditation.kundalini', 'boss.resistance.destroyed', 'boss.resistance.converted',
   'boss.inertia.destroyed', 'boss.inertia.converted', 'boss.insatiable.destroyed', 'boss.insatiable.converted', 'boss.overwhelm.destroyed',
   'boss.overwhelm.converted', 'boss.hoard.destroyed', 'boss.hoard.converted', 'boss.downpour.destroyed', 'boss.downpour.converted',
   'boss.threshold-guardian.destroyed', 'boss.threshold-guardian.converted', 'boss.verdict.destroyed', 'boss.verdict.converted', 'boss.grudge.destroyed',

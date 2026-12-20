@@ -34,6 +34,10 @@ export function matches(def: AchievementDef, event: string, payload: Payload): b
       if (!(want as readonly unknown[]).includes(got)) return false;
     } else if (got !== want) return false;
   }
+  if (def.each) {
+    const value = payload[def.each.field];
+    if (typeof value !== 'string' || !def.each.values.includes(value)) return false;
+  }
   return true;
 }
 
@@ -62,6 +66,20 @@ export function track(
     if (!matches(def, event, payload) || has(achievements, def.id)) continue;
     const step = def.amount ? amountOf(payload, def.amount) : 1;
     if (step === 0) continue; // an event with no amount to add counts nothing, and leaves no zero count in the save
+    if (def.each) {
+      const limit = def.times ?? 1;
+      const key = `${def.id}:${payload[def.each.field]}`;
+      const before = counts[key] ?? 0;
+      if (before < limit) counts = { ...counts, [key]: Math.min(limit, before + step) };
+      const keys = def.each.values.map(value => `${def.id}:${value}`);
+      if (!keys.every(k => (counts[k] ?? 0) >= limit)) continue;
+      achievements = { ...achievements, [def.id]: now };
+      unlocked.push(def);
+      const rest = { ...counts };
+      for (const k of keys) delete rest[k];
+      counts = rest;
+      continue;
+    }
     const seen = (has(counts, def.id) ? counts[def.id] : 0) + step;
     if (seen < (def.times ?? 1)) {
       counts = { ...counts, [def.id]: seen };
@@ -126,6 +144,9 @@ export function catalogueErrors(catalogue: readonly AchievementDef[] = ACHIEVEME
     if (def.amount !== undefined && (!/^[a-zA-Z]+$/.test(def.amount) || def.times === undefined)) {
       errors.push(`${at}: amount must name a payload field, and needs times (the sum to reach)`);
     }
+    if (def.each && (def.times === undefined || def.amount !== undefined || !/^[a-zA-Z]+$/.test(def.each.field)
+      || !def.each.values.length || new Set(def.each.values).size !== def.each.values.length
+      || def.each.values.some(v => !/^[a-z0-9.-]+$/.test(v)))) errors.push(`${at}: each needs a field, distinct values and times`);
     if (def.times !== undefined && !(Number.isInteger(def.times) && def.times >= 1)) errors.push(`${at}: times must be a whole number from 1`);
     for (const [field, want] of Object.entries(def.where ?? {})) {
       const ok = Array.isArray(want)

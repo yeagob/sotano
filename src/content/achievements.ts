@@ -23,7 +23,7 @@ import { CHAKRAS_ALL_ACHIEVEMENT } from './chakras';
  * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354), and `chakrasAll`, the seven
  * chakra achievements unlocked (issue #362), and `deityWon`, a deity of the sky won (issue #361).
  */
-export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved', 'completionPart', 'deityWon', 'treeReconciled', 'hellEntered', 'meditationAnother', 'chakrasAllInRun', 'secretRoomEntered', 'secretBreathingAcquired'] as const;
+export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'bookSectionReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved', 'completionPart', 'deityWon', 'treeReconciled', 'hellEntered', 'meditationAnother', 'chakrasAllInRun', 'secretRoomEntered', 'secretBreathingAcquired'] as const;
 export type AchievementEvent = (typeof ACHIEVEMENT_EVENTS)[number];
 
 export type WhereValue = string | number | boolean | readonly (string | number)[];
@@ -38,6 +38,8 @@ export interface AchievementDef {
   readonly times?: number;
   /** A payload field of a number, added to the count instead of 1 (a sum across runs, e.g. seconds of meditation). */
   readonly amount?: string;
+  /** With times, count each value separately and require every one to reach the quota. */
+  readonly each?: { readonly field: string; readonly values: readonly string[] };
 }
 
 /** The bosses of the catalogue: the ids of src/content/bosses (each one has a `destroyed` and a `converted` entry). */
@@ -55,6 +57,8 @@ export const ACHIEVEMENT_DEITIES = ['panda', 'koala', 'elephant', 'lion', 'horse
 
 /** The meditations of the catalogue: the scene ids of src/content/presences/meditations.ts. */
 export const ACHIEVEMENT_MEDITATIONS = ['ground', 'dusk', 'night', 'box', 'warm', 'river'] as const;
+export const KUNDALINI_MEDITATIONS = ['mula', 'sufi', 'fire'] as const;
+export type BookAchievementSection = 'tutorial' | 'achievements' | 'practices';
 
 /**
  * The final achievement's id. The completion percentage (COMPLETION.md) does not count it: it is the reward for reaching
@@ -66,19 +70,19 @@ export const COMPLETION_ACHIEVEMENT = 'completion.full';
 export const BESTIARY_ACHIEVEMENT = 'bestiary.full';
 
 /** Kept only for profiles that already earned them. Not unlockable or required for current completion. */
-export const RETIRED_BOOK_ACHIEVEMENTS = ['book.page.54', 'book.page.100'] as const;
-export const RETIRED_ACHIEVEMENTS = [...RETIRED_BOOK_ACHIEVEMENTS, 'boss.shadow.max-difficulty', 'mind.crafter', COMPLETION_ACHIEVEMENT] as const;
+export const RETIRED_BOOK_ACHIEVEMENTS = ['book.page.54', 'book.page.100', 'book.page.7', 'book.page.69'] as const;
+export const RETIRED_ACHIEVEMENTS = [...RETIRED_BOOK_ACHIEVEMENTS, 'boss.shadow.max-difficulty', 'mind.crafter', COMPLETION_ACHIEVEMENT, 'projections.converted', 'projections.destroyed'] as const;
 
 /** Order is the numbered board contract; persisted identity is always the ID. */
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // First steps, the book and keepsakes.
-  { id: 'book.page.7', on: 'pageReached', where: { page: 7 } },
+  { id: 'book.section.tutorial', on: 'bookSectionReached', where: { section: 'tutorial' } },
   { id: 'book.back', on: 'bookBack' },
   { id: 'climb.surface', on: 'surfaceEnter' },
   { id: 'bedrock.touch', on: 'bedrockTouch' },
   { id: 'brew.first', on: 'brew' },
   { id: 'cook.first', on: 'cook' },
-  { id: 'book.page.69', on: 'pageReached', where: { page: 69 } },
+  { id: 'book.section.achievements', on: 'bookSectionReached', where: { section: 'achievements' } },
   { id: 'book.complete', on: 'pageReached', where: { final: true } },
   { id: 'photos.panel.full', on: 'photoPanelFull' },
 
@@ -101,9 +105,11 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'presence.trickster', on: 'presenceMet', where: { presence: 'trickster' } },
   { id: 'presence.wanderer', on: 'presenceMet', where: { presence: 'wanderer' } },
 
-  // Projections and dungeon bosses. Pair both outcomes for each boss.
-  { id: 'projections.converted', on: 'projectionConverted', where: { boss: false }, times: 100 },
-  { id: 'projections.destroyed', on: 'projectionDestroyed', where: { boss: false }, times: 100 },
+  // Preserve the two retired projection achievements' numbered slots.
+  { id: 'book.section.practices', on: 'bookSectionReached', where: { section: 'practices' } },
+  { id: 'meditation.kundalini', on: 'meditationComplete', each: { field: 'meditation', values: KUNDALINI_MEDITATIONS }, times: 3 },
+
+  // Dungeon bosses. Pair both outcomes for each boss.
   { id: 'boss.resistance.destroyed', on: 'bossOvercome', where: { boss: 'resistance', how: 'destroyed' } },
   { id: 'boss.resistance.converted', on: 'bossOvercome', where: { boss: 'resistance', how: 'converted' } },
   { id: 'boss.inertia.destroyed', on: 'bossOvercome', where: { boss: 'inertia', how: 'destroyed' } },

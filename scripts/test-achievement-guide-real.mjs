@@ -15,7 +15,7 @@ try {
   await page.locator('#loading.hide').waitFor({state:'attached',timeout:120_000});
   await page.locator('#play').click({timeout:60_000});
   await page.waitForFunction(() => window.S?.game?.input.playing, null, {timeout:120_000});
-  await page.waitForFunction(() => window.S?.game?.tablets?.shownAt('roots-hall','north')?.panel.id === 'guide-book.page.7', null, {timeout:120_000});
+  await page.waitForFunction(() => window.S?.game?.tablets?.shownAt('roots-hall','north')?.panel.id === 'guide-book.section.tutorial', null, {timeout:120_000});
   const data = await page.evaluate(async () => {
     const g=window.S.game, slot=g.tablets.slots.get('roots-hall:north');
     const shown=g.tablets.shownAt('roots-hall','north');
@@ -29,11 +29,12 @@ try {
     }
     const restored=book.exportState();
     const { RootsBook }=await import('/src/game/roots-book.ts');
-    const other=new RootsBook({pages:82,current:7,guidePages:5});
+    const { TOTAL_GUIDE_PAGES } = await import('/src/content/book/practice-guide.ts');
+    const other=new RootsBook({pages:82,current:7,guidePages:TOTAL_GUIDE_PAGES});
     other.importState(restored);
     return {shown, current:g.roots.current, past, resume:other.shown, text};
   });
-  assert.equal(data.shown.panel.id,'guide-book.page.7');
+  assert.equal(data.shown.panel.id,'guide-book.section.tutorial');
   assert.equal(data.current,7);
   assert.deepEqual(data.past,[8,9,10,11,12]);
   assert.equal(data.resume,12);
@@ -53,5 +54,5 @@ try {
     const overlay=document.getElementById('overlay'); if(overlay)overlay.style.display='none';
   });
   await page.screenshot({path:'.local/recordings/achievement-guide/world-frame.png',animations:'disabled',timeout:120_000});
-  console.log('PASS real wall',data.shown.panel.id,'five spreads then book page 7; restored display',data.resume);
+  console.log('PASS real wall',data.shown.panel.id,'five achievement spreads then practices; restored display',data.resume);
 } finally { await browser.close(); server.httpServer.closeAllConnections(); server.httpServer.close(); }

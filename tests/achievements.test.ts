@@ -4,9 +4,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { BOSSES } from '../src/content/bosses';
-import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, ACHIEVEMENT_CAP, ACHIEVEMENT_DEITIES, ACHIEVEMENT_EVENTS, ACHIEVEMENT_MEDITATIONS, type AchievementDef } from '../src/content/achievements';
+import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, ACHIEVEMENT_CAP, ACHIEVEMENT_DEITIES, ACHIEVEMENT_EVENTS, ACHIEVEMENT_MEDITATIONS, KUNDALINI_MEDITATIONS, RETIRED_ACHIEVEMENTS, type AchievementDef } from '../src/content/achievements';
 import { DEITIES } from '../src/sky/creatures/deities';
-import { SEQUENCES } from '../src/content/presences/meditations';
+import { SECRET_SEQUENCES, SEQUENCES } from '../src/content/presences/meditations';
 import { SYNERGIES } from '../src/content/synergies';
 import { PRESENCE_BY_ID } from '../src/content/presences';
 import { EN } from '../src/i18n/locales/en';
@@ -71,10 +71,17 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
     }
   });
 
-  it('has the projections, ordinary ones only (boss: false), converted and destroyed 100 times each across runs', () => {
-    expect(ACHIEVEMENTS.find(d => d.id === 'projections.converted')).toEqual({ id: 'projections.converted', on: 'projectionConverted', where: { boss: false }, times: 100 });
-    expect(ACHIEVEMENTS.find(d => d.id === 'projections.destroyed')).toEqual({ id: 'projections.destroyed', on: 'projectionDestroyed', where: { boss: false }, times: 100 });
+  it('retires all four former achievements and keeps the new numbered slots', () => {
+    const retired = ['book.page.7', 'book.page.69', 'projections.converted', 'projections.destroyed'];
+    for (const id of retired) {
+      expect(RETIRED_ACHIEVEMENTS).toContain(id);
+      expect(ids(ACHIEVEMENTS)).not.toContain(id);
+    }
+    expect([0, 6, 26, 27].map(i => ACHIEVEMENTS[i].id)).toEqual([
+      'book.section.tutorial', 'book.section.achievements', 'book.section.practices', 'meditation.kundalini',
+    ]);
   });
+
 
   it('has one first-time achievement per chakra, root to crown, each waiting for its own chakra synergy, and no state of being is left', () => {
     expect(ACHIEVEMENTS.filter(d => d.id.startsWith('state.'))).toEqual([]);
@@ -137,11 +144,16 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
     expect(ACHIEVEMENTS.find(d => d.id === 'cook.first')).toEqual({ id: 'cook.first', on: 'cook' });
   });
 
-  it('has tutorial completion, its backward turn, and one real book finish in the active catalogue', () => {
+  it('has three book section achievements and keeps the other two book achievements', () => {
     const book = ACHIEVEMENTS.filter(d => d.id.startsWith('book.'));
-    expect(book).toHaveLength(4);
-    expect(book.map(a => [a.id, a.where])).toEqual([['book.page.7', { page: 7 }], ['book.back', undefined], ['book.page.69', { page: 69 }], ['book.complete', { final: true }]]);
+    expect(book).toHaveLength(5);
+    expect(book.filter(d => d.on === 'bookSectionReached').map(d => d.where?.section)).toEqual([
+      'tutorial', 'achievements', 'practices',
+    ]);
+    expect(book.find(d => d.id === 'book.back')).toEqual({ id: 'book.back', on: 'bookBack' });
+    expect(book.find(d => d.id === 'book.complete')).toEqual({ id: 'book.complete', on: 'pageReached', where: { final: true } });
   });
+
 
   it('the Shadow\'s converted entry also takes the stillness ending, and its destroyed entry does not', () => {
     const converted = ACHIEVEMENTS.find(d => d.id === 'boss.shadow.converted');
@@ -230,14 +242,13 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(other.state.achievements['brew.rebirth']).toBeUndefined();
   });
 
-  it('honours the tutorial and the real terminal advance, not browsing or a numbered milestone', () => {
-    for (const page of [54, 100, 120]) expect(ids(run(EMPTY, 'pageReached', { page }).unlocked)).toEqual([]);
-    expect(ids(run(EMPTY, 'pageReached', { page: 7, final: false }).unlocked)).toEqual(['book.page.7']);
-    expect(ids(run(EMPTY, 'pageReached', { page: 69 }).unlocked)).toEqual(['book.page.69']);
+  it('honours the real terminal advance, not a retired page number', () => {
+    for (const page of [6, 7, 54, 69, 100, 120]) expect(ids(run(EMPTY, 'pageReached', { page }).unlocked)).toEqual([]);
     const end = run(EMPTY, 'pageReached', { page: 118, final: true });
     expect(ids(end.unlocked)).toEqual(['book.complete']);
     expect(run(end.state, 'pageReached', { page: 119, final: true }).unlocked).toEqual([]);
   });
+
 
   it('requires each exact exterior practice and its authored source on the physical pickup event', () => {
     for (const [region, item] of [['ice','thoughtstopping'], ['port','freediving'], ['mountain','selfefficacy']]) {
@@ -389,16 +400,29 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(r.state.counts).toEqual({});
   });
 
-  it('projections.converted and projections.destroyed count the ordinary ones, a boss never', () => {
+  it('does not unlock any award from the retired projection counts', () => {
     let s = EMPTY;
-    for (let i = 0; i < 100; i++) s = run(s, 'projectionConverted', { def: 'doubt', boss: true }).state;
-    for (let i = 0; i < 100; i++) s = run(s, 'projectionDestroyed', { def: 'doubt', boss: true }).state;
-    expect(s.counts).toEqual({});
-    for (let i = 0; i < 99; i++) s = run(s, 'projectionConverted', { def: 'doubt', boss: false }).state;
-    expect(s.counts['projections.converted']).toBe(99);
-    expect(ids(run(s, 'projectionConverted', { def: 'doubt', boss: false }).unlocked)).toEqual(['projections.converted']);
-    expect(ids(run(EMPTY, 'projectionDestroyed', { def: 'doubt', boss: false }).unlocked)).toEqual([]);
+    for (const event of ['projectionConverted', 'projectionDestroyed']) {
+      for (let i = 0; i < 100; i++) s = run(s, event, { def: 'doubt', boss: false }).state;
+    }
+    expect(s).toBe(EMPTY);
   });
+
+  it('Kundalini requires three completions of EACH canonical secret meditation', () => {
+    expect([...KUNDALINI_MEDITATIONS]).toEqual(SECRET_SEQUENCES.map(def => def.id));
+    const event = (s: AchievementState, meditation: string) => run(s, 'meditationComplete', { meditation });
+    let s = EMPTY;
+    for (let i = 0; i < 12; i++) s = event(s, 'mula').state;
+    expect(s.counts['meditation.kundalini:mula']).toBe(3);
+    expect(s.achievements['meditation.kundalini']).toBeUndefined();
+    for (const id of ['sufi', 'sufi', 'sufi', 'fire', 'fire']) s = event(s, id).state;
+    expect(s.achievements['meditation.kundalini']).toBeUndefined();
+    const done = event(s, 'fire');
+    expect(ids(done.unlocked)).toEqual(['meditation.kundalini']);
+    expect(done.state.counts).toEqual({});
+    expect(event(done.state, 'fire').state).toBe(done.state);
+  });
+
 
   it('a chakra unlocks on its own synergy the first time, and another synergy never unlocks it', () => {
     expect(ids(run(EMPTY, 'synergyOn', { synergy: 'hearth' }).unlocked)).toEqual(['synergy.hearth']);
@@ -505,8 +529,8 @@ describe('mastery (MASTERY §1)', () => {
     expect(mastery({ achievements: all })).toBe(100);
   });
 
-  it('a book-page achievement counts toward the level like any other', () => {
-    expect(mastery({ achievements: { 'book.page.7': NOW } })).toBe(1);
+  it('a book section achievement counts toward mastery like any other', () => {
+    expect(mastery({ achievements: { 'book.section.tutorial': NOW } })).toBe(1);
   });
 
   it('is capped at 100 even when the catalogue is longer', () => {
