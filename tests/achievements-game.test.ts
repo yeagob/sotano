@@ -174,47 +174,62 @@ describe('stations and pages (ACHIEVEMENTS §1)', () => {
     expect(ids(session(record, store).track('cook', { meal: 'meal-small', part: 'flesh' }, NOW))).toEqual(['cook.first']);
   });
 
-  it('reaching page 7 (the title page, the first page of the book) unlocks book.page.7, and page 6 does not', () => {
+  it('recognises each section independently and only once', () => {
     const { record, store } = fresh();
     const k = session(record, store);
-    expect(k.track('pageReached', { page: 6 }, NOW)).toEqual([]);
-    expect(ids(k.track('pageReached', { page: 7 }, NOW))).toEqual(['book.page.7']);
+    for (const section of ['tutorial', 'achievements', 'practices']) {
+      expect(ids(k.track('bookSectionReached', { section }, NOW))).toEqual(['book.section.' + section]);
+    }
+    const restored = session(loadMeta(store), store);
+    expect(restored.track('bookSectionReached', { section: 'tutorial' }, NOW + 1)).toEqual([]);
+    expect(restored.level).toBe(3);
   });
+
 
   it('a notice for the page reached at a run\'s end waits in the queue for the next run', () => {
     const { record, store } = fresh();
     const endOfRun = session(record, store);
-    endOfRun.track('pageReached', { page: 7 }, NOW);
+    endOfRun.track('pageReached', { page: 82, final: true }, NOW);
     expect(endOfRun.pending).toBe(1);
     // the queue is the session's, not the run's: the next run's keeper is the same one
     const card = endOfRun.peek();
-    expect(card?.id).toBe('book.page.7');
+    expect(card?.id).toBe('book.complete');
     endOfRun.confirm(card!);
   });
 });
 
 describe('blocks, projections and chakras (ACHIEVEMENTS §1)', () => {
-  it('projections.converted counts across runs and never a boss; the 100th ordinary conversion unlocks it', () => {
+  it('Kundalini progress persists across sessions without counting partial or unrelated sittings', () => {
     const { record, store } = fresh();
     const k = session(record, store);
-    expect(ids(k.track('projectionConverted', { def: 'doubt', boss: true }, NOW))).toEqual([]);
-    expect(record.counts['projections.converted']).toBeUndefined();
-    for (let i = 0; i < 99; i++) k.track('projectionConverted', { def: 'doubt', boss: false }, NOW);
-    expect(record.counts['projections.converted']).toBe(99);
-    const next = session(loadMeta(store), store);
-    expect(ids(next.track('projectionConverted', { def: 'doubt', boss: false }, NOW + 1))).toEqual(['projections.converted']);
-    expect(next.pending).toBe(1);
+    for (const partial of ['cancel', 'quick'] as const) {
+      expect(sittingPayload(partial, 'fire', 'vault', 0)).toBeNull();
+    }
+    for (const id of ['mula', 'mula', 'sufi', 'sufi', 'sufi', 'fire', 'fire', 'fire', 'ground']) {
+      k.track('meditationComplete', sittingPayload('complete', id, 'vault', 36)!, NOW);
+    }
+    expect(record.achievements['meditation.kundalini']).toBeUndefined();
+    const saved = loadMeta(store);
+    expect(saved.counts['meditation.kundalini:mula']).toBe(2);
+    expect(ids(session(saved, store).track('meditationComplete', sittingPayload('complete', 'mula', 'vault', 36)!, NOW + 1))).toEqual(['meditation.kundalini']);
+    const done = loadMeta(store);
+    expect(Object.keys(done.counts).filter(key => key.startsWith('meditation.kundalini:'))).toEqual([]);
   });
 
-  it('projections.destroyed counts ordinary projections across runs, and a destroyed boss does not count', () => {
+
+  it('keeps retired earned history without granting replacements', () => {
     const { record, store } = fresh();
+    for (const id of ['projections.converted', 'projections.destroyed', 'book.page.7', 'book.page.69']) {
+      record.achievements[id] = NOW;
+    }
     const k = session(record, store);
-    expect(ids(k.track('projectionDestroyed', { def: 'resistance', boss: true }, NOW))).toEqual([]);
-    expect(record.counts['projections.destroyed']).toBeUndefined();
-    for (let i = 0; i < 99; i++) k.track('projectionDestroyed', { def: 'doubt', boss: false }, NOW);
-    const next = session(loadMeta(store), store);
-    expect(ids(next.track('projectionDestroyed', { def: 'doubt', boss: false }, NOW + 1))).toEqual(['projections.destroyed']);
+    expect(k.level).toBe(0);
+    expect(k.track('pageReached', { page: 69 }, NOW + 1)).toEqual([]);
+    expect(k.track('projectionConverted', { def: 'doubt', boss: false }, NOW + 1)).toEqual([]);
+    expect(ids(k.track('bookSectionReached', { section: 'achievements' }, NOW + 1))).toEqual(['book.section.achievements']);
+    expect(loadMeta(store).achievements['book.page.69']).toBe(NOW);
   });
+
 
   it('each chakra unlocks the first time its synergy turns on, in any run, and a second time gives nothing', () => {
     const { record, store } = fresh();

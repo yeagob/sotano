@@ -1,8 +1,8 @@
 {
   "en": {
-    "book.page.7": {
-      "name": "The First Page",
-      "description": "Complete the tutorial and reach the title page of the book."
+    "book.section.tutorial": {
+      "name": "The Art of First Steps",
+      "description": "Reach the last page of the Tutorial section of the Roots’ book."
     },
     "book.back": {
       "name": "Turning Back",
@@ -24,9 +24,9 @@
       "name": "A Warm Meal",
       "description": "Cook a meal in a kitchen for the first time."
     },
-    "book.page.69": {
-      "name": "Nice",
-      "description": "Reach page 69 of the Roots' book."
+    "book.section.achievements": {
+      "name": "The Art of Platinum",
+      "description": "Reach the last page of the Achievements section of the Roots’ book."
     },
     "book.complete": {
       "name": "The Last Page",
@@ -104,13 +104,13 @@
       "name": "Fellow Traveller",
       "description": "Meet The Wanderer: walk one full lap beside it."
     },
-    "projections.converted": {
-      "name": "Many Come Home",
-      "description": "Turn 100 projections to your side, across all your runs."
+    "book.section.practices": {
+      "name": "The Art of Practice",
+      "description": "Reach the last page of the Practices section of the Roots’ book."
     },
-    "projections.destroyed": {
-      "name": "Clearing the Way",
-      "description": "Destroy 100 projections, across all your runs."
+    "meditation.kundalini": {
+      "name": "Kundalini Yoga",
+      "description": "Complete Mula Bandha, Sufi Circle and Breath of Fire three times each."
     },
     "boss.resistance.destroyed": {
       "name": "The Work Begins",
@@ -402,9 +402,9 @@
     }
   },
   "es": {
-    "book.page.7": {
-      "name": "La primera página",
-      "description": "Completa el tutorial y llega a la portada del libro."
+    "book.section.tutorial": {
+      "name": "El arte de los primeros pasos",
+      "description": "Llega a la última página de la sección Tutorial del Libro de las Raíces."
     },
     "book.back": {
       "name": "Volver la página",
@@ -426,9 +426,9 @@
       "name": "Un plato caliente",
       "description": "Prepara una comida en una cocina por primera vez."
     },
-    "book.page.69": {
-      "name": "Naaiiss",
-      "description": "Llega a la página 69 del libro de las raíces."
+    "book.section.achievements": {
+      "name": "El arte de platinar",
+      "description": "Llega a la última página de la sección Logros del Libro de las Raíces."
     },
     "book.complete": {
       "name": "La última página",
@@ -506,13 +506,13 @@
       "name": "Compañero de camino",
       "description": "Conoce al Caminante: recorre una vuelta completa a su lado."
     },
-    "projections.converted": {
-      "name": "Muchos vuelven a casa",
-      "description": "Pon de tu lado a 100 proyecciones, sumando todas tus partidas."
+    "book.section.practices": {
+      "name": "El arte de practicar",
+      "description": "Llega a la última página de la sección Prácticas del Libro de las Raíces."
     },
-    "projections.destroyed": {
-      "name": "Despejar el camino",
-      "description": "Destruye 100 proyecciones, sumando todas tus partidas."
+    "meditation.kundalini": {
+      "name": "Kundalini Yoga",
+      "description": "Completa tres veces cada meditación: Mula Bandha, Círculo sufí y Respiración de fuego."
     },
     "boss.resistance.destroyed": {
       "name": "Empieza la obra",

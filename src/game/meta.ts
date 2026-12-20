@@ -219,7 +219,11 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
   for (const source of [stored.counts, mine.counts]) {
     for (const [id, n] of Object.entries(source)) counts[id] = Math.max(counts[id] ?? 0, n);
   }
-  for (const id of Object.keys(achievements)) delete counts[id];
+  for (const key of Object.keys(counts)) {
+    // Distinct per-value counters use a colon, which achievement IDs cannot contain.
+    const id = key.split(':', 1)[0];
+    if (Object.prototype.hasOwnProperty.call(achievements, id)) delete counts[key];
+  }
   const out: MetaState = {
     v: META_VERSION,
     staircase: stored.staircase || mine.staircase,

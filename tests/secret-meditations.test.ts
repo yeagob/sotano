@@ -1,7 +1,7 @@
 // The three secret sittings of the Sanctuary (docs/design/built/presences/MEDITATION-APP.md §3a, issue #1077):
 // Mula bandha, the Sufi circle and the Breath of fire. They open with the six meditation achievements or the hour,
 // read from the save's achievements; until then nothing names them. Each keeps the owner's timing, has its words in
-// English and Spanish, its own colours and scene, and gives no achievement.
+// English and Spanish, its own colours and scene. Collectively they award Kundalini Yoga.
 
 import { describe, expect, it } from 'vitest';
 import {
@@ -356,18 +356,19 @@ describe('the library around the six', () => {
   });
 });
 
-describe('no achievement', () => {
-  it('the catalogue has no achievement for any secret sitting, and still eight meditation achievements', () => {
+describe('Kundalini Yoga', () => {
+  it('the nine meditation achievements contain one collective award for the three secret sittings', () => {
     const ids = ACHIEVEMENTS.map(a => a.id);
     for (const id of SECRET_SEQUENCE_IDS) expect(ids.join()).not.toContain(id);
-    expect(ids.filter(id => id.startsWith('meditation.')).sort()).toEqual([...SIX_ACHIEVEMENTS, 'meditation.another', 'meditation.hour'].sort());
+    expect(ids.filter(id => id.startsWith('meditation.')).sort()).toEqual([...SIX_ACHIEVEMENTS, 'meditation.another', 'meditation.hour', 'meditation.kundalini'].sort());
+    expect(ACHIEVEMENTS.find(a => a.id === 'meditation.kundalini')).toMatchObject({ times: 3, each: { field: 'meditation', values: SECRET_SEQUENCE_IDS } });
     for (const a of ACHIEVEMENTS) {
       const where = (a as { where?: Record<string, unknown> }).where;
       if (where && 'meditation' in where) expect(SECRET_SEQUENCE_IDS, a.id).not.toContain(where.meditation);
     }
   });
 
-  it('finishing a secret sitting, many times, unlocks no achievement of its own', () => {
+  it('finishing each secret sitting three times unlocks only the collective achievement once', () => {
     let state = { achievements: {}, counts: {} } as Parameters<typeof track>[0];
     const unlocked: string[] = [];
     for (let i = 0; i < 10; i++) for (const id of SECRET_SEQUENCE_IDS) {
@@ -375,7 +376,7 @@ describe('no achievement', () => {
       state = r.state;
       unlocked.push(...r.unlocked.map(a => (typeof a === 'string' ? a : a.id)));
     }
-    expect(unlocked).toEqual([]);
+    expect(unlocked).toEqual(['meditation.kundalini']);
   });
 });
 

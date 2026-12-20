@@ -158,6 +158,7 @@ export interface GameEvents {
   floorEnter: { depth: number; arrival: { x: number; y: number; z: number } };
   /** A run's end advanced the Roots' page (PAGES §1): the new current page, once per run. React only. */
   pageReached: { page: number; final?: boolean };
+  bookSectionReached: { section: import('../content/achievements').BookAchievementSection };
   /** Real pickup of an authored exterior practice at its fixed source. React only. */
   outerPracticeCollected: { source: string; item: string };
   /** Genuine Journey movement on eligible Sky cloud. React only. */
