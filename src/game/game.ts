@@ -1170,6 +1170,11 @@ export class Game {
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
       this.inventory.restore(keep);
+      const bounded = new Map(this.inventory.items.filter(i => i.def.maxCopies !== undefined).map(i => [i.def.id, i.def]));
+      for (const def of bounded.values()) {
+        this.pools.syncCopyCapacity(def, this.inventory.copyCount(def.id));
+        if (this.pools.isTaken(def.id)) this.reofferRoots(def.id);
+      }
       this.hud.setItems(this.inventory.items.map(i => i.def));
       this.syncWeapon();
       this.player.hp = this.maxHp;

@@ -146,6 +146,24 @@ describe('a new run keeps only what a Rebirth Draught keeps', () => {
     expect(g.hud.setItems).toHaveBeenCalled();
   });
 
+  it('a kept four-copy practice stays out of the new reward pools and fixed Roots offer', () => {
+    const def = { id: 'fartlek', maxCopies: 4 };
+    const syncCopyCapacity = vi.fn(), reofferRoots = vi.fn();
+    const g = rig([], null, {
+      begin: vi.fn(),
+      inventory: { restore: vi.fn(), items: Array.from({ length: 4 }, () => ({ def })), copyCount: () => 4 },
+      pools: { syncCopyCapacity, isTaken: () => true },
+      syncWeapon: vi.fn(),
+      reofferRoots,
+      stats: { get: (k: string) => (k === 'maxHearts' ? 3 : 1) },
+      player: new Player(),
+      seedCode: 'ABCDEFGH',
+    });
+    g.newRun(undefined, Array<string>(4).fill('fartlek'));
+    expect(syncCopyCapacity).toHaveBeenCalledExactlyOnceWith(def, 4);
+    expect(reofferRoots).toHaveBeenCalledExactlyOnceWith('fartlek');
+  });
+
   it('a plain new run restores nothing', () => {
     const restore = vi.fn();
     const g = rig([], null, { begin: vi.fn(), inventory: { restore, items: [] }, syncWeapon: vi.fn(), seedCode: 'ABCDEFGH' });
