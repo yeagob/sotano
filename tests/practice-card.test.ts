@@ -234,6 +234,17 @@ describe('practice card closed by a key or button (#865)', () => {
     expect(inp.closesPractice).toBe(true);
   });
 
+  it('does not immediately dismiss when the same-frame jump input opens the card', () => {
+    const { inp, key, keyUp } = fakeInput();
+    key('Space');
+    inp.practiceCardOpen = true;
+    expect(inp.closesPractice).toBe(false);
+    inp.endFrame();
+    inp.poll(1 / 60);
+    keyUp('Space');
+    expect(inp.closesPractice).toBe(false);
+  });
+
   it('a key held from before the card opened does not close it, even when released while it is open', () => {
     const { inp, key, keyUp } = fakeInput();
     for (const code of ['KeyQ', 'KeyW', 'ArrowLeft']) {
