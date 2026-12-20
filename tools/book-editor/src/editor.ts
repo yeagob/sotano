@@ -8,9 +8,10 @@ import { ES } from '../../../src/i18n/locales/es';
 // which holds the Gemini key (server.mjs).
 
 import {
-  BOOK_SLOT_MAP, BUDGET, BookValidationError, KEY_ACTIONS, PLACEHOLDER_ACTIONS, ROOM_KEYS, bookRefs, measuredLength, panelAt,
+  BOOK_SLOT_MAP, BUDGET, BookValidationError, bookFieldBudget, literaryRoundNumber, literaryRounds, KEY_ACTIONS, PLACEHOLDER_ACTIONS, ROOM_KEYS, bookRefs, measuredLength, panelAt,
   quoteSource, readingBook, validateBook, type Book, type FileLayout, type Lang, type Panel, type RoomKey, type Side,
 } from '../../../src/content/book';
+import { rootsLayout } from '../../../src/game/roots-book';
 import { GUIDE_FIRST, GUIDE_PAGES, guideText } from '../../../src/content/book/achievement-guide';
 import { BESTIARY_PORTRAITS, LESSON_IMAGES, knownImageIds, resolveImage } from '../../../src/content/book/images';
 import type { Device } from '../../../src/input/bindings';
@@ -369,6 +370,7 @@ function renderPageHead() {
     el('label', { class: 'inline' }, kind),
     el('label', { class: 'inline', title: 'A blank book page shows empty slabs where it leaves a slot out' }, blank, 'Blank'),
     el('button', { onclick: () => openGallery(), title: 'The game’s own panel gallery for this page (shows the saved book)' }, 'Gallery ↗'),
+    ...(page.kind === 'book' ? [el('button', { onclick: showReadingRound }, 'Reading layout…')] : []),
     el('button', { onclick: () => translatePageDialog() }, 'Translate page…'),
     el('div', { class: 'hint' }, `${S.page === 1 ? 'Seen in the teaching layout.' : 'Seen only in the easy rooms.'} ${fallback} Drag a panel onto another slot to swap them. ${page.kind === 'book' ? 'On book pages the slot key is remapped: “on the wall of” names the room that shows it.' : ''}`),
   );
@@ -593,8 +595,13 @@ function factInput(ref: SlotRef, layout: FileLayout, field: string): HTMLElement
   return el('div', { class: 'row' }, label, input, count);
 }
 
+function sourceBudget(ref: SlotRef, layout: FileLayout, field: string): number | undefined {
+  const page = typeof ref.page === 'number' ? S.pair.en.pages[ref.page - 1] : undefined;
+  return bookFieldBudget(layout, field, page?.id, ref.room, ref.side);
+}
+
 function wordPair(ref: SlotRef, layout: FileLayout, field: string): HTMLElement {
-  const budget = BUDGET[layout][field];
+  const budget = sourceBudget(ref, layout, field);
   const big = field === 'text';
   const col = (lang: Lang) => {
     const p = panelOf(S.pair[lang], ref);
@@ -732,7 +739,7 @@ async function translateSlots(refs: SlotRef[], from: Lang, to: Lang, scope: 'all
     if (!src) continue;
     const layout = src.layout as FileLayout;
     const fields = scope === 'missing' ? untranslated(S.pair, ref, to) : wordFields(layout).filter(f => typeof src[f] === 'string' && src[f] !== '');
-    for (const field of fields) items.push({ key: `${refKey(ref)}|${field}`, text: String(src[field]), field, layout, budget: BUDGET[layout][field] });
+    for (const field of fields) items.push({ key: `${refKey(ref)}|${field}`, text: String(src[field]), field, layout, budget: sourceBudget(ref, layout, field) });
   }
   if (items.length === 0) { toast('Nothing to translate.'); return 0; }
   const t = toast(`Translating ${items.length} field${items.length > 1 ? 's' : ''} ${from.toUpperCase()} → ${to.toUpperCase()}…`, false, 0);
@@ -767,7 +774,7 @@ function translateField(ref: SlotRef, field: string, from: Lang, to: Lang) {
   if (!src || typeof src[field] !== 'string' || src[field] === '') { toast('The source field is empty.'); return; }
   const layout = src.layout as FileLayout;
   const t = toast('Translating…', false, 0);
-  requestTranslation(from, to, [{ key: 'one', text: String(src[field]), field, layout, budget: BUDGET[layout][field] }])
+  requestTranslation(from, to, [{ key: 'one', text: String(src[field]), field, layout, budget: sourceBudget(ref, layout, field) }])
     .then(out => {
       t.remove();
       const text = out.get('one');
@@ -860,8 +867,37 @@ function reloadFromDisk() {
   void load(true);
 }
 
+function showReadingRound() {
+  if (typeof S.page !== 'number' || S.page < GUIDE_FIRST) return;
+  const lang = S.view === 'es' ? 'es' : 'en';
+  const rounds = literaryRounds(book(lang) as unknown as Book);
+  const number = literaryRoundNumber(rounds, S.page);
+  const round = rounds[number - 1];
+  const drawRound = () => {
+    const grid = el('div', { class: 'reading-layout' });
+    for (const physical of [...rootsLayout().ring, rootsLayout().door] as RoomKey[]) {
+      const room = BOOK_SLOT_MAP[physical];
+      for (const side of ['north', 'south'] as const) {
+        const panel = round.page.panels[room]?.[side], ref = round.sources[room]?.[side];
+        if (!panel || !ref) continue;
+        const canvas = el('canvas', { width: PANEL_W, height: PANEL_H }) as HTMLCanvasElement;
+        carveCached(canvas, panel, number, lang, S.device);
+        grid.append(el('button', { type: 'button', onclick: () => {
+          $<HTMLDialogElement>('#dialog').close();
+          goto(ref.page); select(ref);
+        } }, canvas, el('span', {}, `${physical.slice(6)} · ${side} — source ${ref.page}`)));
+      }
+    }
+    openDialog(`Reading layout · page ${number}`, [el('p', {}, 'Select a wall to edit its existing source panel.'), grid], [{ label: 'Close' }]);
+  };
+  const ids = new Set(Object.values(round.page.panels).flatMap(slot => Object.values(slot ?? {}).flatMap(panelImageIds)));
+  void panelImages.preload(ids).then(drawRound);
+}
+
 function openGallery() {
-  const q = S.page === 'easy' ? '' : generated(S.page) ? `&reading=1&page=${readingNumber(S.page)}` : `&page=${S.page}`;
+  const q = S.page === 'easy' ? '' : generated(S.page) ? `&reading=1&page=${readingNumber(S.page)}`
+    : S.page < GUIDE_FIRST ? `&page=${S.page}`
+    : `&reading=1&page=${literaryRoundNumber(literaryRounds(book('en') as unknown as Book), S.page) + TOTAL_GUIDE_PAGES}`;
   if (isDirty()) toast('The gallery shows the saved book: save first to see your changes there.');
   window.open(`/?gallery=book${q}&device=${S.device}`, '_blank');
 }

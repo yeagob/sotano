@@ -5,7 +5,7 @@
 // the game itself needs WebGL. The browser check of the wiring is in the D1 report.
 
 import { describe, expect, it } from 'vitest';
-import { loadBook, pageCount, panelAt, type Book, type BookLayout, type Panel, type RoomKey, type Side } from '../src/content/book';
+import { loadBook, pageCount, panelAt, readingBook, type Book, type BookLayout, type Panel, type RoomKey, type Side } from '../src/content/book';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { loadMeta, type MetaStore } from '../src/game/meta';
 import { debugRootsPage, openRoots, roomKeyOf, RootsKeeper, type RootsCell, type WallImages, type WallSink } from '../src/game/roots-keeper';
@@ -173,7 +173,7 @@ describe('the advance of the page', () => {
     const a = openAt(last - 1);
     expect(a.keeper.book.atBookEnd).toBe(false);
     walk(a.keeper, rooms, LAP_FORWARD);
-    expect(a.keeper.book.shown).toBe(last + TOTAL_GUIDE_PAGES);
+    expect(a.keeper.book.shown).toBe(pageCount(readingBook(book)));
     expect(a.keeper.book.atBookEnd).toBe(false);
     walk(a.keeper, rooms, [DOOR]);
     expect(a.keeper.endRun()).toBe(last);

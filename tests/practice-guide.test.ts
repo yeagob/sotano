@@ -27,7 +27,7 @@ describe('the bilingual wall catalogue of practices', () => {
       const authored = loadBook(lang), book = readingBook(authored);
       expect(book.pages[PRACTICE_GUIDE_START - 2].id).toBe(`achievements-${GUIDE_PAGES}`);
       expect(book.pages[PRACTICE_GUIDE_START + PRACTICE_GUIDE_PAGES - 1]).toBe(authored.pages[GUIDE_FIRST - 1]);
-      expect(book.pages.at(-1)).toBe(authored.pages.at(-1));
+      expect(book.pages.at(-1)?.id).toBe(authored.pages.at(-1)?.id);
       const found: string[] = [];
       for (let page = PRACTICE_GUIDE_START; page < PRACTICE_GUIDE_START + PRACTICE_GUIDE_PAGES; ++page) {
         for (const room of GUIDE_ROOMS.map(r => BOOK_SLOT_MAP[r])) for (const side of ['north', 'south'] as const) {

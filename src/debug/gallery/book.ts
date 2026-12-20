@@ -9,7 +9,10 @@
 //   &view=room   only the room view and the page stone; &view=panels only the panels
 
 import * as THREE from 'three';
-import { ROOM_KEYS, SIDES, loadBook, pageCount, panelAt, readingBook, type Book, type Lang, type Panel } from '../../content/book';
+import { ROOM_KEYS, SIDES, loadBook, pageCount, panelAt, readingBook, type Book, type Lang, type Panel, type RoomKey } from '../../content/book';
+import { GUIDE_FIRST } from '../../content/book/achievement-guide';
+import { TOTAL_GUIDE_PAGES } from '../../content/book/practice-guide';
+import { rootsLayout } from '../../game/roots-book';
 import { MATERIALS } from '../../content/materials';
 import { pal, palCss } from '../../content/palette';
 import type { Device } from '../../input/bindings';
@@ -31,10 +34,12 @@ const byDevice = (p: Panel) => (p.layout === 'lesson' && p.key !== undefined) ||
  * slab (the `blank` layout, from panelAt) for each slot it leaves out. Other pages show their own panels only; the
  * slots they leave out show page 1's panel or a remembered one.
  */
-function ownPanels(book: Book, page: number): Panel[] {
+function ownPanels(book: Book, page: number, ringOrder = false): Panel[] {
   const out: Panel[] = [];
   if (book.pages[page - 1].blank) {
-    for (const room of ROOM_KEYS) for (const side of SIDES) out.push(panelAt(book, page, room, side));
+    for (const room of ringOrder ? [...rootsLayout().ring, rootsLayout().door] as RoomKey[] : ROOM_KEYS) {
+      for (const side of SIDES) out.push(panelAt(book, page, room, side));
+    }
     return out;
   }
   for (const slot of Object.values(book.pages[page - 1].panels)) for (const p of Object.values(slot ?? {})) if (p) out.push(p);
@@ -87,6 +92,7 @@ export async function bookGallery(kit: GalleryKit, params: URLSearchParams) {
   const k = Number(params.get('scale') ?? 0.5);
   const roomOnly = params.get('view') === 'room';
   const panelsOnly = params.get('view') === 'panels';
+  const skipBlank = params.get('empty') === '0';
 
   const reading = params.get('reading') === '1';
   const books = Object.fromEntries(LANGS.map(l => [l, reading ? readingBook(loadBook(l)) : loadBook(l)])) as Record<Lang, Book>;
@@ -107,7 +113,10 @@ export async function bookGallery(kit: GalleryKit, params: URLSearchParams) {
     const sections: { title: string; page: number; panels: Panel[] }[] = [];
     for (let page = 1; page <= pageCount(book); page++) {
       if (pageOnly !== undefined && page !== pageOnly) continue;
-      sections.push({ title: `${lang.toUpperCase()} · page ${page} (${book.pages[page - 1].id}, ${book.pages[page - 1].kind}${book.pages[page - 1].blank ? ', blank' : ''})`, page, panels: ownPanels(book, page) });
+      const literary = reading && page >= GUIDE_FIRST + TOTAL_GUIDE_PAGES;
+      const stone = literary ? page - TOTAL_GUIDE_PAGES : page;
+      sections.push({ title: `${lang.toUpperCase()} · ${literary ? `literary round ${stone - GUIDE_FIRST + 1} · ` : ''}page ${stone} (${book.pages[page - 1].id}, ${book.pages[page - 1].kind})`,
+        page: stone, panels: ownPanels(book, page, literary).filter(p => !skipBlank || p.layout !== 'blank') });
     }
     // the remembered panels (easy-*): the easy layout's slots, carved as page 1 (they carry no page number)
     if (pageOnly === undefined) sections.push({ title: `${lang.toUpperCase()} · remembered panels (easy layout, easy-*)`, page: 1, panels: rememberedPanels(book) });

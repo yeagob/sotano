@@ -3,6 +3,7 @@
 // feeds it room-enter events, run-end events and a camera test, and reads back the page each room
 // should show now and the number of the page stone.
 
+import { roundForSource } from '../content/book/literary-layout';
 import { TUTORIAL_CELLS } from '../content/rooms';
 import { TUTORIAL_LAYOUT, tutorialPlan, type PlanRoom, type Side } from '../world/floorplan';
 
@@ -37,6 +38,8 @@ export interface RootsBookOptions {
   guidePages?: number;
   /** Visible pages inserted by cursor v1 (achievements only), before catalogue v2. */
   priorGuidePages?: number;
+  /** Stable authored intervals represented by a single displayed round. */
+  authoredRounds?: readonly { first: number; last: number }[];
   onForwardTurn?: (from: number, to: number) => void;
   /** Camera test: true when the room lies inside the view frustum. Its panels never turn then. Default: never. */
   inView?: (room: string) => boolean;
@@ -135,6 +138,7 @@ export class RootsBook {
   private readonly sourcePages: number;
   private readonly guidePages: number;
   private readonly priorGuidePages: number;
+  private readonly authoredRounds?: RootsBookOptions['authoredRounds'];
   private readonly onForwardTurn?: RootsBookOptions['onForwardTurn'];
   private readonly firstBook: number;
   private readonly inView: (room: string) => boolean;
@@ -162,7 +166,8 @@ export class RootsBook {
     this.guidePages = options.guidePages ?? 0;
     this.priorGuidePages = options.priorGuidePages ?? this.guidePages;
     this.onForwardTurn = options.onForwardTurn;
-    this.pages = options.pages + this.guidePages;
+    this.authoredRounds = options.authoredRounds;
+    this.pages = (this.authoredRounds?.length ?? options.pages) + this.guidePages;
     this.savedCurrent = options.current;
     this.firstBook = options.firstBookPage ?? FIRST_BOOK_PAGE;
     this.inView = options.inView ?? (() => false);
@@ -195,7 +200,16 @@ export class RootsBook {
   }
 
   /** Maps old stored book numbers to presentation pages without modifying saved progression. */
-  displayPage(bookPage: number): number { return bookPage >= this.firstBook ? bookPage + this.guidePages : bookPage; }
+  displayPage(bookPage: number): number {
+    const round = this.authoredRounds ? roundForSource(this.authoredRounds, bookPage) : bookPage;
+    return round >= this.firstBook ? round + this.guidePages : round;
+  }
+
+  /** Encode the cursor in the old authored numbering, not the current visual layout. */
+  private cursorAnchor(displayed: number): number {
+    if (!this.authoredRounds || displayed < this.firstBook + this.guidePages) return displayed;
+    return (this.authoredRounds[displayed - this.guidePages - 1]?.first ?? this.sourcePages) + this.guidePages;
+  }
   authoredPage(displayed: number): number { return displayed >= this.firstBook + this.guidePages ? displayed - this.guidePages : displayed; }
 
 
@@ -257,7 +271,8 @@ export class RootsBook {
     // At the tutorial/book boundary the guide is new; do not skip the book title if the player leaves it mid-guide.
     if (this.guidePages && this.savedCurrent === this.firstBook && this.shownPage < this.displayPage(this.firstBook)) return false;
     if (this.savedCurrent >= this.sourcePages) return false;
-    this.savedCurrent += 1;
+    const round = this.authoredRounds && this.authoredRounds[roundForSource(this.authoredRounds, this.savedCurrent) - 1];
+    this.savedCurrent = (round?.last ?? this.savedCurrent) + 1;
     this.shownPage = this.top();
     return true;
   }
@@ -266,8 +281,8 @@ export class RootsBook {
    *  page advances at the end), the shown page, the lap in progress and the page each room shows. */
   exportState(): RootsBookState {
     return {
-      visited: [...this.visited], shown: this.shownPage, last: this.last ?? null, steps: this.steps,
-      painted: [...this.painted], here: this.here ?? null, ended: this.ended, ...(this.guidePages ? { guideVersion: this.guidePages === this.priorGuidePages ? 1 as const : 2 as const } : {}),
+      visited: [...this.visited], shown: this.cursorAnchor(this.shownPage), last: this.last ?? null, steps: this.steps,
+      painted: [...this.painted].map(([room, page]) => [room, this.cursorAnchor(page)]), here: this.here ?? null, ended: this.ended, ...(this.guidePages ? { guideVersion: this.guidePages === this.priorGuidePages ? 1 as const : 2 as const } : {}),
       ...(this.guidePages !== this.priorGuidePages ? { guidePages: this.guidePages } : {}),
     };
   }
@@ -281,7 +296,7 @@ export class RootsBook {
       // A v1 reading cursor in the achievement spreads keeps its place. A cursor already
       // in the actual book is shifted past only the new practice spreads, without replay.
       const oldGuidePages = s.guideVersion === 1 ? this.priorGuidePages : s.guidePages ?? this.guidePages;
-      if (n >= this.firstBook + oldGuidePages) return n + this.guidePages - oldGuidePages;
+      if (n >= this.firstBook + oldGuidePages) return this.displayPage(n - oldGuidePages);
       return n;
     };
     this.shownPage = Math.min(Math.max(1, Math.floor(restore(s.shown))), this.pages);

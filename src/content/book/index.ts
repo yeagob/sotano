@@ -1,3 +1,5 @@
+import { rootsLayout } from '../../game/roots-book';
+import { FINALE_PAGE, compactLiteraryPages, roundForSource, type LiteraryRound } from './literary-layout';
 import { practicePages } from './practice-guide';
 import { achievementPages, GUIDE_FIRST } from './achievement-guide';
 // The Roots' book: two JSON files, one per language, loaded and validated at start
@@ -193,6 +195,12 @@ export const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
   title: { text: TITLE_BUDGET },
 };
 
+/** The author's final paragraph has an extra line; its original panel remains editable. */
+export function bookFieldBudget(layout: Layout, field: string, pageId?: unknown, room?: string, side?: string): number | undefined {
+  return pageId === FINALE_PAGE && room === 'roots-hall' && side === 'north' && layout === 'prose' && field === 'text'
+    ? 360 : BUDGET[layout][field];
+}
+
 /** The source line of a quote as drawn ("Work · Publisher, Year", PANELS §4b). */
 const QUOTE_SOURCE_BUDGET = 60;
 /** The translation note of a quote, a message key in both catalogues (PANELS §4b). */
@@ -341,7 +349,8 @@ function checkKeyCaps(where: string, lang: Lang, action: KeyAction, refs: BookRe
   }
 }
 
-function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, refs: BookRefs, problems: string[]) {
+function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, refs: BookRefs, problems: string[],
+  pageId?: unknown, room?: string, side?: string) {
   if (!isRecord(raw)) { problems.push(`${where}: the panel is not an object`); return; }
   const layout = raw.layout;
   if (!isLayout(layout)) { problems.push(`${where}: unknown layout ${show(layout)}`); return; }
@@ -388,7 +397,7 @@ function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, 
       : raw.id === '2-potion-effects-s' && field === 'text' ? 225
       : raw.id === '2-potion-effects-s' && field === 'title' ? 24
       : raw.id === '2-recipe-book-n' && field === 'title' ? 24
-      : BUDGET[layout][field];
+      : bookFieldBudget(layout, field, pageId, room, side);
     const count = budget === undefined ? undefined : measured(refs, lang, value);
     if (budget !== undefined && count !== undefined && count > budget) {
       problems.push(`${where}: "${field}" is ${count} characters with the longest labels, the budget is ${budget}`);
@@ -504,7 +513,7 @@ function checkPage(
     for (const side of Object.keys(slot)) {
       if (!SIDE_SET.has(side)) { problems.push(`${where}: ${room}: unknown side "${side}"`); continue; }
       const at = `${where} ${room} ${side}`;
-      checkPanel(at, lang, page.kind, slot[side], refs, problems);
+      checkPanel(at, lang, page.kind, slot[side], refs, problems, page.id, room, side);
       checkPanelId(at, number, room as RoomKey, side as Side, slot[side], state.panelIds, problems);
     }
   }
@@ -608,12 +617,22 @@ export function loadBook(lang: Lang): Book {
 
 const readingBooks = new WeakMap<Book, Book>();
 
+export function literaryRounds(book: Book): readonly LiteraryRound[] {
+  return compactLiteraryPages(book, rootsLayout().ring.map(room => BOOK_SLOT_MAP[room as RoomKey]), panelIdOf);
+}
+
+export function literaryRoundNumber(rounds: readonly LiteraryRound[], source: number): number {
+  return roundForSource(rounds, source);
+}
+
+
 /** Shared reading order for the walls, gallery and editor. Only the authored book is persisted. */
 export function readingBook(book: Book): Book {
   const cached = readingBooks.get(book);
   if (cached) return cached;
-  const at = Math.min(GUIDE_FIRST - 1, book.pages.length);
-  const result = { ...book, pages: [...book.pages.slice(0, at), ...achievementPages(book.language), ...practicePages(book.language), ...book.pages.slice(at)] };
+  const pages = literaryRounds(book).map(round => round.page);
+  const at = Math.min(GUIDE_FIRST - 1, pages.length);
+  const result = { ...book, pages: [...pages.slice(0, at), ...achievementPages(book.language), ...practicePages(book.language), ...pages.slice(at)] };
   readingBooks.set(book, result);
   return result;
 }
