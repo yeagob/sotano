@@ -232,7 +232,7 @@ const messages = {
   'death.restart.pad': 'Press A to begin again',
   'banner.continue.touch': 'Tap to continue',
   'banner.continue.pad': 'Press A to continue',
-  'banner.practice.continue': 'Click, press Enter, or move three times to continue',
+  'banner.practice.continue': 'Click, press {jump}, or move three times to continue',
   'banner.practice.continue.touch': 'Tap to continue',
   'banner.practice.continue.pad': 'Press A or B to continue',
   'intro.play.touch': 'Tap to play',
