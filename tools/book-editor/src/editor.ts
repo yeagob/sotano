@@ -8,7 +8,7 @@ import { ES } from '../../../src/i18n/locales/es';
 // which holds the Gemini key (server.mjs).
 
 import {
-  BOOK_SLOT_MAP, BUDGET, BookValidationError, bookFieldBudget, literaryRoundNumber, literaryRounds, KEY_ACTIONS, PLACEHOLDER_ACTIONS, ROOM_KEYS, bookRefs, measuredLength, panelAt,
+  BOOK_SLOT_MAP, BUDGET, BookValidationError, bookFieldBudget, bookProgressRanges, KEY_ACTIONS, PLACEHOLDER_ACTIONS, ROOM_KEYS, bookRefs, measuredLength, panelAt,
   quoteSource, readingBook, validateBook, type Book, type FileLayout, type Lang, type Panel, type RoomKey, type Side,
 } from '../../../src/content/book';
 import { rootsLayout } from '../../../src/game/roots-book';
@@ -370,9 +370,8 @@ function renderPageHead() {
     el('label', { class: 'inline' }, kind),
     el('label', { class: 'inline', title: 'A blank book page shows empty slabs where it leaves a slot out' }, blank, 'Blank'),
     el('button', { onclick: () => openGallery(), title: 'The game’s own panel gallery for this page (shows the saved book)' }, 'Gallery ↗'),
-    ...(page.kind === 'book' ? [el('button', { onclick: showReadingRound }, 'Reading layout…')] : []),
     el('button', { onclick: () => translatePageDialog() }, 'Translate page…'),
-    el('div', { class: 'hint' }, `${S.page === 1 ? 'Seen in the teaching layout.' : 'Seen only in the easy rooms.'} ${fallback} Drag a panel onto another slot to swap them. ${page.kind === 'book' ? 'On book pages the slot key is remapped: “on the wall of” names the room that shows it.' : ''}`),
+    el('div', { class: 'hint' }, `${S.page === 1 ? 'Seen in the teaching layout.' : 'Seen only in the easy rooms.'} ${fallback} Drag a panel onto another slot to swap them.`),
   );
 }
 
@@ -387,9 +386,12 @@ function buildGrid() {
   grid.style.gridTemplateColumns = `100px repeat(2, minmax(${S.zoom * langs.length + 14}px, 1fr))`;
   const kids: HTMLElement[] = [el('div'), el('div', { class: 'colhead' }, 'North wall'), el('div', { class: 'colhead' }, 'South wall')];
   cells = new Map();
-  for (const room of ROOM_KEYS) {
+  const literary = typeof S.page === 'number' && S.pair.en.pages[S.page - 1]?.kind === 'book';
+  const rooms = literary ? [...rootsLayout().ring, rootsLayout().door].map(wall => BOOK_SLOT_MAP[wall as RoomKey]) : ROOM_KEYS;
+  for (const room of rooms) {
     const wall = generated(S.page) ? BOOK_SLOT_MAP[room] : S.page !== 'easy' ? wallRoom(S.pair.en, { page: S.page, room, side: 'north' }) : room;
-    kids.push(el('div', { class: 'room' }, el('b', {}, ROOM_NAME[room]), wall !== room ? `on the wall of ${ROOM_NAME[wall]}` : room));
+    kids.push(el('div', { class: 'room' }, el('b', {}, ROOM_NAME[literary ? wall : room]),
+      literary ? undefined : wall !== room ? `on the wall of ${ROOM_NAME[wall]}` : room));
     for (const side of ['north', 'south'] as Side[]) {
       const ref: SlotRef = { page: S.page, room, side };
       const figs = {} as CellEls['figs'];
@@ -867,37 +869,10 @@ function reloadFromDisk() {
   void load(true);
 }
 
-function showReadingRound() {
-  if (typeof S.page !== 'number' || S.page < GUIDE_FIRST) return;
-  const lang = S.view === 'es' ? 'es' : 'en';
-  const rounds = literaryRounds(book(lang) as unknown as Book);
-  const number = literaryRoundNumber(rounds, S.page);
-  const round = rounds[number - 1];
-  const drawRound = () => {
-    const grid = el('div', { class: 'reading-layout' });
-    for (const physical of [...rootsLayout().ring, rootsLayout().door] as RoomKey[]) {
-      const room = BOOK_SLOT_MAP[physical];
-      for (const side of ['north', 'south'] as const) {
-        const panel = round.page.panels[room]?.[side], ref = round.sources[room]?.[side];
-        if (!panel || !ref) continue;
-        const canvas = el('canvas', { width: PANEL_W, height: PANEL_H }) as HTMLCanvasElement;
-        carveCached(canvas, panel, number, lang, S.device);
-        grid.append(el('button', { type: 'button', onclick: () => {
-          $<HTMLDialogElement>('#dialog').close();
-          goto(ref.page); select(ref);
-        } }, canvas, el('span', {}, `${physical.slice(6)} · ${side} — source ${ref.page}`)));
-      }
-    }
-    openDialog(`Reading layout · page ${number}`, [el('p', {}, 'Select a wall to edit its existing source panel.'), grid], [{ label: 'Close' }]);
-  };
-  const ids = new Set(Object.values(round.page.panels).flatMap(slot => Object.values(slot ?? {}).flatMap(panelImageIds)));
-  void panelImages.preload(ids).then(drawRound);
-}
-
 function openGallery() {
   const q = S.page === 'easy' ? '' : generated(S.page) ? `&reading=1&page=${readingNumber(S.page)}`
     : S.page < GUIDE_FIRST ? `&page=${S.page}`
-    : `&reading=1&page=${literaryRoundNumber(literaryRounds(book('en') as unknown as Book), S.page) + TOTAL_GUIDE_PAGES}`;
+    : `&reading=1&page=${S.page + TOTAL_GUIDE_PAGES}`;
   if (isDirty()) toast('The gallery shows the saved book: save first to see your changes there.');
   window.open(`/?gallery=book${q}&device=${S.device}`, '_blank');
 }
@@ -1236,18 +1211,21 @@ function goMode(mode: 'book' | 'practices') {
 
 // what the window remembers between sessions: the view, not the book
 function remember() {
-  try { localStorage.setItem('book-editor.view', JSON.stringify({ view: S.view, device: S.device, zoom: S.zoom, page: S.page })); } catch { /* private mode */ }
+  try { localStorage.setItem('book-editor.view', JSON.stringify({ view: S.view, device: S.device, zoom: S.zoom, page: S.page, canonicalBook: true })); } catch { /* private mode */ }
 }
-function recall() {
+function recall(): boolean {
+  let canonicalBook = false;
   try {
     const v = JSON.parse(localStorage.getItem('book-editor.view') ?? '{}');
     if (v.view) S.view = v.view;
     if (v.device) S.device = v.device;
     if (v.zoom) S.zoom = v.zoom;
     if (v.page) S.page = v.page;
+    canonicalBook = v.canonicalBook === true;
   } catch { /* nothing remembered */ }
   $<HTMLSelectElement>('#device').value = S.device;
   $<HTMLInputElement>('#zoom').value = String(S.zoom);
+  return canonicalBook;
 }
 
 // for the desktop window's menu (main.cjs) and for scripts
@@ -1260,9 +1238,21 @@ function recall() {
 
 async function start() {
   wire();
-  recall();
-  const page = S.page;
+  const canonicalBook = recall();
+  const remembered = S.page;
+  const params = new URLSearchParams(location.search);
+  const explicit = Number(params.get('page'));
+  const lang = params.get('lang');
+  if (lang === 'es' || lang === 'en') S.view = lang;
   await load();
+  let page = remembered;
+  if (Number.isInteger(explicit) && explicit >= 1 && explicit <= pageCount()) page = explicit;
+  else if (params.get('reading') === '1') page = S.pair.en.pages.findIndex(p => p.id === 'book-epigraph') + 2;
+  else if (!canonicalBook && typeof remembered === 'number' && remembered >= GUIDE_FIRST) {
+    const range = bookProgressRanges(book('en') as unknown as Book);
+    const migrated = range?.findIndex(r => remembered <= r.last) ?? -1;
+    if (range) page = migrated < 0 ? pageCount() : migrated + 1;
+  }
   if (page === 'easy' || (typeof page === 'number' && page <= pageCount())) S.page = page;
   renderAll();
   window.addEventListener('beforeunload', remember);

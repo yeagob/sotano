@@ -144,8 +144,3 @@ nav.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 
 nav.modes a { padding: 5px 12px; color: var(--muted); text-decoration: none; }
 nav.modes a.on { background: #4a3a1c; color: var(--gold); font-weight: 600; }
 nav.modes a:hover:not(.on) { color: var(--text); }
-
-
-.reading-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-.reading-layout button { display: grid; gap: 3px; text-align: left; }
-.reading-layout canvas { width: 100%; height: auto; }
