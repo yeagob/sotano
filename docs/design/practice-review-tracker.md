@@ -10,29 +10,27 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `affirmation` | Aprobada | Integrada en #969 |
 | `ahamoment` | Tomar perspectiva, aprobada | Integrada en #969 |
 | `anxious-eating` | Aprobada sin cambios | En Develop |
-| `apprenticeship` | Aprender, aprobada | Textos revisados pendientes de verificar integración |
-| `art-of-nourishment` | Aprobada | Textos revisados pendientes de verificar integración |
-| `arttherapy` | Aprobada | Frase revisada pendiente de verificar integración |
-| `balasana` | Inclinarte, aprobada | Textos y aclaración pendientes de verificar integración |
-| `bilateral` | Aprobada; Sacro y cuerpo físico; icono y efecto intactos | PR #971 |
+| `apprenticeship` | Aprender, aprobada | Integrada en #975 |
+| `art-of-nourishment` | Aprobada; una sola copia | Integrada en #975 y #983 |
+| `arttherapy` | Aprobada | Integrada en #975 |
+| `balasana` | Inclinarte, aprobada; una sola copia | Integrada en #975 y #983 |
+| `bilateral` | Aprobada; Sacro y cuerpo físico; icono y efecto intactos | Integrada en #971; cadencia aclarada en #983 |
 | `boltfromtheblue` | Bajar información; resto en revisión | Pendiente |
-
 | `bookofsecrets` | El recetario de las raíces; solo una copia | Integrada en #1028 |
 | `bounceback` | Volver a levantarse; rebotes apilables, icono y frase | Integrada en #1030; texto posterior del autor en #1073 |
 | `boxbreathing` | Respiración cuadrada; un contenedor y curación completa por copia | Integrada en #1028; texto posterior del autor en #1073 |
 | `breakingbread` | Compartir tu comida; fuerza de intenciones propias y de aliadas | Integrada en #1030 |
 | `catharsis` | Acto simbólico; efecto de bomba e icono original | Integrada en #1028 y #1033 |
 | `chunking` | Unir los puntos; bloque y división por copia | Integrada en #1028; texto posterior del autor en #1073 |
-| `comparison-burden` | Compararte; una copia | #1073; revisión visual pendiente |
+| `comparison-burden` | Compararte; una copia e icono de espejo deformante | Texto del autor en #1073; icono integrado en #1081 |
 | `constellation` | Constelación sistémica; solo una copia | #1073 |
-| `consumerism` | Comprar compulsivamente; un hueco menos y suelta el último objeto | #1073 (#1032); icono pendiente en #1031 |
-
-| `controlledburn` | Reunirse alrededor del fuego; anillo, inmunidad temporal, una copia e icono actual | Seguimiento #1099 |
-| `deepfocus` | Atención plena; texto revisado y bonos de excavación/fuerza decrecientes por copia, icono y etiquetas intactos | Paquete #1101 |
-| `dialectic` | Sumar fuerzas; textos revisados, efecto e icono intactos | Paquete #1101 |
-| `discharge` | Actitud; empuje radial, radio y empuje apilables; icono pendiente de validación visual | Seguimiento #1100 |
-| `distillation` | Macerar; textos y efecto aprobados; una sola copia, hasta siete niveles contando el inicial; icono de bote cerrado con una hoja | Paquete #1101 |
-| `double-jump` | Doble Impulso aprobado; una sola copia, icono y clasificación conservados | #1107 |
+| `consumerism` | Comprar compulsivamente; un hueco menos y suelta el último objeto | Castellano y efecto en #1073 (#1032); icono #1031 con variante #1074; paridad inglesa #1111 |
+| `controlledburn` | Reunirse alrededor del fuego; anillo, inmunidad temporal, una copia e icono actual | Integrada en #1104 |
+| `deepfocus` | Atención plena; texto revisado y bonos de excavación/fuerza decrecientes por copia, icono y etiquetas intactos | Integrada en #1103 |
+| `dialectic` | Sumar fuerzas; textos revisados, efecto e icono intactos | Integrada en #1103 |
+| `discharge` | Actitud; empuje radial, radio y empuje apilables e icono aprobado | Integrada en #1102 |
+| `distillation` | Macerar; textos y efecto aprobados; una sola copia, hasta siete niveles contando el inicial; icono de bote cerrado con una hoja | Integrada en #1103 |
+| `double-jump` | Doble Impulso aprobado; una sola copia, icono y clasificación conservados | Integrada en #1110 |
 
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.
