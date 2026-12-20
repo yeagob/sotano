@@ -115,9 +115,9 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 | Firewalking | `firewalking` | skipped | World: fire underfoot |
 | Flow | `flow` | copied | Move speed +30%, fire rate +0.5 |
 | Forgiveness | `forgiveness` | skipped | Defence: answers contact; its heart is in your health |
-| Furoshiki | `furoshiki` | skipped | World: carrying |
-| Grace Before Meals | `grace` | skipped | Meals |
-| Gratitude Journal | `gratitude` | skipped | Luck |
+| Take Responsibility | `furoshiki` | skipped | World: carrying |
+| Give Thanks for Your Food | `grace` | skipped | Meals |
+| Write About What You’re Going Through | `gratitude` | skipped | Room revisit |
 | Grounding | `grounding` | skipped | World: kicks and reach |
 | Habit Stacking | `habitstack` | skipped | World: blocks |
 | Hara Hachi Bu | `harahachibu` | skipped | Meals |

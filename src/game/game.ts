@@ -77,7 +77,7 @@ import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
 import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, SUN_GIFT_GENERATION, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
-import { ROOM_CLEAR } from '../content/tables/rewards';
+import { ROOM_CLEAR, rollRoomClearReward } from '../content/tables/rewards';
 import { BASE_STATS, StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
 import type { FieldEffect } from '../enemies/attacks';
@@ -305,7 +305,9 @@ import { wormReward } from './worm-rewards';
 import { branchGifts, branchSwapCandidates, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
 import { freezeProjection } from '../core/freeze';
 import { frightenProjection } from '../core/fear';
-import { FreezeSpheres, SPHERE_FREEZE, sphereRadius, type SphereTarget } from '../combat/freeze-sphere';
+import { FreezeCrystals, CRYSTAL_FREEZE, type CrystalPoint, type CrystalTarget } from '../combat/freeze-crystals';
+import { FreezeCrystalView } from '../render/freeze-crystal-view';
+import { GROUNDING_ID, GROUNDING_PUSH_SCALE, repelGroundingContact } from '../combat/grounding';
 import { TempWater } from '../world/temp-water';
 import { WATER_PACE } from '../sky/laws/water';
 
@@ -447,6 +449,8 @@ function rosterTag(r: RoomInfo) { return `tree-room:${treeRoomKey(r)}`; }
 
 interface RoomState {
   cleared: boolean; started: boolean; sealed: boolean;
+  /** A cleared room's one repeat roll and repair have been spent on return, regardless of the result. */
+  revisited?: true;
   /** Its doors shut for this fight (at least one doorway is left): only then does a clear count for the room-dependent potions. */
   shut: boolean;
   waves: string[][]; wave: number;
@@ -498,7 +502,7 @@ export class Game {
   readonly input: Input;
   readonly hud = new Hud();
   readonly hands: Hands;
-  readonly player = new Player();
+  readonly player = new Player(() => this.inventory?.has(GROUNDING_ID) ? GROUNDING_PUSH_SCALE : 1);
   readonly stats = new StatSheet();
   readonly potions = new PotionEffects(this.stats);
   readonly inventory: Inventory;
@@ -595,7 +599,8 @@ export class Game {
   private lightShown = 0;
   /** Every non-projection actor an intention, stroke or blast can reach (SKY.md §5.7): the sky's creatures while the sky is active. */
   private readonly router = new TouchRouter();
-  private readonly spheres = new FreezeSpheres();
+  private readonly freezeCrystals = new FreezeCrystals();
+  private readonly freezeCrystalView = new FreezeCrystalView(this.scene);
   private readonly tempWater = new TempWater();
   private readonly dungeonRoot = new THREE.Group();
   /** One realm live at a time (docs/architecture/REALMS.md): the dungeon (or the sky) or the dimension. */
@@ -1422,7 +1427,8 @@ export class Game {
     p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false, true); this.setBerserkLevel(0); this.stats.removeSource(BLOOD_SLOT_SOURCE); this.stats.removeSource(TRICKSTER_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     p.clearStates();
     this.tempWater.clear();
-    this.spheres.reset();
+    this.freezeCrystals.reset();
+    this.freezeCrystalView.clear();
     this.statuses.clear();
     // actors: one id space per run, the player first
     this.actors.reset();
@@ -1658,7 +1664,9 @@ export class Game {
       rooms: {
         ...(this.liftSpent == null ? {} : { liftSpent: this.liftSpent }),
         visited: [...this.visited], activated: [...this.activated],
-        rooms: [...this.roomState].map(([id, r]) => ({ id, cleared: r.cleared, started: r.started })),
+        rooms: [...this.roomState].map(([id, r]) => ({
+          id, cleared: r.cleared, started: r.started, ...(r.revisited ? { revisited: true } : {}),
+        })),
         challenges: [...this.challenges].map(([room, c]) => ({ room, entries: c.entries, done: c.done })),
         bosses: [...this.bossRooms].map(([floor, r]) => ({ floor, lift: r.lift, spawned: r.spawned, defeated: r.defeated, open: r.open, asked: r.asked, warned: r.warned, rewarded: r.rewarded, ...(r.allyThisRun ? { allyThisRun: true } : {}) })),
         room: this.room, depth: this.depth, maxDepth: this.maxDepth,
@@ -1888,7 +1896,7 @@ export class Game {
     this.liftSpent = r.liftSpent ?? null;
     for (const f of r.rooms) {
       const st = this.roomState.get(f.id);
-      if (st) { st.cleared = f.cleared; st.started = f.started; st.sealed = false; }
+      if (st) { st.cleared = f.cleared; st.started = f.started; st.sealed = false; st.revisited = f.revisited; }
     }
     for (const c of r.challenges) this.challenges.set(c.room, { entries: c.entries, wave: 0, active: false, shut: false, done: c.done, queue: [], next: 0, wasInside: false });
     for (const q of r.bosses) {
@@ -3052,7 +3060,7 @@ export class Game {
       },
       hooks: kind => {
         this.tempWater?.clear();
-        this.spheres?.reset();
+        this.freezeCrystals.reset(); this.freezeCrystalView.clear();
         const creatures = this.sky?.creatures;
         if (kind === 'sky') { this.sky?.install(this.bus); if (creatures) this.router.add(creatures); }
         else { this.bus.off(null, 'sky'); if (creatures) this.router.remove(creatures); }
@@ -3574,6 +3582,7 @@ export class Game {
       collect: (kind, n) => this.collect(kind, n),
       counts: () => ({ keys: this.player.keys, bombs: this.player.bombs, hp: this.player.hp, maxHp: this.maxHp }),
       spawnPickup: (kind, x, y, z) => { this.ejectReward(this.pickups.add(kind, x, y, z, this.room, null, 0.3), 3.2, 4); },
+      revisitClearedRoom: room => this.revisitClearedRoom(room),
       pulse: (x, y, z, r, d, k, c, src, wave) => this.withEgoBlocks(()=>this.pulse(x,y,z,r,d,k,c,src,wave)),
       arc: (x, y, z, to, d, src, pol) => this.arc(x, y, z, to, d, src, pol),
       insightFan: (x, y, z, r, polarity) => this.insightFan(x, y, z, r, polarity),
@@ -5216,6 +5225,11 @@ export class Game {
     const hurt = t === this.player && this.player.crouching ? crouchedContact(ev.toTarget) : ev.toTarget;
     if (hurt > 0) this.damageActor(t, hurt, 'contact', a.def, a.id, 0, 0, undefined, a.body);
     if (ev.toAttacker > 0) this.damageActor(a, ev.toAttacker, 'contact', 'contact', t.id);
+    // Keep normal damage, and separate only contact projections (not allies, inhabitants or bosses).
+    if (t === this.player && t.alive && t.body.onGround && a.alive && a.faction === 'projection' &&
+        (a.spec.kind ?? 'projection') === 'projection' && this.inventory?.has(GROUNDING_ID)) {
+      repelGroundingContact(a.body, t.body.x, t.body.z, (x, y, z) => this.solid(x, y, z));
+    }
   }
 
   /** The polarity of a hostile intention this hit is, or null: a bolt or a strike (both arrive as 'projectile') of a
@@ -5809,14 +5823,10 @@ export class Game {
         st.sealed = false;
         this.doors.seal(id, false);
         this.enemies.hideRoom(id, false);
-        // Isaac-style clear reward, pre-rolled per room: the room's own fork gives one uniform
-        // number, and luck only reweights the table against it (same seed + same luck = same reward)
-        const r0 = this.rooms.get(id)!;
-        const u = this.rng.fork('floor', r0.floor, 'room', id % ROOM_ID_STRIDE, 'clear').next();
-        const reward = ROOM_CLEAR.pickU(u, { floor: r0.floor, luck: this.stats.get('luck') });
-        const drops: PickupKind[] = reward ? [reward] : [];
-        const ev = this.bus.emit('roomClear', { room: id, drops });
-        this.ejectRewards(ev.drops.map(k => this.pickups.add(k, r.hx + 6.5, r.y0 + 1, r.hz + 3.5, id, null, 0.3)), 3.2, 4);
+        const reward = this.rollCombatReward(r, 'clear');
+        const ev = this.bus.emit('roomClear', { room: id, drops: reward.pickup ? [reward.pickup] : [],
+          ...(reward.potion ? { potion: reward.potion } : {}) });
+        this.dropCombatReward(r, ev.drops, ev.potion);
         this.hud.toast('toast.roomClear');
         music.fightEnd();
         // a room-dependent potion counts only a fight whose doors actually shut (issue #616): a room whose doorways
@@ -5833,6 +5843,38 @@ export class Game {
         st.sealed = false;
       }
     }
+  }
+
+  /** Both visits use the same loot pool and luck. The second independent fork cannot replay or advance the first. */
+  private rollCombatReward(r: RoomInfo, visit: 'clear' | 'revisit') {
+    const path = ['floor', r.floor, 'room', r.id % ROOM_ID_STRIDE, visit] as const;
+    return rollRoomClearReward(this.rng.fork(...path), this.rng.fork(...path, 'potion'), { floor: r.floor, luck: this.stats.get('luck') });
+  }
+
+  private dropCombatReward(r: RoomInfo, drops: readonly PickupKind[], potion?: PotionId, at?: { x: number; y: number; z: number }) {
+    const { x, y, z } = at ?? { x: r.hx + 6.5, y: r.y0 + 1, z: r.hz + 3.5 };
+    const pickups = drops.map(kind => this.pickups.add(kind, x, y, z, r.id, null, 0.3));
+    if (potion) pickups.push(this.pickups.add('flask', x, y, z, r.id, null, 0.3, { potion }));
+    this.ejectRewards(pickups, 3.2, 4);
+  }
+
+  /** This is a return, not another fight: no roomClear, no counter, no potion expiration and no combat events. */
+  private revisitClearedRoom(id: number) {
+    if (!this.below || this.world !== this.dw || this.dimension || this.egoBlocks || id !== this.room) return;
+    const r = this.rooms.get(id), st = this.roomState.get(id);
+    // 'cleared' alone also marks empty rooms and friendly encounters that did not have a normal reward this run.
+    if (!r || r.type === 'boss' || r.type === 'challenge' || !st?.started || !st.cleared || st.revisited) return;
+    st.revisited = true;
+    this.repairReturnedRoom(r);
+    const { pickup, potion } = this.rollCombatReward(r, 'revisit');
+    if (pickup || potion) {
+      // The repairs may have occupied the usual drop point; reuse the standard standable-cell search.
+      const centre = { x: r.hx + 6.5, y: r.y0 + 1, z: r.hz + 3.5 };
+      const at = this.solid(Math.floor(centre.x), centre.y, Math.floor(centre.z))
+        ? this.spawnSpot(r, 0) : centre;
+      this.dropCombatReward(r, pickup ? [pickup] : [], potion ?? undefined, at);
+    }
+    // trackPlace requests the normal room-entry checkpoint after the hook returns.
   }
 
   /**
@@ -6098,6 +6140,7 @@ export class Game {
     if (ev.spawnDebris) {
       // launch direction is cosmetic (variable dt means debris never replays anyway)
       const i = this.debris.spawn(id, x + 0.5, y + 0.5, z + 0.5, fx.spread(1.6), fx.range(1, 2.8), fx.spread(1.6));
+      if (this.below && this.world === this.dw && isPlaceable(id)) this.debris.dislodgedFrom.set(i, [x, y, z]);
       // rubble a projection breaks loose does not hurt it (a charging boss must not beat itself)
       if (source.startsWith('enemy:')) this.shed(i);
     }
@@ -6452,46 +6495,63 @@ export class Game {
     return true;
   }
 
-  private sphereTargets(): SphereTarget[] {
-    const out: SphereTarget[] = [];
+  private canFreezeWithCrystal(e: Enemy): boolean {
+    return e.alive && e.id !== this.player.id && !e.hidden && e.spawning <= 0 && e.frozen <= 0 && e.thaw <= 0 &&
+      !PRESENCE_BY_ID.has(e.def) && (e.faction === 'projection' || e.spec.kind === 'creature');
+  }
+
+  private crystalTargets(): CrystalTarget[] {
     if (this.inSky) {
-      for (const t of this.sky?.creatures.targets() ?? []) out.push({ id: t.id, x: t.x, y: t.y + t.h / 2, z: t.z });
-      return out;
+      return (this.sky?.creatures.targets() ?? []).filter(t => this.sky?.creatures.canFreeze(t.id))
+        .map(t => ({ ...t, y: t.y + t.h / 2 }));
     }
+    const targets: CrystalTarget[] = [];
     for (const e of this.enemies.list) {
-      if (e.faction !== 'projection' || !e.alive || e.spawning > 0) continue;
-      out.push({ id: e.id, x: e.body.x, y: e.body.y + e.body.h / 2, z: e.body.z });
+      if (!this.canFreezeWithCrystal(e)) continue;
+      const b = e.body;
+      targets.push({ id: e.id, x: b.x, y: b.y + b.h / 2, z: b.z, hw: b.hw, h: b.h });
     }
-    return out;
+    return targets;
   }
 
-  private freezeBySphere(id: number) {
-    if (this.inSky) { this.sky?.creatures.freeze(id, SPHERE_FREEZE); return; }
-    this.freezeAt(id, SPHERE_FREEZE);
+  private freezeByCrystal(id: number) {
+    if (id === this.player.id) return;
+    if (this.inSky) { this.sky?.creatures.freeze(id, CRYSTAL_FREEZE); return; }
+    const e = this.enemies.get(id);
+    if (!e || !this.canFreezeWithCrystal(e) || !this.applyFreeze(e, CRYSTAL_FREEZE)) return;
+    e.dash = undefined;
+    e.body.vx = 0;
+    e.body.vz = 0;
   }
 
-  private updateSpheres(dt: number) {
+  private updateFreezeCrystals(dt: number) {
     const b = this.player.body;
-    const from = { x: b.x, y: b.y + b.h / 2, z: b.z };
-    const born = this.spheres.update(dt, this.stats.get('freezeSphere') >= 1 && !this.player.dead, from, this.sphereTargets(), id => this.freezeBySphere(id));
+    const from = { x: b.x, y: b.y + b.h * 0.83, z: b.z };
+    const on = this.stats.get('freezeSphere') >= 1 && !this.player.dead;
+    const blocked = (p: CrystalPoint, q: CrystalPoint) => {
+      const solid = (x: number, y: number, z: number) => this.solid(x, y, z);
+      const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z;
+      const len = Math.hypot(dx, dy, dz);
+      return len ? !!raycastVoxels(solid, p.x, p.y, p.z, dx, dy, dz, len)
+        : solid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
+    };
+    const born = this.freezeCrystals.update(dt, on, this.world, from, on ? this.crystalTargets() : [],
+      blocked, id => this.freezeByCrystal(id));
     if (born) spatial.cue('field', born.x, born.y, born.z);
-    for (const s of this.spheres.live) {
-      const r = sphereRadius(s.age);
-      if (r <= 0) continue;
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2 + s.age * 2;
-        this.particles.burst(s.x + Math.cos(a) * r, s.y, s.z + Math.sin(a) * r, pal('light.core'), 1, 0.2, 0.05, true);
-      }
-    }
+    this.freezeCrystalView.update(this.freezeCrystals.poses(from), this.time);
   }
 
   private freezeAt(id: number, seconds: number) {
     const e = this.enemies.get(id);
-    if (!e || e.faction !== 'projection') return;
-    if (!freezeProjection(e, seconds)) return;
+    if (e?.faction === 'projection') this.applyFreeze(e, seconds);
+  }
+
+  private applyFreeze(e: Enemy, seconds: number) {
+    if (!freezeProjection(e, seconds)) return false;
     const b = e.body;
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('cold.body'), 10, 1.4, 0.06);
     spatial.cue('field', b.x, b.y, b.z);
+    return true;
   }
 
   private frighten(id: number) {
@@ -6612,9 +6672,7 @@ export class Game {
   private mendCube(i: number, vx: number, vy: number, vz: number) {
     const d = this.debris, i3 = i * 3;
     const x = Math.floor(d.pos[i3]), y = Math.floor(d.pos[i3 + 1]), z = Math.floor(d.pos[i3 + 2]);
-    const faces: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-    const touching = faces.some(([dx, dy, dz]) => this.solid(x + dx, y + dy, z + dz));
-    if (!touching || !this.cubeCellFree(i, x, y, z)) { this.pushCube(i, vx, vy, vz); return; }
+    if (!this.cubeCanMend(i, x, y, z)) { this.pushCube(i, vx, vy, vz); return; }
     // a pickup lying in the cell moves out first; with nowhere for it to go the mend is refused and the cube is pushed (issue #615)
     const clear = this.planPickupClear(x, y, z);
     if (!clear) { this.pushCube(i, vx, vy, vz); return; }
@@ -6622,16 +6680,49 @@ export class Game {
     // and a cancelled mend leaves the cube flying), then the write, then blockPlaced
     const ev = this.bus.emit('blockPlace', { x, y, z, material: d.material[i] });
     if (ev.cancelled) { this.pushCube(i, vx, vy, vz); return; }
-    const m = ev.material;
-    d.remove(i);
-    // Not marked Placed in the sky realm: the world is written without its `placing` flag (the flag tryPlace sets
-    // for the player's own block, SKY.md §3.4), so the mended cube is scenery again, not a block the player placed.
     this.pickups.applyClear(clear);
-    this.world.set(x, y, z, m);
+    this.setMendedCube(i, x, y, z, ev.material);
     d.clearCell(x, y, z);
     this.bus.emit('blockPlaced', { afterPact: this.keeper?.pact === true });
-    this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(m).colors[0], 8, 2.5, 0.08);
+    this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(ev.material).colors[0], 8, 2.5, 0.08);
     sfx.place();
+  }
+
+  private cubeCanMend(i: number, x: number, y: number, z: number, strict = false) {
+    return FACES.some(([dx, dy, dz]) => this.solid(x + dx, y + dy, z + dz)) && this.cubeCellFree(i, x, y, z, strict);
+  }
+
+  /** A repaired cube is scenery, not a hand placement (the sky's Placed flag stays off). Each write consumes one cube. */
+  private setMendedCube(i: number, x: number, y: number, z: number, material: number) {
+    this.debris.remove(i);
+    this.world.set(x, y, z, material);
+  }
+
+  /** Reuse normal mending collision/support checks. An automatic repair never moves or consumes a reward, live
+   *  bomb or charged cube, never places into a doorway, and never starts the player's placement hooks. */
+  private repairReturnedRoom(r: RoomInfo) {
+    const d = this.debris;
+    const inRoom = (x: number, y: number, z: number) => y >= r.y0 - 1 && y <= r.y0 + r.height &&
+      inRoomSpace(r, x, z) && this.roomAt(x + 0.5, y + 0.5, z + 0.5)?.id === r.id;
+    const allowed = (i: number, x: number, y: number, z: number) =>
+      this.cubeCanMend(i, x, y, z, true) &&
+      !this.pickups.list.some(p => !p.taken && Math.floor(p.x) === x && Math.floor(p.y + 0.05) === y && Math.floor(p.z) === z);
+    let repaired = 0;
+    for (let i = 0; i < d.max; i++) {
+      if (!d.isAlive(i) || d.isBomb(i) || d.rapport.has(i) || d.scale(i) < 1 || !isPlaceable(d.material[i])) continue;
+      const j = i * 3;
+      const here = [Math.floor(d.pos[j]), Math.floor(d.pos[j + 1]), Math.floor(d.pos[j + 2])] as const;
+      if (!inRoom(...here)) continue;
+      const origin = d.dislodgedFrom.get(i);
+      // Prefer filling the hole it came from. A moved or thrown loose block can still settle where it is.
+      const target = origin && inRoom(...origin) && allowed(i, ...origin) ? origin
+        : allowed(i, ...here) ? here : null;
+      if (!target) continue;
+      // The first break already rolled any crate contents. A reconstructed crate is empty.
+      this.setMendedCube(i, ...target, d.material[i] === MAT.crate ? MAT.affirmedcrate : d.material[i]);
+      repaired++;
+    }
+    if (repaired > 0) sfx.place();
   }
 
   private chargeRapportCube(i: number) {
@@ -6693,13 +6784,13 @@ export class Game {
 
   /** A cell a mended cube can go back into: inside the world, empty, no element on it (water, lava, fire), not a doorway,
    *  with no body and no other cube in it, and only a material isPlaceable allows (the same rule as Game.placeItemBlock). */
-  private cubeCellFree(i: number, x: number, y: number, z: number): boolean {
+  private cubeCellFree(i: number, x: number, y: number, z: number, strict = false): boolean {
     if (!isPlaceable(this.debris.material[i])) return false;
     if (!this.world.inside(x, y, z) || this.world.get(x, y, z) !== AIR || this.solid(x, y, z) || this.elementAt(x, y, z)) return false;
     if (this.below && this.doors.inDoorway(x, y, z)) return false;
     if (cellOverlap(this.player.body, x, y, z)) return false;
     if (cellTaken([...this.actors.all()].filter(a => a.body), x, y, z)) return false;
-    return !this.debris.holds(x, y, z, i);
+    return strict ? !this.debris.overlapsCell(x, y, z, i) : !this.debris.holds(x, y, z, i);
   }
 
   /**
@@ -10936,7 +11027,7 @@ export class Game {
         if (ev.cancelled) return null;
         if (air === 0 && source !== 'rope' && below && !phasing && !this.player.ghost && !this.player.flying) {
           const escape = this.worm?.shoveEscape(b, this.player.wishX, this.player.wishZ);
-          if (escape) this.player.push(escape[0], 0, escape[1]);
+          if (escape) this.player.push(escape[0], 0, escape[1], 'self');
         }
         sfx.jump(air > 0);
         if(air===0&&source!=='rope'&&this.egoGodsVisual&&this.sky&&!this.sky.ascension.started)
@@ -11027,7 +11118,7 @@ export class Game {
     this.player.room = this.playerRoom();
     this.enemies.update(dt);
     this.tempWater.update(this.time);
-    this.updateSpheres(dt);
+    this.updateFreezeCrystals(dt);
     this.blasts.run(b => this.blast(b));
     this.bus.flush();
     this.notePhotoPlace();

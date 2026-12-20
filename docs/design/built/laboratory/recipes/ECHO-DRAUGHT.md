@@ -18,6 +18,6 @@ The Echo copies stats, never anything else, so it stays safe with every practice
 - it is one of the four paths (body, mind, emotion, will): miracles are not echoed;
 - it can be found in a treasure, boss or vault pool (gifts of the sky and the Covenant are not echoed).
 
-About twenty practices pass today (for example Deep Focus, Fartlek, Gratitude Journal, Stoic Resolve). The Echo does not give the practice: it is not in the inventory, it counts toward no state of being and no synergy, it is not saved, and when it ends every stat it changed is back where it was.
+About twenty practices pass today (for example Deep Focus, Fartlek, Stoic Resolve). The Echo does not give the practice: it is not in the inventory, it counts toward no state of being and no synergy, it is not saved, and when it ends every stat it changed is back where it was.
 
 Code: `src/content/echo.ts` (which practices, which one a bulb echoes), `src/content/recipes.ts` (`echoOf`), `src/game/potion-effects.ts` (the stats while it lasts), `src/content/potion-text.ts` (its name and effect line). Tests: `tests/potion-variants.test.ts`, `tests/potion-effects.test.ts`, `tests/recipes.test.ts`.

@@ -2,7 +2,7 @@
 
 Fuente única para el cursor de revisión, en orden alfabético de ID. No cambiar identificadores al renombrar. Antes de revisar, leer ficha completa y después validar por separado nombre, frases, enseñanza y efecto. Mantener la misma frase al recoger y en pausa, salvo decisión explícita. Intentar que tenga ritmo y rima natural en castellano e inglés, sin perder el sentido; no sustituir texto aprobado por propuestas sin validar. La fuente es opcional: solo se muestra si se conserva deliberadamente. Uso del lector: [READ-PRACTICE](../../tools/book-editor/READ-PRACTICE.md).
 
-**Siguiente/en curso:** `forgiveness`. `dowsing` sigue aplazada, sin cambios.
+**Siguiente/en curso:** `harahachibu`. `dowsing` sigue aplazada, sin cambios.
 
 | ID | Revisión | Integración |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `arttherapy` | Aprobada | Integrada en #975 |
 | `balasana` | Inclinarte, aprobada; una sola copia | Integrada en #975 y #983 |
 | `bilateral` | Aprobada; Sacro y cuerpo físico; icono y efecto intactos | Integrada en #971; cadencia aclarada en #983 |
-| `boltfromtheblue` | Bajar información; resto en revisión | Pendiente |
+| `boltfromtheblue` | Bajar información; frase corta aprobada en recogida y pausa, resto intacto | #1133 |
 | `bookofsecrets` | El recetario de las raíces; solo una copia | Integrada en #1028 |
 | `bounceback` | Volver a levantarse; rebotes apilables, icono y frase | Integrada en #1030; texto posterior del autor en #1073 |
 | `boxbreathing` | Respiración cuadrada; un contenedor y curación completa por copia | Integrada en #1028; texto posterior del autor en #1073 |
@@ -32,15 +32,23 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `distillation` | Macerar; textos y efecto aprobados; una sola copia, hasta siete niveles contando el inicial; icono de bote cerrado con una hoja | Integrada en #1103 |
 | `double-jump` | Doble Impulso aprobado; una sola copia, icono y clasificación conservados | Integrada en #1110 |
 | `dowsing` | Aplazada; sin cambios | Sigue pausada |
-| `drinking` | Beber alcohol; nociva, una copia y vuelo recto ×0,70 | PR #1114 |
-| `drlauncher` | Conservar el saber; solo textos | PR #1114 |
-| `dualprocess` | Contemplar la polaridad; dos intenciones al 60 %, una copia | PR #1114 |
-| `exposure` | Salir de tu zona de confort; desgaste de +20 por copia | PR #1114 |
-| `eyecontact` | Mirada a los ojos; sin límite de búsqueda, una copia | PR #1114 |
+| `drinking` | Beber alcohol; nociva, una copia y vuelo recto ×0,70 | Integrada en #1130 (#1114) |
+| `drlauncher` | Conservar el saber; solo textos | Integrada en #1130 (#1114) |
+| `dualprocess` | Contemplar la polaridad; dos intenciones al 60 %, una copia | Integrada en #1130 (#1114) |
+| `exposure` | Salir de tu zona de confort; desgaste de +20 por copia | Integrada en #1130 (#1114) |
+| `eyecontact` | Mirada a los ojos; sin límite de búsqueda, una copia | Integrada en #1130 (#1114) |
+| `fartlek` | Camina a tu propio ritmo; hasta cuatro copias con bono de carrera | Integrada en #1130 (#1119) |
+| `firewalking` | No perder la calma; una copia, efecto anterior y nuevo icono | Integrada en #1130 (#1117) |
+| `flow` | Dejar que fluya; una copia, movimiento y salto sin bono de cadencia | Integrada en #1130 (#1121) |
 
-| `fartlek` | Camina a tu propio ritmo; hasta cuatro copias con bono de carrera | PR #1119 |
-| `firewalking` | No perder la calma; una copia, efecto anterior y nuevo icono | PR #1117 |
-| `flow` | Dejar que fluya; una copia, movimiento y salto sin bono de cadencia | PR #1121 |
+| `forgiveness` | Perdonar; textos, estadísticas continuas e inventario por copia | #1133 |
+| `freediving` | Wu Wei; frase y enseñanza, efecto e icono intactos | #1133 |
+| `furoshiki` | Asumir la responsabilidad; +3 huecos iniciales, +2 por copia extra e icono nuevo | #1133 |
+| `grace` | Dar gracias por la comida; una copia, +13 % inicial y por cada una de las cinco primeras comidas | #1133 |
+| `gratitude` | Escribir lo que te pasa; una copia y efecto en la primera vuelta a una sala despejada | #1133 |
+| `grounding` | Enraizarse; revisión aprobada | #1133 |
+| `guarding-the-centre` | Frenar; revisión aprobada | #1133 |
+| `habitstack` | Cadena de favores; dos ondas conectadas y tope de dos copias | #1133 |
 
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.

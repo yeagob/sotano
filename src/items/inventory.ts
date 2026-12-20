@@ -268,7 +268,11 @@ export class Inventory {
     const source = `item:${copy.uid}:stack`;
     this.stats.removeSource(source);
     if (!copy.def.stack || copy.stacks <= 0) return;
-    for (const m of copy.def.stack.stats) this.stats.add({ stat: m.stat, layer: 'add', value: m.value * copy.stacks, source });
+    for (const m of copy.def.stack.stats) {
+      // The matching step is repeated in percentage points, not compounded per meal/potion.
+      const value = m.layer === 'mul' ? 1 + (m.value - 1) * copy.stacks : m.value * copy.stacks;
+      this.stats.add({ stat: m.stat, layer: m.layer, value, source });
+    }
     this.installed.add(source);
   }
 

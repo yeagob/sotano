@@ -44,15 +44,15 @@ const turned = (from: 'projection' | 'self' = 'projection') => ({
 });
 const room = (id: number) => ({ room: id, floor: 1, type: 'plain', template: 't', firstVisit: true });
 
-describe('Furoshiki', () => {
-  it('carries two more things: the base two plus its +2', () => {
+describe('Take Responsibility', () => {
+  it('adds three slots to the base two', () => {
     expect(BASE_STATS.carry).toBe(2);
-    expect(rig(['furoshiki']).stats.all.carry).toBe(4);
+    expect(rig(['furoshiki']).stats.all.carry).toBe(5);
     expect(rig([]).stats.all.carry).toBe(2);
   });
 
   it('stacks with the other carry practices', () => {
-    expect(rig(['furoshiki', 'secondbrain']).stats.all.carry).toBe(5);
+    expect(rig(['furoshiki', 'secondbrain']).stats.all.carry).toBe(6);
   });
 });
 

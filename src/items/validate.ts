@@ -47,6 +47,7 @@ export function validateItem(d: ItemDef): string[] {
     if (!Number.isFinite(m.value)) e.push(`${at}: non-finite value for ${m.stat}`);
     if (m.layer === 'mul' && m.value <= 0) e.push(`${at}: multiplier for ${m.stat} must be > 0`);
   }
+  if (d.copyStatsRepeatLast && !d.copyStats?.at(-1)?.length) e.push(`${at}: copyStatsRepeatLast needs a non-empty final copyStats entry`);
   if (d.copyStats && d.stats) e.push(`${at}: give stats or copyStats, not both`);
   if (d.copyStatFalloff !== undefined) {
     if (!(d.copyStatFalloff > 0 && d.copyStatFalloff < 1)) e.push(`${at}: copyStatFalloff must be between 0 and 1`);
@@ -62,7 +63,7 @@ export function validateItem(d: ItemDef): string[] {
       if (!STATS.has(m.stat)) e.push(`${at}: unknown stack stat "${m.stat}"`);
       if (!Number.isFinite(m.value)) e.push(`${at}: non-finite stack value for ${m.stat}`);
       if (!(m.value !== 0)) e.push(`${at}: stack value for ${m.stat} must not be 0`);
-      if (m.layer !== 'add') e.push(`${at}: stack modifiers are additive (layer 'add') so they stack by multiplying the value`);
+      if (m.layer !== 'add' && (m.layer !== 'mul' || m.value <= 1)) e.push(`${at}: stack modifiers need an additive step or a multiplier greater than 1`);
     }
   }
   const ids = new Set<string>();
