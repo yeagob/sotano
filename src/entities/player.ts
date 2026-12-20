@@ -1,4 +1,4 @@
-import { clingSide, wallAt } from '../physics/wall-slide';
+import { clingSide, moveAlongWall, wallAt } from '../physics/wall-slide';
 import { WU_WEI_ASCENT, WU_WEI_BREACH_HEIGHT, WU_WEI_SWIM } from '../physics/wu-wei';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
 // Movement reads stats every frame; jumping and landing go through the game's events
@@ -616,8 +616,9 @@ export class Player implements Actor {
           return;
         }
       } else {
-        // glue: the body holds where it is, never climbs, and can shoot and act from there
-        b.vx = b.vy = b.vz = 0;
+        // The movement stick becomes wall-relative: forward/back climb, left/right traverse.
+        // No gravity, momentum, or free movement; stop at obstacles and edges.
+        moveAlongWall(b, solid, this.cling, f, s, this.yaw, dt);
         this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
         return;
       }

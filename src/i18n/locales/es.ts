@@ -2273,7 +2273,7 @@ export const ES: Catalog = {
       'wall-slide': {
         name: 'Ceder ante la pared',
         description: 'Encuentra la resistencia sin combatirla. Apóyate en lo sólido y deja que te sostenga.',
-        effect: 'Al caer junto a una pared, apóyate en ella para adherirte: te quedas pegado, con libertad para disparar, hasta que saltes. Adherido nunca trepas. Saltar te suelta: con Doble Impulso o Salto desde la pared es ese salto; sin ellos caes en vertical.',
+        effect: 'Al caer junto a una pared, apóyate en ella para adherirte. Muévete arriba, abajo o a los lados por la pared y sigue disparando. Salta para soltarte: con Doble Impulso o Salto desde la pared saltas; sin ellos caes en vertical.',
       },
       'wall-jump': {
         name: 'Salto desde la pared',

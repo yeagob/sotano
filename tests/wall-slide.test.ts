@@ -4,7 +4,7 @@ import type { Input } from '../src/input/input';
 import { branchGifts, holdsAllBranchPractices } from '../src/game/branch-gifts';
 import { branchPlans } from '../src/world/branches';
 import { describe, expect, it } from 'vitest';
-import { clingSide } from '../src/physics/wall-slide';
+import { clingSide, moveAlongWall } from '../src/physics/wall-slide';
 
 
 const body = { x: 0.7, y: 1.5, z: 0.5, vx: 0, vy: -12, vz: 0, hw: .3, h: 1.8, onGround: false };
@@ -54,17 +54,15 @@ function rig(stats: Partial<typeof BASE_STATS> = {}) {
 }
 
 describe('the real Player clings', () => {
-  it('sticks and stays: no slide, no climb, whatever is held, and it can shoot from there', () => {
+  it('climbs, descends and moves sideways while still able to shoot', () => {
     const { p, move, st, step } = rig();
     step();
     expect(p.clinging).toBe(true);
-    const y = p.body.y;
-    step(120);
-    expect(p.body.y).toBe(y);
-    // letting go of the lean, or leaning away, or holding fire: still stuck
-    move.y = 0; step(30); expect(p.body.y).toBe(y);
-    move.y = -1; step(30); expect(p.body.y).toBe(y);
-    st.fire = true; step(30); expect(p.body.y).toBe(y);
+    const y = p.body.y, z = p.body.z;
+    step(60); expect(p.body.y).toBeCloseTo(y + 3, 5);
+    move.y = -1; step(60); expect(p.body.y).toBeCloseTo(y, 5);
+    move.y = 0; move.x = 1; st.fire = true; step(60);
+    expect(Math.abs(p.body.z - z)).toBeCloseTo(3, 5);
     expect(p.clinging).toBe(true);
     expect([p.body.vx, p.body.vy, p.body.vz]).toEqual([0, 0, 0]);
   });
@@ -108,5 +106,35 @@ describe('the real Player clings', () => {
     step(10);
     expect(p.clinging).toBe(false);
     expect(p.body.y).toBeLessThan(y - 1);
+  });
+});
+
+describe('wall-relative movement is bounded', () => {
+  const patch = (x: number, y: number, z: number) => x === 1 && y >= 0 && y <= 4 && z >= 0 && z <= 3;
+  function player() { return { ...body, x: .6999, y: 1.5, z: 1.5 }; }
+  it.each([[1,0],[0,1],[0,-1],[-1,0]])('does not leave the wall or skip an edge on a long frame (%i,%i)', (vertical,lateral) => {
+    const b = player();
+    moveAlongWall(b, patch, [1,0], vertical, lateral, -Math.PI / 2, 4);
+    expect(clingSide({ ...b, vy: -1 }, patch, 1, 0)).toEqual([1,0]);
+    expect(b.y).toBeGreaterThan(-2); expect(b.y).toBeLessThan(5);
+    expect(b.z).toBeGreaterThan(-.3); expect(b.z).toBeLessThan(4.3);
+  });
+  it('cannot cross a full wall gap even when the frame ends on another patch', () => {
+    const b = player();
+    const gap = (x: number,y: number,z: number) => x === 1 && y >= 0 && y <= 4 && z !== 3;
+    moveAlongWall(b, gap, [1,0], 0, 1, -Math.PI / 2, 4);
+    expect(b.z).toBeLessThanOrEqual(2.701);
+  });
+  it('stops against a projecting block instead of clipping through it', () => {
+    const b = player();
+    const obstacle = (x: number,y: number,z: number) => patch(x,y,z) || (x === 0 && y >= 1 && y <= 4 && z === 3);
+    moveAlongWall(b, obstacle, [1,0], 0, 1, -Math.PI / 2, 4);
+    expect(b.z).toBeLessThanOrEqual(2.701);
+  });
+  it('normalizes diagonal input and keeps a blocked axis independent', () => {
+    const b = player(); const z = b.z;
+    moveAlongWall(b, patch, [1,0], 1, 1, -Math.PI / 2, 1);
+    expect(b.y).toBeGreaterThan(1.5); expect(b.z).toBeGreaterThan(z);
+    expect(Math.hypot(b.y - 1.5,b.z-z)).toBeLessThanOrEqual(3.001);
   });
 });
