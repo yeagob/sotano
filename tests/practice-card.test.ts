@@ -479,3 +479,25 @@ describe('Doble Impulso', () => {
     expect(pause).toContain(words.lesson);
   });
 });
+
+
+describe('Compulsive Shopping bilingual copy', () => {
+  it.each([
+    ['en', {"name":"Compulsive Shopping","line":"The thrill of buying fades once you pay; what you grow within goes with you on your way.","lesson":"Sometimes you shop to soothe anxiety or to feel a little happier. The thrill of buying soon fades, and the thing you wanted so much can end up gathering dust. When you feel like buying something, pause and ask yourself: “Do I want this, or do I want the feeling I hope buying it will give me?” If you’re looking to feel better, think about how you could spend that time and money on growing instead, like learning something new, picking up a hobby again, or travelling."}],
+    ['es', {"name":"Comprar compulsivamente","line":"El gusto de comprar se acaba al pagar; lo que cultivas en ti te acompaña al andar.","lesson":"A veces compras para calmar la ansiedad o para sentirte un poco más feliz. El gusto de comprar pasa pronto, y lo que tanto querías puede acabar cogiendo polvo. Cuando te entren ganas de comprar algo, haz una pausa y pregúntate: “¿Quiero esto o lo que espero sentir al comprarlo?”. Si lo que buscas es sentirte mejor, piensa en qué podrías invertir ese tiempo y ese dinero para crecer, como aprender algo, retomar una afición o viajar."}],
+  ] as const)('shows the corresponding pickup, pause and teaching text in %s', (locale, words) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('consumerism')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx.name).toBe(words.name);
+    expect(tx.description).toBe(words.line);
+    expect(lesson).toEqual({ quote: words.line, lesson: words.lesson });
+    const pickup = practiceBannerHtml(def, tx, [], [], 'keyboard');
+    const pause = practiceDetailHtml(def, tx, lesson);
+    for (const html of [pickup, pause]) {
+      expect(html).toContain(words.name);
+      expect(html).toContain(words.line);
+    }
+    expect(pause).toContain(words.lesson);
+  });
+});

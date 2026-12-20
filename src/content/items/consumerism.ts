@@ -3,10 +3,10 @@ import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'consumerism',
-  name: "Consumerism",
-  description: "With your arms full, it is harder to build.",
+  name: "Compulsive Shopping",
+  description: "The thrill of buying fades once you pay; what you grow within goes with you on your way.",
   effect: "Carry one fewer block. Placement reach is reduced by 15% and throw speed by 15%.",
-  teaching: "Before taking one more thing, look at what your hands already hold. What would you like to put down?",
+  teaching: "Sometimes you shop to soothe anxiety or to feel a little happier. The thrill of buying soon fades, and the thing you wanted so much can end up gathering dust. When you feel like buying something, pause and ask yourself: “Do I want this, or do I want the feeling I hope buying it will give me?” If you’re looking to feel better, think about how you could spend that time and money on growing instead, like learning something new, picking up a hobby again, or travelling.",
   hideVisibleCredit: true,
   pools: { unlock: 1 },
   harmful: true,
