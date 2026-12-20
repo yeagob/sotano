@@ -1,3 +1,4 @@
+import { practicePages } from './practice-guide';
 import { achievementPages, GUIDE_FIRST } from './achievement-guide';
 // The Roots' book: two JSON files, one per language, loaded and validated at start
 // (docs/design/built/levels/roots/BOOK-DATA.md). The validator is pure: it takes the parsed files
@@ -612,7 +613,7 @@ export function readingBook(book: Book): Book {
   const cached = readingBooks.get(book);
   if (cached) return cached;
   const at = Math.min(GUIDE_FIRST - 1, book.pages.length);
-  const result = { ...book, pages: [...book.pages.slice(0, at), ...achievementPages(book.language), ...book.pages.slice(at)] };
+  const result = { ...book, pages: [...book.pages.slice(0, at), ...achievementPages(book.language), ...practicePages(book.language), ...book.pages.slice(at)] };
   readingBooks.set(book, result);
   return result;
 }

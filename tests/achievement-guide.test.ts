@@ -6,6 +6,7 @@ import { encodeRunSnapshot } from '../src/save/run-snapshot';
 import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
 import { sampleSnapshot } from './helpers/run-snapshot';
 import { ACHIEVEMENTS } from '../src/content/achievements';
+import { TOTAL_GUIDE_PAGES } from '../src/content/book/practice-guide';
 import { GUIDE_PAGES } from '../src/content/book/achievement-guide';
 import { loadBook, readingBook, panelAt, panelById } from '../src/content/book';
 import { resolveImage } from '../src/content/book/images';
@@ -40,7 +41,7 @@ describe('100 wall panels between the tutorial and book', () => {
     }
     expect(GUIDE_PAGES).toBe(5);
     expect(english.pages.slice(6,11).map(p=>p.id)).toEqual(['achievements-1','achievements-2','achievements-3','achievements-4','achievements-5']);
-    expect(english.pages[11]).toBe(authored.pages[6]);
+    expect(english.pages[6 + TOTAL_GUIDE_PAGES]).toBe(authored.pages[6]);
     expect(english.pages.at(-1)).toBe(authored.pages.at(-1));
     expect(panelAt(english,11,'roots-door','south','easy').layout).toBe('blank');
   });

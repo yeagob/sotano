@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import bookEn from '../src/content/book/book.en.json';
 import bookEs from '../src/content/book/book.es.json';
+import { GUIDE_PRACTICES, PRACTICE_GUIDE_PAGES } from '../src/content/book/practice-guide';
 import { GUIDE_IMAGE_IDS } from '../src/content/book/achievement-guide-image-ids';
 import { BESTIARY_PORTRAITS, LESSON_IMAGES, TRAINING_CAPTURES, resolveImage } from '../src/content/book/images';
 
@@ -22,6 +23,13 @@ const GUIDE_SHEETS = new Set(
   ['en', 'es'].flatMap(lang => GUIDE_IMAGE_IDS.map(id => resolveImage(`achievement/${lang}/${id}`)))
     .flatMap(ref => ref?.kind === 'achievement' ? [ref.file] : []),
 );
+
+const PRACTICE_SHEETS = new Set(
+  ['en', 'es'].flatMap(lang => GUIDE_PRACTICES.map(d => resolveImage(`practice/${lang}/${d.id}`)))
+    .flatMap(ref => ref?.kind === 'practice' ? [ref.file] : []),
+);
+const MAX_PRACTICE_SHEET_BYTES = 600 * 1024;
+const MAX_PRACTICE_TOTAL_BYTES = 5500 * 1024;
 
 // The lesson pictures that are not captured yet, with the reason (scripts/book-captures.mjs, PENDING).
 const PENDING: Record<string, string> = {
@@ -97,7 +105,7 @@ describe('the book pictures', () => {
 
   it('every file in public/book is used by a book or guide page', () => {
     const used = new Set(pictureIds.map(id => resolveImage(id)!).filter(ref => ref.kind !== 'icon').map(ref => (ref as { file: string }).file));
-    const unused = filesUnder(publicBook).filter(file => !used.has(file) && !GUIDE_SHEETS.has(file) && !RESERVED_ART.has(file));
+    const unused = filesUnder(publicBook).filter(file => !used.has(file) && !GUIDE_SHEETS.has(file) && !PRACTICE_SHEETS.has(file) && !RESERVED_ART.has(file));
     expect(unused).toEqual([]);
   });
 
@@ -108,9 +116,15 @@ describe('the book pictures', () => {
     expect(total).toBeLessThanOrEqual(MAX_GUIDE_TOTAL_BYTES);
   });
 
-  it('every file is a WebP: standalone pictures under 60 KiB, guide atlases under 140 KiB', () => {
+  it('bounds the number, per-spread and total sizes of the localized practice sheets', () => {
+    expect(PRACTICE_SHEETS.size).toBe(2 * PRACTICE_GUIDE_PAGES);
+    const total = [...PRACTICE_SHEETS].reduce((sum, file) => sum + statSync(join(root, 'public', file)).size, 0);
+    expect(total).toBeLessThanOrEqual(MAX_PRACTICE_TOTAL_BYTES);
+  });
+
+  it('every file is a WebP and stays within the budget for its atlas or standalone picture', () => {
     const big = filesUnder(publicBook).map(file => [file, statSync(join(root, 'public', file)).size] as const)
-      .filter(([file, size]) => size > (GUIDE_SHEETS.has(file) ? MAX_GUIDE_SHEET_BYTES : MAX_BYTES));
+      .filter(([file, size]) => size > (GUIDE_SHEETS.has(file) ? MAX_GUIDE_SHEET_BYTES : PRACTICE_SHEETS.has(file) ? MAX_PRACTICE_SHEET_BYTES : MAX_BYTES));
     expect(big).toEqual([]);
     for (const file of filesUnder(publicBook)) {
       const head = readFileSync(join(root, 'public', file)).subarray(0, 12).toString('latin1');
