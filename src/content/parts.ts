@@ -5,7 +5,7 @@
 import type { Rng } from '../core/rng';
 import type { ItemIcon } from '../items/types';
 import { pal } from './palette';
-import { bestiaryPartIcon, PART_ICONS } from './part-icons';
+import { bestiaryPartIcon, IMAGINATION_ICONS, PART_ICONS } from './part-icons';
 
 export const PART_KINDS = ['flesh', 'heart', 'mind', 'essence'] as const;
 export type PartKind = (typeof PART_KINDS)[number];
@@ -37,7 +37,7 @@ export const IMAGINATION_NAMES: Readonly<Record<string, string>> = {
 const IMAGINATION_PARTS: readonly PartDef[] = Object.entries(IMAGINATION_NAMES).flatMap(([source, name]) =>
   (['flesh', 'mind', 'heart', 'essence'] as const).map(kind => ({
     ...part(source, kind, `${kind === 'flesh' ? 'Body' : kind[0].toUpperCase() + kind.slice(1)} of ${name}`, 'A gift from a being of imagination.'),
-    icon: PART_ICONS[`doubt.${kind}`],
+    icon: IMAGINATION_ICONS[kind],
   })));
 
 export const PARTS: readonly PartDef[] = [

@@ -38,7 +38,9 @@ Collecting a part lifts it into the hand, with the hold-up and no burst. Parts h
 
 ## Icons
 
-Twelve icons, those of the first three projections, are by the art agent and pass the gate in `src/content/part-icons.ts`. The other parts use a generated fallback (`bestiaryPartIcon`: the kind's shape, the source's colour) that has not passed the art gate.
+The [12 × 12 part icons](../../../../src/content/part-icons.ts) use a stepped base for Body, a fork for Mind and a broad, pointed heart for Heart. Only the tone varies by source. The two darkest generated palettes use a lighter cold rim on ordinary parts so they remain visible in the hand.
+
+The Lectern's silk and Panic's cracked husk keep their own art. The shells of Avoidance, Alarm, Perfectionism and Dread and the threads of Resentment and Paralysis keep their previous generated icons. Essence (including closed eyes), gifts from beings of imagination and exterior ingredients keep their original images.
 
 ## Exterior creature ingredients
 

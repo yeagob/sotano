@@ -53,6 +53,24 @@ describe('parts', () => {
     expect(es.content.parts['what-if.flesh']?.name).toBe('Cuerpo de ¿Y si sale mal?');
   });
 
+  it('uses one distinct silhouette per projection family except for named objects', () => {
+    const kinds = ['flesh', 'mind', 'heart'] as const;
+    const family = (kind: typeof kinds[number]) => PART_BY_ID.get(`doubt.${kind}`)!.icon.rows;
+    const masks = kinds.map(kind => family(kind).join('').replace(/[^.]/g, '#'));
+    expect(new Set(masks).size).toBe(kinds.length);
+    for (const p of PARTS) {
+      if (p.kind === 'essence' || !ENEMY_BY_ID.has(p.source)) continue;
+      const rows = p.icon.rows;
+      expect(rows, p.id).toHaveLength(12);
+      for (const row of rows) expect(row, p.id).toHaveLength(12);
+      if (/^(Body|Mind|Heart) of /.test(p.name)) {
+        expect(rows, p.id).toEqual(family(p.kind));
+      } else {
+        expect(masks, p.id).not.toContain(rows.join('').replace(/[^.]/g, '#'));
+      }
+    }
+  });
+
   it('keeps the approved projection names in both languages without changing their IDs', () => {
     const expected = [
       ['second-guessing', 'Insecurity', 'Inseguridad'],
