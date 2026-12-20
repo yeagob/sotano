@@ -3,13 +3,23 @@ import { ITEM_BY_ID, ITEMS } from '../src/content/items';
 import doubleJump from '../src/content/items/double-jump';
 import tripleJump from '../src/content/items/triple-jump';
 import { SYNERGIES } from '../src/content/synergies';
-import { BASE_STATS, computeStats, type Stats } from '../src/core/stats';
+import { BASE_STATS, computeStats, StatSheet, type Stats } from '../src/core/stats';
 import type { Input } from '../src/input/input';
 import { Player, type PlayerHooks } from '../src/entities/player';
-import { isSkyGift } from '../src/items/pool';
+import { choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, isSkyGift, ItemPools } from '../src/items/pool';
+import { Inventory } from '../src/items/inventory';
+import { createBus } from '../src/game/events';
+import type { HostApi } from '../src/items/types';
 import { copyMods } from '../src/items/types';
 import { validateCatalogue, validateItem } from '../src/items/validate';
 import { AIR_CONTROL, apex, velocity } from '../src/physics/jump';
+
+function collected() {
+  const stats = new StatSheet(), bus = createBus(), pools = new ItemPools(ITEMS);
+  const api = { bus, stats: () => stats.all, defer: (fn: () => void) => bus.defer(fn) } as HostApi;
+  const inv = new Inventory(ITEM_BY_ID, [], stats, () => bus, () => api);
+  return { inv, stats, pools };
+}
 
 /** The `airJumps` a set of practices gives on top of the base stat. */
 function airJumpsOf(...items: (typeof doubleJump)[]): number {
@@ -83,9 +93,40 @@ describe('the Double Jump item', () => {
     expect(airJumpsOf(doubleJump, tripleJump)).toBe(3);
   });
 
-  it('a second copy adds one more air jump, and the stat clamp of 3 is kept', () => {
-    expect(airJumpsOf(doubleJump, doubleJump)).toBe(2);
-    expect(airJumpsOf(doubleJump, doubleJump, doubleJump, tripleJump)).toBe(3);
+  it('Choice grants the first copy and excludes it thereafter; no duplicate from drops, saves or duplication flasks', () => {
+    const { inv, stats, pools } = collected();
+    expect(choiceOffers(ITEMS, inv, pools)).toContain('double-jump');
+    expect(gainChosen(inv, pools, 'double-jump')?.instance.def).toBe(doubleJump);
+    expect(pools.isOut('double-jump')).toBe(true);
+    expect(choiceOffers(ITEMS, inv, pools)).not.toContain('double-jump');
+    expect(gainChosen(inv, pools, 'double-jump')).toBeNull();
+    expect(inv.gain('double-jump')).toBeNull();
+    expect(duplicateChoices(inv)).not.toContain('double-jump');
+    expect(duplicatePractice(inv, 'double-jump')).toBeNull();
+    expect(isDuplicable(doubleJump)).toBe(false); // also excludes it from Reflecting Draught room targets
+    inv.restore(['double-jump', 'double-jump']);
+    expect(inv.items.map(i => i.def.id)).toEqual(['double-jump']);
+    expect(stats.all.airJumps).toBe(1);
+  });
+
+  it.each([
+    ['double-jump', 'triple-jump'],
+    ['triple-jump', 'double-jump'],
+    ['triple-jump', 'triple-jump'],
+  ])('collection order %s then %s retains four jumps after other practices', (a, b) => {
+    const { inv, stats, pools } = collected();
+    for (const id of [a, b]) {
+      const gain = id === 'double-jump' ? gainChosen(inv, pools, id) : inv.gain(id);
+      expect(gain?.instance.def.id).toBe(id);
+    }
+    for (const id of ['wall-slide', 'bounceback', 'wall-jump', 'ledge-grab', 'triple-jump']) {
+      expect(inv.gain(id)?.instance.def.id).toBe(id);
+      expect(stats.all.airJumps).toBe(3);
+      expect(climb(stats.all, 5).jumps.map(j => j.air)).toEqual([0, 1, 2, 3]);
+    }
+    inv.restore(inv.serialize());
+    expect(stats.all.airJumps).toBe(3);
+    expect(climb(stats.all, 5).jumps.map(j => j.air)).toEqual([0, 1, 2, 3]);
   });
 
   it('the Double Jump alone: one air jump, rising 2× a ground jump; a further press does nothing', () => {

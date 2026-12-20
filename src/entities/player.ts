@@ -786,13 +786,13 @@ export class Player implements Actor {
     this.jumpWallContact = touching;
   }
 
-  /** Whether the next air jump may be made now. The `airJumps` count is one counter; the last `wallJumps` of it (the
-   *  Wall Jump's) need a solid block touching a side, and the others need open air. Every air jump needs no ground
-   *  within `AIR_JUMP_CLEARANCE` below the feet, so the Wall Jump is never a ground jump either. */
+  /** Wall-only jumps can fill the first two air rungs; the third air rung requires
+   *  three ordinary air jumps. Every air jump still needs clearance below the feet. */
   private airJumpReady(stats: Stats, solid: (x: number, y: number, z: number) => boolean): boolean {
     const air = Math.floor(stats.airJumps), wall = Math.floor(stats.wallJumps);
-    if (this.airStep >= air + wall || this.groundNear(solid)) return false;
-    return this.airStep < air || this.touchesWall(solid);
+    if (this.groundNear(solid)) return false;
+    if (this.airStep < air) return true;
+    return this.airStep < Math.min(air + wall, LADDER.length - 2) && this.touchesWall(solid);
   }
 
   /** A solid block against one of the body's sides, at feet level and above (the Wall Jump's test). */

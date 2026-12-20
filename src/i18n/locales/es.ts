@@ -1288,8 +1288,8 @@ export const ES: Catalog = {
     'teach.shield.lesson': 'Antes de un momento difícil, nombra algo que te proteja: una persona, un valor, una respiración en la que confías. Llévalo contigo en el salto. Sentirse a salvo no es que no haya peligro; es saber en qué te apoyas incluso en el aire.',
     'teach.triple-jump.quote': 'Ningún salto solo te lleva; cada uno impulsa al siguiente.',
     'teach.triple-jump.lesson': 'Divide una meta grande en tres etapas, cada una sobre la anterior. Termina la primera antes de preocuparte por la tercera. El impulso te lleva más lejos que un solo esfuerzo.',
-    'teach.double-jump.quote': 'Aunque ya no toques el suelo, todavía puedes subir.',
-    'teach.double-jump.lesson': 'Cuando el primer intento no basta, inténtalo otra vez antes de rendirte. Un segundo intento desde donde estás también es avance.',
+    'teach.double-jump.quote': 'El aire no parecía un lugar en el que apoyarse hasta que alguien lo hizo por primera vez',
+    'teach.double-jump.lesson': 'Hay cosas que parecen imposibles hasta que alguien las hace por primera vez. Y en ese instante dejan de serlo. Muchas cosas que hoy hacemos sin pensarlo empezaron así. Lo que hoy nos parece imposible quizá solo esté esperando a que alguien lo intente de otra manera',
     'teach.ledge-grab.quote': 'Un apoyo pequeño puede bastar.',
     'teach.ledge-grab.lesson': 'Antes de intentar un salto mayor, mira qué tienes ya al alcance. Puedes parar, agarrarte y decidir si subes o te sueltas.',
     'teach.wall-slide.quote': 'Cede un poco y la pared podrá sostener parte del peso.',
@@ -2256,9 +2256,9 @@ export const ES: Catalog = {
         effect: 'Dos saltos más en el aire: pulsa saltar otra vez mientras estás fuera del suelo. El primero sube 2× un salto en tierra; el segundo sube 8× y da control completo en el aire. Ninguno te empuja hacia delante. Al aterrizar se recuperan. Una segunda copia añade un salto más, que sube 16×, el doble del anterior. Una tercera copia no añade nada.',
       },
       'double-jump': {
-        name: 'Salto doble',
-        description: 'Dejar el suelo no es el final del impulso. El cuerpo puede subir una vez más antes de tener que bajar.',
-        effect: 'Un salto más en el aire: pulsa saltar otra vez mientras estás fuera del suelo. Sube 2× un salto en tierra, controla el aire como el primer salto del triple salto y no te empuja hacia delante. Al aterrizar se recupera. Con el triple salto tienes cuatro saltos en total (el de tierra y tres en el aire); el segundo sube 8× y el tercero 16×, los dos con control completo. Los saltos en el aire son tres como mucho, den los objetos que los den. Cuenta también para el chakra Sacro.',
+        name: 'Doble Impulso',
+        description: 'El aire no parecía un lugar en el que apoyarse hasta que alguien lo hizo por primera vez',
+        effect: 'Puedes dar un salto extra en el aire, el doble de alto que el primero',
       },
       'lend-a-hand': {
         name: 'Tender la mano',
@@ -2273,12 +2273,12 @@ export const ES: Catalog = {
       'wall-slide': {
         name: 'Ceder ante la pared',
         description: 'Encuentra la resistencia sin combatirla. Apóyate en lo sólido y deja que te sostenga.',
-        effect: 'Al caer junto a una pared, apóyate en ella para adherirte: te quedas pegado, con libertad para disparar, hasta que saltes. Adherido nunca trepas. Saltar te suelta: con Doble salto o Salto desde la pared es ese salto; sin ellos caes en vertical.',
+        effect: 'Al caer junto a una pared, apóyate en ella para adherirte: te quedas pegado, con libertad para disparar, hasta que saltes. Adherido nunca trepas. Saltar te suelta: con Doble Impulso o Salto desde la pared es ese salto; sin ellos caes en vertical.',
       },
       'wall-jump': {
         name: 'Salto desde la pared',
         description: 'Una pared no es solo lo que te detiene. Apóyate en lo sólido que tienes al lado, y el cuerpo puede impulsarse una vez más.',
-        effect: 'Tocar una pared sólida con el costado restaura todos tus saltos, igual que aterrizar. Cada copia añade un salto que solo puedes usar desde una pared, después de tus saltos aéreos normales. Permanecer pegado a la misma pared no vuelve a restaurarlos.',
+        effect: 'Tocar una pared sólida con el costado restaura todos tus saltos, igual que aterrizar. Cada copia te permite dar un salto extra desde la pared después de tus saltos aéreos normales, pero no desbloquea el cuarto salto. Permanecer pegado a la misma pared no vuelve a restaurarlos.',
       },
       occamsrazor: {
         name: 'Corta con las relaciones tóxicas',

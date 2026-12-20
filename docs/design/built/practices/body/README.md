@@ -18,6 +18,7 @@ The folder holds the practices whose first path tag is body. Practices that also
 | [Attitude](DISCHARGE.md) | 2 | none | treasure rooms |
 | [Sleep Hygiene](SLEEP-HYGIENE.md) | 2 | none | treasure rooms |
 | [Ledge Grab](LEDGE-GRAB.md) | 2 | none | treasure rooms (from generation 62), and the beams' branch of the giant tree |
+| [Double Lift](DOUBLE-JUMP.md) | 3 | none | treasure rooms, giant-tree lifts |
 | [Wall Jump](WALL-JUMP.md) | 3 | none | treasure rooms |
 | [Walk Slowly](WALK-SLOWLY.md) | 4 | none | no pool: an achievement lays it (`unlock`) |
 | [Stretch](STRETCH.md) | 1 | none | treasure rooms |

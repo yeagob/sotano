@@ -136,13 +136,20 @@ describe('the Wall Jump in play', () => {
     expect(r.p.airStep).toBe(0);
     expect(r.jumps).toHaveLength(3);
     for (let n = 0; n < 5; n++) r.frame(true);
-    expect(r.jumps.map(j => j.air)).toEqual([1, 2, 3, 1, 2, 3, 4]);
+    expect(r.jumps.map(j => j.air)).toEqual([1, 2, 3, 1, 2, 3]);
     expect(r.jumps.at(-1)?.v).toBeCloseTo(velocity(3), 9);
     r.p.body.x = 0.5;
-    r.run(0.25); // let the fifth press's normal jump buffer expire before new contact
+    r.run(0.25); // let the excess press's normal jump buffer expire before new contact
     r.p.body.x = AT_WALL;
     r.frame();
     expect(r.p.airStep).toBe(0);
+  });
+
+  it.each([[0, 3], [1, 3], [2, 3]])('wall stock cannot supply the fourth rung (air %i, wall %i)', (airJumps, wallJumps) => {
+    const r = rig({ airJumps, wallJumps }, wall);
+    r.p.body.x = AT_WALL;
+    for (let n = 0; n < 5; n++) r.frame(true);
+    expect(r.jumps.map(j => j.air)).toEqual([1, 2]);
   });
 
   it('does not recharge on a wall when the practice is absent', () => {

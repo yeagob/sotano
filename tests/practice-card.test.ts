@@ -435,3 +435,24 @@ describe('reviewed practice cards (#1101)', () => {
     expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.lesson);
   });
 });
+
+describe('Doble Impulso', () => {
+  it.each([
+    ['es', {"name":"Doble Impulso","line":"El aire no parecía un lugar en el que apoyarse hasta que alguien lo hizo por primera vez","lesson":"Hay cosas que parecen imposibles hasta que alguien las hace por primera vez. Y en ese instante dejan de serlo. Muchas cosas que hoy hacemos sin pensarlo empezaron así. Lo que hoy nos parece imposible quizá solo esté esperando a que alguien lo intente de otra manera","effect":"Puedes dar un salto extra en el aire, el doble de alto que el primero"}],
+    ['en', {"name":"Double Lift","line":"The air didn’t seem like something you could push off from until someone did it for the first time.","lesson":"Some things seem impossible until someone does them for the first time. In that instant, they stop being impossible. Many things we do without a second thought today started that way. What seems impossible now may just be waiting for someone to try it differently.","effect":"You can jump once more in midair, twice as high as your first jump."}],
+  ] as const)('shows exact Doble Impulso copy on pickup and pause in %s', (locale, words) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('double-jump')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name: words.name, description: words.line, effect: words.effect });
+    expect(lesson).toEqual({ quote: words.line, lesson: words.lesson });
+    const pickup = practiceBannerHtml(def, tx, [], [], 'keyboard');
+    const pause = practiceDetailHtml(def, tx, lesson);
+    for (const html of [pickup, pause]) {
+      expect(html).toContain(words.name);
+      expect(html).toContain(words.line);
+      expect(html).toContain(words.effect);
+    }
+    expect(pause).toContain(words.lesson);
+  });
+});
