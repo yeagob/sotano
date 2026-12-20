@@ -5,7 +5,7 @@
 // the game itself needs WebGL. The browser check of the wiring is in the D1 report.
 
 import { describe, expect, it } from 'vitest';
-import { loadBook, pageCount, panelAt, readingBook, type Book, type BookLayout, type Panel, type RoomKey, type Side } from '../src/content/book';
+import { bookProgressRanges, loadBook, pageCount, panelAt, readingBook, type Book, type BookLayout, type Panel, type RoomKey, type Side } from '../src/content/book';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { loadMeta, type MetaStore } from '../src/game/meta';
 import { debugRootsPage, openRoots, roomKeyOf, RootsKeeper, type RootsCell, type WallImages, type WallSink } from '../src/game/roots-keeper';
@@ -26,6 +26,7 @@ const LAP_FORWARD = [GIFT, SPRING, CRATES, SEAL, BRIDGE, PIT, MEND, DIG, STEP, H
 const LAP_BACK = [STEP, DIG, MEND, PIT, BRIDGE, SEAL, CRATES, SPRING, GIFT, HALL];
 
 const book: Book = loadBook('en');
+const stableEnd = bookProgressRanges(book)!.at(-1)!.last;
 const ROOT = 1;
 
 /** A memory store, counting its writes. */
@@ -169,7 +170,7 @@ describe('the layout the page picks', () => {
 describe('the advance of the page', () => {
   it('only a persisted advance after the full tour reaches the actual terminal page', () => {
     const rooms = floor0(true);
-    const last = pageCount(loadBook('en'));
+    const last = stableEnd;
     const a = openAt(last - 1);
     expect(a.keeper.book.atBookEnd).toBe(false);
     walk(a.keeper, rooms, LAP_FORWARD);
@@ -206,7 +207,7 @@ describe('the advance of the page', () => {
   });
 
   it('confirms the saved last page only after a normal fresh full visit, and only before the run ends', () => {
-    const rooms = floor0(true), last = pageCount(book);
+    const rooms = floor0(true), last = stableEnd;
     const previous = openAt(last);
     expect(previous.keeper.canConfirmLastPage).toBe(false);
     walk(previous.keeper, rooms, LAP_FORWARD);
@@ -224,7 +225,7 @@ describe('the advance of the page', () => {
   });
 
   it('does not confirm a last-page visit started by debug, a forgotten record or an unearned resume page', () => {
-    const rooms = floor0(true), last = pageCount(book), store = memory(saved(last - 1));
+    const rooms = floor0(true), last = stableEnd, store = memory(saved(last - 1));
     const o = { record: loadMeta(store), store, book: () => book, images: { preloadPage: () => Promise.resolve() }, inView: () => false };
     const normal = openAt(last);
     const debug = new RootsKeeper({ ...o, startPage: last }), unearned = new RootsKeeper({ ...o, resumePage: last });
@@ -236,7 +237,7 @@ describe('the advance of the page', () => {
   });
 
   it('the page stops at the last page of the book', () => {
-    const last = pageCount(book);
+    const last = stableEnd;
     const a = openAt(last);
     walk(a.keeper, floor0(true), FULL);
     expect(a.keeper.endRun()).toBeUndefined();

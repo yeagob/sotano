@@ -3,7 +3,6 @@
 // feeds it room-enter events, run-end events and a camera test, and reads back the page each room
 // should show now and the number of the page stone.
 
-import { roundForSource } from '../content/book/literary-layout';
 import { TUTORIAL_CELLS } from '../content/rooms';
 import { TUTORIAL_LAYOUT, tutorialPlan, type PlanRoom, type Side } from '../world/floorplan';
 
@@ -129,6 +128,11 @@ export function rootsLayout(): RootsLayout {
  * "New run", a new seed). `wallPage` answers the page a room should show now; `pageStone` the number
  * the page stone shows. A new instance begins its first run in the start room.
  */
+function roundForSource(rounds: readonly { last: number }[], page: number): number {
+  const at = rounds.findIndex(round => page <= round.last);
+  return at < 0 ? rounds.length : at + 1;
+}
+
 /** A run's walk through the Roots, as a run save keeps it (RootsBook.exportState). */
 export interface RootsBookState { visited: string[]; shown: number; last: string | null; steps: number; painted: [string, number][]; here: string | null; ended: boolean; guideVersion?: 1 | 2; guidePages?: number }
 

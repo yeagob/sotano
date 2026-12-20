@@ -59,46 +59,15 @@ describe('the shipped book', () => {
     expect(loadBook('es').pages.map(p => p.id)).toEqual(shipped('en').pages.map(p => p.id));
   });
 
-  it('has eighty-three pages: tutorial, front matter, the manuscript and its ending', () => {
+  it('authors exactly six tutorial pages, then seventeen real literary pages', () => {
     const book = shipped('en');
-    expect(pageCount(book)).toBe(83);
-    expect(book.pages.map(p => p.kind)).toEqual([
-      'tutorial', 'tutorial', 'tutorial', 'tutorial', 'tutorial', 'tutorial',
-      'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book', 'book',
-      ...Array(63).fill('book'),
-    ]);
-    expect(book.pages.map(p => p.id)).toEqual([
-      'tutorial-1', 'tutorial-2', 'tutorial-3', 'tutorial-4', 'tutorial-5', 'tutorial-meaning',
-      'book-title', 'book-epigraph', 'book-author', 'book-thanks',
-      'kamino-portico', 'kamino-de-santiago', 'kamino-extraordinario', 'kamino-finde', 'kamino-hacia-el-cielo', 'kamino-escribo-a-la-vida', 'kamino-estoy-vivo',
-      'book-1', 'book-2', 'book-3',
-      'kamino-flexible', 'kamino-soltandome', 'kamino-pais-vasco', 'kamino-cuidar-corazon',
-      'kamino-querido-diario', 'kamino-atrevete', 'kamino-saber', 'kamino-ligarte',
-      'kamino-instante', 'kamino-ideas', 'kamino-pausa', 'kamino-movimiento',
-      'kamino-he-comprendido', 'kamino-amor-verdadero', 'kamino-conclusiones', 'kamino-paseando',
-      'kamino-ego', 'kamino-ahora', 'kamino-pararse', 'kamino-aceptar',
-      'kamino-tiempo', 'kamino-silencio', 'kamino-soltero', 'kamino-cortando',
-      'kamino-manifiest', 'kamino-luna-llena', 'kamino-gran-juego', 'kamino-bailar',
-      'kamino-caos', 'kamino-tres-cosillas', 'kamino-insaciable', 'kamino-perdon',
-      'kamino-ayudame', 'kamino-caminando', 'kamino-camino-2', 'kamino-camino-3',
-      'kamino-camino-4', 'kamino-camino-5', 'kamino-camino-solitario', 'kamino-opcion',
-      'kamino-futuro', 'kamino-pregunta', 'kamino-vida-soltero', 'kamino-letra',
-      'kamino-sucede', 'kamino-df', 'kamino-creer', 'kamino-individualidad',
-      'kamino-enemigos', 'kamino-molesta', 'kamino-playa', 'kamino-ego-soy-yo',
-      'kamino-uno-se-pregunta', 'kamino-om-mani', 'kamino-om-mani-2', 'kamino-om-mani-3',
-      'kamino-om-mani-4', 'kamino-om-mani-5', 'kamino-om-mani-6', 'kamino-om-mani-7',
-      'kamino-om-mani-8', 'kamino-om-mani-9', 'book-end',
-    ]);
-  });
-
-  it('the front matter, Kamino and end card are explicit book layouts; the tutorial and the old book pages are not', () => {
-    const book = shipped('en');
-    book.pages.forEach((page, i) => {
-      // blank: front matter (6-9), Kamino (10-16), new Kamino and end (20-82)
-      // not blank: tutorial (0-5), old book pages (17-19)
-      const blank = (i >= 6 && i <= 16) || (i >= 20 && i <= 82);
-      expect(page.blank === true, page.id).toBe(blank);
-    });
+    expect(pageCount(book)).toBe(23);
+    expect(book.pages.map(p => p.kind)).toEqual([...Array(6).fill('tutorial'), ...Array(17).fill('book')]);
+    expect(book.pages[6].id).toBe('book-title');
+    expect(book.pages[7].id).toBe('book-epigraph');
+    expect(book.pages.at(-2)?.id).toBe('kamino-om-mani-9');
+    expect(book.pages.at(-1)?.id).toBe('book-end');
+    expect(book.pages.slice(6).every(page => page.blank)).toBe(true);
   });
 
   it('explains the fifteen-heart limit, red-heart pickup rule and Mossling at full health in both languages', () => {
@@ -205,14 +174,14 @@ describe('panelAt', () => {
   it('shows the page own panel when the page has one', () => {
     const book = shipped('en');
     expect(panelAt(book, 2, 'roots-hall', 'south')).toEqual(book.pages[1].panels['roots-hall']?.south);
-    expect(panelAt(book, 9, 'roots-hall', 'south')).toEqual(book.pages[8].panels['roots-hall']?.south);
+    expect(panelAt(book, 9, 'roots-hall', 'north')).toEqual(book.pages[8].panels['roots-hall']?.north);
   });
 
   it('falls back to page 1 for a slot a book page does not fill', () => {
     const book = shipped('en');
-    // book-1 (page 18) fills two slots: its hall north is page 1's panel
-    expect(book.pages[17].panels['roots-hall']?.north).toBeUndefined();
-    expect(panelAt(book, 18, 'roots-hall', 'north')).toEqual(book.pages[0].panels['roots-hall']?.north);
+    const pages = book.pages.map((p, i) => i === 6 ? { ...p, blank: undefined } : p);
+    expect(pages[6].panels['roots-hall']?.south).toBeUndefined();
+    expect(panelAt({ ...book, pages }, 7, 'roots-hall', 'south')).toEqual(book.pages[0].panels['roots-hall']?.south);
   });
 
   it('a blank page shows an empty slab for a slot it does not fill, never page 1\'s panel', () => {
@@ -624,9 +593,10 @@ describe('quotations (BOOK-DATA §2b, PANELS §4b): the quote layout', () => {
     expect(quoteSource({ work: 'W' })).toBe('W');
   });
 
-  it('page 18 quotes the same source in both files, in Spanish, as the owner gave it', () => {
-    const en = panelById(shipped('en'), '18-gift-n');
-    const es = panelById(shipped('es'), '18-gift-n');
+  it('the preserved manuscript quotes the same source in both files, in Spanish, as the owner gave it', () => {
+    const quote = (lang: 'en' | 'es') => shipped(lang).pages.flatMap(p => Object.values(p.panels).flatMap(Object.values))
+      .find(p => p.layout === 'quote' && p.author === 'Guillermo Borja');
+    const en = quote('en'), es = quote('es');
     expect(en).toMatchObject({ layout: 'quote', author: 'Guillermo Borja', work: 'La locura lo cura (extractos)', publisher: 'Editorial La Llave', year: 1995, lang: 'es' });
     expect(es).toMatchObject({ layout: 'quote', author: 'Guillermo Borja', work: 'La locura lo cura (extractos)', publisher: 'Editorial La Llave', year: 1995, lang: 'es' });
     expect(quoteSource(es as { work: string; publisher: string; year: number })).toBe('La locura lo cura (extractos) · Editorial La Llave, 1995');
@@ -891,20 +861,22 @@ describe('the remembered panels: resolution (EASY-LAYOUT §4)', () => {
     }
   });
 
-  it('page 1 and the old book leave these lesson walls to remembered panels; authored tutorial walls override them; blank pages show empty slabs', () => {
+  it('page 1 uses remembered lessons, authored tutorial walls override them, and literary pages never inherit them', () => {
     for (const [room, side] of [['roots-dig', 'south'], ['roots-pit', 'north'], ['roots-bridge', 'north'], ['roots-seal', 'south']] as const) {
-      for (const page of [1, 18, 19, 20]) expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toBe(remembered(room, side));
+      expect(panelAt(book, 1, room, side, 'easy')).toBe(remembered(room, side));
       for (const page of [2, 3, 4, 6]) expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toBe(own(page, room, side));
-      for (let page = 7; page <= 17; page++) {
+      for (let page = 7; page <= pages; page++) {
         const own16 = own(page, room, side);
         expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toEqual(own16 ?? blankSlab(page, room, side));
       }
     }
   });
 
-  it('the easy layout shows the step room\'s remembered panel on page 1 and on the old book pages (18 to 20)', () => {
-    for (const page of [1, 18, 19, 20]) {
-      expect(panelAt(book, page, 'roots-step', 'south', 'easy')).toBe(remembered('roots-step', 'south'));
+  it('shows the step room’s remembered panel on page 1 but not in an unfilled literary slot', () => {
+    expect(panelAt(book, 1, 'roots-step', 'south', 'easy')).toBe(remembered('roots-step', 'south'));
+    for (let page = 7; page <= pages; page++) {
+      expect(panelAt(book, page, 'roots-step', 'south', 'easy')).toEqual(
+        own(page, 'roots-step', 'south') ?? blankSlab(page, 'roots-step', 'south'));
     }
   });
 

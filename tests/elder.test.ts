@@ -6,6 +6,7 @@ import {
   elderPageOf, elderResume, elderRevealed, type ElderPlace,
 } from '../src/content/presences/elder-story';
 import { LAST_FLOOR } from '../src/content/levels';
+import legacy from '../src/content/book/legacy-reading.json';
 import { bookMessage, bookPageMessages, bookPageSentences, elderBookPages, elderPageMessages, loadBook } from '../src/content/book';
 import { controlLabelKey, fillControls } from '../src/render/panel-layout';
 import { ELDER_GIFT_TABLE, ELDER_TIER_TABLE, GIFT_HEART_KINDS, rollElderGift } from '../src/content/tables/heart-gifts';
@@ -38,7 +39,7 @@ describe('the Elder: its floor (owner ruling: floor 5 and every floor below it, 
 describe('the Elder: the pages it may read (the book, in both languages, issue #470)', () => {
   it('the pool holds only pages written in both languages (no PENDING) that give their messages', () => {
     expect(pool.length).toBeGreaterThan(0);
-    const all = loadBook('en').pages.map(p => p.id);
+    const all = [...loadBook('en').pages.map(p => p.id), ...Object.keys(legacy.elder)];
     for (const id of pool) {
       expect(all).toContain(id);
       expect(bookPageSentences('en', id).some(s => s.includes('PENDING'))).toBe(false);
@@ -122,7 +123,8 @@ describe('the Elder: the messages of a page (issue #470)', () => {
   it('every message is the book\'s own text: each of its sentences appears in the page as it is written', () => {
     for (const id of pool) {
       for (const lang of ['en', 'es'] as const) {
-        const page = JSON.stringify(loadBook(lang).pages.find(p => p.id === id));
+        const source = legacy.elder[id as keyof typeof legacy.elder]?.[0] ?? id;
+        const page = JSON.stringify(loadBook(lang).pages.find(p => p.id === source));
         for (const sentence of bookPageSentences(lang, id)) {
           expect(page, `${id} ${lang}: ${sentence}`).toContain(JSON.stringify(sentence).slice(1, -1));
         }
