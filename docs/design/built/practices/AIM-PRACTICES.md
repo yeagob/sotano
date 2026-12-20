@@ -15,7 +15,7 @@ This package changes three things: Affirmation stops aiming and places copies, a
 | Practice | Path | Quality | Targets | Range | Effect |
 |---|---|---|---|---|---|
 | [Dowsing](mind/DOWSING.md) | Mind | 2 | blocks | 6 blocks | Homing at least 3 toward the nearest block. **Paused (#997)**: never gained, inert when held |
-| [Eye Contact](will/EYE-CONTACT.md) | Will | 3 | projections | 8 blocks | Homing at least 3 toward the nearest projection |
+| [Look into Someone’s Eyes](will/EYE-CONTACT.md) | Will | 3 | projections | unlimited search distance | Homing 10 toward the nearest eligible projection |
 
 Both add homing only. Neither lowers damage. Both have a found-in of treasure rooms and a pool weight of 1, except that Dowsing has no pool and no found-in while it is paused.
 

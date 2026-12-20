@@ -239,7 +239,7 @@
         },
         "roots-spring": {
           "north": { "id": "5-spring-n", "layout": "prose", "text": "You go down floor by floor, from the newest parts of you to the oldest. It is the journey of a life, told inwards. There is no rush, only steps..." },
-          "south": { "id": "5-spring-s", "layout": "plate", "title": "Fartlek", "subtitle": "From Mastery X (10)", "text": "The Roots always leave this practice on a pedestal. Pick it up to run.", "image": "icon/item/fartlek" }
+          "south": { "id": "5-spring-s", "layout": "plate", "title": "Walk at Your Own Pace", "subtitle": "From Mastery X (10)", "text": "The Roots always leave this practice on a pedestal. Pick it up to run.", "image": "icon/item/fartlek" }
         },
         "roots-gift": {
           "north": { "id": "5-gift-n", "layout": "lesson", "title": "Roots Mastery", "text": "Each achievement adds a level. Look for the Roman numeral by the descent. In new runs, the Roots lay out more keys, bombs, hearts and chests that need no key.", "image": "lesson/mastery-v" },

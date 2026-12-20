@@ -13,7 +13,7 @@ import { Inventory } from '../src/items/inventory';
 import { createBus } from '../src/game/events';
 import type { GameBus, IntentSpec } from '../src/game/events';
 
-const AIM = ['affirmation', 'dowsing', 'eyecontact'] as const;
+const AIM = ['affirmation', 'dowsing', 'eyecontact', 'dualprocess', 'triangulation', 'exposure'] as const;
 
 /**
  * An inventory over the three practices, with the game's pieces faked: placements and toasts are recorded.
@@ -36,7 +36,7 @@ function rig(ids: readonly string[] = [], material: number = MAT.stone, game = f
   const catalog = game ? ITEM_BY_ID : new Map(AIM.map(id => [id, id === dowsing.id ? dowsing : ITEM_BY_ID.get(id)!] as const));
   const inv = new Inventory(catalog, [], stats, () => bus, () => api, undefined, RETIRED_ITEM_BY_ID);
   for (const id of ids) inv.gain(id);
-  return { bus, inv, toasts, placed, api, state };
+  return { bus, inv, stats, toasts, placed, api, state };
 }
 
 /** A fresh shot, before any item has aimed it. */
@@ -246,7 +246,7 @@ describe('aim: Dowsing aims at blocks, Eye Contact at projections', () => {
     expect(calls.enemy).toEqual([]);
   });
 
-  it('Eye Contact asks for projections within 8, never for blocks', () => {
+  it('Eye Contact asks for projections without a distance limit, never for blocks', () => {
     const { bus } = rig(['eyecontact']);
     const spec = fire(bus);
     expect(spec.homing).toBe(10);
@@ -254,8 +254,47 @@ describe('aim: Dowsing aims at blocks, Eye Contact at projections', () => {
     const { intents, calls } = steering();
     intents.fire(spec, new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
     intents.update(1 / 60);
-    expect(calls.enemy).toEqual([{ r: 8, pol: 'positive' }]);
+    expect(calls.enemy).toEqual([{ r: Infinity, pol: 'positive' }]);
     expect(calls.block).toEqual([]);
+  });
+
+  it('a distant projection bends an ordinary intention without increasing its straight flight', () => {
+    const { bus, inv } = rig(['eyecontact']);
+    expect(inv.gain('eyecontact')).toBeNull();
+    const spec = fire(bus);
+    expect(spec.flight).toBe(shot().flight);
+    expect(spec.gravity).toBe(shot().gravity);
+    const far = new THREE.Vector3(14, 0, 8);
+    const { intents } = steering({ nearestEnemy: (p, r) => p.distanceTo(far) <= r ? far : null });
+    intents.fire(spec, new THREE.Vector3(), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    intents.update(1 / 60);
+    const records = (intents as unknown as { list: { vel: THREE.Vector3 }[] }).list;
+    expect(records[0].vel.z).toBeGreaterThan(0);
+  });
+
+  it.each([
+    [['dualprocess'], [0.6, 0.6]],
+    [['triangulation'], [1, 0.6, 0.6]],
+    [['dualprocess', 'triangulation'], [0.6, 0.6, 0.6, 0.6]],
+  ] as const)('scales both projectile Force and mining correctly for %j', (ids, expected) => {
+    const { bus, inv } = rig(ids);
+    if (ids.some(id => id === 'dualprocess')) expect(inv.gain('dualprocess')).toBeNull();
+    const spec = fire(bus);
+    const { intents } = steering();
+    intents.fire(spec, new THREE.Vector3(), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    const records = (intents as unknown as { list: { spec: IntentSpec }[] }).list;
+    expect(records.map(r => r.spec.damage / spec.damage)).toEqual(expected);
+    expect(records.map(r => r.spec.mining / spec.mining)).toEqual(expected);
+  });
+
+  it('Exposure adds 20 block wear per copy past the old 200 limit', () => {
+    const { inv, stats } = rig();
+    for (let i = 1; i <= 16; i++) {
+      expect(inv.gain('exposure')).not.toBeNull();
+      expect(stats.get('crush')).toBe(20 * i);
+    }
+    inv.restore(inv.serialize());
+    expect(stats.get('crush')).toBe(320);
   });
 
   it('a projection in reach bends the shot toward it, a block elsewhere does not', () => {
@@ -284,7 +323,7 @@ describe('aim: Dowsing aims at blocks, Eye Contact at projections', () => {
     const { intents, calls } = steering();
     intents.fire(spec, new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
     intents.update(1 / 60);
-    expect(calls.enemy).toEqual([{ r: 8, pol: 'negative' }]);
+    expect(calls.enemy).toEqual([{ r: Infinity, pol: 'negative' }]);
   });
 });
 

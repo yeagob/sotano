@@ -3,10 +3,11 @@ import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'flow',
-  name: 'Flow',
-  description: 'Absorbed in the task, everything speeds up: move and cast faster.',
-  effect: 'Movement speed +30%. Fire rate +0.5 per second.',
+  name: "Let It Flow",
+  description: "When we stop forcing things, every movement finds its rhythm.",
+  effect: "Movement speed +30%. Jump height +15%.",
   pools: { treasure: 1, boss: 1 },
+  stackable: false,
   tags: ['brow', 'body', 'movement'],
   color: pal('path.body.glow'),
   quality: 2,
@@ -29,6 +30,6 @@ export default defineItem({
   },
   stats: [
     { stat: 'moveSpeed', layer: 'add', value: 0.3 },
-    { stat: 'fireRate', layer: 'add', value: 0.5 },
+    { stat: 'jump', layer: 'mul', value: 1.15 },
   ],
 });

@@ -54,7 +54,7 @@ describe('run and crouch: the practices and their easy potions', () => {
   it('the practices Fartlek and Child\'s Pose are in the item list with their stats', () => {
     const fartlek = ITEMS.find(i => i.id === 'fartlek');
     const balasana = ITEMS.find(i => i.id === 'balasana');
-    expect(fartlek?.stats).toEqual([{ stat: 'run', layer: 'add', value: 1 }]);
+    expect(fartlek?.copyStats).toEqual([1.4, 1.6, 1.8, 2].map(value => [{ stat: 'run', layer: 'final', value }]));
     expect(balasana?.stats).toEqual([{ stat: 'crouch', layer: 'add', value: 1 }]);
   });
 
@@ -119,11 +119,11 @@ describe('run and crouch: the practices and their easy potions', () => {
     expect(sheet.get('crouch')).toBe(BASE_STATS.crouch);
   });
 
-  it('a potion on top of the practice changes nothing more: the stat stays a switch', () => {
+  it('a tonic on top of the practice does not override its pace', () => {
     const sheet = new StatSheet();
-    sheet.add({ stat: 'run', layer: 'add', value: 1, source: 'item:fartlek' });
+    sheet.add({ stat: 'run', layer: 'final', value: 1.8, source: 'item:fartlek' });
     new PotionEffects(sheet).drink({ potion: 'stride-tonic' });
-    expect(sheet.get('run')).toBe(1);
+    expect(sheet.get('run')).toBe(1.8);
   });
 
   it('both potions have their name and effect in every language, with the same numbers', () => {

@@ -10,7 +10,7 @@ import type { Stats } from '../core/stats';
 import type { Formation, IntentBounce, IntentSpec, WeaponId } from '../game/events';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { castOrigin } from '../entities/stance';
-import { orbitOffset, strandOrbit, VOLLEY_SHARE, VOLLEY_SPREAD, HELIX_SHARE, TRIAD_SHARE, INTENT_KNOCK, flightDamage } from './intents';
+import { orbitOffset, strandOrbit, volleyShare, VOLLEY_SPREAD, HELIX_SHARE, TRIAD_SHARE, INTENT_KNOCK, flightDamage } from './intents';
 import type { Polarity } from './polarity';
 
 export interface WeaponTarget { id: number; x: number; y: number; z: number; hw: number; h: number }
@@ -263,10 +263,12 @@ export interface BeamRay { origin: THREE.Vector3; dir: THREE.Vector3; share: num
 /** What a beam takes from its shot at release (frozen): the fan, the strands and the homing. */
 export interface BeamShape {
   readonly volley: number;
+  readonly leadVolleyShare?: number;
   readonly twoHands?: boolean;
   readonly formation?: Formation;
   readonly homing: number;
   readonly homingTarget: 'block' | 'projection';
+  readonly unboundedProjectionHoming?: boolean;
   readonly speed?: number;
 }
 
@@ -291,7 +293,7 @@ export function beamRays(shape: BeamShape, eye: THREE.Vector3, _forward: THREE.V
     const aim = end.clone().sub(origin).normalize();
     const turn = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * VOLLEY_SPREAD;
     const dir = k === 0 ? aim : aim.clone().applyAxisAngle(UP, turn);
-    const beam = k === 0 ? 1 : VOLLEY_SHARE;
+    const beam = volleyShare(shape, k);
     if (!f) { out.push({ origin: origin.clone(), dir, share: beam }); continue; }
     for (let j = 0; j < 3; j++) {
       const strand = (f.triad ? TRIAD_SHARE : 1) * (f.spiral && j > 0 ? HELIX_SHARE : 1);
@@ -582,7 +584,7 @@ export class Beam implements Weapon {
     this.affirmed = false;
     this.positive = shot.polarity === 'positive';
     this.knock = shot.knock;
-    this.shape = Object.freeze({ volley: Math.max(shot.volley, this.host.stats().twinCast >= 1 ? 2 : 1), twoHands: this.host.stats().twinCast >= 1, formation: shot.formation, homing: shot.homing, homingTarget: shot.homingTarget, speed: shot.speed });
+    this.shape = Object.freeze({ volley: Math.max(shot.volley, this.host.stats().twinCast >= 1 ? 2 : 1), twoHands: this.host.stats().twinCast >= 1, formation: shot.formation, homing: shot.homing, homingTarget: shot.homingTarget, leadVolleyShare: shot.leadVolleyShare, unboundedProjectionHoming: shot.unboundedProjectionHoming, speed: shot.speed });
     this.duration = beamDuration(shot.flight);
     this.firing = this.duration;
     this.tick = 0;
@@ -769,7 +771,7 @@ export class Beam implements Weapon {
       const cos = Math.cos(BEAM_CONE);
       for (const t of targets) {
         const q = new THREE.Vector3(t.x, t.y + t.h / 2, t.z), v = q.clone().sub(p), dist = v.length();
-        if (dist < 1e-6 || dist > BEAM_PROJECTION_RANGE || v.dot(d) / dist < cos) continue;
+        if (dist < 1e-6 || (!this.shape.unboundedProjectionHoming && dist > BEAM_PROJECTION_RANGE) || v.dot(d) / dist < cos) continue;
         if (dist < bd || (dist === bd && t.id < bid)) { bd = dist; bid = t.id; want = q; }
       }
       return want;

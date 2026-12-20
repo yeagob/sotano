@@ -5,6 +5,7 @@ import { ITEMS, ITEM_BY_ID } from '../src/content/items';
 import { Rng } from '../src/core/rng';
 import { BRANCH_SWAP_MOVEMENT, branchSwapCandidates, NEVER_A_BRANCH_SWAP } from '../src/game/branch-gifts';
 import { ItemPools, isHandedOut } from '../src/items/pool';
+import { copyMods } from '../src/items/types';
 import { BRANCH_PRACTICES } from '../src/world/branches';
 
 describe('a branch ball whose practice is already held', () => {
@@ -19,7 +20,7 @@ describe('a branch ball whose practice is already held', () => {
       const def = ITEM_BY_ID.get(id)!;
       expect(def.tags, id).toContain('body');
       expect(isHandedOut(def), id).toBe(false);
-      expect((def.stats ?? []).some(s => MOVES.has(s.stat)), id).toBe(true);
+      expect(copyMods(def).some(s => MOVES.has(s.stat)), id).toBe(true);
     }
     // nothing else of the Body path can be drawn: not breathing, eating, therapy, sleep, nor an all-stat practice
     for (const id of ['boxbreathing', 'mindfuleating', 'harahachibu', 'nourishment', 'arttherapy', 'sleephygiene', 'stretch', 'satori', 'grounding', 'exposure', 'tummo'])

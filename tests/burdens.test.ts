@@ -74,7 +74,7 @@ describe('Optional burdens', () => {
   it('#808 Drinking changes only its stated stats', () => {
     const { inv, stats } = rig();
     inv.gain('drinking');
-    expect(stats.all).toEqual({ ...BASE_STATS, range: BASE_STATS.range * 0.85 });
+    expect(stats.all).toEqual({ ...BASE_STATS, range: BASE_STATS.range * 0.70 });
   });
   it('#810 Anxious Eating changes only its stated stats', () => {
     const { inv, stats } = rig();

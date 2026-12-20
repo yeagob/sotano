@@ -104,7 +104,26 @@ describe('Inner Fire (tummo)', () => {
   });
 });
 
-describe('Firewalking', () => {
+describe('Stay Calm (firewalking)', () => {
+  it('refuses another copy and a legacy duplicate save cannot increase heal strength or room cap', () => {
+    const { bus, rec, inv } = setup(['firewalking']);
+    expect(inv.gain('firewalking')).toBeNull();
+    inv.restore(['firewalking', 'firewalking', 'firewalking']);
+    expect(inv.items.map(i => i.def.id)).toEqual(['firewalking']);
+    for (const t of [0, 0.1, 2.9, 3, 6, 9, 12]) {
+      rec.time = t;
+      expect(bus.emit('actorDamage', actorDamage('fire')).cancelled).toBe(true);
+    }
+    expect(rec.heals).toEqual([0.5, 0.5, 0.5, 0.5]);
+    expect(bus.emit('actorDamage', actorDamage('lava', 'player', 8)).cancelled).toBe(false);
+  });
+
+  it('retains the approved exact icon, chakra and body tags', () => {
+    const item = ITEM_BY_ID.get('firewalking')!;
+    expect(item.icon.rows).toEqual(["............", ".....ww.....", "..g..ww.....", "..f..ss..g..", ".gf..ww..f..", ".ff.wwww.fg.", "gf..wwww..f.", "ff.w.ww.w.fg", ".fg..ww..gff", ".ff.w..w.fff", "..fgw.gwgff.", "..ffgffgff.."]);
+    expect(item.tags).toEqual(['solar', 'will', 'fire']);
+  });
+
   it('cancels fire damage to the player, but not lava', () => {
     const { bus } = setup(['firewalking']);
     expect(bus.emit('actorDamage', actorDamage('fire')).cancelled).toBe(true);

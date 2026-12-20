@@ -1,11 +1,65 @@
-// The 12×12 icons of the parts a released projection leaves (docs/design/built/projections/PARTS.md). The kind is the
-// shape (flesh heavy, heart compact, mind drawn, essence open); the source is the colour and mark.
-
+// Projection parts (docs/design/built/projections/PARTS.md). The silhouette identifies the kind.
 import type { ItemIcon } from '../items/types';
-import { pal, type PalToken } from './palette';
+import { pal } from './palette';
+import type { PartKind } from './parts';
 
-export const PART_ICONS: Record<string, ItemIcon> = {
-  'doubt.flesh': {
+type Family = Exclude<PartKind, 'essence'>;
+const FAMILY_ROWS: Record<Family, string[]> = {
+  flesh: [
+    '............',
+    '............',
+    '...mmmmmm...',
+    '..mbwwbbbm..',
+    '..mbbbbbdm..',
+    '..mbbbdddm..',
+    '.mbwwbbbbbm.',
+    '.mbbbbbbbdm.',
+    '.mbbbbbdddm.',
+    '.mddddddddm.',
+    '..mmmmmmmm..',
+    '............',
+  ],
+  mind: [
+    '............',
+    '.mm......mm.',
+    '.bwm....mbb.',
+    '.mbwm..mbbm.',
+    '..mbwmmbbm..',
+    '...mbbbbm...',
+    '....mbbm....',
+    '....mbdm....',
+    '.....mbdm...',
+    '.....mbdm...',
+    '......mm....',
+    '............',
+  ],
+  heart: [
+    '............',
+    '............',
+    '..mmm..mmm..',
+    '.mbwbmmbbbm.',
+    '.mbwbbbbbdm.',
+    '.mbbbbbbbdm.',
+    '..mbbbbbdm..',
+    '...mbbbdm...',
+    '....mbdm....',
+    '.....mm.....',
+    '............',
+    '............',
+  ],
+};
+
+const cold = { m: pal('cold.deep'), d: pal('cold.dim'), b: pal('cold.body'), w: pal('cold.white') };
+const paper = { m: pal('ink.ash'), d: pal('paper.dark'), b: pal('paper.base'), w: pal('paper.hi') };
+const muted = { ...cold, b: pal('cold.rim'), w: pal('cold.body') };
+
+function familyIcon(kind: Family, palette: ItemIcon['palette']): ItemIcon {
+  return { rows: FAMILY_ROWS[kind], palette };
+}
+
+// Peaceful gifts used the original Doubt sprites. Keep them independent of projection art.
+export const IMAGINATION_ICONS: Record<PartKind, ItemIcon> = {
+  flesh: {
     rows: [
       '............',
       '.....rr.....',
@@ -22,7 +76,7 @@ export const PART_ICONS: Record<string, ItemIcon> = {
     ],
     palette: { d: pal('husk.doubt.hi'), m: pal('path.mind.shadow'), w: pal('cold.dim'), r: pal('cold.rim') },
   },
-  'doubt.heart': {
+  heart: {
     rows: [
       '............',
       '............',
@@ -39,7 +93,7 @@ export const PART_ICONS: Record<string, ItemIcon> = {
     ],
     palette: { w: pal('cold.white'), b: pal('cold.body'), m: pal('cold.dim') },
   },
-  'doubt.mind': {
+  mind: {
     rows: [
       '............',
       '.rm.........',
@@ -56,7 +110,7 @@ export const PART_ICONS: Record<string, ItemIcon> = {
     ],
     palette: { r: pal('cold.rim'), m: pal('path.mind.shadow'), w: pal('cold.white') },
   },
-  'doubt.essence': {
+  essence: {
     rows: [
       '............',
       '.....ww.....',
@@ -73,40 +127,15 @@ export const PART_ICONS: Record<string, ItemIcon> = {
     ],
     palette: { w: pal('cold.white'), b: pal('cold.body'), m: pal('cold.dim') },
   },
-  'critic.flesh': {
-    rows: [
-      '............',
-      '............',
-      '.hhhhhhhh...',
-      '.biiiiiib...',
-      '.dddddddd...',
-      '...hhhhhhhh.',
-      '...biiiiiib.',
-      '...dddddddd.',
-      '..hhhhhhhh..',
-      '..biiiiiib..',
-      '..bbbbbbbb..',
-      '..dddddddd..',
-    ],
-    palette: { h: pal('paper.hi'), b: pal('paper.base'), d: pal('paper.dark'), i: pal('ink.line') },
-  },
-  'critic.heart': {
-    rows: [
-      '............',
-      '............',
-      '...hhhhh....',
-      '...hhhhhh...',
-      '...hhhhiib..',
-      '...hhhiihb..',
-      '...hhiihbb..',
-      '...hiihhbb..',
-      '...hhhbbbd..',
-      '...bbdbbdd..',
-      '....d..d....',
-      '............',
-    ],
-    palette: { h: pal('paper.hi'), b: pal('paper.base'), d: pal('paper.dark'), i: pal('ink.line') },
-  },
+};
+
+export const PART_ICONS: Record<string, ItemIcon> = {
+  'doubt.flesh': familyIcon('flesh', cold),
+  'doubt.heart': familyIcon('heart', cold),
+  'doubt.mind': familyIcon('mind', cold),
+  'doubt.essence': IMAGINATION_ICONS.essence,
+  'critic.flesh': familyIcon('flesh', paper),
+  'critic.heart': familyIcon('heart', paper),
   'critic.mind': {
     rows: [
       '............',
@@ -158,40 +187,8 @@ export const PART_ICONS: Record<string, ItemIcon> = {
     ],
     palette: { k: pal('husk.panic.hi'), r: pal('cold.rim'), e: pal('captive.ember') },
   },
-  'panic.heart': {
-    rows: [
-      '............',
-      '............',
-      '..rrrrerrr..',
-      '..reeeeeek..',
-      '..reeeeesk..',
-      '..eeeeeesk..',
-      '..reeeessk..',
-      '..rsesssek..',
-      '..kkkekkkk..',
-      '............',
-      '............',
-      '............',
-    ],
-    palette: { k: pal('husk.panic.hi'), s: pal('captive.smoulder'), e: pal('captive.ember'), r: pal('cold.rim') },
-  },
-  'panic.mind': {
-    rows: [
-      '............',
-      '.....rr.....',
-      '..w.rbbr.w..',
-      '.w.rb..br.w.',
-      '.w.b....b.w.',
-      '...b....b...',
-      '...b....b...',
-      '..b......b..',
-      '.bbbbbbbbbb.',
-      '.....ee.....',
-      '.....ee.....',
-      '............',
-    ],
-    palette: { r: pal('cold.rim'), b: pal('cold.body'), w: pal('cold.white'), e: pal('captive.ember') },
-  },
+  'panic.heart': familyIcon('heart', muted),
+  'panic.mind': familyIcon('mind', muted),
   'panic.essence': {
     rows: [
       '............',
@@ -270,16 +267,26 @@ const BASE_ROWS: Record<string, string[]> = {
     ],
 };
 
-const TONES: { w: string; b: string; d: string; m: string }[] = [
-  { w: 'cold.white', b: 'cold.body', d: 'cold.dim', m: 'cold.deep' },
-  { w: 'paper.hi', b: 'paper.base', d: 'paper.dark', m: 'ink.ash' },
-  { w: 'husk.doubt.hi', b: 'husk.doubt.base', d: 'husk.doubt.dark', m: 'ink.void' },
-  { w: 'husk.panic.hi', b: 'husk.panic.base', d: 'husk.panic.dark', m: 'ink.void' },
+const TONES = [
+  cold, paper,
+  { w: pal('husk.doubt.hi'), b: pal('husk.doubt.base'), d: pal('husk.doubt.dark'), m: pal('ink.void') },
+  { w: pal('husk.panic.hi'), b: pal('husk.panic.base'), d: pal('husk.panic.dark'), m: pal('ink.void') },
 ];
 
-export function bestiaryPartIcon(source: string, kind: string): ItemIcon {
+// These named shells and threads still use their original generated art.
+const namedParts = new Set([
+  'avoidance.flesh', 'alarm.flesh', 'perfectionism.flesh', 'dread.flesh',
+  'resentment.flesh', 'paralysis.heart',
+]);
+const exterior = new Set(['ice-giant', 'mountain-goat', 'golden-eagle', 'harbour-ray', 'harbour-shark']);
+
+export function bestiaryPartIcon(source: string, kind: PartKind): ItemIcon {
   let h = 0;
   for (const c of source) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const t = TONES[h % TONES.length];
-  return { rows: BASE_ROWS[kind], palette: { w: pal(t.w as PalToken), b: pal(t.b as PalToken), d: pal(t.d as PalToken), m: pal(t.m as PalToken) } };
+  const index = h % TONES.length;
+  if (kind !== 'essence' && !exterior.has(source) && !namedParts.has(`${source}.${kind}`)) {
+    // Both dark husk ramps disappear on the hand panel. Preserve their quieter tone with a cold rim.
+    return familyIcon(kind, index < 2 ? TONES[index] : muted);
+  }
+  return { rows: BASE_ROWS[kind], palette: TONES[index] };
 }

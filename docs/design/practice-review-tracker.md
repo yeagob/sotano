@@ -2,7 +2,7 @@
 
 Fuente única para el cursor de revisión, en orden alfabético de ID. No cambiar identificadores al renombrar. Antes de revisar, leer ficha completa y después validar por separado nombre, frases, enseñanza y efecto. Mantener la misma frase al recoger y en pausa, salvo decisión explícita. Intentar que tenga ritmo y rima natural en castellano e inglés, sin perder el sentido; no sustituir texto aprobado por propuestas sin validar. La fuente es opcional: solo se muestra si se conserva deliberadamente. Uso del lector: [READ-PRACTICE](../../tools/book-editor/READ-PRACTICE.md).
 
-**Siguiente/en curso:** `dowsing`. La revisión de Doble Impulso está cerrada.
+**Siguiente/en curso:** `forgiveness`. `dowsing` sigue aplazada, sin cambios.
 
 | ID | Revisión | Integración |
 | --- | --- | --- |
@@ -31,6 +31,16 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `discharge` | Actitud; empuje radial, radio y empuje apilables e icono aprobado | Integrada en #1102 |
 | `distillation` | Macerar; textos y efecto aprobados; una sola copia, hasta siete niveles contando el inicial; icono de bote cerrado con una hoja | Integrada en #1103 |
 | `double-jump` | Doble Impulso aprobado; una sola copia, icono y clasificación conservados | Integrada en #1110 |
+| `dowsing` | Aplazada; sin cambios | Sigue pausada |
+| `drinking` | Beber alcohol; nociva, una copia y vuelo recto ×0,70 | PR #1114 |
+| `drlauncher` | Conservar el saber; solo textos | PR #1114 |
+| `dualprocess` | Contemplar la polaridad; dos intenciones al 60 %, una copia | PR #1114 |
+| `exposure` | Salir de tu zona de confort; desgaste de +20 por copia | PR #1114 |
+| `eyecontact` | Mirada a los ojos; sin límite de búsqueda, una copia | PR #1114 |
+
+| `fartlek` | Camina a tu propio ritmo; hasta cuatro copias con bono de carrera | PR #1119 |
+| `firewalking` | No perder la calma; una copia, efecto anterior y nuevo icono | PR #1117 |
+| `flow` | Dejar que fluya; una copia, movimiento y salto sin bono de cadencia | PR #1121 |
 
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.

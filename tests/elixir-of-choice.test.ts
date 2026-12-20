@@ -21,7 +21,7 @@ import { itemText } from '../src/i18n/content';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
 import { Inventory } from '../src/items/inventory';
-import { CHOICE_MAX_QUALITY, ItemPools, choiceOffers, gainChosen } from '../src/items/pool';
+import { CHOICE_MAX_QUALITY, ItemPools, choiceOffers, duplicateChoices, gainChosen } from '../src/items/pool';
 import { defineItem, type HostApi, type ItemDef } from '../src/items/types';
 
 const { denied } = vi.hoisted(() => ({ denied: vi.fn() }));
@@ -226,7 +226,7 @@ function rig(catalog: readonly ItemDef[], held: readonly string[], hand: Carried
   const stats = new StatSheet();
   const inventory = new Inventory(new Map(catalog.map(i => [i.id, i])), [], stats, () => bus, hostApi);
   const pools = new ItemPools(catalog);
-  for (const id of held) pools.gained(inventory.gain(id)!.instance.def);   // a pickup: the pool rule of stacking by default
+  for (const id of held) pools.gained(inventory.gain(id)!.instance.def, inventory.copyCount(id));   // a pickup: the pool rule of stacking by default
   const g: Rig = Object.assign(Object.create(Game.prototype), {
     player, bus, inventory, pools, rng: new RunRandom(7), respawn: null, sandbox: false,
     pendingLetGo: false, pendingShed: false, pendingRebirth: false, pendingHeldChoice: null, pendingPresenceChoice: null,
@@ -420,5 +420,66 @@ describe('the Elixir of Choice: its text', () => {
     expect(ES.messages[QUESTION]).toBe('¿Qué práctica quieres llevarte?');
     expect(EN.messages['potion.elixir-of-choice.effect']).toContain('three stars');
     expect(ES.messages['potion.elixir-of-choice.effect']).toContain('tres estrellas');
+  });
+});
+
+describe('Walk at Your Own Pace copy cap through the game', () => {
+  const ID = 'fartlek', practice = ITEM_BY_ID.get(ID)!;
+  const four = Array<string>(4).fill(ID);
+  const filter = new Set(ITEMS.filter(item => item.id !== ID).map(item => item.id));
+
+  it('Choice grants the fourth, then removes all pool and potion eligibility', () => {
+    const g = rig(ITEMS, four.slice(1));
+    expect(offersOn(g)).toContain(ID);
+    g.resolveChoice(ID, FLASK);
+    expect(g.inventory.copyCount(ID)).toBe(4);
+    expect(g.pools.isTaken(ID)).toBe(true);
+    expect(g.pools.canDrawFrom('treasure', filter)).toBe(false);
+    expect(g.pools.drawAmong([ID], new Rng(2))).toBeUndefined();
+    expect(g.pools.drawRuntime('treasure', new Rng(2))).not.toBe(ID);
+    expect(offersOn(g)).not.toContain(ID);
+    expect(duplicateChoices(g.inventory)).not.toContain(ID);
+    expect(g.grant(ID)).toBe(false);
+    expect(g.absorbPickup({ type: 'item', item: practice, taken: false })).toBe(false);
+    expect(g.loseItem(ID)).toBe(true);
+    expect(g.pools.isTaken(ID)).toBe(false);
+    expect(offersOn(g)).toContain(ID);
+  });
+
+  it('Twinning grants the fourth and refuses the fifth without spending the potion', () => {
+    const twin: Flask = { potion: 'twinning-draught' };
+    const g = rig(ITEMS, four.slice(1), [twin]);
+    expect(duplicateChoices(g.inventory)).toContain(ID);
+    g.resolveTwin(ID, twin);
+    expect(g.inventory.copyCount(ID)).toBe(4);
+    expect(g.pools.isTaken(ID)).toBe(true);
+    expect(g.player.hand).toEqual([]);
+    g.player.hand = [twin]; g.player.select(0);
+    g.resolveTwin(ID, twin);
+    expect(g.inventory.copyCount(ID)).toBe(4);
+    expect(g.player.hand).toEqual([twin]);
+  });
+
+  it('Reflecting can grant the fourth from a laid practice but cannot choose it at the cap', () => {
+    const g = rig(ITEMS, four.slice(1));
+    g.room = 1; g.realm = 'dungeon';
+    const laid = { type: 'item', room: 1, item: practice, x: 21, y: 20, z: 20 };
+    g.pickups = { list: [laid] };
+    g.guardianGiftPickups = new Set();
+    g.rootsSpots = [];
+    expect(g.reflectInRoom()).toEqual({ acted: true });
+    expect(g.inventory.copyCount(ID)).toBe(4);
+    expect(g.pools.isTaken(ID)).toBe(true);
+    expect(g.reflectInRoom()).toEqual({ acted: false, toast: 'potion.reflecting-draught.none' });
+    expect(g.pickups.list).toEqual([laid]);
+  });
+
+  it('after Continue an overfull legacy list leaves four and pool eligibility is reconstructed', () => {
+    const g = rig(ITEMS, []);
+    g.syncWeapon = vi.fn();
+    g.restorePractices({ practices: { items: [...four, ID], memory: {}, pools: g.pools.exportState() } });
+    expect(g.inventory.copyCount(ID)).toBe(4);
+    expect(g.pools.isTaken(ID)).toBe(true);
+    expect(offersOn(g)).not.toContain(ID);
   });
 });

@@ -37,6 +37,7 @@ export function validateItem(d: ItemDef): string[] {
   if (d.rarity !== undefined && d.rarity !== 'special' && d.rarity !== 'unique') e.push(`${at}: rarity must be 'special' or 'unique'`);
   if (d.rarity === 'unique' && !((d.pools.secret ?? 0) > 0)) e.push(`${at}: a unique practice lives only in the secret pool`);
   if (d.stackable !== undefined && typeof d.stackable !== 'boolean') e.push(`${at}: stackable must be true or false (absent means true)`);
+  if (d.maxCopies !== undefined && (d.stackable === false || !Number.isInteger(d.maxCopies) || d.maxCopies < 2)) e.push(`${at}: maxCopies must be an integer >= 2 for a stackable practice`);
   // icon: 12×12, every key in the palette
   const rows = d.icon?.rows ?? [];
   if (rows.length !== 12 || rows.some(r => r.length !== 12)) e.push(`${at}: icon must be 12 rows of 12`);
