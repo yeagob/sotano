@@ -200,7 +200,7 @@ export interface ExtraPart {
   sources: { stat: string; layer: string; value: number; source: string }[];
   /** The Roots' book of this run: the rooms entered (they decide whether the page advances at the end), the shown page,
    *  the lap in progress and the page each room shows. Null in a run with no Roots. */
-  book: { visited: string[]; shown: number; last: string | null; steps: number; painted: [string, number][]; here: string | null; ended: boolean; guideVersion?: 1 } | null;
+  book: { visited: string[]; shown: number; last: string | null; steps: number; painted: [string, number][]; here: string | null; ended: boolean; guideVersion?: 1 | 2; guidePages?: number } | null;
 }
 
 export interface EgoCheckpoint {

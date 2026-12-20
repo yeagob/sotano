@@ -51,7 +51,7 @@ export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: rea
  * A practice in the inventory, in three blocks, always in this order (issue #202): the teaching (a phrase that carries
  * the practice into everyday life, how to live it, and its credit), what it does in the game, and the stats it changes.
  */
-export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: PracticeLesson, copies: readonly number[] = []): string {
+export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: PracticeLesson, copies: readonly number[] = [], icon = iconDataUrl): string {
   const fx = copyMods(def, 0).map(m => {
     const v = formattedMod(m);
     const dir = m.layer === 'mul' ? (m.value >= 1 ? 'up' : 'down') : m.layer === 'final' ? 'set' : m.value >= 0 ? 'up' : 'down';
@@ -60,7 +60,7 @@ export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: Prac
   const chakra = chakraOf(def);
   const paths = chakra ? chakraChip(chakra) : '';
   const number = practiceNumber(def.id);
-  return `<div class="detail" style="--c:${hex(def.color)}"><header class="d-head"><img src="${iconDataUrl(def, 6)}" alt="">` +
+  return `<div class="detail" style="--c:${hex(def.color)}"><header class="d-head"><img src="${icon(def, 6)}" alt="">` +
     `<div><b class="d-name">${esc(tx.name)}</b><span class="q q${def.quality}">${qualityStars(def.quality)}</span> ${paths}` +
     (number === undefined ? '' : `<small class="practice-catalogue-id">#${number} · ${esc(def.id)}</small>`) + `</div></header>` +
     `<section class="d-block d-teach"><h4>${th('inv.teaching')}</h4><blockquote>${esc(lesson.quote)}</blockquote><p>${esc(lesson.lesson)}</p>` +

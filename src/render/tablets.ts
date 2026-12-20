@@ -67,11 +67,15 @@ interface ImageEntry { state: 'loading' | 'ready' | 'missing'; img: HTMLImageEle
  */
 export class PanelImages {
   private entries = new Map<string, ImageEntry>();
-  /** A 1600×1320 atlas decodes to 8.5 MiB. Keep no more than three guide sheets in memory. */
+  /** Avoid retaining a whole catalogue after browsing. One practice spread per language
+   * supports the editor's side-by-side mode without requesting both on every repaint. */
   private trimGuideSheets(keep: string) {
-    const keys = [...this.entries.keys()].filter(k => k.startsWith('book/achievements/'));
+    const practice = keep.startsWith('book/practices/');
+    const prefix = practice ? keep.slice(0, keep.lastIndexOf('/') + 1) : 'book/achievements/';
+    const maximum = practice ? 1 : 3;
+    const keys = [...this.entries.keys()].filter(k => k.startsWith(prefix));
     for (const key of keys) {
-      if (keys.length <= 3) break;
+      if (keys.length <= maximum) break;
       const e = this.entries.get(key);
       if (key === keep || e?.state === 'loading') continue;
       this.entries.delete(key);
@@ -102,7 +106,7 @@ export class PanelImages {
   image(id: ImageId): HTMLImageElement | undefined {
     const ref = resolveImage(id);
     const e = ref && ref.kind !== 'icon' ? this.entries.get(ref.file) : undefined;
-    if (e?.state === 'ready' && ref?.kind === 'achievement') {
+    if (e?.state === 'ready' && (ref?.kind === 'achievement' || ref?.kind === 'practice')) {
       this.entries.delete(ref.file);
       this.entries.set(ref.file, e);
       this.trimGuideSheets(ref.file);
@@ -124,7 +128,7 @@ export class PanelImages {
         entry.done = new Promise<void>(resolve => {
           img.onload = () => {
             entry.state = img.naturalWidth > 0 ? 'ready' : 'missing';
-            if (ref.kind === 'achievement') this.trimGuideSheets(ref.file);
+            if (ref.kind === 'achievement' || ref.kind === 'practice') this.trimGuideSheets(ref.file);
             resolve();
           };
           img.onerror = () => {
@@ -298,7 +302,7 @@ function framedImage(g: CanvasRenderingContext2D, id: ImageId, x: number, y: num
   if (ref?.kind === 'icon') drawIcon(g, ref.icon, ref.id, ax, ay, aw, ah);
   else {
     const img = images.image(id);
-    if (img && ref?.kind === 'achievement') {
+    if (img && (ref?.kind === 'achievement' || ref?.kind === 'practice')) {
       g.drawImage(img, ref.x, ref.y, ref.w, ref.h, ax, ay, aw, ah);
     } else if (img) coverFit(g, img, ax, ay, aw, ah);
     else { placeholder(g, ax, ay, aw, ah); present = false; }
@@ -544,7 +548,7 @@ function carveProse(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'pr
 function carveImage(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'image' }>, images: PanelImages, over: string[], missing: ImageId[]) {
   const loaded = images.image(p.image);
   const ref = resolveImage(p.image);
-  const natural: Size | undefined = loaded ? ref?.kind === 'achievement' ? { w: ref.w, h: ref.h } : { w: loaded.naturalWidth, h: loaded.naturalHeight } : undefined;
+  const natural: Size | undefined = loaded ? (ref?.kind === 'achievement' || ref?.kind === 'practice') ? { w: ref.w, h: ref.h } : { w: loaded.naturalWidth, h: loaded.naturalHeight } : undefined;
   const caption = p.caption;
   const multiline = caption?.includes('\n') ?? false;
   const range = { from: IMAGE_CAPTION.from, to: IMAGE_CAPTION.to };

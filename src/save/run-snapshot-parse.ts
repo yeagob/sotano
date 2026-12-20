@@ -387,11 +387,12 @@ function extra(x: unknown): ExtraPart {
     }),
     book: nullable(o.book, 'book', (v, w) => {
       const b = obj(v, w);
-      if (b.guideVersion !== undefined && b.guideVersion !== 1) throw new Error('unknown achievement guide cursor version');
+      if (b.guideVersion !== undefined && b.guideVersion !== 1 && b.guideVersion !== 2) throw new Error('unknown book guide cursor version');
       return {
         visited: arr(b.visited, w, str), shown: int(b.shown, w), last: nullable(b.last, w, str), steps: int(b.steps, w),
         painted: arr(b.painted, w, (e, ew) => pair(e, ew, str, int)), here: nullable(b.here, w, str), ended: bool(b.ended, w),
-        ...(b.guideVersion === 1 ? { guideVersion: 1 as const } : {}),
+        ...(b.guideVersion === 1 || b.guideVersion === 2 ? { guideVersion: b.guideVersion } : {}),
+        ...(b.guideVersion === 2 && b.guidePages !== undefined ? { guidePages: int(b.guidePages, w + '.guidePages') } : {}),
       };
     }),
   };

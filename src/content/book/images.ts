@@ -2,6 +2,8 @@
 // `namespace/name`, never a path. The lesson and portrait lists below are the manifest the capture
 // scripts and the validator share; the icons are the game's own items, potions and hearts.
 
+import { practiceGuideIndex } from './practice-guide';
+import { GUIDE_SLOTS } from './achievement-guide';
 import { GUIDE_IMAGE_IDS } from './achievement-guide-image-ids';
 import { ITEM_BY_ID } from '../items';
 import { POTION_IDS } from '../potions';
@@ -29,7 +31,7 @@ export type IconKind = 'item' | 'potion' | 'heart';
 export type ImageRef =
   | { readonly kind: 'portrait'; readonly id: string; readonly file: string }
   | { readonly kind: 'lesson'; readonly name: string; readonly file: string }
-  | { readonly kind: 'achievement'; readonly id: string; readonly file: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  | { readonly kind: 'achievement' | 'practice'; readonly id: string; readonly file: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }
   | { readonly kind: 'icon'; readonly icon: IconKind; readonly id: string };
 
 const PORTRAIT_SET: ReadonlySet<string> = new Set<string>(BESTIARY_PORTRAITS);
@@ -47,6 +49,16 @@ export function resolveImage(id: string): ImageRef | undefined {
     const [lang, topic, ...restParts] = rest.split('/');
     if ((lang === 'es' || lang === 'en') && !restParts.length && (TRAINING_CAPTURES as readonly string[]).includes(topic)) {
       return { kind: 'lesson', name: topic, file: `book/training/${lang}/${topic}.webp` };
+    }
+    return undefined;
+  }
+  if (head === 'practice') {
+    const [lang, practice, ...restParts] = rest.split('/');
+    const index = practiceGuideIndex(practice);
+    if ((lang === 'es' || lang === 'en') && !restParts.length && index !== undefined) {
+      const cell = index % GUIDE_SLOTS;
+      return { kind: 'practice', id: practice, file: `book/practices/${lang}/page-${Math.floor(index / GUIDE_SLOTS) + 1}.webp`,
+        x: (cell % 4) * 600, y: Math.floor(cell / 4) * 360, w: 600, h: 360 };
     }
     return undefined;
   }

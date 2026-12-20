@@ -5,6 +5,7 @@
 
 import { ROOM_KEYS, SIDES, pageCount, panelAt, readingBook, type Book, type BookLayout, type Panel, type RoomKey, type Side } from '../content/book';
 import { GUIDE_FIRST, GUIDE_PAGES } from '../content/book/achievement-guide';
+import { TOTAL_GUIDE_PAGES } from '../content/book/practice-guide';
 import { rootsRoomKey } from '../content/rooms';
 import { adoptMeta, saveMeta, type LoadedMeta, type MetaStore } from './meta';
 import { RootsBook } from './roots-book';
@@ -25,6 +26,7 @@ export interface WallImages {
 }
 
 export interface RootsKeeperOptions {
+  onForwardTurn?: (from: number, to: number) => void;
   /** The save record. Its page is read once, when the keeper is made; `endRun` writes the page it advances to. */
   readonly record: LoadedMeta;
   /** Where the record is written. */
@@ -83,7 +85,9 @@ export class RootsKeeper {
     const start = o.startPage ?? o.resumePage ?? o.record.roots.page;
     this.book = new RootsBook({
       pages: pageCount(o.book()),
-      guidePages: GUIDE_PAGES,
+      guidePages: TOTAL_GUIDE_PAGES,
+      priorGuidePages: GUIDE_PAGES,
+      onForwardTurn: o.onForwardTurn,
       current: start,
       inView: room => o.inView(room as RoomKey),
     });
@@ -150,7 +154,7 @@ export class RootsKeeper {
     const ready = load(shown);
     // Generated supplement images are bounded atlases; keep speculative loads for authored pages only.
     for (const page of [shown - 1, shown + 1]) {
-      if (page >= 1 && page <= pages && (page < GUIDE_FIRST || page >= GUIDE_FIRST + GUIDE_PAGES)) void load(page);
+      if (page >= 1 && page <= pages && (page < GUIDE_FIRST || page >= GUIDE_FIRST + TOTAL_GUIDE_PAGES)) void load(page);
     }
     return ready;
   }
