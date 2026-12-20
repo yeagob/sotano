@@ -1324,8 +1324,8 @@ export const ES: Catalog = {
     'teach.stretch.lesson': 'Estirarse es un buen hábito físico. Unos minutos al día, al despertar o antes de sentarte, mantienen los músculos largos y las articulaciones libres, y el cuerpo queda listo para lo que pida el día. Hazlo despacio, respira y para antes de que duela.',
     'teach.tummo.quote': 'El calor encendido desde dentro impide que el frío gane.',
     'teach.tummo.lesson': 'El calor también se puede producir, no solo esperar. Cuando sientas frío o desánimo, lleva la atención al vientre y a la respiración, y deja que el calor se junte allí unos minutos. Luego lleva esa firmeza a lo que ibas a hacer.',
-    'teach.firewalking.quote': 'Lo que más temes quizá no te queme.',
-    'teach.firewalking.lesson': 'El miedo suele crecer más que aquello a lo que apunta. Antes de un paso difícil, nombra el miedo y da el paso igual, despacio, un pie tras otro. Cada paso enseña al cuerpo que puede atravesarlo.',
+    'teach.firewalking.quote': "Cuando todo arde alrededor, no tienes por qué arder tú también",
+    'teach.firewalking.lesson': "Cuando todo se acelera a tu alrededor, no tienes que responder a la misma velocidad. Haz una pausa, respira y pregúntate qué merece tu atención ahora. No perder la calma es no dejarte arrastrar por la intensidad de lo que está ocurriendo",
     'teach.prometheus.quote': 'Una llama compartida no es una llama perdida.',
     'teach.prometheus.lesson': 'El conocimiento, la amabilidad y el valor no se acaban al darlos. Comparte lo que te ayudó con alguien que lo necesite, y nota que tú también lo conservas.',
 
@@ -2220,8 +2220,8 @@ export const ES: Catalog = {
         effect: 'Las intenciones negativas arden: prenden fuego a los bloques inflamables a menos de 1 bloque y causan +1.5 de daño de fuego a las proyecciones. El fuego te hace la mitad de daño.',
       },
       firewalking: {
-        name: 'Caminar sobre brasas',
-        description: 'Caminar sobre las brasas es caminar a través del miedo: el fuego nunca fue lo que temías.',
+        name: "No perder la calma",
+        description: "Cuando todo arde alrededor, no tienes por qué arder tú también",
         effect: 'El fuego nunca te hace daño. Estar en el fuego cura un cuarto de corazón cada 3 segundos (hasta 1 corazón por sala). La lava sigue quemando.',
       },
       prometheus: {

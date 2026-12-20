@@ -1328,8 +1328,8 @@ const messages = {
   'teach.stretch.lesson': 'Stretching is a good physical habit. A few minutes a day, when you wake or before you sit, keep the muscles long and the joints free, and the body stays ready for what the day asks of it. Go slowly, breathe, and stop before it hurts.',
   'teach.tummo.quote': 'Heat kindled from within keeps the cold from winning.',
   'teach.tummo.lesson': 'Warmth can be made, not only waited for. When you feel cold or discouraged, bring your attention to your belly and your breath, and let the heat gather there for a few minutes. Then carry that steadiness into what you were about to do.',
-  'teach.firewalking.quote': 'What you fear most may not burn you.',
-  'teach.firewalking.lesson': 'Fear often grows larger than the thing it points at. Before a hard step, name the fear, then take the step anyway, slowly, one foot after the other. Each step you take teaches the body that it can walk through.',
+  'teach.firewalking.quote': "When everything around you is burning, you don’t have to burn with it.",
+  'teach.firewalking.lesson': "When everything around you speeds up, you don’t have to respond at the same pace. Pause, breathe, and ask yourself what deserves your attention right now. Staying calm means not getting swept up in the intensity of what’s happening.",
   'teach.prometheus.quote': 'A flame shared is not a flame lost.',
   'teach.prometheus.lesson': 'Knowledge, kindness and courage do not run out when you give them away. Share what helped you with someone who needs it, and notice that you keep it too.',
 

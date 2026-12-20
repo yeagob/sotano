@@ -109,6 +109,23 @@ describe('practice card jump dismissal copy (#1108)', () => {
   );
 });
 
+
+describe('Stay Calm bilingual copy', () => {
+  it.each([
+    ['es', ["No perder la calma","Cuando todo arde alrededor, no tienes por qué arder tú también","Cuando todo se acelera a tu alrededor, no tienes que responder a la misma velocidad. Haz una pausa, respira y pregúntate qué merece tu atención ahora. No perder la calma es no dejarte arrastrar por la intensidad de lo que está ocurriendo","El fuego nunca te hace daño. Estar en el fuego cura un cuarto de corazón cada 3 segundos (hasta 1 corazón por sala). La lava sigue quemando."]],
+    ['en', ["Stay Calm","When everything around you is burning, you don’t have to burn with it.","When everything around you speeds up, you don’t have to respond at the same pace. Pause, breathe, and ask yourself what deserves your attention right now. Staying calm means not getting swept up in the intensity of what’s happening.","Fire never hurts you. Standing in fire heals a quarter heart every 3 seconds (up to 1 heart per room). Lava still burns."]],
+  ] as const)('shows name, short line, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('firewalking')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name, description: line, effect });
+    expect(lesson).toEqual({ quote: line, lesson: teaching });
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(line);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(teaching);
+    expect(tx.inspiredBy).toBeUndefined();
+  });
+});
+
 describe('practice pickup reading time', () => {
   it('scales with the text and stays between six and ten seconds', () => {
     expect(practiceBannerMillis(0)).toBe(6000);
