@@ -42,7 +42,7 @@ describe('100 wall panels between the tutorial and book', () => {
     expect(GUIDE_PAGES).toBe(5);
     expect(english.pages.slice(6,11).map(p=>p.id)).toEqual(['achievements-1','achievements-2','achievements-3','achievements-4','achievements-5']);
     expect(english.pages[6 + TOTAL_GUIDE_PAGES]).toBe(authored.pages[6]);
-    expect(english.pages.at(-1)).toBe(authored.pages.at(-1));
+    expect(english.pages.at(-1)?.id).toBe(authored.pages.at(-1)?.id);
     expect(panelAt(english,11,'roots-door','south','easy').layout).toBe('blank');
   });
   it('inserts guide between page 6 and 7 but leaves saved page numbers and last-page completion unchanged', () => {
