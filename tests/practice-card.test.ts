@@ -97,6 +97,19 @@ describe('practice card scroll (#375)', () => {
 });
 
 
+describe('practice card jump dismissal copy (#1108)', () => {
+  it.each([['en', 'Space', 'press Space'], ['es', 'Espacio', 'pulsa Espacio']])(
+    'names the jump key in %s', (lang, key, phrase) => {
+      setLocale(lang);
+      const def = ITEM_BY_ID.get('acceptance')!;
+      const card = practiceBannerHtml(def, itemText(def), [], [], 'keyboard');
+      expect(card).toContain(phrase);
+      expect(card).not.toContain(lang === 'en' ? 'Enter' : 'Intro');
+      expect(key).toBeTruthy();
+    },
+  );
+});
+
 describe('practice pickup reading time', () => {
   it('scales with the text and stays between six and ten seconds', () => {
     expect(practiceBannerMillis(0)).toBe(6000);
@@ -210,14 +223,14 @@ describe('practice card closed by a key or button (#865)', () => {
     expect(inp.closesPractice).toBe(false);
   });
 
-  it('ignores unrelated keys and preserves deliberate Enter or Escape', () => {
+  it('ignores Enter and preserves deliberate jump or Escape', () => {
     const { inp, key, keyUp } = fakeInput();
     inp.practiceCardOpen = true;
-    for (const code of ['KeyQ', 'Space', 'Digit3']) {
+    for (const code of ['KeyQ', 'Enter', 'Digit3']) {
       key(code); inp.endFrame(); keyUp(code);
       expect(inp.closesPractice, code).toBe(false); inp.endFrame();
     }
-    key('Enter'); inp.endFrame(); keyUp('Enter');
+    key('Space'); inp.endFrame(); keyUp('Space');
     expect(inp.closesPractice).toBe(true);
   });
 
@@ -239,13 +252,13 @@ describe('practice card closed by a key or button (#865)', () => {
   it('a key pressed while open and still held does not close the card until it is released', () => {
     const { inp, key, keyUp } = fakeInput();
     inp.practiceCardOpen = true;
-    key('Enter');
+    key('Space');
     expect(inp.closesPractice).toBe(false);
     inp.endFrame();
     inp.poll(1 / 60);
     expect(inp.closesPractice).toBe(false);
     inp.endFrame();
-    keyUp('Enter');
+    keyUp('Space');
     expect(inp.closesPractice).toBe(true);
   });
 
@@ -318,9 +331,9 @@ describe('practice card closed by a key or button (#865)', () => {
   it('the key press that closes the card fires none of the actions bound to it, until it is up', () => {
     const { inp, key, keyUp } = fakeInput();
     inp.practiceCardOpen = true;
-    key('Enter');
+    key('Space');
     inp.endFrame();
-    keyUp('Enter');
+    keyUp('Space');
     expect(inp.closesPractice).toBe(true);
     inp.suppressPressedInputs();
     expect(inp.hit('jump')).toBe(false);
