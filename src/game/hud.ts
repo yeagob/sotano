@@ -2459,8 +2459,10 @@ export class Hud {
   }
 
   private carriedDetail(c: Carried) {
+    const source = typeof c !== 'number' && !isFlask(c) && c.familyItem
+      ? `<p>${esc(partText(c).description)}</p>` : '';
     return `<div class="detail"><header class="d-head"><div><b class="d-name">${esc(this.carriedLabel(c))}</b></div></header>` +
-      `<section class="d-block"><p>${th(forDevice('inv.choose', activeDevice()))}</p></section></div>`;
+      `<section class="d-block">${source}<p>${th(forDevice('inv.choose', activeDevice()))}</p></section></div>`;
   }
 
   private carriedLabel(c: Carried): string {
