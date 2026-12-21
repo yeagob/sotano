@@ -14,15 +14,15 @@ function fill(api: { memory(): Record<string, number> }, to: number) {
 
 export default defineItem({
   id: 'kairos',
-  name: 'Kairos',
-  description: 'The right moment is not counted on the clock. When it comes, you stop the clock and choose where your intentions land.',
-  effect: 'Clear 3 rooms to charge (starts charged). Press {miracle} to stop time; mark up to five places with {cast}; press {miracle} again to fire five intentions at once, one at each mark, piercing.',
+  stackable: false,
+  name: 'Seize the Opportunity',
+  description: "The train of opportunity passes at least once in every life. Stay alert so you can see it coming and get on in time.",
+  effect: "Starts charged. Clear 3 rooms or overcome a boss to recharge. Press {miracle} to stop time. Look around and press {cast} to mark without a time limit. Fire on the fifth mark or press {miracle} again: one piercing intention per mark, twice the size and damage.",
   pools: { vault: 1, boss: 0.5 },
   messages: {
     notReady: 'The moment has {n} of {max} charges. Clear rooms to fill it.',
-    started: 'Time stops. {cast} marks places; press {miracle} again to release.',
-    marksFull: 'Five marks is all the moment holds.',
-    released: 'Time runs again: five intentions, one at each mark.',
+    started: 'Time stopped. No rush. Mark with {cast}. Fire with the fifth mark or {miracle}.',
+    released: 'Time runs again.',
   },
   tags: ['crown', 'milagros', 'miracle', 'intent'],
   color: pal('path.milagros.glow'),

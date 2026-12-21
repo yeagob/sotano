@@ -122,7 +122,7 @@ import { castHook, HOOK_RANGE, ropeHolds, TIE_Y } from '../physics/grapple';
 import { rightButtonVerb } from '../input/context-button';
 import { GrappleRopeView } from '../render/grapple-rope';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
-import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH, dealMarks, type KairosMark } from './kairos';
+import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_REACH, type KairosMark } from './kairos';
 import { worldFrame } from './time-scale';
 import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
 import { legacyPotionSeconds, PotionEffects } from './potion-effects';
@@ -7543,7 +7543,7 @@ export class Game {
     if (inp.hit('cast')) this.markKairos();
     this.kairosBeatT -= dt;
     if (this.kairosBeatT <= 0) { sfxKairos.beat(); this.kairosBeatT = 1; }
-    if (inp.hit('miracle') || this.kairos.tick(dt)) this.releaseKairos();
+    if (this.kairos.readyToRelease || inp.hit('miracle')) this.releaseKairos();
   }
 
   /** Marks the point under the crosshair: a projection the ray meets first, else the block, else the far end of the ray. */
@@ -7567,8 +7567,7 @@ export class Game {
     else if (hit) mark = { kind: 'block', x: hit.x + 0.5, y: hit.y + 0.5, z: hit.z + 0.5 };
     else mark = { kind: 'block', x: e.x + d.x * KAIROS_REACH, y: e.y + d.y * KAIROS_REACH, z: e.z + d.z * KAIROS_REACH };
     const r = this.kairos.mark(mark);
-    if (r === 'full') { sfx.denied(); this.inventory.say('kairos', 'marksFull'); return; }
-    sfxKairos.mark();
+    if (r === 'added') sfxKairos.mark();
   }
 
   /** Where a mark is now: a projection mark follows its projection (it stood still while time was stopped). */
@@ -7577,27 +7576,27 @@ export class Game {
     return en ? { x: en.body.x, y: en.body.y + en.body.h / 2, z: en.body.z } : m;
   }
 
-  /** Ends the stop and fires one intention per mark (round robin), piercing +1, from the eye as a shot does.
-   *  With no marks all of them go to the crosshair point. The charge empties. */
+  /** Ends the stop and releases one enlarged piercing intention per mark. */
   private releaseKairos() {
     const marks = this.kairos.end();
     document.body.classList.remove('kairos-stop');
     const p = this.player, fwd = p.forward;
     const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
     const from = p.eye.clone().addScaledVector(right, 0.18).add(new THREE.Vector3(0, -0.12, 0)).addScaledVector(fwd, 0.3);
-    for (const m of dealMarks(KAIROS_INTENTIONS, marks)) {
+    for (const m of marks) {
       const spec = intentFromStats(this.stats.all, this.polarity);
       spec.pierce += 1;
-      if (m?.kind === 'projection') { spec.homingTarget = 'projection'; spec.homing = Math.max(spec.homing, KAIROS_HOMING); }
+      if (m.kind === 'projection') { spec.homingTarget = 'projection'; spec.homing = Math.max(spec.homing, KAIROS_HOMING); }
       const ev = this.bus.emit('fire', { intent: spec });
       if (ev.cancelled) continue;
-      const to = m ? this.kairosPoint(m) : null;
-      const dir = to ? new THREE.Vector3(to.x - from.x, to.y - from.y, to.z - from.z) : fwd.clone();
+      const to = this.kairosPoint(m);
+      const dir = new THREE.Vector3(to.x - from.x, to.y - from.y, to.z - from.z);
+      const shot = { ...ev.intent, damage: ev.intent.damage * 2, mining: ev.intent.mining * 2, radius: ev.intent.radius * 2, volley: 1, leadVolleyShare: undefined, formation: undefined };
       if (dir.lengthSq() < 1e-6) dir.copy(fwd);
-      this.intents.fire(ev.intent, from, dir.normalize(), new THREE.Vector3());
+      this.intents.fire(shot, from, dir.normalize(), new THREE.Vector3());
     }
     this.inventory.memoryFor('kairos').charge = 0;
-    this.hands.fire();
+    if (marks.length) this.hands.fire();
     sfxKairos.release();
     this.inventory.say('kairos', 'released');
   }
