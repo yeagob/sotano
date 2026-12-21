@@ -3,10 +3,12 @@ import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'kiai',
+  stackable: false,
   name: 'Remember Breathing',
-  description: 'Conscious breathing is the most important thing you can do. Gather your breath, hold it, and let it all out at once: nothing in its way stays standing.',
-  effect: 'Replaces your intentions with a charged beam: charge time falls with fire rate; straight flight lengthens its duration. It ticks ten times a second, with twice the mining and normal force or healing on contact. Bilateral gives two beams, multiple-shot effects up to three; intention effects such as homing and rebounds apply too.',
+  description: "Feeling the air as you breathe is being here, being in the now.",
+  effect: "Replaces your intentions with a charged beam: fire rate shortens its charge time, and straight flight lengthens its duration. It ticks ten times a second, with twice the mining power and normal force on contact. With positive polarity, it has the same effects as positive intentions.",
   // never drawn: the dimension gives it, by id, when its post-it of marks is complete (owner, 2026-11-28; game.ts leaveDimension)
+  rarity: 'unique',
   pools: { secret: 1 },
   tags: ['throat', 'will', 'weapon'],
   color: pal('path.will.glow'),

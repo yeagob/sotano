@@ -61,6 +61,7 @@ import type { Game as GameT } from '../src/game/game';
 import { MAT, AIR } from '../src/content/materials';
 import { decodeSeed, encodeSeed } from '../src/core/seed';
 import { ITEMS } from '../src/content/items';
+import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakraAchievementId } from '../src/content/chakras';
 import { encodeRunSnapshot, type RunSnapshot } from '../src/save/run-snapshot';
 import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
 import { calmRefusal } from '../src/save/run-calm';
@@ -552,6 +553,41 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     expect(s).toBeTruthy();
     expect([s.type, s.x, s.y, s.z, s.item?.id]).toEqual([x.serpent.type, x.serpent.x, x.serpent.y, x.serpent.z, x.serpent.item?.id]);
     expect((h as Any).pickups.list).toContain(s);
+  });
+
+  it('Kundalini: a completed profile gets one map pickup per new run, not again when continuing', T, async () => {
+    const { kundaliniSpot } = await import('../src/game/chakra-ceremony');
+    const g = await calmGame(), x = g as Any;
+    const achievements = x.keeper.record.achievements;
+    const available = () => x.pickups.list.filter((p: Any) => p.item?.id === KUNDALINI_ITEM && !p.taken);
+    for (const chakra of CHAKRAS.slice(0, -1)) achievements[chakraAchievementId(chakra)] = 1;
+    g.newRun('ABCD-EFGH');
+    expect(available()).toHaveLength(0);
+
+    const crown = CHAKRAS[CHAKRAS.length - 1]!;
+    achievements[chakraAchievementId(crown)] = 1;
+    achievements[CHAKRAS_ALL_ACHIEVEMENT] = 1;
+    for (let run = 0; run < 2; run++) {
+      g.newRun('ABCD-EFGH');
+      expect(available()).toHaveLength(1);
+      const start = x.startRoom();
+      expect(available()[0]).toMatchObject(kundaliniSpot(start.hx, start.y0, start.hz));
+      expect(g.inventory.copyCount(KUNDALINI_ITEM)).toBe(0);
+    }
+    const [reward] = available();
+    expect(x.absorbPickup(reward)).toBe(true);
+    expect(x.absorbPickup(reward)).toBe(false);
+    expect(g.inventory.copyCount(KUNDALINI_ITEM)).toBe(1);
+
+    x.hud.dismissBanner();
+    expect(settle(g)).toBeNull();
+    const snapshot = g.snapshot(1000);
+    expect(snapshot).not.toBeNull();
+    const decoded = decodeRunSnapshot(encodeRunSnapshot(snapshot!));
+    expect(decoded).not.toBeNull();
+    expect(g.resume(decoded!)).toEqual({ ok: true });
+    expect(g.inventory.copyCount(KUNDALINI_ITEM)).toBe(1);
+    expect(available()).toHaveLength(0);
   });
 
   it('rootsGuards: each Roots chest\'s draws continue where they were', T, async () => {

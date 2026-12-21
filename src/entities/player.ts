@@ -598,9 +598,7 @@ export class Player implements Actor {
       } else {
         this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
         if (toward > 0.3) {
-          Object.assign(b, { x: l.x, y: l.y, z: l.z, onGround: true });
-          this.ledge = null;
-          this.mantledGround = true;
+          this.mantle(l);
         }
         return;
       }
@@ -620,8 +618,21 @@ export class Player implements Actor {
         }
       } else {
         // The movement stick becomes wall-relative: forward/back climb, left/right traverse.
-        // No gravity, momentum, or free movement; stop at obstacles and edges.
-        moveAlongWall(b, solid, this.cling, f, s, this.yaw, dt);
+        // No gravity or momentum while supported. Only Ledge Grab lets continued movement leave a true
+        // vertical edge; a physical obstacle is never a handoff, and lateral edges remain stops.
+        const side = this.cling;
+        const edge = moveAlongWall(b, solid, side, f, s, this.yaw, dt);
+        if (grab && edge?.direction === 'upper') {
+          const ledge = findLedge(solid, b, edge.head, side);
+          if (ledge) {
+            this.cling = null;
+            this.mantle(ledge);
+            hooks.ledgeCatch?.();
+          }
+        } else if (grab && edge?.direction === 'lower') {
+          this.cling = null;
+          this.clingDrop = true;
+        }
         this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
         return;
       }
@@ -775,6 +786,12 @@ export class Player implements Actor {
     if (b.onGround && this.float) this.float = false;
     else if (b.onGround && !wasGround && fall > 2) hooks.land(fall, b.x, b.y, b.z);
     if (rise > 0 && b.vy === 0 && !b.onGround) b.vy = hooks.bump(rise);
+  }
+
+  private mantle(ledge: Ledge) {
+    Object.assign(this.body, { x: ledge.x, y: ledge.y, z: ledge.z, onGround: true });
+    this.ledge = null;
+    this.mantledGround = true;
   }
 
   private releaseRopeForMove() {
