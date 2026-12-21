@@ -2162,9 +2162,9 @@ export const ES: Catalog = {
         effect: 'Al romper un bloque, el daño se extiende a los bloques conectados de alrededor.',
       },
       kaizen: {
-        name: 'Kaizen',
-        description: 'Pasos pequeños y continuos: las intenciones atraviesan dos bloques blandos.',
-        effect: 'Tus intenciones atraviesan hasta 2 bloques blandos más (tierra, cajas) y siguen volando. Alcance +1 bloque.',
+        name: 'Paciencia',
+        description: 'Espera antes de disparar para concentrar tus intenciones.',
+        effect: 'Tras 2 segundos sin disparar, el siguiente tiro suelta hasta 7 intenciones con una ligera dispersión y concentra el daño y el tamaño de 3 segundos de disparo a tu cadencia actual.',
       },
       manthinketh: {
         name: 'Manifestar',

@@ -121,11 +121,11 @@ describe('inventory practice statistics comparison', () => {
   it('uses the real stat layers, copies, clamps, debuffs and other sources without mutating state', () => {
     const { inv, stats, bus } = setup();
     stats.add({ stat: 'reach', layer: 'add', value: 1, source: 'external' });
-    inv.gain('kaizen'); inv.gain('kaizen');
+    inv.gain('selfefficacy'); inv.gain('selfefficacy');
     const snapshot = JSON.stringify(inv.serialize());
     const hooks = JSON.stringify(bus.dump());
     const live = { ...stats.all };
-    const before = inv.statsWithoutPractice('kaizen')!;
+    const before = inv.statsWithoutPractice('selfefficacy')!;
     expect(before.reach).toBe(5);
     expect(live.reach).toBe(7);
     expect(stats.all).toEqual(live);
