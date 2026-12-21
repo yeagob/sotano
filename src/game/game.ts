@@ -3559,6 +3559,7 @@ export class Game {
       memory: () => ({}), // replaced per practice by the inventory
       materialAt: (x, y, z) => (this.egoWorld??this.world).get(x, y, z),
       damageBlock: (x, y, z, a, kind, src) => this.damageBlock(x, y, z, a, kind, src),
+      repairBlock: (x, y, z, a, src) => this.repairBlock(x, y, z, a, src),
       explode: (x, y, z, r, d, src, actorMultiplier = 1) => this.explode(x, y, z, r, d, src, this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier),
       symbolicBomb: (x, y, z, r, d, actorMultiplier, polarity) => {
         // Preserve the cube's hardness and Symbolic Act bonus while sharing player bomb stat modifiers.
@@ -3707,13 +3708,13 @@ export class Game {
       },
       // a clean cut: far more than any block's HP, so armor never saves it (hooks still may)
       cut: (x, y, z, source) => {
-        if (this.stroke.polarity === 'positive') { if (!this.skyPositiveBlock(x, y, z, this.stroke.weapon)) this.repairBlock(x, y, z, 1e6); }
+        if (this.stroke.polarity === 'positive') { if (!this.skyPositiveBlock(x, y, z, this.stroke.weapon)) this.repairBlock(x, y, z, 1e6, 'cut'); }
         else this.damageBlock(x, y, z, 1e6, 'cut', source, this.strikeDebris-- > 0);
       },
       burn: (x, y, z, amount, source) => {
         if (this.stroke.polarity === 'positive') {
           if (this.skyPositiveBlock(x, y, z, this.stroke.weapon)) return true;
-          this.repairBlock(x, y, z, amount);
+          this.repairBlock(x, y, z, amount, 'burn');
           return false;
         }
         return this.damageBlock(x, y, z, amount, 'beam', source);
@@ -6692,7 +6693,7 @@ export class Game {
   }
 
   /** Restores `amount` of a damaged block's HP (a positive intention's touch); false if there was nothing to mend. */
-  private repairBlock(x: number, y: number, z: number, amount: number): boolean {
+  private repairBlock(x: number, y: number, z: number, amount: number, source = 'intent'): boolean {
     const id = this.world.get(x, y, z);
     if (id === AIR) return false;
     const full = mat(id).hp, i = this.damageKey(x, y, z), hp = this.world.damaged.get(i);
@@ -6702,6 +6703,7 @@ export class Game {
     holeMarksOf(this.world).playerWrote(i);
     if (this.breakFx++ < BREAK_FX_PER_FRAME) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, pal('light.gold'), 4, 1.2, 0.06);
     if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.mend();
+    this.bus.emit('blockRepair', { x, y, z, material: id, amount, source });
     return true;
   }
 
@@ -7286,7 +7288,7 @@ export class Game {
       for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
         const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
         const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
-        if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r)); this.loveLava(bx, by, bz); }
+        if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r), source); this.loveLava(bx, by, bz); }
       }
     }
     // Gather Around the Fire extends only healing, not terrain effects, conversion, growth or other blast hooks.
