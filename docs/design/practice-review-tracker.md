@@ -66,6 +66,8 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 
 | `kundalini` | Serpiente Kundalini; una copia, +10 % y bonos fijos, sin aura | #1157 |
 | `ledge-grab` | Buscar un apoyo; textos aprobados y coordinación con Desafiar la gravedad | #1156 |
+| `like-water` | Encauzar la creatividad, aprobada | #1164 |
+| `lionsmane` | Usar la cabeza, aprobada | #1164 |
 | `wall-slide` | Desafiar la gravedad; milagro pasivo, una copia y coordinación con Buscar un apoyo | #1156 |
 
 | `luciddream` | Sueño lúcido; llaves, desbloqueo del Sol y nuevo icono | #1166 |

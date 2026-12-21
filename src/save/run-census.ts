@@ -52,6 +52,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   patience: D('recharges from empty after Continue'), patienceMeter: D(VIEW),
   spiderReaction: D('holds a live hostile projectile and input offer; dropped on Continue'),
   spiderCooldown: D('real-time encounter cooldown; dropped on Continue'),
+  phaseLinks: D('linked Lucid Dream pickups in the transient phase'), phasePeak: D('transient halo fade tracks the last extension'),
   kairos: D(CALM), kairosBeatT: D(FX), timeScale: D(CALM), finale: D(VIEW), illuminated: D(CALM), lightShown: D(FX), seamT: D(FX), viewZoomT: D(FX),
   mendedNow: D(FX), stillT: D(FX), drownT: D(FX), toxicT: D(FX), toxicMoteT: D(FX), toxicMotes: D(FX), callTrailT: D(FX),
   wormDeafAt: D(FX), wormCutFxAt: D('short audio and dust cooldown'), sandSettleFxAt: D('short audio and dust cooldown'),
