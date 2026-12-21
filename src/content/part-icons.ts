@@ -2,6 +2,8 @@
 import type { ItemIcon } from '../items/types';
 import { pal } from './palette';
 import type { PartKind } from './parts';
+import type { PartFamily } from './patterns';
+import familyPartIcons from './family-part-icons.json';
 
 type Family = Exclude<PartKind, 'essence'>;
 const FAMILY_ROWS: Record<Family, string[]> = {
@@ -278,6 +280,17 @@ const namedParts = new Set([
   'avoidance.flesh', 'alarm.flesh', 'perfectionism.flesh', 'dread.flesh',
   'resentment.flesh', 'paralysis.heart',
 ]);
+/** Named objects and hand-drawn special silhouettes keep their exact identity and art. */
+export function hasSpecialPartArt(id: string): boolean {
+  return namedParts.has(id) || id === 'critic.mind' || id === 'panic.flesh' ||
+    id === 'critic.essence' || id === 'panic.essence' || id === 'avoidance.essence';
+}
+
+/** Approved, native 12×12 icons; recipe book, inventory and world share the same source. */
+export function familyPartIcon(family: PartFamily, kind: PartKind): ItemIcon {
+  return familyPartIcons[family][kind];
+}
+
 const exterior = new Set(['ice-giant', 'mountain-goat', 'golden-eagle', 'harbour-ray', 'harbour-shark']);
 
 export function bestiaryPartIcon(source: string, kind: PartKind): ItemIcon {

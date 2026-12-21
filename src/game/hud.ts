@@ -27,7 +27,7 @@ import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/pal
 import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, chakraSynergyId, isChakra } from '../content/chakras';
 import { materialTexture } from '../render/atlas';
 import { applyPaletteCss, hudIconUrl, iconDataUrl } from '../render/icons';
-import { PART_BY_ID, PARTS as PROJECTION_PARTS } from '../content/parts';
+import { familyPart, PART_BY_ID, PARTS as PROJECTION_PARTS } from '../content/parts';
 import { createSpiritRing, paintSpiritRing } from '../render/spirit-ring';
 import { bandOf, ROOM_ID_STRIDE, SURFACE, type FloorResult } from '../world/floor';
 import { AIR } from '../content/materials';
@@ -291,6 +291,7 @@ export class Hud {
   private mapZoom = 1;
   private mapFocusRoom: number | null = null;
   /** The two graphics switches on the Graphics page (the game keeps and saves them). */
+  private pickupPreviewShown = true;
   private lightsShown = { practice: LIGHT_DEFAULT, intention: LIGHT_DEFAULT, torch: LIGHT_DEFAULT, object: LIGHT_DEFAULT };
   private lastCleared = new Set<number>();
   private mapState: { floor: FloorResult; room: number; visited: Set<number> } | null = null;
@@ -807,6 +808,11 @@ export class Hud {
     this.renderGraphics();
   }
 
+  setPickupPreview(on: boolean) {
+    this.pickupPreviewShown = on;
+    this.renderGraphics();
+  }
+
   private renderGraphics() {
     this.mapSizeInput.value = String(this.mapSizeShown);
     this.mapSizeInput.setAttribute('aria-valuetext', `${this.mapSizeShown}%`);
@@ -838,6 +844,7 @@ export class Hud {
       ['light-intention', 'graphics.intentionLight', this.lightsShown.intention],
       ['light-torch', 'graphics.torchLight', this.lightsShown.torch],
       ['light-object', 'graphics.objectLight', this.lightsShown.object],
+      ['pickup-preview', 'menu.pickupPreview', this.pickupPreviewShown],
     ] as const) {
       const b = this.overlay.querySelector<HTMLElement>('#' + id);
       if (!b) continue;
@@ -1120,7 +1127,7 @@ export class Hud {
         img.title = `${flaskName(c)}\n${flaskEffect(c)}`;
       } else {
         const tx = partText(c);
-        img.src = iconDataUrl(c, 3);
+        img.src = iconDataUrl(c.familyItem ?? c, 3);
         img.title = `${tx.name}\n${tx.description}`;
       }
       slot.appendChild(img);
@@ -2111,7 +2118,11 @@ export class Hud {
       this.bookEl.innerHTML = recipeBookHtml(recipeBook(plant ? 'plant-mineral' : 'beings'), {
         flask: id => iconDataUrl({ id: `flask.${id}`, icon: flaskIcon(id) }, 3),
         material: m => this.slotUrl(m),
-        part: (kind, source) => iconDataUrl(PART_BY_ID.get(`${source}.${kind}`) ?? PROJECTION_PARTS.find(p => p.kind === kind)!, 3),
+        part: (kind, source) => {
+          const part = PART_BY_ID.get(`${source}.${kind}`) ?? PROJECTION_PARTS.find(p => p.kind === kind)!;
+          return iconDataUrl(part.familyItem ?? part, 3);
+        },
+        familyPart: (kind, family) => iconDataUrl(familyPart(family, kind), 3),
         portrait: recipePortrait,
         container: () => hudIconUrl(HEART_HUD.red),
       }, activeDevice(), { discoveries: plant ? undefined : g.recipeDiscoveries, nourishmentIcon: plant ? iconDataUrl(artOfNourishment, 3) : undefined, both: access.recipes && access.nourishment });
@@ -2242,7 +2253,7 @@ export class Hud {
       ? tile(`hand:${i}`, this.slotUrl(m), materialName(m))
       : isFlask(m)
         ? tile(`hand:${i}`, iconDataUrl(carriedDef(m), 3), flaskName(m))
-        : tile(`hand:${i}`, iconDataUrl(m, 3), partText(m).name))).join('');
+        : tile(`hand:${i}`, iconDataUrl(m.familyItem ?? m, 3), partText(m).name))).join('');
     const items = practiceTollEntries(g.inventory.items, it => !isBoundToRun(it.def)).map(({ id, item, ordinal, total }) => {
       const name = itemText(item.def).name;
       return tile(id, iconDataUrl(item.def, 3), total > 1 ? `${name} (${ordinal}/${total})` : name);
@@ -2455,8 +2466,10 @@ export class Hud {
   }
 
   private carriedDetail(c: Carried) {
+    const source = typeof c !== 'number' && !isFlask(c) && c.familyItem
+      ? `<p>${esc(partText(c).description)}</p>` : '';
     return `<div class="detail"><header class="d-head"><div><b class="d-name">${esc(this.carriedLabel(c))}</b></div></header>` +
-      `<section class="d-block"><p>${th(forDevice('inv.choose', activeDevice()))}</p></section></div>`;
+      `<section class="d-block">${source}<p>${th(forDevice('inv.choose', activeDevice()))}</p></section></div>`;
   }
 
   private carriedLabel(c: Carried): string {

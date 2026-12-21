@@ -1,4 +1,6 @@
 import legacyReading from './legacy-reading.json';
+import type { PotionId } from '../potions';
+import { potionPages } from './potion-guide';
 import { practicePages } from './practice-guide';
 import { achievementPages, GUIDE_FIRST } from './achievement-guide';
 // The Roots' book: two JSON files, one per language, loaded and validated at start
@@ -49,6 +51,8 @@ export interface LessonPanel {
 }
 
 export interface PlatePanel {
+  /** Only the generated potion guide adds canonical recipe rows to a normal plate. */
+  readonly potion?: PotionId;
   readonly id: string;
   readonly layout: 'plate';
   readonly title: string;
@@ -627,7 +631,7 @@ export function readingBook(book: Book): Book {
   if (cached) return cached;
   const pages = book.pages;
   const at = Math.min(GUIDE_FIRST - 1, pages.length);
-  const result = { ...book, pages: [...pages.slice(0, at), ...practicePages(book.language), ...achievementPages(book.language), ...pages.slice(at)] };
+  const result = { ...book, pages: [...pages.slice(0, at), ...practicePages(book.language), ...potionPages(book.language), ...achievementPages(book.language), ...pages.slice(at)] };
   readingBooks.set(book, result);
   return result;
 }
