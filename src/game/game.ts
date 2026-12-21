@@ -13,7 +13,7 @@ import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
 import { RealmLoader, type LiveRealm } from '../realms/loader';
 import { pageSpinner } from '../realms/spinner';
 import { releaseRealm, restoreRealm } from '../realms/release';
-import { inSecretPortal, inSecretRoom, type SecretRoom } from '../world/secret-room';
+import { inSecretPortal, inSecretRoom, secretGiftSpot, type SecretRoom } from '../world/secret-room';
 import { BlastQueue } from '../combat/blasts';
 import { insightColor, insightRay } from '../render/insight';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
@@ -609,8 +609,7 @@ export class Game {
   private dimension: DimensionRealm | null = null;
   /** On the way back from the dimension: called once the run's chunks are meshed again. */
   private returning: (() => void) | null = null;
-  /** The dimension's post-it is complete (this visit): Remember Breathing is given on the way back, once per run. */
-  private dimensionComplete = false;
+  /** Remember Breathing was taken this run from the secret room (issue #595): the room places it at most once per run. */
   private dimensionGiven = false;
   /** The body stood inside the secret room's portal last frame: it opens only on stepping in. */
   private inPortal = false;
@@ -1213,7 +1212,7 @@ export class Game {
     this.endRoots();
     this.closeDimension();
     this.leaveSky();
-    this.dimensionComplete = false; this.dimensionGiven = false; this.inPortal = false;
+    this.dimensionGiven = false; this.inPortal = false;
     if (this.portalView) { this.dungeonRoot.remove(this.portalView); this.portalView.geometry.dispose(); (this.portalView.material as THREE.Material).dispose(); this.portalView = null; }
     this.spirit = SPIRIT_MAX; this.cloudWins=[];this.cloudGifts=[]; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
@@ -1712,7 +1711,7 @@ export class Game {
       practices: { items: this.inventory.serialize(), memory: this.inventory.memoryState(), pools: this.pools.exportState() },
       story: {
         flags: {
-          dimensionComplete: this.dimensionComplete, dimensionGiven: this.dimensionGiven, heardLesson: this.heardLesson,
+          dimensionGiven: this.dimensionGiven, heardLesson: this.heardLesson,
           elderGiven: this.elderGiven, threadDropped: this.threadDropped, menderCame: this.menderCame, guilt: this.guilt,
           silenceSeen: this.silenceSeen, leavesSeen: this.leavesSeen, secretRevealed: this.secretRevealed, starMapSeen: this.starMapSeen,
           wormKnifeLaid: this.wormKnifeLaid, branchesAll: this.branchesAll, missileHinted: this.missileHinted, stoneGone: this.stoneGone,
@@ -2009,7 +2008,7 @@ export class Game {
   private restoreStory(s: RunSnapshot) {
     const { flags: f, counters: c, lists: l, numbers: n } = s.story;
     this.cloudWins=(l.cloudWins??[]).slice();this.cloudGifts=(l.cloudGifts??[]).slice();
-    this.dimensionComplete = f.dimensionComplete ?? false; this.dimensionGiven = f.dimensionGiven ?? false;
+    this.dimensionGiven = f.dimensionGiven ?? false;
     this.heardLesson = f.heardLesson ?? false; this.elderGiven = f.elderGiven ?? false; this.threadDropped = f.threadDropped ?? false;
     this.menderCame = f.menderCame ?? false; this.silenceSeen = f.silenceSeen ?? false; this.leavesSeen = f.leavesSeen ?? false;
     this.secretRevealed = f.secretRevealed ?? false; this.starMapSeen = f.starMapSeen ?? false; this.wormKnifeLaid = f.wormKnifeLaid ?? false;
@@ -3484,9 +3483,9 @@ export class Game {
     const s = this.floors.get(this.depth)?.secret;
     const b = this.player.body;
     // The map clue is a hint, not a gate. Count actually standing inside the chamber, even without entering its portal.
-    if (s && this.realm === 'dungeon' && inSecretRoom(s, b.x, b.y, b.z)
-      && this.journalAuthentic() && !this.keeper.unlocked('secret.room')) {
-      this.bus.emit('secretRoomEntered', { floor: s.floor });
+    if (s && this.realm === 'dungeon' && inSecretRoom(s, b.x, b.y, b.z)) {
+      if (this.journalAuthentic() && !this.keeper.unlocked('secret.room')) this.bus.emit('secretRoomEntered', { floor: s.floor });
+      this.placeSecretGift(s);
     }
     const inside = !!s && inSecretPortal(s, b.x, b.y, b.z);
     if (inside && !this.inPortal) this.enterDimension(s!);
@@ -3501,7 +3500,7 @@ export class Game {
     suspendAudio();
     this.loader.adopt(this.liveWorld());
     this.loader.enter(() => DimensionRealm.open(browserDimensionPage(), {
-      complete: () => { this.dimensionComplete = true; if(this.journalAuthentic())this.egoJournal.secret('hidden-dimension'); },
+      complete: () => { this.keeper.recordPostit(); if(this.journalAuthentic())this.egoJournal.secret('hidden-dimension'); },
       leave: () => this.leaveDimension(s),
     })).then(realm => { this.dimension = realm as DimensionRealm; this.notePhotoPlace(); }).catch(err => {
       console.error('[dimension]', err);
@@ -3509,27 +3508,39 @@ export class Game {
     });
   }
 
-  /** Back from the dimension to the run it came from: the page goes, the run's chunks mesh again behind the spinner, the
-   *  player stands before the frame, and a complete post-it gives Remember Breathing (once per run, never drawn). */
+  /** Back from the dimension to the run it came from: the page goes, the run's chunks mesh again behind the spinner, and the
+   *  player stands before the frame. A complete post-it has its practice placed when the room is found (placeSecretGift). */
   private leaveDimension(s: SecretRoom) {
     if (this.returning) return;
     this.dimension = null;
     this.loader.enter(() => new Promise<LiveRealm>(resolve => {
       this.restoreSet(this.realmHost().current());
       this.returning = () => resolve(this.liveWorld());
-    })).then(() => {
+    }).then(() => {
       resumeAudio();
       this.teleport(s.portal.x + 1, s.portal.y, s.portal.z - 2);
       this.inPortal = false;
       this.notePhotoPlace();
-      if (this.dimensionComplete && !this.dimensionGiven && !this.inventory.has('kiai')) {
-        this.dimensionGiven = true;
-        this.give('kiai');
-        if (this.journalAuthentic() && this.inventory.has('kiai')) {
-          this.bus.emit('secretBreathingAcquired', { floor: s.floor });
-        }
-      }
     });
+  }
+
+  /** Once the dimension's post-it is complete (the save's `postit`), finding the secret room puts Remember Breathing in front
+   *  of its portal (issue #595, DIMENSION §3). Once per run: nothing is placed while it lies in the world, is held, or was
+   *  taken this run. The player picks it up there, by the usual touch rules. */
+  private placeSecretGift(s: SecretRoom) {
+    if (!this.keeper.postit || this.dimensionGiven || this.inventory.has('kiai') || !this.journalAuthentic()) return;
+    if (this.pickups.list.some(q => q.item?.id === 'kiai' && !q.taken)) return;
+    const def = ITEM_BY_ID.get('kiai');
+    if (!def) return;
+    const { x, y, z } = secretGiftSpot(s);
+    this.pickups.add('item', x, y, z, -1, def);
+  }
+
+  /** Remember Breathing was taken from the secret room (issue #595): the run has its copy, and the mastery achievement
+   *  counts it the first time. The only source of the practice is that room, so every taken copy comes through here. */
+  private collectSecretGift() {
+    this.dimensionGiven = true;
+    if (this.journalAuthentic() && this.inventory.has('kiai')) this.bus.emit('secretBreathingAcquired', { floor: this.depth });
   }
 
   /** A new run never starts inside the dimension: its page goes at once, with nothing given. */
@@ -8290,6 +8301,7 @@ export class Game {
       if (journey && this.journeyTaken) return true;
       if (journey) this.journeyTaken = true;
       if (!journey || !this.inventory.has(JOURNEY_ID)) this.give(id);
+      if (id === 'kiai') this.collectSecretGift();
       if (award?.source === 'port:freediving' && id === FREEDIVING_ID) {
         this.player.breath = this.stats.get('breath');
         this.marinePeace = true;

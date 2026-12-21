@@ -99,6 +99,17 @@ export class AchievementKeeper {
   /** Whether the player has made the Listener's pact in any run (the save's `pact`). False in the sandbox and the lab. */
   get pact(): boolean { return this.record.pact === true; }
 
+  /** The dimension's post-it of marks is complete, in any run (the save's `postit`, issue #595). */
+  get postit(): boolean { return this.record.postit === true; }
+
+  /** The player completed the dimension's post-it: saved at once, once. Nothing is written in the sandbox, the lab or a
+   *  read-only record. */
+  recordPostit(): void {
+    if (!this.live || this.record.readOnly || this.record.postit) return;
+    this.record.postit = true;
+    this.save();
+  }
+
   /** Whether the achievement `id` is unlocked in the save (any run). Lets a per-frame check stop once it cannot count again. */
   unlocked(id: string): boolean { return isUnlocked(this.record, id); }
 

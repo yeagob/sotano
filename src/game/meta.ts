@@ -37,6 +37,9 @@ export interface MetaState {
   counts: Record<string, number>;
   /** The player has made the Listener's pact at least once (the first pact, ACHIEVEMENTS "Mind Crafter"). Optional: absent means not yet. */
   pact?: true;
+  /** The dimension's post-it of marks is complete (DIMENSION §3): once true, finding the secret room gives Remember Breathing
+   *  in front of its portal (issue #595). Kept across runs. Optional: absent means not yet. */
+  postit?: true;
   /** The depth the last run faded on (its death) and what it kept, for the Echo (ECHO.md): it waits on that floor in the
    *  next run that reaches it, once, and the record forgets it when the Echo is met. Optional: absent means no Echo waits. */
   fade?: FadeRecord;
@@ -116,6 +119,7 @@ function clean(input: unknown): MetaState {
   s.staircase = o.staircase === true;
   if (typeof o.metAt === 'number' && Number.isFinite(o.metAt)) s.metAt = o.metAt;
   if (o.pact === true) s.pact = true;
+  if (o.postit === true) s.postit = true;
   if (typeof o.requests === 'number' && Number.isInteger(o.requests) && o.requests > 0) s.requests = o.requests;
   const fade = cleanFade(o.fade);
   if (fade) s.fade = fade;
@@ -232,6 +236,7 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
     counts,
   };
   if (stored.pact || mine.pact) out.pact = true;
+  if (stored.postit || mine.postit) out.postit = true;
   const requests = Math.max(stored.requests ?? 0, mine.requests ?? 0);
   if (requests > 0) out.requests = requests;
   // the Echo's place is the tab's own latest word: a death writes it, meeting the Echo forgets it (ECHO.md)
@@ -278,6 +283,7 @@ export function adoptMeta(target: LoadedMeta, from: MetaState): void {
   target.achievements = { ...from.achievements };
   target.counts = { ...from.counts };
   if (from.pact) target.pact = true; else delete target.pact;
+  if (from.postit) target.postit = true; else delete target.postit;
   if (from.requests) target.requests = from.requests; else delete target.requests;
   if (from.fade) target.fade = copyFade(from.fade); else delete target.fade;
   if (from.firsts) target.firsts = unionFirsts(from.firsts, undefined); else delete target.firsts;
