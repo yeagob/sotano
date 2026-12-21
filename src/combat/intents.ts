@@ -1,3 +1,4 @@
+import { SPECTRAL_INTENT } from './spectral';
 // Intentions (the player's projectiles): fly straight for `flight` seconds, then fall under
 // gravity (see docs/design/built/intentions/FLIGHT.md).
 
@@ -215,6 +216,8 @@ export function intentPowerLevel(damage: number, baseDamage = BASE_STATS.damage)
 }
 
 export interface IntentHooks {
+  spectralPass?(x: number, y: number, z: number): boolean;
+  spectralBoundary?(x: number, y: number, z: number): boolean;
   solid(x: number, y: number, z: number): boolean;
   /** A projected book panel intercepts the hit before the wall can be damaged. */
   hitPanel?(position: THREE.Vector3, normal: THREE.Vector3, intent: IntentSpec): boolean;
@@ -478,7 +481,7 @@ export class Intents {
         while (!dead) {
           const skip = t.phased;
           const hit = raycastVoxels(
-            (x, y, z) => !(skip && skip[0] === x && skip[1] === y && skip[2] === z) && h.solid(x, y, z),
+            (x, y, z) => !(skip && skip[0] === x && skip[1] === y && skip[2] === z) && (h.solid(x, y, z) || (t.spec.tags.has(SPECTRAL_INTENT) && !!h.spectralBoundary?.(x, y, z))),
             origin.x, origin.y, origin.z, step.x, step.y, step.z, left,
           );
           if (!hit) { t.pos.copy(origin).addScaledVector(step, dist ? left / dist : 0); break; }
@@ -490,11 +493,12 @@ export class Intents {
             break;
           }
           const pierceable = h.tier(hit.x, hit.y, hit.z) <= t.spec.pierceTier;
+          const spectral = t.spec.tags.has(SPECTRAL_INTENT) && !!h.spectralPass?.(hit.x, hit.y, hit.z);
           const broke = h.hitBlock(hit, t.spec, t);
           h.splash(hitPos, t.spec.color, broke);
           h.hit('block', -1, hitPos, normal, t.vel, t.spec, hit);
-          if (t.spec.phase > 0) {
-            t.spec = { ...t.spec, phase: t.spec.phase - 1 };
+          if (spectral || t.spec.phase > 0) {
+            if (!spectral) t.spec = { ...t.spec, phase: t.spec.phase - 1 };
             t.phased = [hit.x, hit.y, hit.z];
             // step just inside the block, so the cell it left is never found again on its face
             origin.copy(hitPos).addScaledVector(step, dist ? PHASE_NUDGE / dist : 0);

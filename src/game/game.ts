@@ -73,6 +73,7 @@ import { STILLNESS_TAG } from '../content/bosses/shadow';
 import { summonPool } from '../content/bosses/summons';
 import { cellOverlap, cellTaken, PLACE_NUDGE_CLEAR, PLACE_NUDGE_MAX, type CellOverlap } from './placement';
 import { RecountClock, strandedIn } from './room-watchdog';
+import { HEARTH, hearthCastingStats } from '../combat/hearth';
 import { SYNERGIES } from '../content/synergies';
 import { pal } from '../content/palette';
 import { LEVELS, level, tollOf } from '../content/levels';
@@ -1067,6 +1068,8 @@ export class Game {
     // a cracking block's cracks take the light of the block under them (practices and intentions too)
     for (const m of this.cracks.materials) this.dynamicLights.attach(m);
     this.intents = new Intents(this.scene, {
+      spectralPass: (x, y, z) => this.spectralPass(x, y, z),
+      spectralBoundary: (x, y, z) => this.spectralBoundary(x, y, z),
       solid: (x, y, z) => this.solid(x, y, z),
       tier: (x, y, z) => mat(this.world.get(x, y, z)).tier,
       hitPanel: (p, n, t) => {
@@ -3682,12 +3685,15 @@ export class Game {
     const p = this.player;
     return {
       stats: () => this.stats.all,
+      beamStats: () => this.castingStats(),
+      spectralPass: (x, y, z) => this.spectralPass(x, y, z),
+      spectralBoundary: (x, y, z) => this.spectralBoundary(x, y, z),
       eye: () => p.eye,
       forward: () => p.forward,
       casting: () => this.input.held('cast') && !this.hands.holding,
       // a beam is a shot first: `fire` runs as for an intention (Dual Process, Eye Contact...), and a cancel gives the charge back
       shot: () => {
-        const ev = this.bus.emit('fire', { intent: intentFromStats(this.stats.all, this.polarity) });
+        const ev = this.bus.emit('fire', { intent: intentFromStats(this.castingStats(), this.polarity) });
         return ev.cancelled ? null : ev.intent;
       },
       patienceBeam: () => this.patience?.consume(this.inventory?.has('kaizen') ?? false) ?? false,
@@ -7731,19 +7737,43 @@ export class Game {
     this.hud.cameraLed(cameraLedState(this.photoRule()));
   }
 
+  private spectralBoundary(x: number, y: number, z: number): boolean {
+    const world = this.egoWorld ?? this.world;
+    return y < 0 || y >= world.sy || ((this.below || !!this.egoWorld) && !world.inside(x, y, z));
+  }
+
+  private spectralPass(x: number, y: number, z: number): boolean {
+    const world = this.egoWorld ?? this.world;
+    if (this.spectralBoundary(x, y, z) || !(world.inside(x, y, z) || world.breakable?.(x, y, z)) || (!this.egoWorld && this.below && this.doors.solidAt(x, y, z))) return false;
+    const id = world.get(x, y, z);
+    return id !== AIR && Number.isFinite(mat(id).hp) &&
+      id !== MAT.frame && id !== MAT.goldframe && id !== MAT.bossframe && id !== MAT.pedestal;
+  }
+
+  private castingStats() {
+    const stats = this.stats.all;
+    if (!this.inventory?.synergiesActive?.some(s => s.id === HEARTH)) return stats;
+    const b = this.player.body;
+    const head = b.y + b.h;
+    const inFire = [b.y - 0.05, b.y + 0.1, b.y + b.h / 2, head - 0.05]
+      .some(y => this.elementAt(b.x, y, b.z)?.key === 'fire');
+    return hearthCastingStats(stats, true, inFire);
+  }
+
   private fire() {
     const p = this.player;
     if (!this.input.held('cast') || p.fireCooldown > 0 || this.hands.holding || p.muteT > 0) return;
-    const ev = this.bus.emit('fire', { intent: intentFromStats(this.stats.all, this.polarity) });
+    const cast = this.castingStats();
+    const ev = this.bus.emit('fire', { intent: intentFromStats(cast, this.polarity) });
     if (ev.cancelled) return;
-    p.fireCooldown = 1 / this.stats.get('fireRate');
+    p.fireCooldown = 1 / cast.fireRate;
     const dir = p.forward;
     const side = this.castHand();
     const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
     const from = castOrigin(p.eye, right, side, dir);
     const inherit = new THREE.Vector3(p.body.vx, 0, p.body.vz);
     if (this.patience?.consume(this.inventory?.has('kaizen') ?? false)) {
-      const burst = patienceBurst(ev.intent, this.stats.get('fireRate'));
+      const burst = patienceBurst(ev.intent, cast.fireRate);
       const rng = this.rng.fork('patience', this.simFrame);
       const up = new THREE.Vector3(0, 1, 0);
       for (let k = 0; k < burst.total; k++) {

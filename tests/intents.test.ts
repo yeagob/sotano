@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Intents, intentFromStats, intentLook, intentPowerLevel, GHOSTS_MAX, POWER_MAX, type IntentHooks } from '../src/combat/intents';
+import { SPECTRAL_INTENT } from '../src/combat/spectral';
 import { BASE_STATS } from '../src/core/stats';
 import { DebrisSystem, DEBRIS_LIFETIME, DEBRIS_SHRINK } from '../src/physics/debris';
 
@@ -192,4 +193,27 @@ describe('the look of an intention grows with its power (#111)', () => {
     expect(intentPowerLevel(7)).toBeCloseTo(1 / POWER_MAX);
     expect(intentPowerLevel(1e6)).toBe(1);
   });
+});
+
+describe('spectral intentions', () => {
+  for (const polarity of ['positive','negative'] as const) {
+    it(`crosses unbroken cells once and reaches a projection in ${polarity} polarity`, () => {
+      const blocks: number[] = [];
+      const targets: string[] = [];
+      const system = new Intents(new THREE.Scene(), {
+        solid: x => [2,3,4,5].includes(x), spectralPass: x => [2,3,4,5].includes(x),
+        spectralBoundary: x => x >= 9, tier: () => 3,
+        hitBlock: hit => { blocks.push(hit.x); return false; },
+        debrisAt: () => -1, hitDebris: () => {},
+        enemyAt: x => x >= 6 && x < 7 ? 1 : -1,
+        hitEnemy: (_id, _vel, spec) => targets.push(spec.polarity),
+        splash: () => {}, hit: () => {}, nearestBlock: () => null, nearestEnemy: () => null,
+      });
+      const spec = { ...intentFromStats(BASE_STATS, polarity), speed: 20, flight: 5, tags: new Set([SPECTRAL_INTENT]) };
+      system.fire(spec, new THREE.Vector3(.5,.5,.5), new THREE.Vector3(1,0,0), new THREE.Vector3());
+      for (let n=0; n<85; n++) system.update(1/60);
+      expect(blocks).toEqual([2,3,4,5]);
+      expect(targets).toEqual([polarity]);
+    });
+  }
 });
