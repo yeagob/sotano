@@ -31,7 +31,7 @@ export const lineageOf = (pattern: string): string | null => LINEAGE[pattern] ??
 export type PartFamily = Exclude<PathName, 'milagros'>;
 
 /** Ingredient affinities for non-projections, without assigning them a projection path. */
-const NON_PROJECTION_PART_PATH: Readonly<Record<string, PartFamily>> = {
+const NON_PROJECTION_PART_PATH: Readonly<Partial<Record<string, PartFamily>>> = {
   'ice-giant': 'will', 'mountain-goat': 'body', 'golden-eagle': 'body',
   'harbour-ray': 'emotion', 'harbour-shark': 'mind',
   wonder: 'mind', rootling: 'body', mossling: 'emotion', chirper: 'mind', delver: 'body',
