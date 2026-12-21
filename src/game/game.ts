@@ -17,6 +17,7 @@ import { inSecretPortal, inSecretRoom, type SecretRoom } from '../world/secret-r
 import { BlastQueue } from '../combat/blasts';
 import { insightColor, insightRay } from '../render/insight';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
+import { Patience, patienceBurst } from './patience';
 import { intentFromStats, Intents } from '../combat/intents';
 import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
@@ -1416,6 +1417,7 @@ export class Game {
     this.resetEnding();
     this.listenAchievements();
     this.showCompletion();
+    this.patience?.reset();
     this.inventory.restore([]);
     updateComparison(this.stats, -1, []);
     this.stats.removeSource('toll');
@@ -1968,6 +1970,7 @@ export class Game {
   }
 
   private restorePractices(s: RunSnapshot) {
+    this.patience?.reset();
     this.inventory.restore(s.practices.items);
     this.inventory.restoreMemory(s.practices.memory);
     this.pools.importState(s.practices.pools);
@@ -3677,6 +3680,7 @@ export class Game {
         const ev = this.bus.emit('fire', { intent: intentFromStats(this.stats.all, this.polarity) });
         return ev.cancelled ? null : ev.intent;
       },
+      patienceBeam: () => this.patience?.consume(this.inventory?.has('kaizen') ?? false) ?? false,
       strike: (weapon, damage, mining, reach, shot) => {
         const ev = this.bus.emit('strike', { weapon, damage, mining, reach, color: pal('light.hot'), tags: new Set(), polarity: this.polarity });
         if (ev.cancelled) return null;
@@ -7511,6 +7515,8 @@ export class Game {
 
   // Kairos (#123): the practice that stops time. Its rules are in game/kairos.ts; the stop is one branch in
   // simulate (stopTime). Docs: docs/design/built/practices/MIRACLES.md (Kairos).
+  private readonly patience = new Patience();
+  private readonly patienceMeter = document.querySelector?.<HTMLElement>('#patience-charge');
   private kairos = new Kairos();
   private kairosBeatT = 0;
   /** The world's speed in the last simulated frame: 0.5 while walking slowly (Walk Slowly), else 1 (game/time-scale.ts). */
@@ -7634,7 +7640,18 @@ export class Game {
     const side = this.castHand();
     const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
     const from = castOrigin(p.eye, right, side, dir);
-    this.intents.fire(ev.intent, from, dir, new THREE.Vector3(p.body.vx, 0, p.body.vz));
+    const inherit = new THREE.Vector3(p.body.vx, 0, p.body.vz);
+    if (this.patience?.consume(this.inventory?.has('kaizen') ?? false)) {
+      const burst = patienceBurst(ev.intent, this.stats.get('fireRate'));
+      const rng = this.rng.fork('patience', this.simFrame);
+      const up = new THREE.Vector3(0, 1, 0);
+      for (let k = 0; k < burst.total; k++) {
+        const aim = k === 0 ? dir : dir.clone().applyAxisAngle(up, rng.range(-0.09, 0.09)).applyAxisAngle(right, rng.range(-0.035, 0.035));
+        this.intents.fire({ ...burst.spec, tags: new Set(burst.spec.tags) }, from, aim, inherit);
+      }
+    } else {
+      this.intents.fire(ev.intent, from, dir, inherit);
+    }
     fireCompanion(this.inventory?.companion, this.intents, ev.intent, p.eye, dir, right, this.escortOrigin());
     this.enemies.mirror(p.body.x, p.body.z, 16, dir.x, dir.y, dir.z);
     this.hands.fire(side);
@@ -10773,6 +10790,15 @@ export class Game {
     if (this.fpsAcc > 0.5) { this.fps = Math.round(this.fpsN / this.fpsAcc); this.fpsAcc = 0; this.fpsN = 0; }
     if (this.below) this.syncBossBar();
     this.kairosHud();
+    const meter = this.patienceMeter;
+    if (meter) {
+      const active = this.inventory.has('kaizen') && (!this.weapon || this.weaponId === 'beam' || WEAPONS_KEEPING_SHOT.has(this.weaponId));
+      meter.hidden = !(active && ctx === 'play' && running && !this.kairos.stopped);
+      if (!meter.hidden) {
+        meter.style.setProperty('--charge', String(this.patience.fraction));
+        meter.classList.toggle('ready', this.patience.fraction >= 1 - 1e-9);
+      }
+    }
     this.hud.update(this, running || this.transitioning, dt);
     inp.endFrame();
   }
@@ -10998,6 +11024,7 @@ export class Game {
     const dt = frame.dt;
     this.timeScale = frame.scale;
     this.time += dt;
+    this.patience?.tick(realDt, this.inventory?.has('kaizen') ?? false);
     this.settleTollPhoto();
     this.potionsEnded(this.potions.tick(realDt));
     this.simFrame++;
