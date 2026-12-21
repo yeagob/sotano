@@ -7543,7 +7543,11 @@ export class Game {
     if (inp.hit('cast')) this.markKairos();
     this.kairosBeatT -= dt;
     if (this.kairosBeatT <= 0) { sfxKairos.beat(); this.kairosBeatT = 1; }
-    if (this.kairos.readyToRelease || inp.hit('miracle')) this.releaseKairos();
+    if (this.kairos.readyToRelease || inp.hit('miracle')) {
+      // Do not carry the same marking press into ordinary fire when the world resumes.
+      inp.suppress('cast', 'miracle');
+      this.releaseKairos();
+    }
   }
 
   /** Marks the point under the crosshair: a projection the ray meets first, else the block, else the far end of the ray. */
