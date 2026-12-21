@@ -1627,6 +1627,8 @@ export const ES: Catalog = {
     'achievement.chakra.all.desc': 'Abre los siete chakras, cada uno al menos una vez, en las partidas que sea.',
 
     // ── the achievements of the owner's approved list (issue #179): transcendence, six synergies, twelve presences ──
+    'achievement.synergy.spider-sense.name': 'Sentido arácnido',
+    'achievement.synergy.spider-sense.desc': 'Lleva Desafiar la gravedad y Tender la mano a la vez para activar Sentido arácnido.',
     'achievement.synergy.one-clear-cut.name': 'Un corte limpio',
     'achievement.synergy.one-clear-cut.desc': 'Lleva a la vez Corta con las relaciones tóxicas y Recuerda respirar: se activa la sinergia Un corte claro.',
     'achievement.synergy.somatic-release.name': 'El cuerpo suelta',
@@ -2464,6 +2466,7 @@ export const ES: Catalog = {
     },
 
     synergies: {
+      spider_sense: { name: 'Sentido arácnido', description: 'Un halo rojo avisa de un disparo que va a alcanzarte desde fuera de tu vista. El tiempo se ralentiza: pulsa izquierda o derecha para esquivar.' },
       one_clear_cut: { name: 'Un corte claro', description: 'La claridad y la respiración se vuelven un solo gesto: carga, suelta, y una hoja de luz gigante barre todo lo que te drena.' },
       doublehelix: { name: 'Doble hélice', description: 'Dos espirales en un solo ritmo: el par dispara al doble de la cadencia base, no al cuádruple, y cada golpe hace 1.25 veces más daño.' },
       somatic_release: { name: 'Liberación somática', description: 'Los bloques pateados también estallan.' },

@@ -1634,6 +1634,8 @@ const messages = {
   'achievement.chakra.all.desc': 'Open all seven chakras, each one at least once, in any runs.',
 
   // ── the achievements of the owner's approved list (issue #179): transcendence, six synergies, twelve presences ──
+  'achievement.synergy.spider-sense.name': 'Spider Sense',
+  'achievement.synergy.spider-sense.desc': 'Hold Defy Gravity and Lend a Hand together to activate Spider Sense.',
   'achievement.synergy.one-clear-cut.name': 'One Clean Cut',
   'achievement.synergy.one-clear-cut.desc': 'Hold Cut Ties with Toxic Relationships and Remember Breathing together: the synergy One Clear Cut turns on.',
   'achievement.synergy.somatic-release.name': 'The Body Lets Go',
