@@ -2347,7 +2347,7 @@ export const ES: Catalog = {
         effect: "Añade 3 huecos a tu inventario",
       },
       kinship: {
-        name: "Hacer amigos",
+        name: "Hacer amig@s",
         description: "Con un amigo, hasta perderse es divertido.",
         effect: "Cada vez que conviertes a una proyección en aliada, recuperas un cuarto de corazón, hasta un máximo de un corazón por sala. Tus proyecciones aliadas lanzan intenciones positivas en vez de hacer daño, así que también pueden convertir a otras. Los amigos hacen más amigos.",
       },

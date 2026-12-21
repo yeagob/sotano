@@ -62,7 +62,7 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `kiai` | Recuerda respirar; textos, tier 4 y una sola copia; misma mecánica y recompensa secreta | #1151 |
 | `kindling` | Furia controlada; tier 3, una copia y explosión de polaridad por corazón perdido; icono pendiente | #1151 |
 
-| `kinship` | Hacer amigos; una copia, curación por sala e intenciones aliadas positivas | #1152 |
+| `kinship` | Hacer amig@s; una copia, curación por sala e intenciones aliadas positivas | #1152 |
 
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.
