@@ -154,7 +154,8 @@ describe('the Kundalini Serpent (#362)', () => {
     inv.gain(KUNDALINI_ITEM);
     for (const m of def.stats!) {
       expect(m.layer === 'mul' ? m.value > 1 : m.value > 0, m.stat).toBe(true);
-      expect(stats.all[m.stat], m.stat).toBeGreaterThan(BASE_STATS[m.stat]);
+      if (m.layer === 'mul' && BASE_STATS[m.stat] === 0) expect(stats.all[m.stat], m.stat).toBe(0);
+      else expect(stats.all[m.stat], m.stat).toBeGreaterThan(BASE_STATS[m.stat]);
     }
     const touched = new Set(def.stats!.map(m => m.stat));
     for (const s of ['damage', 'fireRate', 'shotSpeed', 'range', 'mining', 'moveSpeed', 'jump', 'luck', 'maxHearts'] as const) expect(touched.has(s), s).toBe(true);

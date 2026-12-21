@@ -1254,7 +1254,7 @@ const messages = {
   'teach.spiralgrowth.quote': 'Growth turns around its centre and comes back to the same place, a little higher.',
   'teach.spiralgrowth.lesson': 'Change rarely runs in a straight line. You meet the same question, habit or feeling again, but from a different place each time. Do not judge the turn by its first pass. Note where you stand now, and let the next loop be a little wider.',
   'teach.kundalini.quote': 'What sleeps at the root wakes when every part of you has been met.',
-  'teach.kundalini.lesson': 'Growth is not one part of you racing ahead: it is every part being met in turn, the body, the feelings, the will, the heart, the voice, the sight and what lies beyond them. Here, open each of the seven chakras once, and the serpent climbs through all of them.',
+  'teach.kundalini.lesson': "Root: feel the weight of your feet on the ground. Sacral: dance for a while without following a rhythm. Solar plexus: make a decision you have been putting off. Heart: do something kind without expecting anything in return. Throat: say out loud something you find hard to express. Third eye: spend a moment in silence and notice what becomes clearer. Crown: take a moment to communicate with something greater than the universe. When all seven centers awaken, the Kundalini Serpent rises from the root to the crown, connecting heaven and earth.",
   'teach.doom-scrolling.quote': "The page has no bottom. The stone hardly moves.",
   'teach.doom-scrolling.lesson': "Before scrolling again, ask what you came looking for. If you have found it, you can stop.",
   'teach.keeping-up.quote': "A mask takes room in your heart.",
