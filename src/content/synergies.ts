@@ -12,7 +12,15 @@ export const CROWN_INVULN = 1.5;
 /** The item ids whose bursts are fire bursts (Hearth warms you when one goes off). */
 const FIRE_BURSTS: ReadonlySet<string> = new Set(['prometheus']);
 
+export const SPIDER_SENSE = 'spider_sense';
+
 export const SYNERGIES: readonly SynergyDef[] = [
+  defineSynergy({
+    id: SPIDER_SENSE,
+    name: 'Spider Sense',
+    description: 'A red glow warns of an unseen shot about to hit. Time slows: tap left or right to dodge.',
+    requires: ['wall-slide', 'lend-a-hand'],
+  }),
   defineSynergy({
     id: 'one_clear_cut',
     name: 'One Clear Cut',

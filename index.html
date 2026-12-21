@@ -100,6 +100,7 @@
 
     /* crosshair: shape, not colour */
     #crosshair { position: fixed; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; pointer-events: none; }
+    #spider-sense { position: fixed; inset: 0; z-index: 8; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 20% 17% at var(--sense-x, 50%) var(--sense-y, 100%), #ff303d, transparent 80%); }
     #patience-charge { position: relative; width: 84px; height: 2px; margin: 8px 0 7px; background: rgba(38,35,29,.68); box-shadow: 0 0 0 1px rgba(18,16,12,.8); }
     #patience-charge i { display: block; width: 100%; height: 100%; background: var(--pal-patience-charge); transform: scaleX(var(--charge, 0)); transform-origin: left center; }
     #patience-charge.ready i { background: var(--pal-patience-ready); }
@@ -969,6 +970,7 @@
     <div id="breath"></div>
     <div class="counter bomb-counter"><span class="ico bomb"></span><span id="bombs">01</span></div>
     <div class="counter key-counter"><span class="ico key"></span><span id="keys">00</span></div>
+    <div id="spider-sense" aria-hidden="true"></div>
     <div id="patience-charge" hidden aria-hidden="true"><i></i></div>
     <div id="status-effects">
       <div id="potion-effects" aria-live="off"></div>
