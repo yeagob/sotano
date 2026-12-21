@@ -7,8 +7,9 @@ import { boxHits } from '../physics/voxel-collide';
 /** The status timer's id, shared by the item (grantStatus) and the game (flight, HUD). */
 export const PHASE_STATUS = 'phase';
 /** A pickup starts the phase for this many seconds; more pickups add time up to the cap. */
-export const PHASE_SECONDS = 5;
-export const PHASE_CAP = 10;
+/** Added seconds for this successful key, irrespective of how much phase time remains. */
+export const lucidExtension = (copies: number, linkedKeys: number) => 3 + 2 * (copies - 1) + 2 * linkedKeys;
+
 /** The last seconds of a phase, when the warning tick sounds once. */
 export const PHASE_WARN_S = 1;
 /** How far, in cells, the rescue looks for a free standing cell from where the phase ends. */

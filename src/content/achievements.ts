@@ -71,7 +71,7 @@ export const BESTIARY_ACHIEVEMENT = 'bestiary.full';
 
 /** Kept only for profiles that already earned them. Not unlockable or required for current completion. */
 export const RETIRED_BOOK_ACHIEVEMENTS = ['book.page.54', 'book.page.100', 'book.page.7', 'book.page.69'] as const;
-export const RETIRED_ACHIEVEMENTS = [...RETIRED_BOOK_ACHIEVEMENTS, 'boss.shadow.max-difficulty', 'mind.crafter', COMPLETION_ACHIEVEMENT, 'projections.converted', 'projections.destroyed', 'chakra.all-in-run'] as const;
+export const RETIRED_ACHIEVEMENTS = [...RETIRED_BOOK_ACHIEVEMENTS, 'boss.shadow.max-difficulty', 'mind.crafter', COMPLETION_ACHIEVEMENT, 'projections.converted', 'projections.destroyed', 'chakra.all-in-run', 'synergy.one-clear-cut'] as const;
 
 /** Order is the numbered board contract; persisted identity is always the ID. */
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
@@ -140,7 +140,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'boss.shadow.converted', on: 'bossOvercome', where: { boss: 'shadow', how: ['converted', 'stillness'] } },
 
   // Synergies and chakra discoveries.
-  { id: 'synergy.one-clear-cut', on: 'synergyOn', where: { synergy: 'one_clear_cut' } },
+  { id: 'synergy.spider-sense', on: 'synergyOn', where: { synergy: 'spider_sense' } },
   { id: 'synergy.somatic-release', on: 'synergyOn', where: { synergy: 'somatic_release' } },
   { id: 'synergy.compound-effect', on: 'synergyOn', where: { synergy: 'compound_effect' } },
   { id: 'synergy.flooding', on: 'synergyOn', where: { synergy: 'flooding' } },

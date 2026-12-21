@@ -1,3 +1,5 @@
+import { headImpactMining } from './head-impact-mining';
+import { dodgeStep, impactTime, lateralSign, spiderSenseEdge, SPIDER_SCALE, SPIDER_WINDOW, SpiderCooldown, type ThreatShot } from './spider-sense';
 import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
 import { FootstepPace, footstepUnder } from '../audio/footsteps';
 import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
@@ -77,7 +79,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, SUN_GIFT_GENERATION, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR, rollRoomClearReward } from '../content/tables/rewards';
 import { BASE_STATS, StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -240,7 +242,7 @@ import { Hud } from './hud';
 import { CHECKPOINT_TAG, arrivalDoor, arrivalOf, arrivalYaw, releasedRooms, standingSpot, type Spot } from './checkpoint';
 import { CheckpointMark } from './checkpoint-mark';
 import { CloudLayer } from './cloud-layer';
-import { PHASE_STATUS, PHASE_WARN_S, RESCUE_RADIUS, rescueSpot } from './phase';
+import { lucidExtension, PHASE_STATUS, PHASE_WARN_S, RESCUE_RADIUS, rescueSpot } from './phase';
 import { carveSandbox, carriedFromId, type SandboxRoom, type Scenario } from '../sandbox/scenario';
 import { playSkyCue } from '../audio/sky';
 import { swapRealm } from '../sky/realm';
@@ -744,6 +746,8 @@ export class Game {
   /** The run's checkpoint (game/checkpoint.ts), set by Waymark; null until one is picked up. */
   private respawn: Spot | null = null;
   /** Player status timers (seconds left by id: 'phase' is Lucid Dream). Cleared with a run. */
+  private phaseLinks = 0;
+  private phasePeak = 0;
   private statuses = new Map<string, number>();
   private checkpointMark!: CheckpointMark;
   /** The cloud layer above the route's top pad (cloud-layer.ts, STARS.md). */
@@ -1161,6 +1165,7 @@ export class Game {
    * save-flow.ts): it is replaced only when this run saves over it, once it has really started.
    */
   newRun(seed?: string | number, keep?: readonly SavedItem[], opts?: { keepSaved?: boolean; genVersion?: number }) {
+    if (this.spiderReaction) this.clearSpiderReaction();
     this.egoJournal.finish('ended'); this.egoJournal.flush();
     this.cancelKairos();
     let root: number | null = typeof seed === 'number' ? seed >>> 0 : typeof seed === 'string' ? decodeSeed(seed) : null;
@@ -1189,7 +1194,6 @@ export class Game {
       this.syncWeapon();
       this.player.hp = this.maxHp;
     }
-    this.placeLucidDreamGift();
     this.hud.toast(invalid ? 'toast.seedInvalid' : 'toast.newRun', { input: String(seed ?? ''), seed: this.seedLabel });
   }
 
@@ -1241,9 +1245,13 @@ export class Game {
     this.polarityHint.reset();
     this.hud.setPolarity(this.polarity);
     this.dungeon = planDungeon(this.rng);
+    const lucidUnlocked = resume ? resume.lucidUnlocked : this.keeper.live && !this.meta.readOnly &&
+      this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
+    this.phaseLinks = 0;
+    this.phasePeak = 0;
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
-    const generated = generationPoolItems(outerDrawableItems(GENERATION_ITEMS.filter(i => validateItem(i).length === 0), outerFactory !== undefined), genVersion);
+    const generated = generationPoolItems(outerDrawableItems(GENERATION_ITEMS.filter(i => validateItem(i).length === 0), outerFactory !== undefined), genVersion, lucidUnlocked);
     const reservations = new ItemPools(generated);
     // Keep every other seeded pedestal unchanged while retiring Dowsing from actual play.
     reservations.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
@@ -1301,6 +1309,7 @@ export class Game {
     const treeLayout = resume ? resume.treeLayout : NEW_TREE_LAYOUT;
     this.startInputs = {
       ...(treeLayout ? { treeLayout } : {}),
+      ...(lucidUnlocked === undefined ? {} : { lucidUnlocked }),
       mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
       rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
@@ -2554,6 +2563,7 @@ export class Game {
     const c = cardKeys(n);
     // the notice is not blocking: it leaves by its timer (5 s, 7 s for a long text), and only then leaves the queue;
     // a notice cut off by another window stays queued (ACHIEVEMENTS §4)
+    if (n.id === SUN_ARRIVAL_ACHIEVEMENT) this.hud.toast('toast.lucidUnlocked');
     this.hud.achievementNotice(c, n.level, noticeMillis(t(c.desc)), () => this.keeper.confirm(n));
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.gold'), 28, 2.6, 0.06);
@@ -2700,25 +2710,6 @@ export class Game {
     if (!def || !start || !polaroidGranted(this.runMastery)) return;
     const s = polaroidSpot(start.hx, start.y0, start.hz);
     this.pickups.add('item', s.x, s.y, s.z, start.id, def);
-  }
-
-  /** A persistent starting gift from the first legitimate Sun arrival. Continue restores only its saved pickup. */
-  private placeLucidDreamGift() {
-    if (this.rng.genVersion < SUN_GIFT_GENERATION || !this.journalAuthentic() || this.meta.readOnly ||
-        !this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT) || this.inventory.has(LUCID_DREAM_ID)) return;
-    const floor = this.floors.get(FIRST_FLOOR), start = this.startRoom();
-    const item = ITEM_BY_ID.get(LUCID_DREAM_ID);
-    if (!floor || !start || !item) return;
-    const [sx, y, sz] = floor.spawn;
-    // Keep the gift near the spawn, off the player's feet and away from any other starting pickup.
-    const options = [[sx + 2, sz], [sx - 2, sz], [sx + 2, sz - 1], [sx - 2, sz + 1]];
-    const [x, z] = options.find(([x, z]) => {
-      const cx = Math.floor(x), cz = Math.floor(z);
-      return this.solid(cx, y - 1, cz) && !this.solid(cx, y, cz) && !this.solid(cx, y + 1, cz) &&
-        this.pickups.list.every(p => p.taken || p.room !== start.id || Math.hypot(p.x - x, p.z - z) >= 1);
-    }) ?? [sx, sz];
-    const gift = this.pickups.add('item', x, y + 0.45, z, start.id, item);
-    this.call?.add(gift);
   }
 
   private photoFloor(): number {
@@ -4800,7 +4791,18 @@ export class Game {
     const ev = this.bus.emit('pickupCollect', { kind, amount });
     if (ev.cancelled) return false;
     const p = this.player;
-    if (kind === 'key') { p.keys = Math.min(COUNTER_CAP, p.keys + ev.amount); sfx2.key(); }
+    if (kind === 'key') {
+      const before = p.keys;
+      p.keys = Math.min(COUNTER_CAP, p.keys + ev.amount);
+      sfx2.key();
+      if (p.keys > before) {
+        const copies = this.inventory?.copyCount(LUCID_DREAM_ID) ?? 0;
+        if (copies > 0) {
+          if (!this.phasing) this.phaseLinks = 0;
+          this.grantStatus(PHASE_STATUS, lucidExtension(copies, this.phaseLinks++), { add: true });
+        }
+      }
+    }
     else if (kind === 'bomb') { p.bombs = Math.min(COUNTER_CAP, p.bombs + ev.amount); sfx3.bombPickup(); }
     else this.heal(ev.amount * HALF_HEART, 'pickup'); // hearts are counted in half-hearts
     return true;
@@ -5014,6 +5016,42 @@ export class Game {
     return { id: p.id, room: p.room, body: p.body, eye: p.eyeHeight, aim: [f.x, f.y, f.z] as [number, number, number] };
   }
 
+  private spiderReaction: { left: number; side: ReturnType<typeof lateralSign>; shot: ThreatShot; room: number; scale: number } | null = null;
+
+  private spiderCooldown = new SpiderCooldown();
+
+  private clearSpiderReaction() {
+    if (this.spiderReaction) (this.spiderCooldown ??= new SpiderCooldown()).start(performance.now());
+    this.spiderReaction = null;
+    globalThis.document?.getElementById('spider-sense')?.getAnimations?.().forEach(a => a.cancel());
+  }
+
+  private tickSpiderReaction(realDt: number): boolean {
+    const reaction = this.spiderReaction;
+    if (!reaction) return false;
+    const p = this.player;
+    if (!this.spiderSenseActive() || !p.alive || this.photo || this.kairos.stopped ||
+        p.room !== reaction.room || (reaction.left -= realDt) <= 0) {
+      this.clearSpiderReaction();
+      return false;
+    }
+    const side = lateralSign(this.input.move.x);
+    const fresh = side !== 0 && side !== reaction.side;
+    reaction.side = side;
+    if (!fresh) return true;
+    const dest = dodgeStep(p.body, reaction.shot, Math.cos(p.yaw) * side, -Math.sin(p.yaw) * side,
+      (x, y, z) => this.solid(x, y, z));
+    if (!dest) return true;
+    p.body.x = dest.x; p.body.y = dest.y; p.body.z = dest.z;
+    this.clearSpiderReaction();
+    sfx3.dash();
+    return false;
+  }
+
+  private spiderSenseActive() {
+    return this.inventory?.synergiesActive?.some(s => s.id === 'spider_sense') ?? false;
+  }
+
   private enemyHost() {
     return {
       solid: (x: number, y: number, z: number) => this.solid(x, y, z),
@@ -5038,6 +5076,33 @@ export class Game {
       projectileHit: (t: Actor, dmg: number, thrower: number, from?: HurtFrom, positive?: boolean) => {
         if (positive) this.intentTouch(t.id, dmg, 0, 0, 'projectile', 'judgement', 'positive', true, true);
         else this.damageActor(t, dmg, 'projectile', 'judgement', thrower, 0, 0, undefined, from ?? null);
+      },
+      projectileFired: (shot: ThreatShot & { faction: Actor['faction']; room?: number; damage: number }) => {
+        const p = this.player;
+        if (this.spiderReaction || this.spiderCooldown?.ready(performance.now()) === false || !this.spiderSenseActive() || !p.alive || this.paused || this.kairos.stopped || !hostile(shot.faction, p.faction)
+          || shot.damage <= 0 || (shot.room !== undefined && shot.room !== p.room)) return;
+        const toSource = new THREE.Vector3(shot.x, shot.y, shot.z).sub(p.eye);
+        const length = toSource.length();
+        if (length < 0.1) return;
+        const direction = toSource.multiplyScalar(1 / length);
+        const impact = impactTime(shot, p.body, (a, b, c) => this.solid(a, b, c));
+        if (impact === undefined || impact < .025) return;
+        const forward = p.forward;
+        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+        const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+        const x = direction.dot(right), y = direction.dot(up), z = direction.dot(forward);
+        const fov = Math.tan(THREE.MathUtils.degToRad(this.camera.getEffectiveFOV()) / 2);
+        const inView = z > 0 && Math.abs(y) <= z * fov && Math.abs(x) <= z * fov * this.camera.aspect;
+        if (inView && !raycastVoxels((a, b, c) => this.solid(a, b, c), p.eye.x, p.eye.y, p.eye.z,
+          direction.x, direction.y, direction.z, Math.max(0, length - 0.3))) return;
+        this.spiderReaction = { left: SPIDER_WINDOW, room: p.room, shot, side: lateralSign(this.input.move.x),
+          scale: Math.min(SPIDER_SCALE, impact * .75 / SPIDER_WINDOW) };
+        const edge = globalThis.document?.getElementById('spider-sense');
+        if (!edge) return;
+        const point = spiderSenseEdge(x, y, z);
+        edge.style.setProperty('--sense-x', point.x + '%');
+        edge.style.setProperty('--sense-y', point.y + '%');
+        edge.animate([{ opacity: 0.55 }, { opacity: 0 }], { duration: SPIDER_WINDOW * 1000, easing: 'ease-out' });
       },
       reflects: (t: Actor, x: number, y: number, z: number) => {
         if (t !== this.player || !this.berserkOn) return false;
@@ -8171,8 +8236,12 @@ export class Game {
       for (let x = Math.floor(b.x - b.hw + 1e-3); x <= Math.floor(b.x + b.hw - 1e-3); x++) {
         const id = this.world.get(x, y, z);
         if (id === AIR) continue;
-        const ev = this.bus.emit('headBump', { x, y, z, material: id, speed, breaks: mat(id).tier <= hb || (this.player.starT > 0 && this.looseBlock(x, y, z)) });
-        if (!ev.cancelled && ev.breaks && this.damageBlock(x, y, z, 1e6, 'crush', 'head')) broke = true;
+        const m = mat(id);
+        const legacyBreak = m.tier <= hb || (this.player.starT > 0 && this.looseBlock(x, y, z));
+        const ev = this.bus.emit('headBump', { x, y, z, material: id, speed, breaks: legacyBreak });
+        if (ev.cancelled) continue;
+        const mining = ev.breaks ? 1e6 : legacyBreak ? 0 : headImpactMining(this.inventory?.has('lionsmane') ?? false, m);
+        if (mining > 0 && this.damageBlock(x, y, z, mining, 'crush', 'head')) broke = true;
       }
     if (!broke) return 0;
     this.hud.shake(0.12);
@@ -8679,12 +8748,16 @@ export class Game {
     if (opts?.cap !== undefined) next = Math.min(next, opts.cap);
     if (next <= 0) return;
     this.statuses.set(id, next);
-    if (id === PHASE_STATUS && cur <= 0) sfx3.phaseStart();
+    if (id === PHASE_STATUS) {
+      this.phasePeak = next;
+      if (cur <= 0) sfx3.phaseStart();
+    }
   }
 
   /** Counts every status down; a phase that runs out ends where the body is (rescued out of blocks). */
   private tickStatuses(dt: number) {
     if (!this.below && this.statuses.size) this.statuses.clear();
+    if (!this.phasing) this.phaseLinks = 0;
     for (const [id, left] of this.statuses) {
       const next = left - dt;
       if (next > 0) {
@@ -8693,9 +8766,9 @@ export class Game {
         continue;
       }
       this.statuses.delete(id);
-      if (id === PHASE_STATUS) this.endPhase();
+      if (id === PHASE_STATUS) { this.phaseLinks = 0; this.endPhase(); }
     }
-    this.hud.setPhase(this.phasing ? this.phaseLeft : null, this.inventory.items.find(i => i.def.id === 'luciddream')?.def ?? null);
+    this.hud.setPhase(this.phasing ? this.phaseLeft : null, this.inventory.items.find(i => i.def.id === LUCID_DREAM_ID)?.def ?? null, this.phasePeak);
   }
 
   /** The solid test of a phased body: every block of the world passes, bedrock included. Doors and the space outside
@@ -10844,6 +10917,7 @@ export class Game {
   }
 
   private drawWorld(dt: number, running: boolean) {
+    if ((!running || this.paused || !this.player.alive || !this.spiderSenseActive()) && this.spiderReaction) this.clearSpiderReaction();
     const p = this.player, rite = this.ritePose(), e = rite ?? p.eye;
     const below = this.below, terrain = below ? this.dw?.terrain : null;
     const sky = !below || e.y > SURFACE_Y - 4;
@@ -11047,17 +11121,19 @@ export class Game {
   }
 
   private simulate(realDt: number) {
-    if (this.rite.active) { this.riteFrame(realDt); return; }
+    if (this.rite.active) { if (this.spiderReaction) this.clearSpiderReaction(); this.riteFrame(realDt); return; }
     // Kairos (#123): while time is stopped this is the only branch of the world: the view turns, the marks
     // and the countdown run; the body, intentions, projections, elements, doors and timers do not.
     // Walk Slowly: crouched on the ground, every system below gets half the step (game/time-scale.ts).
     const p0 = this.player;
+    const reacting = this.tickSpiderReaction(realDt);
     const frame = worldFrame(realDt, { kairosStopped: this.kairos.stopped, walkSlow: this.stats.get('walkSlow'), onGround: p0.body.onGround, crouching: p0.crouching });
     if (this.photo) { this.photoFrame(); return; }
     if (frame.kind === 'stopped') { this.stopTime(frame.dt); return; }
-    if (this.input.hit('miracle') && this.startKairos()) return;
-    const dt = frame.dt;
-    this.timeScale = frame.scale;
+    if (this.input.hit('miracle') && this.startKairos()) { if (this.spiderReaction) this.clearSpiderReaction(); return; }
+    const scale = reacting ? Math.min(frame.scale, this.spiderReaction!.scale) : frame.scale;
+    const dt = scale === frame.scale ? frame.dt : realDt * scale;
+    this.timeScale = scale;
     this.time += dt;
     this.patience?.tick(realDt, this.inventory?.has('kaizen') ?? false);
     this.settleTollPhoto();

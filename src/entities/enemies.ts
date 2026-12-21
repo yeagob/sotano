@@ -63,6 +63,7 @@ type Solid = (x: number, y: number, z: number) => boolean;
 type Prize = { kind: Exclude<PickupType, 'item'>; x: number; y: number; z: number; pickup?: Pickup; take(): void };
 
 export interface EnemyHost {
+  projectileFired?(shot: Readonly<Projectile>): void;
   /** Floor 10 opts in to instanced voxel bodies and bars, without altering simulation. */
   caveBatch?: boolean;
   solid: Solid;
@@ -1225,6 +1226,7 @@ export class Enemies {
 
   private push(p: Projectile) {
     this.projectiles.push({ ...p, positive: this.host.positiveAllyShot?.(p.thrower) === true });
+    this.host.projectileFired?.(this.projectiles[this.projectiles.length - 1]!);
     if (this.projectiles.length > MAX_PROJECTILES) this.projectiles.shift();
   }
 
