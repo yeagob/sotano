@@ -1,8 +1,8 @@
-# Pacing of the deep circles (built, waiting for its generation)
+# Pacing of the deep circles (built)
 
 Up: [floors](README.md) · quiet rooms, crossings and Listeners on the random floors (issue #488).
 
-**Status.** Built behind `QUIET_DEEP_GENERATION` (64) in `src/core/seed.ts`. `GEN_VERSION` is still 63, so no seed builds it yet: it changes floors 6 to 9 for every seed, and moving `GEN_VERSION` (and re-recording the seed pins) waits for the owner's ruling. A test builds it at its generation (`tests/deep-pacing.test.ts`).
+**Status.** Built and on: `GEN_VERSION` is `QUIET_DEEP_GENERATION` (64) in `src/core/seed.ts` (the owner's ruling). It changes floors 6 to 9 for every seed, so the seed pins were re-recorded for generation 64 (`tests/rng.test.ts`, `tests/save-fingerprint.test.ts`) and runs saved at generation 63 are unsupported (no Continue; they wait behind the replace question). Generation 63 and older build none of it (`tests/deep-pacing.test.ts`).
 
 ## Why
 
