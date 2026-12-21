@@ -135,7 +135,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   startInputs: S('inputs'), resumeInputs: S('inputs (a resumed run)'), runId: S('header.runId'), countersEpoch: D('HUD baseline for the pickup pulse (#1083); a load bumps it'), playStart: S('header.playMs'),
   codex: S('story.lists'), covenant: S('story.lists'), secretGiven: S('story.lists'), rootsDrawn: S('story.lists'),
   heardThisRun: S('story.lists'), elderProgress: S('story.lists'), photoSpent: S('story.numbers'), starMarks: S('story.numbers (charted)'),
-  dimensionComplete: S('story.flags'), dimensionGiven: S('story.flags'), heardLesson: S('story.flags'), elderGiven: S('story.flags'),
+  dimensionGiven: S('story.flags'), heardLesson: S('story.flags'), elderGiven: S('story.flags'),
   threadDropped: S('story.flags'), menderCame: S('story.flags'), guilt: S('story.flags'), silenceSeen: S('story.flags'),
   leavesSeen: S('story.flags'), secretRevealed: S('story.flags'), starMapSeen: S('story.flags'), wormKnifeLaid: S('story.flags'),
   journeyTaken: S('story.flags.journeyTaken, optional in older snapshots'),

@@ -244,7 +244,7 @@ export interface GameEvents {
   photoPanelFull: { photos: number };
   /** The player's feet crossed into the Cartographer floor's secret chamber, not merely its map clue. */
   secretRoomEntered: { floor: number };
-  /** Returning after a completed dimension post-it actually granted Remember Breathing. */
+  /** Remember Breathing was taken from the secret room, once the dimension's post-it is complete (issue #595). */
   secretBreathingAcquired: { floor: number };
 }
 
