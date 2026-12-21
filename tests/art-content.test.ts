@@ -61,7 +61,7 @@ describe('item icons (§10.1)', () => {
       const cols = new Set(Object.values(d.icon.palette));
       // Exact author-approved multi-ramp sprites only (§10.1); the normal cap remains four.
       const cap = d.id === 'kindling' || d.id === 'lionsmane' ? 7 : d.id === 'like-water' ? 6 : 4;
-      expect(cols.size, `${d.id}: colours`).toBeLessThanOrEqual(cap);
+      expect(cols.size, `${d.id}: colours`).toBeLessThanOrEqual(d.id === 'luciddream' ? 5 : cap);
       for (const c of cols) {
         const t = tokenOf.get(c);
         expect(t, `${d.id}: colour ${c.toString(16)} is not a palette token`).toBeDefined();

@@ -13,6 +13,8 @@ import { decodeVoxelLog, encodeVoxelLog, type VoxelLogEntry } from './voxel-log'
 export interface GenInputs {
   /** Runs without a layout keep their original tree, including all future storeys. */
   treeLayout?: TreeLayout;
+  /** Whether the Sun had been reached before this run started. Absent on legacy saves. */
+  lucidUnlocked?: boolean;
   /** The 32-bit root. */
   seed: number;
   /** The run's mastery level and the global difficulty it set. */

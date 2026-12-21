@@ -8,7 +8,7 @@ export const WALL_PRACTICES: ReadonlySet<string> = new Set(['ledge-grab', 'wall-
 
 /** The catalogue as a generation's pools see it: every change to what the pools may draw is gated here by the generation
  *  that made it, so an old seed code keeps its reservations (Lucid Dream from generation 60, the wall practices from 62). */
-export function generationPoolItems(items: readonly ItemDef[], generation: number): readonly ItemDef[] {
-  const lucid = lucidDreamPoolItems(items, generation);
+export function generationPoolItems(items: readonly ItemDef[], generation: number, lucidUnlocked?: boolean): readonly ItemDef[] {
+  const lucid = lucidDreamPoolItems(items, generation, lucidUnlocked);
   return generation >= WALL_PRACTICES_GENERATION ? lucid : lucid.map(item => (WALL_PRACTICES.has(item.id) ? { ...item, pools: { unlock: 1 } } : item));
 }

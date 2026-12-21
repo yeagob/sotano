@@ -79,7 +79,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, SUN_GIFT_GENERATION, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR, rollRoomClearReward } from '../content/tables/rewards';
 import { BASE_STATS, StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -242,7 +242,7 @@ import { Hud } from './hud';
 import { CHECKPOINT_TAG, arrivalDoor, arrivalOf, arrivalYaw, releasedRooms, standingSpot, type Spot } from './checkpoint';
 import { CheckpointMark } from './checkpoint-mark';
 import { CloudLayer } from './cloud-layer';
-import { PHASE_STATUS, PHASE_WARN_S, RESCUE_RADIUS, rescueSpot } from './phase';
+import { lucidExtension, PHASE_STATUS, PHASE_WARN_S, RESCUE_RADIUS, rescueSpot } from './phase';
 import { carveSandbox, carriedFromId, type SandboxRoom, type Scenario } from '../sandbox/scenario';
 import { playSkyCue } from '../audio/sky';
 import { swapRealm } from '../sky/realm';
@@ -746,6 +746,8 @@ export class Game {
   /** The run's checkpoint (game/checkpoint.ts), set by Waymark; null until one is picked up. */
   private respawn: Spot | null = null;
   /** Player status timers (seconds left by id: 'phase' is Lucid Dream). Cleared with a run. */
+  private phaseLinks = 0;
+  private phasePeak = 0;
   private statuses = new Map<string, number>();
   private checkpointMark!: CheckpointMark;
   /** The cloud layer above the route's top pad (cloud-layer.ts, STARS.md). */
@@ -1192,7 +1194,6 @@ export class Game {
       this.syncWeapon();
       this.player.hp = this.maxHp;
     }
-    this.placeLucidDreamGift();
     this.hud.toast(invalid ? 'toast.seedInvalid' : 'toast.newRun', { input: String(seed ?? ''), seed: this.seedLabel });
   }
 
@@ -1244,9 +1245,13 @@ export class Game {
     this.polarityHint.reset();
     this.hud.setPolarity(this.polarity);
     this.dungeon = planDungeon(this.rng);
+    const lucidUnlocked = resume ? resume.lucidUnlocked : this.keeper.live && !this.meta.readOnly &&
+      this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
+    this.phaseLinks = 0;
+    this.phasePeak = 0;
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
-    const generated = generationPoolItems(outerDrawableItems(GENERATION_ITEMS.filter(i => validateItem(i).length === 0), outerFactory !== undefined), genVersion);
+    const generated = generationPoolItems(outerDrawableItems(GENERATION_ITEMS.filter(i => validateItem(i).length === 0), outerFactory !== undefined), genVersion, lucidUnlocked);
     const reservations = new ItemPools(generated);
     // Keep every other seeded pedestal unchanged while retiring Dowsing from actual play.
     reservations.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
@@ -1304,6 +1309,7 @@ export class Game {
     const treeLayout = resume ? resume.treeLayout : NEW_TREE_LAYOUT;
     this.startInputs = {
       ...(treeLayout ? { treeLayout } : {}),
+      ...(lucidUnlocked === undefined ? {} : { lucidUnlocked }),
       mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
       rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
@@ -2557,6 +2563,7 @@ export class Game {
     const c = cardKeys(n);
     // the notice is not blocking: it leaves by its timer (5 s, 7 s for a long text), and only then leaves the queue;
     // a notice cut off by another window stays queued (ACHIEVEMENTS §4)
+    if (n.id === SUN_ARRIVAL_ACHIEVEMENT) this.hud.toast('toast.lucidUnlocked');
     this.hud.achievementNotice(c, n.level, noticeMillis(t(c.desc)), () => this.keeper.confirm(n));
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.gold'), 28, 2.6, 0.06);
@@ -2703,25 +2710,6 @@ export class Game {
     if (!def || !start || !polaroidGranted(this.runMastery)) return;
     const s = polaroidSpot(start.hx, start.y0, start.hz);
     this.pickups.add('item', s.x, s.y, s.z, start.id, def);
-  }
-
-  /** A persistent starting gift from the first legitimate Sun arrival. Continue restores only its saved pickup. */
-  private placeLucidDreamGift() {
-    if (this.rng.genVersion < SUN_GIFT_GENERATION || !this.journalAuthentic() || this.meta.readOnly ||
-        !this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT) || this.inventory.has(LUCID_DREAM_ID)) return;
-    const floor = this.floors.get(FIRST_FLOOR), start = this.startRoom();
-    const item = ITEM_BY_ID.get(LUCID_DREAM_ID);
-    if (!floor || !start || !item) return;
-    const [sx, y, sz] = floor.spawn;
-    // Keep the gift near the spawn, off the player's feet and away from any other starting pickup.
-    const options = [[sx + 2, sz], [sx - 2, sz], [sx + 2, sz - 1], [sx - 2, sz + 1]];
-    const [x, z] = options.find(([x, z]) => {
-      const cx = Math.floor(x), cz = Math.floor(z);
-      return this.solid(cx, y - 1, cz) && !this.solid(cx, y, cz) && !this.solid(cx, y + 1, cz) &&
-        this.pickups.list.every(p => p.taken || p.room !== start.id || Math.hypot(p.x - x, p.z - z) >= 1);
-    }) ?? [sx, sz];
-    const gift = this.pickups.add('item', x, y + 0.45, z, start.id, item);
-    this.call?.add(gift);
   }
 
   private photoFloor(): number {
@@ -4803,7 +4791,18 @@ export class Game {
     const ev = this.bus.emit('pickupCollect', { kind, amount });
     if (ev.cancelled) return false;
     const p = this.player;
-    if (kind === 'key') { p.keys = Math.min(COUNTER_CAP, p.keys + ev.amount); sfx2.key(); }
+    if (kind === 'key') {
+      const before = p.keys;
+      p.keys = Math.min(COUNTER_CAP, p.keys + ev.amount);
+      sfx2.key();
+      if (p.keys > before) {
+        const copies = this.inventory?.copyCount(LUCID_DREAM_ID) ?? 0;
+        if (copies > 0) {
+          if (!this.phasing) this.phaseLinks = 0;
+          this.grantStatus(PHASE_STATUS, lucidExtension(copies, this.phaseLinks++), { add: true });
+        }
+      }
+    }
     else if (kind === 'bomb') { p.bombs = Math.min(COUNTER_CAP, p.bombs + ev.amount); sfx3.bombPickup(); }
     else this.heal(ev.amount * HALF_HEART, 'pickup'); // hearts are counted in half-hearts
     return true;
@@ -8749,12 +8748,16 @@ export class Game {
     if (opts?.cap !== undefined) next = Math.min(next, opts.cap);
     if (next <= 0) return;
     this.statuses.set(id, next);
-    if (id === PHASE_STATUS && cur <= 0) sfx3.phaseStart();
+    if (id === PHASE_STATUS) {
+      this.phasePeak = next;
+      if (cur <= 0) sfx3.phaseStart();
+    }
   }
 
   /** Counts every status down; a phase that runs out ends where the body is (rescued out of blocks). */
   private tickStatuses(dt: number) {
     if (!this.below && this.statuses.size) this.statuses.clear();
+    if (!this.phasing) this.phaseLinks = 0;
     for (const [id, left] of this.statuses) {
       const next = left - dt;
       if (next > 0) {
@@ -8763,9 +8766,9 @@ export class Game {
         continue;
       }
       this.statuses.delete(id);
-      if (id === PHASE_STATUS) this.endPhase();
+      if (id === PHASE_STATUS) { this.phaseLinks = 0; this.endPhase(); }
     }
-    this.hud.setPhase(this.phasing ? this.phaseLeft : null, this.inventory.items.find(i => i.def.id === 'luciddream')?.def ?? null);
+    this.hud.setPhase(this.phasing ? this.phaseLeft : null, this.inventory.items.find(i => i.def.id === LUCID_DREAM_ID)?.def ?? null, this.phasePeak);
   }
 
   /** The solid test of a phased body: every block of the world passes, bedrock included. Doors and the space outside
