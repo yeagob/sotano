@@ -158,7 +158,7 @@ import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
 import { boardPx, nearestPrint, PhotoBoard, photoBoardPx } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
-import { cameraLedState, clampZoom, keyRefusal, keyOpensPhoto, rechargeOnZoneChange, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
+import { cameraLedState, clampZoom, keyRefusal, keyOpensPhoto, rechargeOnZoneChange, zoneChangeRecharges, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
 import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
 import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
@@ -2732,7 +2732,10 @@ export class Game {
   /** A change of place gives the floor's photo back (issue #899): each frame, and when the dimension is entered or left. */
   private notePhotoPlace() {
     const place = this.photoPlace();
-    if (this.photoZone !== undefined) rechargeOnZoneChange(this.photoSpent, this.photoFloor(), this.photoZone, place);
+    if (this.photoZone !== undefined) {
+      rechargeOnZoneChange(this.photoSpent, this.photoFloor(), this.photoZone, place);
+      if (zoneChangeRecharges(this.photoZone, place)) this.bus.emit('placeChange', { from: this.photoZone, to: place });
+    }
     this.photoZone = place;
   }
 
