@@ -5044,7 +5044,7 @@ export class Game {
     if (!dest) return true;
     p.body.x = dest.x; p.body.y = dest.y; p.body.z = dest.z;
     this.clearSpiderReaction();
-    sfx.dash();
+    sfx3.dash();
     return false;
   }
 
