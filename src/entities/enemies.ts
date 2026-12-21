@@ -340,7 +340,7 @@ export class Enemies {
     if(host.caveBatch) this.caveBatch=new EgoProjectionBatch(scene);
     else scene.add(this.group);
     this.projMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 0.22),
-      new THREE.MeshBasicMaterial({ color: 0xffffff }), MAX_PROJECTILES);
+      new THREE.MeshBasicMaterial(), MAX_PROJECTILES);
     this.projMesh.frustumCulled = false;
     this.projMesh.count = 0;
     scene.add(this.projMesh);
