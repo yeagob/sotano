@@ -131,6 +131,37 @@ describe('frost coat: on every being of the dungeon', () => {
     expectClear(en.viewOf(b.id)!);
   });
 
+  it('two beings built from one model: the coat never reaches the unfrozen one through a shared material', () => {
+    const { en, spawn } = rig();
+    const def = ENEMY_BY_ID.get('doubt')!;
+    const a = spawn(def, 1, 'projection'), b = spawn(def, 2, 'projection');
+    en.update(DT);
+    const va = en.viewOf(a.id)!, vb = en.viewOf(b.id)!;
+    const materials = (v: View) => {
+      const out = new Set<THREE.Material>();
+      v.group.traverse(o => { if (o instanceof THREE.Mesh) out.add(o.material as THREE.Material); });
+      return out;
+    };
+    const vertexColours = (v: View) => {
+      const out: number[] = [];
+      v.group.traverse(o => {
+        const c = o instanceof THREE.Mesh ? (o.geometry as THREE.BufferGeometry).getAttribute('color') : undefined;
+        if (c) out.push(...(c.array as Float32Array));
+      });
+      return out;
+    };
+    const shared = [...materials(va)].filter(m => materials(vb).has(m));
+    expect(shared).toEqual([]);
+    const before = { colours: hexes(vb), emissive: vb.mats.map(m => m.emissive.getHex()), vertex: vertexColours(vb) };
+    a.frozen = 2;
+    for (let k = 0; k < 5; k++) en.update(DT);
+    expectFrosted(va);
+    expect(hexes(vb)).toEqual(before.colours);
+    expect(vb.mats.map(m => m.emissive.getHex())).toEqual(before.emissive);
+    expect(vertexColours(vb)).toEqual(before.vertex);
+    expect(vertexColours(va)).not.toEqual(before.vertex);
+  });
+
   it('the hit flash still shows on a frozen body, and the coat comes back after it', () => {
     const { en, spawn } = rig();
     const e = spawn(ENEMY_BY_ID.get('doubt')!, 1, 'projection');
