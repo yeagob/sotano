@@ -439,7 +439,7 @@ const THROW_BASE_SPEED = 9;
 /** An intention's touch on an actor: its polarity, and whether this is the stroke's first touch on it (`warm`). */
 interface IntentTouch { polarity: Polarity; warm: boolean }
 
-interface Blast { x: number; y: number; z: number; radius: number; damage: number; actorDamage: number; source: string; owner: Owner; cause: Cause }
+interface Blast { x: number; y: number; z: number; radius: number; damage: number; actorDamage: number; source: string; owner: Owner; cause: Cause; furyPolarity?: Polarity }
 /** A ring of light on the ground, from a landing, expanding over WAVE_TIME. */
 interface Wave { x: number; y: number; z: number; radius: number; color: number; age: number }
 
@@ -3573,6 +3573,10 @@ export class Game {
         if (polarity === 'positive') this.loveBlast(x, y, z, 'bomb', radius, damage, BLAST_ACTOR_DAMAGE * actorMultiplier);
         else this.explode(x, y, z, radius, damage, 'bomb', this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier);
       },
+      furyBlast: (x, y, z, furyPolarity) => {
+        this.blasts.push({ x, y, z, radius: this.stats.get('bombRadius'), damage: 0, actorDamage: BLAST_ACTOR_DAMAGE,
+          source: 'kindling', owner: this.player.id, furyPolarity });
+      },
       spawnDebris: (m, x, y, z, vx, vy, vz) => { (this.egoBlocks?.debris??this.debris).spawn(m, x, y, z, vx, vy, vz); },
       message: (owner, id, params) => this.hud.effectToast(owner, id, params),
       defer: fn => this.bus.defer(fn),
@@ -3905,7 +3909,13 @@ export class Game {
     const hit = landHit(p.layers, ev.amount, kind !== 'toll');
     if (hit.halved) { sfxHeart.stoneHit(); this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(HEART_FX.stone), 10, 2.5, 0.07); }
     for (const k of hit.lost) this.heartLost(k);
+    const lostHp = Math.min(p.hp, hit.rest);
     p.hp = Math.max(0, p.hp - hit.rest);
+    const actualLoss = hit.dealt - hit.rest + lostHp;
+    if (actualLoss > 0) {
+      const b = p.body;
+      this.bus.emit('playerHeartLoss', { amount: actualLoss, x: b.x, y: b.y + b.h / 2, z: b.z, polarity: this.polarity });
+    }
     p.invulnT = this.stats.get('invuln');
     this.hurtFeedback(from, ev.knockback, ev.amount, source !== 'ego-charge');
     if (p.hp <= 0) {
@@ -6206,37 +6216,43 @@ export class Game {
   }
 
   /** One explosion: damages blocks in a sphere, hurts actors and throws cubes. Items can resize it via `explosion`. */
-  private blast({ x, y, z, radius, damage, actorDamage, source, owner, cause }: Blast) {
+  private blast({ x, y, z, radius, damage, actorDamage, source, owner, cause, furyPolarity }: Blast) {
+    if (furyPolarity === 'positive') {
+      this.loveBlast(x, y, z, 'bomb', radius, 0, actorDamage, true);
+      return;
+    }
     const ev = this.bus.emit('explosion', { x, y, z, radius, damage, actorDamage, source, owner, cause });
     if (ev.cancelled) return;
-    this.wormBlast(x, y, z);
     const r = ev.radius, ri = Math.ceil(r);
-    for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
-      const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
-      const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
-      if (d > r) continue;
-      this.damageBlock(bx, by, bz, ev.damage * (1 - 0.5 * d / r), 'explosion', `explosion:${source}`);
-    }
-    if (this.below) this.blastDoors(x, y, z, r, source);
-    for (let i = 0; i < this.debris.max; i++) {
-      if (!this.debris.isAlive(i)) continue;
-      const i3 = i * 3;
-      const ox = this.debris.pos[i3] - x, oy = this.debris.pos[i3 + 1] - y, oz = this.debris.pos[i3 + 2] - z;
-      const d = Math.hypot(ox, oy, oz);
-      if (d > r * 1.8 || d < 1e-3) continue;
-      const k = 9 * (1 - d / (r * 1.8)) / d;
-      this.debris.push(i, ox * k, oy * k + 3, oz * k);
-      // bombs caught in a blast go off almost at once
-      if (this.debris.isBomb(i) && d < r) {
-        this.debris.fuse[i] = Math.min(this.debris.fuse[i], 0.12);
-        this.bombCause.set(i, cause);
+    if (!furyPolarity) {
+      this.wormBlast(x, y, z);
+      for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
+        const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
+        const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
+        if (d > r) continue;
+        this.damageBlock(bx, by, bz, ev.damage * (1 - 0.5 * d / r), 'explosion', `explosion:${source}`);
+      }
+      if (this.below) this.blastDoors(x, y, z, r, source);
+      for (let i = 0; i < this.debris.max; i++) {
+        if (!this.debris.isAlive(i)) continue;
+        const i3 = i * 3;
+        const ox = this.debris.pos[i3] - x, oy = this.debris.pos[i3 + 1] - y, oz = this.debris.pos[i3 + 2] - z;
+        const d = Math.hypot(ox, oy, oz);
+        if (d > r * 1.8 || d < 1e-3) continue;
+        const k = 9 * (1 - d / (r * 1.8)) / d;
+        this.debris.push(i, ox * k, oy * k + 3, oz * k);
+        // bombs caught in a blast go off almost at once
+        if (this.debris.isBomb(i) && d < r) {
+          this.debris.fuse[i] = Math.min(this.debris.fuse[i], 0.12);
+          this.bombCause.set(i, cause);
+        }
       }
     }
     // a routed creature in range takes one puff (law 3.3); projections and the rest are below
     this.router.blast({ x, y, z }, r, 'negative', true, 'explosion');
     // every actor in range, whatever its side (friendly fire, like bombs on the player)
     for (const a of [...this.actors.all()]) {
-      if (a.kind === 'sky') continue;
+      if (a.kind === 'sky' || (furyPolarity && a === this.player)) continue;
       const ab = a.body, ox = ab.x - x, oz = ab.z - z, d = Math.hypot(ox, ab.y + ab.h / 2 - y, oz);
       if (d < r + 0.4) this.damageActor(a, ev.actorDamage, 'explosion', source, owner, ox / (d || 1) * 2, oz / (d || 1) * 2, undefined, { x, z });
     }
@@ -7184,15 +7200,17 @@ export class Game {
    * blocks and never breaks one, heals allies, fills hostile projections' bars by the blast's damage,
    * grows creatures, and never hurts you. It does not set bombs off or throw loose cubes.
    */
-  private loveBlast(x: number, y: number, z: number, source: 'bomb' | 'missile', r = this.stats.get('bombRadius'), damage = this.stats.get('bombDamage'), actorDamage = BLAST_ACTOR_DAMAGE) {
+  private loveBlast(x: number, y: number, z: number, source: 'bomb' | 'missile', r = this.stats.get('bombRadius'), damage = this.stats.get('bombDamage'), actorDamage = BLAST_ACTOR_DAMAGE, beingsOnly = false) {
     const ri = Math.ceil(r);
     // an explosion of light: it lights the blocks round it for a moment (the Intention light switch)
     const bursts = (this.lightBursts ??= []);
     if (bursts.length < 8) bursts.push({ x, y, z, r: r + BURST_SPILL, at: this.time });
-    for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
-      const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
-      const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
-      if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r)); this.loveLava(bx, by, bz); }
+    if (!beingsOnly) {
+      for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
+        const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
+        const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
+        if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r)); this.loveLava(bx, by, bz); }
+      }
     }
     // Gather Around the Fire extends only healing, not terrain effects, conversion, growth or other blast hooks.
     const healRadius = r + (this.inventory?.has('controlledburn') ? BOMB_FIRE_RING_WIDTH : 0);
@@ -7208,13 +7226,15 @@ export class Game {
         if (e && this.intentFaction(e) !== 'projection' && e.hp < e.maxHp) this.healFriendlyIntention(e, actorDamage, false);
       }
     }
-    this.hearPresences(x, y, z, 'positive');
-    this.bus.emit('bombBlast', { x, y, z, radius: r, polarity: 'positive', source, acted: new Set() });
-    const LOVE_HEAL_HALF_HEARTS = 2;
-    const body = this.player.body;
-    if (Math.hypot(body.x - x, body.y + body.h / 2 - y, body.z - z) <= healRadius) {
-      this.heal(LOVE_HEAL_HALF_HEARTS * HALF_HEART, 'bomb');
-      this.particles.hearts(body.x, body.y + 0.9, body.z, pal(HEART_FX.red), 8, 0.7, 0.18);
+    if (!beingsOnly) {
+      this.hearPresences(x, y, z, 'positive');
+      this.bus.emit('bombBlast', { x, y, z, radius: r, polarity: 'positive', source, acted: new Set() });
+      const LOVE_HEAL_HALF_HEARTS = 2;
+      const body = this.player.body;
+      if (Math.hypot(body.x - x, body.y + body.h / 2 - y, body.z - z) <= healRadius) {
+        this.heal(LOVE_HEAL_HALF_HEARTS * HALF_HEART, 'bomb');
+        this.particles.hearts(body.x, body.y + 0.9, body.z, pal(HEART_FX.red), 8, 0.7, 0.18);
+      }
     }
     this.particles.hearts(x, y, z, pal(HEART_FX.red), 10, 0.6, 0.24);
     LOVE_BLAST.forEach((t, k) => this.particles.burst(x, y, z, pal(t), 24 - k * 6, 4 + k, 0.1 + k * 0.03));

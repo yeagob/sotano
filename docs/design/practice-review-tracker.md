@@ -2,7 +2,7 @@
 
 Fuente única para el cursor de revisión, en orden alfabético de ID. No cambiar identificadores al renombrar. Antes de revisar, leer ficha completa y después validar por separado nombre, frases, enseñanza y efecto. Mantener la misma frase al recoger y en pausa, salvo decisión explícita. Intentar que tenga ritmo y rima natural en castellano e inglés, sin perder el sentido; no sustituir texto aprobado por propuestas sin validar. La fuente es opcional: solo se muestra si se conserva deliberadamente. Uso del lector: [READ-PRACTICE](../../tools/book-editor/READ-PRACTICE.md).
 
-**Siguiente/en curso:** `kiai`. `dowsing` sigue aplazada, sin cambios.
+**Siguiente/en curso:** `kinship`. `dowsing` sigue aplazada, sin cambios.
 
 | ID | Revisión | Integración |
 | --- | --- | --- |
@@ -58,6 +58,9 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `journey` | Journey; enseñanza y una sola copia | #1149 |
 | `kairos` | Aprovechar la oportunidad; tiempo sin límite, quinta marca y una sola copia | #1149 |
 | `kaizen` | Paciencia; textos, ráfaga cargada y sinergia con Recuerda respirar | #1147 |
+
+| `kiai` | Recuerda respirar; textos, tier 4 y una sola copia; misma mecánica y recompensa secreta | #1151 |
+| `kindling` | Furia controlada; tier 3, una copia y explosión de polaridad por corazón perdido; icono pendiente | #1151 |
 
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.
