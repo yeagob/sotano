@@ -10,7 +10,7 @@ export const CROWN_INVULN = 1.5;
 const befriend = () => hook('actorDamage', e => { if (e.ally) e.befriend = true; }, { id: BEFRIEND_HOOK, priority: 40, target: 'projection' });
 
 /** The item ids whose bursts are fire bursts (Hearth warms you when one goes off). */
-const FIRE_BURSTS: ReadonlySet<string> = new Set(['kindling', 'prometheus']);
+const FIRE_BURSTS: ReadonlySet<string> = new Set(['prometheus']);
 
 export const SYNERGIES: readonly SynergyDef[] = [
   defineSynergy({
@@ -63,7 +63,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
     requires: [{ tag: 'fire', count: 3 }],
     stats: [{ stat: 'damage', layer: 'add', value: 1 }, { stat: 'fireRate', layer: 'mul', value: 1.1 }],
     hooks: [
-      // a fire practice's burst (Kindling's flare, Stolen Fire's burst) warms you, at most every 4 s
+      // Stolen Fire's burst warms you, at most every 4 s
       hook('burst', (e, api) => {
         if (!FIRE_BURSTS.has(e.source)) return;
         const m = api.memory(), t = api.time(), c = api.counts();
