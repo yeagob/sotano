@@ -12,7 +12,7 @@ export const FOV_DEFAULT = 75;
  * bump (SAVE rules, sotano-persistence §3): a record without them reads each as on, the default. `brightness` is optional too:
  * it is written only once the player has moved the brightness bar, so a phone with no saved value keeps the touch default.
  */
-export interface Settings { v: 1; fov: number; practiceLight: boolean; intentionLight: boolean; torchLight: boolean; objectLight: boolean; brightness?: number }
+export interface Settings { v: 1; fov: number; practiceLight: boolean; intentionLight: boolean; torchLight: boolean; objectLight: boolean; pickupPreview: boolean; brightness?: number }
 
 /** The brightness a player starts with while nothing is saved: today's light on a desktop, 15 % brighter on a touch device. */
 export function defaultBrightness(touch: boolean): number {
@@ -67,7 +67,7 @@ export function prefersReducedMotion(): boolean {
 let reducedQuery: MediaQueryList | null | undefined;
 
 export function loadSettings(store: MetaStore = settingsStore): Settings {
-  const fallback = (): Settings => ({ v: 1, fov: FOV_DEFAULT, practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT, torchLight: LIGHT_DEFAULT, objectLight: LIGHT_DEFAULT });
+  const fallback = (): Settings => ({ v: 1, fov: FOV_DEFAULT, practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT, torchLight: LIGHT_DEFAULT, objectLight: LIGHT_DEFAULT, pickupPreview: true });
   try {
     const raw = store.read();
     if (raw === null) return fallback();
@@ -81,6 +81,7 @@ export function loadSettings(store: MetaStore = settingsStore): Settings {
       intentionLight: typeof o.intentionLight === 'boolean' ? o.intentionLight : LIGHT_DEFAULT,
       torchLight: typeof o.torchLight === 'boolean' ? o.torchLight : LIGHT_DEFAULT,
       objectLight: typeof o.objectLight === 'boolean' ? o.objectLight : LIGHT_DEFAULT,
+      pickupPreview: o.pickupPreview !== false,
     };
     // no brightness field (an older record, or a player who never moved the bar): brightnessOf gives the device default
     if (typeof o.brightness === 'number' && Number.isFinite(o.brightness)) out.brightness = clampBrightness(o.brightness);
@@ -99,6 +100,7 @@ export function saveSettings(s: Settings, store: MetaStore = settingsStore): voi
       intentionLight: s.intentionLight !== false,
       torchLight: s.torchLight !== false,
       objectLight: s.objectLight !== false,
+      pickupPreview: s.pickupPreview !== false,
     };
     if (typeof s.brightness === 'number') record.brightness = clampBrightness(s.brightness);
     store.write(JSON.stringify(record));

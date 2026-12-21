@@ -22,9 +22,9 @@ export function ledgeOpen(solid: Solid, b: Body, l: Ledge): boolean {
 }
 
 /** Finds a ledge reached by the head this step; works when falling past one or narrowly missing a jump. */
-export function findLedge(solid: Solid, b: Body, oldHead: number): Ledge | null {
+export function findLedge(solid: Solid, b: Body, oldHead: number, side?: readonly [number, number]): Ledge | null {
   const head = b.y + b.h;
-  for (const [dx, dz] of SIDES) {
+  for (const [dx, dz] of side ? [side] : SIDES) {
     const ix = Math.floor(b.x + dx * (b.hw + REACH)), iz = Math.floor(b.z + dz * (b.hw + REACH));
     const faceX = dx > 0 ? ix : ix + 1, faceZ = dz > 0 ? iz : iz + 1;
     const dist = dx ? dx * (faceX - b.x) : dz * (faceZ - b.z);
