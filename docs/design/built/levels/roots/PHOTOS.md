@@ -1,12 +1,12 @@
-# The photo wall and the Instant Camera
+# The photo wall and the Keep Memories
 
 Up: [the Roots](README.md) · Status: built (issue #355), waits for the owner's acceptance. The practice itself is [INSTANT-CAMERA](../../practices/mind/INSTANT-CAMERA.md).
 
-From mastery level 7 the Roots give the **Instant Camera**. Each time the player pays a toll to go down, below the Roots, the view turns into a square camera for one photo. The photos are kept between runs and hang on a **photo wall** in the start room, to the right of the page panel the player faces on waking. At most 24 photos hang there; the menu shows them and lets the player enlarge one or delete it for ever. Filling the wall unlocks one achievement.
+From mastery level 7 the Roots give the **Keep Memories**. Each time the player pays a toll to go down, below the Roots, the view turns into a square camera for one photo. The photos are kept between runs and hang on a **photo wall** in the start room, to the right of the page panel the player faces on waking. At most 24 photos hang there; the menu shows them and lets the player enlarge one or delete it for ever. Filling the wall unlocks one achievement.
 
 ## 1. The practice and where it lies
 
-- `instant-camera` (`src/content/items/instantcamera.ts`), quality 1, path Mind, no stats. Named "Instant Camera" (Spanish "Cámara instantánea"), not after a brand: the items skill keeps trademarks out of names.
+- `instant-camera` (`src/content/items/instantcamera.ts`), quality 1, path Mind, no stats. Named "Keep Memories" (Spanish "Cámara instantánea"), not after a brand: the items skill keeps trademarks out of names.
 - **From no pool**: `pools: { roots: 1 }`, so it is never drawn by a chest, a pedestal, a vault or a boss reward, and the Shadow's mirror skips it (`loot`, SHADOW.md).
 - **Where**: it floats, with no pedestal, over tile (2, 4) of the start room (`roots-hall`), on the approach to the west door (`POLAROID_SPOT`, `polaroidSpot` in `src/game/polaroid.ts`). No generated thing takes that tile, in the teaching or the easy layout, at any level (`tests/polaroid.test.ts`).
 - **When**: every run whose mastery level is 7 or more (`polaroidGranted`, `POLAROID_AT`). It is laid by the game after floor 0 is built (`placePolaroid` in `src/game/game.ts`), after the Roots' call, so the call never flies it to the player, and it draws nothing from the seed: floor 0's generation, `GEN_VERSION` and every seed pin are unchanged. It is not a step of the mastery table ([REWARDS](REWARDS.md)): that table keeps one named step per level.

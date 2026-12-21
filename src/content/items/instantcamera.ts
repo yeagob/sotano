@@ -3,8 +3,8 @@ import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'instant-camera',
-  name: 'Instant Camera',
-  description: 'Every way down is a threshold. Stop on it for one breath and keep what you saw: not to hold on, but to remember that you passed through.',
+  name: "Keep Memories",
+  description: "The people who walk beside us leave a little of themselves in who we are.",
   effect: 'Each time you pay a toll to go down (not on the Roots floor), the view turns into a square camera: one click takes one photo, hung on the Roots wall the game starts facing. P takes this floor\'s photo on demand (RB or the photo button in the pause menu). One photo per floor, and a new one each time you change zone. 24 on the wall at most: a full wall takes no more.',
   pools: { roots: 1 },
   tags: ['brow', 'mind'],
@@ -27,5 +27,6 @@ export default defineItem({
     ],
     palette: { g: pal('chakra.brow.base'), b: pal('path.mind.base'), p: pal('bone.paper'), d: pal('path.mind.shadow') },
   },
+  stackable: false,
   stats: [],
 });

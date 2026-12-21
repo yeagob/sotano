@@ -43,7 +43,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Kinship](HAND-LIFE-ALLIES-TABLES.md) | Emotion | 2 | treasure rooms |
 | [Apprenticeship](HAND-LIFE-ALLIES-TABLES.md) | Mind | 2 | treasure rooms |
 | [Kairos](MIRACLES.md#kairos) | Miracles | 4 | vault rooms, boss rewards |
-| [Stacking practices](STACKING.md) | Potion and meal | 1–2 | treasure rooms (nine: Tea Ceremony, Herbal Lore, Macerate, Spagyric Art, Mindful Eating, Breaking Bread, Hara Hachi Bu, Give Thanks for Your Food, Nourishment) |
+| [Stacking practices](STACKING.md) | Potion and meal | 1–2 | treasure rooms (nine: Tea Ceremony, Stay Hydrated, Macerate, Spagyric Art, Mindful Eating, Breaking Bread, Eat Without Filling Up, Give Thanks for Your Food, Nourishment) |
 | [Flow](body/FLOW.md) | Body | 2 | treasure rooms, boss rewards |
 | [Grounding](body/GROUNDING.md) | Body | 1 | treasure rooms |
 | [Inner Fire](FIRE.md) | Body | 2 | treasure rooms |
@@ -51,7 +51,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Satori](body/SATORI.md) | Body | 4 | treasure rooms, vault rooms |
 | [Sleep Hygiene](body/SLEEP-HYGIENE.md) | Body | 2 | treasure rooms |
 | [Walk Slowly](body/WALK-SLOWLY.md) | Body (movement) | 4 | no pool: an achievement lays it |
-| [Instant Camera](mind/INSTANT-CAMERA.md) | Mind | 1 | no pool: the Roots lay it from mastery level 7 |
+| [Keep Memories](mind/INSTANT-CAMERA.md) | Mind | 1 | no pool: the Roots lay it from mastery level 7 |
 | [Aha Moment](mind/AHA-MOMENT.md) | Mind | 2 | treasure rooms |
 | [Manifest](mind/AS-A-MAN-THINKETH.md) | Mind | 4 | treasure rooms, vault rooms |
 | [Chunking](mind/CHUNKING.md) | Mind | 3 | treasure rooms |

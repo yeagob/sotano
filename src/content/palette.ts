@@ -150,6 +150,9 @@ export const PALETTE = {
   'mat.leaf.outline': '#182A1C', 'mat.leaf.dark': '#2B4A2F', 'mat.leaf.base': '#3F6A40', 'mat.leaf.hi': '#5E8F55',
   'mat.youngleaf.outline': '#2E4219', 'mat.youngleaf.dark': '#4D6E2A', 'mat.youngleaf.base': '#6E963A', 'mat.youngleaf.hi': '#95BC55',
 
+  // The approved transparent bottle sprite (not the world water material).
+  'item.hydration.glass': '#B6DCE5', 'item.hydration.waterline': '#73CCEF', 'item.hydration.water': '#347FBA',
+
   // Elements (DECISIONS §3.8): owned by the world. Fire and lava are the only warm emitters that
   // are not the player's, and they hurt: warmth that isn't yours burns. Water never glows.
   'el.water.body': '#1D4B6E', 'el.water.surface': '#4F9CC8', 'el.water.foam': '#BFE6F2', 'el.water.fog': '#0D2A3A',

@@ -120,9 +120,9 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 | Write About What You’re Going Through | `gratitude` | skipped | Room revisit |
 | Grounding | `grounding` | skipped | World: kicks and reach |
 | Habit Stacking | `habitstack` | skipped | World: blocks |
-| Hara Hachi Bu | `harahachibu` | skipped | Meals |
-| Herbal Lore | `herbalism` | skipped | Potions |
-| Instant Camera | `instant-camera` | skipped | Loot: photos for the Roots' wall; the Shadow keeps none |
+| Eat Without Filling Up | `harahachibu` | skipped | Meals |
+| Stay Hydrated | `herbalism` | skipped | Potions |
+| Keep Memories | `instant-camera` | skipped | Loot: photos for the Roots' wall; the Shadow keeps none |
 | Irimi | `irimi` | copied | Your dash: 4.5 blocks, 1.2 s cooldown; its dodge becomes the dash too |
 | Journey | `journey` | skipped | World: travel on dry desert sand or permanent Sky clouds, not generic combat speed |
 | Kairos | `kairos` | skipped | Miracle: stopped time |
