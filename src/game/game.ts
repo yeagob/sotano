@@ -12044,7 +12044,7 @@ export class Game {
    *  Continue may still replace it); opening the pause card saves the run (issue #996); play time counts toward the timed one. */
   private autosave(dt: number, ctx: string) {
     if (!this.runSave || !this.hud.menu.started) return;
-    if (ctx === 'paused' && this.autosaveCtx !== 'paused' && this.autosaveCtx !== 'dead') this.pauseSave();
+    if (ctx === 'paused' && this.autosaveCtx === 'play') this.pauseSave();
     this.autosaveCtx = ctx;
     if(this.runSave.tick(dt, ctx === 'play', this))this.egoJournal.flush();
   }

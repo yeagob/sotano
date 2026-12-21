@@ -1186,6 +1186,28 @@ describe('opening the pause card saves the run (#996)', () => {
     kept(store);
   });
 
+  it('entering pause from a prompt or the inventory does not save; entering it from play does', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    g.autosave(0.1, 'play'); // the entry checkpoint of the new run is saved here
+    await first.autosave.flush();
+    const write = vi.spyOn(runs, 'write');
+    for (const from of ['prompt', 'inventory'] as const) {
+      g.autosave(0.1, 'play');
+      g.autosave(0.1, from);
+      g.autosave(0.1, 'paused');
+      await first.autosave.flush();
+      expect(write).not.toHaveBeenCalled();
+    }
+    g.autosave(0.1, 'play');
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).toHaveBeenCalledTimes(1);
+    kept(store);
+  });
+
   it('a failing save never blocks the pause card', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(42), store, runs);
