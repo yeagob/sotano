@@ -1,3 +1,4 @@
+import { DETAILED_ITEM_ICON_SIZE } from "../src/items/types";
 // Art rules on content (docs/art/DECISIONS.md §12.6): materials, item icons and projections.
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -93,12 +94,16 @@ describe('item icons (§10.1)', () => {
   });
 
   it('no two icons share a silhouette (alpha-mask IoU < 0.8)', () => {
-    const mask = (rows: string[]) => rows.join('').split('').map(c => c !== '.');
+    // Compare on one common grid, nearest-neighbour, so we never compare 12² pixels
+    // against only a corner of a 48² icon. Legacy-vs-legacy IoU is unchanged.
+    const side = DETAILED_ITEM_ICON_SIZE;
+    const mask = (rows: string[]) => Array.from({ length: side * side }, (_, i) =>
+      rows[Math.floor(Math.floor(i / side) * rows.length / side)][Math.floor((i % side) * rows.length / side)] !== '.');
     const masks = ITEMS.map(d => [d.id, mask(d.icon.rows)] as const);
     for (let i = 0; i < masks.length; i++) for (let j = i + 1; j < masks.length; j++) {
       const [a, ma] = masks[i], [b, mb] = masks[j];
       let and = 0, or = 0;
-      for (let k = 0; k < 144; k++) { if (ma[k] && mb[k]) and++; if (ma[k] || mb[k]) or++; }
+      for (let k = 0; k < ma.length; k++) { if (ma[k] && mb[k]) and++; if (ma[k] || mb[k]) or++; }
       expect(and / or, `${a} vs ${b}`).toBeLessThan(0.8);
     }
   });

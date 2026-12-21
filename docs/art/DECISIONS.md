@@ -1533,3 +1533,20 @@ Owner: the photo panel and the chakra panel use "the same projected presentation
 ### 15.5 The great worm's calm is its own colour (build agent, 2026-12-11, issue #648; owner ruling: no bar)
 
 Owner: the calm shows as a colour progression on the worm itself, from its cold colour to gold as it is calmed; no bar. Built on the joints between its plates (`WormView`, one shared material), the part of the body that already turned gold when tame, and on the head's top face (with its lip's), the face the rider stands on and looks at while casting down: the recorded check showed the joints alone out of the rider's view, a full screen of copper, so the head's top carries the colour where the player looks. their colour is a straight blend, by the calm over its total, of two palette tokens, `cold.body` `#B9C6E6` at no calm (the cold of a projection's bar, §14.10) to `light.gold` `#F2C14E` when tame (the gold of alliance, the same as `#boss.alliance`, and `TAME_JOINT_TOKEN`). They show it for 4 s after each counted hit from above, then go back to their own `mat.ashlar.dark` and `copper.hi`; a tame worm's joints stay gold, and its head's top goes back to copper after the tame moment. The plates and the head's flanks keep their colours, so the worm's identity is unchanged when it is not being calmed. OWNER to confirm the head's top as the second place. Owner ruling (#648): each swallowed blast adds 100 to the red channel of the whole head (`blastRedden`, clamped at 255, green and blue kept), over its copper or the calm colour. Owner ruling (#648): the head's base is a darker copper so each blast reads, new tokens `darkcopper.hi` `#37251A` (top), `darkcopper.base` `#2C1D14` (flanks), `darkcopper.dark` `#21160F` (belly), red at most 55 so two blasts stay under the cap: after one blast `#9B251A` / `#901D14` / `#85160F`, after two `#FF251A` / `#F41D14` / `#E9160F`. The calm colour, light on the dark top, reads more strongly than on the old copper. The boss slot (`#boss`, top centre) carries text only for the worm, with no bar (`Hud.bossBar`'s `bare` option): *Worm · it obeys you* while the rider steers a tame worm, and *Worm · blasts swallowed n/3*, the separate blast count, once a wild worm has swallowed one; a real room boss keeps priority. The code is `src/game/worm-feedback.ts` (`calmColour`, `wormCalmShade`, `wormSlot`), tested in `tests/worm-feedback.test.ts`.
+
+## Practice icon grids (#1175)
+
+Draw new approved redesigns on a native 48 × 48 canvas. Existing 12 × 12 icons
+remain supported and unchanged until reviewed. Do not convert them by upscaling.
+Entries still use square palette rows and `.` for transparency; the palette and
+silhouette checks still apply to both grids. Make any necessary palette-budget
+exception explicit in the icon's separate approval change.
+
+The visual footprint stays unchanged. Detailed sprites use four source pixels
+of outline padding per edge (the same fraction as the legacy one), use authored
+highlights, and share a single 56 × 56 canvas and PNG cache across HUD scales.
+World sprites already use a 56 × 56 texture with nearest filtering and no
+mipmaps. The practice book/editor captures the actual pause-card component, so
+regenerate the bilingual atlases for approved art changes, not for format-only
+changes. The single-practice CLI keeps a fixed preview size but uses each icon's
+native viewBox.
