@@ -34,6 +34,15 @@ export const EXTRA_STATIONS_GENERATION = 61;
 export const WALL_PRACTICES_GENERATION = 62;
 export const SAFE_WOOD_GENERATION = 63;
 export const GEN_VERSION = SAFE_WOOD_GENERATION;
+/** The deep circles' pacing (issue #488): quiet rooms that break long runs of fights on floors 8 and 9, and a Listener
+ *  on every random floor. Built but not yet the current generation: GEN_VERSION moves to it only on the owner's ruling
+ *  on the seed pins, since it changes floors 6 to 9 for every seed. */
+export const QUIET_DEEP_GENERATION = 64;
+
+/** Does this generation pace the deep circles with quiet rooms and Listeners (issue #488)? */
+export function usesQuietDeep(version: number): boolean {
+  return version >= QUIET_DEEP_GENERATION;
+}
 
 /** Does this generation roll the extra stations? */
 export function usesExtraStations(version: number): boolean {
