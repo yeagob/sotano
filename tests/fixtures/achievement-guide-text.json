@@ -245,8 +245,8 @@
       "description": "Hold three fire practices at once: the synergy Hearth turns on."
     },
     "synergy.doublehelix": {
-      "name": "Twin Strands",
-      "description": "Hold Bilateral Stimulation and Spiral Growth together: the synergy Double Helix turns on."
+      "name": "Helix of Life",
+      "description": "Hold Bilateral Stimulation and Spiral Growth together: the synergy Helix of Life turns on."
     },
     "chakra.root": {
       "name": "Feet on the Ground",
@@ -647,8 +647,8 @@
       "description": "Lleva a la vez tres prácticas de fuego: se activa la sinergia Hogar."
     },
     "synergy.doublehelix": {
-      "name": "Dos hebras",
-      "description": "Lleva a la vez Estimulación bilateral y Espiral de crecimiento: se activa la sinergia Doble hélice."
+      "name": "Hélice de vida",
+      "description": "Lleva a la vez Estimulación bilateral y Espiral de crecimiento: se activa la sinergia Hélice de vida."
     },
     "chakra.root": {
       "name": "Los pies en la tierra",

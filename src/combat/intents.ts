@@ -7,6 +7,10 @@ import { BASE_STATS, type Stats } from '../core/stats';
 import type { IntentBounce, Formation, IntentSpec } from '../game/events';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import type { Polarity } from './polarity';
+import {
+  LIFE_HELIX_CONTACT_RADIUS, LIFE_HELIX_CONTACT_STEP, LIFE_HELIX_RAMP, LIFE_HELIX_RADIUS, LIFE_HELIX_PITCH,
+  lifeHelixAngle, lifeHelixBasis, lifeHelixObstruction, lifeHelixPoint, LifeHelixCooldown,
+} from './life-helix';
 
 export const BASE_RADIUS = 0.12;
 
@@ -114,6 +118,12 @@ export interface IntentLightSink { add(x: number, y: number, z: number, radius: 
  *  at angle phase + spin × age. The circle lies across the flight: `u` is level, `v` points up. */
 export interface Orbit { phase: number; spin: number; r0: number; r1: number; rT: number; last: THREE.Vector3 }
 export type OrbitShape = Omit<Orbit, 'last'>;
+type HelixRibbon = {
+  origin: THREE.Vector3; direction: THREE.Vector3; basis: ReturnType<typeof lifeHelixBasis>;
+  spec: IntentSpec; born: number; width: number;
+};
+const HELIX_MAX_RIBBONS = 48;
+const HELIX_MAX_SEGMENTS = 2800;
 
 const _u = new THREE.Vector3(), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _off = new THREE.Vector3();
 /** Writes the offset of a strand at `age` into `out`. */
@@ -142,6 +152,7 @@ interface Intent { spec: IntentSpec; pos: THREE.Vector3; vel: THREE.Vector3; age
   rebounds: number;
   /** Set on a strand: where it rides around its intention's line. */
   orbit?: Orbit;
+  lifeHelix?: boolean;
   /** The look, cached for `lookOf` (the spec it was built from, so a spent pierce, phase or bounce rebuilds it). */
   look: IntentLook; lookSpec: IntentSpec;
   /** Projections an aura touched, and the age until it may touch each again. */
@@ -233,6 +244,7 @@ export interface IntentHooks {
   /** Actor id of an enemy this intention meets at this sphere, or -1 (allies let positive ones pass when healthy). */
   enemyAt(x: number, y: number, z: number, r: number, polarity: Polarity): number;
   hitEnemy(id: number, vel: THREE.Vector3, intent: IntentSpec): void;
+  enemyCenter?(id: number, out: THREE.Vector3): THREE.Vector3 | undefined;
   /** The axis a mirror reflects along, or null for anything that is not a mirror. */
   mirrorAxis?(id: number): 'x' | 'z' | null;
   /** An intention is at this point: presences hear it (silence on negative, lift on positive). True when something
@@ -270,8 +282,13 @@ export class Intents {
   private c = new THREE.Color();
   private g = new THREE.Vector3();
   private meshes: THREE.InstancedMesh[];
+  private lifeHelixClock = 0;
+  private lifeHelixStrand = 0;
+  private lifeHelixCooldown = new LifeHelixCooldown();
+  private lifeHelixRibbons: HelixRibbon[] = [];
+  private lifeHelixLine: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> | null = null;
 
-  constructor(scene: THREE.Scene, private hooks: IntentHooks, private max = 200) {
+  constructor(private scene: THREE.Scene, private hooks: IntentHooks, private max = 200) {
     const geo = new THREE.IcosahedronGeometry(1, 0);
     const inst = (mat: THREE.Material, cap = max) => {
       const m = new THREE.InstancedMesh(geo, mat, cap);
@@ -297,6 +314,11 @@ export class Intents {
   /** Release a dedicated realm's projectile meshes and their shared geometry. */
   dispose() {
     this.clear();
+    if (this.lifeHelixLine) {
+      this.lifeHelixLine.removeFromParent();
+      this.lifeHelixLine.geometry.dispose();
+      this.lifeHelixLine.material.dispose();
+    }
     const geometry = new Set(this.meshes.map(m=>m.geometry));
     for (const mesh of this.meshes) {
       mesh.removeFromParent();
@@ -309,7 +331,103 @@ export class Intents {
   clear() {
     this.list = [];
     this.launching = [];
+    this.lifeHelixRibbons.length = 0;
+    this.lifeHelixCooldown.clear();
+    this.lifeHelixStrand = 0;
+    if (this.lifeHelixLine) this.lifeHelixLine.visible = false;
     this.draw();
+  }
+
+  /** Ordinary player cast: one physical bead, alternating sides of two continuous contact strands. */
+  fireLifeHelix(spec: IntentSpec, from: THREE.Vector3, direction: THREE.Vector3, inherit: THREE.Vector3, pulseInterval: number) {
+    const strand = this.lifeHelixStrand++ % 2, born = this.lifeHelixClock;
+    const axis = direction.clone().normalize();
+    const travel = axis.clone().multiplyScalar(spec.speed).addScaledVector(inherit, 0.5);
+    const speed = travel.length();
+    if (!(speed > 0)) return;
+    axis.copy(travel).divideScalar(speed);
+    const basis = lifeHelixBasis(axis);
+    const shot = { ...spec, volley: 1, formation: undefined, tags: new Set(spec.tags) };
+    const orbit: Orbit = {
+      phase: lifeHelixAngle(born, 0, strand), spin: Math.PI * 2 * (1 - speed / LIFE_HELIX_PITCH),
+      r0: 0, r1: LIFE_HELIX_RADIUS, rT: LIFE_HELIX_RAMP / speed, last: new THREE.Vector3(),
+    };
+    this.add(shot, from.clone(), travel, 0, orbit);
+    this.list[this.list.length - 1].lifeHelix = true;
+    if (this.lifeHelixRibbons.length >= HELIX_MAX_RIBBONS) this.lifeHelixRibbons.shift();
+    // Segment extends from the previous pulse to this pulse, so sustained casting stitches the two strands.
+    // The ribbons keep the bead's launch state, rather than snapping with the camera after firing.
+    this.lifeHelixRibbons.push({ origin: from.clone(), direction: axis, basis, spec: {...shot, speed}, born, width: speed * pulseInterval });
+  }
+
+  private helixTarget(id: number, at: THREE.Vector3, delta: THREE.Vector3, center: THREE.Vector3) {
+    const target = this.hooks.enemyCenter?.(id, center);
+    return !target || !lifeHelixObstruction(at, target, this.hooks.solid, delta);
+  }
+
+  private drawLifeHelix() {
+    this.lifeHelixCooldown.prune(this.lifeHelixClock);
+    if (!this.lifeHelixRibbons.length) {
+      if (this.lifeHelixLine) this.lifeHelixLine.visible = false;
+      return;
+    }
+    if (!this.lifeHelixLine) {
+      const geometry = new THREE.BufferGeometry();
+      for (const key of ['position', 'color']) {
+        geometry.setAttribute(key, new THREE.BufferAttribute(new Float32Array(HELIX_MAX_SEGMENTS * 6), 3).setUsage(THREE.DynamicDrawUsage));
+      }
+      this.lifeHelixLine = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
+        vertexColors: true, depthWrite: false, transparent: true, opacity: 0.94,
+      }));
+      this.lifeHelixLine.frustumCulled = false;
+      this.scene.add(this.lifeHelixLine);
+    }
+    const line = this.lifeHelixLine;
+    const pos = line.geometry.getAttribute('position'), colors = line.geometry.getAttribute('color');
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), delta = new THREE.Vector3(), center = new THREE.Vector3();
+    const color = new THREE.Color();
+    let n = 0;
+    this.lifeHelixRibbons = this.lifeHelixRibbons.filter(r => (this.lifeHelixClock - r.born) * r.spec.speed - r.width < flightReach(r.spec));
+    for (const r of this.lifeHelixRibbons) {
+      const front = (this.lifeHelixClock - r.born) * r.spec.speed;
+      const start = Math.max(0, front - r.width), end = Math.min(front, flightReach(r.spec));
+      if (end <= start) continue;
+      for (let strand = 0; strand < 2; strand++) {
+        color.setHex(r.spec.polarity === 'positive' ? (strand ? 0xcd91ff : 0x6adbfc) : (strand ? 0xd781ad : 0xffaa73));
+        a.copy(r.origin);
+        // Trace the prefix even while it isn't drawn. A no-longer-visible part cannot put a live strand behind a wall.
+        for (let z = 0; z < end && n < HELIX_MAX_SEGMENTS;) {
+          const next = Math.min(z < start ? start : end, z + LIFE_HELIX_CONTACT_STEP);
+          lifeHelixPoint(r.origin, r.direction, r.basis, this.lifeHelixClock, next, strand, b);
+          const obstruction = lifeHelixObstruction(a, b, this.hooks.solid, delta);
+          if (obstruction) b.copy(a).addScaledVector(delta.normalize(), Math.max(0, obstruction.t - 1e-4));
+          if (z >= start && a.distanceToSquared(b) > 1e-10) {
+            pos.setXYZ(n * 2, a.x, a.y, a.z);
+            pos.setXYZ(n * 2 + 1, b.x, b.y, b.z);
+            colors.setXYZ(n * 2, color.r, color.g, color.b);
+            colors.setXYZ(n * 2 + 1, color.r, color.g, color.b);
+            n++;
+            // Probe exactly on the same visible spans, not the interior of the helix.
+            const samples = Math.max(1, Math.ceil(a.distanceTo(b) / LIFE_HELIX_CONTACT_RADIUS));
+            for (let j = 0; j <= samples; j++) {
+              delta.copy(a).lerp(b, j / samples);
+              const id = this.hooks.enemyAt(delta.x, delta.y, delta.z, LIFE_HELIX_CONTACT_RADIUS, r.spec.polarity);
+              if (id < 0 || !this.helixTarget(id, delta, center, new THREE.Vector3()) || !this.lifeHelixCooldown.accept(id, this.lifeHelixClock)) continue;
+              const spec = r.spec.flightDamage ? { ...r.spec, damage: flightDamage(r.spec, z) } : r.spec;
+              const velocity = r.direction.clone().multiplyScalar(r.spec.speed);
+              this.hooks.hitEnemy(id, velocity, spec);
+              this.hooks.hit('actor', id, delta, NO_NORMAL, velocity, spec);
+            }
+          }
+          if (obstruction) break;
+          z = next;
+          a.copy(b);
+        }
+      }
+    }
+    pos.needsUpdate = colors.needsUpdate = true;
+    line.visible = n > 0;
+    line.geometry.setDrawRange(0, n * 2);
   }
 
   fire(spec: IntentSpec, from: THREE.Vector3, dir: THREE.Vector3, inherit: THREE.Vector3) {
@@ -409,6 +527,7 @@ export class Intents {
 
   update(dt: number) {
     const h = this.hooks;
+    this.lifeHelixClock += dt;
     this.walking = true;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const t = this.list[i];
@@ -445,7 +564,8 @@ export class Intents {
       if (h.shootLight?.(t.pos.x, t.pos.y, t.pos.z, t.spec.radius, t.spec.polarity)) { h.splash(t.pos, t.spec.color, false); this.list.splice(i, 1); continue; }
       const seen = h.enemyAt(t.pos.x, t.pos.y, t.pos.z, t.spec.radius, t.spec.polarity);
       const foe = seen >= 0 && t.calm && t.calm[0] === seen && t.age < t.calm[1] ? -1 : seen;
-      if (foe >= 0) {
+      if (foe >= 0 && (!t.lifeHelix || (this.helixTarget(foe, t.pos, new THREE.Vector3(), new THREE.Vector3()) &&
+        this.lifeHelixCooldown.accept(foe, this.lifeHelixClock)))) {
         const axis = h.mirrorAxis?.(foe) ?? null;
         const spec = t.spec.flightDamage ? { ...t.spec, damage: flightDamage(t.spec, flown) } : t.spec;
         h.hitEnemy(foe, t.vel, spec);
@@ -526,6 +646,7 @@ export class Intents {
     this.walking = false;
     for (const l of this.launching) this.add(l.spec, l.pos, l.vel, l.rebounds);
     this.launching = [];
+    this.drawLifeHelix();
     this.draw();
   }
 
