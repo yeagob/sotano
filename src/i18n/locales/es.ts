@@ -1024,7 +1024,7 @@ export const ES: Catalog = {
     'death.title': 'La intención se apagó',
     // progreso del juego (COMPLETION.md): la pausa y la pantalla de muerte
     'completion.title': 'Progreso {percent}%',
-    'completion.part.floors': 'Pisos',
+    'completion.part.floors': 'Lugares',
     'completion.part.bosses': 'Jefes',
     'completion.part.achievements': 'Logros',
     'completion.part.practices': 'Prácticas',

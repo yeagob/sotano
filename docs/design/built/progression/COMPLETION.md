@@ -18,7 +18,7 @@ The seven parts count the same: each one's percentage is its done count over its
 
 | Part | Counts as done | Total today | Read from |
 |---|---|---|---|
-| Floors | the floor was entered for the first time, on any of five routes | 28: the descent 10, Ego cave 1, the giant tree 7, the sky 5, the Outer Void's zones 4, the Sun 1 | `LEVELS` (`0` to `9`), the Ego cave visit (`10`), `TREE_STORIES` (`tree.<story>`), `DEITIES` (`sky.<animal>`), `OUTER_LANDMARK_KEYS` (`outer.<landmark>`), `illumination` (`sun`) |
+| Places | the floor was entered for the first time, on any of five routes | 28: the descent 10, Ego cave 1, the giant tree 7, the sky 5, the Outer Void's zones 4, the Sun 1 | `LEVELS` (`0` to `9`), the Ego cave visit (`10`), `TREE_STORIES` (`tree.<story>`), `DEITIES` (`sky.<animal>`), `OUTER_LANDMARK_KEYS` (`outer.<landmark>`), `illumination` (`sun`) |
 | Bosses | a floor boss was destroyed or turned to your side (either achievement unlocked); a deity of the sky was won (`sky.<animal>.won`, issue #361) | 19: the 14 floor bosses and the 5 deities | `ACHIEVEMENT_BOSSES`, `ACHIEVEMENT_DEITIES` |
 | Achievements | the achievement is unlocked | 94 | `ACHIEVEMENTS`, without `completion.full` (§8) |
 | Practices | the practice was held at least once | 46 | `ITEMS` |
