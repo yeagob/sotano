@@ -77,7 +77,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, SUN_GIFT_GENERATION, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
+import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot } from '../core/seed';
 import { ROOM_CLEAR, rollRoomClearReward } from '../content/tables/rewards';
 import { BASE_STATS, StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -142,7 +142,7 @@ import { Particles } from '../render/particles';
 import { photoSettled, photoSettleAt } from './photo-wait';
 import { WindView } from '../render/wind-view';
 import { OuterAtmosphere } from '../render/outer-atmosphere';
-import { calmClimate, coastSunCorridor, exteriorWeight, holdCoastalSun, OUTDOOR_ATMOSPHERE_FROM, sampleClimate, WEST_SUN_FIRST_LIGHT } from '../render/outer-climate';
+import { calmClimate, coastSunCorridor, exteriorWeight, holdCoastalSun, sampleClimate, WEST_SUN_FIRST_LIGHT } from '../render/outer-climate';
 import { OuterWindView } from '../render/outer-wind';
 import { landmarkExposure } from '../render/outdoor-exposure';
 import { Wind } from './wind';
@@ -176,7 +176,7 @@ import {
 } from '../world/floor';
 import { JOURNEY_ANCHOR, JOURNEY_ID, OUTER_LANDMARK_KEYS, outerChestAnchors, outerPracticeAnchors, stationWidth } from '../world/outer-landmark';
 import type { DuneFooting } from '../physics/sand-travel';
-import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
+import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { ascentOf, carveStairNow, NEW_RUN_ASCENT, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
@@ -219,7 +219,6 @@ import { BESTIARY_ACHIEVEMENT } from '../content/achievements';
 import { CHAKRAS, chakraAchievementId, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
 import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, SUN_FLOOR, completedCategories, seenId } from './completion';
 import { LUCID_DREAM_ID, SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
-import { generationPoolItems } from '../content/items/generation-pools';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, secretMeditationsOpen, type Outcome, type SequenceId } from '../content/presences/meditations';
 import { clampLevel, CRATE_CHANCE_CAP, ROOTS_CURVE, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
@@ -1243,7 +1242,7 @@ export class Game {
     this.dungeon = planDungeon(this.rng);
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
-    const generated = generationPoolItems(outerDrawableItems(GENERATION_ITEMS.filter(i => validateItem(i).length === 0), outerFactory !== undefined), genVersion);
+    const generated = outerDrawableItems(GENERATION_ITEMS.filter(i => validateItem(i).length === 0), outerFactory !== undefined);
     const reservations = new ItemPools(generated);
     // Keep every other seeded pedestal unchanged while retiring Dowsing from actual play.
     reservations.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
@@ -1321,7 +1320,7 @@ export class Game {
     if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
     this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.cornerAscent(),
-      this.rng.genVersion, () => this.heartAscent(), treeLayout ?? {});
+      () => this.heartAscent(), treeLayout ?? {});
     this.habitats = new HabitatLife({
       spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
       remove: e => this.removeHabitatMember(e),
@@ -1345,7 +1344,7 @@ export class Game {
     this.marineAllies.clear();
     this.exteriorPartClaims.clear();
     this.harbour = this.newHarbour(sandbox !== null);
-    this.harbourSharks = SHARK_LANES.slice(0, usesHarbourUpgrade(this.rng.genVersion) ? SHARK_LANES.length : 2)
+    this.harbourSharks = SHARK_LANES
       .flatMap(([offshore,along],i) => this.newHarbourShark(sandbox !== null, offshore, along, i) ?? []);
     this.mountainWildlife = this.newMountainWildlife(sandbox !== null);
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
@@ -1378,7 +1377,7 @@ export class Game {
     this.roomLight?.attach(this.chunks.waterMaterial);
     this.outerAtmosphere?.hide();
     this.outerWind?.hide();
-    if (this.rng.genVersion >= OUTDOOR_ATMOSPHERE_FROM && !sandbox) {
+    if (!sandbox) {
       this.outerAtmosphere ??= new OuterAtmosphere(this.dungeonRoot);
       this.outerAtmosphere.lightMaterial(this.chunks.material);
       this.outerAtmosphere.lightMaterial(this.chunks.waterMaterial, true);
@@ -1826,14 +1825,7 @@ export class Game {
     if (!world.ok) return { ok: false, reason: world.reason };
     if (!this.backdropOnly && this.dw.terrain?.biomes.outerLandmarks?.desert) this.sandFall.wakeRestored(s.world.terrain);
     const outerRewards = new Map(this.pickups.list.flatMap(p => p.outerRewardId && p.item ? [[p.outerRewardId, p.item.id] as const] : []));
-    const shore = this.dw.terrain;
-    const portReward = shore?.biomes.outerLandmarks?.port?.reward;
-    // In the unpublished first v52 preview, the untouched practice was on a shoal rather than in the dive cave.
-    const previewPort = shore && portReward?.id === 'port:freediving' ? {
-      from: { x: shore.biomes.village.x + 34.5, y: shore.surfaceY - 2.75, z: shore.biomes.village.z + 4.5 },
-      to: { x: portReward.x + 0.5, y: shore.surfaceY + portReward.d + 0.25, z: portReward.z + 0.5 },
-    } : undefined;
-    const savedPickups = validateOuterRewardPickups(s.things.pickups, outerRewards, s.header.genVersion, previewPort);
+    const savedPickups = validateOuterRewardPickups(s.things.pickups, outerRewards);
     if (!savedPickups) {
       return { ok: false, reason: 'terrain', detail: 'Unknown outer practice anchor' };
     }
@@ -2142,18 +2134,18 @@ export class Game {
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
       this.labs.set(this.world.idx(x, y, z), lab);
-      this.alembicViews.add(x, y, z, this.rng.genVersion === 50);
+      this.alembicViews.add(x, y, z);
     }
     if (f.kitchen) {
       const { x, y, z } = f.kitchen;
       this.kitchens.set(this.world.idx(x, y, z), newKitchen());
-      this.kitchenViews.add(x, y, z, this.rng.genVersion === 50);
+      this.kitchenViews.add(x, y, z);
     }
     // the extra station of generation 61 and later (issue #853): registered like the guaranteed one of its type
     if (f.extra) {
       const { kind, x, y, z } = f.extra;
-      if (kind === 'laboratory') { this.labs.set(this.world.idx(x, y, z), newAlembic()); this.alembicViews.add(x, y, z, false); }
-      else { this.kitchens.set(this.world.idx(x, y, z), newKitchen()); this.kitchenViews.add(x, y, z, false); }
+      if (kind === 'laboratory') { this.labs.set(this.world.idx(x, y, z), newAlembic()); this.alembicViews.add(x, y, z); }
+      else { this.kitchens.set(this.world.idx(x, y, z), newKitchen()); this.kitchenViews.add(x, y, z); }
     }
     // template elements (pools, braziers) are stable sources, but a decor crate may sit next to a flame
     for (const r of f.rooms) this.elements.wakeBox(r.x0 - 1, r.y0 - 3, r.z0 - 1, r.x0 + r.w, r.y0 + r.height, r.z0 + r.d);
@@ -2704,7 +2696,7 @@ export class Game {
 
   /** A persistent starting gift from the first legitimate Sun arrival. Continue restores only its saved pickup. */
   private placeLucidDreamGift() {
-    if (this.rng.genVersion < SUN_GIFT_GENERATION || !this.journalAuthentic() || this.meta.readOnly ||
+    if (!this.journalAuthentic() || this.meta.readOnly ||
         !this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT) || this.inventory.has(LUCID_DREAM_ID)) return;
     const floor = this.floors.get(FIRST_FLOOR), start = this.startRoom();
     const item = ITEM_BY_ID.get(LUCID_DREAM_ID);
@@ -3098,18 +3090,15 @@ export class Game {
 
   private skyRealm(): SkyRealm {
     if (!this.sky) {
-      const cloudRun = this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION;
-      this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), cloudRun, this.cloudWins);
+      this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), true, this.cloudWins);
       this.sky.onGuardianWon = animal => this.guardianWon(animal);
       // a deity won, in any kind of run: its achievement (issue #361). A restored win (restoreWon) calls nothing.
       this.sky.onDeityWon = (animal, floor) => this.bus.emit('deityWon', { animal, floor });
-      if (cloudRun) {
-        this.sky.restoreCloudWins(this.cloudWins,this.cloudGifts);
-        this.sky.onCloudWin = animal => {
-          if (!this.cloudWins.includes(animal)) this.cloudWins.push(animal);
-          this.checkpointCloudProgress();
-        };
-      }
+      this.sky.restoreCloudWins(this.cloudWins,this.cloudGifts);
+      this.sky.onCloudWin = animal => {
+        if (!this.cloudWins.includes(animal)) this.cloudWins.push(animal);
+        this.checkpointCloudProgress();
+      };
     }
     return this.sky;
   }
@@ -3162,8 +3151,7 @@ export class Game {
     if (world !== this.dw) return sim;
     // falling sand hears every changed cell too (worm-desert/README.md): a cell that turns to air under sand starts it falling
     const wake = world.onChange;
-    const placedFalls = supportsOuterLandmarks(this.rng.genVersion);
-    world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z, placedFalls); };
+    world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z, true); };
     return sim;
   }
 
@@ -3251,7 +3239,7 @@ export class Game {
   /** The sky's bounds for the passages (SKY.md §2.4): the top of the dungeon's sky, the deck, the floor, the crown. */
   private skyBounds(): SkyBounds {
     const {plans}=this.skyRealm();
-    const d = this.cloudWins.length && usesCloudSanctuaries(this.rng.genVersion) ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
+    const d = this.cloudWins.length ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
     return {
       top: SKY_TOP, floorOut: SKY_FLOOR_OUT,
       deck: [d.x, d.y, d.z],
@@ -3364,7 +3352,7 @@ export class Game {
     this.markDebugCommand();
     if (!Number.isInteger(k) || k < 1 || k > 6 || this.sandbox || this.gate.busy) return false;
     const { plans } = this.skyRealm();
-    if (k !== 6 && !plans.floors[k-1] || k === 6 && this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION && !this.sky?.fiveWon) return false;
+    if (k !== 6 && !plans.floors[k-1] || k === 6 && !this.sky?.fiveWon) return false;
     const p = k === 6 ? plans.totality.platforms[plans.totality.checkpoints[0]] : plans.floors[k - 1].route[0];
     const at: SkyCell = [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)];
     if (this.below) this.gate.start({ to: 'sky', at, float: true });
@@ -4157,10 +4145,8 @@ export class Game {
 
   private updateSand(dt: number) {
     if (!this.sandFall.pending) return;
-    const modern = supportsOuterLandmarks(this.rng.genVersion);
     const excavates = this.dw.terrain?.biomes.outerLandmarks?.desert !== undefined;
     const blocked = (x: number, y: number, z: number) => this.bodyIn(x, y, z);
-    if (!modern) { this.sandFall.step(this.world, undefined, blocked, excavates); return; }
 
     const b = this.player.body;
     type Impact = { x: number; y: number; z: number; m: number; distance: number };
@@ -4192,7 +4178,7 @@ export class Game {
    * Edge/foot contact, fluids, and intentionally phased players are not entombed. */
   private playerHeadBuried(): boolean {
     const p = this.player, b = p.body;
-    return supportsOuterLandmarks(this.rng.genVersion) && !p.dead && !p.ghost && !this.phasing &&
+    return !p.dead && !p.ghost && !this.phasing &&
       this.world.solid(Math.floor(b.x), Math.floor(b.y + p.eyeHeight), Math.floor(b.z));
   }
 
@@ -4828,12 +4814,12 @@ export class Game {
     return this.habitatTerrain ??= biomeTerrainOf(m);
   }
 
-  /** New exterior generation only. Dry rooms, the Sky and the legacy stilt village have no reef. */
+  /** Dry rooms, the Sky and the sandbox have no reef. */
   private newHarbour(sandbox: boolean): HarbourReefs | null {
     const t = this.dw.terrain;
     if (!t || sandbox || !t.biomes.outerLandmarks?.port) { return null; }
     const v = t.biomes.village;
-    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis, usesHarbourUpgrade(this.rng.genVersion));
+    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis);
     const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
     return new HarbourReefs(v.x, v.z, t.surfaceY, {
       wet: (x,y,z) => saltwater(t, wet, x,y,z),
@@ -4851,7 +4837,7 @@ export class Game {
         spatial.cue('windup', b.x, b.y, b.z);
         this.particles.burst(b.x,b.y+b.h,b.z,pal('el.water.foam'),6,0.8,0.05);
       },
-    }, t.biomes.coastAxis, usesHarbourUpgrade(this.rng.genVersion));
+    }, t.biomes.coastAxis);
   }
 
   private initMarine(e: Enemy) {
@@ -4863,7 +4849,7 @@ export class Game {
 
   private newHarbourShark(sandbox: boolean, offshore: number, offsetZ: number, slot: number): HarbourShark | null {
     const t = this.dw.terrain;
-    if (!t || sandbox || !usesWestSea(this.rng.genVersion) || !t.biomes.outerLandmarks?.port) return null;
+    if (!t || sandbox || !t.biomes.outerLandmarks?.port) return null;
     const v = t.biomes.village;
     const wet = (x: number, y: number, z: number) => !this.solid(x, y, z) && elemKind(this.world.elemAt(x, y, z)) === EL_WATER;
     const foam = (e: Enemy, n: number) => {
@@ -7706,7 +7692,7 @@ export class Game {
 
   /** Both solid halves address one bulb, one cooldown and one saved record at the hearth. */
   private labAnchorX(x: number, y: number, z: number) {
-    return this.rng?.genVersion === 50 || this.labs.has(this.stationKey(x, y, z)) ? x : x - 1;
+    return this.labs.has(this.stationKey(x, y, z)) ? x : x - 1;
   }
 
   private labAt(x: number, y: number, z: number) {
@@ -7777,7 +7763,7 @@ export class Game {
       this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('light.gold'), 30, 3, 0.07);
       sfx3.reveal();
       // the brewed flask is left on the alembic; it is held up in both hands only when taken out (the pickup hold); the toast names it (lab.brewed)
-      this.pickups.add('flask', x + (this.rng?.genVersion === 50 ? 0.5 : 1.5), y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
+      this.pickups.add('flask', x + 1.5, y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
       if (a.unlimited) this.hud.toastDrinkHint('lab.brewedUnlimited', { name: flaskName(flask) });
       else this.hud.toastDrinkHint('lab.brewed', { name: flaskName(flask), left: BREWS - a.brews, total: BREWS });
     } else if (r === 'boil') {
@@ -8353,7 +8339,7 @@ export class Game {
           }
         }
       }
-      if (this.realm === 'sky' && usesCloudSanctuaries(this.rng.genVersion) && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
+      if (this.realm === 'sky' && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
         this.cloudGifts.push(id);
         this.checkpointCloudProgress();
       }
@@ -10997,26 +10983,25 @@ export class Game {
   /** Surface presentation only. The Tree and the Sky realm have no weather state from here. */
   private drawOuterClimate(x: number, y: number, z: number, cavern: boolean, submerged: boolean, running: boolean, fog: THREE.Fog) {
     const a = this.outerAtmosphere, t = this.dw?.terrain;
-    if (!a || !t || this.rng.genVersion < OUTDOOR_ATMOSPHERE_FROM || !this.below || this.sandbox
+    if (!a || !t || !this.below || this.sandbox
       || cavern || submerged) {
       this.hideOuterClimate();
       return;
     }
-    const coastalSun = usesHarbourUpgrade(this.rng.genVersion);
     const coast = t.biomes.directionOf(BIOME.sea);
     const dx = x - t.cx, dz = z - t.cz;
     const west = coast ? dx * coast.x + dz * coast.z : 0;
     const across = coast ? dz * coast.x - dx * coast.z : 0;
-    const approaching = coastalSun && west > WEST_SUN_FIRST_LIGHT && coastSunCorridor(west, across) > 0;
+    const approaching = west > WEST_SUN_FIRST_LIGHT && coastSunCorridor(west, across) > 0;
     if (!approaching && Math.abs(dx) + Math.abs(dz) < BIOME_R) { this.hideOuterClimate(); return; }
     const s = t.biomes.sample(x, z).byKind;
     if (!approaching && s[BIOME.void] >= 1) { this.hideOuterClimate(); return; }
     const ground = t.height(Math.floor(x), Math.floor(z));
-    const gate = exteriorWeight({ generation: this.rng.genVersion, surfaceWorld: true, cavern, submerged,
+    const gate = exteriorWeight({ surfaceWorld: true, cavern, submerged,
       elevation: y - t.surfaceY - Math.max(ground, s[BIOME.sea] > 0.5 ? SEA : -Infinity) });
     const bearings = { desert: t.biomes.directionOf(BIOME.desert), ice: t.biomes.directionOf(BIOME.ice),
       mountains: t.biomes.directionOf(BIOME.mountains), sea: t.biomes.directionOf(BIOME.sea) };
-    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame, coastalSun);
+    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame);
     if (approaching && coast) {
       const v = t.biomes.village;
       holdCoastalSun(f, coast, west, across, (v.x - t.cx) * coast.x + (v.z - t.cz) * coast.z, gate);

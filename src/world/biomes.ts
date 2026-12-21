@@ -1,6 +1,5 @@
 import { OUTER_LANDMARK_KEYS, overlapStructures, ownOuterLandmarks, type OuterLandmarks, type Structure } from './outer-landmark';
 import { AIR, MAT } from '../content/materials';
-import { usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { portApneaSeabed } from './port-apnea';
 import { hash3 } from '../core/rng';
 import { RELIEF_LOW, SEA, topMaterial, vnoise } from './void';
@@ -13,7 +12,6 @@ const SECTOR_EDGE = 0.16;
 
 export const BIOME = { void: 0, sea: 1, desert: 2, mountains: 3, ice: 4 } as const;
 export type BiomeKind = typeof BIOME[keyof typeof BIOME];
-const OLD_SECTORS = [BIOME.sea, BIOME.desert, BIOME.mountains, BIOME.ice] as const;
 const WEST_SEA_SECTORS = [BIOME.mountains, BIOME.desert, BIOME.sea, BIOME.ice] as const;
 export type BiomeSample = { kind: BiomeKind; byKind: Readonly<Record<BiomeKind, number>> };
 export type BiomeDirection = { x: number; z: number; cardinal: 'east' | 'south' | 'west' | 'north'; azimuth: number };
@@ -67,14 +65,13 @@ export class Biomes {
   private readonly houses: House[];
   private readonly decks: Rect[];
 
-  readonly coastAxis: 1 | -1;
-  private readonly deepPort: boolean;
+  /** The sea lies west of the tree (issue #944 keeps only this layout); the field stays so mirrored formulas read clearly. */
+  readonly coastAxis: 1 | -1 = -1;
+  private readonly deepPort = true;
   private readonly sectors: readonly BiomeKind[];
 
-  constructor(private readonly seed: number, readonly cx: number, readonly cz: number, genVersion = 52) {
-    this.deepPort = usesHarbourUpgrade(genVersion);
-    this.coastAxis = usesWestSea(genVersion) ? -1 : 1;
-    this.sectors = this.coastAxis === -1 ? WEST_SEA_SECTORS : OLD_SECTORS;
+  constructor(private readonly seed: number, readonly cx: number, readonly cz: number) {
+    this.sectors = WEST_SEA_SECTORS;
     const reflected = (x: number) => cx + this.coastAxis * (x - cx);
     const r = (k: number) => hash3(seed ^ 0xb10e5, k, 11, 7);
     this.phase = [0, 1, 2, 3, 4].map(k => r(40 + k) * Math.PI * 2);
@@ -103,7 +100,8 @@ export class Biomes {
     ];
   }
 
-  /** Opt-in only, called by Mountains before the first block/chunk query. Replacement keeps legacy geometry out. */
+  /** Called by Mountains before the first block/chunk query. The landmarks replace the built-in village and temple,
+   *  which only a world without landmarks keeps (the sandbox and the exterior preview). */
   attachOuterLandmarks(plans: OuterLandmarks): void {
     if (this.landmarks) throw new Error('Outer landmarks already installed');
     const owned = ownOuterLandmarks(plans);
@@ -228,10 +226,8 @@ export class Biomes {
     const diveFloor=this.landmarks?.port?.reward?.id === 'port:freediving' ? portApneaSeabed(u+6,w,this.deepPort) : undefined;
     // The west coast samples a different relief. Give both mirrored reef homes enough open
     // water for the whole ray and its patrol, instead of letting a high sand bed cancel a slot.
-    // Nearby terrain smoothly springs back to its normal height; legacy reef geography is frozen.
-    const reef = this.coastAxis === -1
-      ? -6 + 0.4 * Math.hypot(Math.max(0, Math.abs(u + 6 - 45) - 4), Math.max(0, Math.abs(Math.abs(w) - 15) - 4))
-      : Infinity;
+    // Nearby terrain smoothly springs back to its normal height.
+    const reef = -6 + 0.4 * Math.hypot(Math.max(0, Math.abs(u + 6 - 45) - 4), Math.max(0, Math.abs(Math.abs(w) - 15) - 4));
     return Math.min(base, diveFloor ?? Infinity, reef);
   }
 

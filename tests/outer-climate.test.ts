@@ -4,12 +4,12 @@ import { sampleClimate, exteriorWeight, type ClimateWeights } from '../src/rende
 import { mountainGust } from '../src/render/outer-wind';
 import { landmarkExposure } from '../src/render/outdoor-exposure';
 
-// Model actual generation 53 without baking these coordinates into the climate application.
+// A layout without baking these coordinates into the climate application.
 const layout = { desert: { x: 0, z: 1 }, ice: { x: 0, z: -1 }, mountains: { x: 1, z: 0 }, sea: { x: -1, z: 0 } };
 const weights = (partial: Partial<ClimateWeights> = {}): ClimateWeights => ({
   [BIOME.void]: 1, [BIOME.sea]: 0, [BIOME.desert]: 0, [BIOME.mountains]: 0, [BIOME.ice]: 0, ...partial,
 });
-const outside = { surfaceWorld: true, cavern: false, submerged: false, elevation: 3, generation: 53 };
+const outside = { surfaceWorld: true, cavern: false, submerged: false, elevation: 3 };
 
 describe('continuous outdoor climate (#677)', () => {
   it('neutral Tree has an invisible zenith sun at any height; it is not the Sky finale', () => {
@@ -20,8 +20,7 @@ describe('continuous outdoor climate (#677)', () => {
     expect(exteriorWeight({ ...outside, surfaceWorld: false })).toBe(0);
   });
 
-  it('legacy worlds and cavern/submersion never receive exterior weather', () => {
-    for (const generation of [50, 51, 52]) expect(exteriorWeight({ ...outside, generation })).toBe(0);
+  it('cavern/submersion never receive exterior weather', () => {
     expect(exteriorWeight({ ...outside, cavern: true })).toBe(0);
     expect(exteriorWeight({ ...outside, submerged: true })).toBe(0);
     expect(exteriorWeight({ ...outside, elevation: -1 })).toBe(0);

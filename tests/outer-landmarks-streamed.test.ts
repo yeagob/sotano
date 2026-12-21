@@ -14,7 +14,7 @@ const around = [[1,0],[-1,0],[0,1],[0,-1]];
 
 function world(seed: number, version: number) {
   const r = new RunRandom(seed, version);
-  const t = new Mountains(r.fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, y0, WORLD_SIZE, outerLandmarkFactoryForRun(r), r.genVersion);
+  const t = new Mountains(r.fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, y0, WORLD_SIZE, outerLandmarkFactoryForRun(r));
   const w = new VoxelWorld(16, WORLD_SIZE.sy, 16);
   w.terrain = t;
   return [w,t] as const;
@@ -99,16 +99,5 @@ describe('full streamed world and authored chest approach', () => {
       }
     }
     expect(inaccessible).toEqual([]);
-  });
-  it('legacy terrain stays stone-for-stone identical between versions 50 and 51', () => {
-    const [a,t]=world(42,50), [b,u]=world(42,51);
-    expect(t.biomes.outerLandmarks).toBeUndefined();
-    expect(u.biomes.outerLandmarks).toBeUndefined();
-    for (const [x,z] of [[t.biomes.village.x,t.biomes.village.z],[t.biomes.temple.x,t.biomes.temple.z],[t.cx,t.cz+1550],[t.cx,t.cz-1550]]) {
-      for(let dx=-8;dx<=8;dx+=4)for(let dz=-8;dz<=8;dz+=4)for(let dy=0;dy<10;dy++){
-        const y=t.groundAt(x+dx,z+dz)+dy;
-        expect(a.get(x+dx,y,z+dz)).toBe(b.get(x+dx,y,z+dz));
-      }
-    }
   });
 });

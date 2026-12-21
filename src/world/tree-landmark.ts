@@ -92,7 +92,7 @@ export function landmarkTree(source: TreeLandmarkSource): VoxelWorld {
   const w = new VoxelWorld(source.sx, source.sy, source.sz);
   const run = new RunRandom(source.seed, source.generation);
   const tree = new GiantTree(w, source.surfaceY, i => run.fork('tree', i), () => source.walkway,
-    source.generation, undefined, source.layout);
+    undefined, source.layout);
   for (let i = 0; TREE_STORIES[i]!.y0 < CROWN_TOP; i++) tree.grow(i);
   return w;
 }

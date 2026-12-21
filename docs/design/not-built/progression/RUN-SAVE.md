@@ -174,15 +174,22 @@ They stay separate: the record is long-lived and migrates forward; a run lives f
 | Stored run | Result |
 |---|---|
 | Same `RUN_VERSION` and same `GEN_VERSION`, every field valid, fingerprints match | Resumable |
-| Same schema, v50 run on v51/v52, or v51 run on v52 (#292, exterior landmarks) | Resume with its original generator and run-time compatibility: old station footprints and views, original outer terrain, worm and draw pools remain valid. Keep the saved header's generation on Continue, backdrop, import and export and for newly carved floors. |
-| Other lower schema or unsupported generator | No Continue. Keep the local bytes untouched until the player accepts the existing replacement prompt for New game or a compatible imported run. An unsupported file run is set aside; the original file stays untouched. |
+| Lower schema or any older `GEN_VERSION` (issue #944: no older generator is kept before 1.0) | No Continue. Keep the local bytes untouched until the player accepts the existing replacement prompt for New game or a compatible imported run. An unsupported file run is set aside; the original file stays untouched. |
 | Higher `RUN_VERSION` or higher `GEN_VERSION` (a newer build wrote it; an older build was opened) | **Read-only**: not offered, not deleted, never written over. Runs played in this build are not saved; a toast says so once. An older build never destroys a newer save (the rule of SAVE §2) |
 
-Decision 3's "the save version is bumped" is met by storing `GEN_VERSION` in the run part: a generator bump is a run-save bump. `RUN_VERSION` itself is bumped by hand when the snapshot's layout changes (a field an older reader would misread).
+Decision 3's "the save version is bumped" is met by storing `GEN_VERSION` in the run part: a generator bump is a run-save bump.
+
+**Obsolete runs and old seed links before 1.0 (issue #944).** Until 1.0 the game keeps one generator, the current `GEN_VERSION`; no code path rebuilds an older world (`canReplayGeneration` in `src/core/seed.ts` accepts only the build's own generation). What a player sees with something older:
+
+- **A run saved by an older generation (the IndexedDB slot).** Continue is not offered (`RunAutosave.open` answers `unsupported`). The stored bytes are not deleted at once: they stay behind the replace question, and the first New game the player agrees to replaces them. Progress (`the-roots.meta`, the photos) is untouched.
+- **A `.rootsave` file whose run is older.** Its progress and photos are merged as for any file (never lowered); its run part is discarded (`runDiscarded`, the line `save.runDiscarded`), and no question is asked because nothing would be replaced. The file on disk is untouched.
+- **A seed link with an older `v` (`?seed=ABCD-EFGH&v=52`).** The `v` is ignored (`sharedGeneration`): the same seed opens with the current generator, so it builds the current world for that seed, not the world the link was shared from.
+
+A generator change that alters the world for a current seed still bumps `GEN_VERSION` by hand; from then on the previous generation is obsolete in the same way. `RUN_VERSION` itself is bumped by hand when the snapshot's layout changes (a field an older reader would misread).
 
 ### 9.3 The fingerprint: a safety net for a forgotten bump
 
-`GEN_VERSION` is bumped by hand "when generation changes enough that old codes produce different runs". A run save is stricter than a seed code: the voxel log only means something over a bit-exact regeneration. So each floor, right after it is carved, gets a fingerprint (a 32-bit hash of its band of the array, under a millisecond); the snapshot stores them; the resume compares each regenerated floor's fingerprint before applying the log, and a mismatch refuses to apply the voxel log; no fingerprint check is skipped for a supported older generator. A golden test keeps fingerprints of fixed seeds with the `GEN_VERSION` they were made under and fails when they change without a bump, so a generator change cannot ship unnoticed.
+`GEN_VERSION` is bumped by hand "when generation changes enough that old codes produce different runs". A run save is stricter than a seed code: the voxel log only means something over a bit-exact regeneration. So each floor, right after it is carved, gets a fingerprint (a 32-bit hash of its band of the array, under a millisecond); the snapshot stores them; the resume compares each regenerated floor's fingerprint before applying the log, and a mismatch refuses to apply the voxel log; no fingerprint check is ever skipped. A golden test keeps fingerprints of fixed seeds with the `GEN_VERSION` they were made under and fails when they change without a bump, so a generator change cannot ship unnoticed.
 
 Incidental Roots dressing retired for clear sightlines (#568) is removed outside the generator's layout. Its old materials still count in fingerprints, and the cleanup is not a recorded play edit. Old or new player placements are replayed over that clean default.
 

@@ -10,9 +10,9 @@ import { outerLandmarkFactoryForRun } from '../src/world/outer-landmark-content'
 
 const cx = WORLD_SIZE.sx >> 1, cz = WORLD_SIZE.sz >> 1;
 const tree = { x: cx + 0.5, z: cz + 0.5 };
-function terrain(seed: number, version: number) {
-  const run = new RunRandom(seed, version);
-  return new Mountains(run.fork('mountains'), cx, cz, SURFACE_Y, WORLD_SIZE, outerLandmarkFactoryForRun(run), version);
+function terrain(seed: number) {
+  const run = new RunRandom(seed);
+  return new Mountains(run.fork('mountains'), cx, cz, SURFACE_Y, WORLD_SIZE, outerLandmarkFactoryForRun(run));
 }
 
 describe('Prescience exterior bearing', () => {
@@ -25,9 +25,9 @@ describe('Prescience exterior bearing', () => {
     expect(compassBearing(tree, { x: tree.x, z: tree.z + 100 }, -Math.PI, 0)).toBe(0);
   });
 
-  for (const [seed, version] of [[42, 57], [156, 57], [42, 52]]) {
-    it(`tracks all exact entrance bearings in seed ${seed}, gen ${version}`, () => {
-      const t = terrain(seed, version), plans = t.biomes.outerLandmarks!;
+  for (const seed of [42, 156]) {
+    it(`tracks all exact entrance bearings in seed ${seed}`, () => {
+      const t = terrain(seed), plans = t.biomes.outerLandmarks!;
       for (const region of OUTER_LANDMARK_KEYS) {
         const { x, z } = plans[region]!.entrance;
         const origin = { x: x + 120.5, z: z - 74.5 };
@@ -43,13 +43,10 @@ describe('Prescience exterior bearing', () => {
     });
   }
 
-  it('follows saved world east/west semantics and a displaced approach instead of projecting onto its cardinal axis', () => {
-    const current = terrain(42, 57).biomes.outerLandmarks!;
-    const legacy = terrain(42, 52).biomes.outerLandmarks!;
+  it('follows the world east/west semantics and a displaced approach instead of projecting onto its cardinal axis', () => {
+    const current = terrain(42).biomes.outerLandmarks!;
     expect(current.port!.entrance.x).toBeLessThan(cx);
-    expect(legacy.port!.entrance.x).toBeGreaterThan(cx);
     expect(current.mountain!.entrance.x).toBeGreaterThan(cx);
-    expect(legacy.mountain!.entrance.x).toBeLessThan(cx);
     const approach = { x: current.mountain!.entrance.x - 420.5, z: tree.z };
     const f = prescienceFrame(approach, -Math.PI / 2, tree, current, 'mountain');
     expect(f.local).toBe('mountain');
@@ -59,16 +56,15 @@ describe('Prescience exterior bearing', () => {
   });
 
   it('keeps global markers on the plain without naming a local destination, even beside the tree', () => {
-    const plans = terrain(42, 57).biomes.outerLandmarks;
+    const plans = terrain(42).biomes.outerLandmarks;
     const frame = prescienceFrame(tree, 0, tree, plans, null);
     expect(Object.keys(frame.markers)).toHaveLength(4);
     expect(frame.local).toBeNull();
     expect(frame.tree).toBeNull();
   });
 
-  it('does not invent entrances for old worlds; the tree return still works', () => {
-    const plans = terrain(42, 51).biomes.outerLandmarks;
-    expect(prescienceFrame({ x: tree.x - 100, z: tree.z }, 0, tree, plans, 'port'))
+  it('does not invent entrances for a world without landmarks; the tree return still works', () => {
+    expect(prescienceFrame({ x: tree.x - 100, z: tree.z }, 0, tree, undefined, 'port'))
       .toEqual({ markers: {}, local: null, tree: 90 });
   });
 });
@@ -85,7 +81,7 @@ describe('exterior Prescience HUD', () => {
   }, 240_000);
 
   function surface() {
-    const t = terrain(42, 57);
+    const t = terrain(42);
     const dw = { terrain: t };
     const body = { x: t.cx, y: SURFACE_Y + 1, z: t.cz };
     const player = { body, yaw: 0, dead: false };

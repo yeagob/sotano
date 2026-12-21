@@ -1,16 +1,9 @@
 import { pal } from '../palette';
-import { defineItem, hook, type ItemDef } from '../../items/types';
-import { SUN_GIFT_GENERATION } from '../../core/seed';
+import { defineItem, hook } from '../../items/types';
 import { PHASE_CAP, PHASE_SECONDS, PHASE_STATUS } from '../../game/phase';
 
 export const LUCID_DREAM_ID = 'luciddream';
 export const SUN_ARRIVAL_ACHIEVEMENT = 'sun.illumination';
-
-/** The old lottery entries stay in older seeded runs and never get substituted in a saved pedestal. */
-export function lucidDreamPoolItems(items: readonly ItemDef[], generation: number): readonly ItemDef[] {
-  return generation >= SUN_GIFT_GENERATION ? items : items.map(item =>
-    item.id === LUCID_DREAM_ID ? { ...item, pools: { vault: 1, boss: 0.5 } } : item);
-}
 
 // Lucid Dream (docs/design/built/practices/MIRACLES.md, miracle #122): a bomb, a key or a heart that is collected
 // starts a phase; the body flies and passes through every block for the time it lasts. The rules that move the body
