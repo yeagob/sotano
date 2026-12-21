@@ -485,6 +485,7 @@ export class Game {
   private lightTorch = true;
   /** The Graphics page's light on objects: projections, the chest, pickups, loose cubes and the hands take the rooms' light. */
   private lightObject = true;
+  private pickupPreview = true;
   /** The brightness in effect (-50 to +50) and the value the player saved (undefined until the bar is moved). */
   private brightnessNow = 0;
   private brightnessSaved: number | undefined;
@@ -1137,6 +1138,8 @@ export class Game {
     this.lightIntention = saved.intentionLight;
     this.lightTorch = saved.torchLight;
     this.lightObject = saved.objectLight;
+    this.pickupPreview = saved.pickupPreview;
+    this.hud.setPickupPreview(this.pickupPreview);
     this.brightnessSaved = saved.brightness;
     this.brightnessNow = brightnessOf(saved, isTouchDevice());
     this.lightScale = lightSourceScale(brightnessMultiplier(this.brightnessNow));
@@ -3818,9 +3821,9 @@ export class Game {
     for (const s of r.newSynergies) this.bus.emit('synergyOn', { synergy: s.id });
     this.clampHealth();
     this.hud.setItems(this.inventory.items.map(i => i.def));
-    this.hud.itemBanner(def, r.changes, r.newSynergies);
+    if (this.pickupPreview !== false) this.hud.itemBanner(def, r.changes, r.newSynergies);
     this.hud.flash(def.color);
-    this.hands.holdUp(def);
+    if (this.pickupPreview !== false) this.hands.holdUp(def);
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, def.color, 30, 4, 0.08);
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.core'), 16, 3, 0.06);
@@ -7756,7 +7759,7 @@ export class Game {
     this.bus.emit('cook', { meal: meal.potion, part: top.kind });
     this.hands.placed();
     // the crafted meal is held up in both hands, as a monster's drop is when taken (hands.holdUp), with its name in the toast
-    this.hands.holdUp(flaskDef(meal));
+    if (this.pickupPreview !== false) this.hands.holdUp(flaskDef(meal));
     this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('light.gold'), 16, 2, 0.06);
     sfx.pickup();
     this.hud.toastDrinkHint('kitchen.cooked', { name: flaskName(meal), left: COOKS - k.cooks, total: COOKS });
@@ -8310,7 +8313,7 @@ export class Game {
         if (carried && p.delay <= 0 && this.player.hand.length < Math.floor(this.stats.get('carry'))) {
           this.pickups.take(p);
           this.player.gain(carried);
-          this.hands.holdUp(carriedDef(carried));
+          if (this.pickupPreview !== false) this.hands.holdUp(carriedDef(carried));
           if (typeof carried === 'object') {
             if (isFlask(carried)) this.hud.toastDrinkHint('hand.took', { item: this.carriedName(carried) }, carried);
             else this.hud.toast('hand.took', { item: this.carriedName(carried) });
@@ -10549,7 +10552,7 @@ export class Game {
   }
 
   private saveGraphics(fov: number) {
-    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, brightness: this.brightnessSaved };
+    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, pickupPreview: this.pickupPreview, brightness: this.brightnessSaved };
     saveSettings(record);
   }
 
@@ -12046,6 +12049,11 @@ export class Game {
     else if (act === 'map-zoom-out' || act === 'map-zoom-in') this.hud.stepMapZoom(act === 'map-zoom-in' ? 1 : -1);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
     else if (act === 'bright-down' || act === 'bright-up') this.setBrightness(stepBrightness(this.brightnessNow, act === 'bright-up' ? 1 : -1));
+    else if (act === 'pickup-preview') {
+      this.pickupPreview = !this.pickupPreview;
+      this.hud.setPickupPreview(this.pickupPreview);
+      this.saveGraphics(this.fovNow);
+    }
     else if (act === 'light-practice' || act === 'light-intention' || act === 'light-torch' || act === 'light-object') this.toggleLight(act === 'light-practice' ? 'practice' : act === 'light-intention' ? 'intention' : act === 'light-object' ? 'object' : 'torch');
   }
 

@@ -132,6 +132,7 @@ export const ES: Catalog = {
     'graphics.practiceLight': 'Luz de las prácticas',
     'graphics.intentionLight': 'Luz de las intenciones',
     'graphics.torchLight': 'Luz de las antorchas',
+    'menu.pickupPreview': 'Previsualización al recoger objetos',
     'graphics.objectLight': 'Luz sobre los objetos',
     'graphics.lightOn': 'Encendida',
     'graphics.lightOff': 'Apagada',

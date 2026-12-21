@@ -99,6 +99,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   // the graphics switches are the settings record (the-roots.settings), never the run; the lights are rebuilt each frame
   lightPractice: D('the graphics record, not the run'), lightIntention: D('the graphics record, not the run'),
   lightTorch: D('the graphics record, not the run'), lightObject: D('the graphics record, not the run'),
+  pickupPreview: D('the player settings record, not the run'),
   brightnessNow: D('the graphics record, not the run'), brightnessSaved: D('the graphics record, not the run'),
   lightScale: D('the graphics record, not the run'),
   handsFrame: D('per frame'), objectScan: D('per frame'), lightBursts: D('a second of light after a love explosion'),

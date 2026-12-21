@@ -109,7 +109,7 @@ describe('the Throat and the Heart: a friend\'s hit makes a friend (#362)', () =
       expect(start).toBe(barStart(foe.maxHp));
       g.damageActor(foe, 2, 'contact', 'doubt', friend.id);
       expect(touch).toHaveBeenCalledTimes(1);
-      expect(touch.mock.calls[0]).toEqual([foe.id, 2, 0, 0, 'contact', 'doubt', 'positive', true]);
+      expect(touch.mock.calls[0]).toEqual([foe.id, 2, 0, 0, 'contact', 'doubt', 'positive', true, true]);
       expect(foe.hp).toBeCloseTo(start + 2);
       expect(foe.faction).toBe('projection');
       for (let i = 0; i < 200 && foe.faction === 'projection'; i++) g.damageActor(foe, 2, 'contact', 'doubt', friend.id);

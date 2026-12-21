@@ -91,10 +91,10 @@ describe('the seven chakras (#362)', () => {
     }
   });
 
-  it('puts every Miracles practice in the crown', () => {
+  it('keeps the existing Crown miracles and the passive wall climb in Root', () => {
     const miracles = ITEMS.filter(d => d.tags?.includes('milagros')).map(d => d.id);
-    expect(miracles.sort()).toEqual(['drlauncher', 'kairos', 'luciddream', 'solvecoagula']);
-    for (const id of miracles) expect(chakraOf(ITEM_BY_ID.get(id)!), id).toBe('crown');
+    expect(miracles.sort()).toEqual(['drlauncher', 'kairos', 'luciddream', 'solvecoagula', 'wall-slide']);
+    for (const id of miracles) expect(chakraOf(ITEM_BY_ID.get(id)!), id).toBe(id === 'wall-slide' ? 'root' : 'crown');
   });
 
   it('has one synergy per chakra that needs four practices of it, and no state of being is left', () => {
