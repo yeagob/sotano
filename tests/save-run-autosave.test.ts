@@ -358,7 +358,7 @@ describe('the title offers Continue and its resume preview only for an unfinishe
     expect(game.act).not.toHaveBeenCalled();
     expect((await runs.readHeader())?.savedAt).toBe(s.header.savedAt);
     els['continue-run'].click();
-    await new Promise(r => setTimeout(r, 20));
+    await vi.waitFor(() => expect(game.act).toHaveBeenCalled());
     expect(game.resume).toHaveBeenCalledExactlyOnceWith(s);
     expect(game.act).toHaveBeenCalledExactlyOnceWith('resume');
   });
