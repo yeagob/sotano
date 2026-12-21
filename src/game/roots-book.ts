@@ -217,7 +217,7 @@ export class RootsBook {
   private cursorAnchor(displayed: number): number {
     const offset = displayed - this.firstBook;
     if (offset >= 0 && offset < this.guidePages && this.practicePagesBeforeAchievements) {
-      // The order written to run saves stays achievements, then practices, in both editions.
+      // Save anchors keep achievements then practices; new potion anchors are appended after both.
       return offset < this.practicePagesBeforeAchievements
         ? displayed + this.priorGuidePages
         : displayed - this.practicePagesBeforeAchievements;

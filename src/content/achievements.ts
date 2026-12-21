@@ -58,7 +58,7 @@ export const ACHIEVEMENT_DEITIES = ['panda', 'koala', 'elephant', 'lion', 'horse
 /** The meditations of the catalogue: the scene ids of src/content/presences/meditations.ts. */
 export const ACHIEVEMENT_MEDITATIONS = ['ground', 'dusk', 'night', 'box', 'warm', 'river'] as const;
 export const KUNDALINI_MEDITATIONS = ['mula', 'sufi', 'fire'] as const;
-export type BookAchievementSection = 'tutorial' | 'achievements' | 'practices';
+export type BookAchievementSection = 'tutorial' | 'achievements' | 'practices' | 'potions';
 
 /**
  * The final achievement's id. The completion percentage (COMPLETION.md) does not count it: it is the reward for reaching
