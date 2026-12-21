@@ -1640,7 +1640,7 @@ const messages = {
   'achievement.synergy.compound-effect.name': 'Small Gains Add Up',
   'achievement.synergy.compound-effect.desc': 'Hold Kaizen and Mindful Focus together: the synergy Compound Effect turns on.',
   'achievement.synergy.flooding.name': 'Facing It All',
-  'achievement.synergy.flooding.desc': 'Hold Step Outside Your Comfort Zone and Chain of Favors together: the synergy Flooding turns on.',
+  'achievement.synergy.flooding.desc': 'Hold Step Outside Your Comfort Zone and Chain of Favors together: the synergy Total Expansion turns on.',
   'achievement.synergy.hearth.name': 'By the Fire',
   'achievement.synergy.hearth.desc': 'Hold three fire practices at once: the synergy Hearth turns on.',
   'achievement.synergy.doublehelix.name': 'Twin Strands',

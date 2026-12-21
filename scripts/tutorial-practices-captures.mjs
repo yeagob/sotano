@@ -199,8 +199,8 @@ try {
           }
           if (name === 'synergies') {
             const block = clone('.syns');
-            const item = [...block.querySelectorAll('li.on')].find(li => li.textContent.includes('Flooding') || li.textContent.includes('Inundación'));
-            if (!item) throw new Error('Missing active Flooding synergy: '+block.textContent);
+            const item = [...block.querySelectorAll('li.on')].find(li => li.textContent.includes('Total Expansion') || li.textContent.includes('Expansión total'));
+            if (!item) throw new Error('Missing active Total Expansion synergy: '+block.textContent);
             block.replaceChildren(item);
             const h = document.querySelector('#inventory .syns').previousElementSibling.cloneNode(true);
             stage.style.justifyContent = 'center';
