@@ -150,13 +150,57 @@ describe('stacks per drink', () => {
     expect(last.params).toMatchObject({ n: 2, value: 10 });
   });
 
-  it('the damage practice adds damage per stack, read from the stat sheet', () => {
-    const { inv, drink, stats } = setup();
-    inv.gain('herbalism');
-    const base = stats.all.damage;
-    drink('plain-tonic');
-    expect(stats.all.damage).toBeCloseTo(base + 0.35, 9);
+
+});
+
+describe.each([
+  { id: 'harahachibu', stat: 'jump', right: ['meal-small', 'meal-hearty'], wrong: 'plain-tonic' },
+  { id: 'herbalism', stat: 'damage', right: ['plain-tonic', 'ember-tonic'], wrong: 'meal-small' },
+] as const)('one copy of $id grows through its own consumables', ({ id, stat, right, wrong }) => {
+  it('starts at +13%, adds five 13-point steps, and ignores wrong consumables and the sixth correct one', () => {
+    const { inv, stats, drink, toasts } = setup();
+    expect(inv.gain(id)?.instance.stacks).toBe(1);
+    expect(stats.all[stat]).toBeCloseTo(BASE_STATS[stat] * 1.13);
+    expect(inv.gain(id)).toBeNull();
+    expect(duplicateChoices(inv)).not.toContain(id);
+    drink(wrong);
+    expect(inv.items[0].stacks).toBe(1);
+    for (let i = 1; i <= 5; i++) {
+      drink(right[i % right.length]!);
+      expect(stats.all[stat]).toBeCloseTo(BASE_STATS[stat] * (1 + 0.13 * (i + 1)));
+    }
+    drink(right[0]!);
+    expect(inv.serialize()).toEqual([{ id, stacks: 6 }]);
+    expect(stats.all[stat]).toBeCloseTo(BASE_STATS[stat] * 1.78);
+    expect(toasts).toHaveLength(5);
+    expect(toasts.at(-1)?.params).toEqual({ n: 6, value: 78 });
+    const restored = setup();
+    restored.inv.restore(inv.serialize());
+    expect(restored.inv.serialize()).toEqual(inv.serialize());
+    expect(restored.stats.all[stat]).toBeCloseTo(stats.all[stat]);
   });
+
+  it('keeps the highest saved tier of any legacy duplicates; plain IDs retain the pickup tier', () => {
+    const { inv, stats, drink } = setup();
+    inv.restore([id, { id, stacks: 5 }, { id, stacks: 3 }]);
+    expect(inv.serialize()).toEqual([{ id, stacks: 5 }]);
+    expect(stats.all[stat]).toBeCloseTo(BASE_STATS[stat] * 1.65);
+    drink(right[0]!);
+    expect(stats.all[stat]).toBeCloseTo(BASE_STATS[stat] * 1.78);
+    inv.restore([id]);
+    expect(inv.serialize()).toEqual([{ id, stacks: 1 }]);
+    expect(stats.all[stat]).toBeCloseTo(BASE_STATS[stat] * 1.13);
+  });
+});
+
+it('Keep Memories keeps its Roots source and cannot be granted or restored twice', () => {
+  const { inv } = setup();
+  expect(stackOf('instant-camera').pools).toEqual({ roots: 1 });
+  expect(inv.gain('instant-camera')).not.toBeNull();
+  expect(inv.gain('instant-camera')).toBeNull();
+  expect(duplicateChoices(inv)).not.toContain('instant-camera');
+  inv.restore(['instant-camera', 'instant-camera']);
+  expect(inv.serialize()).toEqual(['instant-camera']);
 });
 
 describe('meal and potion routing', () => {

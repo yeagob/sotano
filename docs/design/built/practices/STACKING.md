@@ -10,7 +10,7 @@ A drink is a **meal** when its potion is `meal` in `src/content/potions.ts`, oth
 
 ## Stacking by default (every practice)
 
-Built with issue #342; the rules are in [not-built/practices/STACKING-DEFAULT](../../not-built/practices/STACKING-DEFAULT.md). Every practice stacks unless its `ItemDef` says `stackable: false` (`isStackable`, `src/items/types.ts`). No practice says so yet: the owner names those one by one.
+Built with issue #342; the rules are in [not-built/practices/STACKING-DEFAULT](../../not-built/practices/STACKING-DEFAULT.md). Every practice stacks unless its `ItemDef` says `stackable: false` (`isStackable`, `src/items/types.ts`). Unique copies can still grow from consumables: that progression is independent of copies.
 
 - **A copy adds one step.** A second pickup of a practice installs its stat modifiers, hooks and `onGain` again. Two copies of +1 reach give +2.
 - **Multipliers add their steps.** Copies of one practice with a multiplier above 1 add their increments: two copies of ×2 give ×3, three give ×4. Copies below 1 compound: two copies of ×0.7 give ×0.49, so a cost never reaches zero. Different practices still multiply with each other, as before.
@@ -24,12 +24,12 @@ Built with issue #342; the rules are in [not-built/practices/STACKING-DEFAULT](.
 | id | Name | Counts | Stat per stack | Max | Path | Quality | Inspired by |
 |---|---|---|---|---|---|---|---|
 | `teaceremony` | Tea Ceremony | potion | move speed +0.05 | 6 | mind | 1 | The Japanese tea ceremony (chadō) |
-| `herbalism` | Herbal Lore | potion | force +0.35 | 6 | body | 1 | Hildegard of Bingen, Physica (12th century) |
+| `herbalism` | Stay Hydrated | potion | force +13 percentage points | 6 | body | 1 | — |
 | `distillation` | Macerate | potion | jump +0.07 | 7 | mind | 1 | Maceration |
 | `spagyric` | Spagyric Art | potion | fire rate +0.12 per second | 6 | will | 1 | Paracelsus' spagyric medicine (16th century) |
 | `mindfuleating` | Mindful Eating | meal | move speed +0.05 | 6 | body | 1 | Mindful eating (contemplative practice) |
 | `breakingbread` | Breaking Bread | meal | force +0.35 | 6 | emotion | 1 | Sharing a meal as reconciliation (many traditions) |
-| `harahachibu` | Hara Hachi Bu | meal | jump +0.06 | 6 | body | 1 | Hara hachi bu, the Okinawan habit of eating until 80% full |
+| `harahachibu` | Eat Without Filling Up | meal | jump height +13 percentage points | 6 | body | 1 | Hara hachi bu, the Okinawan habit of eating until 80% full |
 | `grace` | Give Thanks for Your Food | meal | fire rate +13 percentage points | 6 | emotion | 1 | — |
 | `nourishment` | Nourishment | potion or meal | move speed +0.02, force +0.15, jump +0.025, fire rate +0.05 per second | 8 | body | 2 | Nourishment as care of the whole self |
 
@@ -46,20 +46,20 @@ Every drink of a stacking practice only ever adds to it. No drink hurts the play
 ## Effect lines (the numbers the player reads)
 
 - Tea Ceremony: every potion you drink: move speed +5%, up to 6 times (starts at 1).
-- Herbal Lore: every potion you drink: force +0.35, up to 6 times (starts at 1).
+- Stay Hydrated: one copy; +13% force on pickup, then +13 percentage points for each of the first five potions regardless of recipe, up to +78%.
 - Macerate: only one copy. Jump height starts at +7%; each potion adds 7 percentage points up to +49% after six potions. Restoring legacy copies keeps the highest saved tier, without counting the same drinks twice.
 - Spagyric Art: every potion you drink: fire rate +0.12 per second, up to 6 times (starts at 1).
 - Mindful Eating: every meal you eat: move speed +5%, up to 6 times (starts at 1).
 - Breaking Bread: every meal you eat: force +0.35, up to 6 times (starts at 1).
-- Hara Hachi Bu: every meal you eat: jump +6%, up to 6 times (starts at 1).
+- Eat Without Filling Up: one copy; +13% jump height on pickup, then +13 percentage points for each of the first five meals, up to +78%.
 - Give Thanks for Your Food: one copy only. +13% fire rate on pickup; the first five meals add 13 percentage points each, up to +78%.
 - Nourishment: every potion or meal you drink: move speed +2%, force +0.15, jump +2.5%, fire rate +0.05 per second, up to 8 times (starts at 1).
 
 ## Engine
 
-- `ItemDef.stack?: { max, stats }`. Stack modifiers are `add` only (validated), installed per copy as `stats × stacks` under the source `item:<uid>:stack`.
+- `ItemDef.stack?: { max, initial, stats }`. Stack modifiers use additive values or positive multiplier steps. A ×1.13 multiplier contributes thirteen additive percentage points per tier, not repeated compounding.
 - `ItemApi.addStack(n = 1): number`, bound per held copy. It clamps to `max`, changes only the stat sheet (no hook is reinstalled inside an emit) and returns the new count. Synergies get a no-op.
-- `ItemInstance.stacks`. Save format: a copy without stacks is still its plain id; a copy with stacks is `{ id, stacks }`. Old saves restore with zero stacks. Restore clamps and drops garbage.
+- `ItemInstance.stacks`. Save format: a copy without stacks is still its plain id; a copy with stacks is `{ id, stacks }`. A plain legacy ID uses the initial tier where defined; legacy duplicate copies of unique practices keep only the highest restored tier. Restore clamps and drops invalid data.
 - The drink hook has id `stack` and priority 60 (`src/content/items/stacking.ts`).
 - The inventory detail shows `×n / max` per copy (`inv.stacks`).
 

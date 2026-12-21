@@ -1,12 +1,12 @@
 import { pal } from '../palette';
 import { defineItem } from '../../items/types';
-import { pct, stackOf, stackOnDrink } from './stacking';
+import { pct, stackOnDrink } from './stacking';
 
 export default defineItem({
   id: 'harahachibu',
-  name: 'Hara Hachi Bu',
-  description: 'Stop when you are about eight parts full out of ten, and keep the rest for tomorrow.',
-  effect: 'Every meal you eat: jump +6%, up to 6 times (starts at 1).',
+  name: "Eat Without Filling Up",
+  description: "When you eat until you’re too full, your body feels clumsy and heavy.",
+  effect: "Increases your jump height by 13%. Each of the first five meals you consume adds 13 percentage points, up to 78%.",
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'meal', 'nourish'],
   color: pal('path.body.glow'),
@@ -14,22 +14,22 @@ export default defineItem({
   icon: {
     rows: [
       '............',
-      '.....dd.....',
-      '....dddd....',
-      '...ddcdd....',
-      '...dddd.....',
-      '..ddcdd.....',
-      '..dddaadd...',
-      '..ddaaaadd..',
-      '.dddaaaadd..',
-      '.bccaaaacc..',
-      '..bbaaaabb..',
+      '............',
+      '............',
+      '............',
+      '.cccccccccc.',
+      '.b........b.',
+      '.b........b.',
+      '..b......b..',
+      '..bcddddcb..',
+      '...bccccb...',
+      '....bbbb....',
       '............',
     ],
-    palette: { a: pal('mat.grass.outline'), b: pal('path.body.dark'), c: pal('path.body.base'), d: pal('bone.paper') },
+    palette: { b: pal('path.body.dark'), c: pal('path.body.base'), d: pal('bone.paper') },
   },
-  stack: stackOf(6, [{ stat: 'jump', layer: 'add', value: 0.06 }]),
-  hooks: [stackOnDrink('meal', n => ({ value: pct(n, 0.06) }))],
-  messages: { stack: 'Hara Hachi Bu ×{n}: jump +{value}%' },
-  onGain: api => { api.addStack(1); },
+  stackable: false,
+  stack: { max: 6, initial: 1, stats: [{ stat: 'jump', layer: 'mul', value: 1.13 }] },
+  hooks: [stackOnDrink('meal', n => ({ value: pct(n, 0.13) }), true)],
+  messages: { stack: "Eat Without Filling Up ({n}/6): jump height +{value}%" },
 });

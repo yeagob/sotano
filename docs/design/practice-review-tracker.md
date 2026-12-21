@@ -2,7 +2,7 @@
 
 Fuente única para el cursor de revisión, en orden alfabético de ID. No cambiar identificadores al renombrar. Antes de revisar, leer ficha completa y después validar por separado nombre, frases, enseñanza y efecto. Mantener la misma frase al recoger y en pausa, salvo decisión explícita. Intentar que tenga ritmo y rima natural en castellano e inglés, sin perder el sentido; no sustituir texto aprobado por propuestas sin validar. La fuente es opcional: solo se muestra si se conserva deliberadamente. Uso del lector: [READ-PRACTICE](../../tools/book-editor/READ-PRACTICE.md).
 
-**Siguiente/en curso:** `harahachibu`. `dowsing` sigue aplazada, sin cambios.
+**Siguiente/en curso:** `irimi`. `dowsing` sigue aplazada, sin cambios.
 
 | ID | Revisión | Integración |
 | --- | --- | --- |
@@ -49,6 +49,10 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `grounding` | Enraizarse; revisión aprobada | #1133 |
 | `guarding-the-centre` | Frenar; revisión aprobada | #1133 |
 | `habitstack` | Cadena de favores; dos ondas conectadas y tope de dos copias | #1133 |
+
+| `harahachibu` | Comer sin llenarte; textos, cuenco casi vacío, una copia y hasta +78 % de salto con comidas | #1135 |
+| `herbalism` | Hidratarse; textos, botella transparente, una copia y hasta +78 % de fuerza con pociones | #1135 |
+| `instant-camera` | Guardar recuerdos; textos, una copia; cámara y recompensa especial intactas | #1135 |
 
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.
