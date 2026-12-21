@@ -266,9 +266,10 @@ describe('ingredient field guide (#1001)', () => {
     setLocale('es');
     const options = { discoveries: ['panic:black', 'panic:red:ally', 'ice-giant:guard:1', 'unknown'] };
     const html = recipeBookHtml(book, icons, 'keyboard', options);
-    expect(html).toContain('1 corazón · familia Ímpetu');
+    expect(html).toContain('1 corazón de un ser de la familia Ímpetu');
     const guide = html.split('data-chapter="guide"')[1].split('</section>')[0];
     expect(guide.match(/data-source=/g)).toHaveLength(2);
+    expect(guide).toContain('Las proyecciones suelen dejar partes al liberarlas.');
     expect(guide).toContain('part:ice-giant.heart');
     expect(guide).not.toContain('part:ice-giant.essence');
     expect(guide).not.toContain('doubt');

@@ -8,7 +8,7 @@ A released projection may leave **parts** of itself: its **flesh**, its **heart*
 
 ## Player-facing names
 
-Body, Mind and Heart identify their source projection in English and Spanish. The existing named shells and threads retain their original names, including the cartographer's shell and silk thread; Essence keeps its existing names. Only display names change: stable part IDs, drops, probabilities, recipes and saves stay unchanged. `second-guessing` is Insecurity / Inseguridad; `what-if` is What If It Goes Wrong? / ¿Y si sale mal?.
+Ordinary bodies, minds, hearts and essences share one item name and icon per kind and ingredient family: Matter, Ideas, Feeling and Drive (Materia, Ideas, Sentir and Ímpetu in Spanish). Each collected specimen keeps its source, visible in the hand tooltip. Exact, lineage and same/different-being recipes and exchanges still use that source, and earlier saves keep their original keys. Named shells and threads keep both their names and art. The same family rule applies to ordinary creature parts and peaceful gifts with a potion affinity. Release odds and deterministic selection are unchanged.
 
 ## The chances
 
@@ -38,9 +38,9 @@ Collecting a part lifts it into the hand, with the hold-up and no burst. Parts h
 
 ## Icons
 
-The [12 × 12 part icons](../../../../src/content/part-icons.ts) use a stepped base for Body, a fork for Mind and a broad, pointed heart for Heart. Only the tone varies by source. The two darkest generated palettes use a lighter cold rim on ordinary parts so they remain visible in the hand.
+The [12 × 12 part icons](../../../../src/content/part-icons.ts) use a stepped base for Body, a fork for Mind and a broad, pointed heart for Heart. Ordinary parts use one of the four existing family palettes; essence keeps its own silhouette.
 
-The Lectern's silk and Panic's cracked husk keep their own art. The shells of Avoidance, Alarm, Perfectionism and Dread and the threads of Resentment and Paralysis keep their previous generated icons. Essence (including closed eyes), gifts from beings of imagination and exterior ingredients keep their original images.
+The Lectern's silk and Panic's cracked husk keep their own art. The shells of Avoidance, Alarm, Perfectionism and Dread and the threads of Resentment and Paralysis keep their previous generated icons. The Lectern’s blank page, Panic’s closed eyes and Avoidance’s open shell also keep their original images.
 
 ## Exterior creature ingredients
 

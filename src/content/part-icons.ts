@@ -2,6 +2,7 @@
 import type { ItemIcon } from '../items/types';
 import { pal } from './palette';
 import type { PartKind } from './parts';
+import type { PartFamily } from './patterns';
 
 type Family = Exclude<PartKind, 'essence'>;
 const FAMILY_ROWS: Record<Family, string[]> = {
@@ -278,6 +279,23 @@ const namedParts = new Set([
   'avoidance.flesh', 'alarm.flesh', 'perfectionism.flesh', 'dread.flesh',
   'resentment.flesh', 'paralysis.heart',
 ]);
+/** Named objects and hand-drawn special silhouettes keep their exact identity and art. */
+export function hasSpecialPartArt(id: string): boolean {
+  return namedParts.has(id) || id === 'critic.mind' || id === 'panic.flesh' ||
+    id === 'critic.essence' || id === 'panic.essence' || id === 'avoidance.essence';
+}
+
+/** Reuse the game's kind silhouettes and its existing family palette. */
+export function familyPartIcon(family: PartFamily, kind: PartKind): ItemIcon {
+  return {
+    rows: kind === 'essence' ? BASE_ROWS.essence : FAMILY_ROWS[kind],
+    palette: {
+      m: pal(`path.${family}.shadow`), d: pal(`path.${family}.dark`),
+      b: pal(`path.${family}.base`), w: pal(`path.${family}.glow`),
+    },
+  };
+}
+
 const exterior = new Set(['ice-giant', 'mountain-goat', 'golden-eagle', 'harbour-ray', 'harbour-shark']);
 
 export function bestiaryPartIcon(source: string, kind: PartKind): ItemIcon {

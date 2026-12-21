@@ -7,7 +7,10 @@ import { Rng } from '../src/core/rng';
 import { LOCALES } from '../src/i18n/locales';
 import { ENEMY_BY_ID } from '../src/content/enemies';
 import { setLocale } from '../src/i18n';
-import { enemyText } from '../src/i18n/content';
+import { enemyText, partText } from '../src/i18n/content';
+import { partFamilyOf } from '../src/content/patterns';
+import { fits, matches, RECIPES } from '../src/content/recipes';
+import { carriedFrom, carriedPlain } from '../src/game/run-carried';
 
 describe('parts', () => {
   it('has four parts for each projection, named by their id', () => {
@@ -69,6 +72,49 @@ describe('parts', () => {
         expect(masks, p.id).not.toContain(rows.join('').replace(/[^.]/g, '#'));
       }
     }
+  });
+
+  it('shares one public item per family and kind, without changing its source, or special shells and threads', () => {
+    const appearance = new Map<string, NonNullable<(typeof PARTS)[number]['familyItem']>>();
+    try {
+      setLocale('es');
+      for (const p of PARTS) {
+        const family = partFamilyOf(p.source);
+        if (!p.familyItem) continue;
+        const key = `${family}.${p.kind}`;
+        const earlier = appearance.get(key);
+        if (earlier) expect(p.familyItem).toBe(earlier);
+        else appearance.set(key, p.familyItem);
+        expect(p.familyItem.family).toBe(family);
+        expect(p.icon).toBe(p.familyItem.icon);
+        expect(partText(p).description).toMatch(/^Origen: /);
+      }
+      expect(appearance.size).toBe(16);
+      const force = PART_BY_ID.get('panic.heart')!;
+      const body = PART_BY_ID.get('impulse.heart')!;
+      expect(partText(force).name).toBe('Corazón de la familia Ímpetu');
+      expect(partText(body).name).toBe('Corazón de la familia Materia');
+      expect(force.icon.palette).not.toEqual(body.icon.palette);
+      expect(partText(PART_BY_ID.get('critic.mind')!).name).toBe('El hilo de seda del Atril');
+      expect(partText(PART_BY_ID.get('panic.flesh')!).name).toBe('Caparazón roto del Pánico');
+      expect(PART_BY_ID.get('critic.mind')!.familyItem).toBeUndefined();
+      expect(PART_BY_ID.get('panic.flesh')!.familyItem).toBeUndefined();
+      setLocale('en');
+      expect(partText(force).name).toBe('Heart of the Drive family');
+    } finally { setLocale('en'); }
+  });
+
+  it('round-trips an old recipe specimen without losing its distinct-source or exact matching', () => {
+    const first = PART_BY_ID.get('doubt.mind')!;
+    const second = PART_BY_ID.get('second-guessing.mind')!;
+    expect(first.familyItem).toBe(second.familyItem);
+    expect(carriedFrom({ part: 'doubt.mind' })).toBe(first);
+    expect(carriedPlain(second)).toEqual({ part: 'second-guessing.mind' });
+    const infusion = RECIPES.find(r => r.potion === 'clear-infusion')!;
+    expect(matches(infusion, [first, second])).toBe(true);
+    expect(matches(infusion, [first, first])).toBe(false);
+    expect(fits({ part: 'mind', pattern: 'doubt' }, second)).toBe(false);
+    expect(fits({ part: 'mind', lineage: 'doubt' }, second)).toBe(true);
   });
 
   it('keeps the approved projection names in both languages without changing their IDs', () => {
