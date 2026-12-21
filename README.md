@@ -20,6 +20,14 @@ No installation. Play with keyboard and mouse, a gamepad, or landscape touch con
 
 Santiago Dopazo wanted to share what he had learned about personal growth. Instead of explaining it in a book, he made a world people could explore and change for themselves. That is why the ideas are part of what you do: a wall you once needed can now be in your way, and breaking it gives you something to build with. The game makes no claim to be therapy; it gives you room to experiment.
 
+## AI and why the source is open
+
+I developed The Roots with help from several AI models from Anthropic and OpenAI. I opened the source because I want people to be able to playtest, translate, make art, write code, or bring their own ideas to the project. But it's also a matter of principle for me: I believe projects built with the help of AI should be open source.
+
+AI helped me make this game. By sharing the source, I want to give something back: code that people can learn from and build on, and that can also help improve AI. The more we share what we make with these tools, the more we can do with them together.
+
+Santiago Dopazo, creator of The Roots
+
 ## Build and contribute
 
 The Roots is developed in the open. Playtesting, translations, design, writing, art, sound and code are welcome. Read [Contributing](CONTRIBUTING.md) and open pull requests against `develop` using [GitFlow](docs/process/GITFLOW.md).
