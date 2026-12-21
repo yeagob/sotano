@@ -56,7 +56,7 @@ Then list it in `src/content/items/index.ts`, and translate `name`, `description
 | `placeBlock` | Place one copy of an ordinary block in an empty cell of the player's room (Affirmation). Only interior room space, no body, no element, no door or doorway, never a material that may not be copied. Writes the world like the player's placement but emits no `blockPlace` or `blockPlaced`. Returns whether it placed |
 | `tempWater` | Source water in an empty air cell for `seconds`, then it dries; on water it made, only the timer restarts. True when it placed or restarted (`src/world/temp-water.ts`). Like Water |
 | `convertFluid` | Turn the connected cells of one fluid into another (`water` ↔ `lava`), nearest first, up to a cap; once per frame. Returns the cells converted, 0 when nothing was, -1 when a negative conversion into lava is refused (the player's body touches the section and no `lavaWalk` time is left) |
-| `materialAt`, `damageBlock`, `explode`, `spawnDebris` | Act on the world through the normal pipelines (so other items react too) |
+| `materialAt`, `damageBlock`, `repairBlock`, `explode`, `spawnDebris` | Act on the world through the normal pipelines (so other items react too) |
 | `rng()` | Deterministic randomness on the `items` stream (never `Math.random`) |
 | `time()`, `memory()` | Game time in seconds (paused with the game); scratch numbers per practice for timers and per-room caps, shared by its copies, dropped with the last copy, never saved |
 | `defer(fn)` | Run at the end of the frame (chain reactions); owned by the item |
@@ -116,6 +116,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 | `fire` | the whole `IntentSpec` (damage, `polarity`, pierce, pierceTier, `phase`, colour…), or cancel | casting |
 | `blockDamage` | `amount`, or cancel | any damage to a block (intent, explosion, crush, contact…) |
 | `blockBreak` | `spawnDebris`, or cancel | a block reaches 0 HP (`source` says who broke it) |
+| `blockRepair` | nothing (react or modify only, it cannot be cancelled) | a damaged block is mended by a positive touch, after its HP changed (`source` says who: `intent`, `cut`, `burn`, `bomb`, `missile`) |
 | `blockPlace` | `material` (swap what gets placed), or cancel | placing the top block of your hand |
 | `touchBlock` | `crush` (wear it down or not) | every 0.25 s the player presses against a solid block with contact wear |
 | `strike` | `damage`, `mining`, `reach`, `tags`, `color`, or cancel; `polarity` is read-only (every hit of the stroke follows it) | a weapon that replaces the intention acts (once per swing, beam or sweep; [WEAPONS.md](WEAPONS.md)) |
@@ -209,8 +210,8 @@ Equal priorities run in installation order: items in acquisition order, then syn
 // src/content/synergies.ts
 defineSynergy({
   id: 'flooding',
-  name: 'Flooding',
-  description: 'Fears you walk through take their neighbours with them.',
+  name: 'Total Expansion',
+  description: 'When you break or heal a block, the effect reaches blocks of the same material that share a face with it. It doesn\'t chain.',
   requires: ['exposure', 'habitstack'], // item ids, or { tag: 'body', count: 3 }
   suppress: ['habitstack.spread'],      // turn off Habit Stacking's 'spread' hook…
   hooks: [hook('blockBreak', ..., { id: 'shatter', priority: 200 })],  // …and install a replacement

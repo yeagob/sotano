@@ -25,7 +25,7 @@ When you break a block, its same-material neighbours take 60% of their HP as dam
 
 ## Synergies and chakra
 
-- [Flooding](../synergies/FLOODING.md)
+- [Total Expansion](../synergies/FLOODING.md)
 - [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
 
 ## Open questions

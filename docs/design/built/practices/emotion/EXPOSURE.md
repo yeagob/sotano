@@ -25,7 +25,7 @@ Walking into any block around you (never the ones below) wears it down: 20 block
 
 ## Synergies and chakra
 
-- [Flooding](../synergies/FLOODING.md)
+- [Total Expansion](../synergies/FLOODING.md)
 - [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions

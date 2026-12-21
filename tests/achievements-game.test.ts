@@ -623,3 +623,41 @@ it('preserves achievements earned before a debug command and resumes tracking ne
   k.debugRun = false;
   expect(k.track('bossOvercome', turned, NOW + 2)).toHaveLength(1);
 });
+
+describe('the post-it of the dimension is complete (issue #595): kept across runs like the pact', () => {
+  it('is recorded once, through the keeper, and a sandbox or a read-only record writes nothing', () => {
+    const { record, store } = fresh();
+    const k = session(record, store);
+    expect(k.postit).toBe(false);
+    k.recordPostit();
+    expect(k.postit).toBe(true);
+    const writes = store.writes;
+    k.recordPostit();
+    expect(store.writes).toBe(writes);
+    expect(loadMeta(store).postit).toBe(true);
+
+    const lab = fresh();
+    const off = session(lab.record, lab.store);
+    off.live = false;
+    off.recordPostit();
+    expect(lab.store.writes).toBe(0);
+    expect(lab.record.postit).toBeUndefined();
+
+    const ro = fresh();
+    ro.record.readOnly = true;
+    session(ro.record, ro.store).recordPostit();
+    expect(ro.store.writes).toBe(0);
+  });
+
+  it('two tabs keep it: the merge is an OR, and a stored completion is never lost', () => {
+    const base = defaultMeta();
+    expect(mergeMeta(base, { ...base, postit: true }).postit).toBe(true);
+    expect(mergeMeta({ ...base, postit: true }, base).postit).toBe(true);
+    expect(mergeMeta(base, base).postit).toBeUndefined();
+  });
+
+  it('is an optional field of the save: absent reads as not complete', () => {
+    expect(loadMeta(memory(JSON.stringify({ v: 2, staircase: false, roots: { page: 1 }, achievements: {}, counts: {}, postit: true }))).postit).toBe(true);
+    expect(loadMeta(memory(JSON.stringify({ v: 2, staircase: false, roots: { page: 1 }, achievements: {}, counts: {} }))).postit).toBeUndefined();
+  });
+});

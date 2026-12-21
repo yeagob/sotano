@@ -18,25 +18,22 @@ Both are practices of the Miracles path (`milagros`, the path the owner opened f
 
 | Miracle | Issue | Quality | Found in | Status |
 |---|---|---|---|---|
-| [Lucid Dream](#lucid-dream) | #122 | 4 | Roots gift after the first Sun ending | built |
+| [Lucid Dream](#lucid-dream) | #122 | 3 | Ordinary practice draw after the first Sun ending | built |
 | [Kairos](#kairos) | #123 | 4 | vault rooms, boss rewards | built |
 
 ## Lucid Dream
 
-`luciddream` · Miracles path (`milagros`) · tags `milagros`, `miracle`, `movement` · quality 4 · pool unlock · inspired by *Lucid dreaming* (Frederik van Eeden, 1913).
+`luciddream` · Miracles path (`milagros`) · tags `milagros`, `miracle`, `movement` · quality 3 · ordinary treasure draw after unlock · inspired by *Lucid dreaming* (Frederik van Eeden, 1913).
 
-In a lucid dream you know the walls are made of you.
+Walls are made of dreams. And dreams are made of you.
 
-**Obtaining it (#881).** After the first authentic Sun ending, by either route, a fresh run on the current generation has a single Lucid Dream pickup in the Roots' starting hall. Previous legitimate Sun achievements qualify. It is not in random practice pools; older seeded runs retain their originally generated practice placements, and Continue keeps the held or unclaimed state without adding another. Rebirth carrying Lucid Dream does not lay a duplicate.
-
-**Effect (as the player reads it):** "Picking up a bomb, key or heart lets you fly for 5 seconds: no gravity, and you pass through every block, bedrock included (more pickups add time, up to 10). Doors stay solid. You always come out in free space."
+**Obtaining it (#1166).** The first authentic Sun ending unlocks Lucid Dream permanently. It can appear in the ordinary treasure pool starting the next run; no gift or guaranteed placement. The run's eligibility is saved at its start, so Continue cannot change it.
 
 ### What starts it
 
-- A pickup that is actually collected: a bomb, a key, or a heart of any kind (red, blue, stone, berserker, blood and the others). A refused pickup (a full red heart, no room for a heart layer) starts nothing.
-- Each collected pickup during a phase adds 5 s. The time left is capped at 10 s.
-- No other action starts a phase.
-- The item's hook runs after every hook that can cancel the pickup (priority 200), so a cancelled pickup grants nothing.
+- Only a successful key pickup activates the phase. Bombs, hearts and key pickups that do not increase the key count do nothing.
+- The first key gives 3 seconds, plus 2 seconds per extra copy. Before the phase expires, each linked key adds 2 more seconds than the previous one, with no cap.
+- The halo brightens with every successful key and fades in proportion to the time remaining. Expiry resets the chain.
 
 ### What the phase does
 
@@ -94,7 +91,7 @@ The issue left these open; the defaults below are built. The owner can change an
 - `tests/lucid-dream-flight.test.ts`: the flight has no gravity, rises with jump, sinks with crouch and moves in a straight line along the look; without the phase the walk and its gravity are as before; a phase that ends in the air falls from rest.
 - `tests/lucid-dream-chest.test.ts`: in a whole Game, a chest opened in a phase drops its contents, which stay in the air two seconds into the phase and rest on the floor after it ends (a plain chest is the control).
 - `tests/lucid-dream-game.test.ts`: in the game's own methods: the solid test of a phased body (blocks and bedrock pass; doors and the space outside the world are solid); a phase starts with 5 s, caps at 10 s and ends when its timer runs out; a body left in a block is moved out, and a free body stays where it is.
-- Scenarios in `src/sandbox/scenarios/`: `luciddream-phase` (the body flies east through a column of crates and comes out in free space), `luciddream-bedrock` (the body flies into bedrock and is moved out when the phase ends), `luciddream-stack` (four pickups: the time is capped at 10 s), `luciddream-fall` (a body that rises during the flight falls to the floor without losing health, and a hit during the flight still hurts).
+- Scenarios in `src/sandbox/scenarios/`: `luciddream-phase` (the body flies east through a column of crates and comes out in free space), `luciddream-bedrock` (the body flies into bedrock and is moved out when the phase ends), `luciddream-stack` (linked pickups exercise the growing timer), `luciddream-fall` (a body that rises during the flight falls to the floor without losing health, and a hit during the flight still hurts).
 
 ## Kairos
 

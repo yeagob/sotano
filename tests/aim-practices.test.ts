@@ -48,6 +48,19 @@ function fire(bus: GameBus, spec: IntentSpec = shot()) {
   return spec;
 }
 
+describe('Manifest', () => {
+  it.each(['positive', 'negative'] as const)('reduces %s projectile drop by 25% without changing straight-flight duration', polarity => {
+    const { stats } = rig(['manthinketh'], MAT.stone, true);
+    const base = intentFromStats(BASE_STATS, polarity);
+    const boosted = intentFromStats(stats.all, polarity);
+    expect(boosted.gravity).toBeCloseTo(base.gravity * 0.75);
+    expect(boosted.flight).toBe(base.flight);
+    expect(boosted.speed).toBeCloseTo(base.speed * 1.5);
+    expect(stats.all.mining).toBeCloseTo(BASE_STATS.mining * 4);
+    expect(stats.all.damage).toBeCloseTo(BASE_STATS.damage * 1.5);
+  });
+});
+
 describe('placeable materials (Affirmation copies only ordinary blocks)', () => {
   it('copies ordinary blocks', () => {
     for (const k of ['dirt', 'grass', 'brick', 'stone', 'deepstone', 'crate', 'obsidian', 'ore', 'loam', 'ice', 'log'] as const) {

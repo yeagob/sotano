@@ -48,6 +48,10 @@ export interface GameEvents {
   /** The block reached 0 HP. Cancel to keep it; `spawnDebris = false` makes it vanish without a loose cube.
    *  `source` says who broke it ('intent', 'contact', 'chain', 'explosion:volatile'…). */
   blockBreak: { x: number; y: number; z: number; material: number; kind: DamageKind; source: string; spawnDebris: boolean };
+  /** A damaged block was mended by a positive touch (an intention, a cut, a burn, a bomb's or a missile's love blast). Fires once
+   *  per mend that found damage to repair, after the block's HP changed. `amount` is the repair asked for; `source` says
+   *  who mended it ('intent', 'cut', 'burn', 'bomb', 'missile'…). React or modify only: it cannot be cancelled. */
+  blockRepair: { x: number; y: number; z: number; material: number; amount: number; source: string };
   /** Placing a block from your hand. `material` can be swapped (e.g. "placed blocks become TNT"). */
   blockPlace: { x: number; y: number; z: number; material: number };
   /** The player walked into a solid block. The core shatters it when `crush` is true
@@ -242,7 +246,7 @@ export interface GameEvents {
   photoPanelFull: { photos: number };
   /** The player's feet crossed into the Cartographer floor's secret chamber, not merely its map clue. */
   secretRoomEntered: { floor: number };
-  /** Returning after a completed dimension post-it actually granted Remember Breathing. */
+  /** Remember Breathing was taken from the secret room, once the dimension's post-it is complete (issue #595). */
   secretBreathingAcquired: { floor: number };
 }
 

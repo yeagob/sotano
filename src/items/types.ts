@@ -34,6 +34,9 @@ export interface ItemApi {
   memory(): Record<string, number>;
   materialAt(x: number, y: number, z: number): number;
   damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string): boolean;
+  /** Mend a damaged block by `amount` HP through the game's repair path (fires `blockRepair`). False when nothing was
+   *  damaged there, so a hook can aim at every neighbour and only the damaged ones answer. */
+  repairBlock(x: number, y: number, z: number, amount: number, source: string): boolean;
   explode(x: number, y: number, z: number, radius: number, damage: number, source: string, actorDamageMultiplier?: number): void;
   /** Detonate a symbolic cube through the player's bomb path, without consuming ammunition. */
   symbolicBomb?(x: number, y: number, z: number, radius: number, damage: number, actorDamageMultiplier: number, polarity: Polarity): void;
