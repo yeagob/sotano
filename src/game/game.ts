@@ -1417,7 +1417,7 @@ export class Game {
     this.resetEnding();
     this.listenAchievements();
     this.showCompletion();
-    this.patience.reset();
+    this.patience?.reset();
     this.inventory.restore([]);
     updateComparison(this.stats, -1, []);
     this.stats.removeSource('toll');
@@ -1970,7 +1970,7 @@ export class Game {
   }
 
   private restorePractices(s: RunSnapshot) {
-    this.patience.reset();
+    this.patience?.reset();
     this.inventory.restore(s.practices.items);
     this.inventory.restoreMemory(s.practices.memory);
     this.pools.importState(s.practices.pools);
@@ -3680,7 +3680,7 @@ export class Game {
         const ev = this.bus.emit('fire', { intent: intentFromStats(this.stats.all, this.polarity) });
         return ev.cancelled ? null : ev.intent;
       },
-      patienceBeam: () => this.patience.consume(this.inventory.has('kaizen')),
+      patienceBeam: () => this.patience?.consume(this.inventory?.has('kaizen') ?? false) ?? false,
       strike: (weapon, damage, mining, reach, shot) => {
         const ev = this.bus.emit('strike', { weapon, damage, mining, reach, color: pal('light.hot'), tags: new Set(), polarity: this.polarity });
         if (ev.cancelled) return null;
@@ -7516,7 +7516,7 @@ export class Game {
   // Kairos (#123): the practice that stops time. Its rules are in game/kairos.ts; the stop is one branch in
   // simulate (stopTime). Docs: docs/design/built/practices/MIRACLES.md (Kairos).
   private readonly patience = new Patience();
-  private readonly patienceMeter = document.querySelector<HTMLElement>('#patience-charge');
+  private readonly patienceMeter = document.querySelector?.<HTMLElement>('#patience-charge');
   private kairos = new Kairos();
   private kairosBeatT = 0;
   /** The world's speed in the last simulated frame: 0.5 while walking slowly (Walk Slowly), else 1 (game/time-scale.ts). */
@@ -11024,7 +11024,7 @@ export class Game {
     const dt = frame.dt;
     this.timeScale = frame.scale;
     this.time += dt;
-    this.patience.tick(realDt, this.inventory.has('kaizen'));
+    this.patience?.tick(realDt, this.inventory?.has('kaizen') ?? false);
     this.settleTollPhoto();
     this.potionsEnded(this.potions.tick(realDt));
     this.simFrame++;

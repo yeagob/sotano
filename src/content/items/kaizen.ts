@@ -26,7 +26,7 @@ export default defineItem({
       '...GG.......',
       '............',
     ],
-    palette: { G: 0xd8ad67, S: 0xae9b7c, A: 0xfff1c7, R: 0xf3d982 },
+    palette: { G: pal('patience.bow'), S: pal('patience.string'), A: pal('patience.arrow'), R: pal('patience.ray') },
   },
 
 });
