@@ -19,7 +19,7 @@ export function testBenchOn(params: URLSearchParams): boolean {
 /** Scratch play is unavailable even by direct URL in a production build. */
 export function isolatedEgoOn(params: URLSearchParams, allowed: boolean): boolean {
   return allowed && (params.get('test') === 'ego' || (params.has('test') && params.has('ego'))) &&
-    !['sandbox','sky','gallery','lab','resume-backdrop'].some(key=>params.has(key));
+    !['sandbox','sky','gallery','lab'].some(key=>params.has(key));
 }
 
 /** Share generation inputs only; never propagate arbitrary console or save-load parameters. */
