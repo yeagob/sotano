@@ -235,11 +235,11 @@ describe('Hearth (fire synergy)', () => {
   it('warms you when a fire burst goes off, at most every 4 seconds', () => {
     const { bus, rec } = setup(['kindling', 'tummo', 'firewalking']);
     const burst = (source: string) => bus.emit('burst', { x: 1, y: 1, z: 1, radius: 2.5, damage: 4, source });
-    burst('kindling');
+    burst('prometheus');
     expect(rec.heals).toEqual([0.5]);
     rec.time = 2; burst('prometheus');
     expect(rec.heals).toHaveLength(1);
-    rec.time = 4; burst('kindling');
+    rec.time = 4; burst('prometheus');
     expect(rec.heals).toHaveLength(2);
   });
 
@@ -247,8 +247,10 @@ describe('Hearth (fire synergy)', () => {
     const { bus, rec } = setup(['kindling', 'tummo', 'firewalking']);
     bus.emit('burst', { x: 1, y: 1, z: 1, radius: 1.6, damage: 5, source: 'tummo' });
     expect(rec.heals).toHaveLength(0);
-    rec.hp = rec.maxHp;
     bus.emit('burst', { x: 1, y: 1, z: 1, radius: 2.5, damage: 4, source: 'kindling' });
+    expect(rec.heals).toHaveLength(0);
+    rec.hp = rec.maxHp;
+    bus.emit('burst', { x: 1, y: 1, z: 1, radius: 2.5, damage: 4, source: 'prometheus' });
     expect(rec.heals).toHaveLength(0);
   });
 });

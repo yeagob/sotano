@@ -5,9 +5,9 @@ import { itemText, practiceTeaching } from '../src/i18n/content';
 import { practiceDetailHtml } from '../src/game/practice-card';
 import { setLocale } from '../src/i18n';
 
-// Four practices that did not add reach before (issue #162, owner decision on PR #171): each adds
+// Three practices that did not add reach before (issue #162, owner decision on PR #171): each adds
 // one block of block reach through the existing `reach` stat. Grounding's reviewed prose describes its contact and launch changes; its stats list shows the retained reach.
-const REACH_PRACTICES = ['selfefficacy', 'secondbrain', 'grounding', 'kaizen'] as const;
+const REACH_PRACTICES = ['selfefficacy', 'secondbrain', 'grounding'] as const;
 
 afterEach(() => setLocale('en'));
 
@@ -17,7 +17,7 @@ function mods(id: string): StatMod[] {
 }
 
 describe('reach practices (issue #162)', () => {
-  it('each of the four adds exactly one block of reach through the reach stat', () => {
+  it('each of the three adds exactly one block of reach through the reach stat', () => {
     for (const id of REACH_PRACTICES) {
       const reach = (ITEM_BY_ID.get(id)?.stats ?? []).filter(s => s.stat === 'reach');
       expect(reach, id).toEqual([{ stat: 'reach', layer: 'add', value: 1 }]);
@@ -41,7 +41,7 @@ describe('reach practices (issue #162)', () => {
     }
   });
 
-  it('the original three effect descriptions continue to state the reach in both languages', () => {
+  it('the other effect descriptions continue to state the reach in both languages', () => {
     for (const id of REACH_PRACTICES.filter(id => id !== 'grounding')) {
       const def = ITEM_BY_ID.get(id)!;
       expect(def.effect, id).toMatch(/Reach \+1 block\.$/);

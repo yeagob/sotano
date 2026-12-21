@@ -56,10 +56,11 @@ describe('materials', () => {
 });
 
 describe('item icons (§10.1)', () => {
-  it('use palette tokens only, at most 4 colours, never life/cold (light only for light itself)', () => {
+  it('uses palette tokens and the approved colour budgets, never life/cold (light only for light itself)', () => {
     for (const d of ITEMS) {
       const cols = new Set(Object.values(d.icon.palette));
-      expect(cols.size, `${d.id}: colours`).toBeLessThanOrEqual(4);
+      // The exact seven-colour Fury sprite is the single approved two-ramp exception (§10.1).
+      expect(cols.size, `${d.id}: colours`).toBeLessThanOrEqual(d.id === 'kindling' ? 7 : 4);
       for (const c of cols) {
         const t = tokenOf.get(c);
         expect(t, `${d.id}: colour ${c.toString(16)} is not a palette token`).toBeDefined();
@@ -68,6 +69,19 @@ describe('item icons (§10.1)', () => {
         else if (!LIGHT_CONCEPT.has(d.id)) expect(t!.startsWith('light.'), `${d.id}: ${t}`).toBe(false);
       }
     }
+  });
+
+  it('keeps the approved Controlled Fury heart and zigzag ray sprite exact', () => {
+    const { rows, palette } = ITEMS.find(d => d.id === 'kindling')!.icon;
+    expect(rows).toEqual([
+      '.....a......', '....g.......', '.....r......', '...oo.oo....',
+      '..ohhofho.g.', '..ohffffor.a', 'a.rfffddo...', '.g.offdo....',
+      '....odo.....', '.....r......', '......g.....', '.....a......',
+    ]);
+    expect(palette).toEqual({
+      a: 0xffe19a, d: 0xb73546, h: 0xff9b80, o: 0x582730,
+      r: 0xf29a50, f: 0xe85255, g: 0xffc571,
+    });
   });
 
   it("the item's colour is its primary path's glow", () => {

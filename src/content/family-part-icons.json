@@ -1,0 +1,362 @@
+{
+  "body": {
+    "flesh": {
+      "rows": [
+        "............",
+        ".kkkk..kkkk.",
+        "kwwbkkkkbddk",
+        "kwwwbbbddddk",
+        "kddwwbbbbddk",
+        ".kwbbbbbddk.",
+        "..kwwbbbkk..",
+        "..kwbbbbdk..",
+        "..kddbdddk..",
+        "..kkkkkkkk..",
+        "............",
+        "............"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 2584134,
+        "b": 4181887,
+        "w": 8513967
+      }
+    },
+    "heart": {
+      "rows": [
+        "............",
+        "..kk...kk...",
+        ".kwwk.kkbk..",
+        "kwbbbkwbddk.",
+        "kwbbbdbdddk.",
+        ".kwbbdbddk..",
+        ".kwwbdddk...",
+        "..kbbddk....",
+        "...kbddk....",
+        "....kdk.....",
+        ".....k......",
+        "............"
+      ],
+      "palette": {
+        "k": 1516058,
+        "d": 4089164,
+        "b": 6591590,
+        "w": 11454614
+      }
+    },
+    "mind": {
+      "rows": [
+        "............",
+        "............",
+        ".kkkk..kkkk.",
+        ".kbdk..kbdk.",
+        ".kwwk..kddk.",
+        ".kkdbkkbdkk.",
+        "...kbbbdk...",
+        "....kddk....",
+        "....kbdk....",
+        "....kddk....",
+        "....kkkk....",
+        "............"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 2584134,
+        "b": 4181887,
+        "w": 8513967
+      }
+    },
+    "essence": {
+      "rows": [
+        "............",
+        "............",
+        "...kkkkkk...",
+        "..kbbbbbdk..",
+        ".kwwwdddddk.",
+        ".kbbbbbbbdk.",
+        ".kbbbbbbbdk.",
+        ".kwwwdddddk.",
+        "..kdbbbbdkk.",
+        "...kddddk...",
+        "....kkkk....",
+        "............"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 2584134,
+        "b": 4181887,
+        "w": 8513967
+      }
+    }
+  },
+  "mind": {
+    "flesh": {
+      "rows": [
+        "............",
+        "...kk..kk...",
+        "..kwwkkbbk..",
+        ".kwwwbbbddk.",
+        "kwwkwbddkddk",
+        ".kkkwbbdkkk.",
+        "...kwbbdk...",
+        "...kbwbdk...",
+        "...kwbdbk...",
+        "...kbdddk...",
+        "...kkkkkk...",
+        "............"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 6101680,
+        "b": 11564282,
+        "w": 14005247
+      }
+    },
+    "heart": {
+      "rows": [
+        "............",
+        "...k....k...",
+        "..kbkk.kdk..",
+        "..kwwk.kbdk.",
+        ".kwwbbkbbdk.",
+        ".kwbbdbbbdk.",
+        ".kdbdbbbbdk.",
+        "..kdbbbbdk..",
+        "...kdbbdk...",
+        "....kddk....",
+        ".....kk.....",
+        "............"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 6101680,
+        "b": 11564282,
+        "w": 14005247
+      }
+    },
+    "mind": {
+      "rows": [
+        "............",
+        ".k......kkk.",
+        ".kk.....kdk.",
+        ".kdkk..kbdk.",
+        ".kkwk.kbbdk.",
+        "...kbkbbdk..",
+        "....kbbdk...",
+        "....kbdk....",
+        "....kbdk....",
+        ".....kbdk...",
+        ".....kdk....",
+        "......k....."
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 6101680,
+        "b": 11564282,
+        "w": 14005247
+      }
+    },
+    "essence": {
+      "rows": [
+        ".....kk.....",
+        "....kwwk....",
+        "...kwwbdk...",
+        "...kwbbdk...",
+        "..kwbbdbdk..",
+        ".kwbbdbbbdk.",
+        ".kdbdbbbdk..",
+        "..kdbbbdk...",
+        "...kbbbdk...",
+        "...kdbdk....",
+        "....kdk.....",
+        ".....k......"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 6101680,
+        "b": 11564282,
+        "w": 14005247
+      }
+    }
+  },
+  "emotion": {
+    "flesh": {
+      "rows": [
+        "............",
+        "..kk....kk..",
+        ".kwwkkkkbbk.",
+        "kwbbwwbbbddk",
+        "kwbdbbwbbddk",
+        "kbbkbbwddkdk",
+        ".kkkwwbddkk.",
+        "...kwbbdk...",
+        "..kwwbdddk..",
+        "..kwbbdddk..",
+        "...kkkkkk...",
+        "............"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 3561857,
+        "b": 8037332,
+        "w": 9355775
+      }
+    },
+    "heart": {
+      "rows": [
+        "............",
+        "..kk...kk...",
+        ".kwwk.kwwk..",
+        "kwbwbkwbbdk.",
+        "kwbbwwbbbdk.",
+        "kwbbbbbbddk.",
+        ".kwbbbbddk..",
+        "..kwbdddk...",
+        "...kbddk....",
+        "....kdk.....",
+        ".....k......",
+        "............"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 3561857,
+        "b": 8037332,
+        "w": 9355775
+      }
+    },
+    "mind": {
+      "rows": [
+        "............",
+        "........kkk.",
+        ".kkk....kdk.",
+        ".kdk....kdk.",
+        ".kbdk..kbdk.",
+        "..kdwkkdwk..",
+        "..kkbbwkk...",
+        "....kdk.....",
+        "....kdk.....",
+        "....kdbkk...",
+        ".....kdkk...",
+        "......k....."
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 3561857,
+        "b": 8037332,
+        "w": 9355775
+      }
+    },
+    "essence": {
+      "rows": [
+        "............",
+        ".....k......",
+        "....kwk.....",
+        "....kwdk....",
+        "...kwbbdk...",
+        "..kwbbbbdk..",
+        "..kwbbbddk..",
+        "..kbbddddk..",
+        "...kbdddk...",
+        "....kkkk....",
+        "............",
+        "............"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 3561857,
+        "b": 8037332,
+        "w": 9355775
+      }
+    }
+  },
+  "will": {
+    "flesh": {
+      "rows": [
+        "........kk..",
+        "........kwk.",
+        "..kk...kwdk.",
+        ".kwwkkkwbdk.",
+        "kwbbwbbbddk.",
+        "kbddwwdddk..",
+        ".kkwbbdddk..",
+        "..kwbbddk...",
+        "..kwbdddk...",
+        "..kdddddkk..",
+        "..kkkkkkk...",
+        "............"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 6701340,
+        "b": 14121255,
+        "w": 16228955
+      }
+    },
+    "heart": {
+      "rows": [
+        "........k...",
+        ".......kk...",
+        "...k...kk..k",
+        "..kk..kbbkkk",
+        ".kbbkkbbbdk.",
+        ".kbwwbbbbdk.",
+        ".kwwbbbbbdk.",
+        ".kwbbbbddk..",
+        "..kdbddkk...",
+        "...kdkk.....",
+        "....k.......",
+        "............"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 6701340,
+        "b": 13268514,
+        "w": 15237183
+      }
+    },
+    "mind": {
+      "rows": [
+        ".......k....",
+        "......kk....",
+        ".....kwk...k",
+        "kkk..kwk.kkk",
+        "kbdk.kbbkdk.",
+        ".kdwkbbbdkk.",
+        ".kkwbbbdk...",
+        "...kbbdk....",
+        "...kbdk.....",
+        "...kddk.....",
+        "..kkkk......",
+        "..k........."
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 6701340,
+        "b": 13268514,
+        "w": 15237183
+      }
+    },
+    "essence": {
+      "rows": [
+        ".......k....",
+        "......kk....",
+        ".....kwk...k",
+        "....kwwk.kk.",
+        "...kwwbbkdk.",
+        "..kwwbbbdk..",
+        "..kwbbbbbdk.",
+        "..kdbbbbdk..",
+        ".kkkbbddk...",
+        "....kdkk....",
+        "...kkk......",
+        "...k........"
+      ],
+      "palette": {
+        "k": 920336,
+        "d": 6701340,
+        "b": 13268514,
+        "w": 15237183
+      }
+    }
+  }
+}
