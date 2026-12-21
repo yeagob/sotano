@@ -3522,7 +3522,7 @@ export class Game {
     this.loader.enter(() => new Promise<LiveRealm>(resolve => {
       this.restoreSet(this.realmHost().current());
       this.returning = () => resolve(this.liveWorld());
-    }).then(() => {
+    })).then(() => {
       resumeAudio();
       this.teleport(s.portal.x + 1, s.portal.y, s.portal.z - 2);
       this.inPortal = false;
@@ -3534,7 +3534,7 @@ export class Game {
    *  of its portal (issue #595, DIMENSION §3). Once per run: nothing is placed while it lies in the world, is held, or was
    *  taken this run. The player picks it up there, by the usual touch rules. */
   private placeSecretGift(s: SecretRoom) {
-    if (!this.keeper.postit || this.dimensionGiven || this.inventory.has('kiai') || !this.journalAuthentic()) return;
+    if (!this.keeper.postit || this.dimensionGiven || this.inventory.has('kiai')) return;
     if (this.pickups.list.some(q => q.item?.id === 'kiai' && !q.taken)) return;
     const def = ITEM_BY_ID.get('kiai');
     if (!def) return;

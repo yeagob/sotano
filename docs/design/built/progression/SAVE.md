@@ -12,6 +12,7 @@ interface MetaState {
   staircase: boolean;                 // as version 1
   metAt?: number;                     // as version 1
   pact?: true;                        // the Listener's pact has been made once (ACHIEVEMENTS, Mind Crafter); absent until then
+  postit?: true;                      // the dimension's post-it of marks is complete (DIMENSION); kept across runs; absent until then
   fade?: { floor: number; kept: EchoKept };  // the deepest floor the last run reached when it ended by death, and what the death kept (ECHO.md; a kept practice may carry an optional `pool`, #518); absent when met or never recorded
   requests?: number;                  // how many requests the player answered "Yes" (REQUESTS.md, safety rule 6: the only request data kept); absent until the first
   roots: { page: number };            // the current page, an integer ≥ 1

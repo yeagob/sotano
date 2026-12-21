@@ -149,7 +149,7 @@ describe('secret achievements at the real gameplay passage', () => {
     expect(placed).toHaveLength(1);
   });
 
-  it('is never placed while held, after it was given this run, or in a sandbox or debug run', () => {
+  it('is never placed while held or after it was given this run', () => {
     const held = run();
     held.keeper.postit = true;
     held.items.add('kiai');
@@ -161,18 +161,22 @@ describe('secret achievements at the real gameplay passage', () => {
     given.g.dimensionGiven = true;
     given.enterChamber();
     expect(given.placed).toEqual([]);
+  });
 
+  it('a sandbox or debug run places it like any run, but its pickup counts no achievement', () => {
     const sandbox = run();
     sandbox.keeper.postit = true;
     sandbox.g.sandbox = true;
     sandbox.enterChamber();
-    expect(sandbox.placed).toEqual([]);
+    expect(sandbox.placed).toHaveLength(1);
+    expect(sandbox.events).toEqual([]);
 
     const debug = run();
     debug.keeper.postit = true;
     debug.keeper.debugRun = true;
     debug.enterChamber();
-    expect(debug.placed).toEqual([]);
+    expect(debug.placed).toHaveLength(1);
+    expect(debug.events).toEqual([]);
   });
 
   it('a placed copy still lying in the world is not placed again', () => {
