@@ -25,23 +25,23 @@
     "heart": {
       "rows": [
         "............",
-        "............",
-        "..kkk..kkk..",
-        ".kbbdk.kbdk.",
-        ".kwwwdkdddk.",
-        ".kbbbbbbbdk.",
-        ".kdbbbbbbdk.",
-        "..kwwddddk..",
-        "...kkdbdk...",
-        ".....kdkk...",
-        "......k.....",
+        "..kk...kk...",
+        ".kwwk.kkbk..",
+        "kwbbbkwbddk.",
+        "kwbbbdbdddk.",
+        ".kwbbdbddk..",
+        ".kwwbdddk...",
+        "..kbbddk....",
+        "...kbddk....",
+        "....kdk.....",
+        ".....k......",
         "............"
       ],
       "palette": {
-        "k": 920336,
-        "d": 2584134,
-        "b": 4181887,
-        "w": 8513967
+        "k": 1516058,
+        "d": 4089164,
+        "b": 6591590,
+        "w": 11454614
       }
     },
     "mind": {
