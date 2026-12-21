@@ -1305,8 +1305,9 @@ export const ES: Catalog = {
     'teach.eyecontact.lesson': "Cuando alguien te esté contando algo, escucha sin preparar tu respuesta. Date tiempo para escuchar cómo se siente esa persona y para notar cómo te sientes tú. A veces, al mirar a los ojos a quien tienes delante, también descubres algo de ti",
     'teach.waymark.quote': 'Donde te reconociste por última vez, el camino de vuelta está abierto.',
     'teach.waymark.lesson': 'Marca el lugar donde te reconociste por última vez. Una piedra en un camino largo no es señal de que te perdiste: le dice al siguiente caminante, y a ti, que el camino es conocido. Vuelve a ella cuando el camino se ponga difícil.',
-    'teach.luciddream.quote': 'Sabes que las paredes están hechas de ti.',
-    'teach.luciddream.lesson': 'Algunas paredes son solo costumbres de mirar. En un momento lúcido, nombra la pared, pregunta de qué está hecha y atraviésala despacio. Luego vuelve al suelo firme y lleva contigo lo que viste.',
+    'toast.lucidUnlocked': 'Sueño lúcido desbloqueado',
+    'teach.luciddream.quote': 'Las paredes están hechas de sueños. Y los sueños están hechos de ti',
+    'teach.luciddream.lesson': 'Cuando te das cuenta de que estás soñando sin llegar a despertar, a veces puedes influir en lo que ocurre. Si encuentras una pared, no intentes atravesarla. Eso es imposible. En lugar de eso, comprende la verdad: no hay paredes',
     'teach.visualization.quote': 'Míralo claro primero, y tu cuerpo conoce el camino.',
     'teach.visualization.lesson': 'Antes de algo importante, cierra los ojos y ensáyalo con detalle: el lugar, los pasos, cómo se siente hacerlo bien. Incluye lo que podría salir mal y cómo responderías. Luego ve y hazlo.',
     'teach.dialectic.quote': 'Lo que a solas cuesta imaginar, entre dos se empieza a crear',
@@ -2239,8 +2240,8 @@ export const ES: Catalog = {
       },
       luciddream: {
         name: 'Sueño lúcido',
-        description: 'En un sueño lúcido sabes que las paredes están hechas de ti. Recoge una bomba, una llave o un corazón y, durante unos segundos, vuelas a través de lo que te retiene.',
-        effect: 'Recoger una bomba, llave o corazón te deja volar durante 5 s: sin gravedad, atraviesas todos los bloques, también el lecho de roca (cada recogida añade tiempo, hasta 10). Las puertas siguen sólidas. Siempre sales a un espacio libre.',
+        description: 'Las paredes están hechas de sueños. Y los sueños están hechos de ti',
+        effect: 'Recoge una llave para volar y atravesar bloques durante 3 s, incluido el lecho de roca. Cada copia extra añade 2 s a la duración inicial. Cada llave que recojas antes de que termine el vuelo añade 2 s más que la anterior. Las puertas siguen siendo sólidas.',
       },
       tummo: {
         name: 'Fuego interior',
