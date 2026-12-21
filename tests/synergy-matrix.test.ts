@@ -90,7 +90,6 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   bossCurrentAscent: () => ({ from: 2, to: 1 }),
   treeReconciled: () => ({ kind: 'five-bosses' }),
   photoPanelFull: () => ({ photos: 24 }),
-  bestiaryComplete: () => ({ projections: 40 }),
   heartLost: () => ({ heart: 'blue' }) as const,
   berserkChange: () => ({ on: true }),
   doorBreak: () => ({ door: 101, locked: false, source: 'bomb' }),

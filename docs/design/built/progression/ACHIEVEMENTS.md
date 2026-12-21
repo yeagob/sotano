@@ -152,7 +152,7 @@ A landmark achievement requires the exact generated pickup object and matching p
 | `completion.practices` | `completionPart` with `part` `practices`: the Practices part reaches 100 | Knowledge Never Weighs Down the Kamino | El saber no ocupa Kamino | Reach 100% of Practices: hold every practice at least once. | Llega al 100% de Prácticas: ten cada práctica al menos una vez. |
 | `completion.recipes` | `completionPart` with `part` `recipes`: the Recipes part reaches 100 | The Hearth's Compostela | La Compostela del fogón | Reach 100% of Recipes: make every potion and every meal at least once. | Llega al 100% de Recetas: elabora cada poción y cada comida al menos una vez. |
 
-The four category achievements (issue #361) unlock once each, when their part of the completion percentage reaches exactly 100 (`completedCategories` in `completion.ts`, emitted by `Game.showCompletion`). They read the same part the menu shows. The bestiary has none on purpose: its 100% is `bestiary.full` (#360), and a second achievement for it would be the same fulfilment. The names are proposals pending the owner's confirmation (#361).
+The category achievements (issues #361 and #360) unlock once each, when their part of the completion percentage reaches exactly 100 (`completedCategories` in `completion.ts`, emitted by `Game.showCompletion`). They read the same part the menu shows. The bestiary's category is `bestiary.full` (Know Thyself): its part at 100% is every creature, presence, guardian and herd, and every variation of every projection. The names are proposals pending the owner's confirmation (#361).
 
 The names are proposals, for the owner to change, as the others are. `mind.crafter` counts only after the **first pact with the Listener**, which is accepting its heart offer (`resolvePresenceOffer`); the pact is saved in the record as `pact` (SAVE.md), so the count holds in later runs. A reset of the Roots forgets it, like the other unlocks.
 
@@ -230,7 +230,7 @@ The owner's achievement for becoming light. The names are the owner's, provision
 
 | Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
-| `bestiary.full` | `bestiaryComplete`: every variation of every projection seen (its three tiers, hostile and as an ally), emitted once | Know Thyself | Conócete a ti mismo | Complete the bestiary: see every projection in black, yellow and red, hostile and as an ally. | Completa el bestiario: ve cada proyección en negro, amarillo y rojo, hostil y como aliada. |
+| `bestiary.full` | `completionPart` with `part` `bestiary`: the Bestiary part of the percentage reaches 100 (every creature, presence, guardian and herd, and every variation of every projection: its three tiers, hostile and as an ally, COMPLETION.md §2) | Know Thyself | Conócete a ti mismo | Complete the bestiary: meet every creature, presence, guardian and herd, and see every projection in black, yellow and red, hostile and as an ally. | Completa el bestiario: conoce cada criatura, presencia, guardián y manada, y ve cada proyección en negro, amarillo y rojo, hostil y como aliada. |
 
 ### The deep desert's worm (2, issue #354)
 
@@ -293,7 +293,7 @@ New events the 46 need (`src/game/events.ts`):
 | `blockPlaced` | `{ afterPact: boolean }` | When a block is placed from the hand; `afterPact` is the saved pact |
 | `bookBack` | `{ from: number; page: number }` | When the tutorial book's shown page turns back (`from` 1 to 6) |
 | `bedrockTouch` | `{ side: string }` | Once when a side of the body starts to touch bedrock (above, below, north, south, east, west) |
-| `completionPart` | `{ part: string }` | In `Game.showCompletion`, once per category (`floors`, `bosses`, `practices`, `recipes`) whose part reaches 100 while its achievement is locked (`completedCategories`, issue #361). React only. |
+| `completionPart` | `{ part: string }` | In `Game.showCompletion`, once per category (`floors`, `bosses`, `practices`, `recipes`, `bestiary`) whose part reaches 100 while its achievement is locked (`completedCategories`, issue #361). React only. |
 | `treeReconciled` | `{ kind: 'floor' | 'five-bosses' }` | On the first fully allied Tree floor, or on positive floor-five completion with the previous four bosses allied this run. |
 | `cook` | `{ meal: 'meal-small' \| 'meal-hearty'; part: string }` | When a kitchen turns a part into a meal (`src/game/kitchen.ts`) |
 | `projectionConverted` | `{ def: string; boss: boolean }` | In `convert`, once per conversion (`boss` true for a boss) |
@@ -303,7 +303,6 @@ New events the 46 need (`src/game/events.ts`):
 | `illumination` | `{ friends: number }` | Once per run, in `Game.illuminate`, when the ending's light is full and its card shows (ILLUMINATION §2); `friends` is the run's friend count (`AllyTally`). React only |
 | `presenceMet` | `{ presence: string }` | In `Game.meet`, the first time a presence's enemy is met: its first exchange is done (its id, as in `src/content/presences`). Once per presence and encounter |
 | `branchPracticesAll` | `{ practices: number }` | In `Game.updateLoop`, the first frame of a run in which the inventory holds every practice of `BRANCH_PRACTICES` (`src/world/branches.ts`). It fires once a run (`branchesAll`) |
-| `bestiaryComplete` | `{ projections: number }` | In `Game.showCompletion`, once, when every variation of every projection has been seen (`bestiaryComplete` in `completion.ts`) and `bestiary.full` is still locked; never in the sandbox or the lab |
 | `wormDismount` | `{ warmth: number }` | In `Game.wormAfter`, when the rider steps off a tame worm onto the ground (`SandWorm.support`), once per run; `warmth` is the positive intentions its head took. There is no worm in the sandbox or the lab. React only |
 | `wormKilled` | `{ blasts: number }` | In `Game.wormKilled`, when the third explosion that entered the worm's mouth kills it (`SandWorm.explosive`), once per run; `blasts` is the explosions it swallowed. Never in the sandbox or the lab. React only |
 | `photoPanelFull` | `{ photos: number }` | In `Game.shutter`, when the photo just hung makes the wall hold 24 (`PhotoAlbum.full`); `photos` is the count. Never in the sandbox (photo mode is off there). React only |

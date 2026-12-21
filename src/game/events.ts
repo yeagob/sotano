@@ -224,9 +224,6 @@ export interface GameEvents {
    *  `platinum` is present only if all 99 active prerequisites were already earned before this arrival.
    *  React only (ACHIEVEMENTS §1). */
   illumination: { friends: number; platinum?: true };
-  /** Every variation of every projection has been seen (its three tiers, hostile and allied; COMPLETION.md §2, issue #360):
-   *  `projections` is how many projections that is. Emitted once, by the game, while `bestiary.full` is locked. React only. */
-  bestiaryComplete: { projections: number };
   chakrasAll: { chakras: number };
   /** The player reached the previous floor while riding a current opened by a converted dungeon boss. React only. */
   bossCurrentAscent: { from: number; to: number };

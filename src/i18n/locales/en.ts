@@ -1689,7 +1689,7 @@ const messages = {
   'sun.gate.name': 'The gods of nature',
   'sun.gate.line': 'Only the company and the approval of the gods of nature can take you toward totality.',
   'achievement.bestiary.full.name': 'Know Thyself',
-  'achievement.bestiary.full.desc': 'Complete the bestiary: see every projection in black, yellow and red, hostile and as an ally.',
+  'achievement.bestiary.full.desc': 'Complete the bestiary: meet every creature, presence, guardian and herd, and see every projection in black, yellow and red, hostile and as an ally.',
 
   // ── the hidden book: a quotation's translation note (PANELS §4b) ──
   'book.quote.translated': 'Our translation',
