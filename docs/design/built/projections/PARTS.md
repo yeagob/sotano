@@ -38,7 +38,7 @@ Collecting a part lifts it into the hand, with the hold-up and no burst. Parts h
 
 ## Icons
 
-The [12 × 12 part icons](../../../../src/content/part-icons.ts) use a stepped base for Body, a fork for Mind and a broad, pointed heart for Heart. Ordinary parts use one of the four existing family palettes; essence keeps its own silhouette.
+The [12 × 12 part icons](../../../../src/content/part-icons.ts) use a stepped base for Body, a fork for Mind and a broad, pointed heart for Heart. Ordinary parts use the approved family-specific 12 × 12 icons in `src/content/family-part-icons.json`. Their four kind silhouettes, family shapes and colors are shared by the hand, floor and inventory renders and the recipe book.
 
 The Lectern's silk and Panic's cracked husk keep their own art. The shells of Avoidance, Alarm, Perfectionism and Dread and the threads of Resentment and Paralysis keep their previous generated icons. The Lectern’s blank page, Panic’s closed eyes and Avoidance’s open shell also keep their original images.
 

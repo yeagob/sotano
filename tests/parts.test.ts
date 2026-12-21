@@ -10,6 +10,8 @@ import { setLocale } from '../src/i18n';
 import { enemyText, partText } from '../src/i18n/content';
 import { partFamilyOf } from '../src/content/patterns';
 import { fits, matches, RECIPES } from '../src/content/recipes';
+import { carriedDef } from '../src/content/potions';
+import approvedFamilyIcons from '../src/content/family-part-icons.json';
 import { carriedFrom, carriedPlain } from '../src/game/run-carried';
 
 describe('parts', () => {
@@ -56,22 +58,25 @@ describe('parts', () => {
     expect(es.content.parts['what-if.flesh']?.name).toBe('Cuerpo de ¿Y si sale mal?');
   });
 
-  it('uses one distinct silhouette per projection family except for named objects', () => {
-    const kinds = ['flesh', 'mind', 'heart'] as const;
-    const family = (kind: typeof kinds[number]) => PART_BY_ID.get(`doubt.${kind}`)!.icon.rows;
-    const masks = kinds.map(kind => family(kind).join('').replace(/[^.]/g, '#'));
-    expect(new Set(masks).size).toBe(kinds.length);
-    for (const p of PARTS) {
-      if (p.kind === 'essence' || !ENEMY_BY_ID.has(p.source)) continue;
-      const rows = p.icon.rows;
-      expect(rows, p.id).toHaveLength(12);
-      for (const row of rows) expect(row, p.id).toHaveLength(12);
-      if (/^(Body|Mind|Heart) of /.test(p.name)) {
-        expect(rows, p.id).toEqual(family(p.kind));
-      } else {
-        expect(masks, p.id).not.toContain(rows.join('').replace(/[^.]/g, '#'));
+  it('uses all 16 approved sprites in both icon and actual carried-object rendering', () => {
+    const signatures = new Set<string>();
+    for (const [family, kinds] of Object.entries(approvedFamilyIcons)) {
+      for (const [kind, art] of Object.entries(kinds)) {
+        const sample = PARTS.find(p => p.familyItem?.family === family && p.kind === kind)!;
+        expect(sample.icon).toBe(art);
+        expect(carriedDef(sample)).toMatchObject({ id: `family-part.${family}.${kind}`, icon: art });
+        expect(art.rows).toHaveLength(12);
+        for (const row of art.rows) {
+          expect(row).toHaveLength(12);
+          for (const pixel of row) if (pixel !== '.') expect(art.palette).toHaveProperty(pixel);
+        }
+        signatures.add(art.rows.join(''));
       }
     }
+    expect(signatures.size).toBe(16);
+    const silk = PART_BY_ID.get('critic.mind')!;
+    expect(carriedDef(silk)).toBe(silk);
+    expect(silk.icon).not.toBe(approvedFamilyIcons.mind.mind);
   });
 
   it('shares one public item per family and kind, without changing its source, or special shells and threads', () => {

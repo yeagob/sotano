@@ -3,6 +3,7 @@ import type { ItemIcon } from '../items/types';
 import { pal } from './palette';
 import type { PartKind } from './parts';
 import type { PartFamily } from './patterns';
+import familyPartIcons from './family-part-icons.json';
 
 type Family = Exclude<PartKind, 'essence'>;
 const FAMILY_ROWS: Record<Family, string[]> = {
@@ -285,15 +286,9 @@ export function hasSpecialPartArt(id: string): boolean {
     id === 'critic.essence' || id === 'panic.essence' || id === 'avoidance.essence';
 }
 
-/** Reuse the game's kind silhouettes and its existing family palette. */
+/** Approved, native 12×12 icons; recipe book, inventory and world share the same source. */
 export function familyPartIcon(family: PartFamily, kind: PartKind): ItemIcon {
-  return {
-    rows: kind === 'essence' ? BASE_ROWS.essence : FAMILY_ROWS[kind],
-    palette: {
-      m: pal(`path.${family}.shadow`), d: pal(`path.${family}.dark`),
-      b: pal(`path.${family}.base`), w: pal(`path.${family}.glow`),
-    },
-  };
+  return familyPartIcons[family][kind];
 }
 
 const exterior = new Set(['ice-giant', 'mountain-goat', 'golden-eagle', 'harbour-ray', 'harbour-shark']);
