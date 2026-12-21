@@ -3,7 +3,7 @@
 // and the content's ids, and returns the percentage (the average of the parts shown) with each part's count. Nothing is stored as a number: it is
 // computed from what the player did for the first time, so adding content changes the totals without a code change.
 
-import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, ACHIEVEMENT_DEITIES, COMPLETION_ACHIEVEMENT } from '../content/achievements';
+import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, ACHIEVEMENT_DEITIES, BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
 import type { OuterLandmarkKey } from '../world/outer-landmark';
 import { OUTER_LANDMARK_KEYS } from '../world/outer-landmark';
 import { CREATURES } from '../content/creatures';
@@ -62,15 +62,17 @@ export const SUN_FLOOR = 'sun';
 export const EGO_CAVE_FLOOR = '10';
 
 /**
- * The parts whose 100% unlocks an achievement of their own (issue #361): the four categories of the main menu. Each one
- * reads the same part of the percentage as the menu shows, so its achievement and the menu agree. Bestiary has none:
- * `bestiary.full` (issue #360) is its achievement.
+ * The parts whose 100% unlocks an achievement of their own (issues #361, #360): the categories of the main menu. Each one
+ * reads the same part of the percentage as the menu shows, so its achievement and the menu agree. The bestiary's is
+ * `bestiary.full` (Know Thyself): it unlocks when the bestiary part is 100, every creature, presence, guardian and herd
+ * with every variation of every projection.
  */
 export const CATEGORY_ACHIEVEMENTS: Readonly<Partial<Record<Part, string>>> = {
   floors: 'completion.floors',
   bosses: 'completion.bosses',
   practices: 'completion.practices',
   recipes: 'completion.recipes',
+  bestiary: BESTIARY_ACHIEVEMENT,
 };
 
 /**
@@ -197,12 +199,6 @@ export function bestiaryVariations(firsts: Partial<Firsts> | undefined, content:
     if (n === v.length) complete++;
   }
   return { seen, total, complete, projections };
-}
-
-/** The bestiary is complete (the achievement `bestiary.full`): every variation of every projection seen. */
-export function bestiaryComplete(firsts: Partial<Firsts> | undefined, content: ContentIds = shippedContent()): boolean {
-  const c = bestiaryVariations(firsts, content);
-  return c.projections > 0 && c.complete === c.projections;
 }
 
 /**
