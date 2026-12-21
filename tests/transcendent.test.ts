@@ -55,12 +55,8 @@ describe('the Transcendent aura', () => {
     expect(seen.hit.length).toBeLessThanOrEqual(2);
   });
 
-  it('the aura is the Kundalini Serpent\'s since #362: it sets the aura on positive fire only, and the Crown has none', () => {
+  it('neither the Kundalini Serpent nor Crown grants the shared aura', () => {
     expect(SYNERGIES.find(x => x.id === 'chakra_crown')!.hooks ?? []).toEqual([]);
-    const fire = ITEM_BY_ID.get('kundalini')!.hooks!.find(h => h.event === 'fire')!;
-    const pos = { intent: { polarity: 'positive', absorb: 0 } }, neg = { intent: { polarity: 'negative', absorb: 0 } };
-    fire.fn(pos as never, {} as never);
-    fire.fn(neg as never, {} as never);
-    expect([pos.intent.absorb, neg.intent.absorb]).toEqual([3, 0]);
+    expect(ITEM_BY_ID.get('kundalini')!.hooks ?? []).toEqual([]);
   });
 });

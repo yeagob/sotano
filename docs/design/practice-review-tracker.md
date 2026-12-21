@@ -59,6 +59,8 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `kairos` | Aprovechar la oportunidad; tiempo sin límite, quinta marca y una sola copia | #1149 |
 | `kaizen` | Paciencia; textos, ráfaga cargada y sinergia con Recuerda respirar | #1147 |
 
+| `kundalini` | Serpiente Kundalini; una copia, +10 % y bonos fijos, sin aura | #1157 |
+
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.
 - Separar aprobación de contenido, PR, fusión y despliegue. Verificar traducciones y comportamiento si se cambia la descripción.

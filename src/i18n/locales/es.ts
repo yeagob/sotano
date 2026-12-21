@@ -1249,7 +1249,7 @@ export const ES: Catalog = {
     'teach.spiralgrowth.quote': 'El crecimiento gira sobre su centro y vuelve al mismo lugar, un poco más arriba.',
     'teach.spiralgrowth.lesson': 'El cambio rara vez va en línea recta. Vuelves a la misma pregunta, al mismo hábito o al mismo sentimiento, pero desde otro lugar cada vez. No juzgues la vuelta por su primer paso. Anota dónde estás ahora, y deja que la siguiente vuelta sea un poco más amplia.',
     'teach.kundalini.quote': 'Lo que duerme en la raíz despierta cuando cada parte de ti ha sido escuchada.',
-    'teach.kundalini.lesson': 'Crecer no es que una parte de ti corra por delante: es atender a cada parte por turno, el cuerpo, lo que sientes, la voluntad, el corazón, la voz, la mirada y lo que hay más allá. Aquí, abre una vez cada uno de los siete chakras y la serpiente sube por todos ellos.',
+    'teach.kundalini.lesson': "Raíz: siente el peso de los pies sobre el suelo. Sacro: baila un rato sin seguir ningún ritmo. Plexo solar: toma una decisión que llevas tiempo aplazando. Corazón: haz un gesto de cuidado sin esperar nada a cambio. Garganta: di en voz alta algo que te cuesta expresar. Tercer ojo: guarda un momento de silencio y observa qué se aclara. Corona: dedica un rato a comunicarte con algo más grande que el universo. Cuando los siete centros despiertan, la serpiente Kundalini asciende desde la raíz hasta la coronilla, conectando el cielo con la tierra.",
     'teach.doom-scrolling.quote': "La página no tiene fondo. La piedra apenas se mueve.",
     'teach.doom-scrolling.lesson': "Antes de deslizar el dedo otra vez, recuerda qué buscabas. Si ya lo encontraste, puedes parar.",
     'teach.keeping-up.quote': "Una máscara ocupa espacio en tu corazón.",
@@ -2057,8 +2057,8 @@ export const ES: Catalog = {
       },
       kundalini: {
         name: 'Serpiente Kundalini',
-        description: 'La serpiente duerme enroscada en la base de la columna. Cuando cada centro del cuerpo se ha abierto una vez, despierta y sube por los siete, y todo lo que eres se eleva un poco con ella.',
-        effect: 'Fuerza, cadencia, velocidad de disparo, vuelo recto, minería, velocidad, salto, patada, lanzamiento, invulnerabilidad, aliento, radio de bomba y daño de bomba ×1,1. Suerte +1, alcance de construcción +1 y un contenedor de corazón más. Tus intenciones positivas llevan un aura 3 veces su tamaño: absorben los bloques que tocan, suman su armadura a su fuerza y templan las proyecciones que tocan. Cuenta como una práctica de cada chakra. Una vez abiertos los siete chakras cae delante del mapa de los chakras, y te espera allí al principio de cada partida.',
+        description: "Lo que duerme en la raíz despierta cuando cada parte de ti ha sido escuchada.",
+        effect: "Mejora todas tus estadísticas un 10 %. Añade 1 punto de suerte, 1 bloque de alcance de construcción y 1 contenedor de corazón. Cuenta como una práctica de cada chakra. Tras abrir los siete chakras, aparece frente al panel al inicio de cada partida.",
       },
       freediving: {
         name: 'Wu Wei',
