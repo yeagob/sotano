@@ -1,3 +1,4 @@
+import { befriend } from '../../game/friend-intentions';
 import { pal } from '../palette';
 import { defineItem, hook } from '../../items/types';
 
@@ -6,9 +7,10 @@ export const KINSHIP_HEAL = 0.5;
 
 export default defineItem({
   id: 'kinship',
-  name: 'Kinship',
-  description: 'Those you turned toward you walk beside you.',
-  effect: 'Each projection you turn to your side heals you a quarter heart, once per room visit.',
+  stackable: false,
+  name: "Making Friends",
+  description: "With a friend, even getting lost is fun.",
+  effect: "Each time you convert a projection to your side, you recover a quarter of a heart, up to one heart per room. Allied projections launch positive intentions instead of doing damage, so they can convert others too. Friends make more friends.",
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'allies'],
   color: pal('path.emotion.glow'),
@@ -31,13 +33,13 @@ export default defineItem({
     palette: { d: pal('rock.f4.base'), v: pal('path.mind.base'), l: pal('path.mind.glow'), w: pal('bone.paper') },
   },
   hooks: [
-    // a new visit to a room opens its one heal again
-    hook('roomEnter', (_e, api) => { api.memory().healed = 0; }, { id: 'kinship-room', priority: 200 }),
+    befriend(),
     hook('factionChange', (e, api) => {
-      if (e.targetKind !== 'projection' || e.to !== 'self') return;
-      const m = api.memory();
-      if (m.healed) return;
-      m.healed = 1;
+      if (e.targetKind !== 'projection' || e.to !== 'self' || e.friendRewardRoom === undefined) return;
+      const m = api.memory(), key = 'friendRoom:' + e.friendRewardRoom;
+      const count = m[key] ?? 0;
+      if (count >= 4) return;
+      m[key] = count + 1;
       api.heal(KINSHIP_HEAL, 'kinship');
     }, { id: 'kinship-heal', priority: 200 }),
   ],

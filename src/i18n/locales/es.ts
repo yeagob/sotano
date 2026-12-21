@@ -1216,8 +1216,8 @@ export const ES: Catalog = {
     'teach.secondbrain.lesson': 'Ten un solo lugar de confianza para notas, tareas e ideas, y vacía la cabeza en él cada día. Una mente que no tiene que recordarlo todo tiene sitio para pensar.',
     'teach.furoshiki.quote': "A veces nos equivocamos. Reconocerlo es de sabios",
     'teach.furoshiki.lesson': "Asumir la responsabilidad es encargarte de lo que todavía puedes cambiar. Reconocer un error no borra lo ocurrido, pero te permite corregirlo",
-    'teach.kinship.quote': 'Los que se vuelven hacia ti caminan a tu lado.',
-    'teach.kinship.lesson': 'Todo ser puede volverse hacia la bondad, y un corazón vuelto se queda cerca en el camino. Desea el bien a lo que está delante de ti, y lo que se vuelve hacia ti te devuelve calor.',
+    'teach.kinship.quote': "Con un amigo, hasta perderse es divertido.",
+    'teach.kinship.lesson': "Los amigos de verdad son aquellos con los que puedes ser tú mism@. Sabes que puedes contar con ellos, y ellos saben que pueden contar contigo. Con el tiempo, algunos amigos se vuelven la familia que eliges.",
     'teach.apprenticeship.quote': 'Conocimiento es información; la sabiduría es acción.',
     'teach.apprenticeship.lesson': 'Un oficio se aprende haciéndolo una y otra vez, mucho antes de que la mente lo entienda. Mantén las manos en el trabajo: la comprensión llega después. Al final te saldrá bien, aunque no sepas cómo.',
     'teach.selfcompassion.quote': 'Háblate como le hablarías a un buen amigo.',
@@ -2347,9 +2347,9 @@ export const ES: Catalog = {
         effect: "Añade 3 huecos a tu inventario",
       },
       kinship: {
-        name: 'Parentesco',
-        description: 'Los que se volvieron hacia ti caminan a tu lado.',
-        effect: 'Cada proyección que vuelves a tu lado te cura un cuarto de corazón, una vez por visita a cada sala.',
+        name: "Hacer amigos",
+        description: "Con un amigo, hasta perderse es divertido.",
+        effect: "Cada vez que conviertes a una proyección en aliada, recuperas un cuarto de corazón, hasta un máximo de un corazón por sala. Tus proyecciones aliadas lanzan intenciones positivas en vez de hacer daño, así que también pueden convertir a otras. Los amigos hacen más amigos.",
       },
       apprenticeship: {
         name: 'Aprender',

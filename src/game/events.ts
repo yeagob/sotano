@@ -129,7 +129,7 @@ export interface GameEvents {
   /** The player reached 0 hearts. Cancel to survive (with whatever health a hook sets). */
   death: { source: string };
   /** An actor changed side (react only), e.g. a projection that became part of the self. */
-  factionChange: { target: ActorId; targetKind: ActorKind; def: string; from: Faction; to: Faction; source: string };
+  factionChange: { target: ActorId; targetKind: ActorKind; def: string; from: Faction; to: Faction; source: string; friendRewardRoom?: number };
   /** An actor is gone (react only). `drops` can be changed (projections drop them). */
   actorDeath: { target: ActorId; targetKind: ActorKind; def: string; x: number; y: number; z: number; drops: PickupKind[] };
   /** An intention entered a water or lava cell, once per entry (not again while it stays in that element). Hooks may change

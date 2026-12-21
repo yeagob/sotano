@@ -437,7 +437,7 @@ const THROW_KNOCK = 9;
 const THROW_BASE_SPEED = 9;
 
 /** An intention's touch on an actor: its polarity, and whether this is the stroke's first touch on it (`warm`). */
-interface IntentTouch { polarity: Polarity; warm: boolean }
+interface IntentTouch { polarity: Polarity; warm: boolean; fromAlly?: true }
 
 interface Blast { x: number; y: number; z: number; radius: number; damage: number; actorDamage: number; source: string; owner: Owner; cause: Cause; furyPolarity?: Polarity }
 /** A ring of light on the ground, from a landing, expanding over WAVE_TIME. */
@@ -3886,7 +3886,7 @@ export class Game {
       knockback: t === p ? 1 : 3, cause: this.blasts.current ?? undefined, polarity: intent?.polarity ?? null, ally, befriend: false,
     });
     if (ev.cancelled) return false;
-    if (t !== p && ally && ev.befriend) return this.intentTouch(t.id, ev.amount, kx, kz, kind, source, 'positive', true);
+    if (t !== p && ally && ev.befriend) return this.intentTouch(t.id, ev.amount, kx, kz, kind, source, 'positive', true, true);
     if(t!==p&&this.egoEnemies&&this.egoEnemies.get(t.id)===t){
       return this.egoFeedback?.hit(this.egoEnemies,t as Enemy,ev.amount,kx,kz,ev.knockback)??false;
     }
@@ -5031,7 +5031,11 @@ export class Game {
       placeBomb: (e: Enemy, blast: { radius: number; blocks: number; damage: number }) => this.enemyBomb(e, blast),
       bombs: () => this.player.bombs,
       draw: () => this.rng.stream('ai').next(),
-      projectileHit: (t: Actor, dmg: number, thrower: number, from?: HurtFrom) => { this.damageActor(t, dmg, 'projectile', 'judgement', thrower, 0, 0, undefined, from ?? null); },
+      positiveAllyShot: (thrower: number) => this.allyOwns(thrower) && this.inventory.has('kinship'),
+      projectileHit: (t: Actor, dmg: number, thrower: number, from?: HurtFrom, positive?: boolean) => {
+        if (positive) this.intentTouch(t.id, dmg, 0, 0, 'projectile', 'judgement', 'positive', true, true);
+        else this.damageActor(t, dmg, 'projectile', 'judgement', thrower, 0, 0, undefined, from ?? null);
+      },
       reflects: (t: Actor, x: number, y: number, z: number) => {
         if (t !== this.player || !this.berserkOn) return false;
         sfxHeart.reflect();
@@ -5260,7 +5264,7 @@ export class Game {
   }
 
   /** Moves an actor to another side (e.g. a projection that becomes part of the self). */
-  setFaction(a: Actor, faction: Faction, source: string) {
+  setFaction(a: Actor, faction: Faction, source: string, friendRewardRoom?: number) {
     if (a.faction === faction || (a.faction === 'neutral' && !isMarine(a.def))) return;
     const from = a.faction;
     a.faction = faction;
@@ -5271,7 +5275,7 @@ export class Game {
       const floor = this.rooms?.get(e.room)?.floor;
       if (faction === 'self' && floor !== undefined && floor > 5 && !isMarine(e.def)) e.tags.add('shadow-visit');
     }
-    this.bus.emit('factionChange', { target: a.id, targetKind: a.kind, def: a.def, from, to: faction, source });
+    this.bus.emit('factionChange', { target: a.id, targetKind: a.kind, def: a.def, from, to: faction, source, ...(friendRewardRoom !== undefined ? { friendRewardRoom } : {}) });
   }
 
   /** Marine fauna keep neutral targeting/ecology; only intention resolution shares the projection scale. */
@@ -5302,7 +5306,7 @@ export class Game {
    * hits an ally, by its whole damage. The rules are in combat/polarity.ts. `warm` is false for the
    * repeat ticks of a beam (only a creature's growth reads it).
    */
-  private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean): boolean {
+  private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean, fromAlly?: true): boolean {
     if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind); return true; }
     const e = this.enemies.get(id);
     if (!e) return false;
@@ -5316,7 +5320,7 @@ export class Game {
       const b = e.body;
       this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('mat.dirt.base'), 4, 1, 0.05);
     }
-    return this.damageActor(e, damage, kind, source, this.player.id, kx, kz, { polarity, warm });
+    return this.damageActor(e, damage, kind, source, this.player.id, kx, kz, { polarity, warm, fromAlly });
   }
 
   /** The shared friendly healing route. A warm hit can also grow a creature or reaffirm a boss. */
@@ -5483,7 +5487,7 @@ export class Game {
     }
     if (r.love > 0) {
       this.enemies.mend(e, r.love, kx, kz);
-      if (isConverted(e.hp, e.maxHp)) this.convert(e);
+      if (isConverted(e.hp, e.maxHp)) this.convert(e, playerCaused && !intent?.fromAlly);
       return true;
     }
     if (r.harm > 0) {
@@ -5520,9 +5524,14 @@ export class Game {
   }
 
   /** A projection's bar is full: it turns to your side (not destroyed), with half its health as an ally. */
-  private convert(e: Enemy) {
+  private convert(e: Enemy, playerCaused = false) {
     e.hp = convertedHp(e.maxHp);
-    this.setFaction(e, 'self', 'polarity');
+    const firstConversion = !e.tags.has('friend-converted');
+    e.tags.add('friend-converted');
+    const room = this.player.room;
+    const friendRewardRoom = firstConversion && playerCaused && this.inventory?.has('kinship') && this.rooms.has(room) ? room : undefined;
+    this.setFaction(e, 'self', 'polarity', friendRewardRoom);
+    if (friendRewardRoom !== undefined) this.runSave?.request();
     if (this.canGiveAllyGifts(e)) {
       if (e.allyGifts) rejoinForGifts(e.allyGifts, this.allyGiftClock());
       else e.allyGifts = newAllyGiftMemory(this.nextAllyGiftSlot++, this.allyGiftClock());
