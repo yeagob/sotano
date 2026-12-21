@@ -291,6 +291,7 @@ export class Hud {
   private mapZoom = 1;
   private mapFocusRoom: number | null = null;
   /** The two graphics switches on the Graphics page (the game keeps and saves them). */
+  private pickupPreviewShown = true;
   private lightsShown = { practice: LIGHT_DEFAULT, intention: LIGHT_DEFAULT, torch: LIGHT_DEFAULT, object: LIGHT_DEFAULT };
   private lastCleared = new Set<number>();
   private mapState: { floor: FloorResult; room: number; visited: Set<number> } | null = null;
@@ -807,6 +808,11 @@ export class Hud {
     this.renderGraphics();
   }
 
+  setPickupPreview(on: boolean) {
+    this.pickupPreviewShown = on;
+    this.renderGraphics();
+  }
+
   private renderGraphics() {
     this.mapSizeInput.value = String(this.mapSizeShown);
     this.mapSizeInput.setAttribute('aria-valuetext', `${this.mapSizeShown}%`);
@@ -838,6 +844,7 @@ export class Hud {
       ['light-intention', 'graphics.intentionLight', this.lightsShown.intention],
       ['light-torch', 'graphics.torchLight', this.lightsShown.torch],
       ['light-object', 'graphics.objectLight', this.lightsShown.object],
+      ['pickup-preview', 'menu.pickupPreview', this.pickupPreviewShown],
     ] as const) {
       const b = this.overlay.querySelector<HTMLElement>('#' + id);
       if (!b) continue;

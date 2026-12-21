@@ -50,7 +50,7 @@ describe('field of view range', () => {
 });
 
 /** The whole record at its defaults: the field of view and both light switches on. */
-const DEFAULT: Settings = { v: 1, fov: FOV_DEFAULT, practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT, torchLight: LIGHT_DEFAULT, objectLight: LIGHT_DEFAULT };
+const DEFAULT: Settings = { v: 1, fov: FOV_DEFAULT, practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT, torchLight: LIGHT_DEFAULT, objectLight: LIGHT_DEFAULT, pickupPreview: true };
 
 describe('field of view persistence', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -218,4 +218,13 @@ describe('field of view controls', () => {
   it('left and right adjust it on the pause card on every device', () => {
     for (const d of DEVICES) expect(contextsFor(BINDING.navigate, d), d).toContain('paused');
   });
+});
+
+
+it('keeps pickup previews enabled for old settings and preserves an explicit opt-out', () => {
+  const store = memory(JSON.stringify({ v: 1, fov: 80 }));
+  expect(loadSettings(store).pickupPreview).toBe(true);
+  saveSettings({ ...loadSettings(store), pickupPreview: false }, store);
+  expect(loadSettings(store)).toMatchObject({ fov: 80, pickupPreview: false });
+  expect(loadSettings(memory(JSON.stringify({ v: 1, pickupPreview: 'false' }))).pickupPreview).toBe(true);
 });

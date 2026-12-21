@@ -222,6 +222,7 @@ const messages = {
   'graphics.practiceLight': 'Practice light',
   'graphics.intentionLight': 'Intention light',
   'graphics.torchLight': 'Torch light',
+  'menu.pickupPreview': 'Item pickup preview',
   'graphics.objectLight': 'Light on objects',
   'graphics.lightOn': 'On',
   'graphics.lightOff': 'Off',
