@@ -1054,7 +1054,7 @@ const messages = {
   'death.title': 'The intention faded',
   // completion percentage (COMPLETION.md): the pause card and the death screen
   'completion.title': 'Completion {percent}%',
-  'completion.part.floors': 'Floors',
+  'completion.part.floors': 'Places',
   'completion.part.bosses': 'Bosses',
   'completion.part.achievements': 'Achievements',
   'completion.part.practices': 'Practices',
