@@ -10,23 +10,23 @@ export default defineItem({
   tags: ['sacral', 'will', 'intent', 'mining'],
   color: pal('path.will.glow'),
   quality: 2,
-  // Kaizen: small steps catch a glint of light, one tread at a time.
+  // A drawn bow holds its force until the arrow is released.
   icon: {
     rows: [
-      '............',
-      '.........c..',
-      '........cdc.',
-      '.........c..',
-      '........ccc.',
-      '........bba.',
-      '.....cccbba.',
-      '.....bbaaaa.',
-      '..cccbbaaaa.',
-      '..bbbbbbbba.',
-      '..bbaaaaaaa.',
+      '...GG.......',
+      '..S..G......',
+      '..S...G.....',
+      '..S...G...R.',
+      '.S.....G.R..',
+      'SAAAAAAAAARR',
+      '.S.....G.R..',
+      '..S...G...R.',
+      '..S...G.....',
+      '..S..G......',
+      '...GG.......',
       '............',
     ],
-    palette: { a: pal('rock.f2.dark'), b: pal('path.emotion.glow'), c: pal('bone.paper'), d: pal('path.will.glow') },
+    palette: { G: 0xd8ad67, S: 0xae9b7c, A: 0xfff1c7, R: 0xf3d982 },
   },
 
 });

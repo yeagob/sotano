@@ -289,7 +289,7 @@ export function beamRays(shape: BeamShape, eye: THREE.Vector3, _forward: THREE.V
   const mouth = beamMouth(eye);
   if (shape.patience) {
     const aim = end.clone().sub(mouth).normalize();
-    return Array.from({ length: 7 }, (_, k) => ({ origin: mouth.clone(), dir: aim.clone().applyAxisAngle(UP, (k - 3) * .035), share: 1 / 7 }));
+    return Array.from({ length: 7 }, (_, k) => ({ origin: mouth.clone(), dir: aim.clone().applyAxisAngle(UP, (k - 3) * .065), share: 1 / 7 }));
   }
   const right = _forward.clone().cross(UP).normalize();
   const f = shape.formation, per = f ? 3 : 1;
@@ -799,7 +799,7 @@ export class Beam implements Weapon {
     const w = (BEAM_WIDTH + Math.sin(t * 9) * 0.015) * Math.max(0.05, this.envelope());
     let nb = 0, nh = 0;
     for (const seg of this.segs) {
-      const width = seg.strand ? w * STRAND_WIDTH : w;
+      const width = this.shape.patience ? w * .46 : seg.strand ? w * STRAND_WIDTH : w;
       if (seg.helix) {
         const slot = this.helixSlot(nh);
         if (slot) { this.placeHelix(slot, seg, t); nh++; }
