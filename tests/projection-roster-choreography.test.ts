@@ -5,6 +5,7 @@ import { Enemies, type EnemyHost } from '../src/entities/enemies';
 import type { Actor } from '../src/entities/actors';
 import { birthHp, type Enemy, type EnemyDef } from '../src/enemies/types';
 import type { Hazards, Strike } from '../src/enemies/attacks';
+import { Rng } from '../src/core/rng';
 
 /** In a real room walker: states are advanced by actual voxel collision and attacks reach real actor gates. */
 function arena(def: EnemyDef, hz = 60) {
@@ -342,5 +343,79 @@ describe('last encounter pass (#535, #955)', () => {
     a.e.timer = 0; a.e.body.onGround = true;
     a.tick(1.6); expect(a.e.body.x).toBeGreaterThan(4); expect(a.e.body.y).toBe(0);
     a.en.dispose();
+  });
+});
+
+describe('Perfectionism varies its dash (#993)', () => {
+  const REACH = 6;
+  /** A 40-block open floor, so a dash of twice its range is never clipped by the room or a wall. */
+  const open = () => {
+    const a = arena(ENEMIES.find(d => d.id === 'perfectionism')!, 60);
+    a.host.solid = (x, y, z) => x < 0 || z < 0 || x > 39 || z > 39 || y < 0 || y >= 6;
+    a.host.room = () => ({ id: 12, x0: 0, z0: 0, hx: 0, hz: 0, y0: 0, w: 40, d: 40, height: 6 });
+    return a;
+  };
+  /** Run `seconds` frames and record every telegraph (a warning line) and every dash the enemy starts. */
+  function run(a: ReturnType<typeof open>, seconds: number) {
+    const telegraphs: { frame: number; length: number }[] = [], dashes: { frame: number; distance: number }[] = [];
+    let seen = 0, last: unknown, frame = 0;
+    for (let f = 0; f < seconds * 60; f++) {
+      a.tick(1 / 60); frame++;
+      for (const m of a.marks.slice(seen)) {
+        if (m.warns && m.shape.kind === 'line') {
+          telegraphs.push({ frame, length: Math.hypot(m.shape.x1 - m.shape.x0, m.shape.z1 - m.shape.z0) });
+        }
+      }
+      seen = a.marks.length;
+      if (a.e.dash && a.e.dash !== last) { last = a.e.dash; dashes.push({ frame, distance: a.e.dash.distance }); }
+    }
+    return { telegraphs, dashes };
+  }
+  /** A stream of draws: each dash takes the next value, as the enemy stream does. */
+  const stream = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
+
+  it('draws each distance in [reach, 2 reach] and telegraphs every dash before it starts', () => {
+    const a = open();
+    const rng = new Rng(993);
+    a.host.draw = () => rng.next();
+    const { telegraphs, dashes } = run(a, 60);
+    a.en.dispose();
+    expect(dashes.length).toBeGreaterThanOrEqual(4);
+    for (const d of dashes) {
+      expect(d.distance).toBeGreaterThanOrEqual(REACH);
+      expect(d.distance).toBeLessThanOrEqual(2 * REACH);
+      // the telegraph of this dash shows the same distance and was shown `tell` seconds (46 frames) before it
+      const tg = telegraphs.filter(t => t.frame < d.frame).at(-1);
+      expect(tg).toBeDefined();
+      expect(tg!.length).toBeCloseTo(d.distance, 9);
+      expect(d.frame - tg!.frame).toBeGreaterThanOrEqual(45);
+    }
+    expect(new Set(dashes.map(d => d.distance.toFixed(3))).size).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each([[0, REACH], [0.999, REACH * 1.999]])('a draw of %s makes a %s-block telegraph and dash', (u, distance) => {
+    const a = open();
+    a.host.draw = stream([u]);
+    const { telegraphs, dashes } = run(a, 4);
+    a.en.dispose();
+    expect(telegraphs.length).toBeGreaterThanOrEqual(1);
+    expect(telegraphs[0].length).toBeCloseTo(distance, 9);
+    expect(dashes[0].distance).toBeCloseTo(distance, 9);
+    expect(dashes[0].frame).toBeGreaterThan(telegraphs[0].frame);
+  });
+
+  it('the same seed replays the same dash sequence, another seed does not', () => {
+    const sequence = (seed: number) => {
+      const a = open();
+      const rng = new Rng(seed);
+      a.host.draw = () => rng.next();
+      const { dashes } = run(a, 60);
+      a.en.dispose();
+      return dashes.map(d => d.distance);
+    };
+    const first = sequence(993);
+    expect(first.length).toBeGreaterThanOrEqual(4);
+    expect(sequence(993)).toEqual(first);
+    expect(sequence(994)).not.toEqual(first);
   });
 });
