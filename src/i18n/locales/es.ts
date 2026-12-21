@@ -2189,7 +2189,7 @@ export const ES: Catalog = {
       manthinketh: {
         name: 'Manifestar',
         description: 'Nuestras intenciones transforman la realidad. Somos instancias de Dios.',
-        effect: 'Excavación ×4 y fuerza ×1,5. \nVelocidad de disparo +50 % y las intenciones caen la mitad = llegan el doble de lejos.',
+        effect: 'Excavación ×4 y fuerza ×1,5. \nVelocidad de disparo +50 % y un 25 % menos de caída de las intenciones.',
       },
       meditations: {
         name: 'Meditar cada día',
