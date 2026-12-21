@@ -64,6 +64,9 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 
 | `kinship` | Hacer amig@s; una copia, curación por sala e intenciones aliadas positivas | #1152 |
 
+| `ledge-grab` | Buscar un apoyo; textos aprobados y coordinación con Desafiar la gravedad | #1156 |
+| `wall-slide` | Desafiar la gravedad; milagro pasivo, una copia y coordinación con Buscar un apoyo | #1156 |
+
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.
 - Separar aprobación de contenido, PR, fusión y despliegue. Verificar traducciones y comportamiento si se cambia la descripción.
