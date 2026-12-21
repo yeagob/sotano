@@ -3,7 +3,7 @@ import { MAT, ORES } from './materials';
 import type { PathName } from './palette';
 import type { PartDef, PartKind } from './parts';
 import { echoPick } from './echo';
-import { lineageOf, pathOf } from './patterns';
+import { lineageOf, partFamilyOf } from './patterns';
 import { isFlask, POTIONS, type Flask, type PotionId } from './potions';
 
 export interface PartSlot { part: PartKind; pattern?: string; lineage?: string; path?: PathName }
@@ -129,14 +129,7 @@ export function specificity(r: Recipe): readonly [number, number] {
 const moreSpecific = (a: readonly [number, number], b: readonly [number, number]) => a[0] - b[0] || a[1] - b[1];
 
 /** Potion affinities do not change projection paths or the bestiary. */
-const EXTERIOR_POTION_PATH: Readonly<Record<string, string>> = {
-  'ice-giant': 'will', 'mountain-goat': 'body', 'golden-eagle': 'body',
-  'harbour-ray': 'emotion', 'harbour-shark': 'mind',
-  wonder: 'mind', rootling: 'body', mossling: 'emotion', chirper: 'mind', delver: 'body',
-  bubbler: 'body', ferryback: 'will', drifter: 'mind', inkmite: 'mind', cinderwalker: 'will',
-  huddler: 'emotion', leafling: 'emotion', 'star-mite': 'emotion',
-};
-export const potionPath = (source: string): string | null => EXTERIOR_POTION_PATH[source] ?? pathOf(source);
+export const potionPath = partFamilyOf;
 
 export function fits(s: Slot, c: Carried): boolean {
   if ('materials' in s) return typeof c === 'number' && s.materials.includes(c);

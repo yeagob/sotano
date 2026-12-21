@@ -5,10 +5,6 @@
 
 export const KAIROS_CHARGES = 3;
 export const KAIROS_MARKS = 5;
-/** One intention per mark is fired at the release: as many as the marks. */
-export const KAIROS_INTENTIONS = KAIROS_MARKS;
-/** Seconds the stop lasts (counted while the game runs: a pause does not spend it). */
-export const KAIROS_STOP_SECONDS = 6;
 /** How far a mark reaches, in blocks. */
 export const KAIROS_REACH = 40;
 /** Homing strength of an intention marked on a projection (per second, see Intents.steer). */
@@ -24,29 +20,18 @@ export interface KairosMark {
   actor?: number;
 }
 
-/** The dealing of intentions to marks: intention k goes to mark k mod n (round robin). With no marks
- *  every intention goes to the crosshair point, which the caller passes as `null`. */
-export function dealMarks(count: number, marks: readonly KairosMark[]): (KairosMark | null)[] {
-  const out: (KairosMark | null)[] = [];
-  for (let k = 0; k < count; k++) out.push(marks.length ? marks[k % marks.length] : null);
-  return out;
-}
-
 export class Kairos {
   private _stopped = false;
-  private left = 0;
   private book: KairosMark[] = [];
 
+  get readyToRelease() { return this._stopped && this.book.length === KAIROS_MARKS; }
   get stopped() { return this._stopped; }
   get marks(): readonly KairosMark[] { return this.book; }
-  /** Seconds left of the stop (0 when not stopped). */
-  get remaining() { return this._stopped ? this.left : 0; }
 
   /** Starts the stop. Returns false when it is already running. */
   start(): boolean {
     if (this._stopped) return false;
     this._stopped = true;
-    this.left = KAIROS_STOP_SECONDS;
     this.book = [];
     return true;
   }
@@ -59,18 +44,10 @@ export class Kairos {
     return 'added';
   }
 
-  /** Counts the stop down by `dt` seconds of running game. True when it has run out. */
-  tick(dt: number): boolean {
-    if (!this._stopped) return false;
-    this.left = Math.max(0, this.left - Math.max(0, dt));
-    return this.left <= 0;
-  }
-
   /** Ends the stop and returns the marks it had, for the intentions to be fired at. */
   end(): KairosMark[] {
     const out = this.book;
     this._stopped = false;
-    this.left = 0;
     this.book = [];
     return out;
   }

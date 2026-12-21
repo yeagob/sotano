@@ -49,6 +49,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   rebirthKeep: D('read by the next new run only'), choiceGuard: D(FX), rite: D(CALM), riteDrawn: D(FX), photo: D(CALM), pendingShot: D('a press whose photo waits for its break effects: dropped at a save load, a floor change and a new run (#1090)'),
   pendingToll: D('the automatic toll camera waiting for its break effects: dropped at a save load, a floor change and a new run (#1090)'),
   breakFxEndsAt: D(FX),
+  patience: D('recharges from empty after Continue'), patienceMeter: D(VIEW),
   kairos: D(CALM), kairosBeatT: D(FX), timeScale: D(CALM), finale: D(VIEW), illuminated: D(CALM), lightShown: D(FX), seamT: D(FX), viewZoomT: D(FX),
   mendedNow: D(FX), stillT: D(FX), drownT: D(FX), toxicT: D(FX), toxicMoteT: D(FX), toxicMotes: D(FX), callTrailT: D(FX),
   wormDeafAt: D(FX), wormCutFxAt: D('short audio and dust cooldown'), sandSettleFxAt: D('short audio and dust cooldown'),
@@ -98,6 +99,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   // the graphics switches are the settings record (the-roots.settings), never the run; the lights are rebuilt each frame
   lightPractice: D('the graphics record, not the run'), lightIntention: D('the graphics record, not the run'),
   lightTorch: D('the graphics record, not the run'), lightObject: D('the graphics record, not the run'),
+  pickupPreview: D('the player settings record, not the run'),
   brightnessNow: D('the graphics record, not the run'), brightnessSaved: D('the graphics record, not the run'),
   lightScale: D('the graphics record, not the run'),
   handsFrame: D('per frame'), objectScan: D('per frame'), lightBursts: D('a second of light after a love explosion'),

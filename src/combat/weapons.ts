@@ -24,6 +24,8 @@ export interface WeaponHost {
   casting(): boolean;
   /** The shot a beam is cast with: emits `fire` (intentFromStats) and returns its spec; null if a hook cancelled it. */
   shot(): IntentSpec | null;
+  /** Consume Patience after a successful beam release, before the ray shape freezes. */
+  patienceBeam?(): boolean;
   /** Emits `strike`; null if a hook cancelled it. `intent` is the shot the stroke carries (its tags, volley and shape). */
   /** The stroke's polarity travels with it: a cut or a breath reads it to decide what its loose cubes do. */
   strike(weapon: WeaponId, damage: number, mining: number, reach: number, intent?: IntentSpec): { damage: number; mining: number; reach: number; tags: Set<string>; polarity: Polarity } | null;
@@ -262,6 +264,7 @@ const BREATH_SLOTS = BEAM_MAX_RAYS + Math.ceil(BEAM_MAX_RAYS / 3);
 export interface BeamRay { origin: THREE.Vector3; dir: THREE.Vector3; share: number }
 /** What a beam takes from its shot at release (frozen): the fan, the strands and the homing. */
 export interface BeamShape {
+  readonly patience?: boolean;
   readonly volley: number;
   readonly leadVolleyShare?: number;
   readonly twoHands?: boolean;
@@ -284,6 +287,10 @@ export function beamMouth(eye: THREE.Vector3): THREE.Vector3 {
  */
 export function beamRays(shape: BeamShape, eye: THREE.Vector3, _forward: THREE.Vector3, end: THREE.Vector3, elapsed: number): BeamRay[] {
   const mouth = beamMouth(eye);
+  if (shape.patience) {
+    const aim = end.clone().sub(mouth).normalize();
+    return Array.from({ length: 7 }, (_, k) => ({ origin: mouth.clone(), dir: aim.clone().applyAxisAngle(UP, (k - 3) * .065), share: 1 / 7 }));
+  }
   const right = _forward.clone().cross(UP).normalize();
   const f = shape.formation, per = f ? 3 : 1;
   const beams = Math.min(Math.max(1, Math.round(shape.volley)), BEAM_MAX_BASE, Math.floor(BEAM_MAX_RAYS / per));
@@ -584,7 +591,7 @@ export class Beam implements Weapon {
     this.affirmed = false;
     this.positive = shot.polarity === 'positive';
     this.knock = shot.knock;
-    this.shape = Object.freeze({ volley: Math.max(shot.volley, this.host.stats().twinCast >= 1 ? 2 : 1), twoHands: this.host.stats().twinCast >= 1, formation: shot.formation, homing: shot.homing, homingTarget: shot.homingTarget, leadVolleyShare: shot.leadVolleyShare, unboundedProjectionHoming: shot.unboundedProjectionHoming, speed: shot.speed });
+    this.shape = Object.freeze({ patience: this.host.patienceBeam?.(), volley: Math.max(shot.volley, this.host.stats().twinCast >= 1 ? 2 : 1), twoHands: this.host.stats().twinCast >= 1, formation: shot.formation, homing: shot.homing, homingTarget: shot.homingTarget, leadVolleyShare: shot.leadVolleyShare, unboundedProjectionHoming: shot.unboundedProjectionHoming, speed: shot.speed });
     this.duration = beamDuration(shot.flight);
     this.firing = this.duration;
     this.tick = 0;
@@ -792,7 +799,7 @@ export class Beam implements Weapon {
     const w = (BEAM_WIDTH + Math.sin(t * 9) * 0.015) * Math.max(0.05, this.envelope());
     let nb = 0, nh = 0;
     for (const seg of this.segs) {
-      const width = seg.strand ? w * STRAND_WIDTH : w;
+      const width = this.shape.patience ? w * .46 : seg.strand ? w * STRAND_WIDTH : w;
       if (seg.helix) {
         const slot = this.helixSlot(nh);
         if (slot) { this.placeHelix(slot, seg, t); nh++; }

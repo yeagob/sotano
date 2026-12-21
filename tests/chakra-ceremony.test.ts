@@ -7,7 +7,6 @@ import { birthHp, type Enemy, type EnemyDef } from '../src/enemies/types';
 import { ENEMY_BY_ID } from '../src/content/enemies';
 import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakraAchievementId, chakraOf, chakrasUnlockedIn, chakraSynergyId, type ChakraId } from '../src/content/chakras';
 import { ITEM_BY_ID, ITEMS } from '../src/content/items';
-import { KUNDALINI_AURA } from '../src/content/items/kundalini';
 import { BEFRIEND_HOOK, CROWN_INVULN, SYNERGIES } from '../src/content/synergies';
 import { createBus, type GameBus } from '../src/game/events';
 import { Inventory } from '../src/items/inventory';
@@ -110,7 +109,7 @@ describe('the Throat and the Heart: a friend\'s hit makes a friend (#362)', () =
       expect(start).toBe(barStart(foe.maxHp));
       g.damageActor(foe, 2, 'contact', 'doubt', friend.id);
       expect(touch).toHaveBeenCalledTimes(1);
-      expect(touch.mock.calls[0]).toEqual([foe.id, 2, 0, 0, 'contact', 'doubt', 'positive', true]);
+      expect(touch.mock.calls[0]).toEqual([foe.id, 2, 0, 0, 'contact', 'doubt', 'positive', true, true]);
       expect(foe.hp).toBeCloseTo(start + 2);
       expect(foe.faction).toBe('projection');
       for (let i = 0; i < 200 && foe.faction === 'projection'; i++) g.damageActor(foe, 2, 'contact', 'doubt', friend.id);
@@ -203,8 +202,8 @@ describe('the Crown: longer invulnerability, no aura (#362)', () => {
 describe('the Kundalini Serpent (#362)', () => {
   const def = ITEM_BY_ID.get(KUNDALINI_ITEM)!;
 
-  it('keeps every stat it had: x1.1 on thirteen, luck, reach and a heart +1, and the invulnerability is its own x1.1, not the Crown\'s', () => {
-    const mul = ['damage', 'fireRate', 'shotSpeed', 'range', 'mining', 'moveSpeed', 'jump', 'kick', 'throw', 'invuln', 'breath', 'bombRadius', 'bombDamage'];
+  it('keeps every stat it had: x1.1 on scalable stats, luck, reach and a heart +1, and the invulnerability is its own x1.1, not the Crown\'s', () => {
+    const mul = ['damage', 'fireRate', 'shotSpeed', 'range', 'size', 'mining', 'moveSpeed', 'jump', 'reach', 'kick', 'throw', 'crush', 'maxHearts', 'invuln', 'bombRadius', 'bombDamage', 'breath', 'lavaWalk', 'magnet'];
     expect(def.stats).toEqual([
       ...mul.map(stat => ({ stat, layer: 'mul', value: 1.1 })),
       { stat: 'luck', layer: 'add', value: 1 }, { stat: 'reach', layer: 'add', value: 1 }, { stat: 'maxHearts', layer: 'add', value: 1 },
@@ -212,12 +211,13 @@ describe('the Kundalini Serpent (#362)', () => {
     expect(def.stats!.some(m => m.stat === 'invuln' && m.value === CROWN_INVULN)).toBe(false);
   });
 
-  it('carries the aura the Crown had: a positive intention three times its size, a negative one unchanged', () => {
+  it('grants one copy and neither polarity gains an aura', () => {
     const { inv, bus } = inventory();
     inv.gain(KUNDALINI_ITEM);
-    expect(KUNDALINI_AURA).toBe(3);
+    inv.gain(KUNDALINI_ITEM);
+    expect(inv.items.filter(item => item.def.id === KUNDALINI_ITEM)).toHaveLength(1);
     const fire = (polarity: 'positive' | 'negative') => bus.emit('fire', { intent: { polarity, absorb: undefined } } as never) as unknown as { intent: { absorb?: number } };
-    expect(fire('positive').intent.absorb).toBe(3);
+    expect(fire('positive').intent.absorb).toBeUndefined();
     expect(fire('negative').intent.absorb).toBeUndefined();
   });
 
