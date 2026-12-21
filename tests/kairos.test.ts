@@ -3,7 +3,7 @@ import kairos from '../src/content/items/kairos';
 import { Rng } from '../src/core/rng';
 import { StatSheet } from '../src/core/stats';
 import { createBus } from '../src/game/events';
-import { Kairos, KAIROS_CHARGES, KAIROS_INTENTIONS, KAIROS_MARKS, KAIROS_STOP_SECONDS, dealMarks, type KairosMark } from '../src/game/kairos';
+import { Kairos, KAIROS_CHARGES, KAIROS_MARKS, type KairosMark } from '../src/game/kairos';
 import { Inventory } from '../src/items/inventory';
 import type { HostApi, ItemDef } from '../src/items/types';
 
@@ -27,14 +27,17 @@ describe('Kairos clock and marks', () => {
     expect(k.marks).toHaveLength(KAIROS_MARKS);
   });
 
-  it('releases after six seconds of running game, not before', () => {
+  it('makes the fifth mark ready for release, with no timer', () => {
     const k = new Kairos();
     k.start();
-    expect(k.tick(KAIROS_STOP_SECONDS - 0.5)).toBe(false);
-    expect(k.remaining).toBeCloseTo(0.5);
-    expect(k.tick(0.4)).toBe(false);
-    expect(k.tick(0.2)).toBe(true);
-    expect(k.remaining).toBe(0);
+    for (let i = 0; i < KAIROS_MARKS - 1; i++) {
+      k.mark(block(i));
+      expect(k.readyToRelease).toBe(false);
+    }
+    k.mark(block(4));
+    expect(k.readyToRelease).toBe(true);
+    expect(k.end()).toHaveLength(5);
+    expect(k.readyToRelease).toBe(false);
   });
 
   it('end() hands back the marks and leaves nothing behind', () => {
@@ -46,7 +49,7 @@ describe('Kairos clock and marks', () => {
     expect(out.map(m => m.kind)).toEqual(['block', 'projection']);
     expect(k.stopped).toBe(false);
     expect(k.marks).toHaveLength(0);
-    expect(k.tick(10)).toBe(false);
+    expect(k.end()).toEqual([]);
   });
 
   it('a new stop starts with no marks from the last one', () => {
@@ -56,23 +59,6 @@ describe('Kairos clock and marks', () => {
     k.end();
     k.start();
     expect(k.marks).toHaveLength(0);
-  });
-});
-
-describe('dealing marks to intentions', () => {
-  it('with no marks every intention goes to the crosshair point', () => {
-    expect(dealMarks(KAIROS_INTENTIONS, [])).toEqual(Array(KAIROS_INTENTIONS).fill(null));
-  });
-
-  it('five marks: one intention each', () => {
-    const marks = [1, 2, 3, 4, 5].map(block);
-    expect(dealMarks(KAIROS_INTENTIONS, marks)).toEqual(marks);
-  });
-
-  it('fewer marks: round robin, so every mark gets a share', () => {
-    const [a, b] = [block(1), proj(2)];
-    expect(dealMarks(KAIROS_INTENTIONS, [a, b])).toEqual([a, b, a, b, a]);
-    expect(dealMarks(KAIROS_INTENTIONS, [a])).toEqual([a, a, a, a, a]);
   });
 });
 

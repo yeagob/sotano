@@ -1,35 +1,32 @@
 import { pal } from '../palette';
-import { defineItem, hook } from '../../items/types';
+import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'kaizen',
-  name: 'Kaizen',
-  description: 'Small, continuous steps: intentions keep going through two soft blocks.',
-  effect: 'Your intentions break through up to 2 extra soft blocks (dirt, crates) and keep flying. Reach +1 block.',
+  name: 'Patience',
+  description: 'A pause before acting doubles the force of the action.',
+  effect: 'After 2 seconds without firing, your next shot releases up to 7 slightly spread intentions, concentrating the damage and size of 3 seconds of fire at your current rate.',
   pools: { treasure: 1 },
   tags: ['sacral', 'will', 'intent', 'mining'],
   color: pal('path.will.glow'),
   quality: 2,
-  // Kaizen: small steps catch a glint of light, one tread at a time.
+  // A drawn bow holds its force until the arrow is released.
   icon: {
     rows: [
-      '............',
-      '.........c..',
-      '........cdc.',
-      '.........c..',
-      '........ccc.',
-      '........bba.',
-      '.....cccbba.',
-      '.....bbaaaa.',
-      '..cccbbaaaa.',
-      '..bbbbbbbba.',
-      '..bbaaaaaaa.',
+      '...GG.......',
+      '..S..G......',
+      '..S...G.....',
+      '..S...G...R.',
+      '.S.....G.R..',
+      'SAAAAAAAAARR',
+      '.S.....G.R..',
+      '..S...G...R.',
+      '..S...G.....',
+      '..S..G......',
+      '...GG.......',
       '............',
     ],
-    palette: { a: pal('rock.f2.dark'), b: pal('path.emotion.glow'), c: pal('bone.paper'), d: pal('path.will.glow') },
+    palette: { G: pal('patience.bow'), S: pal('patience.string'), A: pal('patience.arrow'), R: pal('patience.ray') },
   },
-  stats: [{ stat: 'reach', layer: 'add', value: 1 }],
-  hooks: [
-    hook('fire', e => { e.intent.pierce += 2; e.intent.color = pal('path.will.base'); }, { id: 'pierce', priority: 10 }),
-  ],
+
 });
