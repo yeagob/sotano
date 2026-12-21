@@ -1,3 +1,5 @@
+import { Vector3 } from 'three';
+import { beamRays } from '../src/combat/weapons';
 import { describe, expect, it } from 'vitest';
 import { intentFromStats } from '../src/combat/intents';
 import { BASE_STATS } from '../src/core/stats';
@@ -29,6 +31,16 @@ describe('Patience', () => {
       expect(b.spec.radius * b.total).toBeCloseTo(18 * shot.radius);
       expect(b.spec.polarity).toBe(polarity);
     }
+  });
+
+  it('fans a charged beam into exactly seven rays without multiplying damage', () => {
+    const shape = { volley: 3, twoHands: true, formation: { triad: true, spiral: true }, homing: 0, homingTarget: 'block' as const };
+    const eye = new Vector3(0, 0, 0), aim = new Vector3(0, 0, 1);
+    const fan = beamRays({ ...shape, patience: true }, eye, aim, aim, 0);
+    expect(fan).toHaveLength(7);
+    expect(fan.reduce((sum, ray) => sum + ray.share, 0)).toBeCloseTo(1);
+    expect(new Set(fan.map(ray => ray.dir.x)).size).toBe(7);
+    expect(beamRays(shape, eye, aim, aim, 0)).toHaveLength(9);
   });
 
   it('folds formations into the same cap but retains their damage contribution', () => {

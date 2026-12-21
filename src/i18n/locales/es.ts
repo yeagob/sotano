@@ -1162,8 +1162,8 @@ export const ES: Catalog = {
     'teach.grounding.lesson': 'Apoya bien los pies y siente cómo tu peso descansa en el suelo. Imagina que de las plantas de tus pies salen raíces hacia el centro del planeta. Deja que la tierra sostenga lo que no necesitas cargar. Practica esta visualización por la mañana antes de salir de casa y observa cómo cambia tu día.',
     'teach.habitstack.quote': 'Si cada favor que recibimos nos lleva a hacerle otro a alguien más, la cadena puede dar la vuelta al mundo.',
     'teach.habitstack.lesson': 'La próxima vez que alguien te eche una mano, no pienses solo en cómo devolvérselo. Fíjate en quién necesita ayuda y hazle un favor sin esperar nada a cambio. Quizá esa persona haga lo mismo por alguien más. Así, un gesto pequeño puede llegar mucho más lejos de lo que imaginas.',
-    'teach.kaizen.quote': 'Un poco mejor cada día suma una vida distinta.',
-    'teach.kaizen.lesson': 'Elige una cosa y mejórala un paso tan pequeño que parezca casi ridículo. Repítelo mañana. Los pasos pequeños esquivan el miedo que despiertan los grandes cambios.',
+    'teach.kaizen.quote': 'La pausa antes de actuar da el doble de fuerza a la acción',
+    'teach.kaizen.lesson': 'Todo llega, todo pasa, todo cambia. Ten paciencia con lo que esperas: llegará. Ten paciencia con lo que te duele: pasará. Ten paciencia con lo que vives: también cambiará',
     'teach.kiai.quote': 'Recuerda respirar: todo lo demás viene después.',
     'teach.kiai.lesson': 'Varias veces al día, para y haz una respiración plena y consciente: entra por la nariz, llega al vientre y sale despacio. Nota cómo te sientes antes y después. La respiración siempre va contigo.',
     'teach.kindling.quote': 'De las cenizas del dolor, un fuego pequeño puede darte calor.',
@@ -2163,7 +2163,7 @@ export const ES: Catalog = {
       },
       kaizen: {
         name: 'Paciencia',
-        description: 'Espera antes de disparar para concentrar tus intenciones.',
+        description: 'La pausa antes de actuar da el doble de fuerza a la acción',
         effect: 'Tras 2 segundos sin disparar, el siguiente tiro suelta hasta 7 intenciones con una ligera dispersión y concentra el daño y el tamaño de 3 segundos de disparo a tu cadencia actual.',
       },
       manthinketh: {

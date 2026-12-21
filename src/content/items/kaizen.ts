@@ -4,7 +4,7 @@ import { defineItem } from '../../items/types';
 export default defineItem({
   id: 'kaizen',
   name: 'Patience',
-  description: 'Wait before firing to release a concentrated burst.',
+  description: 'A pause before acting doubles the force of the action.',
   effect: 'After 2 seconds without firing, your next shot releases up to 7 slightly spread intentions, concentrating the damage and size of 3 seconds of fire at your current rate.',
   pools: { treasure: 1 },
   tags: ['sacral', 'will', 'intent', 'mining'],

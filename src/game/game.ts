@@ -3680,6 +3680,7 @@ export class Game {
         const ev = this.bus.emit('fire', { intent: intentFromStats(this.stats.all, this.polarity) });
         return ev.cancelled ? null : ev.intent;
       },
+      patienceBeam: () => this.patience.consume(this.inventory.has('kaizen')),
       strike: (weapon, damage, mining, reach, shot) => {
         const ev = this.bus.emit('strike', { weapon, damage, mining, reach, color: pal('light.hot'), tags: new Set(), polarity: this.polarity });
         if (ev.cancelled) return null;
@@ -10791,7 +10792,7 @@ export class Game {
     this.kairosHud();
     const meter = this.patienceMeter;
     if (meter) {
-      const active = this.inventory.has('kaizen') && (!this.weapon || WEAPONS_KEEPING_SHOT.has(this.weaponId));
+      const active = this.inventory.has('kaizen') && (!this.weapon || this.weaponId === 'beam' || WEAPONS_KEEPING_SHOT.has(this.weaponId));
       meter.hidden = !(active && ctx === 'play' && running && !this.kairos.stopped);
       if (!meter.hidden) {
         meter.style.setProperty('--charge', String(this.patience.fraction));

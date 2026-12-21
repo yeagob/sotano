@@ -100,12 +100,12 @@
 
     /* crosshair: shape, not colour */
     #crosshair { position: fixed; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; pointer-events: none; }
-    #patience-charge { position: absolute; top: 26px; left: 50%; width: 32px; height: 2px; transform: translateX(-50%); background: rgba(38,35,29,.68); box-shadow: 0 0 0 1px rgba(18,16,12,.8); }
+    #patience-charge { position: relative; width: 84px; height: 2px; margin: 8px 0 7px; background: rgba(38,35,29,.68); box-shadow: 0 0 0 1px rgba(18,16,12,.8); }
     #patience-charge i { display: block; width: 100%; height: 100%; background: #d8c797; transform: scaleX(var(--charge, 0)); transform-origin: left center; }
     #patience-charge.ready i { background: #fff1bd; }
     #patience-charge.ready::after { content: ''; position: absolute; left: calc(50% - 1.5px); top: 5px; width: 3px; height: 3px; transform: rotate(45deg); background: #fff1bd; }
     @media (prefers-reduced-motion: no-preference) {
-      #patience-charge.ready { animation: patience-ready 280ms ease-out; }
+      #patience-charge.ready { animation: patience-ready 180ms ease-out; }
       @keyframes patience-ready { from { box-shadow: 0 0 5px 2px rgba(255,235,166,.75); } }
     }
     #crosshair::before, #crosshair::after { content: ""; position: absolute; background: var(--ui-text); box-shadow: 0 0 0 1px var(--ui-line); }
@@ -953,7 +953,7 @@
     </main>
   </noscript>
   <canvas id="game"></canvas>
-  <div id="crosshair"><span id="patience-charge" hidden aria-hidden="true"><i></i></span></div>
+  <div id="crosshair"></div>
   <div id="flash"></div>
   <div id="hurt"></div>
   <div id="hurt-side"></div>
@@ -969,6 +969,7 @@
     <div id="breath"></div>
     <div class="counter bomb-counter"><span class="ico bomb"></span><span id="bombs">01</span></div>
     <div class="counter key-counter"><span class="ico key"></span><span id="keys">00</span></div>
+    <div id="patience-charge" hidden aria-hidden="true"><i></i></div>
     <div id="status-effects">
       <div id="potion-effects" aria-live="off"></div>
       <div id="impairments" role="status" aria-atomic="true">
