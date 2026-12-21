@@ -1,4 +1,5 @@
-import { ACHIEVEMENT_GUIDE_START, PRACTICE_GUIDE_PAGES, PRACTICE_GUIDE_START, TOTAL_GUIDE_PAGES } from '../../../src/content/book/practice-guide';
+import { ACHIEVEMENT_GUIDE_START, POTION_GUIDE_START, PRACTICE_GUIDE_PAGES, PRACTICE_GUIDE_START, TOTAL_GUIDE_PAGES } from '../../../src/content/book/practice-guide';
+import { POTION_GUIDE_PAGES, potionGuideRecipes } from '../../../src/content/book/potion-guide';
 import { ITEM_BY_ID } from '../../../src/content/items';
 import { EN } from '../../../src/i18n/locales/en';
 import { ES } from '../../../src/i18n/locales/es';
@@ -87,13 +88,16 @@ const pageCount = () => S.pair.en.pages.length;
 // so editing, history, Publish and old saved editor positions never renumber the book.
 const generated = (page: PageSel) => typeof page === 'number' && page < 0;
 const achievementSelection = (page: number) => -page <= GUIDE_PAGES;
+const potionSelection = (page: number) => -page > GUIDE_PAGES + PRACTICE_GUIDE_PAGES;
 const guideGroups = [
   { title: 'Practice catalogue · Prácticas', selections: Array.from({ length: PRACTICE_GUIDE_PAGES }, (_, i) => -GUIDE_PAGES - i - 1) },
+  { title: 'Potion catalogue · Pociones', selections: Array.from({ length: POTION_GUIDE_PAGES }, (_, i) => -GUIDE_PAGES - PRACTICE_GUIDE_PAGES - i - 1) },
   { title: 'Achievement guide · Logros', selections: Array.from({ length: GUIDE_PAGES }, (_, i) => -i - 1) },
 ];
 const readingNumber = (page: number) => {
   if (!generated(page)) return page >= GUIDE_FIRST ? page + TOTAL_GUIDE_PAGES : page;
   // Preserve the saved editor selection IDs even though their reading positions moved.
+  if (potionSelection(page)) return POTION_GUIDE_START - page - GUIDE_PAGES - PRACTICE_GUIDE_PAGES - 1;
   return achievementSelection(page) ? ACHIEVEMENT_GUIDE_START - page - 1 : PRACTICE_GUIDE_START - page - GUIDE_PAGES - 1;
 };
 function navigationPages(): PageSel[] {
@@ -106,9 +110,14 @@ function navigationPages(): PageSel[] {
 }
 const generatedLabel = (page: number) => achievementSelection(page)
   ? `Achievements ${-page} / ${GUIDE_PAGES}`
+  : potionSelection(page) ? `Potions ${-page - GUIDE_PAGES - PRACTICE_GUIDE_PAGES} / ${POTION_GUIDE_PAGES}`
   : `Practices ${-page - GUIDE_PAGES} / ${PRACTICE_GUIDE_PAGES}`;
 const practicePrefix = 'practice-guide-';
-function generatedWords(panel: Extract<Panel, { layout: 'image' }>, lang: Lang): { name: string; description: string } {
+function generatedWords(panel: Extract<Panel, { layout: 'image' | 'plate' }>, lang: Lang): { name: string; description: string } {
+  if (panel.layout === 'plate') {
+    const rows = panel.potion ? potionGuideRecipes(lang, panel.potion) : [];
+    return { name: panel.title, description: [panel.subtitle, panel.text, ...rows.map(row => `${row.label}: ${row.text}`)].join(' ') };
+  }
   if (!panel.id.startsWith(practicePrefix)) return guideText(panel.id.slice(6), lang);
   const id = panel.id.slice(practicePrefix.length);
   const def = ITEM_BY_ID.get(id);
@@ -125,6 +134,10 @@ const generatedPanel = (lang: Lang, ref: SlotRef): Panel => {
 const cardId = (ref: SlotRef) => generated(ref.page) ? generatedPanel('en', ref).id : idFor(ref);
 function generatedMatches(ref: SlotRef, text: string) {
   const p = generatedPanel('en', ref);
+  if (p.layout === 'plate') return [p.id, ...LANGS.flatMap(l => {
+    const selected = generatedPanel(l, ref);
+    return selected.layout === 'plate' ? Object.values(generatedWords(selected, l)) : [];
+  })].some(t => t.toLocaleLowerCase().includes(text.toLocaleLowerCase()));
   if (p.layout !== 'image') return false;
   return [p.id, ...LANGS.flatMap(l => Object.values(generatedWords(p, l)))].some(t => t.toLocaleLowerCase().includes(text.toLocaleLowerCase()));
 }
@@ -347,7 +360,7 @@ function renderPageHead() {
     head.replaceChildren(
       el('h1', {}, generatedLabel(S.page)),
       el('button', { onclick: () => openGallery() }, 'Gallery ↗'),
-      el('div', { class: 'hint' }, achievementSelection(S.page) ? 'Generated from the achievement catalogue. Click a wall panel to read how to unlock it.' : 'Generated from the active practice catalogue. Edit the canonical text in Practices, not on this wall.'),
+      el('div', { class: 'hint' }, achievementSelection(S.page) ? 'Generated from the achievement catalogue. Click a wall panel to read how to unlock it.' : potionSelection(S.page) ? 'Generated from the two recipe books. Click a wall panel to see both ways to brew it.' : 'Generated from the active practice catalogue. Edit the canonical text in Practices, not on this wall.'),
     );
     return;
   }
@@ -483,10 +496,11 @@ function renderInspector() {
   }
   if (generated(ref.page)) {
     const p = generatedPanel('en', ref);
-    box.replaceChildren(el('h2', {}, p.layout === 'image' ? p.id : 'Empty slab'));
-    if (p.layout !== 'image') return;
+    box.replaceChildren(el('h2', {}, p.layout === 'image' || p.layout === 'plate' ? p.id : 'Empty slab'));
+    if (p.layout !== 'image' && p.layout !== 'plate') return;
     for (const lang of LANGS) {
-      const t = generatedWords(p, lang);
+      const translated = generatedPanel(lang, ref);
+      const t = generatedWords(translated.layout === 'plate' ? translated : p, lang);
       const canvas = el('canvas');
       const cap = el('div', { class: 'sub' }, lang.toUpperCase());
       box.append(el('h3', {}, t.name), el('p', {}, t.description), cap, canvas);

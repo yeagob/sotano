@@ -213,7 +213,8 @@ export function flaskDef(f: Flask): Pick<PartDef, 'id' | 'icon' | 'color'> {
 }
 
 export function carriedDef(c: PartDef | Flask): Pick<PartDef, 'id' | 'icon' | 'color'> {
-  return isFlask(c) ? flaskDef(c) : c;
+  if (isFlask(c)) return flaskDef(c);
+  return c.familyItem ? { id: c.familyItem.id, icon: c.familyItem.icon, color: c.color } : c;
 }
 
 /** The kitchen's meals are food, not bottles (issue #291): a chicken drumstick for the flesh meal, a bowl of soup for the hearty one. */

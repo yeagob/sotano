@@ -27,6 +27,8 @@ import { locale } from '../i18n';
 import type { Device } from '../input/bindings';
 import { activeDevice } from '../input/input';
 import { iconCanvas } from './icons';
+import { materialCanvas } from './atlas';
+import { potionGuideIcon, potionGuideOrigin, potionGuideRecipes } from '../content/book/potion-guide';
 import { disposeHoloSheet, hash1, holoSheet, SEED_DROP, SEED_OUT } from './panel-holo';
 import {
   IMAGE_CAPTION, PANEL_H, PANEL_W, authorLine, controlLabelKey, fillControls, fitBlock, fitLine, hashString, imageFrame,
@@ -489,7 +491,36 @@ function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number,
   g.closePath();
 }
 
+function carvePotionPlate(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'plate' }>, voice: PanelVoice, images: PanelImages, over: string[], missing: ImageId[]) {
+  if (!framedImage(g, p.image, 40, 40, 248, 300, images)) missing.push(p.image);
+  block(g, 'ingredient origin', potionGuideOrigin(voice.lang), 46, 358, 236, 5, { from: 20, to: 17 }, 1.14, 'italic', SANS, 'ink.bevel', over);
+  block(g, 'title', p.title, 320, 38, 536, 2, { from: 39, to: 31 }, 1.02, 'bold', SANS, 'ink.line', over);
+  oneLine(g, 'duration', p.subtitle, 320, 122, 536, { from: 24, to: 22 }, 'italic', SANS, 'ink.bevel', over);
+  carveRule(g, 320, 152, 536, 3);
+  block(g, 'effect', p.text, 320, 164, 536, 4, { from: 25, to: 18 }, 1.02, '', SANS, 'ink.line', over);
+  const rows = potionGuideRecipes(voice.lang, p.potion!);
+  for (const [i, row] of rows.entries()) {
+    const y = 266 + i * 87;
+    carveRule(g, 320, y, 536, 2);
+    oneLine(g, `recipe ${i + 1} label`, row.label, 320, y + 9, 350, { from: 23, to: 20 }, 'bold', SANS, 'ink.bevel', over);
+    block(g, `recipe ${i + 1} ingredients`, row.text, 320, y + 37, 536, i ? 3 : 2, { from: 23, to: 18 }, 1.09, '', SANS, 'ink.line', over);
+    g.save();
+    g.imageSmoothingEnabled = false;
+    row.icons.forEach((ingredient, j) => {
+      const icon = potionGuideIcon(ingredient);
+      const canvas = ingredient.material !== undefined ? materialCanvas(ingredient.material) : icon ? iconCanvas(icon, 2) : undefined;
+      if (!canvas) return;
+      const x = 854 - (row.icons.length - j) * 38;
+      g.fillStyle = 'rgba(255,255,255,.25)';
+      g.fillRect(x, y + 3, 32, 32);
+      g.drawImage(canvas, x + 2, y + 5, 28, 28);
+    });
+    g.restore();
+  }
+}
+
 function carvePlate(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'plate' }>, voice: PanelVoice, images: PanelImages, over: string[], missing: ImageId[]) {
+  if (p.potion) { carvePotionPlate(g, p, voice, images, over, missing); return; }
   if (!framedImage(g, p.image, 40, 40, 360, 432, images)) missing.push(p.image);
   diamond(g, 444, 74, 12);
   oneLine(g, 'title', p.title, 468, 48, 388, { from: 48, to: 32 }, 'bold', SANS, 'ink.line', over);

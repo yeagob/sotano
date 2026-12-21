@@ -91,10 +91,10 @@ describe('the seven chakras (#362)', () => {
     }
   });
 
-  it('puts every Miracles practice in the crown', () => {
+  it('keeps the existing Crown miracles and the passive wall climb in Root', () => {
     const miracles = ITEMS.filter(d => d.tags?.includes('milagros')).map(d => d.id);
-    expect(miracles.sort()).toEqual(['drlauncher', 'kairos', 'luciddream', 'solvecoagula']);
-    for (const id of miracles) expect(chakraOf(ITEM_BY_ID.get(id)!), id).toBe('crown');
+    expect(miracles.sort()).toEqual(['drlauncher', 'kairos', 'luciddream', 'solvecoagula', 'wall-slide']);
+    for (const id of miracles) expect(chakraOf(ITEM_BY_ID.get(id)!), id).toBe(id === 'wall-slide' ? 'root' : 'crown');
   });
 
   it('has one synergy per chakra that needs four practices of it, and no state of being is left', () => {
@@ -154,7 +154,8 @@ describe('the Kundalini Serpent (#362)', () => {
     inv.gain(KUNDALINI_ITEM);
     for (const m of def.stats!) {
       expect(m.layer === 'mul' ? m.value > 1 : m.value > 0, m.stat).toBe(true);
-      expect(stats.all[m.stat], m.stat).toBeGreaterThan(BASE_STATS[m.stat]);
+      if (m.layer === 'mul' && BASE_STATS[m.stat] === 0) expect(stats.all[m.stat], m.stat).toBe(0);
+      else expect(stats.all[m.stat], m.stat).toBeGreaterThan(BASE_STATS[m.stat]);
     }
     const touched = new Set(def.stats!.map(m => m.stat));
     for (const s of ['damage', 'fireRate', 'shotSpeed', 'range', 'mining', 'moveSpeed', 'jump', 'luck', 'maxHearts'] as const) expect(touched.has(s), s).toBe(true);
