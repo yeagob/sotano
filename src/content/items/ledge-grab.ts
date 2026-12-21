@@ -3,9 +3,9 @@ import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'ledge-grab',
-  name: 'Ledge Grab',
-  description: 'When you almost make the leap, the smallest hold can be enough.',
-  effect: 'Catch a ledge when your head reaches its edge. Move toward it to climb, or away to let go.',
+  name: "Find a Handhold",
+  description: "You don’t have to get there on your own. Dare to ask for help.",
+  effect: "As you fall, you can catch a clear ledge within reach of your head. Move toward the ledge to pull yourself up or away to let go. A flat wall won’t catch you.",
   pools: { treasure: 1 }, // the treasure rooms' draw from generation 62, and the beams' branch's fixed gift (#891)
   tags: ['root', 'body'],
   quality: 2,
