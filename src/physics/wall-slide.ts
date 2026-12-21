@@ -18,14 +18,16 @@ export function clingSide(b: Body, solid: (x: number, y: number, z: number) => b
   return null;
 }
 
+export type WallClimbEdge = { direction: 'upper'; head: number } | { direction: 'lower' };
+
 /** Climb at walking-stick speed while the same wall continues to support the body.
  * Substeps prevent crossing a gap or tunnelling through an obstacle, even on a long frame.
  * Movement axes are tested separately: a blocked direction does not prevent the other. */
 export function moveAlongWall(
   b: Body, solid: (x: number, y: number, z: number) => boolean, side: readonly [number, number],
   vertical: number, lateral: number, yaw: number, dt: number,
-): void {
-  if (!Number.isFinite(dt) || dt <= 0) return;
+): WallClimbEdge | null {
+  if (!Number.isFinite(dt) || dt <= 0) return null;
   const speed = 3, maxStep = 0.05;
   const vx = -side[1], vz = side[0];
   // Orient the tangent to the player's screen-right, with a stable fallback while looking along the wall.
@@ -35,13 +37,14 @@ export function moveAlongWall(
   const scale = length > 1 ? 1 / length : 1;
   const dy = Math.max(-1, Math.min(1, vertical)) * scale * speed * dt;
   const dl = Math.max(-1, Math.min(1, lateral)) * scale * speed * dt * orientation;
+  let edge: WallClimbEdge | null = null;
   const advance = (x: number, y: number, z: number): void => {
     const n = Math.ceil(Math.hypot(x, y, z) / maxStep);
     if (!n) return;
     for (let i = 0; i < n; i++) {
       const nx = b.x + x / n, ny = b.y + y / n, nz = b.z + z / n;
       const probe = { ...b, x: nx, y: ny, z: nz };
-      if (boxHits(solid, nx, ny, nz, b.hw, b.h) || !wallAt(probe, solid, side)) break;
+      if (boxHits(solid, nx, ny, nz, b.hw, b.h)) break;
       // Do not advance a leading edge past the supporting wall, including short holes that the
       // rest of the torso would still overlap. The original side stays fixed at corners.
       const skin = 0.0002;
@@ -61,11 +64,16 @@ export function moveAlongWall(
           if (!(side[0] ? solid(faceX, row, along) : solid(along, row, faceZ))) { supported = false; break; }
         }
       }
-      if (!supported) break;
+      if (!supported || !wallAt(probe, solid, side)) {
+        if (y > 0) edge = { direction: 'upper', head: ny + b.h };
+        else if (y < 0) edge = { direction: 'lower' };
+        break;
+      }
       b.x = nx; b.y = ny; b.z = nz;
     }
   };
   advance(0, dy, 0);
   advance(vx * dl, 0, vz * dl);
   b.vx = b.vy = b.vz = 0;
+  return edge;
 }

@@ -96,7 +96,8 @@ export interface EnemyHost {
   /** A projection drops the player's bomb (EnemyCtx.placeBomb). */
   placeBomb(e: Enemy, blast: { radius: number; blocks: number; damage: number }): void;
   /** A projectile reached an actor hostile to its thrower (`thrower` is the thrower's actor id). */
-  projectileHit(target: Actor, damage: number, thrower: number, from?: { x: number; z: number }): void;
+  projectileHit(target: Actor, damage: number, thrower: number, from?: { x: number; z: number }, positive?: boolean): void;
+  positiveAllyShot?(thrower: number): boolean;
   reflects?(target: Actor, x: number, y: number, z: number): boolean;
   /** A projectile hit a block: return true if it broke it (soft blocks only). */
   projectileBlock(x: number, y: number, z: number): boolean;
@@ -133,10 +134,12 @@ export interface EscortHost {
 }
 
 /** A shot in the air. `room` is its thrower's room (issue #471): it hits only that room and is dropped once the player is in another. */
-interface Projectile { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; damage: number; thrower: number; faction: Actor['faction']; gravity: number; r?: number; room?: number }
+interface Projectile { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; damage: number; thrower: number; faction: Actor['faction']; gravity: number; r?: number; room?: number; positive?: boolean }
 
 /** How close a bolt must pass to hit, in blocks, unless it says otherwise. */
 const BOLT_RADIUS = 0.12;
+const BOLT_HARM = new THREE.Color(pal('attack.red.base'));
+const BOLT_LOVE = new THREE.Color(pal('light.gold'));
 
 export interface View {
   hoard?: THREE.InstancedMesh;
@@ -337,7 +340,7 @@ export class Enemies {
     if(host.caveBatch) this.caveBatch=new EgoProjectionBatch(scene);
     else scene.add(this.group);
     this.projMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 0.22),
-      new THREE.MeshBasicMaterial({ color: pal('attack.red.base') }), MAX_PROJECTILES);
+      new THREE.MeshBasicMaterial(), MAX_PROJECTILES);
     this.projMesh.frustumCulled = false;
     this.projMesh.count = 0;
     scene.add(this.projMesh);
@@ -1221,7 +1224,7 @@ export class Enemies {
   }
 
   private push(p: Projectile) {
-    this.projectiles.push({ ...p, damage: p.damage });
+    this.projectiles.push({ ...p, positive: this.host.positiveAllyShot?.(p.thrower) === true });
     if (this.projectiles.length > MAX_PROJECTILES) this.projectiles.shift();
   }
 
@@ -1241,25 +1244,28 @@ export class Enemies {
       if (hit && this.host.reflects?.(hit, p.x, p.y, p.z)) {
         p.vx = -p.vx; p.vy = -p.vy; p.vz = -p.vz;
         p.faction = hit.faction; p.thrower = hit.id; p.room = hit.room;
+        p.positive = this.host.positiveAllyShot?.(p.thrower) === true;
       } else if (hit) {
         const sp = Math.hypot(p.vx, p.vz) || 1;
-        this.host.projectileHit(hit, p.damage, p.thrower, { x: hit.body.x - p.vx / sp, z: hit.body.z - p.vz / sp });
+        this.host.projectileHit(hit, p.damage, p.thrower, { x: hit.body.x - p.vx / sp, z: hit.body.z - p.vz / sp }, p.positive);
         dead = true;
       } else if (this.host.solid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))) {
-        this.host.projectileBlock(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
+        if (!p.positive) this.host.projectileBlock(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
         this.host.particles(p.x, p.y, p.z, pal('cold.body'), 6, 2, 0.06);
         dead = true;
       }
       if (dead) { this.projectiles.splice(i, 1); continue; }
     }
     for (const p of this.projectiles) {
-      // a red cube tumbling on two axes: every shot here hurts, so it is the attack red (issue #47, DECISIONS §7.2)
+      // Tumble as before; positive ally shots read gold, all other projectiles keep attack red.
       const k = (p.r ?? BOLT_RADIUS) / BOLT_RADIUS;
       this.m.makeRotationFromEuler(this.euler.set(p.age * 9.4, p.age * 6.3, 0)).scale(this.boltScale.set(k, k, k)).setPosition(p.x, p.y, p.z);
+      this.projMesh.setColorAt(n, p.positive ? BOLT_LOVE : BOLT_HARM);
       this.projMesh.setMatrixAt(n++, this.m);
     }
     this.projMesh.count = n;
     this.projMesh.instanceMatrix.needsUpdate = true;
+    if (this.projMesh.instanceColor) this.projMesh.instanceColor.needsUpdate = true;
   }
 
   // ───────────────────────── visuals ─────────────────────────

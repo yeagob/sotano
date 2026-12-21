@@ -154,6 +154,15 @@ export const PALETTE = {
   'mat.leaf.outline': '#182A1C', 'mat.leaf.dark': '#2B4A2F', 'mat.leaf.base': '#3F6A40', 'mat.leaf.hi': '#5E8F55',
   'mat.youngleaf.outline': '#2E4219', 'mat.youngleaf.dark': '#4D6E2A', 'mat.youngleaf.base': '#6E963A', 'mat.youngleaf.hi': '#95BC55',
 
+  // Controlled Fury’s approved heart and zigzag ray sprite.
+  'item.fury.ray.tip': '#FFE19A',
+  'item.fury.heart.shade': '#B73546',
+  'item.fury.heart.glint': '#FF9B80',
+  'item.fury.heart.edge': '#582730',
+  'item.fury.ray.base': '#F29A50',
+  'item.fury.heart.fill': '#E85255',
+  'item.fury.ray.glow': '#FFC571',
+
   // The approved transparent bottle sprite (not the world water material).
   'item.hydration.glass': '#B6DCE5', 'item.hydration.waterline': '#73CCEF', 'item.hydration.water': '#347FBA',
 
