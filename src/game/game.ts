@@ -1,3 +1,4 @@
+import { headImpactMining } from './head-impact-mining';
 import { dodgeStep, impactTime, lateralSign, spiderSenseEdge, SPIDER_SCALE, SPIDER_WINDOW, SpiderCooldown, type ThreatShot } from './spider-sense';
 import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
 import { FootstepPace, footstepUnder } from '../audio/footsteps';
@@ -8236,8 +8237,12 @@ export class Game {
       for (let x = Math.floor(b.x - b.hw + 1e-3); x <= Math.floor(b.x + b.hw - 1e-3); x++) {
         const id = this.world.get(x, y, z);
         if (id === AIR) continue;
-        const ev = this.bus.emit('headBump', { x, y, z, material: id, speed, breaks: mat(id).tier <= hb || (this.player.starT > 0 && this.looseBlock(x, y, z)) });
-        if (!ev.cancelled && ev.breaks && this.damageBlock(x, y, z, 1e6, 'crush', 'head')) broke = true;
+        const m = mat(id);
+        const legacyBreak = m.tier <= hb || (this.player.starT > 0 && this.looseBlock(x, y, z));
+        const ev = this.bus.emit('headBump', { x, y, z, material: id, speed, breaks: legacyBreak });
+        if (ev.cancelled) continue;
+        const mining = ev.breaks ? 1e6 : legacyBreak ? 0 : headImpactMining(this.inventory?.has('lionsmane') ?? false, m);
+        if (mining > 0 && this.damageBlock(x, y, z, mining, 'crush', 'head')) broke = true;
       }
     if (!broke) return 0;
     this.hud.shake(0.12);
