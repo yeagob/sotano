@@ -11911,12 +11911,23 @@ export class Game {
   }
 
   /** The autosave's frame (RUN-SAVE §10): only once the player has entered the run (never behind the title, where
-   *  Continue may still replace it); opening the menu from play asks for a save; play time counts toward the timed one. */
+   *  Continue may still replace it); opening the pause card saves the run (issue #996); play time counts toward the timed one. */
   private autosave(dt: number, ctx: string) {
     if (!this.runSave || !this.hud.menu.started) return;
-    if (ctx === 'paused' && this.autosaveCtx === 'play') this.runSave.request();
+    if (ctx === 'paused' && this.autosaveCtx !== 'paused' && this.autosaveCtx !== 'dead') this.pauseSave();
     this.autosaveCtx = ctx;
     if(this.runSave.tick(dt, ctx === 'play', this))this.egoJournal.flush();
+  }
+
+  /** Opening the pause card is a checkpoint (issue #996): the run is saved at once when the moment is calm, and at the
+   *  first calm moment after it otherwise (the calm rule of RUN-SAVE §4 is not bypassed). A failing save never blocks the card. */
+  private pauseSave(): void {
+    try {
+      this.runSave?.request();
+      this.runSave?.saveNow(this);
+    } catch {
+      // the card opens regardless; the run keeps its last saved state
+    }
   }
 
   requestRestart() {

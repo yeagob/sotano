@@ -1159,3 +1159,68 @@ describe('tree labs save round trip', () => {
     if (decoded.ok) expect(runFromPart(decoded.run)?.header.genVersion).toBe(generation);
   });
 });
+
+describe('opening the pause card saves the run (#996)', () => {
+  it('a pause opened from play saves the active run; resume works; each new pause saves again', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    g.autosave(0.1, 'play'); // the entry checkpoint of the new run is saved here
+    await first.autosave.flush();
+    const write = vi.spyOn(runs, 'write');
+    g.autosave(0.1, 'play'); // play alone does not save
+    await first.autosave.flush();
+    expect(write).not.toHaveBeenCalled();
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(await runs.readHeader()).not.toBeNull();
+    // resume: the frame goes back to play, the world and the record are untouched
+    g.autosave(0.1, 'play');
+    expect(g.autosaveCtx).toBe('play');
+    expect(write).toHaveBeenCalledTimes(1);
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).toHaveBeenCalledTimes(2);
+    kept(store);
+  });
+
+  it('a failing save never blocks the pause card', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    const write = vi.spyOn(runs, 'write').mockRejectedValue(new Error('quota'));
+    g.autosave(0.1, 'play');
+    expect(() => g.autosave(0.1, 'paused')).not.toThrow();
+    await expect(first.autosave.flush()).resolves.toBeUndefined();
+    expect(write).toHaveBeenCalled();
+    expect(g.autosaveCtx).toBe('paused');
+  });
+
+  it('a death never saves, even when the pause card opens from the death screen', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    g.autosave(0.1, 'play'); // the entry checkpoint of the new run is saved here
+    await first.autosave.flush();
+    await runs.remove();
+    const write = vi.spyOn(runs, 'write');
+    g.autosave(0.1, 'dead');
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).not.toHaveBeenCalled();
+    expect(await runs.readHeader()).toBeNull();
+  });
+
+  it('no run attached means no save and no error on pause', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { Game } = await import('../src/game/game');
+    const g = new Game({} as HTMLCanvasElement, encodeSeed(42), { meta: loadMeta(store), store }, false) as Any;
+    expect(settle(g)).toBeNull();
+    expect(() => { g.autosave(0.1, 'play'); g.autosave(0.1, 'paused'); }).not.toThrow();
+    expect(await runs.readHeader()).toBeNull();
+  });
+});
