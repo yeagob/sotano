@@ -93,3 +93,5 @@ Each drinkable potion has a two-block route requiring no creature parts. Both in
 | `echo-draught` | leaves + cloud |
 | `stride-tonic` | bough + sand |
 | `folding-tincture` | bough + dirt |
+
+Ordinary ingredient icons indicate both part kind and family. Recipe chips spell out the family, lineage or exact being where required. The held part’s tooltip shows its actual source for recipes that require matching or different beings, even if the icons are identical. Named special parts keep their own icons.

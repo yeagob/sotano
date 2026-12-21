@@ -116,7 +116,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 | `fire` | the whole `IntentSpec` (damage, `polarity`, pierce, pierceTier, `phase`, colour…), or cancel | casting |
 | `blockDamage` | `amount`, or cancel | any damage to a block (intent, explosion, crush, contact…) |
 | `blockBreak` | `spawnDebris`, or cancel | a block reaches 0 HP (`source` says who broke it) |
-| `blockRepair` | nothing (react or modify only, it cannot be cancelled) | a damaged block is mended by a positive touch, after its HP changed (`source` says who: `intent`, `cut`, `burn`, `bomb`, `missile`, `lava`) |
+| `blockRepair` | nothing (react or modify only, it cannot be cancelled) | a damaged block is mended by a positive touch, after its HP changed (`source` says who: `intent`, `cut`, `burn`, `bomb`, `missile`) |
 | `blockPlace` | `material` (swap what gets placed), or cancel | placing the top block of your hand |
 | `touchBlock` | `crush` (wear it down or not) | every 0.25 s the player presses against a solid block with contact wear |
 | `strike` | `damage`, `mining`, `reach`, `tags`, `color`, or cancel; `polarity` is read-only (every hit of the stroke follows it) | a weapon that replaces the intention acts (once per swing, beam or sweep; [WEAPONS.md](WEAPONS.md)) |

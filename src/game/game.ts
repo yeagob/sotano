@@ -17,6 +17,7 @@ import { inSecretPortal, inSecretRoom, type SecretRoom } from '../world/secret-r
 import { BlastQueue } from '../combat/blasts';
 import { insightColor, insightRay } from '../render/insight';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
+import { Patience, patienceBurst } from './patience';
 import { intentFromStats, Intents } from '../combat/intents';
 import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
@@ -122,7 +123,7 @@ import { castHook, HOOK_RANGE, ropeHolds, TIE_Y } from '../physics/grapple';
 import { rightButtonVerb } from '../input/context-button';
 import { GrappleRopeView } from '../render/grapple-rope';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
-import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH, dealMarks, type KairosMark } from './kairos';
+import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_REACH, type KairosMark } from './kairos';
 import { worldFrame } from './time-scale';
 import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
 import { legacyPotionSeconds, PotionEffects } from './potion-effects';
@@ -436,9 +437,9 @@ const THROW_KNOCK = 9;
 const THROW_BASE_SPEED = 9;
 
 /** An intention's touch on an actor: its polarity, and whether this is the stroke's first touch on it (`warm`). */
-interface IntentTouch { polarity: Polarity; warm: boolean }
+interface IntentTouch { polarity: Polarity; warm: boolean; fromAlly?: true }
 
-interface Blast { x: number; y: number; z: number; radius: number; damage: number; actorDamage: number; source: string; owner: Owner; cause: Cause }
+interface Blast { x: number; y: number; z: number; radius: number; damage: number; actorDamage: number; source: string; owner: Owner; cause: Cause; furyPolarity?: Polarity }
 /** A ring of light on the ground, from a landing, expanding over WAVE_TIME. */
 interface Wave { x: number; y: number; z: number; radius: number; color: number; age: number }
 
@@ -484,6 +485,7 @@ export class Game {
   private lightTorch = true;
   /** The Graphics page's light on objects: projections, the chest, pickups, loose cubes and the hands take the rooms' light. */
   private lightObject = true;
+  private pickupPreview = true;
   /** The brightness in effect (-50 to +50) and the value the player saved (undefined until the bar is moved). */
   private brightnessNow = 0;
   private brightnessSaved: number | undefined;
@@ -1136,6 +1138,8 @@ export class Game {
     this.lightIntention = saved.intentionLight;
     this.lightTorch = saved.torchLight;
     this.lightObject = saved.objectLight;
+    this.pickupPreview = saved.pickupPreview;
+    this.hud.setPickupPreview(this.pickupPreview);
     this.brightnessSaved = saved.brightness;
     this.brightnessNow = brightnessOf(saved, isTouchDevice());
     this.lightScale = lightSourceScale(brightnessMultiplier(this.brightnessNow));
@@ -1416,6 +1420,7 @@ export class Game {
     this.resetEnding();
     this.listenAchievements();
     this.showCompletion();
+    this.patience?.reset();
     this.inventory.restore([]);
     updateComparison(this.stats, -1, []);
     this.stats.removeSource('toll');
@@ -1968,6 +1973,7 @@ export class Game {
   }
 
   private restorePractices(s: RunSnapshot) {
+    this.patience?.reset();
     this.inventory.restore(s.practices.items);
     this.inventory.restoreMemory(s.practices.memory);
     this.pools.importState(s.practices.pools);
@@ -3571,6 +3577,10 @@ export class Game {
         if (polarity === 'positive') this.loveBlast(x, y, z, 'bomb', radius, damage, BLAST_ACTOR_DAMAGE * actorMultiplier);
         else this.explode(x, y, z, radius, damage, 'bomb', this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier);
       },
+      furyBlast: (x, y, z, furyPolarity) => {
+        this.blasts.push({ x, y, z, radius: this.stats.get('bombRadius'), damage: 0, actorDamage: BLAST_ACTOR_DAMAGE,
+          source: 'kindling', owner: this.player.id, furyPolarity });
+      },
       spawnDebris: (m, x, y, z, vx, vy, vz) => { (this.egoBlocks?.debris??this.debris).spawn(m, x, y, z, vx, vy, vz); },
       message: (owner, id, params) => this.hud.effectToast(owner, id, params),
       defer: fn => this.bus.defer(fn),
@@ -3678,6 +3688,7 @@ export class Game {
         const ev = this.bus.emit('fire', { intent: intentFromStats(this.stats.all, this.polarity) });
         return ev.cancelled ? null : ev.intent;
       },
+      patienceBeam: () => this.patience?.consume(this.inventory?.has('kaizen') ?? false) ?? false,
       strike: (weapon, damage, mining, reach, shot) => {
         const ev = this.bus.emit('strike', { weapon, damage, mining, reach, color: pal('light.hot'), tags: new Set(), polarity: this.polarity });
         if (ev.cancelled) return null;
@@ -3811,9 +3822,9 @@ export class Game {
     for (const s of r.newSynergies) this.bus.emit('synergyOn', { synergy: s.id });
     this.clampHealth();
     this.hud.setItems(this.inventory.items.map(i => i.def));
-    this.hud.itemBanner(def, r.changes, r.newSynergies);
+    if (this.pickupPreview !== false) this.hud.itemBanner(def, r.changes, r.newSynergies);
     this.hud.flash(def.color);
-    this.hands.holdUp(def);
+    if (this.pickupPreview !== false) this.hands.holdUp(def);
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, def.color, 30, 4, 0.08);
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.core'), 16, 3, 0.06);
@@ -3879,7 +3890,7 @@ export class Game {
       knockback: t === p ? 1 : 3, cause: this.blasts.current ?? undefined, polarity: intent?.polarity ?? null, ally, befriend: false,
     });
     if (ev.cancelled) return false;
-    if (t !== p && ally && ev.befriend) return this.intentTouch(t.id, ev.amount, kx, kz, kind, source, 'positive', true);
+    if (t !== p && ally && ev.befriend) return this.intentTouch(t.id, ev.amount, kx, kz, kind, source, 'positive', true, true);
     if(t!==p&&this.egoEnemies&&this.egoEnemies.get(t.id)===t){
       return this.egoFeedback?.hit(this.egoEnemies,t as Enemy,ev.amount,kx,kz,ev.knockback)??false;
     }
@@ -3902,7 +3913,13 @@ export class Game {
     const hit = landHit(p.layers, ev.amount, kind !== 'toll');
     if (hit.halved) { sfxHeart.stoneHit(); this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(HEART_FX.stone), 10, 2.5, 0.07); }
     for (const k of hit.lost) this.heartLost(k);
+    const lostHp = Math.min(p.hp, hit.rest);
     p.hp = Math.max(0, p.hp - hit.rest);
+    const actualLoss = hit.dealt - hit.rest + lostHp;
+    if (actualLoss > 0) {
+      const b = p.body;
+      this.bus.emit('playerHeartLoss', { amount: actualLoss, x: b.x, y: b.y + b.h / 2, z: b.z, polarity: this.polarity });
+    }
     p.invulnT = this.stats.get('invuln');
     this.hurtFeedback(from, ev.knockback, ev.amount, source !== 'ego-charge');
     if (p.hp <= 0) {
@@ -5018,7 +5035,11 @@ export class Game {
       placeBomb: (e: Enemy, blast: { radius: number; blocks: number; damage: number }) => this.enemyBomb(e, blast),
       bombs: () => this.player.bombs,
       draw: () => this.rng.stream('ai').next(),
-      projectileHit: (t: Actor, dmg: number, thrower: number, from?: HurtFrom) => { this.damageActor(t, dmg, 'projectile', 'judgement', thrower, 0, 0, undefined, from ?? null); },
+      positiveAllyShot: (thrower: number) => this.allyOwns(thrower) && this.inventory.has('kinship'),
+      projectileHit: (t: Actor, dmg: number, thrower: number, from?: HurtFrom, positive?: boolean) => {
+        if (positive) this.intentTouch(t.id, dmg, 0, 0, 'projectile', 'judgement', 'positive', true, true);
+        else this.damageActor(t, dmg, 'projectile', 'judgement', thrower, 0, 0, undefined, from ?? null);
+      },
       reflects: (t: Actor, x: number, y: number, z: number) => {
         if (t !== this.player || !this.berserkOn) return false;
         sfxHeart.reflect();
@@ -5247,7 +5268,7 @@ export class Game {
   }
 
   /** Moves an actor to another side (e.g. a projection that becomes part of the self). */
-  setFaction(a: Actor, faction: Faction, source: string) {
+  setFaction(a: Actor, faction: Faction, source: string, friendRewardRoom?: number) {
     if (a.faction === faction || (a.faction === 'neutral' && !isMarine(a.def))) return;
     const from = a.faction;
     a.faction = faction;
@@ -5258,7 +5279,7 @@ export class Game {
       const floor = this.rooms?.get(e.room)?.floor;
       if (faction === 'self' && floor !== undefined && floor > 5 && !isMarine(e.def)) e.tags.add('shadow-visit');
     }
-    this.bus.emit('factionChange', { target: a.id, targetKind: a.kind, def: a.def, from, to: faction, source });
+    this.bus.emit('factionChange', { target: a.id, targetKind: a.kind, def: a.def, from, to: faction, source, ...(friendRewardRoom !== undefined ? { friendRewardRoom } : {}) });
   }
 
   /** Marine fauna keep neutral targeting/ecology; only intention resolution shares the projection scale. */
@@ -5289,7 +5310,7 @@ export class Game {
    * hits an ally, by its whole damage. The rules are in combat/polarity.ts. `warm` is false for the
    * repeat ticks of a beam (only a creature's growth reads it).
    */
-  private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean): boolean {
+  private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean, fromAlly?: true): boolean {
     if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind); return true; }
     const e = this.enemies.get(id);
     if (!e) return false;
@@ -5303,7 +5324,7 @@ export class Game {
       const b = e.body;
       this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('mat.dirt.base'), 4, 1, 0.05);
     }
-    return this.damageActor(e, damage, kind, source, this.player.id, kx, kz, { polarity, warm });
+    return this.damageActor(e, damage, kind, source, this.player.id, kx, kz, { polarity, warm, fromAlly });
   }
 
   /** The shared friendly healing route. A warm hit can also grow a creature or reaffirm a boss. */
@@ -5470,7 +5491,7 @@ export class Game {
     }
     if (r.love > 0) {
       this.enemies.mend(e, r.love, kx, kz);
-      if (isConverted(e.hp, e.maxHp)) this.convert(e);
+      if (isConverted(e.hp, e.maxHp)) this.convert(e, playerCaused && !intent?.fromAlly);
       return true;
     }
     if (r.harm > 0) {
@@ -5507,9 +5528,14 @@ export class Game {
   }
 
   /** A projection's bar is full: it turns to your side (not destroyed), with half its health as an ally. */
-  private convert(e: Enemy) {
+  private convert(e: Enemy, playerCaused = false) {
     e.hp = convertedHp(e.maxHp);
-    this.setFaction(e, 'self', 'polarity');
+    const firstConversion = !e.tags.has('friend-converted');
+    e.tags.add('friend-converted');
+    const room = this.player.room;
+    const friendRewardRoom = firstConversion && playerCaused && this.inventory?.has('kinship') && this.rooms.has(room) ? room : undefined;
+    this.setFaction(e, 'self', 'polarity', friendRewardRoom);
+    if (friendRewardRoom !== undefined) this.runSave?.request();
     if (this.canGiveAllyGifts(e)) {
       if (e.allyGifts) rejoinForGifts(e.allyGifts, this.allyGiftClock());
       else e.allyGifts = newAllyGiftMemory(this.nextAllyGiftSlot++, this.allyGiftClock());
@@ -6203,37 +6229,43 @@ export class Game {
   }
 
   /** One explosion: damages blocks in a sphere, hurts actors and throws cubes. Items can resize it via `explosion`. */
-  private blast({ x, y, z, radius, damage, actorDamage, source, owner, cause }: Blast) {
+  private blast({ x, y, z, radius, damage, actorDamage, source, owner, cause, furyPolarity }: Blast) {
+    if (furyPolarity === 'positive') {
+      this.loveBlast(x, y, z, 'bomb', radius, 0, actorDamage, true);
+      return;
+    }
     const ev = this.bus.emit('explosion', { x, y, z, radius, damage, actorDamage, source, owner, cause });
     if (ev.cancelled) return;
-    this.wormBlast(x, y, z);
     const r = ev.radius, ri = Math.ceil(r);
-    for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
-      const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
-      const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
-      if (d > r) continue;
-      this.damageBlock(bx, by, bz, ev.damage * (1 - 0.5 * d / r), 'explosion', `explosion:${source}`);
-    }
-    if (this.below) this.blastDoors(x, y, z, r, source);
-    for (let i = 0; i < this.debris.max; i++) {
-      if (!this.debris.isAlive(i)) continue;
-      const i3 = i * 3;
-      const ox = this.debris.pos[i3] - x, oy = this.debris.pos[i3 + 1] - y, oz = this.debris.pos[i3 + 2] - z;
-      const d = Math.hypot(ox, oy, oz);
-      if (d > r * 1.8 || d < 1e-3) continue;
-      const k = 9 * (1 - d / (r * 1.8)) / d;
-      this.debris.push(i, ox * k, oy * k + 3, oz * k);
-      // bombs caught in a blast go off almost at once
-      if (this.debris.isBomb(i) && d < r) {
-        this.debris.fuse[i] = Math.min(this.debris.fuse[i], 0.12);
-        this.bombCause.set(i, cause);
+    if (!furyPolarity) {
+      this.wormBlast(x, y, z);
+      for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
+        const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
+        const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
+        if (d > r) continue;
+        this.damageBlock(bx, by, bz, ev.damage * (1 - 0.5 * d / r), 'explosion', `explosion:${source}`);
+      }
+      if (this.below) this.blastDoors(x, y, z, r, source);
+      for (let i = 0; i < this.debris.max; i++) {
+        if (!this.debris.isAlive(i)) continue;
+        const i3 = i * 3;
+        const ox = this.debris.pos[i3] - x, oy = this.debris.pos[i3 + 1] - y, oz = this.debris.pos[i3 + 2] - z;
+        const d = Math.hypot(ox, oy, oz);
+        if (d > r * 1.8 || d < 1e-3) continue;
+        const k = 9 * (1 - d / (r * 1.8)) / d;
+        this.debris.push(i, ox * k, oy * k + 3, oz * k);
+        // bombs caught in a blast go off almost at once
+        if (this.debris.isBomb(i) && d < r) {
+          this.debris.fuse[i] = Math.min(this.debris.fuse[i], 0.12);
+          this.bombCause.set(i, cause);
+        }
       }
     }
     // a routed creature in range takes one puff (law 3.3); projections and the rest are below
     this.router.blast({ x, y, z }, r, 'negative', true, 'explosion');
     // every actor in range, whatever its side (friendly fire, like bombs on the player)
     for (const a of [...this.actors.all()]) {
-      if (a.kind === 'sky') continue;
+      if (a.kind === 'sky' || (furyPolarity && a === this.player)) continue;
       const ab = a.body, ox = ab.x - x, oz = ab.z - z, d = Math.hypot(ox, ab.y + ab.h / 2 - y, oz);
       if (d < r + 0.4) this.damageActor(a, ev.actorDamage, 'explosion', source, owner, ox / (d || 1) * 2, oz / (d || 1) * 2, undefined, { x, z });
     }
@@ -7182,15 +7214,17 @@ export class Game {
    * blocks and never breaks one, heals allies, fills hostile projections' bars by the blast's damage,
    * grows creatures, and never hurts you. It does not set bombs off or throw loose cubes.
    */
-  private loveBlast(x: number, y: number, z: number, source: 'bomb' | 'missile', r = this.stats.get('bombRadius'), damage = this.stats.get('bombDamage'), actorDamage = BLAST_ACTOR_DAMAGE) {
+  private loveBlast(x: number, y: number, z: number, source: 'bomb' | 'missile', r = this.stats.get('bombRadius'), damage = this.stats.get('bombDamage'), actorDamage = BLAST_ACTOR_DAMAGE, beingsOnly = false) {
     const ri = Math.ceil(r);
     // an explosion of light: it lights the blocks round it for a moment (the Intention light switch)
     const bursts = (this.lightBursts ??= []);
     if (bursts.length < 8) bursts.push({ x, y, z, r: r + BURST_SPILL, at: this.time });
-    for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
-      const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
-      const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
-      if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r), source); this.loveLava(bx, by, bz); }
+    if (!beingsOnly) {
+      for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
+        const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
+        const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
+        if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r), source); this.loveLava(bx, by, bz); }
+      }
     }
     // Gather Around the Fire extends only healing, not terrain effects, conversion, growth or other blast hooks.
     const healRadius = r + (this.inventory?.has('controlledburn') ? BOMB_FIRE_RING_WIDTH : 0);
@@ -7206,13 +7240,15 @@ export class Game {
         if (e && this.intentFaction(e) !== 'projection' && e.hp < e.maxHp) this.healFriendlyIntention(e, actorDamage, false);
       }
     }
-    this.hearPresences(x, y, z, 'positive');
-    this.bus.emit('bombBlast', { x, y, z, radius: r, polarity: 'positive', source, acted: new Set() });
-    const LOVE_HEAL_HALF_HEARTS = 2;
-    const body = this.player.body;
-    if (Math.hypot(body.x - x, body.y + body.h / 2 - y, body.z - z) <= healRadius) {
-      this.heal(LOVE_HEAL_HALF_HEARTS * HALF_HEART, 'bomb');
-      this.particles.hearts(body.x, body.y + 0.9, body.z, pal(HEART_FX.red), 8, 0.7, 0.18);
+    if (!beingsOnly) {
+      this.hearPresences(x, y, z, 'positive');
+      this.bus.emit('bombBlast', { x, y, z, radius: r, polarity: 'positive', source, acted: new Set() });
+      const LOVE_HEAL_HALF_HEARTS = 2;
+      const body = this.player.body;
+      if (Math.hypot(body.x - x, body.y + body.h / 2 - y, body.z - z) <= healRadius) {
+        this.heal(LOVE_HEAL_HALF_HEARTS * HALF_HEART, 'bomb');
+        this.particles.hearts(body.x, body.y + 0.9, body.z, pal(HEART_FX.red), 8, 0.7, 0.18);
+      }
     }
     this.particles.hearts(x, y, z, pal(HEART_FX.red), 10, 0.6, 0.24);
     LOVE_BLAST.forEach((t, k) => this.particles.burst(x, y, z, pal(t), 24 - k * 6, 4 + k, 0.1 + k * 0.03));
@@ -7513,6 +7549,8 @@ export class Game {
 
   // Kairos (#123): the practice that stops time. Its rules are in game/kairos.ts; the stop is one branch in
   // simulate (stopTime). Docs: docs/design/built/practices/MIRACLES.md (Kairos).
+  private readonly patience = new Patience();
+  private readonly patienceMeter = document.querySelector?.<HTMLElement>('#patience-charge');
   private kairos = new Kairos();
   private kairosBeatT = 0;
   /** The world's speed in the last simulated frame: 0.5 while walking slowly (Walk Slowly), else 1 (game/time-scale.ts). */
@@ -7545,7 +7583,11 @@ export class Game {
     if (inp.hit('cast')) this.markKairos();
     this.kairosBeatT -= dt;
     if (this.kairosBeatT <= 0) { sfxKairos.beat(); this.kairosBeatT = 1; }
-    if (inp.hit('miracle') || this.kairos.tick(dt)) this.releaseKairos();
+    if (this.kairos.readyToRelease || inp.hit('miracle')) {
+      // Do not carry the same marking press into ordinary fire when the world resumes.
+      inp.suppress('cast', 'miracle');
+      this.releaseKairos();
+    }
   }
 
   /** Marks the point under the crosshair: a projection the ray meets first, else the block, else the far end of the ray. */
@@ -7569,8 +7611,7 @@ export class Game {
     else if (hit) mark = { kind: 'block', x: hit.x + 0.5, y: hit.y + 0.5, z: hit.z + 0.5 };
     else mark = { kind: 'block', x: e.x + d.x * KAIROS_REACH, y: e.y + d.y * KAIROS_REACH, z: e.z + d.z * KAIROS_REACH };
     const r = this.kairos.mark(mark);
-    if (r === 'full') { sfx.denied(); this.inventory.say('kairos', 'marksFull'); return; }
-    sfxKairos.mark();
+    if (r === 'added') sfxKairos.mark();
   }
 
   /** Where a mark is now: a projection mark follows its projection (it stood still while time was stopped). */
@@ -7579,27 +7620,27 @@ export class Game {
     return en ? { x: en.body.x, y: en.body.y + en.body.h / 2, z: en.body.z } : m;
   }
 
-  /** Ends the stop and fires one intention per mark (round robin), piercing +1, from the eye as a shot does.
-   *  With no marks all of them go to the crosshair point. The charge empties. */
+  /** Ends the stop and releases one enlarged piercing intention per mark. */
   private releaseKairos() {
     const marks = this.kairos.end();
     document.body.classList.remove('kairos-stop');
     const p = this.player, fwd = p.forward;
     const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
     const from = p.eye.clone().addScaledVector(right, 0.18).add(new THREE.Vector3(0, -0.12, 0)).addScaledVector(fwd, 0.3);
-    for (const m of dealMarks(KAIROS_INTENTIONS, marks)) {
+    for (const m of marks) {
       const spec = intentFromStats(this.stats.all, this.polarity);
       spec.pierce += 1;
-      if (m?.kind === 'projection') { spec.homingTarget = 'projection'; spec.homing = Math.max(spec.homing, KAIROS_HOMING); }
+      if (m.kind === 'projection') { spec.homingTarget = 'projection'; spec.homing = Math.max(spec.homing, KAIROS_HOMING); }
       const ev = this.bus.emit('fire', { intent: spec });
       if (ev.cancelled) continue;
-      const to = m ? this.kairosPoint(m) : null;
-      const dir = to ? new THREE.Vector3(to.x - from.x, to.y - from.y, to.z - from.z) : fwd.clone();
+      const to = this.kairosPoint(m);
+      const dir = new THREE.Vector3(to.x - from.x, to.y - from.y, to.z - from.z);
+      const shot = { ...ev.intent, damage: ev.intent.damage * 2, mining: ev.intent.mining * 2, radius: ev.intent.radius * 2, volley: 1, leadVolleyShare: undefined, formation: undefined };
       if (dir.lengthSq() < 1e-6) dir.copy(fwd);
-      this.intents.fire(ev.intent, from, dir.normalize(), new THREE.Vector3());
+      this.intents.fire(shot, from, dir.normalize(), new THREE.Vector3());
     }
     this.inventory.memoryFor('kairos').charge = 0;
-    this.hands.fire();
+    if (marks.length) this.hands.fire();
     sfxKairos.release();
     this.inventory.say('kairos', 'released');
   }
@@ -7636,7 +7677,18 @@ export class Game {
     const side = this.castHand();
     const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
     const from = castOrigin(p.eye, right, side, dir);
-    this.intents.fire(ev.intent, from, dir, new THREE.Vector3(p.body.vx, 0, p.body.vz));
+    const inherit = new THREE.Vector3(p.body.vx, 0, p.body.vz);
+    if (this.patience?.consume(this.inventory?.has('kaizen') ?? false)) {
+      const burst = patienceBurst(ev.intent, this.stats.get('fireRate'));
+      const rng = this.rng.fork('patience', this.simFrame);
+      const up = new THREE.Vector3(0, 1, 0);
+      for (let k = 0; k < burst.total; k++) {
+        const aim = k === 0 ? dir : dir.clone().applyAxisAngle(up, rng.range(-0.09, 0.09)).applyAxisAngle(right, rng.range(-0.035, 0.035));
+        this.intents.fire({ ...burst.spec, tags: new Set(burst.spec.tags) }, from, aim, inherit);
+      }
+    } else {
+      this.intents.fire(ev.intent, from, dir, inherit);
+    }
     fireCompanion(this.inventory?.companion, this.intents, ev.intent, p.eye, dir, right, this.escortOrigin());
     this.enemies.mirror(p.body.x, p.body.z, 16, dir.x, dir.y, dir.z);
     this.hands.fire(side);
@@ -7709,7 +7761,7 @@ export class Game {
     this.bus.emit('cook', { meal: meal.potion, part: top.kind });
     this.hands.placed();
     // the crafted meal is held up in both hands, as a monster's drop is when taken (hands.holdUp), with its name in the toast
-    this.hands.holdUp(flaskDef(meal));
+    if (this.pickupPreview !== false) this.hands.holdUp(flaskDef(meal));
     this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('light.gold'), 16, 2, 0.06);
     sfx.pickup();
     this.hud.toastDrinkHint('kitchen.cooked', { name: flaskName(meal), left: COOKS - k.cooks, total: COOKS });
@@ -8263,7 +8315,7 @@ export class Game {
         if (carried && p.delay <= 0 && this.player.hand.length < Math.floor(this.stats.get('carry'))) {
           this.pickups.take(p);
           this.player.gain(carried);
-          this.hands.holdUp(carriedDef(carried));
+          if (this.pickupPreview !== false) this.hands.holdUp(carriedDef(carried));
           if (typeof carried === 'object') {
             if (isFlask(carried)) this.hud.toastDrinkHint('hand.took', { item: this.carriedName(carried) }, carried);
             else this.hud.toast('hand.took', { item: this.carriedName(carried) });
@@ -10502,7 +10554,7 @@ export class Game {
   }
 
   private saveGraphics(fov: number) {
-    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, brightness: this.brightnessSaved };
+    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, pickupPreview: this.pickupPreview, brightness: this.brightnessSaved };
     saveSettings(record);
   }
 
@@ -10775,6 +10827,15 @@ export class Game {
     if (this.fpsAcc > 0.5) { this.fps = Math.round(this.fpsN / this.fpsAcc); this.fpsAcc = 0; this.fpsN = 0; }
     if (this.below) this.syncBossBar();
     this.kairosHud();
+    const meter = this.patienceMeter;
+    if (meter) {
+      const active = this.inventory.has('kaizen') && (!this.weapon || this.weaponId === 'beam' || WEAPONS_KEEPING_SHOT.has(this.weaponId));
+      meter.hidden = !(active && ctx === 'play' && running && !this.kairos.stopped);
+      if (!meter.hidden) {
+        meter.style.setProperty('--charge', String(this.patience.fraction));
+        meter.classList.toggle('ready', this.patience.fraction >= 1 - 1e-9);
+      }
+    }
     this.hud.update(this, running || this.transitioning, dt);
     inp.endFrame();
   }
@@ -11000,6 +11061,7 @@ export class Game {
     const dt = frame.dt;
     this.timeScale = frame.scale;
     this.time += dt;
+    this.patience?.tick(realDt, this.inventory?.has('kaizen') ?? false);
     this.settleTollPhoto();
     this.potionsEnded(this.potions.tick(realDt));
     this.simFrame++;
@@ -11989,6 +12051,11 @@ export class Game {
     else if (act === 'map-zoom-out' || act === 'map-zoom-in') this.hud.stepMapZoom(act === 'map-zoom-in' ? 1 : -1);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
     else if (act === 'bright-down' || act === 'bright-up') this.setBrightness(stepBrightness(this.brightnessNow, act === 'bright-up' ? 1 : -1));
+    else if (act === 'pickup-preview') {
+      this.pickupPreview = !this.pickupPreview;
+      this.hud.setPickupPreview(this.pickupPreview);
+      this.saveGraphics(this.fovNow);
+    }
     else if (act === 'light-practice' || act === 'light-intention' || act === 'light-torch' || act === 'light-object') this.toggleLight(act === 'light-practice' ? 'practice' : act === 'light-intention' ? 'intention' : act === 'light-object' ? 'object' : 'torch');
   }
 

@@ -5,6 +5,7 @@
 
 import { CHAKRAS, type ChakraId } from '../content/chakras';
 import { ENEMY_BY_ID } from '../content/enemies';
+import { CREATURE_BY_ID } from '../content/creatures';
 import { ITEM_BY_ID } from '../content/items';
 import { MAT, mat } from '../content/materials';
 import type { PartDef } from '../content/parts';
@@ -52,7 +53,15 @@ export function enemyText(e: EnemyDef) {
 
 export function partText(p: PartDef) {
   const tr = catalog().content.parts[p.id] ?? {};
-  return { name: tr.name ?? p.name, description: tr.description ?? p.description };
+  const item = p.familyItem;
+  if (!item) return { name: tr.name ?? p.name, description: tr.description ?? p.description };
+  const being = ENEMY_BY_ID.get(p.source) ?? CREATURE_BY_ID.get(p.source);
+  const sourceKey = `recipes.source.${p.source}` as MessageKey;
+  const source = being ? enemyText(being).name : catalog().messages[sourceKey] ? t(sourceKey) : p.source;
+  return {
+    name: t(`parts.name.${item.kind}`, { family: t(`recipes.familyName.${item.family}`) }),
+    description: t('parts.origin', { source }),
+  };
 }
 
 export function materialName(id: number) {

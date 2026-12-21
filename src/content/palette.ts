@@ -29,6 +29,10 @@ export const PALETTE = {
   'bone.dim': '#C4B8A3',
   'bone.faded': '#9A8F84',
 
+  // Patience: a warm bow and quiet charge indicator, shared by its icon and its HUD.
+  'patience.bow': '#D8AD67', 'patience.string': '#AE9B7C', 'patience.arrow': '#FFF1C7', 'patience.ray': '#F3D982',
+  'patience.charge': '#D8C797', 'patience.ready': '#FFF1BD', 'patience.glow': '#FFEBA6',
+
   // World neutrals: floor rock ramps (outline, dark, base, hi).
   'rock.f1.outline': '#2A211A', 'rock.f1.dark': '#45372B', 'rock.f1.base': '#6B5442', 'rock.f1.hi': '#866A52',
   'rock.f2.outline': '#1F242C', 'rock.f2.dark': '#343A44', 'rock.f2.base': '#4E5560', 'rock.f2.hi': '#69717C',
@@ -149,6 +153,15 @@ export const PALETTE = {
   'mat.bough.outline': '#3A2B1C', 'mat.bough.dark': '#6B5136', 'mat.bough.base': '#94744F', 'mat.bough.hi': '#B4946A',
   'mat.leaf.outline': '#182A1C', 'mat.leaf.dark': '#2B4A2F', 'mat.leaf.base': '#3F6A40', 'mat.leaf.hi': '#5E8F55',
   'mat.youngleaf.outline': '#2E4219', 'mat.youngleaf.dark': '#4D6E2A', 'mat.youngleaf.base': '#6E963A', 'mat.youngleaf.hi': '#95BC55',
+
+  // Controlled Fury’s approved heart and zigzag ray sprite.
+  'item.fury.ray.tip': '#FFE19A',
+  'item.fury.heart.shade': '#B73546',
+  'item.fury.heart.glint': '#FF9B80',
+  'item.fury.heart.edge': '#582730',
+  'item.fury.ray.base': '#F29A50',
+  'item.fury.heart.fill': '#E85255',
+  'item.fury.ray.glow': '#FFC571',
 
   // The approved transparent bottle sprite (not the world water material).
   'item.hydration.glass': '#B6DCE5', 'item.hydration.waterline': '#73CCEF', 'item.hydration.water': '#347FBA',

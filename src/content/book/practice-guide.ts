@@ -1,4 +1,5 @@
 // The practice catalogue is generated from active items, never maintained as parallel book text.
+import { POTION_GUIDE_PAGES } from './potion-guide';
 import { ITEMS } from '../items';
 import { practiceNumber } from '../practice-order';
 import { GUIDE_FIRST, GUIDE_PAGES, GUIDE_ROOMS, GUIDE_SLOTS } from './achievement-guide';
@@ -11,8 +12,9 @@ const indexById = new Map(GUIDE_PRACTICES.map((d, i) => [d.id, i]));
 export const practiceGuideIndex = (id: string) => indexById.get(id);
 export const PRACTICE_GUIDE_START = GUIDE_FIRST;
 export const PRACTICE_GUIDE_PAGES = Math.ceil(GUIDE_PRACTICES.length / GUIDE_SLOTS);
-export const ACHIEVEMENT_GUIDE_START = PRACTICE_GUIDE_START + PRACTICE_GUIDE_PAGES;
-export const TOTAL_GUIDE_PAGES = GUIDE_PAGES + PRACTICE_GUIDE_PAGES;
+export const POTION_GUIDE_START = PRACTICE_GUIDE_START + PRACTICE_GUIDE_PAGES;
+export const ACHIEVEMENT_GUIDE_START = POTION_GUIDE_START + POTION_GUIDE_PAGES;
+export const TOTAL_GUIDE_PAGES = GUIDE_PAGES + PRACTICE_GUIDE_PAGES + POTION_GUIDE_PAGES;
 
 const byLanguage = new Map<Lang, readonly BookPage[]>();
 
