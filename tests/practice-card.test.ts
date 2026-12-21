@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PAD, TAP_SLOP } from '../src/input/bindings';
 import { Input } from '../src/input/input';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
-import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from '../src/game/practice-card';
+import { copyPreviewRows, practiceBannerHtml, practiceBannerMillis, practiceCopiesHtml, practiceDetailHtml } from '../src/game/practice-card';
+import { BASE_STATS, type StatName } from '../src/core/stats';
 import { ITEM_BY_ID } from '../src/content/items';
 import type { ItemDef } from '../src/items/types';
 import { setLocale } from '../src/i18n';
@@ -516,8 +517,8 @@ describe('reviewed practice cards (#1101)', () => {
 
 describe('Walk at Your Own Pace bilingual copy', () => {
   it.each([
-    ['es', ["Camina a tu propio ritmo","Descubre tu propio ritmo y camina a tu paso, no al de los demás","En el Camino de Santiago, intentar seguir el ritmo de los demás puede agotarte o acabar en una lesión. Encuentra un paso que puedas sostener y respétalo, aunque otros vayan más deprisa. No se trata de llegar primero, sino de llegar hasta el final","Mantén pulsado el control de correr para moverte más rápido"]],
-    ['en', ["Walk at Your Own Pace","Find your own rhythm and walk at your pace, not someone else’s.","On the Camino de Santiago, trying to keep up with others can leave you exhausted or injured. Find a pace you can sustain and stick to it, even when others walk faster. The point isn’t to get there first. It’s to make it all the way.","Hold the run control to move faster."]],
+    ['es', ["Camina a tu propio ritmo","Descubre tu propio ritmo y camina a tu paso, no al de los demás","En el Camino de Santiago, intentar seguir el ritmo de los demás puede agotarte o acabar en una lesión. Encuentra un paso que puedas sostener y respétalo, aunque otros vayan más deprisa. No se trata de llegar primero, sino de llegar hasta el final","Mantén pulsado el control de correr para moverte más rápido. Correr es ×1,4 con una copia, ×1,6 con dos, ×1,8 con tres y ×2 con cuatro, el máximo."]],
+    ['en', ["Walk at Your Own Pace","Find your own rhythm and walk at your pace, not someone else’s.","On the Camino de Santiago, trying to keep up with others can leave you exhausted or injured. Find a pace you can sustain and stick to it, even when others walk faster. The point isn’t to get there first. It’s to make it all the way.","Hold the run control to move faster. Running is ×1.4 with one copy, ×1.6 with two, ×1.8 with three and ×2 with four, the most."]],
   ] as const)('uses the approved name, phrase, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
     setLocale(locale);
     const def = ITEM_BY_ID.get('fartlek')!;
@@ -598,5 +599,31 @@ describe('reviewed practice phrases and teaching', () => {
     expect(pause).toContain(line);
     expect(pause).toContain(teaching);
     expect(tx.inspiredBy).toBeUndefined();
+  });
+});
+
+describe('copy preview in the inventory (#950)', () => {
+  const order = Object.keys(BASE_STATS) as StatName[];
+  const none = { ...BASE_STATS, reach: 4, jump: 1 };
+  const one = { ...none, reach: 5 };
+  const two = { ...none, reach: 6, jump: 1.2 };
+
+  it('lists only the stats a copy changes, with none, one and two copies', () => {
+    expect(copyPreviewRows(order, none, one, two)).toEqual([
+      { stat: 'jump', none: 1, one: 1, two: 1.2 },
+      { stat: 'reach', none: 4, one: 5, two: 6 },
+    ].sort((a, b) => order.indexOf(a.stat as StatName) - order.indexOf(b.stat as StatName)));
+    expect(copyPreviewRows(order, none, one, null)).toEqual([{ stat: 'reach', none: 4, one: 5 }]);
+  });
+
+  it('draws two arrows with each copy\'s own change and unit, in both languages', () => {
+    const html = practiceCopiesHtml(copyPreviewRows(order, none, one, two), false);
+    expect(html.match(/copy-step/g)?.length).toBe(4);
+    expect(html).toContain('+1 block');
+    expect(html).toContain('Without it → 1 copy → 2 copies');
+    expect(practiceCopiesHtml(copyPreviewRows(order, none, one, null), true)).toContain('Only one copy');
+    expect(practiceCopiesHtml([], false)).toContain('change no stat');
+    setLocale('es');
+    expect(practiceCopiesHtml(copyPreviewRows(order, none, one, two), false)).toContain('Sin ella → 1 copia → 2 copias');
   });
 });

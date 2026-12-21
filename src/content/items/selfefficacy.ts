@@ -5,7 +5,7 @@ export default defineItem({
   id: 'selfefficacy',
   name: 'Faith',
   description: 'Believing you can climb makes the climb possible.',
-  effect: 'A projection hit by an intention runs away from you for 3 seconds instead of attacking, then cannot be scared again for 5 to 10 seconds. Mountain goats and eagles become allies. Reach +1 block.',
+  effect: 'A projection hit by an intention runs away from you for 3 seconds instead of attacking, then cannot be scared again for 5 to 10 seconds. Mountain goats and eagles become allies. Reach +1 block. Each extra copy adds only Reach +1.',
   pools: { treasure: 1 },
   tags: ['sacral', 'will', 'intent'],
   color: pal('path.will.glow'),

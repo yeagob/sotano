@@ -6,7 +6,7 @@ export default defineItem({
   id: 'nourishment',
   name: 'Nourishment',
   description: 'Care for the whole self: the body, the mind and the spirit are all fed by the same food.',
-  effect: 'Every potion or meal you drink: move speed +2%, force +0.15, jump +2.5%, fire rate +0.05 per second, up to 8 times (starts at 1).',
+  effect: 'Every potion or meal you drink: move speed +2%, force +0.15, jump +2.5%, fire rate +0.05 per second, up to 8 times (starts at 1). Each copy keeps its own count, so two copies give twice as much per drink.',
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'potion', 'meal', 'nourish'],
   color: pal('path.body.glow'),

@@ -5,7 +5,7 @@ export default defineItem({
   id: 'lionsmane',
   name: "Lion's Mane",
   description: 'A shaggy mushroom that grows on old wood, where nobody looks. Eat it and you feel bigger than the room: the ceiling was never the limit.',
-  effect: 'Jump height ×2. Jumping into dirt, crates, stone or brick (tier 1 or lower) breaks them with your head.',
+  effect: 'Jump height ×2. Jumping into dirt, crates, stone or brick (tier 1 or lower) breaks them with your head. Copies add up: two copies give jump ×3 and break blocks up to tier 3.',
   pools: { treasure: 1, boss: 2 },
   tags: ['brow', 'body', 'movement'],
   color: pal('path.body.glow'),

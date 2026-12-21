@@ -5,7 +5,7 @@ export default defineItem({
   id: 'meditations',
   name: 'Daily Meditation',
   description: 'Sitting with yourself every day. Every intention lands with enormous weight.',
-  effect: 'Force ×3, then +2. The strongest force boost in the game.',
+  effect: 'Force ×3, then +2. The strongest force boost in the game. Copies add their bonuses: two copies give Force ×5, then +4.',
   inspiredBy: 'Santiago Dopazo, on daily meditation; the Eastern meditation traditions',
   pools: { treasure: 1, vault: 2 },
   tags: ['crown', 'will', 'mind', 'intent'],

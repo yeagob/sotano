@@ -145,6 +145,40 @@ describe('inventory practice statistics comparison', () => {
     expect(inv.statsWithoutPractice('b')!.damage).toBe(5.5);
   });
 
+  it('previews none, one and two copies with the real copy rules, held or not, without mutating state (#950)', () => {
+    const { inv, stats, bus } = setup();
+    const base = stats.get('jump');
+    expect(inv.statsWithCopies('mindset', 0)!.jump).toBe(base);
+    expect(inv.statsWithCopies('mindset', 1)!.jump).toBeCloseTo(base * 1.7);
+    expect(inv.statsWithCopies('mindset', 2)!.jump).toBeCloseTo(base * 2.4); // multipliers add their steps
+    inv.gain('mindset');
+    const snapshot = JSON.stringify(inv.serialize()), hooks = JSON.stringify(bus.dump()), live = { ...stats.all };
+    expect(inv.statsWithCopies('mindset', 1)!.jump).toBeCloseTo(live.jump);
+    expect(inv.statsWithCopies('mindset', 2)!.jump).toBeCloseTo(base * 2.4);
+    expect(inv.statsWithCopies('mindset', 0)).toEqual(inv.statsWithoutPractice('mindset'));
+    expect(stats.all).toEqual(live);
+    expect(JSON.stringify(inv.serialize())).toBe(snapshot);
+    expect(JSON.stringify(bus.dump())).toBe(hooks);
+    // per-copy tables and falloff
+    expect(inv.statsWithCopies('furoshiki', 2)!.carry - inv.statsWithCopies('furoshiki', 1)!.carry).toBe(2);
+    const m0 = inv.statsWithCopies('deepfocus', 0)!.mining;
+    expect(inv.statsWithCopies('deepfocus', 2)!.mining).toBeCloseTo(m0 * 1.75);
+    // over the copy limit, or unknown
+    expect(inv.statsWithCopies('habitstack', 3)).toBeNull();
+    expect(inv.statsWithCopies('absent', 1)).toBeNull();
+  });
+
+  it('previews synergies a copy would open (#950)', () => {
+    const a = defineItem({ id: 'a', name: 'A', description: '', pools: {}, color: 0, ...T, tags: ['x'] });
+    const two = defineSynergy({ id: 'two_x', name: '', description: '', requires: [{ tag: 'x', count: 2 }], stats: [{ stat: 'damage', layer: 'add', value: 1 }] });
+    const { inv, stats } = setup([a], [two]);
+    const base = stats.get('damage');
+    expect(inv.statsWithCopies('a', 1)!.damage).toBe(base);
+    expect(inv.statsWithCopies('a', 2)!.damage).toBe(base + 1);
+    inv.gain('a'); inv.gain('a');
+    expect(inv.statsWithCopies('a', 1)!.damage).toBe(base);
+  });
+
   it('reflects penalties and effective caps instead of displaying raw bonuses', () => {
     const { inv, stats } = setup();
     stats.add({ stat: 'reach', layer: 'add', value: 100, source: 'external' });

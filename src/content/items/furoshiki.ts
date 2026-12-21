@@ -5,7 +5,7 @@ export default defineItem({
   id: 'furoshiki',
   name: "Take Responsibility",
   description: "We all make mistakes sometimes. Owning them is a sign of wisdom",
-  effect: "Adds 3 inventory slots",
+  effect: "Adds 3 inventory slots. Each further copy adds 2 more slots.",
   pools: { treasure: 1 },
   tags: ['root', 'body', 'blocks'],
   color: pal('path.body.glow'),

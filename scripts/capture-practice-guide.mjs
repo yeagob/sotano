@@ -6,8 +6,9 @@ import { mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'nod
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-const base = new URL('..', import.meta.url).pathname;
+const base = fileURLToPath(new URL('..', import.meta.url));
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 const temp = mkdtempSync(join(tmpdir(), 'roots-practice-guide-'));
 const out = join(base, 'public/book/practices');

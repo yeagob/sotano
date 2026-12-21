@@ -5,7 +5,7 @@ export default defineItem({
   id: 'stoic',
   name: 'Stoic Resolve',
   description: 'Weighty, steady intentions: more force, and they drop hard.',
-  effect: 'Force +2. Intentions are 40% bigger and drop twice as fast.',
+  effect: 'Force +2. Intentions are 40% bigger and drop twice as fast. Each copy adds Force +2 again; the size and drop bonuses add up: two copies give 80% bigger and three times as fast.',
   inspiredBy: 'Marcus Aurelius, Meditations; Epictetus, Enchiridion',
   pools: { treasure: 1, boss: 1 },
   tags: ['sacral', 'will', 'intent'],

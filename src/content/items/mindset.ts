@@ -5,7 +5,7 @@ export default defineItem({
   id: 'mindset',
   name: 'Growth Mindset',
   description: 'Believing you can grow lifts you higher: jump much higher.',
-  effect: 'Jump height ×1.7.',
+  effect: 'Jump height ×1.7. Copies add their bonuses: two copies give ×2.4, three ×3.1.',
   pools: { treasure: 1, boss: 1 },
   tags: ['sacral', 'mind', 'movement'],
   color: pal('path.mind.glow'),

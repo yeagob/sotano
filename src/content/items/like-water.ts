@@ -7,7 +7,7 @@ export default defineItem({
   id: 'like-water',
   name: 'Like Water',
   description: 'Nothing is softer than water, and nothing wears down the hard so well. Where your care lands, it flows.',
-  effect: 'A positive intention that hits a block leaves running water on that face for 3 s, then it dries. Hitting that water again only restarts its 3 s. Every being in it moves at half speed.',
+  effect: 'A positive intention that hits a block leaves running water on that face for 3 s, then it dries. Hitting that water again only restarts its 3 s. Every being in it moves at half speed. Extra copies add nothing.',
   pools: { sky: 1 },
   tags: ['crown', 'emotion'],
   color: pal('path.emotion.glow'),

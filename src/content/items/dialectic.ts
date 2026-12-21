@@ -52,7 +52,7 @@ export default defineItem({
   id: 'dialectic',
   name: 'Join Forces',
   description: 'What is hard to picture on your own begins to take shape together.',
-  effect: 'Intentions bounce once more. Each bounce splits the intention into two going opposite ways, each carrying half force (at most twice per shot).',
+  effect: 'Intentions bounce once more. Each bounce splits the intention into two going opposite ways, each carrying half force (at most twice per shot). Each extra copy adds one more bounce and splits again at each bounce; no piece splits more than twice.',
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'intent', 'bounce'],
   color: pal('path.mind.glow'),

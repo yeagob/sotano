@@ -5,7 +5,7 @@ export default defineItem({
   id: 'occamsrazor',
   name: 'Cut Ties with Toxic Relationships',
   description: 'Some relationships drain you more than they give: with people, substances, food or technology. Cut them off and keep your energy for what gives back. An edge of light joins your intention.',
-  effect: 'Adds a blade of light beside your intentions, which keep flying: hold to swing (80% of your fire rate). Each swing cuts every breakable block within 2.5 blocks in front of you (more with size, up to 6) and slices the rubble in two, hits projections for 3× damage and destroys their projectiles.',
+  effect: 'Adds a blade of light beside your intentions, which keep flying: hold to swing (80% of your fire rate). Each swing cuts every breakable block within 2.5 blocks in front of you (more with size, up to 6) and slices the rubble in two, hits projections for 3× damage and destroys their projectiles. Extra copies add nothing.',
   pools: { secret: 1 },
   tags: ['throat', 'mind', 'weapon'],
   color: pal('path.mind.glow'),

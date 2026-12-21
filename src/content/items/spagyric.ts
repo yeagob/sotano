@@ -6,7 +6,7 @@ export default defineItem({
   id: 'spagyric',
   name: 'Spagyric Art',
   description: 'Separate, purify and join again: a medicine made from the whole of the plant, sparks and all.',
-  effect: 'Every potion you drink: fire rate +0.12 per second, up to 6 times (starts at 1).',
+  effect: 'Every potion you drink: fire rate +0.12 per second, up to 6 times (starts at 1). Each copy keeps its own count, so two copies give twice as much per potion.',
   pools: { treasure: 0.5 },
   tags: ['solar', 'will', 'potion', 'nourish'],
   color: pal('path.will.glow'),

@@ -69,7 +69,7 @@ import { bindRecipeDetails, bindRecipeSearch, recipeBook, recipeBookHtml } from 
 import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
 import { ITEMS } from '../content/items';
 import artOfNourishment from '../content/items/art-of-nourishment';
-import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from './practice-card';
+import { copyPreviewRows, practiceBannerHtml, practiceBannerMillis, practiceCopiesHtml, practiceDetailHtml } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
 import { movePhotoSelection, photoStripHtml, photosTabHtml } from './photos-view';
 import { PAN_STEP, panBy, toggleZoom, VIEW_START, WHEEL_ZOOM, zoomAbout, type View } from './photo-viewer';
@@ -2380,7 +2380,7 @@ export class Hud {
     const top = chosen >= 0 ? hand[chosen] : undefined;
     const inHand = top && isFlask(top) ? this.inHandBlock(top) : '';
 
-    const detail = sel ? this.itemDetail(sel, g.inventory.items.filter(i => i.def.id === sel.id).map(i => i.stacks))
+    const detail = sel ? this.itemDetail(sel, g.inventory.items.filter(i => i.def.id === sel.id).map(i => i.stacks)) + this.copyPreview(g, sel)
       : handSel ? this.carriedDetail(handSel)
       : `<p class="none">${th(held.length || hand.length ? 'inv.selectPractice' : 'inv.empty')}</p>`;
 
@@ -2479,6 +2479,15 @@ export class Hud {
   }
 
   /** A practice in the inventory: its teaching, what it does in the game and its stats (practice-card.ts, issue #202). */
+  /** What one and two copies of the selected practice change, from the real stat layers (#950). */
+  private copyPreview(g: Game, d: ItemDef) {
+    const none = g.inventory.statsWithCopies(d.id, 0), one = g.inventory.statsWithCopies(d.id, 1);
+    if (!none || !one) return '';
+    const two = g.inventory.statsWithCopies(d.id, 2);
+    const order = [...new Set([...STAT_ORDER, ...Object.keys(BASE_STATS) as StatName[]])];
+    return practiceCopiesHtml(copyPreviewRows(order, none, one, two), two === null);
+  }
+
   private itemDetail(d: ItemDef, copies: readonly number[] = []) {
     return practiceDetailHtml(d, itemText(d), practiceTeaching(d), copies);
   }

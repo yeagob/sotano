@@ -1120,6 +1120,10 @@ const messages = {
   'inv.inGame': 'In the game',
   'inv.stats': 'Stats',
   'inv.noStats': 'Changes no stat.',
+  'inv.copies': 'Copies',
+  'inv.copiesHead': 'Without it → 1 copy → 2 copies, with what each copy changes',
+  'inv.copiesHeadSingle': 'Without it → 1 copy. Only one copy can be held.',
+  'inv.copiesNoStats': 'Its copies change no stat; its effect says what they change in play.',
 
   // ── practice teachings (issue #202): one phrase that carries the practice into everyday life, and how to live it.
   //    Every phrase is original or a short paraphrase of a public-domain idea; the credit stays in inspiredBy. ──

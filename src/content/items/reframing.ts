@@ -10,7 +10,7 @@ export default defineItem({
   id: 'reframing',
   name: 'Reframing',
   description: 'Looked at again, a setback points at what matters.',
-  effect: 'Intentions bounce once more. After each bounce an intention turns toward the nearest projection within 8 blocks and carries +25% force.',
+  effect: 'Intentions bounce once more. After each bounce an intention turns toward the nearest projection within 8 blocks and carries +25% force. Each extra copy adds one more bounce and another +25% force per bounce, multiplying.',
   pools: { treasure: 1 },
   tags: ['throat', 'emotion', 'intent', 'bounce'],
   color: pal('path.emotion.glow'),

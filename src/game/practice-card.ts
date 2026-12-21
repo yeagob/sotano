@@ -4,7 +4,7 @@ import { statGlyph, formattedMod } from './stat-glyphs';
 // (hud.ts) and the practices editor (tools/book-editor) draw exactly the same thing. The labels come from the current
 // language (`t`); the practice's own words are passed in, so the editor can show words that are not saved yet.
 
-import { fmtStat, statLabel, type StatName } from '../core/stats';
+import { fmtStat, statLabel, type StatName, type Stats } from '../core/stats';
 import { fill, t, type MessageKey, type Params } from '../i18n';
 import { chakraName, synergyText } from '../i18n/content';
 import { copyMods, type ItemDef, type SynergyDef } from '../items/types';
@@ -25,6 +25,37 @@ export interface PracticeWords { name: string; description: string; effect: stri
 /** A practice's teaching (`practiceTeaching`): the phrase and how to live it. */
 export interface PracticeLesson { quote: string; lesson: string }
 export type StatChange = { stat: StatName; from: number; to: number };
+
+/** One stat in the copy preview (#950): its effective value with no copy, one copy and two copies (absent when the
+ *  practice allows a single copy). */
+export type CopyPreviewRow = { stat: StatName; none: number; one: number; two?: number };
+type Sheet = Readonly<Stats>;
+const differs = (a: number, b: number) => Math.abs(a - b) > 1e-9;
+
+/** The stats a practice's copies change, in `order`, from the three counterfactual sheets of `statsWithCopies`. */
+export function copyPreviewRows(order: readonly StatName[], none: Sheet, one: Sheet, two: Sheet | null): CopyPreviewRow[] {
+  return order.filter(n => differs(none[n], one[n]) || (two !== null && differs(one[n], two[n])))
+    .map(stat => ({ stat, none: none[stat], one: one[stat], ...(two ? { two: two[stat] } : {}) }));
+}
+
+/** Stats that are switches (0 or 1): a delta in units would read as nonsense, so only the values show. */
+const SWITCHES = new Set<StatName>(['ledgeGrab', 'grapple', 'missile', 'dash', 'run', 'crouch', 'twinCast', 'triad', 'spiral', 'recipes', 'walkSlow', 'flightDamage', 'freezeSphere', 'airShield', 'prescience', 'sandTravel']);
+
+/** The copy preview of the inventory (#950): each stat the practice changes, without it → one copy → two copies, each
+ *  arrow carrying that copy's own change with the stat's unit. */
+export function practiceCopiesHtml(rows: readonly CopyPreviewRow[], single: boolean): string {
+  const step = (stat: StatName, from: number, to: number) => {
+    const d = to - from;
+    const dir = !differs(from, to) ? 'same' : d > 0 ? 'up' : 'down';
+    const delta = !differs(from, to) ? '±0' : SWITCHES.has(stat) ? '' : formattedMod({ stat, layer: 'add', value: d });
+    return `<span class="copy-step ${dir}">→${delta ? `<small>${esc(delta)}</small>` : ''}</span><b>${esc(fmtStat(stat, to))}</b>`;
+  };
+  const items = rows.map(r => `<li><span aria-hidden="true">${statGlyph(r.stat)}</span><span class="fx-label">${esc(statLabel(r.stat))}</span>` +
+    `<span class="copy-values"><b>${esc(fmtStat(r.stat, r.none))}</b>${step(r.stat, r.none, r.one)}${r.two === undefined ? '' : step(r.stat, r.one, r.two)}</span></li>`).join('');
+  return `<section class="d-block d-copies"><h4>${th('inv.copies')}</h4>` +
+    `<p class="copy-head">${th(single ? 'inv.copiesHeadSingle' : 'inv.copiesHead')}</p>` +
+    (items ? `<ul class="copies">${items}</ul>` : `<p class="none">${th('inv.copiesNoStats')}</p>`) + `</section>`;
+}
 
 /** Reading time for a pickup card: six to ten seconds based on its displayed characters. */
 export function practiceBannerMillis(length: number): number {

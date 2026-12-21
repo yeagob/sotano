@@ -255,6 +255,10 @@ export class StatSheet {
   withoutSources(sources: ReadonlySet<string>): Stats {
     return computeStats(this.mods.filter(m => !sources.has(m.source)));
   }
+  /** Read-only counterfactual with some sources left out and some modifiers added (the copy preview, #950). */
+  counterfactual(without: ReadonlySet<string>, extra: readonly StatMod[]): Stats {
+    return computeStats([...this.mods.filter(m => !without.has(m.source)), ...extra]);
+  }
   get all(): Stats { return (this.cache ??= computeStats(this.mods)); }
   get<K extends StatName>(k: K) { return this.all[k]; }
 }

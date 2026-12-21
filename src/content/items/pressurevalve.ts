@@ -7,7 +7,7 @@ export default defineItem({
   id: 'pressurevalve',
   name: 'Pressure Valve',
   description: 'What is let out on purpose does not burst on its own. Naming the heat and opening a small outlet keeps the pressure from breaking the walls.',
-  effect: 'Bombs: blast radius +0.8 blocks and damage ×1.6. Gives 2 bombs.',
+  effect: 'Bombs: blast radius +0.8 blocks and damage ×1.6. Gives 2 bombs. Each copy adds +0.8 blocks and 2 bombs again; the damage adds up to ×2.2 with two copies.',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'explosive', 'bomb'],
   color: pal('path.emotion.glow'),

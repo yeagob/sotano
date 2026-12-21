@@ -5,7 +5,7 @@ export default defineItem({
   id: 'manthinketh',
   name: 'Manifest',
   description: 'Our intentions transform reality. We are instances of God.',
-  effect: 'Digging ×4 and strength ×1.5. Shot speed +50% and intentions drop by half = they travel twice as far.',
+  effect: 'Digging ×4 and strength ×1.5. Shot speed +50% and intentions drop by half = they travel twice as far. Copies add their bonuses and the drop keeps halving: two copies give digging ×7, strength ×2, shot speed +100% and a quarter of the drop.',
   pools: { treasure: 1, vault: 2 },
   tags: ['brow', 'mind', 'mining'],
   color: pal('path.mind.glow'),

@@ -8,7 +8,7 @@ export default defineItem({
   id: 'fartlek',
   name: "Walk at Your Own Pace",
   description: "Find your own rhythm and walk at your pace, not someone else’s.",
-  effect: "Hold the run control to move faster.",
+  effect: "Hold the run control to move faster. Running is ×1.4 with one copy, ×1.6 with two, ×1.8 with three and ×2 with four, the most.",
   pools: { treasure: 1 },
   maxCopies: 4,
   tags: ['root', 'body', 'movement'],

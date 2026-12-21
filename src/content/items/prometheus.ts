@@ -17,7 +17,7 @@ export default defineItem({
   id: 'prometheus',
   name: 'Stolen Fire',
   description: 'Fire carried to others is never lost by the one who gives it.',
-  effect: 'One intention in five (20%) is a fire seed. A negative seed bursts on impact (1.6 blocks, 5 damage) and sets flammable blocks within 1.5 blocks on fire. The burst never hurts you. A positive seed warms you instead: a quarter heart, at most every 5 seconds.',
+  effect: 'One intention in five (20%) is a fire seed. A negative seed bursts on impact (1.6 blocks, 5 damage) and sets flammable blocks within 1.5 blocks on fire. The burst never hurts you. A positive seed warms you instead: a quarter heart, at most every 5 seconds. Each copy rolls its own seed chance, and a negative seed bursts once per copy. The warmth does not grow.',
   inspiredBy: 'The myth of Prometheus (Hesiod, Aeschylus)',
   pools: { treasure: 1 },
   tags: ['crown', 'emotion', 'fire', 'intent'],
