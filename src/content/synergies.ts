@@ -1,13 +1,13 @@
+import { befriend } from '../game/friend-intentions';
 import { sameMaterial } from './materials';
 import { defineSynergy, hook, type SynergyDef } from '../items/types';
 import { CHAIN_SOURCE, NEIGHBOURS } from './items/habitstack';
 import { VOLATILE, VOLATILE_POSITIVE } from './items/catharsis';
 import { CHAKRA_THRESHOLD } from './chakras';
 
-export const BEFRIEND_HOOK = 'befriend';
+export { BEFRIEND_HOOK } from '../game/friend-intentions';
 export const CROWN_INVULN = 1.5;
 
-const befriend = () => hook('actorDamage', e => { if (e.ally) e.befriend = true; }, { id: BEFRIEND_HOOK, priority: 40, target: 'projection' });
 
 /** The item ids whose bursts are fire bursts (Hearth warms you when one goes off). */
 const FIRE_BURSTS: ReadonlySet<string> = new Set(['prometheus']);
