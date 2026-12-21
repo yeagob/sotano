@@ -60,6 +60,8 @@ vi.mock('../src/game/illumination-finale', async () => (await S())());
 
 import type { Game as GameT } from '../src/game/game';
 import { ACHIEVEMENTS } from '../src/content/achievements';
+import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, chakraAchievementId, chakraSynergyId } from '../src/content/chakras';
+import { BASE_STATS } from '../src/core/stats';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
@@ -73,7 +75,7 @@ import { applyImport, prepareImport, resumeSaved } from '../src/game/save-flow';
 import { emptyCache } from '../src/game/polaroid';
 import { PART_BY_ID } from '../src/content/parts';
 import { dwellerFloorOf } from '../src/content/presences';
-import { ITEM_BY_ID } from '../src/content/items';
+import { ITEMS, ITEM_BY_ID } from '../src/content/items';
 import { DEITIES } from '../src/sky/creatures/deities';
 import { Rng } from '../src/core/rng';
 import { AIR, MAT } from '../src/content/materials';
@@ -120,6 +122,46 @@ function kept(store: MetaStore) {
 }
 
 describe('the autosave in a whole Game (#497)', () => {
+  it('keeps six profiled powers on New game, earns the seventh, and Continues an earlier inventory with the seven (#1136)', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const profile = loadMeta(store);
+    for (const c of CHAKRAS.slice(0, -1)) profile.achievements[chakraAchievementId(c)] = 1000;
+    profile.achievements['chakra.all-in-run'] = 999;
+    store.write(JSON.stringify(profile));
+    const first = await game(encodeSeed(42), store, runs);
+    const active = (g: GameT) => g.inventory.synergiesActive.map(s => s.id).filter(id => id.startsWith('chakra_'));
+    expect(active(first.g)).toEqual(CHAKRAS.slice(0, -1).map(chakraSynergyId));
+    expect(first.g.inventory.serialize()).toEqual([]);
+    expect(first.g.stats.get('moveSpeed')).toBeCloseTo(BASE_STATS.moveSpeed * 1.15);
+    expect(first.g.stats.get('luck')).toBeCloseTo(BASE_STATS.luck + 2);
+    expect(first.g.stats.get('invuln')).toBe(BASE_STATS.invuln);
+
+    expect(settle(first.g)).toBeNull();
+    expect(first.autosave.saveNow(first.g)).toBe(true);
+    await first.autosave.flush();
+    const crown = ITEMS.filter(d => d.tags?.includes('crown') && !d.harmful && !d.onGain && !d.weapon && !d.stats?.some(m => m.stat === 'invuln')).slice(0, 4);
+    expect(crown).toHaveLength(4);
+    for (const d of crown) first.g.give(d.id);
+    expect(active(first.g)).toEqual(CHAKRAS.map(chakraSynergyId));
+    expect(first.g.stats.get('invuln')).toBeCloseTo(BASE_STATS.invuln * 1.5);
+    const earned = loadMeta(store).achievements[CHAKRAS_ALL_ACHIEVEMENT];
+    expect(earned).toBeGreaterThan(0);
+    expect(loadMeta(store).achievements['climb.boss-current']).toBeUndefined();
+    expect(loadMeta(store).achievements['chakra.all-in-run']).toBe(999);
+
+    const next = await game(encodeSeed(44), store, runs);
+    if (next.saved.kind !== 'resumable') throw Error('earlier pre-Crown snapshot should be offered as Continue');
+    expect(next.saved.snapshot.practices.items).toEqual([]);
+    expect(await resumeSaved(next.saved.snapshot, { ...next, game: next.g, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    expect(next.g.inventory.serialize()).toEqual([]);
+    expect(active(next.g)).toEqual(CHAKRAS.map(chakraSynergyId));
+    expect(next.g.stats.get('invuln')).toBeCloseTo(BASE_STATS.invuln * 1.5);
+    next.g.newRun(encodeSeed(9));
+    expect(next.g.inventory.serialize()).toEqual([]);
+    expect(active(next.g)).toEqual(CHAKRAS.map(chakraSynergyId));
+    expect(loadMeta(store).achievements[CHAKRAS_ALL_ACHIEVEMENT]).toBe(earned);
+  });
+
   it('calls the real run’s worm in ordinary dunes, not in the Void-facing margin (#895)', T, async () => {
     const { store } = memoryRecord();
     const { g } = await game(encodeSeed(9), store, new MemoryRunStore());

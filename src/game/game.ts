@@ -215,7 +215,7 @@ import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMen
 import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../content/presences/elder-story';
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
 import { BESTIARY_ACHIEVEMENT } from '../content/achievements';
-import { CHAKRAS, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, CHAKRAS_ALL_IN_RUN_ACHIEVEMENT, KUNDALINI_ITEM, chakrasActiveComplete, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
+import { CHAKRAS, chakraAchievementId, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
 import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, SUN_FLOOR, completedCategories, seenId } from './completion';
 import { LUCID_DREAM_ID, SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
 import { generationPoolItems } from '../content/items/generation-pools';
@@ -1112,7 +1112,7 @@ export class Game {
     this.api = this.makeApi();
     this.weaponHost = this.makeWeaponHost();
     this.inventory = new Inventory(ITEM_BY_ID, SYNERGIES, this.stats, () => this.bus, () => this.api,
-      (id, copy) => this.rng.fork('item', id, copy), RETIRED_ITEM_BY_ID);
+      (id, copy) => this.rng.fork('item', id, copy), RETIRED_ITEM_BY_ID, id => this.hasProfileChakraPower(id));
     document.addEventListener('mousedown', unlockAudio);
     document.addEventListener('ego-history-changed',()=>{
       if(!localHistoryEnabled())this.egoJournal=createEgoJournalRecorder(null,null,this.egoJournal.summary());
@@ -1184,7 +1184,6 @@ export class Game {
       this.hud.setItems(this.inventory.items.map(i => i.def));
       this.syncWeapon();
       this.player.hp = this.maxHp;
-      this.checkRunChakras();
     }
     this.placeLucidDreamGift();
     this.hud.toast(invalid ? 'toast.seedInvalid' : 'toast.newRun', { input: String(seed ?? ''), seed: this.seedLabel });
@@ -1598,7 +1597,9 @@ export class Game {
   /** Takes over a record already written to the store (an import, merged by saveMeta), and redraws what shows it. */
   adoptRecord(from: MetaState) {
     adoptMeta(this.meta, from);
+    this.inventory.rebuild();
     this.showCompletion();
+    this.showChakraWall();
   }
 
   /** An unmanned tame worm is safe to save without its live pose once the player is away from its body. */
@@ -1866,7 +1867,6 @@ export class Game {
       else if (s.ego.phase === 'sun') this.finishEgo();
       else this.enterEgoCave(true);
     } else if (this.egoGateReady && this.depth === LAST_FLOOR && !this.backdropOnly) this.egoQueued = true;
-    this.checkRunChakras();
     return { ok: true };
   }
 
@@ -2276,6 +2276,7 @@ export class Game {
   forgetRoots(): boolean {
     if (!this.keeper.reset()) return false;
     this.roots?.forget();
+    this.inventory.rebuild();
     this.showCompletion();
     return true;
   }
@@ -2343,7 +2344,7 @@ export class Game {
     this.bus.on('meditationComplete', { priority: 300, source: 'allies', fn: p => { if (!this.heardThisRun.includes(p.meditation)) this.heardThisRun.push(p.meditation); } });
     this.bus.on('bestiaryComplete', { priority: 300, source, fn: p => this.achieved('bestiaryComplete', p) });
     this.bus.on('chakrasAll', { priority: 300, source, fn: p => this.achieved('chakrasAll', p) });
-    this.bus.on('chakrasAllInRun', { priority: 300, source, fn: p => this.achieved('chakrasAllInRun', p) });
+    this.bus.on('bossCurrentAscent', { priority: 300, source, fn: p => this.achieved('bossCurrentAscent', p) });
     // the first-time records of the completion percentage (COMPLETION.md): each kept once, shown on the pause card and the death screen
     const first = 'completion';
     this.bus.on('floorEnter', { priority: 300, source: first, fn: p => this.firstTime('floors', String(p.depth)) });
@@ -2372,14 +2373,15 @@ export class Game {
     this.showChakraWall();
   }
 
-  /** The profile's discoveries decorate the inventory; only held practices grant the buffs. */
+  /** The same unlocks reveal the chakra-wall artwork and keep the original powers in later runs. */
   get discoveredChakras() {
     return chakrasRevealed(id => this.keeper.live && this.keeper.unlocked(id));
   }
 
-  private checkRunChakras() {
-    if (!this.keeper.live || this.keeper.debugRun || this.meta.readOnly || this.keeper.unlocked(CHAKRAS_ALL_IN_RUN_ACHIEVEMENT)) return;
-    if (chakrasActiveComplete(this.inventory.synergiesActive)) this.bus.emit('chakrasAllInRun', { chakras: CHAKRAS.length });
+  private hasProfileChakraPower(synergyId: string): boolean {
+    if (!this.keeper.live || this.isolatedEgoTest) return false;
+    const c = CHAKRAS.find(chakra => chakraSynergyId(chakra) === synergyId);
+    return c !== undefined && this.keeper.unlocked(chakraAchievementId(c));
   }
 
   private showChakraWall() {
@@ -3806,7 +3808,6 @@ export class Game {
     const def = r.instance.def;
     this.bus.emit('itemGained', { id, uid: r.instance.uid });
     for (const s of r.newSynergies) this.bus.emit('synergyOn', { synergy: s.id });
-    if (r.newSynergies.some(s => CHAKRAS.some(c => chakraSynergyId(c) === s.id))) this.checkRunChakras();
     this.clampHealth();
     this.hud.setItems(this.inventory.items.map(i => i.def));
     this.hud.itemBanner(def, r.changes, r.newSynergies);
@@ -10010,6 +10011,18 @@ export class Game {
     this.ridingLift = null;
   }
 
+  /** The boss current counts only when the carried body crosses the upper shaft exit during movement. */
+  private noteBossCurrentArrival(beforeY: number) {
+    const from = this.ridingLift;
+    if (from === null || !this.keeper.live || this.keeper.debugRun || this.runDebug || this.meta.readOnly ||
+        this.sandbox || this.dimension || this.world !== this.dw || this.keeper.unlocked('climb.boss-current')) return;
+    const to = from - 1, incoming = this.floors.get(to)?.hole;
+    const y = this.player.body.y;
+    if (incoming && beforeY < incoming.yTop + 1 && y >= incoming.yTop + 1 && bandOf(y) === to) {
+      this.bus.emit('bossCurrentAscent', { from, to });
+    }
+  }
+
   /** First genuine arrival at the surface. The previous floor is context, not a route requirement. */
   private noteSurfaceArrival(raw: number) {
     if (this.surfaceReached || !this.keeper?.live || this.keeper.debugRun || this.runDebug ||
@@ -11010,8 +11023,9 @@ export class Game {
     const cloudDune = !below && !phasing ? this.skyDune(solid) : undefined;
     if (skyAir) this.skyWind!.advance(dt);
     this.player.airShield = this.stats.get('airShield') >= 1;
+    const bossCurrentEligible = below && !phasing && !this.player.flying && !this.player.dead;
     if (below) {
-      if (!phasing && !this.player.flying && !this.player.dead) this.liftWind();
+      if (bossCurrentEligible) this.liftWind();
       this.wormBefore(dt);
       this.iceGuards?.tick(dt, b);
       if (this.iceGuards?.active) this.iceGuardsView ??= new IceGiantsView(this.dungeonRoot);
@@ -11052,6 +11066,7 @@ export class Game {
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing, dune: phasing ? undefined : this.desertDune(solid) } :
       { minJump: 1, air: skyAir ?? undefined, phased: phasing, dune: cloudDune });
+    if (bossCurrentEligible && !this.player.dead) this.noteBossCurrentArrival(feet0);
     if (this.keeper.live && !this.keeper.debugRun && !this.meta.readOnly && !this.keeper.unlocked('journey.cloud') &&
         cloudJourneyGliding(!!cloudDune, this.player.sandGliding, b.x - dashFrom.x, b.z - dashFrom.z)) {
       this.bus.emit('journeyCloudGlide', {});

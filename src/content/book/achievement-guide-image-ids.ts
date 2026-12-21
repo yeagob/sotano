@@ -18,6 +18,6 @@ export const GUIDE_IMAGE_IDS = [
   'sky.koala.won', 'sky.elephant.won', 'sky.lion.won', 'sky.horse.won', 'sun.illumination',
   'secret.room', 'secret.remember-breathing', 'landmark.ice', 'landmark.port', 'landmark.mountain',
   'landmark.desert.journey', 'journey.cloud', 'desert.worm.ridden', 'desert.worm.slain', 'outer.hell',
-  'ego.forgiven', 'ego.only-love-is-real', 'brew.rebirth', 'chakra.all-in-run', 'bestiary.full',
+  'ego.forgiven', 'ego.only-love-is-real', 'brew.rebirth', 'climb.boss-current', 'bestiary.full',
   'completion.floors', 'completion.bosses', 'completion.practices', 'completion.recipes', 'sun.platinum',
 ] as const;

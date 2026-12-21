@@ -1692,6 +1692,8 @@ export const ES: Catalog = {
     'achievement.meditation.another.desc': 'Termina una meditación y elige hacer otra en vez de reclamar la recompensa.',
     'achievement.chakra.all-in-run.name': 'La serpiente despierta',
     'achievement.chakra.all-in-run.desc': 'Ten los siete chakras abiertos a la vez en una misma partida.',
+    'achievement.climb.boss-current.name': 'Iniciando el ascenso',
+    'achievement.climb.boss-current.desc': 'Vuelve al piso anterior por la corriente de aire que abre un jefe al ponerlo de tu lado con buenas intenciones.',
     'achievement.secret.room.name': 'Siempre hay otro secreto',
     'achievement.secret.room.desc': 'Entra por primera vez en la habitación secreta.',
     'achievement.secret.remember-breathing.name': 'Recuerda respirar',

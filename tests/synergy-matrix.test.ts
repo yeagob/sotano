@@ -86,7 +86,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   wormDismount: () => ({ warmth: 12 }),
   wormKilled: () => ({ blasts: 3 }),
   chakrasAll: () => ({ chakras: 7 }),
-  chakrasAllInRun: () => ({ chakras: 7 }),
+  bossCurrentAscent: () => ({ from: 2, to: 1 }),
   treeReconciled: () => ({ kind: 'five-bosses' }),
   photoPanelFull: () => ({ photos: 24 }),
   bestiaryComplete: () => ({ projections: 40 }),

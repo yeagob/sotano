@@ -340,12 +340,25 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(ids(run(EMPTY, 'bossOvercome', { boss: 'shadow', floor: 9, how: 'destroyed', mastery: 99 }).unlocked)).toEqual(['boss.shadow.destroyed']);
   });
 
+  it('does not repurpose the historical single-run chakra badge or pre-award the new climb', () => {
+    const historical = { ...EMPTY, achievements: { 'chakra.all-in-run': 1234 } };
+    expect(RETIRED_ACHIEVEMENTS).toContain('chakra.all-in-run');
+    expect(ids(ACHIEVEMENTS)).not.toContain('chakra.all-in-run');
+    const allChakras = run(historical, 'chakrasAll', { chakras: 7 });
+    expect(ids(allChakras.unlocked)).toEqual(['chakra.all']);
+    expect(allChakras.state.achievements['climb.boss-current']).toBeUndefined();
+    const climb = run(allChakras.state, 'bossCurrentAscent', { from: 2, to: 1 });
+    expect(ids(climb.unlocked)).toEqual(['climb.boss-current']);
+    expect(climb.state.achievements['chakra.all-in-run']).toBe(1234);
+    expect(run(climb.state, 'bossCurrentAscent', { from: 2, to: 1 }).unlocked).toEqual([]);
+  });
+
   it('awards new discoveries once and first surface arrivals regardless of floor of origin', () => {
     expect(ids(run(EMPTY, 'surfaceEnter', { from: 6 }).unlocked)).toEqual(['climb.surface']);
     for (const [event, id] of [
       ['hellEntered', 'outer.hell'], ['meditationAnother', 'meditation.another'],
       ['secretRoomEntered', 'secret.room'], ['secretBreathingAcquired', 'secret.remember-breathing'],
-      ['chakrasAllInRun', 'chakra.all-in-run'],
+      ['bossCurrentAscent', 'climb.boss-current'],
     ]) {
       const first = run(EMPTY, event, {});
       expect(ids(first.unlocked)).toEqual([id]);
@@ -433,8 +446,8 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(ids(run(EMPTY, 'synergyOn', { synergy: 'embodied' }).unlocked)).toEqual([]);
   });
 
-  it('each of the fifteen approved achievements and the nine chakra awards unlocks on its own event and payload, and on no other, once', () => {
-    const approved = ACHIEVEMENTS.filter(d => d.id.startsWith('chakra.') || d.id.startsWith('synergy.') || d.id.startsWith('presence.'));
+  it('the fifteen approved achievements, eight chakra awards and boss-current ascent unlock on their own events, once', () => {
+    const approved = ACHIEVEMENTS.filter(d => d.id.startsWith('chakra.') || d.id.startsWith('synergy.') || d.id.startsWith('presence.') || d.id === 'climb.boss-current');
     expect(approved).toHaveLength(24);
     for (const d of approved) {
       const payload = { ...d.where } as Payload;

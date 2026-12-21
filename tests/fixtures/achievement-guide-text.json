@@ -372,9 +372,9 @@
       "name": "R Key",
       "description": "Brew the Rebirth Draught once, by either recipe."
     },
-    "chakra.all-in-run": {
-      "name": "The Serpent Awakens",
-      "description": "Have all seven chakras open at once in a single run."
+    "climb.boss-current": {
+      "name": "Beginning the Ascent",
+      "description": "Ride the current opened by a befriended boss back up to the previous floor."
     },
     "bestiary.full": {
       "name": "Know Thyself",
@@ -774,9 +774,9 @@
       "name": "Tecla R",
       "description": "Elabora una vez el Brebaje del renacer, por cualquiera de sus dos recetas."
     },
-    "chakra.all-in-run": {
-      "name": "La serpiente despierta",
-      "description": "Ten los siete chakras abiertos a la vez en una misma partida."
+    "climb.boss-current": {
+      "name": "Iniciando el ascenso",
+      "description": "Vuelve al piso anterior por la corriente de aire que abre un jefe al ponerlo de tu lado con buenas intenciones."
     },
     "bestiary.full": {
       "name": "Conócete a ti mismo",
