@@ -1700,6 +1700,8 @@ const messages = {
   'achievement.meditation.another.desc': 'Finish a meditation and choose another instead of claiming the reward.',
   'achievement.chakra.all-in-run.name': 'The Serpent Awakens',
   'achievement.chakra.all-in-run.desc': 'Have all seven chakras open at once in a single run.',
+  'achievement.climb.boss-current.name': 'Beginning the Ascent',
+  'achievement.climb.boss-current.desc': 'Ride the current opened by a befriended boss back up to the previous floor.',
   'achievement.secret.room.name': 'There Is Always Another Secret',
   'achievement.secret.room.desc': 'Enter the secret room for the first time.',
   'achievement.secret.remember-breathing.name': 'Remember to Breathe',

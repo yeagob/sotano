@@ -44,6 +44,8 @@ export class Inventory {
     private rngFor: (id: string, copy: number) => Rng = (id, copy) => new Rng(id.length * 7919 + copy),
     /** Retired items (paused, #997): gained never, but a saved copy restores here, inert. Not in `catalog`. */
     private retired: ReadonlyMap<string, ItemDef> = new Map(),
+    /** Profile-owned synergies still use the same installed source as live prerequisites. */
+    private hasProfileSynergy: (id: string) => boolean = () => false,
   ) {}
 
   /** Per-copy RNGs, kept across rebuilds so a pickup doesn't replay another item's rolls. */
@@ -120,7 +122,7 @@ export class Inventory {
     const sources = new Set<string>();
     for (const it of omitted) { sources.add(`item:${it.uid}`); sources.add(`item:${it.uid}:stack`); }
     for (const synergy of this.active) {
-      if (!synergy.requires.every(req => typeof req === 'string' ? has(req) : countTag(req.tag) >= (req.count ?? 1))) {
+      if (!this.hasProfileSynergy(synergy.id) && !synergy.requires.every(req => typeof req === 'string' ? has(req) : countTag(req.tag) >= (req.count ?? 1))) {
         sources.add(`syn:${synergy.id}`);
       }
     }
@@ -211,7 +213,7 @@ export class Inventory {
     this.stats.removeSources(this.installed);
     this.installed.clear();
 
-    this.active = this.synergies.filter(s => s.requires.every(r => this.meets(r)));
+    this.active = this.synergies.filter(s => this.hasProfileSynergy(s.id) || s.requires.every(r => this.meets(r)));
     const suppressed = new Set(this.active.flatMap(s => s.suppress ?? []));
 
     const copies = new Map<string, number>();

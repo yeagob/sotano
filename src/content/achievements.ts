@@ -23,7 +23,7 @@ import { CHAKRAS_ALL_ACHIEVEMENT } from './chakras';
  * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354), and `chakrasAll`, the seven
  * chakra achievements unlocked (issue #362), and `deityWon`, a deity of the sky won (issue #361).
  */
-export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'bookSectionReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved', 'completionPart', 'deityWon', 'treeReconciled', 'hellEntered', 'meditationAnother', 'chakrasAllInRun', 'secretRoomEntered', 'secretBreathingAcquired'] as const;
+export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'bookSectionReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved', 'completionPart', 'deityWon', 'treeReconciled', 'hellEntered', 'meditationAnother', 'bossCurrentAscent', 'secretRoomEntered', 'secretBreathingAcquired'] as const;
 export type AchievementEvent = (typeof ACHIEVEMENT_EVENTS)[number];
 
 export type WhereValue = string | number | boolean | readonly (string | number)[];
@@ -71,7 +71,7 @@ export const BESTIARY_ACHIEVEMENT = 'bestiary.full';
 
 /** Kept only for profiles that already earned them. Not unlockable or required for current completion. */
 export const RETIRED_BOOK_ACHIEVEMENTS = ['book.page.54', 'book.page.100', 'book.page.7', 'book.page.69'] as const;
-export const RETIRED_ACHIEVEMENTS = [...RETIRED_BOOK_ACHIEVEMENTS, 'boss.shadow.max-difficulty', 'mind.crafter', COMPLETION_ACHIEVEMENT, 'projections.converted', 'projections.destroyed'] as const;
+export const RETIRED_ACHIEVEMENTS = [...RETIRED_BOOK_ACHIEVEMENTS, 'boss.shadow.max-difficulty', 'mind.crafter', COMPLETION_ACHIEVEMENT, 'projections.converted', 'projections.destroyed', 'chakra.all-in-run'] as const;
 
 /** Order is the numbered board contract; persisted identity is always the ID. */
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
@@ -183,7 +183,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
 
   // Late challenges, completion and the final slot.
   { id: 'brew.rebirth', on: 'brew', where: { potion: 'rebirth-draught' } },
-  { id: 'chakra.all-in-run', on: 'chakrasAllInRun' },
+  { id: 'climb.boss-current', on: 'bossCurrentAscent' },
   { id: BESTIARY_ACHIEVEMENT, on: 'bestiaryComplete' },
   { id: 'completion.floors', on: 'completionPart', where: { part: 'floors' } },
   { id: 'completion.bosses', on: 'completionPart', where: { part: 'bosses' } },

@@ -226,8 +226,8 @@ export interface GameEvents {
    *  `projections` is how many projections that is. Emitted once, by the game, while `bestiary.full` is locked. React only. */
   bestiaryComplete: { projections: number };
   chakrasAll: { chakras: number };
-  /** All seven chakra synergies became active together in a live, non-debug run. React only. */
-  chakrasAllInRun: { chakras: number };
+  /** The player reached the previous floor while riding a current opened by a converted dungeon boss. React only. */
+  bossCurrentAscent: { from: number; to: number };
   /** The player stepped off the deep desert's worm after calming it (worm-desert/README.md, issue #354): the dismount that gives
    *  Prescience. `warmth` is the positive intentions the worm's head took. Once per run at most, by the game. React only. */
   wormDismount: { warmth: number };
