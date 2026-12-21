@@ -1,3 +1,4 @@
+import { dodgeStep, impactTime, lateralSign, spiderSenseEdge, SPIDER_SCALE, SPIDER_WINDOW, SpiderCooldown, type ThreatShot } from './spider-sense';
 import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
 import { FootstepPace, footstepUnder } from '../audio/footsteps';
 import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
@@ -1160,6 +1161,7 @@ export class Game {
    * save-flow.ts): it is replaced only when this run saves over it, once it has really started.
    */
   newRun(seed?: string | number, keep?: readonly SavedItem[], opts?: { keepSaved?: boolean; genVersion?: number }) {
+    if (this.spiderReaction) this.clearSpiderReaction();
     this.egoJournal.finish('ended'); this.egoJournal.flush();
     this.cancelKairos();
     let root: number | null = typeof seed === 'number' ? seed >>> 0 : typeof seed === 'string' ? decodeSeed(seed) : null;
@@ -5025,6 +5027,42 @@ export class Game {
     return { id: p.id, room: p.room, body: p.body, eye: p.eyeHeight, aim: [f.x, f.y, f.z] as [number, number, number] };
   }
 
+  private spiderReaction: { left: number; side: ReturnType<typeof lateralSign>; shot: ThreatShot; room: number; scale: number } | null = null;
+
+  private spiderCooldown = new SpiderCooldown();
+
+  private clearSpiderReaction() {
+    if (this.spiderReaction) (this.spiderCooldown ??= new SpiderCooldown()).start(performance.now());
+    this.spiderReaction = null;
+    globalThis.document?.getElementById('spider-sense')?.getAnimations?.().forEach(a => a.cancel());
+  }
+
+  private tickSpiderReaction(realDt: number): boolean {
+    const reaction = this.spiderReaction;
+    if (!reaction) return false;
+    const p = this.player;
+    if (!this.spiderSenseActive() || !p.alive || this.photo || this.kairos.stopped ||
+        p.room !== reaction.room || (reaction.left -= realDt) <= 0) {
+      this.clearSpiderReaction();
+      return false;
+    }
+    const side = lateralSign(this.input.move.x);
+    const fresh = side !== 0 && side !== reaction.side;
+    reaction.side = side;
+    if (!fresh) return true;
+    const dest = dodgeStep(p.body, reaction.shot, Math.cos(p.yaw) * side, -Math.sin(p.yaw) * side,
+      (x, y, z) => this.solid(x, y, z));
+    if (!dest) return true;
+    p.body.x = dest.x; p.body.y = dest.y; p.body.z = dest.z;
+    this.clearSpiderReaction();
+    sfx3.dash();
+    return false;
+  }
+
+  private spiderSenseActive() {
+    return this.inventory?.synergiesActive?.some(s => s.id === 'spider_sense') ?? false;
+  }
+
   private enemyHost() {
     return {
       solid: (x: number, y: number, z: number) => this.solid(x, y, z),
@@ -5049,6 +5087,33 @@ export class Game {
       projectileHit: (t: Actor, dmg: number, thrower: number, from?: HurtFrom, positive?: boolean) => {
         if (positive) this.intentTouch(t.id, dmg, 0, 0, 'projectile', 'judgement', 'positive', true, true);
         else this.damageActor(t, dmg, 'projectile', 'judgement', thrower, 0, 0, undefined, from ?? null);
+      },
+      projectileFired: (shot: ThreatShot & { faction: Actor['faction']; room?: number; damage: number }) => {
+        const p = this.player;
+        if (this.spiderReaction || this.spiderCooldown?.ready(performance.now()) === false || !this.spiderSenseActive() || !p.alive || this.paused || this.kairos.stopped || !hostile(shot.faction, p.faction)
+          || shot.damage <= 0 || (shot.room !== undefined && shot.room !== p.room)) return;
+        const toSource = new THREE.Vector3(shot.x, shot.y, shot.z).sub(p.eye);
+        const length = toSource.length();
+        if (length < 0.1) return;
+        const direction = toSource.multiplyScalar(1 / length);
+        const impact = impactTime(shot, p.body, (a, b, c) => this.solid(a, b, c));
+        if (impact === undefined || impact < .025) return;
+        const forward = p.forward;
+        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+        const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+        const x = direction.dot(right), y = direction.dot(up), z = direction.dot(forward);
+        const fov = Math.tan(THREE.MathUtils.degToRad(this.camera.getEffectiveFOV()) / 2);
+        const inView = z > 0 && Math.abs(y) <= z * fov && Math.abs(x) <= z * fov * this.camera.aspect;
+        if (inView && !raycastVoxels((a, b, c) => this.solid(a, b, c), p.eye.x, p.eye.y, p.eye.z,
+          direction.x, direction.y, direction.z, Math.max(0, length - 0.3))) return;
+        this.spiderReaction = { left: SPIDER_WINDOW, room: p.room, shot, side: lateralSign(this.input.move.x),
+          scale: Math.min(SPIDER_SCALE, impact * .75 / SPIDER_WINDOW) };
+        const edge = globalThis.document?.getElementById('spider-sense');
+        if (!edge) return;
+        const point = spiderSenseEdge(x, y, z);
+        edge.style.setProperty('--sense-x', point.x + '%');
+        edge.style.setProperty('--sense-y', point.y + '%');
+        edge.animate([{ opacity: 0.55 }, { opacity: 0 }], { duration: SPIDER_WINDOW * 1000, easing: 'ease-out' });
       },
       reflects: (t: Actor, x: number, y: number, z: number) => {
         if (t !== this.player || !this.berserkOn) return false;
@@ -10856,6 +10921,7 @@ export class Game {
   }
 
   private drawWorld(dt: number, running: boolean) {
+    if ((!running || this.paused || !this.player.alive || !this.spiderSenseActive()) && this.spiderReaction) this.clearSpiderReaction();
     const p = this.player, rite = this.ritePose(), e = rite ?? p.eye;
     const below = this.below, terrain = below ? this.dw?.terrain : null;
     const sky = !below || e.y > SURFACE_Y - 4;
@@ -11059,17 +11125,19 @@ export class Game {
   }
 
   private simulate(realDt: number) {
-    if (this.rite.active) { this.riteFrame(realDt); return; }
+    if (this.rite.active) { if (this.spiderReaction) this.clearSpiderReaction(); this.riteFrame(realDt); return; }
     // Kairos (#123): while time is stopped this is the only branch of the world: the view turns, the marks
     // and the countdown run; the body, intentions, projections, elements, doors and timers do not.
     // Walk Slowly: crouched on the ground, every system below gets half the step (game/time-scale.ts).
     const p0 = this.player;
+    const reacting = this.tickSpiderReaction(realDt);
     const frame = worldFrame(realDt, { kairosStopped: this.kairos.stopped, walkSlow: this.stats.get('walkSlow'), onGround: p0.body.onGround, crouching: p0.crouching });
     if (this.photo) { this.photoFrame(); return; }
     if (frame.kind === 'stopped') { this.stopTime(frame.dt); return; }
-    if (this.input.hit('miracle') && this.startKairos()) return;
-    const dt = frame.dt;
-    this.timeScale = frame.scale;
+    if (this.input.hit('miracle') && this.startKairos()) { if (this.spiderReaction) this.clearSpiderReaction(); return; }
+    const scale = reacting ? Math.min(frame.scale, this.spiderReaction!.scale) : frame.scale;
+    const dt = scale === frame.scale ? frame.dt : realDt * scale;
+    this.timeScale = scale;
     this.time += dt;
     this.patience?.tick(realDt, this.inventory?.has('kaizen') ?? false);
     this.settleTollPhoto();
