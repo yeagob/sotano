@@ -1095,6 +1095,13 @@ export class Game {
         const routed = this.router.at(x, y, z, r);
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
+      helixAimAt: (x,y,z,polarity) => this.enemies.at(x,y,z,0,e=>e.faction==='projection' && this.meets(e,polarity))>=0,
+      enemyCenter: (id, out) => {
+        const enemy = this.enemies.get(id);
+        if(enemy)return out.set(enemy.body.x, enemy.body.y + enemy.body.h * .5, enemy.body.z);
+        const routed=this.router.targets().find(t=>t.id===id);
+        return routed?out.set(routed.x,routed.y+routed.h*.5,routed.z):undefined;
+      },
       mirrorAxis: id => (this.enemies.get(id)?.def === 'hall-of-mirrors' ? 'z' : null),
       touched: (x, y, z, polarity, mining, damage, flight) => {
         if (this.below && this.iceGuards?.touch(x, y, z, polarity === 'negative' ? mining : 0)) return true;
@@ -7734,6 +7741,10 @@ export class Game {
     this.hud.cameraLed(cameraLedState(this.photoRule()));
   }
 
+  private lifeHelixActive() {
+    return this.inventory?.synergiesActive?.some(s => s.id === 'doublehelix') ?? false;
+  }
+
   private spectralBoundary(x: number, y: number, z: number): boolean {
     const world = this.egoWorld ?? this.world;
     return y < 0 || y >= world.sy || ((this.below || !!this.egoWorld) && !world.inside(x, y, z));
@@ -7767,9 +7778,12 @@ export class Game {
     const dir = p.forward;
     const side = this.castHand();
     const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
-    const from = castOrigin(p.eye, right, side, dir);
+    const helix = this.lifeHelixActive();
+    const from = castOrigin(p.eye, right, helix ? 0 : side, dir);
     const inherit = new THREE.Vector3(p.body.vx, 0, p.body.vz);
-    if (this.patience?.consume(this.inventory?.has('kaizen') ?? false)) {
+    if (helix) {
+      this.intents.fireLifeHelix(ev.intent, from, dir, inherit, p.fireCooldown, p.eye);
+    } else if (this.patience?.consume(this.inventory?.has('kaizen') ?? false)) {
       const burst = patienceBurst(ev.intent, cast.fireRate);
       const rng = this.rng.fork('patience', this.simFrame);
       const up = new THREE.Vector3(0, 1, 0);
@@ -11548,6 +11562,11 @@ export class Game {
       debrisAt:(x,y,z,r)=>this.withEgoBlocks(()=>this.debrisAt(x,y,z,r)),
       hitDebris:(i,v,t)=>this.withEgoBlocks(()=>this.knockCube(i,v,t.knock,t.polarity)),
       enemyAt:(x,y,z,r,p)=>p==='negative'?enemies.at(x,y,z,r):-1,
+      helixAimAt:(x,y,z,p)=>p==='negative'&&enemies.at(x,y,z,0,e=>e.faction==='projection')>=0,
+      enemyCenter:(id,out)=>{
+        const enemy=enemies.get(id);
+        return enemy ? out.set(enemy.body.x,enemy.body.y+enemy.body.h*.5,enemy.body.z) : undefined;
+      },
       hitEnemy:(id,v,shot)=>{
         const e=enemies.get(id);if(!e)return;
         this.withEgoBlocks(()=>this.damageActor(e,shot.damage,'intent','intent',this.player.id,v.x,v.z,{polarity:'negative',warm:false}));
@@ -11936,11 +11955,14 @@ export class Game {
   private castEgo() {
     this.egoShot=1/Math.max(.5,this.stats.get('fireRate'));
     const dir=this.player.forward, right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
-    const from=castOrigin(this.player.eye,right,this.castHand(),dir);
+    const helix=this.lifeHelixActive();
+    const from=castOrigin(this.player.eye,right,helix?0:this.castHand(),dir);
     const ev=this.withEgoBlocks(()=>this.bus.emit('fire',{intent:intentFromStats(this.stats.all,'negative')}));
     if(ev.cancelled)return;
     const b=this.player.body;
-    this.egoIntents?.fire(ev.intent,from,dir,new THREE.Vector3(b.vx,0,b.vz));
+    const inherit=new THREE.Vector3(b.vx,0,b.vz);
+    if(helix)this.egoIntents?.fireLifeHelix(ev.intent,from,dir,inherit,this.egoShot,this.player.eye);
+    else this.egoIntents?.fire(ev.intent,from,dir,inherit);
     if (this.egoIntents) fireCompanion(this.inventory?.companion, this.egoIntents, ev.intent, this.player.eye, dir, right, this.escortOrigin());
     const side=this.castHand();
     this.hands.fire(side);

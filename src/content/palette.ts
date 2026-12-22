@@ -47,6 +47,11 @@ export const PALETTE = {
   'light.ember': '#EAA640',
   'light.dusk': '#B8502A',
 
+  // Helix of Life: the approved complementary strands and luminous tips, by intention polarity.
+  'helix.positive.first': '#40B8D5', 'helix.positive.second': '#9664C7',
+  'helix.negative.first': '#D17C45', 'helix.negative.second': '#9A4F82',
+  'helix.positive.tip': '#FFE6A0', 'helix.negative.tip': '#FF9B58',
+
   // Life: red is reserved for it.
   'life.heart': '#D9434F',
   'life.dark': '#7A1E2A',
