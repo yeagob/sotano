@@ -1288,7 +1288,7 @@ const messages = {
   'teach.prescience.lesson': 'Before you set out, picture the whole way: where it starts, where it turns, what waits on it. A map held in the mind makes the first step lighter. Here, every floor shows all of its rooms, and where its practices lie.',
   'teach.instant-camera.quote': "The people who walk beside us leave a little of themselves in who we are.",
   'teach.instant-camera.lesson': "Keep a physical memento of the people who mattered to you along the way: a printed photo, a note, or an object. Looking at it again can bring back a good moment you shared with them or something you learned by their side. The people who mattered to us live on in our hearts forever.",
-  'teach.walk-slow.lesson': 'When everything pushes you to hurry, slow your step on purpose. Walk at half your pace for a minute and notice what you had stopped seeing. Here, crouch with your feet on the ground and the world slows with you; stand up or jump and it runs again.',
+  'teach.walk-slow.lesson': 'When everything pushes you to hurry, slow your step on purpose. Walk at half your pace for a minute and notice what you had stopped seeing. Here, crouch with your feet on the ground and the world slows with you; stand up or jump and it runs again.\n\nWhen you rush, you stumble the most.',
   'teach.self-distancing.quote': 'Seen from a little further away, the problem fits in your hands.',
   'teach.self-distancing.lesson': 'When a feeling floods you, speak to yourself by your own name, or picture how this day will look a year from now. Distance does not deny the feeling. It gives you room to choose what to do with it.',
   'teach.guarding-the-centre.quote': 'Slow down, stop rushing. Where do you think you’re going so fast?',
