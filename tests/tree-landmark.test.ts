@@ -75,7 +75,7 @@ describe('the giant tree as a distant landmark', () => {
     const m = meshExteriorLandscape(source);
     const cx = source.sx >> 1, cz = source.sz >> 1;
     const run = new RunRandom(source.seed, source.generation);
-    const terrain = new Mountains(run.fork('mountains'), cx, cz, SURFACE_Y, source, undefined, source.generation);
+    const terrain = new Mountains(run.fork('mountains'), cx, cz, SURFACE_Y, source);
     expect(m.indices.length / 3).toBeLessThan(75_000);
     expect(m.positions.length / 3).toBe(m.materials.length);
     let sampledRelief = false, sampledSea = false;

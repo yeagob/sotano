@@ -55,12 +55,15 @@ describe('the Leaves (D14): the room of the crown', () => {
 
   it('is carved in the crown: bough floor, leaf walls, the starstone ring, an open eye to the sky', () => {
     for (const seed of [1, 7, 42]) {
-      const { w } = grown(seed);
+      const { w, t } = grown(seed);
       const { x0, y0, z0 } = LEAVES;
+      // the Leaves' unlimited alembic (#379) stands on one open tile
+      const lab = t.laboratory(CANOPY);
+      const station = (x: number, y: number, z: number) => !!lab && x >= lab.x && x <= lab.x + 1 && z === lab.z && y === lab.y;
       for (let r = 0; r < 7; r++) for (let c = 0; c < 13; c++) {
         const ch = LEAVES_ROOM.rows[r][c], x = x0 + c, z = z0 + r;
         expect(w.get(x, y0 - 1, z), `floor ${c},${r}`).toBe(MAT.bough);
-        if (ch === '.') for (let y = y0; y < y0 + 5; y++) expect(w.get(x, y, z), `air ${c},${r},${y - y0}`).toBe(AIR);
+        if (ch === '.') for (let y = y0; y < y0 + 5; y++) if (!station(x, y, z)) expect(w.get(x, y, z), `air ${c},${r},${y - y0}`).toBe(AIR);
         if (ch === 'o') expect(w.get(x, y0, z)).toBe(MAT.starstone);
       }
       // the west wall is leaves, two blocks thick, outside the doorway

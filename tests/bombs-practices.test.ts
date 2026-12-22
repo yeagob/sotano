@@ -52,6 +52,7 @@ function host(projections: Proj[] = [], bus = createBus()) {
     rng: () => new Rng(3),
     materialAt: () => 0,
     damageBlock: () => true,
+    repairBlock: () => false,
     explode: (...a) => { calls.explode.push(a); },
     spawnDebris: () => {},
     message: () => {},

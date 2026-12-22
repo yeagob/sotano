@@ -12,7 +12,7 @@ import { loadBook } from '../src/content/book';
 import { ITEMS } from '../src/content/items';
 import { LEVELS } from '../src/content/levels';
 import { POTION_IDS } from '../src/content/potions';
-import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, OUTER_ZONE_IDS, PARTS, SUN_FLOOR, bestiaryComplete, bestiaryVariations, completedCategories, completion, contentIds, hasVariations, partPercent, seenId, variationId, variationsOf, type ContentIds, type CompletionSave } from '../src/game/completion';
+import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, OUTER_ZONE_IDS, PARTS, SUN_FLOOR, bestiaryVariations, completedCategories, completion, contentIds, hasVariations, partPercent, seenId, variationId, variationsOf, type ContentIds, type CompletionSave } from '../src/game/completion';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { BOOK_DOWNLOAD_PERCENT, bookButtonHtml, bookDownloadShown, bookHtml } from '../src/game/book-download';
 import { defaultMeta, emptyFirsts, loadMeta, mergeMeta, unionFirsts, type LoadedMeta, type MetaStore } from '../src/game/meta';
@@ -307,25 +307,30 @@ describe('the bestiary counts every variation of every projection (issue #360)',
     expect(keeper.variations.seen).toBe(1);
   });
 
-  it('the bestiary is complete only when the last variation of the last projection is seen', () => {
+  it('every projection has all its variations only when the last variation of the last projection is seen', () => {
     const two: ContentIds = { ...CONTENT, bestiary: ['e.one', 'e.two'], variations: { 'e.one': variationsOf('e.one'), 'e.two': variationsOf('e.two') } };
     const order = [...variationsOf('e.one'), ...variationsOf('e.two')];
+    const allSeen = (bestiary: string[]) => { const v = bestiaryVariations({ bestiary }, two); return v.projections > 0 && v.complete === v.projections; };
     const seen: string[] = [];
     for (const [i, v] of order.entries()) {
-      expect(bestiaryComplete({ bestiary: seen }, two)).toBe(false);
+      expect(allSeen(seen)).toBe(false);
       seen.push(v);
-      expect(bestiaryComplete({ bestiary: seen }, two)).toBe(i === order.length - 1);
+      expect(allSeen(seen)).toBe(i === order.length - 1);
     }
-    // a content without projections never completes it
-    expect(bestiaryComplete({ bestiary: ['e.one'] }, CONTENT)).toBe(false);
+    // a content without projections never reads as complete
+    expect(bestiaryVariations({ bestiary: ['e.one'] }, CONTENT).projections).toBe(0);
   });
 
-  it('the shipped record completes the bestiary with every variation, and the keeper says so', () => {
+  it('the shipped record has every variation of every projection, and the keeper counts them', () => {
     const bestiary = ENEMIES.flatMap(e => variationsOf(e.id));
-    expect(bestiaryComplete({ bestiary })).toBe(true);
-    expect(bestiaryComplete({ bestiary: bestiary.slice(1) })).toBe(false);
+    const every = bestiaryVariations({ bestiary });
+    expect(every.projections).toBeGreaterThan(0);
+    expect(every.complete).toBe(every.projections);
+    const missingOne = bestiaryVariations({ bestiary: bestiary.slice(1) });
+    expect(missingOne.complete).toBeLessThan(missingOne.projections);
     const record: LoadedMeta = { ...defaultMeta(), firsts: { floors: [], practices: [], bestiary, recipes: [] } };
-    expect(new AchievementKeeper(record, { read: () => null, write: () => undefined }).bestiaryComplete).toBe(true);
+    const counts = new AchievementKeeper(record, { read: () => null, write: () => undefined }).variations;
+    expect(counts.complete).toBe(counts.projections);
   });
 
   it('the sandbox records no variation and writes nothing', () => {
@@ -334,13 +339,12 @@ describe('the bestiary counts every variation of every projection (issue #360)',
     const sandbox = new AchievementKeeper(defaultMeta(), store);
     sandbox.live = false;
     for (const v of variationsOf('doubt')) expect(sandbox.recordFirst('bestiary', v)).toBe(false);
-    expect(sandbox.track('bestiaryComplete', { projections: 40 }, 1)).toEqual([]);
     expect(writes).toBe(0);
     expect(sandbox.variations.seen).toBe(0);
   });
 
-  it('the achievement is one catalogue entry on its own event, named in English and Spanish', () => {
-    expect(ACHIEVEMENTS.filter(a => a.on === 'bestiaryComplete')).toEqual([{ id: BESTIARY_ACHIEVEMENT, on: 'bestiaryComplete' }]);
+  it('the achievement is one catalogue entry on the bestiary part of completionPart, named in English and Spanish', () => {
+    expect(ACHIEVEMENTS.filter(a => a.id === BESTIARY_ACHIEVEMENT)).toEqual([{ id: BESTIARY_ACHIEVEMENT, on: 'completionPart', where: { part: 'bestiary' } }]);
     for (const cat of [EN.messages, ES.messages] as Record<string, unknown>[]) {
       expect(typeof cat[`achievement.${BESTIARY_ACHIEVEMENT}.name`]).toBe('string');
       expect(typeof cat[`achievement.${BESTIARY_ACHIEVEMENT}.desc`]).toBe('string');
@@ -350,7 +354,7 @@ describe('the bestiary counts every variation of every projection (issue #360)',
   });
 });
 
-describe('the four category achievements (issue #361, COMPLETION §8)', () => {
+describe('the category achievements (issues #361 and #360, COMPLETION §8)', () => {
   const shipped = contentIds(10);
   const floorsSave = (floors: readonly string[]): CompletionSave => ({ achievements: {}, roots: { page: 1 }, firsts: { floors: [...floors] } });
 
@@ -363,13 +367,14 @@ describe('the four category achievements (issue #361, COMPLETION §8)', () => {
     expect(completedCategories(completion(twoBosses, CONTENT), () => false)).toEqual(['bosses']);
   });
 
-  it('a category already unlocked is not listed again, and the bestiary has no category of its own', () => {
+  it('a category already unlocked is not listed again, and the bestiary is one of the categories (its achievement is bestiary.full)', () => {
     expect(completedCategories(completion(full(), CONTENT), () => true)).toEqual([]);
-    expect(completedCategories(completion(full(), CONTENT), () => false)).toEqual(expect.arrayContaining(['floors', 'bosses', 'practices', 'recipes']));
-    expect(Object.keys(CATEGORY_ACHIEVEMENTS).sort()).toEqual(['bosses', 'floors', 'practices', 'recipes']);
+    expect(completedCategories(completion(full(), CONTENT), () => false)).toEqual(expect.arrayContaining(['floors', 'bosses', 'practices', 'recipes', 'bestiary']));
+    expect(Object.keys(CATEGORY_ACHIEVEMENTS).sort()).toEqual(['bestiary', 'bosses', 'floors', 'practices', 'recipes']);
+    expect(CATEGORY_ACHIEVEMENTS.bestiary).toBe(BESTIARY_ACHIEVEMENT);
   });
 
-  it('the Floors part counts floors 1 to 9, the giant tree, the sky and the Sun: missing one of them is not 100', () => {
+  it('the Floors part counts floors 0 to 9, the giant tree, the Ego cave, the sky, the Outer Void and the Sun: missing one of them is not 100', () => {
     const every = shipped.floors;
     const lacking = (id: string) => floorsSave(every.filter(f => f !== id));
     expect(completion(lacking('0'), shipped).parts.floors).toEqual({ done: 27, total: 28 });

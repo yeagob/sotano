@@ -110,9 +110,9 @@ describe('the desert worm responds to real vibration (#895)', () => {
 });
 
 describe('the worm call margin follows the real warped desert', () => {
-  for (const generation of [50, 60]) {
-    it(`starts 150 blocks after the Void edge and rejects either lateral edge in generation ${generation}`, () => {
-      const biomes = new Biomes(0xbeef, 30, 45, generation);
+  {
+    it('starts 150 blocks after the Void edge and rejects either lateral edge', () => {
+      const biomes = new Biomes(0xbeef, 30, 45);
       const boundary = BIOME_R + BIOME_BLEND / 2;
       expect(biomes.kind(30, 45 + boundary + WORM_CALL_MARGIN - 1)).toBe(BIOME.desert);
       expect(biomes.desertInterior(30, 45 + boundary + WORM_CALL_MARGIN - 1, WORM_CALL_MARGIN)).toBe(false);

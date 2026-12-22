@@ -15,7 +15,7 @@ import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
 import { RealmLoader, type LiveRealm } from '../realms/loader';
 import { pageSpinner } from '../realms/spinner';
 import { releaseRealm, restoreRealm } from '../realms/release';
-import { inSecretPortal, inSecretRoom, type SecretRoom } from '../world/secret-room';
+import { inSecretPortal, inSecretRoom, secretGiftSpot, type SecretRoom } from '../world/secret-room';
 import { BlastQueue } from '../combat/blasts';
 import { insightColor, insightRay } from '../render/insight';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
@@ -80,7 +80,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, SUN_GIFT_GENERATION, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
+import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot } from '../core/seed';
 import { ROOM_CLEAR, rollRoomClearReward } from '../content/tables/rewards';
 import { BASE_STATS, StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -145,7 +145,7 @@ import { Particles } from '../render/particles';
 import { photoSettled, photoSettleAt } from './photo-wait';
 import { WindView } from '../render/wind-view';
 import { OuterAtmosphere } from '../render/outer-atmosphere';
-import { calmClimate, coastSunCorridor, exteriorWeight, holdCoastalSun, OUTDOOR_ATMOSPHERE_FROM, sampleClimate, WEST_SUN_FIRST_LIGHT } from '../render/outer-climate';
+import { calmClimate, coastSunCorridor, exteriorWeight, holdCoastalSun, sampleClimate, WEST_SUN_FIRST_LIGHT } from '../render/outer-climate';
 import { OuterWindView } from '../render/outer-wind';
 import { landmarkExposure } from '../render/outdoor-exposure';
 import { Wind } from './wind';
@@ -162,7 +162,7 @@ import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
 import { boardPx, nearestPrint, PhotoBoard, photoBoardPx } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
-import { cameraLedState, clampZoom, keyRefusal, keyOpensPhoto, rechargeOnZoneChange, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
+import { cameraLedState, clampZoom, keyRefusal, keyOpensPhoto, rechargeOnZoneChange, zoneChangeRecharges, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
 import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
 import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
@@ -179,7 +179,7 @@ import {
 } from '../world/floor';
 import { JOURNEY_ANCHOR, JOURNEY_ID, OUTER_LANDMARK_KEYS, outerChestAnchors, outerPracticeAnchors, stationWidth } from '../world/outer-landmark';
 import type { DuneFooting } from '../physics/sand-travel';
-import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
+import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { ascentOf, carveStairNow, NEW_RUN_ASCENT, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
@@ -218,11 +218,9 @@ import { gardenGroundOf } from '../world/garden-ground';
 import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMend } from '../content/presences/mended';
 import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../content/presences/elder-story';
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
-import { BESTIARY_ACHIEVEMENT } from '../content/achievements';
 import { CHAKRAS, chakraAchievementId, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
 import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, SUN_FLOOR, completedCategories, seenId } from './completion';
-import { LUCID_DREAM_ID, SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
-import { generationPoolItems } from '../content/items/generation-pools';
+import { LUCID_DREAM_ID, lucidDreamPoolItems, SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, secretMeditationsOpen, type Outcome, type SequenceId } from '../content/presences/meditations';
 import { clampLevel, CRATE_CHANCE_CAP, ROOTS_CURVE, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
@@ -243,7 +241,7 @@ import { Hud } from './hud';
 import { CHECKPOINT_TAG, arrivalDoor, arrivalOf, arrivalYaw, releasedRooms, standingSpot, type Spot } from './checkpoint';
 import { CheckpointMark } from './checkpoint-mark';
 import { CloudLayer } from './cloud-layer';
-import { PHASE_STATUS, PHASE_WARN_S, RESCUE_RADIUS, rescueSpot } from './phase';
+import { lucidExtension, PHASE_STATUS, PHASE_WARN_S, RESCUE_RADIUS, rescueSpot } from './phase';
 import { carveSandbox, carriedFromId, type SandboxRoom, type Scenario } from '../sandbox/scenario';
 import { playSkyCue } from '../audio/sky';
 import { swapRealm } from '../sky/realm';
@@ -614,8 +612,7 @@ export class Game {
   private dimension: DimensionRealm | null = null;
   /** On the way back from the dimension: called once the run's chunks are meshed again. */
   private returning: (() => void) | null = null;
-  /** The dimension's post-it is complete (this visit): Remember Breathing is given on the way back, once per run. */
-  private dimensionComplete = false;
+  /** Remember Breathing was taken this run from the secret room (issue #595): the room places it at most once per run. */
   private dimensionGiven = false;
   /** The body stood inside the secret room's portal last frame: it opens only on stepping in. */
   private inPortal = false;
@@ -747,6 +744,8 @@ export class Game {
   /** The run's checkpoint (game/checkpoint.ts), set by Waymark; null until one is picked up. */
   private respawn: Spot | null = null;
   /** Player status timers (seconds left by id: 'phase' is Lucid Dream). Cleared with a run. */
+  private phaseLinks = 0;
+  private phasePeak = 0;
   private statuses = new Map<string, number>();
   private checkpointMark!: CheckpointMark;
   /** The cloud layer above the route's top pad (cloud-layer.ts, STARS.md). */
@@ -1195,7 +1194,6 @@ export class Game {
       this.syncWeapon();
       this.player.hp = this.maxHp;
     }
-    this.placeLucidDreamGift();
     this.hud.toast(invalid ? 'toast.seedInvalid' : 'toast.newRun', { input: String(seed ?? ''), seed: this.seedLabel });
   }
 
@@ -1223,7 +1221,7 @@ export class Game {
     this.endRoots();
     this.closeDimension();
     this.leaveSky();
-    this.dimensionComplete = false; this.dimensionGiven = false; this.inPortal = false;
+    this.dimensionGiven = false; this.inPortal = false;
     if (this.portalView) { this.dungeonRoot.remove(this.portalView); this.portalView.geometry.dispose(); (this.portalView.material as THREE.Material).dispose(); this.portalView = null; }
     this.spirit = SPIRIT_MAX; this.cloudWins=[];this.cloudGifts=[]; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
@@ -1247,9 +1245,13 @@ export class Game {
     this.polarityHint.reset();
     this.hud.setPolarity(this.polarity);
     this.dungeon = planDungeon(this.rng);
+    const lucidUnlocked = resume ? resume.lucidUnlocked : this.keeper.live && !this.meta.readOnly &&
+      this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
+    this.phaseLinks = 0;
+    this.phasePeak = 0;
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
-    const generated = generationPoolItems(outerDrawableItems(GENERATION_ITEMS.filter(i => validateItem(i).length === 0), outerFactory !== undefined), genVersion);
+    const generated = lucidDreamPoolItems(outerDrawableItems(GENERATION_ITEMS.filter(i => validateItem(i).length === 0), outerFactory !== undefined), lucidUnlocked);
     const reservations = new ItemPools(generated);
     // Keep every other seeded pedestal unchanged while retiring Dowsing from actual play.
     reservations.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
@@ -1307,6 +1309,7 @@ export class Game {
     const treeLayout = resume ? resume.treeLayout : NEW_TREE_LAYOUT;
     this.startInputs = {
       ...(treeLayout ? { treeLayout } : {}),
+      ...(lucidUnlocked === undefined ? {} : { lucidUnlocked }),
       mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
       rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
@@ -1327,7 +1330,7 @@ export class Game {
     if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
     this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.cornerAscent(),
-      this.rng.genVersion, () => this.heartAscent(), treeLayout ?? {});
+      () => this.heartAscent(), treeLayout ?? {});
     this.habitats = new HabitatLife({
       spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
       remove: e => this.removeHabitatMember(e),
@@ -1351,7 +1354,7 @@ export class Game {
     this.marineAllies.clear();
     this.exteriorPartClaims.clear();
     this.harbour = this.newHarbour(sandbox !== null);
-    this.harbourSharks = SHARK_LANES.slice(0, usesHarbourUpgrade(this.rng.genVersion) ? SHARK_LANES.length : 2)
+    this.harbourSharks = SHARK_LANES
       .flatMap(([offshore,along],i) => this.newHarbourShark(sandbox !== null, offshore, along, i) ?? []);
     this.mountainWildlife = this.newMountainWildlife(sandbox !== null);
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
@@ -1384,7 +1387,7 @@ export class Game {
     this.roomLight?.attach(this.chunks.waterMaterial);
     this.outerAtmosphere?.hide();
     this.outerWind?.hide();
-    if (this.rng.genVersion >= OUTDOOR_ATMOSPHERE_FROM && !sandbox) {
+    if (!sandbox) {
       this.outerAtmosphere ??= new OuterAtmosphere(this.dungeonRoot);
       this.outerAtmosphere.lightMaterial(this.chunks.material);
       this.outerAtmosphere.lightMaterial(this.chunks.waterMaterial, true);
@@ -1723,7 +1726,7 @@ export class Game {
       practices: { items: this.inventory.serialize(), memory: this.inventory.memoryState(), pools: this.pools.exportState() },
       story: {
         flags: {
-          dimensionComplete: this.dimensionComplete, dimensionGiven: this.dimensionGiven, heardLesson: this.heardLesson,
+          dimensionGiven: this.dimensionGiven, heardLesson: this.heardLesson,
           elderGiven: this.elderGiven, threadDropped: this.threadDropped, menderCame: this.menderCame, guilt: this.guilt,
           silenceSeen: this.silenceSeen, leavesSeen: this.leavesSeen, secretRevealed: this.secretRevealed, starMapSeen: this.starMapSeen,
           wormKnifeLaid: this.wormKnifeLaid, branchesAll: this.branchesAll, missileHinted: this.missileHinted, stoneGone: this.stoneGone,
@@ -1832,14 +1835,7 @@ export class Game {
     if (!world.ok) return { ok: false, reason: world.reason };
     if (!this.backdropOnly && this.dw.terrain?.biomes.outerLandmarks?.desert) this.sandFall.wakeRestored(s.world.terrain);
     const outerRewards = new Map(this.pickups.list.flatMap(p => p.outerRewardId && p.item ? [[p.outerRewardId, p.item.id] as const] : []));
-    const shore = this.dw.terrain;
-    const portReward = shore?.biomes.outerLandmarks?.port?.reward;
-    // In the unpublished first v52 preview, the untouched practice was on a shoal rather than in the dive cave.
-    const previewPort = shore && portReward?.id === 'port:freediving' ? {
-      from: { x: shore.biomes.village.x + 34.5, y: shore.surfaceY - 2.75, z: shore.biomes.village.z + 4.5 },
-      to: { x: portReward.x + 0.5, y: shore.surfaceY + portReward.d + 0.25, z: portReward.z + 0.5 },
-    } : undefined;
-    const savedPickups = validateOuterRewardPickups(s.things.pickups, outerRewards, s.header.genVersion, previewPort);
+    const savedPickups = validateOuterRewardPickups(s.things.pickups, outerRewards);
     if (!savedPickups) {
       return { ok: false, reason: 'terrain', detail: 'Unknown outer practice anchor' };
     }
@@ -2021,7 +2017,7 @@ export class Game {
   private restoreStory(s: RunSnapshot) {
     const { flags: f, counters: c, lists: l, numbers: n } = s.story;
     this.cloudWins=(l.cloudWins??[]).slice();this.cloudGifts=(l.cloudGifts??[]).slice();
-    this.dimensionComplete = f.dimensionComplete ?? false; this.dimensionGiven = f.dimensionGiven ?? false;
+    this.dimensionGiven = f.dimensionGiven ?? false;
     this.heardLesson = f.heardLesson ?? false; this.elderGiven = f.elderGiven ?? false; this.threadDropped = f.threadDropped ?? false;
     this.menderCame = f.menderCame ?? false; this.silenceSeen = f.silenceSeen ?? false; this.leavesSeen = f.leavesSeen ?? false;
     this.secretRevealed = f.secretRevealed ?? false; this.starMapSeen = f.starMapSeen ?? false; this.wormKnifeLaid = f.wormKnifeLaid ?? false;
@@ -2148,18 +2144,18 @@ export class Game {
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
       this.labs.set(this.world.idx(x, y, z), lab);
-      this.alembicViews.add(x, y, z, this.rng.genVersion === 50);
+      this.alembicViews.add(x, y, z);
     }
     if (f.kitchen) {
       const { x, y, z } = f.kitchen;
       this.kitchens.set(this.world.idx(x, y, z), newKitchen());
-      this.kitchenViews.add(x, y, z, this.rng.genVersion === 50);
+      this.kitchenViews.add(x, y, z);
     }
     // the extra station of generation 61 and later (issue #853): registered like the guaranteed one of its type
     if (f.extra) {
       const { kind, x, y, z } = f.extra;
-      if (kind === 'laboratory') { this.labs.set(this.world.idx(x, y, z), newAlembic()); this.alembicViews.add(x, y, z, false); }
-      else { this.kitchens.set(this.world.idx(x, y, z), newKitchen()); this.kitchenViews.add(x, y, z, false); }
+      if (kind === 'laboratory') { this.labs.set(this.world.idx(x, y, z), newAlembic()); this.alembicViews.add(x, y, z); }
+      else { this.kitchens.set(this.world.idx(x, y, z), newKitchen()); this.kitchenViews.add(x, y, z); }
     }
     // template elements (pools, braziers) are stable sources, but a decor crate may sit next to a flame
     for (const r of f.rooms) this.elements.wakeBox(r.x0 - 1, r.y0 - 3, r.z0 - 1, r.x0 + r.w, r.y0 + r.height, r.z0 + r.d);
@@ -2354,7 +2350,6 @@ export class Game {
       if (kind) this.allies.record(kind, p.def);
     } });
     this.bus.on('meditationComplete', { priority: 300, source: 'allies', fn: p => { if (!this.heardThisRun.includes(p.meditation)) this.heardThisRun.push(p.meditation); } });
-    this.bus.on('bestiaryComplete', { priority: 300, source, fn: p => this.achieved('bestiaryComplete', p) });
     this.bus.on('chakrasAll', { priority: 300, source, fn: p => this.achieved('chakrasAll', p) });
     this.bus.on('bossCurrentAscent', { priority: 300, source, fn: p => this.achieved('bossCurrentAscent', p) });
     // the first-time records of the completion percentage (COMPLETION.md): each kept once, shown on the pause card and the death screen
@@ -2538,8 +2533,6 @@ export class Game {
         if (!this.keeper.unlocked(CATEGORY_ACHIEVEMENTS[part]!)) this.bus.emit('completionPart', { part });
       }
     }
-    // the bestiary's achievement, once, when the last variation of the last projection is seen (issue #360)
-    if (this.keeper.live && !this.keeper.unlocked(BESTIARY_ACHIEVEMENT) && this.keeper.bestiaryComplete) this.bus.emit('bestiaryComplete', { projections: this.keeper.variations.projections });
     if (this.keeper.live && !this.keeper.unlocked(CHAKRAS_ALL_ACHIEVEMENT) && chakrasComplete(id => this.keeper.unlocked(id))) this.bus.emit('chakrasAll', { chakras: CHAKRAS.length });
   }
 
@@ -2560,6 +2553,7 @@ export class Game {
     const c = cardKeys(n);
     // the notice is not blocking: it leaves by its timer (5 s, 7 s for a long text), and only then leaves the queue;
     // a notice cut off by another window stays queued (ACHIEVEMENTS §4)
+    if (n.id === SUN_ARRIVAL_ACHIEVEMENT) this.hud.toast('toast.lucidUnlocked');
     this.hud.achievementNotice(c, n.level, noticeMillis(t(c.desc)), () => this.keeper.confirm(n));
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.gold'), 28, 2.6, 0.06);
@@ -2708,25 +2702,6 @@ export class Game {
     this.pickups.add('item', s.x, s.y, s.z, start.id, def);
   }
 
-  /** A persistent starting gift from the first legitimate Sun arrival. Continue restores only its saved pickup. */
-  private placeLucidDreamGift() {
-    if (this.rng.genVersion < SUN_GIFT_GENERATION || !this.journalAuthentic() || this.meta.readOnly ||
-        !this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT) || this.inventory.has(LUCID_DREAM_ID)) return;
-    const floor = this.floors.get(FIRST_FLOOR), start = this.startRoom();
-    const item = ITEM_BY_ID.get(LUCID_DREAM_ID);
-    if (!floor || !start || !item) return;
-    const [sx, y, sz] = floor.spawn;
-    // Keep the gift near the spawn, off the player's feet and away from any other starting pickup.
-    const options = [[sx + 2, sz], [sx - 2, sz], [sx + 2, sz - 1], [sx - 2, sz + 1]];
-    const [x, z] = options.find(([x, z]) => {
-      const cx = Math.floor(x), cz = Math.floor(z);
-      return this.solid(cx, y - 1, cz) && !this.solid(cx, y, cz) && !this.solid(cx, y + 1, cz) &&
-        this.pickups.list.every(p => p.taken || p.room !== start.id || Math.hypot(p.x - x, p.z - z) >= 1);
-    }) ?? [sx, sz];
-    const gift = this.pickups.add('item', x, y + 0.45, z, start.id, item);
-    this.call?.add(gift);
-  }
-
   private photoFloor(): number {
     return this.below ? this.depth : -1;
   }
@@ -2744,7 +2719,10 @@ export class Game {
   /** A change of place gives the floor's photo back (issue #899): each frame, and when the dimension is entered or left. */
   private notePhotoPlace() {
     const place = this.photoPlace();
-    if (this.photoZone !== undefined) rechargeOnZoneChange(this.photoSpent, this.photoFloor(), this.photoZone, place);
+    if (this.photoZone !== undefined) {
+      rechargeOnZoneChange(this.photoSpent, this.photoFloor(), this.photoZone, place);
+      if (zoneChangeRecharges(this.photoZone, place)) this.bus.emit('placeChange', { from: this.photoZone, to: place });
+    }
     this.photoZone = place;
   }
 
@@ -3104,18 +3082,15 @@ export class Game {
 
   private skyRealm(): SkyRealm {
     if (!this.sky) {
-      const cloudRun = this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION;
-      this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), cloudRun, this.cloudWins);
+      this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), true, this.cloudWins);
       this.sky.onGuardianWon = animal => this.guardianWon(animal);
       // a deity won, in any kind of run: its achievement (issue #361). A restored win (restoreWon) calls nothing.
       this.sky.onDeityWon = (animal, floor) => this.bus.emit('deityWon', { animal, floor });
-      if (cloudRun) {
-        this.sky.restoreCloudWins(this.cloudWins,this.cloudGifts);
-        this.sky.onCloudWin = animal => {
-          if (!this.cloudWins.includes(animal)) this.cloudWins.push(animal);
-          this.checkpointCloudProgress();
-        };
-      }
+      this.sky.restoreCloudWins(this.cloudWins,this.cloudGifts);
+      this.sky.onCloudWin = animal => {
+        if (!this.cloudWins.includes(animal)) this.cloudWins.push(animal);
+        this.checkpointCloudProgress();
+      };
     }
     return this.sky;
   }
@@ -3168,8 +3143,7 @@ export class Game {
     if (world !== this.dw) return sim;
     // falling sand hears every changed cell too (worm-desert/README.md): a cell that turns to air under sand starts it falling
     const wake = world.onChange;
-    const placedFalls = supportsOuterLandmarks(this.rng.genVersion);
-    world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z, placedFalls); };
+    world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z, true); };
     return sim;
   }
 
@@ -3257,7 +3231,7 @@ export class Game {
   /** The sky's bounds for the passages (SKY.md §2.4): the top of the dungeon's sky, the deck, the floor, the crown. */
   private skyBounds(): SkyBounds {
     const {plans}=this.skyRealm();
-    const d = this.cloudWins.length && usesCloudSanctuaries(this.rng.genVersion) ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
+    const d = this.cloudWins.length ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
     return {
       top: SKY_TOP, floorOut: SKY_FLOOR_OUT,
       deck: [d.x, d.y, d.z],
@@ -3370,7 +3344,7 @@ export class Game {
     this.markDebugCommand();
     if (!Number.isInteger(k) || k < 1 || k > 6 || this.sandbox || this.gate.busy) return false;
     const { plans } = this.skyRealm();
-    if (k !== 6 && !plans.floors[k-1] || k === 6 && this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION && !this.sky?.fiveWon) return false;
+    if (k !== 6 && !plans.floors[k-1] || k === 6 && !this.sky?.fiveWon) return false;
     const p = k === 6 ? plans.totality.platforms[plans.totality.checkpoints[0]] : plans.floors[k - 1].route[0];
     const at: SkyCell = [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)];
     if (this.below) this.gate.start({ to: 'sky', at, float: true });
@@ -3496,9 +3470,9 @@ export class Game {
     const s = this.floors.get(this.depth)?.secret;
     const b = this.player.body;
     // The map clue is a hint, not a gate. Count actually standing inside the chamber, even without entering its portal.
-    if (s && this.realm === 'dungeon' && inSecretRoom(s, b.x, b.y, b.z)
-      && this.journalAuthentic() && !this.keeper.unlocked('secret.room')) {
-      this.bus.emit('secretRoomEntered', { floor: s.floor });
+    if (s && this.realm === 'dungeon' && inSecretRoom(s, b.x, b.y, b.z)) {
+      if (this.journalAuthentic() && !this.keeper.unlocked('secret.room')) this.bus.emit('secretRoomEntered', { floor: s.floor });
+      this.placeSecretGift(s);
     }
     const inside = !!s && inSecretPortal(s, b.x, b.y, b.z);
     if (inside && !this.inPortal) this.enterDimension(s!);
@@ -3513,7 +3487,7 @@ export class Game {
     suspendAudio();
     this.loader.adopt(this.liveWorld());
     this.loader.enter(() => DimensionRealm.open(browserDimensionPage(), {
-      complete: () => { this.dimensionComplete = true; if(this.journalAuthentic())this.egoJournal.secret('hidden-dimension'); },
+      complete: () => { this.keeper.recordPostit(); if(this.journalAuthentic())this.egoJournal.secret('hidden-dimension'); },
       leave: () => this.leaveDimension(s),
     })).then(realm => { this.dimension = realm as DimensionRealm; this.notePhotoPlace(); }).catch(err => {
       console.error('[dimension]', err);
@@ -3521,8 +3495,8 @@ export class Game {
     });
   }
 
-  /** Back from the dimension to the run it came from: the page goes, the run's chunks mesh again behind the spinner, the
-   *  player stands before the frame, and a complete post-it gives Remember Breathing (once per run, never drawn). */
+  /** Back from the dimension to the run it came from: the page goes, the run's chunks mesh again behind the spinner, and the
+   *  player stands before the frame. A complete post-it has its practice placed when the room is found (placeSecretGift). */
   private leaveDimension(s: SecretRoom) {
     if (this.returning) return;
     this.dimension = null;
@@ -3534,14 +3508,26 @@ export class Game {
       this.teleport(s.portal.x + 1, s.portal.y, s.portal.z - 2);
       this.inPortal = false;
       this.notePhotoPlace();
-      if (this.dimensionComplete && !this.dimensionGiven && !this.inventory.has('kiai')) {
-        this.dimensionGiven = true;
-        this.give('kiai');
-        if (this.journalAuthentic() && this.inventory.has('kiai')) {
-          this.bus.emit('secretBreathingAcquired', { floor: s.floor });
-        }
-      }
     });
+  }
+
+  /** Once the dimension's post-it is complete (the save's `postit`), finding the secret room puts Remember Breathing in front
+   *  of its portal (issue #595, DIMENSION §3). Once per run: nothing is placed while it lies in the world, is held, or was
+   *  taken this run. The player picks it up there, by the usual touch rules. */
+  private placeSecretGift(s: SecretRoom) {
+    if (!this.keeper.postit || this.dimensionGiven || this.inventory.has('kiai')) return;
+    if (this.pickups.list.some(q => q.item?.id === 'kiai' && !q.taken)) return;
+    const def = ITEM_BY_ID.get('kiai');
+    if (!def) return;
+    const { x, y, z } = secretGiftSpot(s);
+    this.pickups.add('item', x, y, z, -1, def);
+  }
+
+  /** Remember Breathing was taken from the secret room (issue #595): the run has its copy, and the mastery achievement
+   *  counts it the first time. The only source of the practice is that room, so every taken copy comes through here. */
+  private collectSecretGift() {
+    this.dimensionGiven = true;
+    if (this.journalAuthentic() && this.inventory.has('kiai')) this.bus.emit('secretBreathingAcquired', { floor: this.depth });
   }
 
   /** A new run never starts inside the dimension: its page goes at once, with nothing given. */
@@ -3574,6 +3560,7 @@ export class Game {
       memory: () => ({}), // replaced per practice by the inventory
       materialAt: (x, y, z) => (this.egoWorld??this.world).get(x, y, z),
       damageBlock: (x, y, z, a, kind, src) => this.damageBlock(x, y, z, a, kind, src),
+      repairBlock: (x, y, z, a, src) => this.repairBlock(x, y, z, a, src),
       explode: (x, y, z, r, d, src, actorMultiplier = 1) => this.explode(x, y, z, r, d, src, this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier),
       symbolicBomb: (x, y, z, r, d, actorMultiplier, polarity) => {
         // Preserve the cube's hardness and Symbolic Act bonus while sharing player bomb stat modifiers.
@@ -3725,13 +3712,13 @@ export class Game {
       },
       // a clean cut: far more than any block's HP, so armor never saves it (hooks still may)
       cut: (x, y, z, source) => {
-        if (this.stroke.polarity === 'positive') { if (!this.skyPositiveBlock(x, y, z, this.stroke.weapon)) this.repairBlock(x, y, z, 1e6); }
+        if (this.stroke.polarity === 'positive') { if (!this.skyPositiveBlock(x, y, z, this.stroke.weapon)) this.repairBlock(x, y, z, 1e6, 'cut'); }
         else this.damageBlock(x, y, z, 1e6, 'cut', source, this.strikeDebris-- > 0);
       },
       burn: (x, y, z, amount, source) => {
         if (this.stroke.polarity === 'positive') {
           if (this.skyPositiveBlock(x, y, z, this.stroke.weapon)) return true;
-          this.repairBlock(x, y, z, amount);
+          this.repairBlock(x, y, z, amount, 'burn');
           return false;
         }
         return this.damageBlock(x, y, z, amount, 'beam', source);
@@ -4166,10 +4153,8 @@ export class Game {
 
   private updateSand(dt: number) {
     if (!this.sandFall.pending) return;
-    const modern = supportsOuterLandmarks(this.rng.genVersion);
     const excavates = this.dw.terrain?.biomes.outerLandmarks?.desert !== undefined;
     const blocked = (x: number, y: number, z: number) => this.bodyIn(x, y, z);
-    if (!modern) { this.sandFall.step(this.world, undefined, blocked, excavates); return; }
 
     const b = this.player.body;
     type Impact = { x: number; y: number; z: number; m: number; distance: number };
@@ -4201,7 +4186,7 @@ export class Game {
    * Edge/foot contact, fluids, and intentionally phased players are not entombed. */
   private playerHeadBuried(): boolean {
     const p = this.player, b = p.body;
-    return supportsOuterLandmarks(this.rng.genVersion) && !p.dead && !p.ghost && !this.phasing &&
+    return !p.dead && !p.ghost && !this.phasing &&
       this.world.solid(Math.floor(b.x), Math.floor(b.y + p.eyeHeight), Math.floor(b.z));
   }
 
@@ -4809,7 +4794,18 @@ export class Game {
     const ev = this.bus.emit('pickupCollect', { kind, amount });
     if (ev.cancelled) return false;
     const p = this.player;
-    if (kind === 'key') { p.keys = Math.min(COUNTER_CAP, p.keys + ev.amount); sfx2.key(); }
+    if (kind === 'key') {
+      const before = p.keys;
+      p.keys = Math.min(COUNTER_CAP, p.keys + ev.amount);
+      sfx2.key();
+      if (p.keys > before) {
+        const copies = this.inventory?.copyCount(LUCID_DREAM_ID) ?? 0;
+        if (copies > 0) {
+          if (!this.phasing) this.phaseLinks = 0;
+          this.grantStatus(PHASE_STATUS, lucidExtension(copies, this.phaseLinks++), { add: true });
+        }
+      }
+    }
     else if (kind === 'bomb') { p.bombs = Math.min(COUNTER_CAP, p.bombs + ev.amount); sfx3.bombPickup(); }
     else this.heal(ev.amount * HALF_HEART, 'pickup'); // hearts are counted in half-hearts
     return true;
@@ -4837,12 +4833,12 @@ export class Game {
     return this.habitatTerrain ??= biomeTerrainOf(m);
   }
 
-  /** New exterior generation only. Dry rooms, the Sky and the legacy stilt village have no reef. */
+  /** Dry rooms, the Sky and the sandbox have no reef. */
   private newHarbour(sandbox: boolean): HarbourReefs | null {
     const t = this.dw.terrain;
     if (!t || sandbox || !t.biomes.outerLandmarks?.port) { return null; }
     const v = t.biomes.village;
-    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis, usesHarbourUpgrade(this.rng.genVersion));
+    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis);
     const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
     return new HarbourReefs(v.x, v.z, t.surfaceY, {
       wet: (x,y,z) => saltwater(t, wet, x,y,z),
@@ -4860,7 +4856,7 @@ export class Game {
         spatial.cue('windup', b.x, b.y, b.z);
         this.particles.burst(b.x,b.y+b.h,b.z,pal('el.water.foam'),6,0.8,0.05);
       },
-    }, t.biomes.coastAxis, usesHarbourUpgrade(this.rng.genVersion));
+    }, t.biomes.coastAxis);
   }
 
   private initMarine(e: Enemy) {
@@ -4872,7 +4868,7 @@ export class Game {
 
   private newHarbourShark(sandbox: boolean, offshore: number, offsetZ: number, slot: number): HarbourShark | null {
     const t = this.dw.terrain;
-    if (!t || sandbox || !usesWestSea(this.rng.genVersion) || !t.biomes.outerLandmarks?.port) return null;
+    if (!t || sandbox || !t.biomes.outerLandmarks?.port) return null;
     const v = t.biomes.village;
     const wet = (x: number, y: number, z: number) => !this.solid(x, y, z) && elemKind(this.world.elemAt(x, y, z)) === EL_WATER;
     const foam = (e: Enemy, n: number) => {
@@ -6699,7 +6695,7 @@ export class Game {
   }
 
   /** Restores `amount` of a damaged block's HP (a positive intention's touch); false if there was nothing to mend. */
-  private repairBlock(x: number, y: number, z: number, amount: number): boolean {
+  private repairBlock(x: number, y: number, z: number, amount: number, source = 'intent'): boolean {
     const id = this.world.get(x, y, z);
     if (id === AIR) return false;
     const full = mat(id).hp, i = this.damageKey(x, y, z), hp = this.world.damaged.get(i);
@@ -6709,6 +6705,7 @@ export class Game {
     holeMarksOf(this.world).playerWrote(i);
     if (this.breakFx++ < BREAK_FX_PER_FRAME) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, pal('light.gold'), 4, 1.2, 0.06);
     if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.mend();
+    this.bus.emit('blockRepair', { x, y, z, material: id, amount, source });
     return true;
   }
 
@@ -7293,7 +7290,7 @@ export class Game {
       for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
         const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
         const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
-        if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r)); this.loveLava(bx, by, bz); }
+        if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r), source); this.loveLava(bx, by, bz); }
       }
     }
     // Gather Around the Fire extends only healing, not terrain effects, conversion, growth or other blast hooks.
@@ -7802,7 +7799,7 @@ export class Game {
 
   /** Both solid halves address one bulb, one cooldown and one saved record at the hearth. */
   private labAnchorX(x: number, y: number, z: number) {
-    return this.rng?.genVersion === 50 || this.labs.has(this.stationKey(x, y, z)) ? x : x - 1;
+    return this.labs.has(this.stationKey(x, y, z)) ? x : x - 1;
   }
 
   private labAt(x: number, y: number, z: number) {
@@ -7873,7 +7870,7 @@ export class Game {
       this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('light.gold'), 30, 3, 0.07);
       sfx3.reveal();
       // the brewed flask is left on the alembic; it is held up in both hands only when taken out (the pickup hold); the toast names it (lab.brewed)
-      this.pickups.add('flask', x + (this.rng?.genVersion === 50 ? 0.5 : 1.5), y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
+      this.pickups.add('flask', x + 1.5, y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
       if (a.unlimited) this.hud.toastDrinkHint('lab.brewedUnlimited', { name: flaskName(flask) });
       else this.hud.toastDrinkHint('lab.brewed', { name: flaskName(flask), left: BREWS - a.brews, total: BREWS });
     } else if (r === 'boil') {
@@ -8442,6 +8439,7 @@ export class Game {
       if (journey && this.journeyTaken) return true;
       if (journey) this.journeyTaken = true;
       if (!journey || !this.inventory.has(JOURNEY_ID)) this.give(id);
+      if (id === 'kiai') this.collectSecretGift();
       if (award?.source === 'port:freediving' && id === FREEDIVING_ID) {
         this.player.breath = this.stats.get('breath');
         this.marinePeace = true;
@@ -8453,7 +8451,7 @@ export class Game {
           }
         }
       }
-      if (this.realm === 'sky' && usesCloudSanctuaries(this.rng.genVersion) && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
+      if (this.realm === 'sky' && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
         this.cloudGifts.push(id);
         this.checkpointCloudProgress();
       }
@@ -8779,12 +8777,16 @@ export class Game {
     if (opts?.cap !== undefined) next = Math.min(next, opts.cap);
     if (next <= 0) return;
     this.statuses.set(id, next);
-    if (id === PHASE_STATUS && cur <= 0) sfx3.phaseStart();
+    if (id === PHASE_STATUS) {
+      this.phasePeak = next;
+      if (cur <= 0) sfx3.phaseStart();
+    }
   }
 
   /** Counts every status down; a phase that runs out ends where the body is (rescued out of blocks). */
   private tickStatuses(dt: number) {
     if (!this.below && this.statuses.size) this.statuses.clear();
+    if (!this.phasing) this.phaseLinks = 0;
     for (const [id, left] of this.statuses) {
       const next = left - dt;
       if (next > 0) {
@@ -8793,9 +8795,9 @@ export class Game {
         continue;
       }
       this.statuses.delete(id);
-      if (id === PHASE_STATUS) this.endPhase();
+      if (id === PHASE_STATUS) { this.phaseLinks = 0; this.endPhase(); }
     }
-    this.hud.setPhase(this.phasing ? this.phaseLeft : null, this.inventory.items.find(i => i.def.id === 'luciddream')?.def ?? null);
+    this.hud.setPhase(this.phasing ? this.phaseLeft : null, this.inventory.items.find(i => i.def.id === LUCID_DREAM_ID)?.def ?? null, this.phasePeak);
   }
 
   /** The solid test of a phased body: every block of the world passes, bedrock included. Doors and the space outside
@@ -11098,26 +11100,25 @@ export class Game {
   /** Surface presentation only. The Tree and the Sky realm have no weather state from here. */
   private drawOuterClimate(x: number, y: number, z: number, cavern: boolean, submerged: boolean, running: boolean, fog: THREE.Fog) {
     const a = this.outerAtmosphere, t = this.dw?.terrain;
-    if (!a || !t || this.rng.genVersion < OUTDOOR_ATMOSPHERE_FROM || !this.below || this.sandbox
+    if (!a || !t || !this.below || this.sandbox
       || cavern || submerged) {
       this.hideOuterClimate();
       return;
     }
-    const coastalSun = usesHarbourUpgrade(this.rng.genVersion);
     const coast = t.biomes.directionOf(BIOME.sea);
     const dx = x - t.cx, dz = z - t.cz;
     const west = coast ? dx * coast.x + dz * coast.z : 0;
     const across = coast ? dz * coast.x - dx * coast.z : 0;
-    const approaching = coastalSun && west > WEST_SUN_FIRST_LIGHT && coastSunCorridor(west, across) > 0;
+    const approaching = west > WEST_SUN_FIRST_LIGHT && coastSunCorridor(west, across) > 0;
     if (!approaching && Math.abs(dx) + Math.abs(dz) < BIOME_R) { this.hideOuterClimate(); return; }
     const s = t.biomes.sample(x, z).byKind;
     if (!approaching && s[BIOME.void] >= 1) { this.hideOuterClimate(); return; }
     const ground = t.height(Math.floor(x), Math.floor(z));
-    const gate = exteriorWeight({ generation: this.rng.genVersion, surfaceWorld: true, cavern, submerged,
+    const gate = exteriorWeight({ surfaceWorld: true, cavern, submerged,
       elevation: y - t.surfaceY - Math.max(ground, s[BIOME.sea] > 0.5 ? SEA : -Infinity) });
     const bearings = { desert: t.biomes.directionOf(BIOME.desert), ice: t.biomes.directionOf(BIOME.ice),
       mountains: t.biomes.directionOf(BIOME.mountains), sea: t.biomes.directionOf(BIOME.sea) };
-    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame, coastalSun);
+    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame);
     if (approaching && coast) {
       const v = t.biomes.village;
       holdCoastalSun(f, coast, west, across, (v.x - t.cx) * coast.x + (v.z - t.cz) * coast.z, gate);
@@ -12076,12 +12077,23 @@ export class Game {
   }
 
   /** The autosave's frame (RUN-SAVE §10): only once the player has entered the run (never behind the title, where
-   *  Continue may still replace it); opening the menu from play asks for a save; play time counts toward the timed one. */
+   *  Continue may still replace it); opening the pause card saves the run (issue #996); play time counts toward the timed one. */
   private autosave(dt: number, ctx: string) {
     if (!this.runSave || !this.hud.menu.started) return;
-    if (ctx === 'paused' && this.autosaveCtx === 'play') this.runSave.request();
+    if (ctx === 'paused' && this.autosaveCtx === 'play') this.pauseSave();
     this.autosaveCtx = ctx;
     if(this.runSave.tick(dt, ctx === 'play', this))this.egoJournal.flush();
+  }
+
+  /** Opening the pause card is a checkpoint (issue #996): the run is saved at once when the moment is calm, and at the
+   *  first calm moment after it otherwise (the calm rule of RUN-SAVE §4 is not bypassed). A failing save never blocks the card. */
+  private pauseSave(): void {
+    try {
+      this.runSave?.request();
+      this.runSave?.saveNow(this);
+    } catch {
+      // the card opens regardless; the run keeps its last saved state
+    }
   }
 
   requestRestart() {

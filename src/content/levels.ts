@@ -42,6 +42,9 @@ export interface LevelDef {
   ore: string;
   /** Share of its rock that is a living root, and a tuft of cave moss: what the Gardener asks for (GARDENER.md). */
   garden: { root: number; moss: number };
+  /** The longest run of fighting rooms a walk from the start may meet before a quiet room (issue #488, from
+   *  QUIET_DEEP_GENERATION): the next normal room is left without projections. None: no quiet rooms are made. */
+  calm?: number;
 }
 
 /** The five zones of the depths, each with its own ore (docs/design/built/levels/floors/README.md, owner ruling D13 on
@@ -86,8 +89,8 @@ export const LEVELS: readonly LevelDef[] = [
   L(5, 'circle5', 'tree', 'f3', { deep: 0.6, obsidian: 0.06, pockets: 0.02, ore: 0.1 }, { circle: 5, bigRooms: 3, lava: { layer: 0, pockets: 1, reach: 1 }, palette: { wall: 'slate', floor: 'darkbrick', trim: 'slate' } }),
   L(6, 'circle6', 'random', 'f3', { deep: 0.75, obsidian: 0.1, pockets: 0, ore: 0.1 }, { circle: 6, bigRooms: 3, plan: { minRooms: 18, maxRooms: 21, size: 9 }, lava: { layer: 0.25, pockets: 2, reach: 2 }, palette: { wall: 'darkbrick', floor: 'slate', trim: 'darkbrick' } }),
   L(7, 'circle7', 'random', 'f4', { deep: 0.85, obsidian: 0.15, pockets: 0, ore: 0.11 }, { circle: 7, bigRooms: 3.5, plan: { minRooms: 24, maxRooms: 28, size: 11 }, lava: { layer: 0.5, pockets: 3, reach: 2 }, palette: { wall: 'darkbrick', floor: 'darkbrick', trim: 'slate' } }),
-  L(8, 'circle8', 'random', 'f4', { deep: 0.9, obsidian: 0.22, pockets: 0, ore: 0.12 }, { circle: 8, bigRooms: 4, plan: { minRooms: 30, maxRooms: 34, size: 13 }, lava: { layer: 1, pockets: 4, reach: 3 }, palette: { wall: 'darkbrick', floor: 'slate', trim: 'slate' } }),
-  L(9, 'circle9', 'random', 'f4', { deep: 0.9, obsidian: 0.3, pockets: 0, ore: 0.12 }, { circle: 9, bigRooms: 4, frozen: true, plan: { minRooms: 36, maxRooms: 40, size: 15, bossBlock: true }, palette: { wall: 'darkbrick', floor: 'ashlar', trim: 'ashlar' } }),
+  L(8, 'circle8', 'random', 'f4', { deep: 0.9, obsidian: 0.22, pockets: 0, ore: 0.12 }, { circle: 8, calm: 3, bigRooms: 4, plan: { minRooms: 30, maxRooms: 34, size: 13 }, lava: { layer: 1, pockets: 4, reach: 3 }, palette: { wall: 'darkbrick', floor: 'slate', trim: 'slate' } }),
+  L(9, 'circle9', 'random', 'f4', { deep: 0.9, obsidian: 0.3, pockets: 0, ore: 0.12 }, { circle: 9, calm: 3, bigRooms: 4, frozen: true, plan: { minRooms: 36, maxRooms: 40, size: 15, bossBlock: true }, palette: { wall: 'darkbrick', floor: 'ashlar', trim: 'ashlar' } }),
 ];
 
 export const FIRST_FLOOR = 0;

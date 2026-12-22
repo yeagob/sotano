@@ -46,11 +46,11 @@ export const SYNERGIES: readonly SynergyDef[] = [
   }),
   defineSynergy({
     id: 'flooding',
-    name: 'Flooding',
-    description: 'Fears you walk through take their neighbours with them.',
+    name: 'Total Expansion',
+    description: 'When you break or heal a block, the effect reaches blocks of the same material that share a face with it. It doesn\'t chain.',
     requires: ['exposure', 'habitstack'],
     // Existing exception: Exposure replaces Chain of Favors with this six-face,
-    // same-material shatter. Its redesign is tracked separately from the practice wave.
+    // same-material effect. Its redesign is tracked separately from the practice wave.
     suppress: ['habitstack.spread'],
     hooks: [
       hook('blockBreak', (e, api) => {
@@ -62,6 +62,17 @@ export const SYNERGIES: readonly SynergyDef[] = [
           });
         }
       }, { id: 'shatter', priority: 200 }),
+      // A heal reaches the damaged same-material face neighbours and mends them fully (1e6 is more than any block's HP).
+      // The neighbours' repairs carry CHAIN_SOURCE, so they never reach this hook again: no second layer.
+      hook('blockRepair', (e, api) => {
+        if (e.source === CHAIN_SOURCE) return;
+        for (const [dx, dy, dz] of NEIGHBOURS) {
+          const x = e.x + dx, y = e.y + dy, z = e.z + dz;
+          api.defer(() => {
+            if (sameMaterial(api.materialAt(x, y, z), e.material)) api.repairBlock(x, y, z, 1e6, CHAIN_SOURCE);
+          });
+        }
+      }, { id: 'mend', priority: 200 }),
     ],
   }),
 

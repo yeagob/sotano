@@ -76,7 +76,7 @@ describe('Chain of Favors', () => {
     expect(hits).toHaveLength(1);
   });
 
-  it('keeps the existing Flooding synergy as the explicit override', () => {
+  it('keeps the existing Total Expansion synergy as the explicit override', () => {
     // Synergy behavior is regression-tested by tests/items.test.ts with the actual inventory.
     expect(ITEM_BY_ID.get('habitstack')?.hooks?.[0].id).toBe('spread');
   });

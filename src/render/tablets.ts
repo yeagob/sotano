@@ -26,7 +26,7 @@ import type { PotionId } from '../content/potions';
 import { locale } from '../i18n';
 import type { Device } from '../input/bindings';
 import { activeDevice } from '../input/input';
-import { iconCanvas } from './icons';
+import { iconCanvas, iconDisplaySize } from './icons';
 import { materialCanvas } from './atlas';
 import { potionGuideIcon, potionGuideOrigin, potionGuideRecipes } from '../content/book/potion-guide';
 import { disposeHoloSheet, hash1, holoSheet, SEED_DROP, SEED_OUT } from './panel-holo';
@@ -354,11 +354,12 @@ function drawIcon(g: CanvasRenderingContext2D, kind: 'item' | 'potion' | 'heart'
   g.fillStyle = css('limestone.hi'); g.fillRect(x, y, w, h);
   const fit = (pw: number, ph: number) => Math.max(1, Math.floor(Math.min(w * 0.72 / pw, h * 0.66 / ph)));
   let pic: HTMLCanvasElement;
+  let displayWidth: number, displayHeight: number;
   if (kind === 'heart') {
     const icon = HEART_HUD[id as HeartKind];
     const rows = icon.rows, pw = rows[0].length, ph = rows.length, k = fit(pw, ph);
     pic = document.createElement('canvas');
-    pic.width = pw * k; pic.height = ph * k;
+    pic.width = displayWidth = pw * k; pic.height = displayHeight = ph * k;
     const p = pic.getContext('2d')!;
     rows.forEach((r, yy) => [...r].forEach((ch, xx) => {
       const tok = icon.palette[ch];
@@ -368,15 +369,17 @@ function drawIcon(g: CanvasRenderingContext2D, kind: 'item' | 'potion' | 'heart'
   } else {
     const def = kind === 'item' ? ITEM_BY_ID.get(id) : flaskDef({ potion: id as PotionId });
     if (!def) { placeholder(g, x, y, w, h); return; }
-    pic = iconCanvas(def, fit(14, 14));
+    const scale = fit(iconDisplaySize(1), iconDisplaySize(1));
+    pic = iconCanvas(def, scale);
+    displayWidth = displayHeight = iconDisplaySize(scale);
   }
-  const px = Math.round(x + (w - pic.width) / 2), py = Math.round(y + (h - pic.height) / 2 - h * 0.03);
+  const px = Math.round(x + (w - displayWidth) / 2), py = Math.round(y + (h - displayHeight) / 2 - h * 0.03);
   g.save();
   g.globalAlpha = 0.22; g.fillStyle = css('limestone.dark');
-  g.beginPath(); g.ellipse(x + w / 2, py + pic.height + h * 0.045, pic.width * 0.42, h * 0.035, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(x + w / 2, py + displayHeight + h * 0.045, displayWidth * 0.42, h * 0.035, 0, 0, Math.PI * 2); g.fill();
   g.restore();
   g.imageSmoothingEnabled = false;
-  g.drawImage(pic, px, py);
+  g.drawImage(pic, px, py, displayWidth, displayHeight);
   g.imageSmoothingEnabled = true;
 }
 

@@ -15,6 +15,7 @@ Floors 3 to 6. Code: [perfectionism.ts](../../../../src/content/enemies/perfecti
 ## How it moves and attacks
 
 - It walks at you, slowly, and its touch does 4 damage.
+- It dashes along the ground at you. Each dash is telegraphed by a line, and the line shows the distance chosen: uniform between 6 and 12 blocks, drawn for each dash, so the length varies between uses and a seed replays the same lengths. A dash stops short of a gap or a wall.
 - Its shell has six plates. While a plate stands, damage breaks the plate and does not reach its body; the next plate takes the rest. Only when all six are broken does the body take damage. Its body has 28 health.
 
 ## How the player answers it

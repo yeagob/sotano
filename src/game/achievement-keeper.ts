@@ -15,7 +15,7 @@ import type { MessageKey } from '../i18n';
 import type { Params } from '../i18n';
 import { qualityStars } from '../render/icons';
 import { canUnlockPlatinum, isUnlocked, mastery, track, type Payload } from './achievements';
-import { bestiaryComplete, bestiaryVariations, completion, type Completion, type VariationCount } from './completion';
+import { bestiaryVariations, completion, type Completion, type VariationCount } from './completion';
 import { adoptMeta, emptyFirsts, resetMeta, saveMeta, type FirstKind, type LoadedMeta, type MetaStore } from './meta';
 
 /** One achievement earned, waiting for its card. `level` is the mastery level once it counts (1 to 100). */
@@ -99,6 +99,17 @@ export class AchievementKeeper {
   /** Whether the player has made the Listener's pact in any run (the save's `pact`). False in the sandbox and the lab. */
   get pact(): boolean { return this.record.pact === true; }
 
+  /** The dimension's post-it of marks is complete, in any run (the save's `postit`, issue #595). */
+  get postit(): boolean { return this.record.postit === true; }
+
+  /** The player completed the dimension's post-it: saved at once, once. Nothing is written in the sandbox, the lab or a
+   *  read-only record. */
+  recordPostit(): void {
+    if (!this.live || this.record.readOnly || this.record.postit) return;
+    this.record.postit = true;
+    this.save();
+  }
+
   /** Whether the achievement `id` is unlocked in the save (any run). Lets a per-frame check stop once it cannot count again. */
   unlocked(id: string): boolean { return isUnlocked(this.record, id); }
 
@@ -179,9 +190,6 @@ export class AchievementKeeper {
 
   /** The projections' variations this record has seen (completion.ts `bestiaryVariations`, issue #360). */
   get variations(): VariationCount { return bestiaryVariations(this.record.firsts); }
-
-  /** Whether every variation of every projection has been seen: the criterion of `bestiary.full` (issue #360). */
-  get bestiaryComplete(): boolean { return bestiaryComplete(this.record.firsts); }
 
   /** Whether a practice was legitimately acquired in any run. Uses the existing personal record. */
   discoveredPractice(id: string): boolean { return this.record.firsts?.practices?.includes(id) ?? false; }

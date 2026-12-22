@@ -112,19 +112,19 @@ export function shoreSkiff(): Fitting[] {
   return parts;
 }
 
-const eastParts = berthFittings(), westParts = [...eastParts, ...westDiveFittings()], modernParts = [...westParts, ...shoreSkiff()];
+const eastParts = berthFittings(), harbourParts = [...eastParts, ...westDiveFittings(), ...shoreSkiff()];
 export class PortFittings {
   private mesh?: THREE.InstancedMesh<THREE.BoxGeometry,THREE.MeshBasicMaterial>;
   private revision = -1;
   constructor(private readonly root: THREE.Object3D, private readonly vx: number, private readonly surface: number,
     private readonly vz: number, private readonly block: (x: number,y: number,z: number)=>number,
-    private readonly coastAxis: 1 | -1 = 1, private readonly modernHarbour = false) {}
+    private readonly coastAxis: 1 | -1 = 1) {}
   update(x:number,z:number,revision:number) {
     if (Math.abs(x-this.vx)>105 || Math.abs(z-this.vz)>88) {
       if (this.mesh) { this.dispose(); }
       return;
     }
-    const parts = this.coastAxis === -1 ? (this.modernHarbour ? modernParts : westParts) : eastParts;
+    const parts = this.coastAxis === -1 ? harbourParts : eastParts;
     if (!this.mesh) {
       const geometry=new THREE.BoxGeometry(1,1,1);
       const normal=geometry.attributes.normal;

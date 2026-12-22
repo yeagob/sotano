@@ -55,7 +55,7 @@ describe('the giant harbour shark', () => {
     const {sx,sz}=WORLD_SIZE;
     for (let i=0;i<32;i++) {
       const r=new RunRandom(mix32(i),53);
-      const t=new Mountains(r.fork('mountains'),sx>>1,sz>>1,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(r),53);
+      const t=new Mountains(r.fork('mountains'),sx>>1,sz>>1,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(r));
       const {x,z}=t.biomes.village;
       for (let u=u0;u<=u1;u++)for(let w=w0;w<=w1;w++)for(let d=d0;d<=d1;d++)
         expect(saltwater(t,(x,y,z)=>!t.block(x,y,z)&&elemKind(t.elemAt(x,y,z))===EL_WATER,x-u,SURFACE_Y+d,z+w),
@@ -161,7 +161,7 @@ describe('the second shark habitat', () => {
   it('can spawn its complete body in the natural water of the outer lane', () => {
     for (const seed of [0, 42, 0xbeef]) {
       const r = new RunRandom(seed, 53), { sx, sz } = WORLD_SIZE;
-      const t = new Mountains(r.fork('mountains'), sx >> 1, sz >> 1, SURFACE_Y, WORLD_SIZE, outerLandmarkFactoryForRun(r), 53);
+      const t = new Mountains(r.fork('mountains'), sx >> 1, sz >> 1, SURFACE_Y, WORLD_SIZE, outerLandmarkFactoryForRun(r));
       const {x,z} = t.biomes.village;
       let spawned = 0;
       const shark = new HarbourShark(x, z + 25, SURFACE_Y, -1, {
@@ -175,11 +175,11 @@ describe('the second shark habitat', () => {
   });
 });
 
-it('streams two reef rays in natural coastal water from the same vicinity', async () => {
+it('streams the nearby reef rays in natural coastal water from the same vicinity', async () => {
   const { HarbourReefs } = await import('../src/game/harbour-ray');
   for (const seed of [0,42,0xbeef]) {
     const r = new RunRandom(seed,53), {sx,sz}=WORLD_SIZE;
-    const t = new Mountains(r.fork('mountains'),sx>>1,sz>>1,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(r),53);
+    const t = new Mountains(r.fork('mountains'),sx>>1,sz>>1,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(r));
     const {x,z}=t.biomes.village;
     const actors: Enemy[]=[];
     const reefs = new HarbourReefs(x,z,SURFACE_Y,{
@@ -188,7 +188,9 @@ it('streams two reef rays in natural coastal water from the same vicinity', asyn
       remove:()=>{},touch:()=>{},warn:()=>{},
     },-1);
     for (let i=0;i<60;i++) reefs.update(1/60,{x:x-45,y:SURFACE_Y-3,z:z},1.7);
-    expect(actors.length,`seed ${seed}`).toBe(2);
+    // at least the two oldest reefs stream; the later ones only where the seed's native water reaches them
+    expect(actors.length,`seed ${seed}`).toBeGreaterThanOrEqual(2);
+    expect(actors.length,`seed ${seed}`).toBeLessThanOrEqual(RAY_REEFS.length);
   }
 });
 
@@ -197,7 +199,7 @@ it('streams more independently occupied G56 habitats across native water without
   const { HarbourReefs } = await import('../src/game/harbour-ray');
   for (const seed of [0,42,0xbeef]) {
     const r = new RunRandom(seed,56), { sx, sz } = WORLD_SIZE;
-    const t = new Mountains(r.fork('mountains'), sx>>1,sz>>1,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(r),56);
+    const t = new Mountains(r.fork('mountains'), sx>>1,sz>>1,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(r));
     const {x,z} = t.biomes.village;
     const wet = (a:number,b:number,c:number) => saltwater(t,(a,b,c)=>!t.block(a,b,c)&&elemKind(t.elemAt(a,b,c))===EL_WATER,a,b,c);
     const seen=new Set<string>(), alive =new Set<Enemy>();
@@ -208,7 +210,7 @@ it('streams more independently occupied G56 habitats across native water without
     }
     const seals = {wet,remove:(e:Enemy)=>{alive.delete(e);},touch:()=>{},warn:()=>{},announce:()=>{},surge:()=>{}};
     const sharks=SHARK_LANES.map(([u,w],i)=>new HarbourShark(x-u,z+w,SURFACE_Y,-1,{...seals,spawn:pos=>visit('shark'+i,HARBOUR_SHARK,pos)}));
-    const rays=new HarbourReefs(x,z,SURFACE_Y,{...seals,spawn:(pos,i)=>visit('ray'+i,HARBOUR_RAY,pos)},-1,true);
+    const rays=new HarbourReefs(x,z,SURFACE_Y,{...seals,spawn:(pos,i)=>visit('ray'+i,HARBOUR_RAY,pos)},-1);
     let peak=0;
     for(const direction of [1,-1]) for(const u of [38,48,57]) for(let w=-45;w<=55;w++) {
       const p={x:x-u,y:SURFACE_Y-1,z:z+w*direction};

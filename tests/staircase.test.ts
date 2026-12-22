@@ -6,7 +6,6 @@ import { AIR, MAT } from '../src/content/materials';
 import { ENEMY_BUDGET } from '../src/content/enemies';
 import { ROOM_D, ROOM_TEMPLATES, ROOM_W } from '../src/content/rooms';
 import { RunRandom } from '../src/core/rng';
-import { WEST_SEA_GENERATION } from '../src/core/seed';
 import { carveFloor, FIRST_FLOOR, floorY, LAST_FLOOR, SURFACE_Y, WORLD_SIZE, planDungeon, type FloorResult, type RoomInfo } from '../src/world/floor';
 import { canHostLanding, carveStairNow, carveStair, inWell, silenceTunnel, STAIR_START_FLOOR, STAIR_TOP, stairRoute, stepPos, wellPos, type StairLanding } from '../src/world/staircase';
 import { VoxelWorld } from '../src/world/world';
@@ -255,7 +254,7 @@ describe('staircase: the climb', () => {
 
   it('the roots\' flight alone reaches the surface from floor 0\'s landing', () => {
     for (let s = 1; s <= WALK_SEEDS; s++) {
-      const run = buildRun(s * ROOTS_WALK_SEED_STEP, 1, undefined, { generation: WEST_SEA_GENERATION });
+      const run = buildRun(s * ROOTS_WALK_SEED_STEP, 1);
       const before = run.w.data.slice();
       carveStairNow(run.w, run.floors, STAIR_START_FLOOR);
       const f = run.floors[0];
@@ -269,20 +268,6 @@ describe('staircase: the climb', () => {
         const y = Math.floor(i / run.w.sx) % run.w.sy;
         expect(y).toBeGreaterThanOrEqual(floorY(0) - 1);
       }
-    }
-  }, 120_000);
-
-  it('keeps the floor-zero stair landing and all reachable local stand cells identical in v50–v53', () => {
-    for (const seed of [ROOTS_WALK_SEED_STEP, ROOTS_WALK_SEED_STEP * 6, ROOTS_WALK_SEED_STEP * 12]) {
-      const measure = (generation: number) => {
-        const { w, floors } = buildRun(seed, 1, undefined, { generation });
-        carveStairNow(w, floors, STAIR_START_FLOOR);
-        const { landing, seen } = rootsFlightGraph(w, floors[0]);
-        expect(reachedLocalGrass(w, seen)).toBe(true);
-        return { landing, stand: [...seen].sort((a, b) => a - b) };
-      };
-      const current = measure(WEST_SEA_GENERATION);
-      for (const legacy of [50, 51, 52]) expect(measure(legacy)).toEqual(current);
     }
   }, 120_000);
 });

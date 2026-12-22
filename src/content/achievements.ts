@@ -14,16 +14,15 @@ import { CHAKRAS_ALL_ACHIEVEMENT } from './chakras';
  * Roots' book at a run's end, emitted by `Game.endRoots`), `bossOvercome`, `meditationComplete`, `cook`, `brew`, and the
  * five of #179: `playerDied`, `surfaceEnter`, `blockPlaced`, `bookBack`, `bedrockTouch` (all React only), and
  * `completionFull`, emitted once when the completion percentage reaches 100 (COMPLETION.md §8), `completionPart`, emitted
- * once when a category of the percentage (floors, bosses, practices, recipes) reaches 100 (issue #361), and the three of the
+ * once when a category of the percentage (floors, bosses, practices, recipes, bestiary) reaches 100 (issue #361), and the three of the
  * block, projection and chakra achievements: `projectionConverted`, `projectionDestroyed` and `synergyOn`, and the
  * presences' first exchange, `presenceMet` (one per presence, the codex's rule), `branchPracticesAll`, the six practices
  * of the giant tree's branches held in one run (#329), the ending of illumination, `illumination` (issue #351, once
- * per run when the Sun's light is full), and `bestiaryComplete`, emitted once when every variation of every projection
- * has been seen (COMPLETION.md §2, issue #360), and `wormDismount`, the player stepping off the deep desert's worm after
+ * per run when the Sun's light is full), and `wormDismount`, the player stepping off the deep desert's worm after
  * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354), and `chakrasAll`, the seven
  * chakra achievements unlocked (issue #362), and `deityWon`, a deity of the sky won (issue #361).
  */
-export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'bookSectionReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved', 'completionPart', 'deityWon', 'treeReconciled', 'hellEntered', 'meditationAnother', 'bossCurrentAscent', 'secretRoomEntered', 'secretBreathingAcquired'] as const;
+export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'bookSectionReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved', 'completionPart', 'deityWon', 'treeReconciled', 'hellEntered', 'meditationAnother', 'bossCurrentAscent', 'secretRoomEntered', 'secretBreathingAcquired'] as const;
 export type AchievementEvent = (typeof ACHIEVEMENT_EVENTS)[number];
 
 export type WhereValue = string | number | boolean | readonly (string | number)[];
@@ -66,7 +65,7 @@ export type BookAchievementSection = 'tutorial' | 'achievements' | 'practices';
  */
 export const COMPLETION_ACHIEVEMENT = 'completion.full';
 
-/** The bestiary's achievement (issue #360): every variation of every projection seen (completion.ts `bestiaryComplete`). */
+/** The bestiary's achievement (issues #360, #361): the bestiary part of the completion percentage at 100 (completion.ts `completedCategories`). */
 export const BESTIARY_ACHIEVEMENT = 'bestiary.full';
 
 /** Kept only for profiles that already earned them. Not unlockable or required for current completion. */
@@ -184,7 +183,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // Late challenges, completion and the final slot.
   { id: 'brew.rebirth', on: 'brew', where: { potion: 'rebirth-draught' } },
   { id: 'climb.boss-current', on: 'bossCurrentAscent' },
-  { id: BESTIARY_ACHIEVEMENT, on: 'bestiaryComplete' },
+  { id: BESTIARY_ACHIEVEMENT, on: 'completionPart', where: { part: 'bestiary' } },
   { id: 'completion.floors', on: 'completionPart', where: { part: 'floors' } },
   { id: 'completion.bosses', on: 'completionPart', where: { part: 'bosses' } },
   { id: 'completion.practices', on: 'completionPart', where: { part: 'practices' } },
