@@ -69,12 +69,13 @@ const shape = (f: FloorResult) => JSON.stringify({
  *  At v50 (issue #579) the roots are many more, reach floor 5 and grow into the rooms of floors 1 to 5: the band and the world move.
  *  At v51 (#292), labs on even floors claim their second cell. The floor-0 shape and band stay unchanged.
  *  Re-recorded at GEN_VERSION 63 (issue #944): older generators are gone, so the pins are the current world's; nothing in the
- *  current world changed (the pins were generation 56's until then). */
+ *  current world changed (the pins were generation 56's until then). Re-recorded at GEN_VERSION 64 (the deep circles' pacing,
+ *  issue #488): the world and floors 1 to 9 moved; floor 0 and its band are unchanged. */
 const BASELINE: Record<string, { shape: number; band: number; world: number; floors1to9: number }> = {
-  '1/0': { shape: 396167822, band: 4234737251, world: 3117129078, floors1to9: 3084214169 },
-  '1/22': { shape: 625765959, band: 613384929, world: 2942198980, floors1to9: 3084214169 },
-  '48879/0': { shape: 3250133983, band: 19615203, world: 3061301546, floors1to9: 1401958400 },
-  '48879/22': { shape: 921439638, band: 2132429273, world: 2304176496, floors1to9: 1401958400 },
+  '1/0': { shape: 396167822, band: 4234737251, world: 790084710, floors1to9: 3198021997 },
+  '1/22': { shape: 625765959, band: 613384929, world: 2273725300, floors1to9: 3198021997 },
+  '48879/0': { shape: 3250133983, band: 19615203, world: 3453569845, floors1to9: 2697875260 },
+  '48879/22': { shape: 921439638, band: 2132429273, world: 3516396927, floors1to9: 2697875260 },
 };
 
 // ── the walker's routes: door middles and room centres, in the frame each room is carved in ──

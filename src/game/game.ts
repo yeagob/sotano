@@ -161,7 +161,7 @@ import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
 import { boardPx, nearestPrint, PhotoBoard, photoBoardPx } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
-import { cameraLedState, clampZoom, keyRefusal, keyOpensPhoto, rechargeOnZoneChange, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
+import { cameraLedState, clampZoom, keyRefusal, keyOpensPhoto, rechargeOnZoneChange, zoneChangeRecharges, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
 import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
 import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
@@ -217,7 +217,6 @@ import { gardenGroundOf } from '../world/garden-ground';
 import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMend } from '../content/presences/mended';
 import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../content/presences/elder-story';
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
-import { BESTIARY_ACHIEVEMENT } from '../content/achievements';
 import { CHAKRAS, chakraAchievementId, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
 import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, SUN_FLOOR, completedCategories, seenId } from './completion';
 import { LUCID_DREAM_ID, lucidDreamPoolItems, SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
@@ -2348,7 +2347,6 @@ export class Game {
       if (kind) this.allies.record(kind, p.def);
     } });
     this.bus.on('meditationComplete', { priority: 300, source: 'allies', fn: p => { if (!this.heardThisRun.includes(p.meditation)) this.heardThisRun.push(p.meditation); } });
-    this.bus.on('bestiaryComplete', { priority: 300, source, fn: p => this.achieved('bestiaryComplete', p) });
     this.bus.on('chakrasAll', { priority: 300, source, fn: p => this.achieved('chakrasAll', p) });
     this.bus.on('bossCurrentAscent', { priority: 300, source, fn: p => this.achieved('bossCurrentAscent', p) });
     // the first-time records of the completion percentage (COMPLETION.md): each kept once, shown on the pause card and the death screen
@@ -2532,8 +2530,6 @@ export class Game {
         if (!this.keeper.unlocked(CATEGORY_ACHIEVEMENTS[part]!)) this.bus.emit('completionPart', { part });
       }
     }
-    // the bestiary's achievement, once, when the last variation of the last projection is seen (issue #360)
-    if (this.keeper.live && !this.keeper.unlocked(BESTIARY_ACHIEVEMENT) && this.keeper.bestiaryComplete) this.bus.emit('bestiaryComplete', { projections: this.keeper.variations.projections });
     if (this.keeper.live && !this.keeper.unlocked(CHAKRAS_ALL_ACHIEVEMENT) && chakrasComplete(id => this.keeper.unlocked(id))) this.bus.emit('chakrasAll', { chakras: CHAKRAS.length });
   }
 
@@ -2720,7 +2716,10 @@ export class Game {
   /** A change of place gives the floor's photo back (issue #899): each frame, and when the dimension is entered or left. */
   private notePhotoPlace() {
     const place = this.photoPlace();
-    if (this.photoZone !== undefined) rechargeOnZoneChange(this.photoSpent, this.photoFloor(), this.photoZone, place);
+    if (this.photoZone !== undefined) {
+      rechargeOnZoneChange(this.photoSpent, this.photoFloor(), this.photoZone, place);
+      if (zoneChangeRecharges(this.photoZone, place)) this.bus.emit('placeChange', { from: this.photoZone, to: place });
+    }
     this.photoZone = place;
   }
 
@@ -12048,12 +12047,23 @@ export class Game {
   }
 
   /** The autosave's frame (RUN-SAVE §10): only once the player has entered the run (never behind the title, where
-   *  Continue may still replace it); opening the menu from play asks for a save; play time counts toward the timed one. */
+   *  Continue may still replace it); opening the pause card saves the run (issue #996); play time counts toward the timed one. */
   private autosave(dt: number, ctx: string) {
     if (!this.runSave || !this.hud.menu.started) return;
-    if (ctx === 'paused' && this.autosaveCtx === 'play') this.runSave.request();
+    if (ctx === 'paused' && this.autosaveCtx === 'play') this.pauseSave();
     this.autosaveCtx = ctx;
     if(this.runSave.tick(dt, ctx === 'play', this))this.egoJournal.flush();
+  }
+
+  /** Opening the pause card is a checkpoint (issue #996): the run is saved at once when the moment is calm, and at the
+   *  first calm moment after it otherwise (the calm rule of RUN-SAVE §4 is not bypassed). A failing save never blocks the card. */
+  private pauseSave(): void {
+    try {
+      this.runSave?.request();
+      this.runSave?.saveNow(this);
+    } catch {
+      // the card opens regardless; the run keeps its last saved state
+    }
   }
 
   requestRestart() {

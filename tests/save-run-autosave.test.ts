@@ -222,9 +222,10 @@ async function menuHarness(runs: MemoryRunStore, resume: () => { ok: true } | { 
   const els: Record<string, FakeEl> = {};
   for (const id of ['overlay', 'continue-run', 'continue-preview', 'play', 'play-new', 'save-export', 'save-import', 'save-run', 'save-status', 'replace-title', 'replace-hint', 'replace-keep']) els[id] = fakeEl();
   const created: FakeEl[] = [];
+  const createdTags: string[] = [];
   vi.stubGlobal('document', {
     getElementById: (id: string) => els[id] ?? null,
-    createElement: () => { const el = fakeEl(); created.push(el); return el; },
+    createElement: (tag: string) => { const el = fakeEl(); created.push(el); createdTags.push(tag); return el; },
     addEventListener: () => undefined, activeElement: null, body: { appendChild: () => undefined },
   });
   vi.stubGlobal('addEventListener', () => undefined);
@@ -239,13 +240,11 @@ async function menuHarness(runs: MemoryRunStore, resume: () => { ok: true } | { 
   const meta = { text: null as string | null, read() { return this.text; }, write(t: string) { this.text = t; } };
   const autosave = new RunAutosave(runs, () => 5000);
   const opened = autosave.open();
-  const hideBackdrop = vi.fn();
-  const showBackdrop = vi.fn((_snapshot: RunSnapshot) => hideBackdrop);
-  initSaveMenu({ game: game as unknown as Game, autosave, metaStore: meta, photoStore: { read: () => null, write: () => undefined }, showBackdrop }, opened);
+  initSaveMenu({ game: game as unknown as Game, autosave, metaStore: meta, photoStore: { read: () => null, write: () => undefined } }, opened);
   await opened;
   await new Promise(r => setTimeout(r, 0));
   const picker = created[0];
-  return { els, game, menu, autosave, picker, showBackdrop, hideBackdrop };
+  return { els, game, menu, autosave, picker, createdTags };
 }
 
 const settled = () => new Promise(r => setTimeout(r, 0));
@@ -257,14 +256,17 @@ describe('the save menu keeps the stored run (#504)', () => {
     const runs = new MemoryRunStore();
     const s = sampleSnapshot();
     await runs.write(await packRun(s));
+    const stored = await runs.read();
     const { els, game, menu, autosave } = await menuHarness(runs, () => ({ ok: false, reason: 'older' }));
     expect(els['continue-run'].hidden).toBe(false);
 
-    // Continue is refused: the button hides, the stored run stays
+    // Continue is refused: the button hides, the stored snapshot stays byte for byte (#839)
     els['continue-run'].press();
     await vi.waitFor(() => expect(menu.open).toHaveBeenCalledWith('saves'));
     expect(els['continue-run'].hidden).toBe(true);
     expect(autosave.header?.runId).toBe(s.header.runId);
+    await autosave.flush();
+    expect(await runs.read()).toEqual(stored);
 
     // Play asks first (the default Play is stopped) on the replace-save page
     expect(els.play.press()).toBe(true);
@@ -326,18 +328,18 @@ describe('the title offers Continue and its resume preview only for an unfinishe
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it('no save: no Continue and no preview', async () => {
-    const { els, showBackdrop } = await menuHarness(new MemoryRunStore(), () => ({ ok: true }));
+    const { els, createdTags } = await menuHarness(new MemoryRunStore(), () => ({ ok: true }));
     expect(els['continue-run'].hidden).toBe(true);
     expect(els['continue-preview'].hidden).toBe(true);
     expect(els['continue-preview'].textContent).toBe('');
-    expect(showBackdrop).not.toHaveBeenCalled();
+    expect(createdTags).toEqual(['input']);
   });
 
   it('a valid unfinished run: Continue and a compact summary of its floor, active duration and save date', async () => {
     const runs = new MemoryRunStore();
     const s = sampleSnapshot();
     await runs.write(await packRun(s));
-    const { els, game, showBackdrop, hideBackdrop } = await menuHarness(runs, () => ({ ok: true }));
+    const { els, game, createdTags } = await menuHarness(runs, () => ({ ok: true }));
     expect(els['continue-run'].hidden).toBe(false);
     expect(els['continue-preview'].hidden).toBe(false);
     const dateOpts = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' } as const;
@@ -350,13 +352,13 @@ describe('the title offers Continue and its resume preview only for an unfinishe
     } finally {
       setLocale('en');
     }
-    expect(showBackdrop).toHaveBeenCalledExactlyOnceWith(s);
+    // #839: the title keeps its own live backdrop; no frame, canvas or rebuild is made for the saved run
+    expect(createdTags).toEqual(['input']);
     expect(game.resume).not.toHaveBeenCalled();
     expect(game.act).not.toHaveBeenCalled();
     expect((await runs.readHeader())?.savedAt).toBe(s.header.savedAt);
     els['continue-run'].click();
-    expect(hideBackdrop).toHaveBeenCalledOnce();
-    await new Promise(r => setTimeout(r, 20));
+    await vi.waitFor(() => expect(game.act).toHaveBeenCalled());
     expect(game.resume).toHaveBeenCalledExactlyOnceWith(s);
     expect(game.act).toHaveBeenCalledExactlyOnceWith('resume');
   });
@@ -373,11 +375,10 @@ describe('the title offers Continue and its resume preview only for an unfinishe
   it('an incompatible run (a newer build\'s): no Continue and no preview, the run is kept', async () => {
     const runs = new MemoryRunStore();
     await runs.write(await withHeader(sampleSnapshot(), { genVersion: GEN_VERSION + 1 }));
-    const { els, showBackdrop } = await menuHarness(runs, () => ({ ok: true }));
+    const { els } = await menuHarness(runs, () => ({ ok: true }));
     expect(els['continue-run'].hidden).toBe(true);
     expect(els['continue-preview'].hidden).toBe(true);
     expect((await runs.readHeader())?.genVersion).toBe(GEN_VERSION + 1);
-    expect(showBackdrop).not.toHaveBeenCalled();
   });
 
   it('a completed run (its death or ending deleted the save): the next game offers nothing', async () => {
@@ -388,10 +389,9 @@ describe('the title offers Continue and its resume preview only for an unfinishe
     await first.flush();
     await first.discard();
     await first.flush();
-    const { els, showBackdrop } = await menuHarness(runs, () => ({ ok: true }));
+    const { els } = await menuHarness(runs, () => ({ ok: true }));
     expect(els['continue-run'].hidden).toBe(true);
     expect(els['continue-preview'].hidden).toBe(true);
-    expect(showBackdrop).not.toHaveBeenCalled();
   });
 });
 
@@ -412,5 +412,17 @@ it('cloud victories patch only the same safe run; reloading cannot replay its cl
     ...s.practices,
     items: [...s.practices.items,'guarding-the-centre'],
     pools: { ...s.practices.pools, taken: [...s.practices.pools.taken,'guarding-the-centre'] },
+  });
+});
+
+describe('the saved-run title makes no second renderer (#839)', () => {
+  it('the boot builds one Game and mounts no preview frame for a saved run', async () => {
+    const { readFileSync, existsSync } = await import('node:fs');
+    const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+    const menu = readFileSync(new URL('../src/game/save-menu.ts', import.meta.url), 'utf8');
+    expect(main.match(/new Game\(/g)).toHaveLength(1);
+    expect(main).not.toMatch(/resume-backdrop|showResumeBackdrop|iframe/);
+    expect(menu).not.toMatch(/showBackdrop|iframe|new Game\(/);
+    expect(existsSync(new URL('../src/game/resume-backdrop.ts', import.meta.url))).toBe(false);
   });
 });

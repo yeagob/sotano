@@ -26,7 +26,6 @@ export interface SaveMenuDeps {
   /** The save record's store and the album's (main.ts): the export reads them as they are stored now. */
   readonly metaStore: MetaStore;
   readonly photoStore: MetaStore;
-  readonly showBackdrop?: (snapshot: RunSnapshot) => () => void;
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -55,8 +54,6 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
   let newer = false;
   let status: { key: MessageKey; params?: Params } | null = null;
   let busy = false;
-  let hideBackdrop: (() => void) | undefined;
-  const clearBackdrop = () => { hideBackdrop?.(); hideBackdrop = undefined; };
   /** A file whose run waits for the player's answer on the replace-save page; nothing of it is written yet. */
   let pending: Extract<ImportStep, { kind: 'ready' }> | null = null;
 
@@ -96,10 +93,7 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
   render();
 
   void opened.then(saved => {
-    if (saved.kind === 'resumable' && !game.hud.menu.started) {
-      resumable = saved.snapshot;
-      hideBackdrop = deps.showBackdrop?.(saved.snapshot);
-    }
+    if (saved.kind === 'resumable' && !game.hud.menu.started) resumable = saved.snapshot;
     if (saved.kind === 'readOnly') newer = true;
     if (saved.kind === 'unsupported') status = { key: 'save.runUnsupportedKept' };
     if (saved.kind === 'discarded') status = { key: 'save.runDiscarded' };
@@ -114,7 +108,6 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
    */
   const playSaved = async (s: RunSnapshot, origin: 'continue' | 'import'): Promise<boolean> => {
     const before = resumable;
-    clearBackdrop();
     const runUnderWay = game.hud.menu.started;
     spinner.show();
     await nextPaint();
@@ -129,7 +122,6 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
       status = { key: origin === 'continue' ? 'save.runFailed' : 'save.fileRunFailed' };
       render();
       if (origin === 'continue') game.hud.menu.open('saves');
-      else if (resumable && !game.hud.menu.started) hideBackdrop = deps.showBackdrop?.(resumable);
     }
     return out.ok;
   };
@@ -170,7 +162,6 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
       void finishImport(step).finally(() => { busy = false; });
       return;
     }
-    clearBackdrop();
     resumable = null;
     autosave.allowReplacingOlder();
     void autosave.discard();

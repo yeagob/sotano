@@ -1054,7 +1054,7 @@ const messages = {
   'death.title': 'The intention faded',
   // completion percentage (COMPLETION.md): the pause card and the death screen
   'completion.title': 'Completion {percent}%',
-  'completion.part.floors': 'Floors',
+  'completion.part.floors': 'Places',
   'completion.part.bosses': 'Bosses',
   'completion.part.achievements': 'Achievements',
   'completion.part.practices': 'Practices',
@@ -1692,7 +1692,7 @@ const messages = {
   'sun.gate.name': 'The gods of nature',
   'sun.gate.line': 'Only the company and the approval of the gods of nature can take you toward totality.',
   'achievement.bestiary.full.name': 'Know Thyself',
-  'achievement.bestiary.full.desc': 'Complete the bestiary: see every projection in black, yellow and red, hostile and as an ally.',
+  'achievement.bestiary.full.desc': 'Complete the bestiary: meet every creature, presence, guardian and herd, and see every projection in black, yellow and red, hostile and as an ally.',
 
   // ── the hidden book: a quotation's translation note (PANELS §4b) ──
   'book.quote.translated': 'Our translation',

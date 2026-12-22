@@ -75,7 +75,7 @@ The Roots' ambient went 0.18 → 0.15 (owner, 2026-12-06: "a little more darknes
 
 **Graphics options:** **Light on objects** / *Luz sobre los objetos* (saved as `objectLight`, on by default): off, moving things keep the scene's fixed light. **Torch light** / *Luz de las antorchas* (Graphics page, saved in `the-roots.settings` as `torchLight`, on by default). Off, the rooms are drawn without shade and without pools.
 
-**First frame and Continue preview** (#680). The very first world draw of the title uses the same camera-sampled room and object lights as play. The renderer submits room bounds, mood and nearby flames after setting its real view, before the translucent and opaque world is drawn. The original starting camera, doors and menu layout are unchanged. The saved-run preview reuses the same lighting path from its restored camera, room states and support voxels. Its fixtures start at their saved room's light level, with no simulation or flame time elapsed; a missing support does not light the saved scene. If the saved scene isn't available, the title's ordinary lit start view stays visible. Both views respect graphics options and the classic comparison.
+**First frame and Continue preview** (#680). The very first world draw of the title uses the same camera-sampled room and object lights as play. The renderer submits room bounds, mood and nearby flames after setting its real view, before the translucent and opaque world is drawn. The original starting camera, doors and menu layout are unchanged. With a saved run the title keeps this same lit start view; the separate saved-run preview was removed (#839). The view respects graphics options and the classic comparison.
 
 ## 4. Fixtures and their light (built, DECISIONS §15)
 

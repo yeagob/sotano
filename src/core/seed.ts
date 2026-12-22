@@ -9,12 +9,20 @@
 export const SEED_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const SEED_LENGTH = 8;
 
+/** The deep circles' pacing (issue #488): quiet rooms that break long runs of fights on floors 8 and 9, and a Listener
+ *  on every random floor (6 to 9): generation 64, the current one (the owner's ruling). */
+export const QUIET_DEEP_GENERATION = 64;
 /**
  * Bumped by hand when generation changes enough that old codes produce different runs. It is shown next to the code
- * ("ABCD EFGH · v63"); it is not mixed into the root. Until 1.0 only this generator exists (issue #944): an older
+ * ("ABCD EFGH · v64"); it is not mixed into the root. Until 1.0 only this generator exists (issue #944): an older
  * saved run is discarded and an older seed link opens the same seed with this generator (RUN-SAVE.md §9).
  */
-export const GEN_VERSION = 63;
+export const GEN_VERSION = QUIET_DEEP_GENERATION;
+
+/** Does this generation pace the deep circles with quiet rooms and Listeners (issue #488)? */
+export function usesQuietDeep(version: number): boolean {
+  return version >= QUIET_DEEP_GENERATION;
+}
 
 /** Only the current generator is replayable: no older generation is kept before 1.0 (issue #944). */
 export function canReplayGeneration(saved: number, build = GEN_VERSION): boolean {
