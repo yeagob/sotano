@@ -8,8 +8,8 @@ import type { IntentBounce, Formation, IntentSpec } from '../game/events';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import type { Polarity } from './polarity';
 import {
-  LIFE_HELIX_CONTACT_RADIUS, LIFE_HELIX_CONTACT_STEP, LIFE_HELIX_RAMP, LIFE_HELIX_RADIUS, LIFE_HELIX_PITCH,
-  lifeHelixAngle, lifeHelixBasis, lifeHelixObstruction, lifeHelixPoint, LifeHelixCooldown,
+  LIFE_HELIX_CONTACT_RADIUS, LIFE_HELIX_CONTACT_STEP,
+  lifeHelixAimDepth, lifeHelixBasis, lifeHelixObstruction, lifeHelixPoint, LifeHelixCooldown,
 } from './life-helix';
 
 export const BASE_RADIUS = 0.12;
@@ -118,12 +118,16 @@ export interface IntentLightSink { add(x: number, y: number, z: number, radius: 
  *  at angle phase + spin × age. The circle lies across the flight: `u` is level, `v` points up. */
 export interface Orbit { phase: number; spin: number; r0: number; r1: number; rT: number; last: THREE.Vector3 }
 export type OrbitShape = Omit<Orbit, 'last'>;
+type HelixStop = { depth: number; phase: number; point: THREE.Vector3 };
+type HelixStrand = { head?: Intent; stop?: HelixStop; checkedDepth: number; visibleTip: boolean; wallHit: boolean };
 type HelixRibbon = {
   origin: THREE.Vector3; direction: THREE.Vector3; basis: ReturnType<typeof lifeHelixBasis>;
-  spec: IntentSpec; born: number; width: number;
+  spec: IntentSpec; born: number; width: number; reach: number; strands: [HelixStrand, HelixStrand];
 };
-const HELIX_MAX_RIBBONS = 48;
+const HELIX_WIDTH = 2.85;
 const HELIX_MAX_SEGMENTS = 2800;
+// Reserve enough visible segments for BOTH strands' entire finite wakes, even when clipped.
+const HELIX_MAX_RIBBONS = Math.floor(HELIX_MAX_SEGMENTS / (2 * (Math.ceil(HELIX_WIDTH / LIFE_HELIX_CONTACT_STEP) + 1)));
 
 const _u = new THREE.Vector3(), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _off = new THREE.Vector3();
 /** Writes the offset of a strand at `age` into `out`. */
@@ -152,7 +156,7 @@ interface Intent { spec: IntentSpec; pos: THREE.Vector3; vel: THREE.Vector3; age
   rebounds: number;
   /** Set on a strand: where it rides around its intention's line. */
   orbit?: Orbit;
-  lifeHelix?: boolean;
+  lifeHelix?: { ribbon: HelixRibbon; strand: number };
   /** The look, cached for `lookOf` (the spec it was built from, so a spent pierce, phase or bounce rebuilds it). */
   look: IntentLook; lookSpec: IntentSpec;
   /** Projections an aura touched, and the age until it may touch each again. */
@@ -245,6 +249,7 @@ export interface IntentHooks {
   enemyAt(x: number, y: number, z: number, r: number, polarity: Polarity): number;
   hitEnemy(id: number, vel: THREE.Vector3, intent: IntentSpec): void;
   enemyCenter?(id: number, out: THREE.Vector3): THREE.Vector3 | undefined;
+  helixAimAt?(x: number,y: number,z: number, polarity: Polarity): boolean;
   /** The axis a mirror reflects along, or null for anything that is not a mirror. */
   mirrorAxis?(id: number): 'x' | 'z' | null;
   /** An intention is at this point: presences hear it (silence on negative, lift on positive). True when something
@@ -283,10 +288,11 @@ export class Intents {
   private g = new THREE.Vector3();
   private meshes: THREE.InstancedMesh[];
   private lifeHelixClock = 0;
-  private lifeHelixStrand = 0;
+
   private lifeHelixCooldown = new LifeHelixCooldown();
   private lifeHelixRibbons: HelixRibbon[] = [];
-  private lifeHelixLine: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> | null = null;
+  private lifeHelixWake: THREE.InstancedMesh | null = null;
+  private lifeHelixTips: THREE.InstancedMesh | null = null;
 
   constructor(private scene: THREE.Scene, private hooks: IntentHooks, private max = 200) {
     const geo = new THREE.IcosahedronGeometry(1, 0);
@@ -314,11 +320,8 @@ export class Intents {
   /** Release a dedicated realm's projectile meshes and their shared geometry. */
   dispose() {
     this.clear();
-    if (this.lifeHelixLine) {
-      this.lifeHelixLine.removeFromParent();
-      this.lifeHelixLine.geometry.dispose();
-      this.lifeHelixLine.material.dispose();
-    }
+    if(this.lifeHelixWake) { this.lifeHelixWake.removeFromParent(); this.lifeHelixWake.geometry.dispose(); (this.lifeHelixWake.material as THREE.Material).dispose(); }
+    if(this.lifeHelixTips) { this.lifeHelixTips.removeFromParent(); this.lifeHelixTips.geometry.dispose(); (this.lifeHelixTips.material as THREE.Material).dispose(); }
     const geometry = new Set(this.meshes.map(m=>m.geometry));
     for (const mesh of this.meshes) {
       mesh.removeFromParent();
@@ -333,31 +336,67 @@ export class Intents {
     this.launching = [];
     this.lifeHelixRibbons.length = 0;
     this.lifeHelixCooldown.clear();
-    this.lifeHelixStrand = 0;
-    if (this.lifeHelixLine) this.lifeHelixLine.visible = false;
+
+    if(this.lifeHelixWake) this.lifeHelixWake.count=0;
+    if(this.lifeHelixTips) this.lifeHelixTips.count=0;
     this.draw();
   }
 
-  /** Ordinary player cast: one physical bead, alternating sides of two continuous contact strands. */
-  fireLifeHelix(spec: IntentSpec, from: THREE.Vector3, direction: THREE.Vector3, inherit: THREE.Vector3, pulseInterval: number) {
-    const strand = this.lifeHelixStrand++ % 2, born = this.lifeHelixClock;
-    const axis = direction.clone().normalize();
-    const travel = axis.clone().multiplyScalar(spec.speed).addScaledVector(inherit, 0.5);
-    const speed = travel.length();
+  /** Each cast launches the real two opposite beads; their finite curved wakes share a tick gate. */
+  fireLifeHelix(spec: IntentSpec, from: THREE.Vector3, direction: THREE.Vector3, inherit: THREE.Vector3, _pulseInterval: number, eye = from) {
+    const born = this.lifeHelixClock;
+    const aim = direction.clone().normalize();
+    const depth = lifeHelixAimDepth(eye, aim, flightReach(spec), this.hooks.solid,
+      this.hooks.helixAimAt ? (x,y,z) => this.hooks.helixAimAt!(x,y,z,spec.polarity) : undefined);
+    const target = eye.clone().addScaledVector(aim,depth);
+    const axis = target.sub(from);
+    const reach = axis.length();
+    if (!(reach > .01) || axis.dot(aim)<=0 || this.max<2) return;
+    axis.divideScalar(reach);
+    const speed = axis.clone().multiplyScalar(spec.speed).addScaledVector(inherit,.5).length();
     if (!(speed > 0)) return;
-    axis.copy(travel).divideScalar(speed);
     const basis = lifeHelixBasis(axis);
     const shot = { ...spec, volley: 1, formation: undefined, tags: new Set(spec.tags) };
-    const orbit: Orbit = {
-      phase: lifeHelixAngle(born, 0, strand), spin: Math.PI * 2 * (1 - speed / LIFE_HELIX_PITCH),
-      r0: 0, r1: LIFE_HELIX_RADIUS, rT: LIFE_HELIX_RAMP / speed, last: new THREE.Vector3(),
+    const ribbon: HelixRibbon = {
+      origin: from.clone(), direction: axis, basis, spec: {...shot, speed}, born, reach, width: HELIX_WIDTH,
+      strands: [{checkedDepth:0,visibleTip:false,wallHit:false}, {checkedDepth:0,visibleTip:false,wallHit:false}],
     };
-    this.add(shot, from.clone(), travel, 0, orbit);
-    this.list[this.list.length - 1].lifeHelix = true;
-    if (this.lifeHelixRibbons.length >= HELIX_MAX_RIBBONS) this.lifeHelixRibbons.shift();
-    // Segment extends from the previous pulse to this pulse, so sustained casting stitches the two strands.
-    // The ribbons keep the bead's launch state, rather than snapping with the camera after firing.
-    this.lifeHelixRibbons.push({ origin: from.clone(), direction: axis, basis, spec: {...shot, speed}, born, width: speed * pulseInterval });
+    if (this.lifeHelixRibbons.length >= HELIX_MAX_RIBBONS) this.dropHelixRibbon(this.lifeHelixRibbons[0]);
+    this.reserveIntentSlots(2);
+    this.lifeHelixRibbons.push(ribbon);
+    for(let strand=0;strand<2;strand++) {
+      this.add(shot, from.clone(), axis.clone().multiplyScalar(speed), 0);
+      const head=this.list[this.list.length-1];
+      head.lifeHelix={ribbon,strand};
+      ribbon.strands[strand].head=head;
+    }
+  }
+
+  private removeHelixHead(state: HelixStrand) {
+    if (!state.head) return;
+    const i=this.list.indexOf(state.head);
+    if(i>=0)this.list.splice(i,1);
+    state.head=undefined;
+  }
+
+  private dropHelixRibbon(ribbon: HelixRibbon) {
+    for(const state of ribbon.strands)this.removeHelixHead(state);
+    const i=this.lifeHelixRibbons.indexOf(ribbon);
+    if(i>=0)this.lifeHelixRibbons.splice(i,1);
+  }
+
+  private reserveIntentSlots(count: number) {
+    while(this.list.length && this.list.length+count>this.max) {
+      const oldest=this.list[0];
+      if(oldest.lifeHelix)this.dropHelixRibbon(oldest.lifeHelix.ribbon);
+      else this.list.shift();
+    }
+  }
+
+  private stopHelix(state: HelixStrand, depth: number, phase: number, p: THREE.Vector3) {
+    // Once cut, the existing visible curve retracts without rotating back through the obstacle.
+    if(!state.stop || depth<state.stop.depth)state.stop={depth,phase,point:p.clone()};
+    this.removeHelixHead(state);
   }
 
   private helixTarget(id: number, at: THREE.Vector3, delta: THREE.Vector3, center: THREE.Vector3) {
@@ -365,69 +404,186 @@ export class Intents {
     return !target || !lifeHelixObstruction(at, target, this.hooks.solid, delta);
   }
 
+  /** Trace, render, and contact the very same finite curve. The generic Intent held in the list
+   * only supplies the head's position, lifetime and existing light/room queries, never collisions. */
   private drawLifeHelix() {
     this.lifeHelixCooldown.prune(this.lifeHelixClock);
     if (!this.lifeHelixRibbons.length) {
-      if (this.lifeHelixLine) this.lifeHelixLine.visible = false;
+      if(this.lifeHelixWake) this.lifeHelixWake.count=0;
+      if(this.lifeHelixTips) this.lifeHelixTips.count=0;
       return;
     }
-    if (!this.lifeHelixLine) {
-      const geometry = new THREE.BufferGeometry();
-      for (const key of ['position', 'color']) {
-        geometry.setAttribute(key, new THREE.BufferAttribute(new Float32Array(HELIX_MAX_SEGMENTS * 6), 3).setUsage(THREE.DynamicDrawUsage));
-      }
-      this.lifeHelixLine = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
-        vertexColors: true, depthWrite: false, transparent: true, opacity: 0.94,
-      }));
-      this.lifeHelixLine.frustumCulled = false;
-      this.scene.add(this.lifeHelixLine);
+    if (!this.lifeHelixWake) {
+      this.lifeHelixWake=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,6,1,false),new THREE.MeshBasicMaterial({transparent:false,depthWrite:true}),HELIX_MAX_SEGMENTS);
+      this.lifeHelixWake.frustumCulled=false;
+      this.lifeHelixWake.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.scene.add(this.lifeHelixWake);
     }
-    const line = this.lifeHelixLine;
-    const pos = line.geometry.getAttribute('position'), colors = line.geometry.getAttribute('color');
-    const a = new THREE.Vector3(), b = new THREE.Vector3(), delta = new THREE.Vector3(), center = new THREE.Vector3();
-    const color = new THREE.Color();
-    let n = 0;
-    this.lifeHelixRibbons = this.lifeHelixRibbons.filter(r => (this.lifeHelixClock - r.born) * r.spec.speed - r.width < flightReach(r.spec));
-    for (const r of this.lifeHelixRibbons) {
-      const front = (this.lifeHelixClock - r.born) * r.spec.speed;
-      const start = Math.max(0, front - r.width), end = Math.min(front, flightReach(r.spec));
-      if (end <= start) continue;
-      for (let strand = 0; strand < 2; strand++) {
-        color.setHex(r.spec.polarity === 'positive' ? (strand ? 0xcd91ff : 0x6adbfc) : (strand ? 0xd781ad : 0xffaa73));
+    if (!this.lifeHelixTips) {
+      this.lifeHelixTips=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshBasicMaterial({depthWrite:false}),HELIX_MAX_RIBBONS*2);
+      this.lifeHelixTips.frustumCulled=false;
+      this.lifeHelixTips.renderOrder=2;
+      this.scene.add(this.lifeHelixTips);
+    }
+    const tips=this.lifeHelixTips, tipColor=new THREE.Color();
+    const wake=this.lifeHelixWake;
+    const wakeMatrix=new THREE.Matrix4(), midpoint=new THREE.Vector3();
+    const wakeQ=new THREE.Quaternion(), wakeScale=new THREE.Vector3(), wakeDir=new THREE.Vector3(), wakeUp=new THREE.Vector3(0,1,0);
+    const a=new THREE.Vector3(), b=new THREE.Vector3(), delta=new THREE.Vector3(), center=new THREE.Vector3();
+    const point=new THREE.Vector3(), endPoint=new THREE.Vector3(), color=new THREE.Color();
+    const h=this.hooks;
+    let n=0,tipN=0;
+    for (const r of [...this.lifeHelixRibbons]) {
+      const front=(this.lifeHelixClock-r.born)*r.spec.speed;
+      const start=Math.max(0,front-r.width);
+      for (let strand=0;strand<2;strand++) {
+        const state=r.strands[strand];
+        state.visibleTip=false;
+        const phase=state.stop?.phase ?? this.lifeHelixClock;
+        const end=Math.min(front,r.reach,state.stop?.depth ?? Infinity);
+        const velocity=r.direction.clone().multiplyScalar(r.spec.speed);
+        if(end<=start) {
+          if(front>=r.reach || state.stop)this.removeHelixHead(state);
+          continue;
+        }
+        color.setHex(r.spec.polarity==='positive' ? (strand?0x9664c7:0x40b8d5) : (strand?0x9a4f82:0xd17c45));
         a.copy(r.origin);
-        // Trace the prefix even while it isn't drawn. A no-longer-visible part cannot put a live strand behind a wall.
-        for (let z = 0; z < end && n < HELIX_MAX_SEGMENTS;) {
-          const next = Math.min(z < start ? start : end, z + LIFE_HELIX_CONTACT_STEP);
-          lifeHelixPoint(r.origin, r.direction, r.basis, this.lifeHelixClock, next, strand, b);
-          const obstruction = lifeHelixObstruction(a, b, this.hooks.solid, delta);
-          if (obstruction) b.copy(a).addScaledVector(delta.normalize(), Math.max(0, obstruction.t - 1e-4));
-          if (z >= start && a.distanceToSquared(b) > 1e-10) {
-            pos.setXYZ(n * 2, a.x, a.y, a.z);
-            pos.setXYZ(n * 2 + 1, b.x, b.y, b.z);
-            colors.setXYZ(n * 2, color.r, color.g, color.b);
-            colors.setXYZ(n * 2 + 1, color.r, color.g, color.b);
-            n++;
-            // Probe exactly on the same visible spans, not the interior of the helix.
-            const samples = Math.max(1, Math.ceil(a.distanceTo(b) / LIFE_HELIX_CONTACT_RADIUS));
-            for (let j = 0; j <= samples; j++) {
-              delta.copy(a).lerp(b, j / samples);
-              const id = this.hooks.enemyAt(delta.x, delta.y, delta.z, LIFE_HELIX_CONTACT_RADIUS, r.spec.polarity);
-              if (id < 0 || !this.helixTarget(id, delta, center, new THREE.Vector3()) || !this.lifeHelixCooldown.accept(id, this.lifeHelixClock)) continue;
-              const spec = r.spec.flightDamage ? { ...r.spec, damage: flightDamage(r.spec, z) } : r.spec;
-              const velocity = r.direction.clone().multiplyScalar(r.spec.speed);
-              this.hooks.hitEnemy(id, velocity, spec);
-              this.hooks.hit('actor', id, delta, NO_NORMAL, velocity, spec);
+        // Trace the prefix even while it isn't drawn. A past part cannot put a live strand behind a wall.
+        for(let z=0;z<end && n<HELIX_MAX_SEGMENTS;) {
+          let next=Math.min(z<start?start:end,z+LIFE_HELIX_CONTACT_STEP);
+          lifeHelixPoint(r.origin,r.direction,r.basis,phase,next,strand,b,r.reach);
+          if(state.stop && Math.abs(next-state.stop.depth)<1e-8)b.copy(state.stop.point);
+          const obstruction=lifeHelixObstruction(a,b,h.solid,delta);
+          const activeHead=state.head;
+          const wasActive=!!activeHead;
+          let terminal=!!obstruction;
+          const originalLength=a.distanceTo(b);
+          if(obstruction) {
+            const cut=Math.max(0,obstruction.t-1e-4);
+            next=z+(next-z)*Math.min(1,cut/Math.max(1e-10,originalLength));
+            b.copy(a).addScaledVector(delta.normalize(),cut);
+          }
+          // The approved V6 taper is unchanged. Contact radius follows the actual visible wake.
+          const along=THREE.MathUtils.clamp((z-start)/Math.max(.001,end-start),0,1);
+          const radius=(.025+.075*along)*(.18+.82*THREE.MathUtils.smoothstep(z,0,1.35));
+          if(z>=start && a.distanceToSquared(b)>1e-10 && wasActive) {
+            endPoint.copy(b);
+            const samples=Math.max(1,Math.ceil(a.distanceTo(b)/LIFE_HELIX_CONTACT_RADIUS));
+            // Non-actor contacts use only the real curved, visible wake; no chord from the old generic head.
+            for(let j=1;j<=samples;j++) {
+              point.copy(a).lerp(endPoint,j/samples);
+              const at=z+(next-z)*j/samples;
+              const head=state.head!;
+              let el=h.elementAt?.(point.x,point.y,point.z) ?? null;
+              const advancing=at>state.checkedDepth+1e-8;
+              // Element-entry effects are tied to the newly advanced visible part, not replayed for every tail sample.
+              if(advancing && el!==head.inEl) {
+                if((el==='water'||el==='lava') && h.entered) {
+                  h.entered(r.spec,point.x,point.y,point.z,el);
+                  el=h.elementAt?.(point.x,point.y,point.z) ?? null;
+                }
+                head.inEl=el;
+              }
+              const damage=r.spec.flightDamage?flightDamage(r.spec,at):r.spec.damage;
+              const spec=r.spec.flightDamage?{...r.spec,damage}:r.spec;
+              let blocked=false;
+              if(el==='lava' && advancing) {
+                h.quenched?.(point);
+                blocked=true;
+              } else if(advancing) {
+                // Debris and other special objects intercept a real advancing head only, not a repeatedly sampled past wake.
+                if(h.touched?.(point.x,point.y,point.z,spec.polarity,spec.mining,damage,head)) { h.splash(point,spec.color,true); blocked=true; }
+                else if(h.shootLight?.(point.x,point.y,point.z,radius,spec.polarity)) { h.splash(point,spec.color,false); blocked=true; }
+                else {
+                  const debris=h.debrisAt(point.x,point.y,point.z,radius);
+                  if(debris>=0) {
+                    h.hitDebris(debris,velocity,spec);
+                    h.splash(point,spec.color,false);
+                    h.hit('cube',debris,point,NO_NORMAL,velocity,spec);
+                    blocked=true;
+                  }
+                }
+              }
+              if(blocked) {
+                next=at;
+                b.copy(point);
+                this.stopHelix(state,next,phase,b);
+                terminal=true;
+                break;
+              }
             }
           }
-          if (obstruction) break;
-          z = next;
+          if(obstruction && !state.stop) {
+            // The guided, rotating energy wake is clipped each frame. A floor/side-wall
+            // intersection is occlusion, not a ballistic head death: the approved V6
+            // shape can become visible elsewhere as it rotates. It never deals damage
+            // past the first solid face in the current frame. The central aim range
+            // remains fixed at cast time, including any direct wall on the aim ray.
+            // One real visible advancing contact can affect the wall, not a hidden chord.
+            if(wasActive && !state.wallHit && next>=state.checkedDepth-1e-8 && z>=start && a.distanceToSquared(b)>1e-10) {
+              state.wallHit=true;
+              const headSpec=r.spec.flightDamage?{...r.spec,damage:flightDamage(r.spec,next)}:r.spec;
+              const normal=new THREE.Vector3(obstruction.nx,obstruction.ny,obstruction.nz);
+              if(h.hitPanel?.(b,normal,headSpec))h.splash(b,headSpec.color,false);
+              else {
+                const broke=h.hitBlock(obstruction,headSpec,activeHead ?? state);
+                h.splash(b,headSpec.color,broke);
+                h.hit('block',-1,b,normal,velocity,headSpec,obstruction);
+              }
+            }
+          } else if(obstruction && state.stop && next<state.stop.depth) {
+            this.stopHelix(state,next,phase,b); // a newly placed wall can only shorten an already cut wake
+          }
+          if(z>=start && a.distanceToSquared(b)>1e-10) {
+            midpoint.copy(a).lerp(b,.5);
+            wakeDir.copy(b).sub(a);
+            const len=wakeDir.length();
+            wakeQ.setFromUnitVectors(wakeUp,wakeDir.divideScalar(len));
+            wakeMatrix.compose(midpoint,wakeQ,wakeScale.set(radius,len+radius*.8,radius));
+            wake.setMatrixAt(n,wakeMatrix);
+            wake.setColorAt(n,color);
+            n++;
+            // Actor contacts are sampled ONLY on geometry added to the wake buffer this frame.
+            const contact=(p: THREE.Vector3,contactRadius: number,d: number)=>{
+              const id=h.enemyAt(p.x,p.y,p.z,contactRadius,r.spec.polarity);
+              if(id<0 || !this.helixTarget(id,p,delta,center) || !this.lifeHelixCooldown.accept(id,this.lifeHelixClock))return;
+              const spec=r.spec.flightDamage?{...r.spec,damage:flightDamage(r.spec,d)}:r.spec;
+              h.hitEnemy(id,velocity,spec);
+              h.hit('actor',id,p,NO_NORMAL,velocity,spec);
+            };
+            const samples=Math.max(1,Math.ceil(len/LIFE_HELIX_CONTACT_RADIUS));
+            for(let j=0;j<=samples;j++) {
+              point.copy(a).lerp(b,j/samples);
+              contact(point,LIFE_HELIX_CONTACT_RADIUS,z+(next-z)*j/samples);
+            }
+            if(!terminal && !state.stop && next>=end-1e-6 && front<=r.reach && tipN<HELIX_MAX_RIBBONS*2) {
+              const tr=.035+.075*THREE.MathUtils.smoothstep(next,0,1.35);
+              wakeMatrix.makeScale(tr,tr,tr).setPosition(b);
+              tips.setMatrixAt(tipN,wakeMatrix);
+              tips.setColorAt(tipN,tipColor.setHex(r.spec.polarity==='positive'?0xffe6a0:0xff9b58));
+              tipN++;
+              state.visibleTip=true;
+            }
+          }
+          if(terminal)break;
+          z=next;
           a.copy(b);
         }
+        if(state.head) {
+          // The list head is bookkeeping only, located at the very same visible tip.
+          const head=state.head;
+          lifeHelixPoint(r.origin,r.direction,r.basis,phase,end,strand,head.pos,r.reach);
+          head.flown=end;
+          state.checkedDepth=Math.max(state.checkedDepth,end);
+          if(front>=r.reach)this.removeHelixHead(state);
+        }
       }
+      if(r.strands.every(state=>start>=Math.min(r.reach,state.stop?.depth??Infinity)))this.dropHelixRibbon(r);
     }
-    pos.needsUpdate = colors.needsUpdate = true;
-    line.visible = n > 0;
-    line.geometry.setDrawRange(0, n * 2);
+    tips.count=tipN;tips.instanceMatrix.needsUpdate=true;if(tips.instanceColor)tips.instanceColor.needsUpdate=true;
+    wake.count=n;
+    wake.instanceMatrix.needsUpdate=true;
+    if(wake.instanceColor)wake.instanceColor.needsUpdate=true;
   }
 
   fire(spec: IntentSpec, from: THREE.Vector3, dir: THREE.Vector3, inherit: THREE.Vector3) {
@@ -473,7 +629,8 @@ export class Intents {
   }
 
   private add(spec: IntentSpec, pos: THREE.Vector3, vel: THREE.Vector3, rebounds: number, orbit?: Orbit) {
-    if (this.list.length >= this.max) this.list.shift();
+    this.reserveIntentSlots(1);
+    if(this.max<1)return;
     this.list.push({ spec, pos, vel, age: 0, phased: null, aim: null, aimT: 0, calm: null, rebounds, look: intentLook(spec), lookSpec: spec, inEl: null, orbit, flown: 0 });
   }
 
@@ -489,7 +646,7 @@ export class Intents {
 
   within(test: (p: THREE.Vector3) => boolean): number {
     let n = 0;
-    for (const t of this.list) if (test(t.pos)) n++;
+    for (const t of this.list) if ((!t.lifeHelix || t.lifeHelix.ribbon.strands[t.lifeHelix.strand].visibleTip) && test(t.pos)) n++;
     return n;
   }
 
@@ -500,6 +657,7 @@ export class Intents {
    */
   lightsInto(sink: IntentLightSink) {
     for (const t of this.list) {
+      if(t.lifeHelix && !t.lifeHelix.ribbon.strands[t.lifeHelix.strand].visibleTip)continue;
       const life = t.orbit ? STRAND_LIFE : SHOT_LIFE;
       const fade = Math.min(1, t.age / LIGHT_FADE_IN) * Math.min(1, Math.max(0, (life - t.age) / LIGHT_FADE_OUT));
       if (!(fade > 0)) continue;
@@ -532,6 +690,8 @@ export class Intents {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const t = this.list[i];
       t.age += dt;
+      // A helix head's sole collision route is the visible curved trace in drawLifeHelix.
+      if(t.lifeHelix)continue;
       if (t.age > t.spec.flight) t.vel.y -= t.spec.gravity * dt;
       if (t.spec.homing > 0) this.steer(t, dt);
       // an entry into water or lava: a practice may change the cell at once, and the element is read again
@@ -564,8 +724,7 @@ export class Intents {
       if (h.shootLight?.(t.pos.x, t.pos.y, t.pos.z, t.spec.radius, t.spec.polarity)) { h.splash(t.pos, t.spec.color, false); this.list.splice(i, 1); continue; }
       const seen = h.enemyAt(t.pos.x, t.pos.y, t.pos.z, t.spec.radius, t.spec.polarity);
       const foe = seen >= 0 && t.calm && t.calm[0] === seen && t.age < t.calm[1] ? -1 : seen;
-      if (foe >= 0 && (!t.lifeHelix || (this.helixTarget(foe, t.pos, new THREE.Vector3(), new THREE.Vector3()) &&
-        this.lifeHelixCooldown.accept(foe, this.lifeHelixClock)))) {
+      if (foe >= 0) {
         const axis = h.mirrorAxis?.(foe) ?? null;
         const spec = t.spec.flightDamage ? { ...t.spec, damage: flightDamage(t.spec, flown) } : t.spec;
         h.hitEnemy(foe, t.vel, spec);
@@ -643,10 +802,10 @@ export class Intents {
       }
       if (dead || t.age > (t.orbit ? STRAND_LIFE : SHOT_LIFE)) this.list.splice(i, 1);
     }
+    this.drawLifeHelix();
     this.walking = false;
     for (const l of this.launching) this.add(l.spec, l.pos, l.vel, l.rebounds);
     this.launching = [];
-    this.drawLifeHelix();
     this.draw();
   }
 
@@ -677,6 +836,7 @@ export class Intents {
   private draw() {
     let n = 0, s = 0;
     for (const t of this.list) {
+      if(t.lifeHelix) continue;
       const look = this.lookOf(t);
       // the shell, core, halo and trail follow the drawn size; the collision radius (spec.radius) stays as it was
       const r = Math.min(GROWN_RADIUS_MAX, look.radius * visualScale(t.spec, t.flown));

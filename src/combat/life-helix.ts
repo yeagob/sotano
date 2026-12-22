@@ -2,14 +2,12 @@ import * as THREE from 'three';
 import { raycastVoxels } from '../physics/raycast';
 
 export const LIFE_HELIX_RADIUS = 1.75;
-export const LIFE_HELIX_PITCH = 20;
-export const LIFE_HELIX_RAMP = 2.1;
-export const LIFE_HELIX_CONTACT_STEP = 0.14;
+export const LIFE_HELIX_CONTACT_STEP = 0.075;
 export const LIFE_HELIX_CONTACT_RADIUS = 0.085;
 const TAU = Math.PI * 2;
 
-export function lifeHelixAngle(time: number, distance: number, strand: number) {
-  return TAU * (time - distance / LIFE_HELIX_PITCH) + Math.PI * strand;
+export function lifeHelixAngle(time: number, distance: number, strand: number, reach = 8) {
+  return TAU * (time - 2 * distance / reach) + Math.PI * strand;
 }
 
 export function lifeHelixBasis(forward: THREE.Vector3) {
@@ -19,11 +17,27 @@ export function lifeHelixBasis(forward: THREE.Vector3) {
   return { side, up: side.clone().cross(forward).normalize() };
 }
 
-export function lifeHelixPoint(origin: THREE.Vector3, forward: THREE.Vector3, basis: ReturnType<typeof lifeHelixBasis>, time: number, distance: number, strand: number, out: THREE.Vector3) {
-  const a = lifeHelixAngle(time, distance, strand);
-  const radius = LIFE_HELIX_RADIUS * Math.min(1, Math.max(0, distance) / LIFE_HELIX_RAMP);
-  return out.copy(origin).addScaledVector(forward, distance)
+/** Two opposite strands open once and converge exactly on a finite aim endpoint. */
+export function lifeHelixPoint(origin: THREE.Vector3, forward: THREE.Vector3, basis: ReturnType<typeof lifeHelixBasis>, time: number, distance: number, strand: number, out: THREE.Vector3, reach = 8) {
+  const z = THREE.MathUtils.clamp(distance, 0, reach);
+  if (reach <= 1e-6) return out.copy(origin);
+  const a = lifeHelixAngle(time,z,strand,reach);
+  const u = z / reach;
+  const radius = LIFE_HELIX_RADIUS * THREE.MathUtils.smoothstep(u, 0, 0.22) * (1 - THREE.MathUtils.smoothstep(u, 0.22, 1));
+  return out.copy(origin).addScaledVector(forward, z)
     .addScaledVector(basis.side, radius * Math.cos(a)).addScaledVector(basis.up, radius * Math.sin(a));
+}
+
+/** The first projection hit by the central aim ray, before any blocking voxel. */
+export function lifeHelixAimDepth(origin: THREE.Vector3, direction: THREE.Vector3, reach: number, solid: (x: number,y: number,z: number)=>boolean, actorAt?: (x: number,y: number,z: number)=>boolean) {
+  const wall = raycastVoxels(solid,origin.x,origin.y,origin.z,direction.x,direction.y,direction.z,reach);
+  const max = wall ? Math.max(0,wall.t - 1e-4) : reach;
+  if (actorAt) {
+    for(let d=0;d<max;d+=.025) {
+      if(actorAt(origin.x+direction.x*d,origin.y+direction.y*d,origin.z+direction.z*d)) return d;
+    }
+  }
+  return max;
 }
 
 /** The mesh and contact sampling stop at the very same solid face. */

@@ -1093,9 +1093,12 @@ export class Game {
         const routed = this.router.at(x, y, z, r);
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
+      helixAimAt: (x,y,z,polarity) => this.enemies.at(x,y,z,0,e=>e.faction==='projection' && this.meets(e,polarity))>=0,
       enemyCenter: (id, out) => {
         const enemy = this.enemies.get(id);
-        return enemy ? out.set(enemy.body.x, enemy.body.y + enemy.body.h * .5, enemy.body.z) : undefined;
+        if(enemy)return out.set(enemy.body.x, enemy.body.y + enemy.body.h * .5, enemy.body.z);
+        const routed=this.router.targets().find(t=>t.id===id);
+        return routed?out.set(routed.x,routed.y+routed.h*.5,routed.z):undefined;
       },
       mirrorAxis: id => (this.enemies.get(id)?.def === 'hall-of-mirrors' ? 'z' : null),
       touched: (x, y, z, polarity, mining, damage, flight) => {
@@ -7752,7 +7755,7 @@ export class Game {
     const from = castOrigin(p.eye, right, helix ? 0 : side, dir);
     const inherit = new THREE.Vector3(p.body.vx, 0, p.body.vz);
     if (helix) {
-      this.intents.fireLifeHelix(ev.intent, from, dir, inherit, p.fireCooldown);
+      this.intents.fireLifeHelix(ev.intent, from, dir, inherit, p.fireCooldown, p.eye);
     } else if (this.patience?.consume(this.inventory?.has('kaizen') ?? false)) {
       const burst = patienceBurst(ev.intent, this.stats.get('fireRate'));
       const rng = this.rng.fork('patience', this.simFrame);
@@ -11525,6 +11528,7 @@ export class Game {
       debrisAt:(x,y,z,r)=>this.withEgoBlocks(()=>this.debrisAt(x,y,z,r)),
       hitDebris:(i,v,t)=>this.withEgoBlocks(()=>this.knockCube(i,v,t.knock,t.polarity)),
       enemyAt:(x,y,z,r,p)=>p==='negative'?enemies.at(x,y,z,r):-1,
+      helixAimAt:(x,y,z,p)=>p==='negative'&&enemies.at(x,y,z,0,e=>e.faction==='projection')>=0,
       enemyCenter:(id,out)=>{
         const enemy=enemies.get(id);
         return enemy ? out.set(enemy.body.x,enemy.body.y+enemy.body.h*.5,enemy.body.z) : undefined;
@@ -11923,7 +11927,7 @@ export class Game {
     if(ev.cancelled)return;
     const b=this.player.body;
     const inherit=new THREE.Vector3(b.vx,0,b.vz);
-    if(helix)this.egoIntents?.fireLifeHelix(ev.intent,from,dir,inherit,this.egoShot);
+    if(helix)this.egoIntents?.fireLifeHelix(ev.intent,from,dir,inherit,this.egoShot,this.player.eye);
     else this.egoIntents?.fire(ev.intent,from,dir,inherit);
     if (this.egoIntents) fireCompanion(this.inventory?.companion, this.egoIntents, ev.intent, this.player.eye, dir, right, this.escortOrigin());
     const side=this.castHand();
