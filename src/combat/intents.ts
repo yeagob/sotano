@@ -446,7 +446,7 @@ export class Intents {
           if(front>=r.reach || state.stop)this.removeHelixHead(state);
           continue;
         }
-        color.setHex(r.spec.polarity==='positive' ? (strand?0x9664c7:0x40b8d5) : (strand?0x9a4f82:0xd17c45));
+        color.setHex(r.spec.polarity==='positive' ? (strand?pal('helix.positive.second'):pal('helix.positive.first')) : (strand?pal('helix.negative.second'):pal('helix.negative.first')));
         a.copy(r.origin);
         // Trace the prefix even while it isn't drawn. A past part cannot put a live strand behind a wall.
         for(let z=0;z<end && n<HELIX_MAX_SEGMENTS;) {
@@ -560,7 +560,7 @@ export class Intents {
               const tr=.035+.075*THREE.MathUtils.smoothstep(next,0,1.35);
               wakeMatrix.makeScale(tr,tr,tr).setPosition(b);
               tips.setMatrixAt(tipN,wakeMatrix);
-              tips.setColorAt(tipN,tipColor.setHex(r.spec.polarity==='positive'?0xffe6a0:0xff9b58));
+              tips.setColorAt(tipN,tipColor.setHex(r.spec.polarity==='positive'?pal('helix.positive.tip'):pal('helix.negative.tip')));
               tipN++;
               state.visibleTip=true;
             }
