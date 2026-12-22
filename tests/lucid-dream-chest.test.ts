@@ -59,7 +59,7 @@ vi.mock('../src/game/book-download', async () => (await S())());
 import { encodeSeed } from '../src/core/seed';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { MAT } from '../src/content/materials';
-import { PHASE_SECONDS, PHASE_STATUS, PHASE_CAP } from '../src/game/phase';
+import { lucidExtension, PHASE_STATUS } from '../src/game/phase';
 
 const SEED = encodeSeed(42);
 const FRAME = 1 / 60;
@@ -112,7 +112,7 @@ describe('a chest opened in a Lucid Dream drops its contents (issue #871)', () =
 
     // the lucid dream: the pickup that starts the phase is the same as the item's, the body is beside the next chest
     live.statuses.clear();
-    live.grantStatus(PHASE_STATUS, PHASE_SECONDS, { add: true, cap: PHASE_CAP });
+    live.grantStatus(PHASE_STATUS, lucidExtension(1, 0), { add: true });
     expect(live.phasing).toBe(true);
     const spat = openChest(live, free[1], 60);
     expect(spat.length).toBeGreaterThan(0);

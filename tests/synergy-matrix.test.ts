@@ -26,6 +26,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   strike: () => ({ weapon: 'blade', damage: 10, mining: 3, reach: 2.5, color: 0, tags: new Set(), polarity: 'positive' }),
   blockDamage: () => ({ x: 1, y: 1, z: 1, material: 4, amount: 3, kind: 'intent', source: 'intent' }),
   blockBreak: () => ({ x: 1, y: 1, z: 1, material: 4, kind: 'intent', source: 'intent', spawnDebris: true }),
+  blockRepair: () => ({ x: 1, y: 1, z: 1, material: 4, amount: 1e6, source: 'intent' }),
   blockPlace: () => ({ x: 1, y: 1, z: 1, material: 4 }),
   touchBlock: () => ({ x: 1, y: 1, z: 1, material: 1, crush: false }),
   headBump: () => ({ x: 1, y: 2, z: 1, material: 4, speed: 6, breaks: false }),
@@ -58,6 +59,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   itemGained: () => ({ id: 'x', uid: 1 }),
   roomEnter: () => ({ room: 1, floor: 2, type: 'normal', template: 'test', firstVisit: true }),
   floorEnter: () => ({ depth: 2, arrival: { x: 0, y: 0, z: 0 } }),
+  placeChange: () => ({ from: 'dungeon:', to: 'ego:' }),
   pageReached: () => ({ page: 2, final: false }),
   bookSectionReached: () => ({ section: 'tutorial' }),
   outerPracticeCollected: () => ({ source: 'port:freediving', item: 'freediving' }),
@@ -90,7 +92,6 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   bossCurrentAscent: () => ({ from: 2, to: 1 }),
   treeReconciled: () => ({ kind: 'five-bosses' }),
   photoPanelFull: () => ({ photos: 24 }),
-  bestiaryComplete: () => ({ projections: 40 }),
   heartLost: () => ({ heart: 'blue' }) as const,
   berserkChange: () => ({ on: true }),
   doorBreak: () => ({ door: 101, locked: false, source: 'bomb' }),
@@ -114,7 +115,7 @@ const ACHIEVEMENT_SAMPLES = {
 function sandbox(overrides: Partial<HostApi> = {}) {
   const bus = createBus();
   const stats = new StatSheet();
-  const calls = { damage: 0, explode: 0, spawn: 0 };
+  const calls = { damage: 0, repair: 0, explode: 0, spawn: 0 };
   const api: HostApi = {
     get bus() { return bus; },
     stats: () => stats.all,
@@ -126,6 +127,7 @@ function sandbox(overrides: Partial<HostApi> = {}) {
     memory: () => ({}),
     materialAt: () => 4,
     damageBlock: () => { calls.damage++; return true; },
+    repairBlock: () => { calls.repair++; return true; },
     explode: () => { calls.explode++; },
     spawnDebris: () => { calls.spawn++; },
     message: () => {},

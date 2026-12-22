@@ -65,7 +65,7 @@ import { BASE_STATS } from '../src/core/stats';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
-import { CENTRAL_TEMPLE_GENERATION, encodeSeed, GEN_VERSION, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
+import { encodeSeed, GEN_VERSION, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
@@ -336,58 +336,61 @@ describe('the autosave in a whole Game (#497)', () => {
     kept(store);
   });
 
-  it('lays one Lucid Dream in later Roots after a real Sun ending, without duplicates on Continue or Rebirth', T, async () => {
+  it('unlocks Lucid Dream from the next run after the real Sun ending, without a starting gift', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const seed = encodeSeed(77), { g } = await game(seed, store, runs);
     const live = g as Any;
-    const lucid = (game: GameT) => (game as Any).pickups.list.filter((p: Any) => p.item?.id === 'luciddream' && !p.taken);
-    expect(lucid(g)).toHaveLength(0);
-
+    const rootsGift = () => live.pickups.list.some((p: Any) => p.item?.id === 'luciddream' && !p.taken && p.room === live.startRoom().id);
+    expect(live.startInputs.lucidUnlocked).toBe(false);
+    expect(rootsGift()).toBe(false);
     live.keeper.debugRun = true;
     live.illuminate(30);
     expect(loadMeta(store).achievements['sun.illumination']).toBeUndefined();
     g.newRun(seed);
-    expect(lucid(g)).toHaveLength(0);
 
-    // Both routes end in this same authentic, terminal game method.
+    expect(settle(g)).toBeNull();
+    const preSunRun = g.snapshot(7000);
+    if (!preSunRun) throw new Error('Pre-Sun run did not save');
     live.illuminate(30);
     expect(loadMeta(store).achievements['sun.illumination']).toBeGreaterThan(0);
-    expect(lucid(g)).toHaveLength(0); // not inserted into the finished run
-    g.newRun(seed);
-    expect(lucid(g)).toHaveLength(1);
-    const pickup = lucid(g)[0];
-    const start = live.floors.get(0).rooms.find((r: Any) => r.type === 'start');
-    expect(pickup.room).toBe(start.id);
-    expect(Math.hypot(pickup.x - g.player.body.x, pickup.z - g.player.body.z)).toBeGreaterThan(1.1);
-    expect(settle(g)).toBeNull();
-
-    const unclaimed = g.snapshot(7000);
-    if (!unclaimed) throw new Error('Unclaimed Lucid Dream did not save');
+    expect(live.startInputs.lucidUnlocked).toBe(false);
     const next = await game(encodeSeed(42), store, new MemoryRunStore());
-    expect(next.g.resume(unclaimed)).toEqual({ ok: true });
-    expect(lucid(next.g)).toHaveLength(1);
-    const recovered = lucid(next.g)[0];
-    next.g.player.spawnAt(recovered.x, recovered.y, recovered.z);
-    (next.g as Any).touchPickups();
-    expect((next.g as Any).inventory.items.filter((i: Any) => i.def.id === 'luciddream')).toHaveLength(1);
-    expect(lucid(next.g)).toHaveLength(0);
-    expect(settle(next.g)).toBeNull();
-    const claimed = next.g.snapshot(7000);
-    if (!claimed) throw new Error('Claimed Lucid Dream did not save');
-    expect(next.g.resume(claimed)).toEqual({ ok: true });
-    expect(lucid(next.g)).toHaveLength(0);
-    next.g.newRun(seed, ['luciddream']);
-    expect((next.g as Any).inventory.items.filter((i: Any) => i.def.id === 'luciddream')).toHaveLength(1);
-    expect(lucid(next.g)).toHaveLength(0);
+    expect(next.g.resume(preSunRun)).toEqual({ ok: true });
+    expect((next.g as Any).startInputs.lucidUnlocked).toBe(false);
+    g.newRun(seed);
+    expect(live.startInputs.lucidUnlocked).toBe(true);
+    expect(rootsGift()).toBe(false);
+  });
 
-    const legacy = await game(seed, store, new MemoryRunStore(), CENTRAL_TEMPLE_GENERATION);
-    expect(settle(legacy.g)).toBeNull();
-    const old = legacy.g.snapshot(7000);
-    if (!old) throw new Error('G59 did not save');
-    expect(old.header.genVersion).toBe(CENTRAL_TEMPLE_GENERATION);
-    expect(legacy.g.resume(old)).toEqual({ ok: true });
-    legacy.g.newRun(seed);
-    expect(lucid(legacy.g)).toHaveLength(1);
+  it('Lucid Dream reacts only to a successful key pickup, chains +2 and starts fresh at expiry', T, async () => {
+    const { store } = memoryRecord();
+    const { g } = await game(encodeSeed(77), store, new MemoryRunStore());
+    const live = g as Any;
+    g.grant('luciddream');
+    g.collect('bomb', 1);
+    g.collect('heart', 1);
+    g.collect('key', 0);
+    expect(g.phaseLeft).toBe(0);
+    live.bus.on('pickupCollect', { source: 'cancel-key', priority: 100, fn: (e: Any) => { if (e.kind === 'key') e.cancelled = true; } });
+    expect(g.collect('key', 1)).toBe(false);
+    expect(g.phaseLeft).toBe(0);
+    live.bus.offSources(new Set(['cancel-key']));
+    expect(g.collect('key', 1)).toBe(true);
+    expect(g.phaseLeft).toBe(3);
+    live.tickStatuses(1);
+    g.collect('key', 1);
+    expect(g.phaseLeft).toBe(7);
+    g.collect('key', 1);
+    expect(g.phaseLeft).toBe(14);
+    expect(live.phasePeak).toBe(14);
+    live.tickStatuses(15);
+    expect(g.phaseLeft).toBe(0);
+    g.grant('luciddream');
+    g.collect('key', 1);
+    expect(g.phaseLeft).toBe(5);
+    g.collect('key', 1);
+    g.collect('key', 1);
+    expect(g.phaseLeft).toBe(21);
   });
 
   it('continues a Panda victory without duplicating an intervening dungeon pickup or replaying its claimed gift', T, async () => {
@@ -1157,5 +1160,92 @@ describe('tree labs save round trip', () => {
     const decoded = await decodeSave(encoded);
     expect(decoded.ok).toBe(true);
     if (decoded.ok) expect(runFromPart(decoded.run)?.header.genVersion).toBe(generation);
+  });
+});
+
+describe('opening the pause card saves the run (#996)', () => {
+  it('a pause opened from play saves the active run; resume works; each new pause saves again', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    g.autosave(0.1, 'play'); // the entry checkpoint of the new run is saved here
+    await first.autosave.flush();
+    const write = vi.spyOn(runs, 'write');
+    g.autosave(0.1, 'play'); // play alone does not save
+    await first.autosave.flush();
+    expect(write).not.toHaveBeenCalled();
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(await runs.readHeader()).not.toBeNull();
+    // resume: the frame goes back to play, the world and the record are untouched
+    g.autosave(0.1, 'play');
+    expect(g.autosaveCtx).toBe('play');
+    expect(write).toHaveBeenCalledTimes(1);
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).toHaveBeenCalledTimes(2);
+    kept(store);
+  });
+
+  it('entering pause from a prompt or the inventory does not save; entering it from play does', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    g.autosave(0.1, 'play'); // the entry checkpoint of the new run is saved here
+    await first.autosave.flush();
+    const write = vi.spyOn(runs, 'write');
+    for (const from of ['prompt', 'inventory'] as const) {
+      g.autosave(0.1, 'play');
+      g.autosave(0.1, from);
+      g.autosave(0.1, 'paused');
+      await first.autosave.flush();
+      expect(write).not.toHaveBeenCalled();
+    }
+    g.autosave(0.1, 'play');
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).toHaveBeenCalledTimes(1);
+    kept(store);
+  });
+
+  it('a failing save never blocks the pause card', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    const write = vi.spyOn(runs, 'write').mockRejectedValue(new Error('quota'));
+    g.autosave(0.1, 'play');
+    expect(() => g.autosave(0.1, 'paused')).not.toThrow();
+    await expect(first.autosave.flush()).resolves.toBeUndefined();
+    expect(write).toHaveBeenCalled();
+    expect(g.autosaveCtx).toBe('paused');
+  });
+
+  it('a death never saves, even when the pause card opens from the death screen', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    g.autosave(0.1, 'play'); // the entry checkpoint of the new run is saved here
+    await first.autosave.flush();
+    await runs.remove();
+    const write = vi.spyOn(runs, 'write');
+    g.autosave(0.1, 'dead');
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).not.toHaveBeenCalled();
+    expect(await runs.readHeader()).toBeNull();
+  });
+
+  it('no run attached means no save and no error on pause', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { Game } = await import('../src/game/game');
+    const g = new Game({} as HTMLCanvasElement, encodeSeed(42), { meta: loadMeta(store), store }, false) as Any;
+    expect(settle(g)).toBeNull();
+    expect(() => { g.autosave(0.1, 'play'); g.autosave(0.1, 'paused'); }).not.toThrow();
+    expect(await runs.readHeader()).toBeNull();
   });
 });

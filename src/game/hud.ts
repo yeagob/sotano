@@ -927,14 +927,14 @@ export class Hud {
 
   /** Lucid Dream's status (the persistent status type of sotano-popups): its practice icon, the seconds left and a soft
    *  tint over the screen, shown while the phase runs. `left` null hides it. Redraws only when what shows changes. */
-  setPhase(left: number | null, def: ItemDef | null) {
+  setPhase(left: number | null, def: ItemDef | null, peak = 0) {
     const on = left !== null && def !== null;
+    this.phaseTint.style.opacity = String(on && peak > 0 ? Math.min(1, left / peak) : 0);
     const warn = on && left <= PHASE_WARN_S;
     const key = on ? `${Math.ceil(left)}:${warn}` : '';
     if (key === this.phaseShown) return;
     this.phaseShown = key;
     this.phaseEl.hidden = !on;
-    this.phaseTint.classList.toggle('on', on);
     if (!on) return;
     document.documentElement.style.setProperty('--phase-tint', palCss('path.milagros.glow'));
     this.phaseEl.classList.toggle('warn', warn);

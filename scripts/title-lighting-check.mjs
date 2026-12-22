@@ -143,41 +143,27 @@ async function resumeProbe(rec, errors) {
     const s=await g.runSave.savedRun();
     return {id:s.header.runId,player:[s.player.x,s.player.y,s.player.z,s.player.yaw,s.player.pitch],header:s.header};
   });
-  const pattern=target=>target.searchParams.has('resume-backdrop');
-  let release;
-  const hold=new Promise(ok=>{release=ok;});
-  const seen=page.waitForRequest(request=>new URL(request.url()).searchParams.has('resume-backdrop'),{timeout:120_000});
-  async function delay(route) { await hold;await route.continue(); }
-  await page.route(pattern,delay);
+  // #839: the saved-run title keeps the live title backdrop; no preview document, frame or second renderer is made.
+  const previews=[];
+  const watch=request=>{ if(new URL(request.url()).searchParams.has('resume-backdrop'))previews.push(request.url()); };
+  page.on('request',watch);
   await page.reload({waitUntil:'domcontentloaded'});
-  rec.step('Hold the child preview; the initial lit frame is still usable');
-  try {
-    const previewUrl=(await seen).url();
-    await page.locator('#continue-run').waitFor({state:'visible',timeout:90_000});
-    await page.waitForFunction(()=>window.S?.game?.roomLight?.uOn.value===1);
-    assert.equal(await page.locator('#resume-backdrop').count(),0);
-    assert.equal(await page.evaluate(()=>S.game.hud.menu.started),false);
-    assert.equal(new URL(previewUrl).searchParams.has('seed'),false);
-  } finally { release(); }
-  await page.locator('#resume-backdrop').waitFor({state:'visible',timeout:120_000});
-  await page.unroute(pattern,delay);
-  assert.equal(await page.locator('iframe.resume-backdrop-source').count(),0);
-  const resumed=await page.locator('#resume-backdrop').evaluate(colors);
-  const untouched=await page.evaluate(async()=> {
-    const g=S.game,s=await g.runSave.savedRun();return {started:g.hud.menu.started,sim:g.simFrame,header:s.header};
-  });
-  assert.equal(untouched.started,false);
-  assert.equal(untouched.sim,0);
-  assert.deepEqual(untouched.header,saved.header);
-  rec.step('Copy the authored Continue backdrop without advancing or rewriting its saved run');
-  await rec.shot('same-view-continue-menu');
-  async function declinePreview(route) { await route.abort(); }
-  await page.route(pattern,declinePreview);
-  await page.reload({waitUntil:'domcontentloaded'});
-  rec.step('Force preview failure; the real Continue button still restores the original checkpoint');
+  rec.step('Reload on the saved run; the title shows its own lit room and Continue, with no preview frame');
   await page.locator('#continue-run').waitFor({state:'visible',timeout:120_000});
   await page.waitForFunction(()=>window.S?.game?.roomLight?.uOn.value===1);
+  const titleRgb=await page.locator('#game').evaluate(colors);
+  assert.equal(await page.locator('iframe').count(),0);
+  assert.equal(await page.locator('canvas').count(),await page.locator('canvas:not(#resume-backdrop)').count());
   assert.equal(await page.locator('#resume-backdrop').count(),0);
+  const untouched=await page.evaluate(async()=> {
+    const g=S.game,s=await g.runSave.savedRun();return {started:g.hud.menu.started,header:s.header};
+  });
+  assert.equal(untouched.started,false);
+  assert.deepEqual(untouched.header,saved.header);
+  page.off('request',watch);
+  assert.deepEqual(previews,[]);
+  await rec.shot('same-view-continue-menu');
+  rec.step('Continue restores the original checkpoint');
   await page.evaluate(()=>{S.game.simulate=()=>{};});
   await page.locator('#continue-run').click({timeout:60_000});
   await page.waitForFunction(id=>S.game.runId===id&&S.game.hud.menu.started,saved.id,{timeout:120_000});
@@ -189,12 +175,10 @@ async function resumeProbe(rec, errors) {
   const realRgb=await page.locator('#game').evaluate(colors);
   assert.deepEqual(real.pose,saved.player);
   assert.equal(real.lit,1);
-  assert.ok(resumed[0]-resumed[2]>20,'the saved backdrop retains real warm light');
-  assert.ok(resumed.every((v,i)=>Math.abs(v-realRgb[i])<15),JSON.stringify({resumed,realRgb}));
+  assert.ok(titleRgb[0]-titleRgb[2]>20,'the title backdrop keeps real warm light');
   assert.deepEqual(errors,[]);
   await rec.shot('same-view-continue-play');
-  await page.unroute(pattern,declinePreview);
-  return {saved,previewRgb:resumed,continuedRgb:realRgb};
+  return {saved,titleRgb,continuedRgb:realRgb};
 }
 
 let failed=false;

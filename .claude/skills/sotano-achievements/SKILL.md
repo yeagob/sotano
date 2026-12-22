@@ -22,7 +22,7 @@ Design, for depth: [ACHIEVEMENTS](../../../docs/design/built/progression/ACHIEVE
 - **Book:** the tutorial ends at the title page (page 7); Turning Back and Nice/Naaiiss (page 69) stay; the whole book counts once when a normal run advances to its real final page. Retired milestones 54 and 100 cannot be earned anew; keep their old dates in history, outside active mastery and completion.
 - **The notice** shows the achievement's name, its description (what the achievement does) and the mastery level "of 100". It does **not** show what the Roots gain (owner, 2026-11-14, issue #191): the gain lines stay in the data (`gainsAt`, `gainText`) for a place that shows them later. It is the corner **Achievement notice** of `sotano-popups` §2: not blocking, no input, 5 s (7 s for a long description).
 - **Names carry meaning** (`sotano-lore`): they name what the moment means, not the mechanic.
-- **Out of scope, tracked elsewhere:** sky-plant first clears, the unlockables of issue #113. Made Omh is historical. The completion percentage does not itself award Platinum. The bestiary's variations (issue #360, COMPLETION.md §2) feed `bestiary.full` through `bestiaryComplete`, emitted from `Game.showCompletion`.
+- **Out of scope, tracked elsewhere:** sky-plant first clears, the unlockables of issue #113. Made Omh is historical. The completion percentage does not itself award Platinum. The bestiary part of the completion percentage (issues #360 and #361, COMPLETION.md §2) feeds `bestiary.full` through `completionPart` with `part` `bestiary`, emitted from `Game.showCompletion`.
 
 ## 2. Where it lives
 

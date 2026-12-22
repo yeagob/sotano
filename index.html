@@ -88,9 +88,6 @@
     html, body { margin: 0; height: 100%; background: var(--pal-ink-void); overflow: hidden; color: var(--ui-text);
       font: 15px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; user-select: none; }
     #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-    #resume-backdrop, .resume-backdrop-source { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    #resume-backdrop { object-fit: cover; }
-    .resume-backdrop-source { border: 0; opacity: 0; }
     img { image-rendering: pixelated; }
     /* the cellar slate: ink panel, ink outline, inner bevel, chamfered corners, no radius, no blur */
     .slate { background: color-mix(in srgb, var(--ui-panel) 95%, transparent); outline: 1px solid var(--ui-line);
@@ -100,6 +97,7 @@
 
     /* crosshair: shape, not colour */
     #crosshair { position: fixed; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; pointer-events: none; }
+    #spider-sense { position: fixed; inset: 0; z-index: 8; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 20% 17% at var(--sense-x, 50%) var(--sense-y, 100%), var(--pal-attack-red-base), transparent 80%); }
     #patience-charge { position: relative; width: 84px; height: 2px; margin: 8px 0 7px; background: rgba(38,35,29,.68); box-shadow: 0 0 0 1px rgba(18,16,12,.8); }
     #patience-charge i { display: block; width: 100%; height: 100%; background: var(--pal-patience-charge); transform: scaleX(var(--charge, 0)); transform-origin: left center; }
     #patience-charge.ready i { background: var(--pal-patience-ready); }
@@ -224,9 +222,8 @@
     #phase[hidden] { display: none; }
     #phase img { width: 24px; height: 24px; image-rendering: pixelated; }
     #phase.warn { outline: 2px solid var(--ui-warn, var(--ui-text)); }
-    #phase-tint { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; z-index: 1;
+    #phase-tint { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 1;
       background: radial-gradient(ellipse at center, transparent 40%, color-mix(in srgb, var(--phase-tint, #888) 30%, transparent) 100%); }
-    #phase-tint.on { opacity: 1; }
     #items img { width: 28px; height: 28px; }
 
     /* hand slots */
@@ -943,11 +940,9 @@
   <!-- Vercel Web Analytics: counts page views only, no game events -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script>
-    if (window === parent || !new URLSearchParams(location.search).has('resume-backdrop')) {
-      const analytics = document.createElement('script');
-      analytics.src = '/_vercel/insights/script.js';
-      document.head.append(analytics);
-    }
+    const analytics = document.createElement('script');
+    analytics.src = '/_vercel/insights/script.js';
+    document.head.append(analytics);
   </script>
 </head>
 <body>
@@ -976,6 +971,7 @@
     <div id="breath"></div>
     <div class="counter bomb-counter"><span class="ico bomb"></span><span id="bombs">01</span></div>
     <div class="counter key-counter"><span class="ico key"></span><span id="keys">00</span></div>
+    <div id="spider-sense" aria-hidden="true"></div>
     <div id="patience-charge" hidden aria-hidden="true"><i></i></div>
     <div id="status-effects">
       <div id="potion-effects" aria-live="off"></div>

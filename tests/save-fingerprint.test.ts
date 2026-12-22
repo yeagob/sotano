@@ -23,6 +23,14 @@ const V50: Record<number, number[]> = {
   42: [3305639269, 1152421826, 1113821868, 3358708396, 2013277275, 1409897677, 1640298903, 2610993307, 4058456343, 2051069840],
 };
 
+// The same three seeds at GEN_VERSION 64 (issue #488): the deep pacing changes floors 8 and 9 only, so floors 0 to 7
+// match generation 63's carve. Re-record only with a generation bump.
+const V64: Record<number, number[]> = {
+  0xBEEF: [4046647207, 3239794041, 1636625361, 2612492537, 2596666434, 2721485727, 3843881298, 1889072528, 3953891322, 376024203],
+  0xC0FFEE: [3653640607, 10058663, 116331839, 499552880, 165286588, 1628571761, 1726896271, 2116389364, 2244484005, 1373242821],
+  42: [3065116524, 2671879465, 2009271865, 3668965020, 2099347451, 397200179, 416558219, 4020444965, 4208894317, 2025977163],
+};
+
 function carvedFingerprints(seed: number, version: number): number[] {
   const run = startRun(seed, version, ROOTS_CURVE_LEGACY);
   for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) carveNext(run, k);
@@ -32,6 +40,14 @@ function carvedFingerprints(seed: number, version: number): number[] {
 describe('floor fingerprint', () => {
   it('the original v50 goldens are reproduced exactly, including all four legacy laboratory floors', { timeout: 60000 }, () => {
     for (const seed of [0xBEEF, 0xC0FFEE, 42]) expect(carvedFingerprints(seed, 50)).toEqual(V50[seed]);
+  });
+  it('golden: generation 64 keeps its fingerprints and differs from 63 only on floors 8 and 9', { timeout: 60000 }, () => {
+    for (const seed of [0xBEEF, 0xC0FFEE, 42]) {
+      const v63 = carvedFingerprints(seed, 63), v64 = carvedFingerprints(seed, 64);
+      expect(v64, `seed ${seed.toString(16)}`).toEqual(V64[seed]);
+      expect(v64.slice(0, 8)).toEqual(v63.slice(0, 8));
+      expect(v64.slice(8)).not.toEqual(v63.slice(8));
+    }
   });
   it('a floor\'s band is the sixteen rows bandOf gives to that floor', () => {
     for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) {

@@ -6,14 +6,10 @@ import { describe, expect, it } from 'vitest';
 import luciddream from '../src/content/items/luciddream';
 import { ITEM_BY_ID } from '../src/content/items';
 import { validateItem } from '../src/items/validate';
-import { Inventory } from '../src/items/inventory';
 import { isHandedOut } from '../src/items/pool';
-import type { HostApi, ItemDef } from '../src/items/types';
-import { createBus, type GameBus } from '../src/game/events';
-import { StatSheet } from '../src/core/stats';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
-import { PHASE_CAP, PHASE_SECONDS, PHASE_STATUS, PHASE_WARN_S, RESCUE_RADIUS, rescueSpot } from '../src/game/phase';
+import { lucidExtension, RESCUE_RADIUS, rescueSpot } from '../src/game/phase';
 import { boxHits } from '../src/physics/voxel-collide';
 
 /** A seeded generator, so the random cases are the same every run. */
@@ -26,23 +22,23 @@ function lcg(seed: number) {
 const W = { x0: 0, y0: 0, z0: 0, x1: 19, y1: 9, z1: 19 };
 const inW = (x: number, y: number, z: number) => x >= W.x0 && x <= W.x1 && y >= W.y0 && y <= W.y1 && z >= W.z0 && z <= W.z1;
 
-describe('Lucid Dream is a miracle of five seconds that lets the body fly through every block', () => {
-  it('is a valid quality-4 Miracles practice, granted by the Sun unlock rather than a random pool', () => {
+describe('Lucid Dream is a three-second miracle that lets the body fly through every block', () => {
+  it('is a valid quality-3 Miracles practice, gated by the Sun unlock', () => {
     expect(validateItem(luciddream)).toEqual([]);
     expect(ITEM_BY_ID.get('luciddream')).toBe(luciddream);
     expect(luciddream.pools).toEqual({ unlock: 1 });
     expect(isHandedOut(luciddream)).toBe(true);
     expect(luciddream.tags).toEqual(expect.arrayContaining(['milagros', 'miracle']));
-    expect(luciddream.quality).toBe(4);
+    expect(luciddream.quality).toBe(3);
   });
 
   it('its effect states the numbers, and its name, effect and teaching exist in both languages with the same numbers', () => {
-    expect(luciddream.effect).toContain('5 seconds');
-    expect(luciddream.effect).toContain('up to 10');
+    expect(luciddream.effect).toContain('3 seconds');
+    expect(luciddream.effect).toContain('2 seconds');
     const es = (ES.content.items as Record<string, { name: string; effect: string }>).luciddream;
     expect(es.name).toBeTruthy();
-    expect(es.effect).toContain('5 s');
-    expect(es.effect).toContain('hasta 10');
+    expect(es.effect).toContain('3 s');
+    expect(es.effect).toContain('2 s');
     expect((EN.messages as Record<string, string>)['teach.luciddream.quote']).toBeTruthy();
     expect((ES.messages as Record<string, string>)['teach.luciddream.quote']).toBeTruthy();
     expect((EN.messages as Record<string, string>)['teach.luciddream.lesson']).toBeTruthy();
@@ -51,35 +47,9 @@ describe('Lucid Dream is a miracle of five seconds that lets the body fly throug
     expect((ES.messages as Record<string, string>)['hud.phase.left']).toBeTruthy();
   });
 
-  it('a bomb, a key or a heart that is collected starts or extends the phase; a refused pickup does nothing', () => {
-    const bus: GameBus = createBus();
-    const calls: { id: string; s: number; opts?: { add?: boolean; cap?: number } }[] = [];
-    const api = {
-      get bus() { return bus; },
-      stats: () => new StatSheet().all,
-      has: () => false, hasTag: () => false, held: () => [],
-      rng: () => ({ next: () => 0.5 }),
-      defer: (fn: () => void) => bus.defer(fn),
-      grantStatus: (id: string, s: number, opts?: { add?: boolean; cap?: number }) => { calls.push({ id, s, opts }); },
-    } as unknown as HostApi;
-    const catalog = new Map<string, ItemDef>([[luciddream.id, luciddream]]);
-    const inv = new Inventory(catalog, [], new StatSheet(), () => bus, () => api);
-    inv.gain('luciddream');
-
-    bus.emit('pickupCollect', { kind: 'bomb', amount: 1 });
-    bus.emit('pickupCollect', { kind: 'key', amount: 1 });
-    bus.emit('pickupCollect', { kind: 'heart', amount: 2, heart: 'red' });
-    bus.flush(64);
-    expect(calls).toHaveLength(3);
-    for (const c of calls) expect(c).toEqual({ id: PHASE_STATUS, s: PHASE_SECONDS, opts: { add: true, cap: PHASE_CAP } });
-    expect(PHASE_SECONDS).toBe(5);
-    expect(PHASE_CAP).toBe(10);
-    expect(PHASE_WARN_S).toBe(1);
-
-    calls.length = 0;
-    bus.emit('pickupCollect', { kind: 'key', amount: 0 });
-    bus.flush(64);
-    expect(calls).toHaveLength(0);
+  it('adds two seconds per extra copy and linked key, without a cap', () => {
+    expect([0, 1, 2, 8].map(n => lucidExtension(1, n))).toEqual([3, 5, 7, 19]);
+    expect([0, 1, 2].map(n => lucidExtension(2, n))).toEqual([5, 7, 9]);
   });
 
   it('the rescue ends in a free cell of the world from 400 seeded random positions inside blocks', () => {

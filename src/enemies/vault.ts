@@ -4,10 +4,13 @@ import type { EnemyHost } from '../entities/enemies';
 import { boxHits, moveBody, visitSweptFootprint } from '../physics/voxel-collide';
 import { pal } from '../content/palette';
 
-const plans = {
+/** `spread` (0 when absent): each dash draws its distance from [reach, reach * (1 + spread)] on the enemy stream,
+ *  instead of stopping just past its target. Its telegraph shows the drawn distance. */
+type Plan = { reach: number; tell: number; speed: number; rest: number; spread?: number };
+const plans: Record<'overheat' | 'snap-back' | 'square-punch', Plan> = {
   'overheat': { reach: 6.8, tell: 0.75, speed: 6.5, rest: 2.7 },
   'snap-back': { reach: 8, tell: 0.7, speed: 8.5, rest: 1.8 },
-  'square-punch': { reach: 6, tell: 0.76, speed: 8, rest: 1.55 },
+  'square-punch': { reach: 6, tell: 0.76, speed: 8, rest: 1.55, spread: 1 },
 };
 type Mode = keyof typeof plans;
 export type Dash = {
@@ -17,7 +20,7 @@ export type Dash = {
 };
 
 export function vault(mode: Mode, legacy: Behaviour): Behaviour {
-  const { reach, tell, speed, rest } = plans[mode];
+  const { reach, tell, speed, rest, spread = 0 } = plans[mode];
   const pending = new WeakMap<Enemy, Dash>();
   return {
     name: mode,
@@ -49,7 +52,7 @@ export function vault(mode: Mode, legacy: Behaviour): Behaviour {
       }
       const dx = (t.x - b.x) / distance, dz = (t.z - b.z) / distance;
       const [x0, z0, x1, z1] = ctx.bounds(e);
-      let length = Math.min(distance + 0.55, reach);
+      let length = spread ? reach * (1 + spread * ctx.draw()) : Math.min(distance + 0.55, reach);
       // The endpoint may lie after a gap, never over it. Only a breaker can end inside cover.
       for (; length >= 0.4; length -= 0.2) {
         const x = b.x + length * dx, z = b.z + length * dz;

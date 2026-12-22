@@ -148,6 +148,6 @@ Scope and mechanic questions:
 
 | Code | Subject | Where | Question |
 |---|---|---|---|
-| F1 | Flooding (synergy) | synergies/FLOODING.md | Shatter on contact (story text) or on every block break (built). |
+| F1 | Total Expansion (synergy, was Flooding) | synergies/FLOODING.md | Resolved in #952: every block break from any source shatters the same-material face neighbours, and every heal mends them. |
 
 The first draft's catalogue (section 5) agrees with the code for all 44 practices except the credits and the scope above.

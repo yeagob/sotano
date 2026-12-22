@@ -71,6 +71,7 @@ function inputs(x: unknown): GenInputs {
     // the mastery curve (issue #902) is optional: a snapshot written before it has none
     ...(o.rootsCurve === undefined ? {} : { rootsCurve: int(o.rootsCurve, 'rootsCurve') }),
   };
+  if (o.lucidUnlocked !== undefined) out.lucidUnlocked = bool(o.lucidUnlocked, 'lucidUnlocked');
   if (o.treeLayout !== undefined) {
     const layout = obj(o.treeLayout, 'treeLayout');
     out.treeLayout = {
