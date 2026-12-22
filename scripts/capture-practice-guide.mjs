@@ -58,11 +58,13 @@ try {
     max = Math.max(max, clip.height);
     const shot = await cdp.send('Page.captureScreenshot', { format:'png', clip: { x: 0, y: 0, width: clip.width, height: Math.ceil(clip.height), scale: 1 }, captureBeyondViewport:false });
     writeFileSync(join(temp, `${lang}-${i}.png`), Buffer.from(shot.data, 'base64'));
+    const icon = await page.locator('#inventory .d-head img').boundingBox();
+    writeFileSync(join(temp, `${lang}-${i}.json`), JSON.stringify(icon));
     if (i % 22 === 0) console.log(lang, i + 1, id);
   }
   mkdirSync(out, { recursive: true });
   const generator = `from PIL import Image
-import sys, os, math
+import sys, os, math, json
 root, tmp, count = sys.argv[1], sys.argv[2], int(sys.argv[3])
 for lang in ['en', 'es']:
   os.makedirs(os.path.join(root, lang), exist_ok=True)
@@ -72,9 +74,16 @@ for lang in ['en', 'es']:
       n=page*22+cell
       if n>=count: break
       im=Image.open(os.path.join(tmp, lang+'-'+str(n)+'.png')).convert('RGB')
+      original = im.copy()
       im.thumbnail((600,360), Image.Resampling.LANCZOS)
+      # Text keeps the existing high-quality reduction, while the icon's approved
+      # pixel art remains unblended and is not changed by whole-sheet quantization.
+      rect = json.load(open(os.path.join(tmp, lang+'-'+str(n)+'.json')))
+      box = (round(rect['x']), round(rect['y']), round(rect['x']+rect['width']), round(rect['y']+rect['height']))
+      scaled = tuple(round(v * (im.width/original.width if i%2==0 else im.height/original.height)) for i,v in enumerate(box))
+      im.paste(original.crop(box).resize((scaled[2]-scaled[0],scaled[3]-scaled[1]),Image.Resampling.NEAREST), scaled[:2])
       canvas.paste(im, ((cell%4)*600+(600-im.width)//2,(cell//4)*360+(360-im.height)//2))
-    canvas.quantize(colors=80, dither=Image.Dither.NONE).convert('RGB').save(os.path.join(root, lang, 'page-'+str(page+1)+'.webp'), 'WEBP', lossless=True, method=6)
+    canvas.save(os.path.join(root, lang, 'page-'+str(page+1)+'.webp'), 'WEBP', lossless=True, method=6)
 `;
   const result = spawnSync('python', ['-c', generator, out, temp, String(ids.length)], { encoding: 'utf8' });
   if (result.status !== 0) throw Error(result.stderr);

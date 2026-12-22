@@ -822,7 +822,9 @@ The lantern grows +0.5 m per state; the HUD shows states with glyphs (§10.2).
 
 ## 10. Icons, HUD/UI, hexagram, accessibility, safety
 
-### 10.1 Item icons (12 × 12)
+### 10.1 Legacy item icons (12 × 12)
+
+For active practice icons, the owner-approved 48 × 48 rule at the end of this ledger supersedes the legacy art restrictions below; other legacy item sprites still follow this section.
 
 - **≤ 4 colours + the outline** (`ink.line`, 1 icon pixel, 4-neighbour; keep the top-edge highlight at scale ≥ 3). One dark (OKL < 0.35), one mid, one light, one optional accent; darkest to lightest ≥ 0.30 OKL.
 - **Fill ≥ 40 of 144 pixels**; no 1-px strokes as the only content; the filled bounding box touches at most 1 border row.
@@ -1533,3 +1535,19 @@ Owner: the photo panel and the chakra panel use "the same projected presentation
 ### 15.5 The great worm's calm is its own colour (build agent, 2026-12-11, issue #648; owner ruling: no bar)
 
 Owner: the calm shows as a colour progression on the worm itself, from its cold colour to gold as it is calmed; no bar. Built on the joints between its plates (`WormView`, one shared material), the part of the body that already turned gold when tame, and on the head's top face (with its lip's), the face the rider stands on and looks at while casting down: the recorded check showed the joints alone out of the rider's view, a full screen of copper, so the head's top carries the colour where the player looks. their colour is a straight blend, by the calm over its total, of two palette tokens, `cold.body` `#B9C6E6` at no calm (the cold of a projection's bar, §14.10) to `light.gold` `#F2C14E` when tame (the gold of alliance, the same as `#boss.alliance`, and `TAME_JOINT_TOKEN`). They show it for 4 s after each counted hit from above, then go back to their own `mat.ashlar.dark` and `copper.hi`; a tame worm's joints stay gold, and its head's top goes back to copper after the tame moment. The plates and the head's flanks keep their colours, so the worm's identity is unchanged when it is not being calmed. OWNER to confirm the head's top as the second place. Owner ruling (#648): each swallowed blast adds 100 to the red channel of the whole head (`blastRedden`, clamped at 255, green and blue kept), over its copper or the calm colour. Owner ruling (#648): the head's base is a darker copper so each blast reads, new tokens `darkcopper.hi` `#37251A` (top), `darkcopper.base` `#2C1D14` (flanks), `darkcopper.dark` `#21160F` (belly), red at most 55 so two blasts stay under the cap: after one blast `#9B251A` / `#901D14` / `#85160F`, after two `#FF251A` / `#F41D14` / `#E9160F`. The calm colour, light on the dark top, reads more strongly than on the old copper. The boss slot (`#boss`, top centre) carries text only for the worm, with no bar (`Hud.bossBar`'s `bare` option): *Worm · it obeys you* while the rider steers a tame worm, and *Worm · blasts swallowed n/3*, the separate blast count, once a wild worm has swallowed one; a real room boss keeps priority. The code is `src/game/worm-feedback.ts` (`calmColour`, `wormCalmShade`, `wormSlot`), tested in `tests/worm-feedback.test.ts`.
+
+## Practice icon grids (#1175 — owner-approved catalogue)
+
+Every active practice uses native 48 × 48 square pixel art, with "." for transparent
+pixels. Never upscale the old 12 × 12 artwork as a substitute for redrawing.
+The 108 exact approved sprites are recorded in `practice-icons-48.json`; changing
+or adding a practice icon requires owner approval and updating its raster checksum.
+The authored practice palettes supersede §10.1's old four-colour/token restriction
+for these icons only. Preserve the rest of the world palette, UI glyphs, medals,
+body parts, meals and potion art. Retired/saved-game practice art can remain 12 × 12.
+
+The on-screen footprint stays unchanged. Detailed sprites use four transparent
+source pixels of padding, no generated outline or bevel, and a shared 56 × 56
+canvas/PNG cache across HUD scales. Nearest filtering and no mipmaps remain for
+world sprites. The book and editor use the same icon data; regenerate both
+language atlases with nearest icon resampling on actual pause-card captures.
