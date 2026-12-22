@@ -132,6 +132,8 @@ Isaac corner (hearts, bombs, keys, item icons), hand slots, minimap (with an arr
 
 **Landing footer.** Beside the build version sit two small pixel icons, both opening in a new tab: a **bug** (`#overlay .bug`), which opens a new issue from the bug report template on GitHub, so players can report what they find; and the **coffee** (`#overlay .coffee`), the support link. Their pixel art is drawn at start from `HudIcon` rows (`src/game/landing.ts`), and their labels come from `intro.bug` and `intro.coffee`.
 
+**News panel.** `news-panel.ts` opens a release's announcement over the menu when `NEWS_FOR` (`src/content/news/index.ts`) names the build's version; `main.ts` asks once, after the title's first frame. The text is Markdown drawn by `news-markdown.ts` ([NEWS.md](../design/built/feel/NEWS.md)).
+
 Every player-facing word goes through `i18n/` ([LOCALIZATION.md](LOCALIZATION.md)): `hud.toast(key, params)` takes a message key, item texts come from `itemText(def)` and friends, numbers from `fmtNum`. Changing language calls `Hud.relocalize()`, which redraws every surface on screen from its last inputs. The debug readout stays English on purpose.
 
 ## Debug console

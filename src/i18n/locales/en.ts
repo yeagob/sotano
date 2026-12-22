@@ -227,6 +227,10 @@ const messages = {
   'graphics.lightOn': 'On',
   'graphics.lightOff': 'Off',
   'inv.closeLabel': 'Close',
+  // the news panel (issue #1188): the news itself is Markdown, in src/content/news
+  'news.close': 'Close',
+  'news.hide': 'Don’t show this again',
+  'news.bannerPending': 'Banner pending: preview only',
   'inv.close.touch': 'Tap ✕ to close',
   'inv.close.pad': 'B to close',
   'death.restart.touch': 'Tap to begin again',
