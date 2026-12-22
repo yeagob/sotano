@@ -2,7 +2,7 @@
 
 Fuente única para el cursor de revisión, en orden alfabético de ID. No cambiar identificadores al renombrar. Antes de revisar, leer ficha completa y después validar por separado nombre, frases, enseñanza y efecto. Mantener la misma frase al recoger y en pausa, salvo decisión explícita. Intentar que tenga ritmo y rima natural en castellano e inglés, sin perder el sentido; no sustituir texto aprobado por propuestas sin validar. La fuente es opcional: solo se muestra si se conserva deliberadamente. Uso del lector: [READ-PRACTICE](../../tools/book-editor/READ-PRACTICE.md).
 
-**Siguiente/en curso:** `like-water`. `dowsing` sigue aplazada, sin cambios.
+**Siguiente/en curso:** `meditations`. `dowsing` sigue aplazada, sin cambios.
 
 | ID | Revisión | Integración |
 | --- | --- | --- |
@@ -66,7 +66,13 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 
 | `kundalini` | Serpiente Kundalini; una copia, +10 % y bonos fijos, sin aura | #1157 |
 | `ledge-grab` | Buscar un apoyo; textos aprobados y coordinación con Desafiar la gravedad | #1156 |
+| `like-water` | Encauzar la creatividad, aprobada | #1164 |
+| `lionsmane` | Usar la cabeza, aprobada | #1164 |
 | `wall-slide` | Desafiar la gravedad; milagro pasivo, una copia y coordinación con Buscar un apoyo | #1156 |
+
+| `luciddream` | Sueño lúcido; llaves, desbloqueo del Sol y nuevo icono | #1166 |
+
+| `manthinketh` | Manifestar; 25 % menos de caída; otros efectos e icono intactos | #1168 |
 
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.

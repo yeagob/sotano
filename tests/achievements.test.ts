@@ -98,7 +98,7 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
 
   it('has six synergy achievements, one first time per synergy, each waiting for a real synergy of content/synergies.ts', () => {
     const synergies = ACHIEVEMENTS.filter(d => d.id.startsWith('synergy.'));
-    expect(ids(synergies)).toEqual(['synergy.one-clear-cut', 'synergy.somatic-release', 'synergy.compound-effect', 'synergy.flooding', 'synergy.hearth', 'synergy.doublehelix']);
+    expect(ids(synergies)).toEqual(['synergy.spider-sense', 'synergy.somatic-release', 'synergy.compound-effect', 'synergy.flooding', 'synergy.hearth', 'synergy.doublehelix']);
     for (const d of synergies) {
       expect(d.on).toBe('synergyOn');
       expect(d.times).toBeUndefined();
@@ -465,7 +465,9 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
   });
 
   it('a synergy achievement unlocks on its own synergy only, and an event for another synergy leaves it locked', () => {
-    expect(ids(run(EMPTY, 'synergyOn', { synergy: 'one_clear_cut' }).unlocked)).toEqual(['synergy.one-clear-cut']);
+    expect(ids(run(EMPTY, 'synergyOn', { synergy: 'spider_sense' }).unlocked)).toEqual(['synergy.spider-sense']);
+    expect(ids(run(EMPTY, 'synergyOn', { synergy: 'one_clear_cut' }).unlocked)).toEqual([]);
+    expect(RETIRED_ACHIEVEMENTS).toContain('synergy.one-clear-cut');
     expect(ids(run(EMPTY, 'synergyOn', { synergy: 'one-clear-cut' }).unlocked)).toEqual([]);
     expect(ids(run(EMPTY, 'synergyOn', { synergy: 'doublehelix' }).unlocked)).toEqual(['synergy.doublehelix']);
     expect(ids(run(EMPTY, 'synergyOn', { synergy: 'flooding' }).unlocked)).not.toContain('synergy.hearth');

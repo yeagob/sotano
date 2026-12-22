@@ -23,7 +23,7 @@ The runtime atlas has the same canvas shape, filters and colour space. If the en
 
 The dimension is a page of its own (a second Vite entry, `dimension.html`, built with the game). It talks to the game only through `src/dimension/bridge.ts`: `ready`, `complete` (its post-it of marks is complete; said when it completes and on every visit after) and `leave` (the player flew into its return portal). The game takes messages only from its own frame and its own origin.
 
-While the dimension is open or loading, `Game.frame` returns at once (`realmFrame`): nothing simulates or draws, the input is released and the game's sound is held (`suspendAudio`). On `leave` the frame goes, the chunks mesh again behind the spinner, the sound comes back, the player stands two blocks before the frame, and a complete post-it gives Remember Breathing once per run (`Game.give('kiai')`; the practice is in no pool, `pools: { secret: 1 }`).
+While the dimension is open or loading, `Game.frame` returns at once (`realmFrame`): nothing simulates or draws, the input is released and the game's sound is held (`suspendAudio`). On `leave` the frame goes, the chunks mesh again behind the spinner, the sound comes back, the player stands two blocks before the frame. A complete post-it (the save's `postit`) makes the secret room place Remember Breathing in front of the portal, once per run (`Game.placeSecretGift`, picked up by the touch rules; the practice is in no pool, `pools: { secret: 1 }`).
 
 ## Checks
 

@@ -16,14 +16,14 @@ Our intentions transform reality. We are instances of God.
 
 ## What it does
 
-Digging ×4 and strength ×1.5. Shot speed +50% and intentions drop by half = they travel twice as far.
+Digging ×4 and strength ×1.5. Shot speed +50% and 25% less projectile drop.
 
 ## Stats and events
 
 - mining: x4
 - damage: x1.5
 - shot speed: +50%
-- intention drop: x0.5
+- intention drop: x0.75
 
 ## Synergies and chakra
 

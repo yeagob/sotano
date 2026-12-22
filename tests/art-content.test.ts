@@ -59,8 +59,9 @@ describe('item icons (§10.1)', () => {
   it('uses palette tokens and the approved colour budgets, never life/cold (light only for light itself)', () => {
     for (const d of ITEMS) {
       const cols = new Set(Object.values(d.icon.palette));
-      // The exact seven-colour Fury sprite is the single approved two-ramp exception (§10.1).
-      expect(cols.size, `${d.id}: colours`).toBeLessThanOrEqual(d.id === 'kindling' ? 7 : 4);
+      // Exact author-approved multi-ramp sprites only (§10.1); the normal cap remains four.
+      const cap = d.id === 'kindling' || d.id === 'lionsmane' ? 7 : d.id === 'like-water' ? 6 : 4;
+      expect(cols.size, `${d.id}: colours`).toBeLessThanOrEqual(d.id === 'luciddream' ? 5 : cap);
       for (const c of cols) {
         const t = tokenOf.get(c);
         expect(t, `${d.id}: colour ${c.toString(16)} is not a palette token`).toBeDefined();

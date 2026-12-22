@@ -5,7 +5,7 @@ import { defineItem, hook } from '../../items/types';
 export const NEIGHBOURS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
 /** The 26 neighbours sharing a face, an edge or a corner. The separate six-face list remains
- * exported above for the existing Flooding synergy. */
+ * exported above for the existing Total Expansion synergy (id `flooding`). */
 const CUBE_NEIGHBOURS: readonly (readonly [number, number, number])[] = Array.from({ length: 27 }, (_, i) =>
   [Math.floor(i / 9) - 1, Math.floor(i / 3) % 3 - 1, i % 3 - 1] as const)
   .filter(([x, y, z]) => x !== 0 || y !== 0 || z !== 0);
