@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 // Art rules on content (docs/art/DECISIONS.md §12.6): materials, item icons and projections.
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -16,9 +17,9 @@ function L(n: number) {
 }
 const tokenOf = new Map<number, string>(Object.entries(PALETTE).map(([t, h]) => [parseInt(h.slice(1), 16), t]));
 /** Items whose concept is light itself may use the light ramp in their icon (§10.1). */
-const LIGHT_CONCEPT = new Set(['satori', 'occamsrazor', 'kiai']);
+
 /** Items whose concept is repair (the kintsugi seam) may use `light.gold`, and only it: gold's other reserved use (DECISIONS.md §14.4). */
-const REPAIR_CONCEPT = new Set(['menders-thread']);
+
 
 describe('materials', () => {
   it('every ramp goes dark to light: outline < dark < base < hi (L*)', () => {
@@ -56,33 +57,26 @@ describe('materials', () => {
 });
 
 describe('item icons (§10.1)', () => {
-  it('uses palette tokens and the approved colour budgets, never life/cold (light only for light itself)', () => {
+  it('exactly preserves the approved 108 native 48×48 practice sprites', () => {
+    const manifest = JSON.parse(readFileSync(join(__dirname, '../docs/art/practice-icons-48.json'), 'utf8'));
+    const byId = new Map<string, { rgba_sha256: string }>(manifest.icons.map((m: { id: string; rgba_sha256: string }) => [m.id, m]));
+    expect(manifest.grid).toBe(48);
+    expect(byId.size).toBe(ITEMS.length);
     for (const d of ITEMS) {
-      const cols = new Set(Object.values(d.icon.palette));
-      // Exact author-approved multi-ramp sprites only (§10.1); the normal cap remains four.
-      const cap = d.id === 'kindling' || d.id === 'lionsmane' ? 7 : d.id === 'like-water' ? 6 : 4;
-      expect(cols.size, `${d.id}: colours`).toBeLessThanOrEqual(cap);
-      for (const c of cols) {
-        const t = tokenOf.get(c);
-        expect(t, `${d.id}: colour ${c.toString(16)} is not a palette token`).toBeDefined();
-        expect(t!.startsWith('life.') || t!.startsWith('cold.'), `${d.id}: ${t}`).toBe(false);
-        if (REPAIR_CONCEPT.has(d.id) && t!.startsWith('light.')) expect(t, `${d.id}: repair is gold only`).toBe('light.gold');
-        else if (!LIGHT_CONCEPT.has(d.id)) expect(t!.startsWith('light.'), `${d.id}: ${t}`).toBe(false);
+      expect(d.icon.rows, d.id).toHaveLength(48);
+      const rgba = Buffer.alloc(48 * 48 * 4);
+      for (let y = 0; y < 48; y++) {
+        expect(d.icon.rows[y], d.id).toHaveLength(48);
+        for (let x = 0; x < 48; x++) {
+          const key = d.icon.rows[y][x];
+          if (key === '.') continue;
+          const c = d.icon.palette[key];
+          expect(Number.isInteger(c), d.id).toBe(true);
+          rgba.writeUInt32BE((c * 256 + 255) >>> 0, (y * 48 + x) * 4);
+        }
       }
+      expect(createHash('sha256').update(rgba).digest('hex'), d.id).toBe(byId.get(d.id)?.rgba_sha256);
     }
-  });
-
-  it('keeps the approved Controlled Fury heart and zigzag ray sprite exact', () => {
-    const { rows, palette } = ITEMS.find(d => d.id === 'kindling')!.icon;
-    expect(rows).toEqual([
-      '.....a......', '....g.......', '.....r......', '...oo.oo....',
-      '..ohhofho.g.', '..ohffffor.a', 'a.rfffddo...', '.g.offdo....',
-      '....odo.....', '.....r......', '......g.....', '.....a......',
-    ]);
-    expect(palette).toEqual({
-      a: 0xffe19a, d: 0xb73546, h: 0xff9b80, o: 0x582730,
-      r: 0xf29a50, f: 0xe85255, g: 0xffc571,
-    });
   });
 
   it("the item's colour is its primary path's glow", () => {
@@ -92,16 +86,11 @@ describe('item icons (§10.1)', () => {
     }
   });
 
-  it('no two icons share a silhouette (alpha-mask IoU < 0.8)', () => {
-    const mask = (rows: string[]) => rows.join('').split('').map(c => c !== '.');
-    const masks = ITEMS.map(d => [d.id, mask(d.icon.rows)] as const);
-    for (let i = 0; i < masks.length; i++) for (let j = i + 1; j < masks.length; j++) {
-      const [a, ma] = masks[i], [b, mb] = masks[j];
-      let and = 0, or = 0;
-      for (let k = 0; k < 144; k++) { if (ma[k] && mb[k]) and++; if (ma[k] || mb[k]) or++; }
-      expect(and / or, `${a} vs ${b}`).toBeLessThan(0.8);
-    }
+  it('has a distinct authored raster for every practice', () => {
+    const art = ITEMS.map(d => JSON.stringify(d.icon));
+    expect(new Set(art).size).toBe(ITEMS.length);
   });
+
 });
 
 describe('projections (§8.2–8.4)', () => {

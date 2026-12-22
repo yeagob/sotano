@@ -10,10 +10,10 @@ A synergy is a rule that switches on while a set of practices is held together. 
 | [Somatic Release](SOMATIC-RELEASE.md) | Symbolic Act + Grounding | Blocks you kick become volatile: they burst on impact, like thrown blocks under Symbolic Act. |
 | [Compound Effect](COMPOUND-EFFECT.md) | Kaizen + Mindful Focus | Intentions pierce stone and brick as well: the pierce tier is at least 1. |
 | [Hearth](../FIRE.md#hearth-synergy) | Three practices with the fire tag (Kindling counts) | Damage +1 and fire rate ×1.1. A fire burst (Kindling's flare, Stolen Fire's burst) warms you a quarter heart, at most every 4 s, while you are hurt. |
-| [Flooding](FLOODING.md) | Exposure + Habit Stacking | Habit Stacking's neighbour rule is switched off while Flooding is held. In its place, every block break (except the chain of a break that came from this rule) shatters the same-material neighbours outright. |
+| [Total Expansion](FLOODING.md) | Exposure + Habit Stacking | When you break or heal a block, the effect reaches blocks of the same material that share a face with it. It doesn't chain. |
 
 The seven chakras are also synergies in code, with a count of four practices that share a chakra tag. They have their own folder: [chakras](../chakras/README.md).
 
 ## Open questions
 
-- F1 (Flooding): the rule follows every block break, while the design text says contact. See [Flooding](FLOODING.md).
+- None open. The owner settled the Total Expansion rule in #952 (every break from any source, and the same rule for heals). See [Total Expansion](FLOODING.md).

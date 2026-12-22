@@ -5,7 +5,7 @@ Up: [Testing](README.md) · [Realms](../architecture/REALMS.md)
 ## Candidate scope
 
 1. Measure the cold start. Ship real boot progress and a baked atlas with matching pixels and a procedural fallback.
-2. Profile Continue separately. Replace the nested 3D resume preview with a static view or the title backdrop, preserving saves and Continue itself. Compare peak native process memory and context losses, not just JavaScript heap.
+2. Profile Continue separately. The nested 3D resume preview was replaced by the title backdrop (#839), preserving saves and Continue itself. Compare peak native process memory and context losses, not just JavaScript heap.
 3. Start with a conservative backing resolution on constrained devices, then adapt visual resolution and the mesh budget based on frame measurements. Keep HUD resolution, physics, RNG, collision, saves and puzzle visibility unchanged.
 4. Prime the required nearby meshes first. Move nonessential images and exterior setup out of the critical path. For stairs, the tree and distant zones, preload before the boundary; only show the loading overlay if critical collision/visual data is not ready. Preserve the deterministic order of reservations and save replay. Avoid sparse voxel storage unless native-memory evidence justifies it.
 

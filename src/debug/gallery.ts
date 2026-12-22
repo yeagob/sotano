@@ -28,7 +28,7 @@ import { TIERS, type Tier } from '../enemies/tiers';
 import { pickupMesh } from '../entities/pickups';
 import { doorTexture, logTopCanvas, materialCanvas, paintCracks, type DoorLook } from '../render/atlas';
 import { buildChest } from '../render/chest-model';
-import { applyPaletteCss, hudIconUrl, iconCanvas } from '../render/icons';
+import { applyPaletteCss, hudIconUrl, iconCanvas, iconDisplaySize } from '../render/icons';
 import { bombsGallery } from './gallery/bombs';
 import { bookGallery } from './gallery/book';
 import { skyBlocksGallery } from './gallery/sky-blocks';
@@ -132,6 +132,16 @@ export function runGallery(params: URLSearchParams) {
     return c;
   };
 
+  const practiceIconAt = (def: Parameters<typeof iconCanvas>[0], scale: number) => {
+    const source = iconCanvas(def, scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = iconDisplaySize(scale);
+    const g = canvas.getContext('2d')!;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(source, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  };
+
   if (show('palette')) {
     head('Palette (token · L*)');
     const r = row();
@@ -180,10 +190,10 @@ export function runGallery(params: URLSearchParams) {
       const box = document.createElement('div');
       box.className = 'row';
       // the renderer caches its canvases: show copies at the game's integer scales
-      for (const k of [2, 3, 5]) box.appendChild(scaled(iconCanvas(d, k), 1));
+      for (const k of [2, 3, 5]) box.appendChild(practiceIconAt(d, k));
       fig(r, box, d.id);
-      fig(r, scaled(iconCanvas(d, 1), 3), '', 'on-black');
-      fig(r, scaled(iconCanvas(d, 1), 3), '', 'on-white');
+      fig(r, practiceIconAt(d, 3), '', 'on-black');
+      fig(r, practiceIconAt(d, 3), '', 'on-white');
     }
     // the kitchen's meals (issue #291) beside the potion bottle they used to share
     head('Meals: the kitchen\'s two dishes, icons at ×2, ×3, ×5 on slate, and ×3 on black and white');
@@ -193,10 +203,10 @@ export function runGallery(params: URLSearchParams) {
       if (only && d.id !== only && `flask.${potion}` !== only) continue;
       const box = document.createElement('div');
       box.className = 'row';
-      for (const k of [2, 3, 5]) box.appendChild(scaled(iconCanvas(d, k), 1));
+      for (const k of [2, 3, 5]) box.appendChild(practiceIconAt(d, k));
       fig(meals, box, potion);
-      fig(meals, scaled(iconCanvas(d, 1), 3), '', 'on-black');
-      fig(meals, scaled(iconCanvas(d, 1), 3), '', 'on-white');
+      fig(meals, practiceIconAt(d, 3), '', 'on-black');
+      fig(meals, practiceIconAt(d, 3), '', 'on-white');
     }
   }
 
@@ -208,10 +218,10 @@ export function runGallery(params: URLSearchParams) {
       const d = { id, icon };
       const box = document.createElement('div');
       box.className = 'row';
-      for (const k of [2, 3, 5]) box.appendChild(scaled(iconCanvas(d, k), 1));
+      for (const k of [2, 3, 5]) box.appendChild(practiceIconAt(d, k));
       fig(r, box, id);
-      fig(r, scaled(iconCanvas(d, 1), 3), '', 'on-black');
-      fig(r, scaled(iconCanvas(d, 1), 3), '', 'on-white');
+      fig(r, practiceIconAt(d, 3), '', 'on-black');
+      fig(r, practiceIconAt(d, 3), '', 'on-white');
     }
   }
 
@@ -342,7 +352,7 @@ export function runGallery(params: URLSearchParams) {
     for (const d of ITEMS.filter(i => i.tags?.includes('milagros'))) {
       const box = document.createElement('div');
       box.className = 'row';
-      for (const k of [2, 3, 5]) box.appendChild(scaled(iconCanvas(d, k), 1));
+      for (const k of [2, 3, 5]) box.appendChild(practiceIconAt(d, k));
       fig(ri, box, d.id);
     }
   }

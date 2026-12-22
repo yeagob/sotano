@@ -64,8 +64,9 @@ describe('meal icons (issue #291)', () => {
 
   it('each cookable meal reads as its own silhouette against every item icon (alpha-mask IoU < 0.8)', () => {
     for (const id of COOKABLE) {
-      const m = mask(flaskIcon(id).rows);
-      for (const d of ITEMS) expect(iou(m, mask(d.icon.rows)), `${id} vs ${d.id}`).toBeLessThan(0.8);
+      const norm = (rows: readonly string[]) => Array.from({ length: 48 * 48 }, (_, i) => rows[Math.floor(Math.floor(i / 48) * rows.length / 48)][Math.floor((i % 48) * rows.length / 48)] !== ".");
+      const m = norm(flaskIcon(id).rows);
+      for (const d of ITEMS) expect(iou(m, norm(d.icon.rows)), `${id} vs ${d.id}`).toBeLessThan(0.8);
     }
     expect(iou(mask(flaskIcon('meal-small').rows), mask(flaskIcon('meal-hearty').rows))).toBeLessThan(0.8);
   });

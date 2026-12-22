@@ -1054,7 +1054,7 @@ const messages = {
   'death.title': 'The intention faded',
   // completion percentage (COMPLETION.md): the pause card and the death screen
   'completion.title': 'Completion {percent}%',
-  'completion.part.floors': 'Floors',
+  'completion.part.floors': 'Places',
   'completion.part.bosses': 'Bosses',
   'completion.part.achievements': 'Achievements',
   'completion.part.practices': 'Practices',
@@ -1309,8 +1309,9 @@ const messages = {
   'teach.eyecontact.lesson': "When someone is telling you something, listen without rehearsing your reply. Give yourself time to hear how they feel and to notice how you feel. Sometimes, when you look the person in front of you in the eye, you discover something about yourself too.",
   'teach.waymark.quote': 'Wherever you last knew yourself, the way back is open.',
   'teach.waymark.lesson': 'Mark the place where you last knew yourself. A stone on a long path is not a sign that you were lost: it tells the next walker, and you, that the way is known. Return to it whenever the path turns hard.',
-  'teach.luciddream.quote': 'You know the walls are made of you.',
-  'teach.luciddream.lesson': 'Some walls are only habits of seeing. In a lucid moment, name the wall, ask what it is made of, and walk through it slowly. Then come back to firm ground and carry with you what you saw.',
+  'toast.lucidUnlocked': 'Lucid Dream unlocked',
+  'teach.luciddream.quote': 'Walls are made of dreams. And dreams are made of you.',
+  'teach.luciddream.lesson': 'When you realize you are dreaming without waking up, you can sometimes influence what happens. If you find a wall, do not try to go through it. That is impossible. Instead, see the truth: there are no walls.',
   'teach.visualization.quote': 'See it clearly first, and your body knows the way.',
   'teach.visualization.lesson': 'Before something important, close your eyes and rehearse it in detail: the place, the steps, how it feels to do it well. Include what might go wrong and how you would answer. Then go and do it.',
   'teach.dialectic.quote': 'What is hard to picture on your own begins to take shape together.',
@@ -1643,7 +1644,7 @@ const messages = {
   'achievement.synergy.compound-effect.name': 'Small Gains Add Up',
   'achievement.synergy.compound-effect.desc': 'Hold Kaizen and Mindful Focus together: the synergy Compound Effect turns on.',
   'achievement.synergy.flooding.name': 'Facing It All',
-  'achievement.synergy.flooding.desc': 'Hold Step Outside Your Comfort Zone and Chain of Favors together: the synergy Flooding turns on.',
+  'achievement.synergy.flooding.desc': 'Hold Step Outside Your Comfort Zone and Chain of Favors together: the synergy Total Expansion turns on.',
   'achievement.synergy.hearth.name': 'By the Fire',
   'achievement.synergy.hearth.desc': 'Hold three fire practices at once: the synergy Hearth turns on.',
   'achievement.synergy.doublehelix.name': 'Helix of Life',
@@ -1691,7 +1692,7 @@ const messages = {
   'sun.gate.name': 'The gods of nature',
   'sun.gate.line': 'Only the company and the approval of the gods of nature can take you toward totality.',
   'achievement.bestiary.full.name': 'Know Thyself',
-  'achievement.bestiary.full.desc': 'Complete the bestiary: see every projection in black, yellow and red, hostile and as an ally.',
+  'achievement.bestiary.full.desc': 'Complete the bestiary: meet every creature, presence, guardian and herd, and see every projection in black, yellow and red, hostile and as an ally.',
 
   // ── the hidden book: a quotation's translation note (PANELS §4b) ──
   'book.quote.translated': 'Our translation',

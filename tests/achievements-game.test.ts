@@ -4,13 +4,14 @@
 // WebGL, so its wiring is checked in the browser; the rules it calls are checked here.
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS } from '../src/content/achievements';
+import { ACHIEVEMENTS, BESTIARY_ACHIEVEMENT } from '../src/content/achievements';
 import { chakrasComplete } from '../src/content/chakras';
 import { ITEM_BY_ID } from '../src/content/items';
 import { CRATE_DROP_MIN, crateChanceInBand } from '../src/content/tables/crates';
 import { CRATE_CHANCE_CAP, EXTRA_PRACTICE_BAND, FIXED_PRACTICES, gainsAt, rootsRewards, rootsCrateChance } from '../src/content/tables/roots-mastery';
 import { AchievementKeeper, cardKeys, gainParams, gainText, noticeKeys, noticeMillis, NOTICE_LONG_CHARS, sittingPayload, tollMayOpen, type AchievementNotice } from '../src/game/achievement-keeper';
 import { mastery, type Payload } from '../src/game/achievements';
+import { bestiaryVariations, completedCategories, completion, contentIds, variationsOf } from '../src/game/completion';
 import { defaultMeta, loadMeta, mergeMeta, type LoadedMeta, type MetaStore } from '../src/game/meta';
 import { drawRootsItems, spotKey } from '../src/game/roots-draws';
 import { EN, type MessageKey } from '../src/i18n/locales/en';
@@ -360,8 +361,8 @@ describe('the Roots and the way up, the Listener, the book and bedrock (ACHIEVEM
     expect(ids(k.track('completionPart', { part: 'practices' }, NOW + 2))).toEqual(['completion.practices']);
     expect(ids(k.track('completionPart', { part: 'floors' }, NOW + 3))).toEqual(['completion.floors']);
     expect(ids(k.track('completionPart', { part: 'recipes' }, NOW + 4))).toEqual(['completion.recipes']);
-    // the bestiary has no category achievement (bestiary.full is its own, issue #360)
-    expect(ids(k.track('completionPart', { part: 'bestiary' }, NOW + 5))).toEqual([]);
+    // the bestiary's category is bestiary.full (issue #360): its 100% unlocks that achievement, and nothing else
+    expect(ids(k.track('completionPart', { part: 'bestiary' }, NOW + 5))).toEqual(['bestiary.full']);
   });
 
   it('the sandbox unlocks no category achievement and writes nothing (issue #361)', () => {
@@ -369,15 +370,37 @@ describe('the Roots and the way up, the Listener, the book and bedrock (ACHIEVEM
     const store: MetaStore = { read: () => null, write: () => { writes++; } };
     const sandbox = session(loadMeta(store), store);
     sandbox.live = false;
-    for (const part of ['floors', 'bosses', 'practices', 'recipes']) expect(sandbox.track('completionPart', { part }, NOW)).toEqual([]);
+    for (const part of ['floors', 'bosses', 'practices', 'recipes', 'bestiary']) expect(sandbox.track('completionPart', { part }, NOW)).toEqual([]);
     expect(writes).toBe(0);
   });
 
-  it('Know Thyself: the bestiary complete unlocks bestiary.full once, and nothing else', () => {
+  it('Know Thyself: the bestiary part at 100% unlocks bestiary.full once, and nothing else', () => {
     const { record, store } = fresh();
     const k = session(record, store);
-    expect(ids(k.track('bestiaryComplete', { projections: 40 }, NOW))).toEqual(['bestiary.full']);
-    expect(ids(k.track('bestiaryComplete', { projections: 40 }, NOW + 1))).toEqual([]);
+    expect(ids(k.track('completionPart', { part: 'bestiary' }, NOW))).toEqual(['bestiary.full']);
+    expect(ids(k.track('completionPart', { part: 'bestiary' }, NOW + 1))).toEqual([]);
+  });
+
+  it('Know Thyself stays locked while one creature is missing, even with every variation of every projection seen', () => {
+    const content = contentIds();
+    const variations = content.variations ?? {};
+    const projections = Object.keys(variations);
+    const others = content.bestiary.filter(id => !(id in variations));
+    const withoutOne = [...projections.flatMap(id => variationsOf(id)), ...others.slice(1)];
+    const incomplete = completion({ achievements: {}, roots: { page: 1 }, firsts: { bestiary: withoutOne } }, content);
+    expect(bestiaryVariations({ bestiary: withoutOne }, content).complete).toBe(projections.length);
+    expect(incomplete.parts.bestiary).toEqual({ done: content.bestiary.length - 1, total: content.bestiary.length });
+    const { record, store } = fresh();
+    const k = session(record, store);
+    // the game emits completionPart only for the categories at 100% (completedCategories, completion.ts)
+    const due = completedCategories(incomplete, id => k.unlocked(id));
+    expect(due).not.toContain('bestiary');
+    for (const part of due) k.track('completionPart', { part }, NOW);
+    expect(k.unlocked(BESTIARY_ACHIEVEMENT)).toBe(false);
+    // the last creature seen completes the part, and the achievement follows once
+    const complete = completion({ achievements: {}, roots: { page: 1 }, firsts: { bestiary: [...withoutOne, others[0]] } }, content);
+    expect(completedCategories(complete, id => k.unlocked(id))).toContain('bestiary');
+    expect(ids(k.track('completionPart', { part: 'bestiary' }, NOW + 1))).toEqual([BESTIARY_ACHIEVEMENT]);
   });
 
   it('once a bedrock achievement is in the save, the check can stop: unlocked() says so', () => {
@@ -622,4 +645,42 @@ it('preserves achievements earned before a debug command and resumes tracking ne
   expect(k.unlocked('boss.resistance.destroyed')).toBe(true);
   k.debugRun = false;
   expect(k.track('bossOvercome', turned, NOW + 2)).toHaveLength(1);
+});
+
+describe('the post-it of the dimension is complete (issue #595): kept across runs like the pact', () => {
+  it('is recorded once, through the keeper, and a sandbox or a read-only record writes nothing', () => {
+    const { record, store } = fresh();
+    const k = session(record, store);
+    expect(k.postit).toBe(false);
+    k.recordPostit();
+    expect(k.postit).toBe(true);
+    const writes = store.writes;
+    k.recordPostit();
+    expect(store.writes).toBe(writes);
+    expect(loadMeta(store).postit).toBe(true);
+
+    const lab = fresh();
+    const off = session(lab.record, lab.store);
+    off.live = false;
+    off.recordPostit();
+    expect(lab.store.writes).toBe(0);
+    expect(lab.record.postit).toBeUndefined();
+
+    const ro = fresh();
+    ro.record.readOnly = true;
+    session(ro.record, ro.store).recordPostit();
+    expect(ro.store.writes).toBe(0);
+  });
+
+  it('two tabs keep it: the merge is an OR, and a stored completion is never lost', () => {
+    const base = defaultMeta();
+    expect(mergeMeta(base, { ...base, postit: true }).postit).toBe(true);
+    expect(mergeMeta({ ...base, postit: true }, base).postit).toBe(true);
+    expect(mergeMeta(base, base).postit).toBeUndefined();
+  });
+
+  it('is an optional field of the save: absent reads as not complete', () => {
+    expect(loadMeta(memory(JSON.stringify({ v: 2, staircase: false, roots: { page: 1 }, achievements: {}, counts: {}, postit: true }))).postit).toBe(true);
+    expect(loadMeta(memory(JSON.stringify({ v: 2, staircase: false, roots: { page: 1 }, achievements: {}, counts: {} }))).postit).toBeUndefined();
+  });
 });

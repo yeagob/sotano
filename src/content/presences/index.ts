@@ -312,9 +312,11 @@ export interface MessengerPlan {
   childFloor?: number;
 }
 
-/** One Listener per Tree floor, in a quiet normal room. */
-export function placePresences(rooms: PlacedRoom[], floor: number, rng: Rng): void {
-  if (floor === 0 || level(floor).kind !== 'tree') return;
+/** One Listener per Tree floor, in a quiet normal room; with `deepListeners`, one per random floor as well. */
+export function placePresences(rooms: PlacedRoom[], floor: number, rng: Rng, deepListeners = false): void {
+  // from QUIET_DEEP_GENERATION (#488) the random floors 6 to 9 keep a Listener too, in one of their quiet rooms
+  const kind = level(floor).kind;
+  if (floor === 0 || (kind !== 'tree' && !(deepListeners && kind === 'random'))) return;
   const normal = rooms.filter(r => r.type === 'normal' && r.presence === undefined);
   if (!normal.length) return;
   const quiet = normal.filter(r => r.enemies.length === 0);

@@ -14,6 +14,8 @@ The Listener is a pale stone figure of bone, a tall column with a paper-coloured
 
 On each floor from 1 to 5, one room is chosen from the normal rooms that hold no projections, seeded by the floor. Its room is not sealed, since it holds no roster. Floor 0 holds none. A floor holds one Listener, placed when the floor is built; once it has dropped its reward it is gone, and the floor holds none for the rest of the run.
 
+From generation 64 (`QUIET_DEEP_GENERATION`, issue #488, the current generation) the random floors 6 to 9 hold one Listener each as well, on floors 8 and 9 in one of their quiet rooms ([PACING](../levels/floors/PACING.md)), so a run meets up to nine.
+
 ## What the player meets
 
 - **Replies.** If the player carries no heart, each time they come near with something else on top of the hand, the Listener names that thing and says it is not what it waits for. With empty hands it says so. It answers at most once every four seconds.

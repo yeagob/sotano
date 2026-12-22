@@ -5,7 +5,7 @@ import { defineItem, hook } from '../../items/types';
 export const NEIGHBOURS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
 /** The 26 neighbours sharing a face, an edge or a corner. The separate six-face list remains
- * exported above for the existing Flooding synergy. */
+ * exported above for the existing Total Expansion synergy (id `flooding`). */
 const CUBE_NEIGHBOURS: readonly (readonly [number, number, number])[] = Array.from({ length: 27 }, (_, i) =>
   [Math.floor(i / 9) - 1, Math.floor(i / 3) % 3 - 1, i % 3 - 1] as const)
   .filter(([x, y, z]) => x !== 0 || y !== 0 || z !== 0);
@@ -29,20 +29,56 @@ export default defineItem({
   // Habit Stacking: each falling domino sets the next one in motion.
   icon: {
     rows: [
-      '............',
-      '.......cccc.',
-      '.......cacb.',
-      '.......ccab.',
-      '.ccc...cccb.',
-      '.cac...aaaa.',
-      '..ccc..dddb.',
-      '..bbb..dadb.',
-      '...bab.dddb.',
-      '...bbbcddbb.',
-      '......aaaaa.',
-      '............',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '.........................aaaaaa......aaaaaa.....',
+      '........................addddda.....addddda.....',
+      '.................a......adeedcc.....adeedcc.....',
+      '................adaa....adeedcc.....adeedcc.....',
+      '................aeedaa..adeedcc.....adeedcc.....',
+      '...............aeedddda.adeedcc.....adeedcc.....',
+      '...............aeeddda..adeedcc.....adeedcc.....',
+      '..............aeeddcca..adeedcc.....adeedcc.....',
+      '..............aeedcca...adeedcc.....adeedcc.....',
+      '.............aeeddcca...adeedcc.....adeedcc.....',
+      '.............aeedcca....adeedcc.....adeedcc.....',
+      '............aeeddcca....adeedcc.....adeedcc.....',
+      '............aeedcca.....adeedcc.....adeedcc.....',
+      '...........aeeddcca.....adeedcc.....adeedcc.....',
+      '...........aeedcca......adeedcc.....adeedcc.....',
+      '..........abeddcca......abbbbbc.....abbbbbc.....',
+      '..........eebbcca.......adeedcc.....adeedcc.....',
+      '.........aeeddbba.......adeedcc.....adeedcc.....',
+      '.........eeddcca........adeedcc.....adeedcc.....',
+      '........aeeddcca........adeedcc.....adeedcc.....',
+      '........eeddcca.........adeedcc.....adeedcc.....',
+      '.......aeeddcca.........adeedcc.....adeedcc.....',
+      '.......eeddcca..........adeedcc.....adeedcc.....',
+      '......aeeddcca..........adeedcc.....adeedcc.....',
+      '......eeddcca...........adeedcc.....adeedcc.....',
+      '.....aeeddcca...........adeedcc.....adeedcc.....',
+      '.....eeddcca............adeedcc.....adeedcc.....',
+      '....adddddda............adeedcc.....adeedcc.....',
+      '....addddda.............adeedcc.....adeedcc.....',
+      '....aadddda.............adeedcc.....adeedcc.....',
+      '......aada..............addddda.....addddda.....',
+      '........aa..............aaaaaa......aaaaaa......',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
     ],
-    palette: { a: pal('rock.f2.dark'), b: pal('path.emotion.glow'), c: pal('bone.paper'), d: pal('path.will.glow') },
+    palette: { 'a': 0x282636, 'b': 0x67575a, 'c': 0xbf8d63, 'd': 0xf9e8bb, 'e': 0xfff5d4 },
   },
   hooks: [
     hook('blockBreak', (e, api) => {

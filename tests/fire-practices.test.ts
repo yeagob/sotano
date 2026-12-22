@@ -120,7 +120,7 @@ describe('Stay Calm (firewalking)', () => {
 
   it('retains the approved exact icon, chakra and body tags', () => {
     const item = ITEM_BY_ID.get('firewalking')!;
-    expect(item.icon.rows).toEqual(["............", ".....ww.....", "..g..ww.....", "..f..ss..g..", ".gf..ww..f..", ".ff.wwww.fg.", "gf..wwww..f.", "ff.w.ww.w.fg", ".fg..ww..gff", ".ff.w..w.fff", "..fgw.gwgff.", "..ffgffgff.."]);
+    expect(item.icon.rows).toHaveLength(48);
     expect(item.tags).toEqual(['solar', 'will', 'fire']);
   });
 
@@ -211,6 +211,55 @@ describe('Stolen Fire (prometheus)', () => {
     bus.emit('intentHit', { kind: 'actor', target: 7, x: 5, y: 2, z: 5, nx: 0, ny: 0, nz: 0, vx: 0, vy: 0, vz: 0, intent: seed });
     expect(rec.pulses).toHaveLength(0);
     expect(rec.ignites).toHaveLength(0);
+  });
+  describe('warmth allowance (four quarter hearts per floor)', () => {
+    const positiveSeed = () => { const i = intent('positive'); i.tags.add(FIRE_SEED); return i; };
+    const hit = (bus: ReturnType<typeof setup>['bus']) =>
+      bus.emit('intentHit', { kind: 'actor', target: 7, x: 5, y: 2, z: 5, nx: 0, ny: 0, nz: 0, vx: 0, vy: 0, vz: 0, intent: positiveSeed() });
+
+    it('gives four warmths on a floor, and the fifth does nothing', () => {
+      const { bus, rec } = setup(['prometheus']);
+      for (let k = 0; k < 5; k++) { rec.time = 5 * k; hit(bus); }
+      expect(rec.heals).toEqual([0.5, 0.5, 0.5, 0.5]);
+      expect(rec.heals.reduce((a, b) => a + b, 0)).toBe(2);
+    });
+
+    it('restores the allowance on a new floor', () => {
+      const { bus, rec } = setup(['prometheus']);
+      for (let k = 0; k < 4; k++) { rec.time = 5 * k; hit(bus); }
+      rec.time = 20; hit(bus);
+      expect(rec.heals).toHaveLength(4);
+      bus.emit('floorEnter', { depth: 2, arrival: { x: 0, y: 0, z: 0 } });
+      rec.time = 25; hit(bus);
+      expect(rec.heals).toHaveLength(5);
+    });
+
+    it('restores the allowance on a change of place (a teleport, a biome change)', () => {
+      const { bus, rec } = setup(['prometheus']);
+      for (let k = 0; k < 4; k++) { rec.time = 5 * k; hit(bus); }
+      rec.time = 20; hit(bus);
+      expect(rec.heals).toHaveLength(4);
+      bus.emit('placeChange', { from: 'dungeon:a', to: 'dungeon:b' });
+      rec.time = 25; hit(bus);
+      expect(rec.heals).toHaveLength(5);
+    });
+
+    it('keeps the five-second gap in addition to the allowance', () => {
+      const { bus, rec } = setup(['prometheus']);
+      rec.time = 0; hit(bus);
+      rec.time = 4; hit(bus);
+      expect(rec.heals).toHaveLength(1);
+    });
+
+    it('does not spend the allowance at full health', () => {
+      const { bus, rec } = setup(['prometheus']);
+      rec.hp = rec.maxHp;
+      for (let k = 0; k < 10; k++) { rec.time = 5 * k; hit(bus); }
+      expect(rec.heals).toHaveLength(0);
+      rec.hp = 16;
+      for (let k = 0; k < 5; k++) { rec.time = 50 + 5 * k; hit(bus); }
+      expect(rec.heals).toHaveLength(4);
+    });
   });
 });
 

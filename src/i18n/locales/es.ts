@@ -1024,7 +1024,7 @@ export const ES: Catalog = {
     'death.title': 'La intención se apagó',
     // progreso del juego (COMPLETION.md): la pausa y la pantalla de muerte
     'completion.title': 'Progreso {percent}%',
-    'completion.part.floors': 'Pisos',
+    'completion.part.floors': 'Lugares',
     'completion.part.bosses': 'Jefes',
     'completion.part.achievements': 'Logros',
     'completion.part.practices': 'Prácticas',
@@ -1305,8 +1305,9 @@ export const ES: Catalog = {
     'teach.eyecontact.lesson': "Cuando alguien te esté contando algo, escucha sin preparar tu respuesta. Date tiempo para escuchar cómo se siente esa persona y para notar cómo te sientes tú. A veces, al mirar a los ojos a quien tienes delante, también descubres algo de ti",
     'teach.waymark.quote': 'Donde te reconociste por última vez, el camino de vuelta está abierto.',
     'teach.waymark.lesson': 'Marca el lugar donde te reconociste por última vez. Una piedra en un camino largo no es señal de que te perdiste: le dice al siguiente caminante, y a ti, que el camino es conocido. Vuelve a ella cuando el camino se ponga difícil.',
-    'teach.luciddream.quote': 'Sabes que las paredes están hechas de ti.',
-    'teach.luciddream.lesson': 'Algunas paredes son solo costumbres de mirar. En un momento lúcido, nombra la pared, pregunta de qué está hecha y atraviésala despacio. Luego vuelve al suelo firme y lleva contigo lo que viste.',
+    'toast.lucidUnlocked': 'Sueño lúcido desbloqueado',
+    'teach.luciddream.quote': 'Las paredes están hechas de sueños. Y los sueños están hechos de ti',
+    'teach.luciddream.lesson': 'Cuando te das cuenta de que estás soñando sin llegar a despertar, a veces puedes influir en lo que ocurre. Si encuentras una pared, no intentes atravesarla. Eso es imposible. En lugar de eso, comprende la verdad: no hay paredes',
     'teach.visualization.quote': 'Míralo claro primero, y tu cuerpo conoce el camino.',
     'teach.visualization.lesson': 'Antes de algo importante, cierra los ojos y ensáyalo con detalle: el lugar, los pasos, cómo se siente hacerlo bien. Incluye lo que podría salir mal y cómo responderías. Luego ve y hazlo.',
     'teach.dialectic.quote': 'Lo que a solas cuesta imaginar, entre dos se empieza a crear',
@@ -1636,7 +1637,7 @@ export const ES: Catalog = {
     'achievement.synergy.compound-effect.name': 'Lo pequeño suma',
     'achievement.synergy.compound-effect.desc': 'Lleva a la vez Kaizen y Atención plena: se activa la sinergia Efecto compuesto.',
     'achievement.synergy.flooding.name': 'Afrontarlo todo',
-    'achievement.synergy.flooding.desc': 'Lleva a la vez Salir de tu zona de confort y Cadena de favores: se activa la sinergia Inundación.',
+    'achievement.synergy.flooding.desc': 'Lleva a la vez Salir de tu zona de confort y Cadena de favores: se activa la sinergia Expansión total.',
     'achievement.synergy.hearth.name': 'Junto al fuego',
     'achievement.synergy.hearth.desc': 'Lleva a la vez tres prácticas de fuego: se activa la sinergia Hogar.',
     'achievement.synergy.doublehelix.name': 'Hélice de vida',
@@ -1683,7 +1684,7 @@ export const ES: Catalog = {
     'sun.platinum.fruit': 'Por tus frutos se te conocerá.',
     'sun.finale.return': 'Volver a las raíces',
     'achievement.bestiary.full.name': 'Conócete a ti mismo',
-    'achievement.bestiary.full.desc': 'Completa el bestiario: ve cada proyección en negro, amarillo y rojo, hostil y como aliada.',
+    'achievement.bestiary.full.desc': 'Completa el bestiario: conoce cada criatura, presencia, guardián y manada, y ve cada proyección en negro, amarillo y rojo, hostil y como aliada.',
 
     // ── the hidden book: a quotation's translation note (PANELS §4b) ──
     'book.quote.translated': 'Traducción nuestra',
@@ -2188,7 +2189,7 @@ export const ES: Catalog = {
       manthinketh: {
         name: 'Manifestar',
         description: 'Nuestras intenciones transforman la realidad. Somos instancias de Dios.',
-        effect: 'Excavación ×4 y fuerza ×1,5. \nVelocidad de disparo +50 % y las intenciones caen la mitad = llegan el doble de lejos.',
+        effect: 'Excavación ×4 y fuerza ×1,5. \nVelocidad de disparo +50 % y un 25 % menos de caída de las intenciones.',
       },
       meditations: {
         name: 'Meditar cada día',
@@ -2239,8 +2240,8 @@ export const ES: Catalog = {
       },
       luciddream: {
         name: 'Sueño lúcido',
-        description: 'En un sueño lúcido sabes que las paredes están hechas de ti. Recoge una bomba, una llave o un corazón y, durante unos segundos, vuelas a través de lo que te retiene.',
-        effect: 'Recoger una bomba, llave o corazón te deja volar durante 5 s: sin gravedad, atraviesas todos los bloques, también el lecho de roca (cada recogida añade tiempo, hasta 10). Las puertas siguen sólidas. Siempre sales a un espacio libre.',
+        description: 'Las paredes están hechas de sueños. Y los sueños están hechos de ti',
+        effect: 'Recoge una llave para volar y atravesar bloques durante 3 s, incluido el lecho de roca. Cada copia extra añade 2 s a la duración inicial. Cada llave que recojas antes de que termine el vuelo añade 2 s más que la anterior. Las puertas siguen siendo sólidas.',
       },
       tummo: {
         name: 'Fuego interior',
@@ -2255,7 +2256,7 @@ export const ES: Catalog = {
       prometheus: {
         name: 'Fuego robado',
         description: 'El fuego que se lleva a otros nunca se pierde para quien lo da.',
-        effect: 'Una intención de cada cinco (20%) es una semilla de fuego. Una semilla negativa estalla al impactar (1.6 bloques, 5 de daño) y prende fuego a los bloques inflamables a menos de 1.5 bloques. La explosión nunca te hace daño. Una semilla positiva te da calor: un cuarto de corazón, como mucho cada 5 segundos.',
+        effect: 'Una intención de cada cinco (20%) es una semilla de fuego. Una semilla negativa estalla al impactar (1.6 bloques, 5 de daño) y prende fuego a los bloques inflamables a menos de 1.5 bloques. La explosión nunca te hace daño. Una semilla positiva te da calor: un cuarto de corazón, como mucho cada 5 segundos y como mucho cuatro veces por piso (un corazón en total), y se recupera al llegar a otro piso o al cambiar de lugar (un teletransporte, un cambio de bioma). El calor a vida completa no gasta nada.',
         inspiredBy: 'El mito de Prometeo (Hesíodo, Esquilo)',
       },
       'self-distancing': {
@@ -2471,7 +2472,7 @@ export const ES: Catalog = {
       doublehelix: { name: 'Hélice de vida', description: 'Tus intenciones salen de un mismo punto y trazan dos hebras. Cada hebra afecta a las proyecciones que toca.' },
       somatic_release: { name: 'Liberación somática', description: 'Los bloques pateados también estallan.' },
       compound_effect: { name: 'Efecto compuesto', description: 'Los pasos pequeños con concentración profunda también atraviesan piedra y ladrillo.' },
-      flooding: { name: 'Inundación', description: 'Los miedos que atraviesas se llevan a sus vecinos con ellos.' },
+      flooding: { name: 'Expansión total', description: 'Cuando rompes o sanas un bloque, el efecto alcanza a los bloques contiguos del mismo material. No se encadena.' },
       hearth: { name: 'Hogar', description: 'Tres fuegos mantienen un lugar cálido. Donde un fuego estalla desde ti, te calientas un poco.' },
       chakra_root: { name: 'Chakra Raíz', description: 'Chakra abierto: tus pies encuentran el suelo. Más rápido, y tus patadas golpean más fuerte.' },
       chakra_sacral: { name: 'Chakra Sacro', description: 'Chakra abierto: te mueves como el agua. Lanzas más rápido y saltas más alto.' },

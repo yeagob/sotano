@@ -105,6 +105,12 @@ export function secretPieceOf(partId: string): SecretPiece | null {
   return CARTOGRAPHER_SILKS.has(partId) ? 'silk' : CARTOGRAPHER_SHELLS.has(partId) ? 'shell' : null;
 }
 
+/** Where the chamber's practice lies (issue #595): on the floor, in front of the frame's opening, in the block the row in
+ *  front of the portal's row. Nothing stands in the opening, and a body that steps back from it finds it at once. */
+export function secretGiftSpot(s: SecretRoom): { x: number; y: number; z: number } {
+  return { x: s.portal.x + 0.5, y: s.y0 + 0.45, z: s.portal.z - 0.5 };
+}
+
 /** Is a body standing at (x, y, z) (its feet) inside the frame's opening, the portal itself? */
 export function inSecretPortal(s: SecretRoom, x: number, y: number, z: number): boolean {
   const p = s.portal;
