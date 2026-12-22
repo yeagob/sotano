@@ -108,6 +108,8 @@ describe('"Don\'t show this again"', () => {
     expect(JSON.parse(mem.value!)).toEqual({ v: 1, dismissed: [ID] });
     expect(openPanel(mem.store).shown).toBeNull();
     expect(newsDismissed('another-news', mem.store)).toBe(false);
+    const otherOnly = memory(JSON.stringify({ v: 1, dismissed: ['another-news'] }));
+    expect(openPanel(otherOnly.store).shown, 'a dismissed other id does not hide this one').toBe(ID);
   });
 
   it.each(CLOSE_PATHS)('closed by %s without the tick, or with the tick taken back: it opens next time', how => {
