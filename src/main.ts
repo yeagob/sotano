@@ -9,6 +9,7 @@ import { initDom } from './i18n/dom';
 import { initLanding } from './game/landing';
 import { initEgoJournalSettings } from './game/ego-journal-settings';
 import { initSaveMenu } from './game/save-menu';
+import { startNews } from './game/news-panel';
 import { IndexedDbRunStore } from './save/run-store';
 import { RunAutosave } from './save/run-autosave';
 import { initAchievementsPage } from './game/achievements-page';
@@ -147,6 +148,10 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   }));
   screen.complete('frame');
   document.getElementById('loading')?.classList.add('hide');
+  // the menu is on screen: the news of this release, if it has any switched on (docs/design/built/feel/NEWS.md)
+  if (!egoScratch && !params.has('sandbox') && !params.has('sky')) {
+    startNews((id, o) => game.hud.openNews(id, o), { build: APP_VERSION, preview: import.meta.env.DEV || EGO_TEST_PREVIEW ? params.get('news') : null });
+  }
 
   const loop = (now: number) => {
     requestAnimationFrame(loop);

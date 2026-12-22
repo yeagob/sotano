@@ -157,7 +157,7 @@ const STAT_FMT: Record<StatName, (v: number) => string> = {
   breath: v => t('unit.seconds', { n: fmtNum(v, 1) }),
   missile: v => (v < 1 ? t('unit.crushNone') : t('unit.missileOn')),
   dash: v => (v < 1 ? t('unit.crushNone') : t('unit.dashOn')),
-  run: v => (v < 1 ? t('unit.crushNone') : t('unit.runOn')),
+  run: v => (v < 1 ? t('unit.crushNone') : v > 1 ? `${t('unit.runOn')} ${times(v)}` : t('unit.runOn')),
   crouch: v => (v < 1 ? t('unit.crushNone') : t('unit.crouchOn')),
   lavaWalk: v => (v < 1 ? t('unit.crushNone') : t('unit.seconds', { n: fmtNum(v, 1) })),
   twinCast: v => (v < 1 ? t('unit.off') : t('unit.alternate')),
@@ -254,6 +254,10 @@ export class StatSheet {
   /** Read-only counterfactual, computed by the same layers and limits as the live sheet. */
   withoutSources(sources: ReadonlySet<string>): Stats {
     return computeStats(this.mods.filter(m => !sources.has(m.source)));
+  }
+  /** Read-only counterfactual with some sources left out and some modifiers added (the copy preview, #950). */
+  counterfactual(without: ReadonlySet<string>, extra: readonly StatMod[]): Stats {
+    return computeStats([...this.mods.filter(m => !without.has(m.source)), ...extra]);
   }
   get all(): Stats { return (this.cache ??= computeStats(this.mods)); }
   get<K extends StatName>(k: K) { return this.all[k]; }

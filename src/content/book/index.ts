@@ -194,7 +194,7 @@ export const TITLE_BUDGET = 40;
 /** Characters per text field, counted with each placeholder at its longest label. Exported for the book editor. */
 export const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
   lesson: { title: 26, text: 240 },
-  plate: { title: 24, subtitle: 30, text: 220, note: 30 },
+  plate: { title: 25, subtitle: 30, text: 220, note: 30 },
   // Literary prose is checked for visual fit, not a fixed character count.
   prose: {},
   quote: { text: 440, author: 40, work: 48, publisher: 32 },
@@ -395,8 +395,8 @@ function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, 
     const training = layout === 'lesson' && typeof raw.image === 'string' && raw.image.startsWith('training/');
     const budget = training && field === 'text' ? 185
       : raw.id === '2-potion-effects-s' && field === 'text' ? 225
-      : raw.id === '2-potion-effects-s' && field === 'title' ? 24
-      : raw.id === '2-recipe-book-n' && field === 'title' ? 24
+      : raw.id === '2-potion-effects-s' && field === 'title' ? 25
+      : raw.id === '2-recipe-book-n' && field === 'title' ? 25
       : BUDGET[layout][field];
     const count = budget === undefined ? undefined : measured(refs, lang, value);
     if (budget !== undefined && count !== undefined && count > budget) {

@@ -13,7 +13,7 @@
 
 import { isChakra, KUNDALINI_ITEM } from '../content/chakras';
 import { Rng } from '../core/rng';
-import { StatSheet, diffStats, type Stats } from '../core/stats';
+import { StatSheet, diffStats, type StatMod, type Stats } from '../core/stats';
 import type { GameBus, WeaponId } from '../game/events';
 import { copyMods, copyLimit, isStackable, type HostApi, type ItemApi, type ItemDef, type ItemInstance, type Req, type SynergyDef } from './types';
 import type { Params } from '../i18n';
@@ -111,22 +111,43 @@ export class Inventory {
   /** Effective current sheet if all held copies of this practice were absent. This is read-only:
    * neither the live sheet, inventory nor hooks/RNGs are mutated. External runtime modifiers stay fixed. */
   statsWithoutPractice(id: string): Stats | null {
-    const omitted = this.held.filter(it => it.def.id === id);
-    if (!omitted.length) return null;
-    const remaining = this.held.filter(it => it.def.id !== id);
-    const has = (itemId: string) => remaining.some(it => it.def.id === itemId);
+    return this.has(id) ? this.statsWithCopies(id, 0) : null;
+  }
+
+  /** Effective current sheet with exactly `n` copies of a practice (the copy preview, issue #950). Held copies past
+   *  `n` are left out; missing copies are added as the next copies would be gained (their own copy modifiers, stacks at
+   *  their start). Synergies follow the counterfactual set. Read-only, like `statsWithoutPractice`. Null when the
+   *  practice is unknown or `n` is over its copy limit. */
+  statsWithCopies(id: string, n: number): Stats | null {
+    const def = this.catalog.get(id) ?? this.held.find(it => it.def.id === id)?.def;
+    if (!def || n < 0 || n > copyLimit(def)) return null;
+    const mine = this.held.filter(it => it.def.id === id);
+    const dropped = new Set(mine.slice(n));
+    const added = Math.max(0, n - mine.length);
+    const defs = [...this.held.filter(it => !dropped.has(it)).map(it => it.def), ...Array.from({ length: added }, () => def)];
+    const has = (itemId: string) => defs.some(d => d.id === itemId);
     const countTag = (tag: string) => {
-      if (!isChakra(tag)) return remaining.filter(it => !it.def.harmful && it.def.tags?.includes(tag)).length;
-      return remaining.filter(it => it.def.id !== KUNDALINI_ITEM && !it.def.harmful && it.def.tags?.includes(tag)).length + Number(has(KUNDALINI_ITEM));
+      if (!isChakra(tag)) return defs.filter(d => !d.harmful && d.tags?.includes(tag)).length;
+      return defs.filter(d => d.id !== KUNDALINI_ITEM && !d.harmful && d.tags?.includes(tag)).length + Number(has(KUNDALINI_ITEM));
     };
-    const sources = new Set<string>();
-    for (const it of omitted) { sources.add(`item:${it.uid}`); sources.add(`item:${it.uid}:stack`); }
-    for (const synergy of this.active) {
-      if (!this.hasProfileSynergy(synergy.id) && !synergy.requires.every(req => typeof req === 'string' ? has(req) : countTag(req.tag) >= (req.count ?? 1))) {
-        sources.add(`syn:${synergy.id}`);
+    const without = new Set<string>();
+    for (const it of dropped) { without.add(`item:${it.uid}`); without.add(`item:${it.uid}:stack`); }
+    const extra: StatMod[] = [];
+    for (let k = 0; k < added; k++) {
+      const index = mine.length + k, source = `preview:${id}:${index}`;
+      for (const m of copyMods(def, index)) extra.push({ ...m, source, family: id });
+      const stacks = def.stack?.initial ?? 0;
+      for (const m of stacks > 0 ? def.stack!.stats : []) {
+        extra.push({ stat: m.stat, layer: m.layer, value: m.layer === 'mul' ? 1 + (m.value - 1) * stacks : m.value * stacks, source: `${source}:stack` });
       }
     }
-    return this.stats.withoutSources(sources);
+    const activeNow = new Set(this.active.map(s => s.id));
+    for (const synergy of this.synergies) {
+      const would = this.hasProfileSynergy(synergy.id) || synergy.requires.every(req => typeof req === 'string' ? has(req) : countTag(req.tag) >= (req.count ?? 1));
+      if (activeNow.has(synergy.id) && !would) without.add(`syn:${synergy.id}`);
+      if (!activeNow.has(synergy.id) && would) for (const m of copyMods(synergy, 0)) extra.push({ ...m, source: `preview:syn:${synergy.id}` });
+    }
+    return this.stats.counterfactual(without, extra);
   }
 
   hasTag(tag: string) { return this.countTag(tag) > 0; }

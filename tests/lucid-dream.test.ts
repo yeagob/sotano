@@ -34,7 +34,7 @@ describe('Lucid Dream is a three-second miracle that lets the body fly through e
 
   it('its effect states the numbers, and its name, effect and teaching exist in both languages with the same numbers', () => {
     expect(luciddream.effect).toContain('3 seconds');
-    expect(luciddream.effect).toContain('2 seconds');
+    expect(luciddream.effect).toContain('2 more seconds');
     const es = (ES.content.items as Record<string, { name: string; effect: string }>).luciddream;
     expect(es.name).toBeTruthy();
     expect(es.effect).toContain('3 s');
