@@ -31,7 +31,7 @@ Each small step reaches a little further than the last. A continuous improvement
 
 ## Synergies and chakra
 
-- [Compound Effect](../synergies/COMPOUND-EFFECT.md)
+- [Spectral Intentions](../synergies/COMPOUND-EFFECT.md)
 - [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
 
 ## Open questions

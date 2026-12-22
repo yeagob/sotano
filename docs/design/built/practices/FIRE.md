@@ -11,7 +11,7 @@ Three practices work with fire, the element the player meets in the rooms of the
 | Stolen Fire (`prometheus`) | Emotion | 3 | treasure rooms | `src/content/items/prometheus.ts` |
 | Hearth (synergy `hearth`) | three fire practices | | | `src/content/synergies.ts` |
 
-Kindling ([Will](will/KINDLING.md)) is the first fire practice and is counted as one of the three: its flare is a fire burst, and Hearth listens to it.
+Kindling ([Will](will/KINDLING.md)) is the first fire practice and is counted as one of the three.
 
 ## The three practices
 
@@ -59,7 +59,7 @@ Kindling ([Will](will/KINDLING.md)) is the first fire practice and is counted as
 
 *Requires:* three practices with the `fire` tag (Kindling counts; with the three above, four are possible).
 
-*Effect:* damage +1, fire rate ×1.1. Where a fire burst goes off (Kindling's flare, Stolen Fire's burst), the player is warmed by a quarter heart, at most once every 4 seconds, and only while hurt.
+*Effect:* Fire does not hurt the player, but lava still does. While in contact with fire, intention strength is multiplied by 1.75 and casting rate by 1.25. Leaving the fire removes the casting bonuses, not the fire immunity. Hearth itself never heals; separate healing from held practices still applies.
 
 ## Core changes
 
@@ -67,9 +67,8 @@ Every change that a practice needed, and that the rest of the game can use:
 
 | Change | Where | Why |
 |---|---|---|
-| `ItemApi.time()`: game time in seconds, paused with the game | `src/items/types.ts`, `Game.makeApi()` | Timers (every 3 s, every 4 s) |
+| `ItemApi.time()`: game time in seconds, paused with the game | `src/items/types.ts`, `Game.makeApi()` | Practice timers (every 3 s, every 5 s) |
 | `ItemApi.memory()`: scratch numbers per practice, shared by its copies, dropped when the last copy is lost, never saved | `src/items/types.ts`, `src/items/inventory.ts` | Per-room caps and timers survive a call and a rebuild, and two copies of one practice share one cap |
-| Event `burst` (react only): a pulse went off, with its `source` | `src/game/events.ts`, `Game.pulse()` | Hearth reacts to the fire bursts of two practices without either knowing about the synergy |
 | Event `placeChange` (react only): the camera's place changed, with `from` and `to` (a teleport into another zone, a biome change) | `src/game/events.ts`, `Game.notePhotoPlace()` | Stolen Fire's per-floor allowance comes back with the camera's photo. `ItemApi.memory()` needs no reset call: the practice's hooks on `floorEnter` and `placeChange` set its count back to 0 |
 | `igniteArea` with a fractional radius walks whole cells | `src/game/game.ts` | Stolen Fire's radius 1.5 used to step through fractional offsets and ignited nothing; integer radii (Kindling 2, Inner Fire 1) are unchanged |
 | `GEN_VERSION` 37 → 38 | `src/core/seed.ts` | The three practices join the treasure pool, which moves the draws of every run that reaches a treasure: the golden seed and the teaching-layout baseline are re-recorded (`tests/rng.test.ts`, `tests/roots-easy.test.ts`). The floor shapes of the Roots and the world outside them do not change |
@@ -95,4 +94,4 @@ Both verbs are in [ITEMS.md](../../../architecture/ITEMS.md) §2 and the event i
 ## Code and tests
 
 - Hooks: `src/content/items/tummo.ts`, `firewalking.ts`, `prometheus.ts`; synergy `hearth` in `src/content/synergies.ts`.
-- Tests: `tests/fire-practices.test.ts` (each hook, fire immunity against lava, heal caps, the 20% seed rate over 5000 shots, Hearth activation with three fire tags and its warmth), and the contract and matrix tests (`tests/items.test.ts`, `tests/synergy-matrix.test.ts`).
+- Tests: `tests/fire-practices.test.ts` (each hook, fire immunity against lava, heal caps, the 20% seed rate over 5000 shots, Hearth’s three-fire gate, immunity and conditional casting), and the contract and matrix tests (`tests/items.test.ts`, `tests/synergy-matrix.test.ts`).

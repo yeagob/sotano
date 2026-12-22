@@ -11,6 +11,7 @@ import { createBus, type IntentSpec } from '../src/game/events';
 import { Inventory } from '../src/items/inventory';
 import type { HostApi } from '../src/items/types';
 import { FIRE_SEED } from '../src/content/items/prometheus';
+import { hearthCastingStats } from '../src/combat/hearth';
 import { BURNING } from '../src/content/items/tummo';
 
 function intent(polarity: 'negative' | 'positive' = 'negative'): IntentSpec {
@@ -274,34 +275,33 @@ describe('Hearth (fire synergy)', () => {
     expect(inv.synergiesActive.map(s => s.id)).not.toContain('hearth');
   });
 
-  it('adds +1 damage and ×1.1 fire rate while it is active', () => {
-    const plain = setup(['kindling']);
-    const hearth = setup(['kindling', 'tummo', 'firewalking']);
-    expect(hearth.stats.get('damage')).toBe(plain.stats.get('damage') + 1);
-    expect(hearth.stats.get('fireRate')).toBeCloseTo(plain.stats.get('fireRate') * 1.1, 9);
-  });
-
-  it('warms you when a fire burst goes off, at most every 4 seconds', () => {
-    const { bus, rec } = setup(['kindling', 'tummo', 'firewalking']);
-    const burst = (source: string) => bus.emit('burst', { x: 1, y: 1, z: 1, radius: 2.5, damage: 4, source });
-    burst('prometheus');
-    expect(rec.heals).toEqual([0.5]);
-    rec.time = 2; burst('prometheus');
-    expect(rec.heals).toHaveLength(1);
-    rec.time = 4; burst('prometheus');
-    expect(rec.heals).toHaveLength(2);
-  });
-
-  it('does not react to bursts of other practices, nor heal at full health', () => {
-    const { bus, rec } = setup(['kindling', 'tummo', 'firewalking']);
-    bus.emit('burst', { x: 1, y: 1, z: 1, radius: 1.6, damage: 5, source: 'tummo' });
-    expect(rec.heals).toHaveLength(0);
-    bus.emit('burst', { x: 1, y: 1, z: 1, radius: 2.5, damage: 4, source: 'kindling' });
-    expect(rec.heals).toHaveLength(0);
-    rec.hp = rec.maxHp;
+  it('adds no persistent stats and does not heal from Stolen Fire bursts', () => {
+    const plain = setup(['tummo', 'prometheus']);
+    const { stats, bus, rec } = setup(['tummo', 'prometheus', 'firewalking']);
+    expect(stats.get('damage')).toBe(plain.stats.get('damage'));
+    expect(stats.get('fireRate')).toBe(plain.stats.get('fireRate'));
     bus.emit('burst', { x: 1, y: 1, z: 1, radius: 2.5, damage: 4, source: 'prometheus' });
     expect(rec.heals).toHaveLength(0);
   });
+
+  it('protects the player without Stay Calm but never cancels lava or enemy damage', () => {
+    const { bus, inv } = setup(['tummo', 'prometheus', 'controlledburn']);
+    expect(inv.synergiesActive.map(s => s.id)).toContain('hearth');
+    expect(bus.emit('actorDamage', actorDamage('fire')).cancelled).toBe(true);
+    expect(bus.emit('actorDamage', actorDamage('lava')).cancelled).toBe(false);
+    expect(bus.emit('actorDamage', actorDamage('fire', 'projection')).cancelled).toBe(false);
+  });
+
+  it('multiplies casting only while touching fire and only with the synergy', () => {
+    const { stats } = setup(['tummo', 'prometheus', 'controlledburn']);
+    const on = hearthCastingStats(stats.all, true, true);
+    expect(on.damage).toBeCloseTo(stats.all.damage * 1.75);
+    expect(on.fireRate).toBeCloseTo(stats.all.fireRate * 1.25);
+    expect(hearthCastingStats(stats.all, true, false)).toBe(stats.all);
+    expect(hearthCastingStats(stats.all, false, true)).toBe(stats.all);
+
+  });
+
 });
 
 describe('the fire practices in the catalogue', () => {

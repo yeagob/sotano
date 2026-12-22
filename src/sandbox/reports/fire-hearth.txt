@@ -1,48 +1,44 @@
-# fire-hearth — Hearth (Kindling, Inner Fire, Firewalking): a projection's hit makes Kindling's flare, and the flare warms you at most every 4 s while you are hurt
+# fire-hearth — Hearth (Inner Fire, Stolen Fire, Controlled Burn): three fire practices protect you from fire, not lava; a dry shot and a shot from fire test the conditional cadence boost
 floor 1 · seed 1 · room 13×7×5 · 240 ticks (4.0 s)
 
 t 0 (0.0 s)
-  player hp 24/24 · at 5.5 0.0 3.5 · hand [] · bombs 99 · keys 99
-  practices kindling tummo firewalking · synergies hearth
-  doubt#2 hp 24.0/24 · projection · at 6.5 0.0 3.5
+  player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
+  practices tummo prometheus controlledburn · synergies hearth
   blocks —
-  elements —
+  elements fire 1 (1 src)
   cubes — · pickups 0
 
 t 60 (1.0 s)
-  player hp 20/24 · at 4.8 0.2 3.5 · hand [] · bombs 99 · keys 99
-  practices kindling tummo firewalking · synergies hearth
-  doubt#2 hp 20.0/24 · projection · at 5.8 0.0 3.5
+  player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
+  practices tummo prometheus controlledburn · synergies hearth
   blocks —
-  elements —
+  elements fire 1 (1 src)
   cubes — · pickups 0
-  events actorDamage:doubt<item 1 · actorDamage:player<contact 1 · burst 1 · contact 1 · roomEnter 1
+  events actorDamage:player<fire! 60 · elementEnter:player:fire 1 · fire 4 · intentHit 1 · roomEnter 1
 
 t 120 (2.0 s)
-  player hp 20/24 · at 4.4 0.0 3.5 · hand [] · bombs 99 · keys 99
-  practices kindling tummo firewalking · synergies hearth
-  doubt#2 hp 20.0/24 · projection · at 4.6 0.0 3.5
+  player hp 24/24 · at 5.5 0.0 3.5 · hand [] · bombs 99 · keys 99
+  practices tummo prometheus controlledburn · synergies hearth
   blocks —
-  elements —
+  elements fire 1 (1 src)
   cubes — · pickups 0
-  events land 1
+  events elementLeave:player:fire 1 · fire 3 · intentHit 5
 
 t 240 (4.0 s)
-  player hp 14/24 · at 3.4 0.0 3.5 · hand [] · bombs 99 · keys 99
-  practices kindling tummo firewalking · synergies hearth
-  doubt#2 hp 12.0/24 · projection · at 3.4 0.0 3.5
+  player hp 8/24 · at 9.5 0.0 2.4 · hand [] · bombs 99 · keys 99
+  practices tummo prometheus controlledburn · synergies hearth
   blocks —
-  elements —
+  elements lava 43 (6 src) · fire 1 (1 src)
   cubes — · pickups 0
-  events actorDamage:doubt<item 2 · actorDamage:player<contact 2 · burst 2 · contact 2 · heal 1 · land 2
+  events actorDamage:player<fire 2 · elementEnter:player:lava 1 · intentHit 1 · land 2 · playerHeartLoss 2
 
 map t 240 · h 0
-  .............
-  .............
-  .............
-  .............
-  .............
-  .............
-  .............
+  ........lll..
+  .......lllll.
+  ......lllllll
+  .F...lllLLLll
+  .....lllLLLll
+  ......lllllll
+  .......lllll.
 
-legend
+legend l lava · L lava source · F fire source

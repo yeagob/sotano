@@ -1,3 +1,4 @@
+import { SPECTRAL_INTENT } from './spectral';
 // Weapons that replace the intention, Isaac-style (docs/architecture/WEAPONS.md): the blade of
 // Cut Ties with Toxic Relationships, the charged breath of Remember Breathing, and the great cut of both together. They only act
 // through the host (the game), so every block and actor they touch goes through the shared
@@ -16,7 +17,10 @@ import type { Polarity } from './polarity';
 export interface WeaponTarget { id: number; x: number; y: number; z: number; hw: number; h: number }
 
 export interface WeaponHost {
+  spectralPass?(x: number, y: number, z: number): boolean;
+  spectralBoundary?(x: number, y: number, z: number): boolean;
   stats(): Stats;
+  beamStats?(): Stats;
   /** The camera: eye position and the (unit) direction you look at. */
   eye(): THREE.Vector3;
   forward(): THREE.Vector3;
@@ -187,7 +191,8 @@ class Charge {
   k = 0;
   private full = false;
   /** `glow` shows the charge (0 → 1): the hands by default; the breath gathers it at the mouth instead. */
-  constructor(private host: WeaponHost, private slower = 1, private glow: (k: number) => void = k => host.chargeHands(k)) {}
+  constructor(private host: WeaponHost, private slower = 1, private glow: (k: number) => void = k => host.chargeHands(k),
+    private readStats: () => Stats = () => host.stats()) {}
 
   /** A cancelled strike gives the charge back. */
   refund() { this.k = 1; this.full = true; }
@@ -195,7 +200,7 @@ class Charge {
   /** Returns true on the frame the button is released with a full charge. */
   update(dt: number, busy: boolean): boolean {
     if (!busy && this.host.casting()) {
-      this.k = Math.min(1, this.k + dt / (chargeTime(this.host.stats()) * this.slower));
+      this.k = Math.min(1, this.k + dt / (chargeTime(this.readStats()) * this.slower));
       if (this.k >= 1 && !this.full) { this.full = true; this.host.sound('charged'); }
       this.glow(this.k);
       return false;
@@ -511,7 +516,7 @@ export class Beam implements Weapon {
   private tmp = new THREE.Vector3();
 
   constructor(private scene: THREE.Scene, private host: WeaponHost) {
-    this.charge = new Charge(host, 1, k => { this.chargeK = k; });
+    this.charge = new Charge(host, 1, k => { this.chargeK = k; }, () => host.beamStats?.() ?? host.stats());
     // the halo is additive and wide, the body a solid colour that reads on any wall, the core the light itself (the Brimstone's three layers)
     this.mats = {
       halo: glowMaterial(pal('path.will.glow'), 0.35),
@@ -627,21 +632,33 @@ export class Beam implements Weapon {
       bounce: 0, seen: new Set<number>(),
     }));
     const blockContacts: { hit: VoxelHit; point: THREE.Vector3; dir: THREE.Vector3; intent: IntentSpec }[] = [];
+    const spectralCast = this.shotSpec!.tags.has(SPECTRAL_INTENT);
+    const spectralPaths = new Map<number, Seg>();
+    const segmentLimit = spectralCast ? Math.min(16384, BEAM_MAX_RAYS * (2 + Math.ceil(this.spec.reach * 3))) : BEAM_MAX_RAYS * 2;
     let segments = 0, auraSamples = 0;
-    while (pending.length && segments++ < BEAM_MAX_RAYS * 2) {
+    while (pending.length && segments++ < segmentLimit) {
       const current = pending.shift()!;
       if (current.reach <= 1e-5 || current.dir.lengthSq() < 1e-10) continue;
       // A bounce consumes the remaining geometric path, rather than inventing more reach.
       const actual = beamPath(
         current.origin, current.dir, current.reach, this.shape.homing, current.spec.speed,
-        (x, y, z) => !current.ignore.has(`${x},${y},${z}`) && solid(x, y, z),
+        (x, y, z) => !current.ignore.has(`${x},${y},${z}`) && (solid(x, y, z) ||
+          (current.spec.tags.has(SPECTRAL_INTENT) && !!this.host.spectralBoundary?.(x, y, z))),
         (p, d) => this.aimAt(p, d, targets));
       const pts = actual.points, hit = actual.hit;
       // Match intention pierce: classify the struck material before burn or aura mutates it.
       const pierceable = hit && current.spec.pierce > 0 &&
         (this.host.tier?.(hit.x, hit.y, hit.z) ?? Infinity) <= current.spec.pierceTier;
       paths.push(actual);
-      segs.push({ points: pts, strand: !!formation, hit: !!hit, helix: null });
+      const previous = spectralPaths.get(current.rayId);
+      if (previous && current.bounce === 0) {
+        previous.points.push(...pts.slice(1));
+        previous.hit = !!hit;
+      } else {
+        const rendered = { points: spectralCast ? pts.slice() : pts, strand: !!formation, hit: !!hit, helix: null };
+        if (spectralCast && current.bounce === 0) spectralPaths.set(current.rayId, rendered);
+        segs.push(rendered);
+      }
       const distance = pts.slice(1).reduce((sum, p, k) => sum + p.distanceTo(pts[k]), 0);
       const tangent = pts[pts.length - 1].clone().sub(pts[pts.length - 2]).normalize();
       const aura = this.positive ? current.spec.radius * (current.spec.absorb ?? 0) : 0;
@@ -691,7 +708,7 @@ export class Beam implements Weapon {
           return along.lengthSq() > 1e-12 ? along.normalize() : current.dir;
         }, this.knock);
       } else this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6);
-      if (!hit) continue;
+      if (!hit || (spectralCast && this.host.spectralBoundary?.(hit.x, hit.y, hit.z))) continue;
       const key = `${hit.x},${hit.y},${hit.z}`;
       if (!this.touchedBlocks.has(key)) {
         this.touchedBlocks.add(key);
@@ -699,6 +716,8 @@ export class Beam implements Weapon {
         // a later ray of the same tick.
         blockContacts.push({ hit, point: pts[pts.length - 1].clone(), dir: tangent.clone(), intent: current.spec });
       }
+      const spectral = spectralCast && !!this.host.spectralPass?.(hit.x, hit.y, hit.z);
+      const phase = !spectralCast && current.spec.phase > 0;
       let broke = false;
       if (this.host.breakable(hit.x, hit.y, hit.z)) broke = this.host.burn(hit.x, hit.y, hit.z, current.spec.mining, 'beam');
       else this.host.answer(hit.x, hit.y, hit.z);
@@ -707,11 +726,11 @@ export class Beam implements Weapon {
           reach: Math.max(0, current.reach - distance - 0.001), flown: current.flown + distance + 0.001 });
         continue;
       }
-      if (current.spec.phase > 0 || (broke && pierceable)) {
-        const phased = current.spec.phase > 0;
+      if (spectral || phase || (!spectralCast && broke && pierceable)) {
+        const phased = spectral || phase;
         const skip = new Set(current.ignore);
         if (phased) skip.add(key);
-        const nextSpec = { ...current.spec, phase: current.spec.phase - (phased ? 1 : 0), pierce: current.spec.pierce - (phased ? 0 : 1) };
+        const nextSpec = { ...current.spec, phase: current.spec.phase - (phase ? 1 : 0), pierce: current.spec.pierce - (phased ? 0 : 1) };
         pending.push({ ...current, origin: pts.at(-1)!.clone().addScaledVector(tangent, 0.001), dir: tangent,
           reach: Math.max(0, current.reach - distance - 0.001), flown: current.flown + distance + 0.001, ignore: skip, spec: nextSpec });
         continue;
@@ -749,7 +768,7 @@ export class Beam implements Weapon {
     }
     // Preserve the established spiral-core rendering when no path can reflect.
     // Reflected spirals use the actual strands so collision and display remain aligned.
-    if (!this.shotSpec!.bounces && !this.shotSpec!.phase && !this.shotSpec!.pierce && this.shape.formation?.spiral && !this.shape.formation.triad) {
+    if (!spectralCast && !this.shotSpec!.bounces && !this.shotSpec!.phase && !this.shotSpec!.pierce && this.shape.formation?.spiral && !this.shape.formation.triad) {
       segs.length = 0;
     const spiral = !!formation && formation.spiral && !formation.triad;
     for (let r = 0; r < rays.length; r++) {
