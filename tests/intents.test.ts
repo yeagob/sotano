@@ -216,4 +216,25 @@ describe('spectral intentions', () => {
       expect(targets).toEqual([polarity]);
     });
   }
+
+  it.each(['protected cell', 'world boundary'])('does not cross a %s even with another practice’s phase or pierce', stop => {
+    const contacts: number[] = [];
+    let actorHits = 0;
+    const system = new Intents(new THREE.Scene(), {
+      solid: x => x === 2 || (x === 3 && stop === 'protected cell'),
+      spectralPass: x => x === 2,
+      spectralBoundary: x => x === 3 && stop === 'world boundary',
+      tier: () => 0,
+      hitBlock: hit => { contacts.push(hit.x); return true; },
+      debrisAt: () => -1, hitDebris: () => {}, enemyAt: x => x >= 4 ? 1 : -1,
+      hitEnemy: () => { actorHits++; }, splash: () => {}, hit: () => {},
+      nearestBlock: () => null, nearestEnemy: () => null,
+    });
+    const spec = { ...intentFromStats(BASE_STATS, 'negative'), speed: 20, flight: 5,
+      phase: 5, pierce: 5, tags: new Set([SPECTRAL_INTENT]) };
+    system.fire(spec, new THREE.Vector3(.5, .5, .5), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    for (let n = 0; n < 85; n++) system.update(1 / 60);
+    expect(contacts).toEqual(stop === 'protected cell' ? [2,3] : [2]);
+    expect(actorHits).toBe(0);
+  });
 });

@@ -11,8 +11,6 @@ export { BEFRIEND_HOOK } from '../game/friend-intentions';
 export const CROWN_INVULN = 1.5;
 
 
-
-
 export const SPIDER_SENSE = 'spider_sense';
 
 export const SYNERGIES: readonly SynergyDef[] = [

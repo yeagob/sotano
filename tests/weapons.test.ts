@@ -5,6 +5,7 @@ import { ITEMS } from '../src/content/items';
 import { SYNERGIES } from '../src/content/synergies';
 import { Beam, BEAM_HELIX_R, BEAM_MAX_BASE, beamDuration, BEAM_MOUTH_DROP, BEAM_WIDTH, beamMouth, beamPath, beamRays, breathCurve, breathTaper, Blade, HALO_WIDTH, helixRadiusAt, BLADE_MAX_REACH, chargeTime, GreatCut, GREATCUT_MAX_REACH, type WeaponHost, type WeaponTarget } from '../src/combat/weapons';
 import { HELIX_SHARE, intentFromStats, TRIAD_SHARE, VOLLEY_SHARE, VOLLEY_SPREAD } from '../src/combat/intents';
+import { SPECTRAL_INTENT } from '../src/combat/spectral';
 import { Rng } from '../src/core/rng';
 import { BASE_STATS, StatSheet, type Stats } from '../src/core/stats';
 import { createBus, WEAPONS_KEEPING_SHOT } from '../src/game/events';
@@ -40,7 +41,7 @@ function fakeHost(opts: {
     casting: () => state.casting,
     shot: () => {
       state.shots++; state.log.push('fire');
-      return state.cancelShot ? null : { ...intentFromStats(stats, 'positive'), ...opts.shot, tags: new Set<string>() };
+      return state.cancelShot ? null : { ...intentFromStats(stats, 'positive'), ...opts.shot, tags: new Set(opts.shot?.tags) };
     },
     strike: (_w, damage, mining, reach) => {
       state.strikes++; state.log.push('strike');
@@ -364,6 +365,25 @@ describe('Remember Breathing (beam)', () => {
     state.casting = false; run(beam, 1.15, 1 / 60);
     expect(state.hits).toHaveLength(10);
     expect(contacts).toBe(1);
+  });
+
+  it.each(['open', 'protected cell', 'world boundary'])('spectral breath keeps its contact rule at a %s', stop => {
+    const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7 },
+      shot: { polarity: 'negative', phase: 5, pierce: 5, tags: new Set([SPECTRAL_INTENT]) },
+      extra: [[0, 1, -2], [0, 1, -3], ...(stop === 'protected cell' ? [[0,1,-4] as [number,number,number]] : [])],
+      targets: [{ id: 8, x: 0.5, y: 1, z: -5.5, hw: 0.4, h: 1.6 }] });
+    const contacts: number[] = [];
+    host.spectralPass = (_x, _y, z) => z === -2 || z === -3;
+    host.spectralBoundary = (_x, _y, z) => z <= -4 && stop === 'world boundary';
+    host.breakable = (_x, _y, z) => z !== -4;
+    host.burn = () => { state.burns++; return false; };
+    host.beamBlockHit = hit => { contacts.push(hit.z); };
+    const beam = new Beam(new THREE.Scene(), host);
+    state.casting = true; run(beam, 1.05, 1 / 60);
+    state.casting = false; run(beam, 0.05, 1 / 60);
+    expect(contacts).toEqual(stop === 'protected cell' ? [-2,-3,-4] : [-2,-3]);
+    expect(state.burns).toBe(2);
+    expect(state.hits).toEqual(stop === 'open' ? [8] : []);
   });
 
   it.each([[3, false], [2, true]] as const)('uses the struck tier %i before the beam removes the block', (tier, continues) => {

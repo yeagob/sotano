@@ -708,7 +708,7 @@ export class Beam implements Weapon {
           return along.lengthSq() > 1e-12 ? along.normalize() : current.dir;
         }, this.knock);
       } else this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6);
-      if (!hit) continue;
+      if (!hit || (spectralCast && this.host.spectralBoundary?.(hit.x, hit.y, hit.z))) continue;
       const key = `${hit.x},${hit.y},${hit.z}`;
       if (!this.touchedBlocks.has(key)) {
         this.touchedBlocks.add(key);
@@ -716,7 +716,8 @@ export class Beam implements Weapon {
         // a later ray of the same tick.
         blockContacts.push({ hit, point: pts[pts.length - 1].clone(), dir: tangent.clone(), intent: current.spec });
       }
-      const spectral = current.spec.tags.has(SPECTRAL_INTENT) && !!this.host.spectralPass?.(hit.x, hit.y, hit.z);
+      const spectral = spectralCast && !!this.host.spectralPass?.(hit.x, hit.y, hit.z);
+      const phase = !spectralCast && current.spec.phase > 0;
       let broke = false;
       if (this.host.breakable(hit.x, hit.y, hit.z)) broke = this.host.burn(hit.x, hit.y, hit.z, current.spec.mining, 'beam');
       else this.host.answer(hit.x, hit.y, hit.z);
@@ -725,11 +726,11 @@ export class Beam implements Weapon {
           reach: Math.max(0, current.reach - distance - 0.001), flown: current.flown + distance + 0.001 });
         continue;
       }
-      if (spectral || current.spec.phase > 0 || (broke && pierceable)) {
-        const phased = spectral || current.spec.phase > 0;
+      if (spectral || phase || (!spectralCast && broke && pierceable)) {
+        const phased = spectral || phase;
         const skip = new Set(current.ignore);
         if (phased) skip.add(key);
-        const nextSpec = { ...current.spec, phase: current.spec.phase - (!spectral && phased ? 1 : 0), pierce: current.spec.pierce - (phased ? 0 : 1) };
+        const nextSpec = { ...current.spec, phase: current.spec.phase - (phase ? 1 : 0), pierce: current.spec.pierce - (phased ? 0 : 1) };
         pending.push({ ...current, origin: pts.at(-1)!.clone().addScaledVector(tangent, 0.001), dir: tangent,
           reach: Math.max(0, current.reach - distance - 0.001), flown: current.flown + distance + 0.001, ignore: skip, spec: nextSpec });
         continue;

@@ -477,35 +477,37 @@ export class Intents {
         const ph = t.phased;
         if (ph && (Math.floor(t.pos.x) !== ph[0] || Math.floor(t.pos.y) !== ph[1] || Math.floor(t.pos.z) !== ph[2])) t.phased = null;
         const origin = t.pos.clone();
+        const spectralCast = t.spec.tags.has(SPECTRAL_INTENT);
         let left = dist;
         while (!dead) {
           const skip = t.phased;
           const hit = raycastVoxels(
-            (x, y, z) => !(skip && skip[0] === x && skip[1] === y && skip[2] === z) && (h.solid(x, y, z) || (t.spec.tags.has(SPECTRAL_INTENT) && !!h.spectralBoundary?.(x, y, z))),
+            (x, y, z) => !(skip && skip[0] === x && skip[1] === y && skip[2] === z) && (h.solid(x, y, z) || (spectralCast && !!h.spectralBoundary?.(x, y, z))),
             origin.x, origin.y, origin.z, step.x, step.y, step.z, left,
           );
           if (!hit) { t.pos.copy(origin).addScaledVector(step, dist ? left / dist : 0); break; }
           const hitPos = origin.clone().addScaledVector(step, dist ? hit.t / dist : 0);
           const normal = new THREE.Vector3(hit.nx, hit.ny, hit.nz);
-          if (h.hitPanel?.(hitPos, normal, t.spec)) {
+          if ((spectralCast && h.spectralBoundary?.(hit.x, hit.y, hit.z)) || h.hitPanel?.(hitPos, normal, t.spec)) {
             h.splash(hitPos, t.spec.color, false);
             dead = true;
             break;
           }
           const pierceable = h.tier(hit.x, hit.y, hit.z) <= t.spec.pierceTier;
-          const spectral = t.spec.tags.has(SPECTRAL_INTENT) && !!h.spectralPass?.(hit.x, hit.y, hit.z);
+          const spectral = spectralCast && !!h.spectralPass?.(hit.x, hit.y, hit.z);
+          const phase = !spectralCast && t.spec.phase > 0;
           const broke = h.hitBlock(hit, t.spec, t);
           h.splash(hitPos, t.spec.color, broke);
           h.hit('block', -1, hitPos, normal, t.vel, t.spec, hit);
-          if (spectral || t.spec.phase > 0) {
-            if (!spectral) t.spec = { ...t.spec, phase: t.spec.phase - 1 };
+          if (spectral || phase) {
+            if (phase) t.spec = { ...t.spec, phase: t.spec.phase - 1 };
             t.phased = [hit.x, hit.y, hit.z];
             // step just inside the block, so the cell it left is never found again on its face
             origin.copy(hitPos).addScaledVector(step, dist ? PHASE_NUDGE / dist : 0);
             left -= hit.t + PHASE_NUDGE;
             t.pos.copy(origin);
             if (left <= 0) break;
-          } else if (broke && pierceable && t.spec.pierce > 0) {
+          } else if (!spectralCast && broke && pierceable && t.spec.pierce > 0) {
             t.spec = { ...t.spec, pierce: t.spec.pierce - 1 };
             t.pos.copy(hitPos);
             break;

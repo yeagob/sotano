@@ -27,7 +27,7 @@ Excavation ×1.5 and Force ×1.2 on the first copy. Each extra copy adds half th
 
 ## Synergies and chakra
 
-- [Compound Effect](../synergies/COMPOUND-EFFECT.md)
+- [Spectral Intentions](../synergies/COMPOUND-EFFECT.md)
 - [Third eye path](../chakras/BROW.md) (counts the brow tag; four practices open the path)
 
 ## Open questions

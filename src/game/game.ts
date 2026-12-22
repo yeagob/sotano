@@ -11534,6 +11534,8 @@ export class Game {
     this.egoEncounter=new SeparationEncounter(contact?{x:contact[0],y:contact[1],z:contact[2]}:undefined);
     const rt=this.egoRuntime, encounter=this.egoEncounter;
     this.egoIntents=new Intents(this.egoScene,{
+      spectralPass:(x,y,z)=>this.spectralPass(x,y,z),
+      spectralBoundary:(x,y,z)=>this.spectralBoundary(x,y,z),
       solid:(x,y,z)=>world.solid(x,y,z), tier:(x,y,z)=>mat(world.get(x,y,z)).tier,
       hitBlock:(hit,shot)=>{
         if(shot.polarity!=='negative'||!world.breakable(hit.x,hit.y,hit.z))return false;
