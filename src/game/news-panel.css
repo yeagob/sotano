@@ -21,7 +21,7 @@
 #news .news-banner.missing::after { content: attr(data-pending); padding: 0 56px; text-align: center; color: var(--ui-text-2); font: 20px/1.2 var(--ui-display); }
 #news .news-text { padding: 22px var(--ui-gutter) 26px; user-select: text; }
 #news header { padding: 0 0 16px; margin: 0 0 18px; border-bottom: 1px solid var(--ui-edge); }
-#news h2 { margin: 0; padding-right: 40px; font: 400 40px/1.05 var(--ui-display); color: var(--ui-text); text-wrap: balance; }
+#news h2 { margin: 0; font: 400 40px/1.05 var(--ui-display); color: var(--ui-text); text-wrap: balance; }
 #news .news-subtitle { margin: 8px 0 0; font: italic 18px/1.4 Georgia, serif; color: var(--ui-text-2); }
 #news time { display: block; margin-top: 8px; font-size: 14px; color: var(--ui-faded); }
 #news .news-body { font-size: 16px; line-height: 1.55; color: var(--ui-text); }

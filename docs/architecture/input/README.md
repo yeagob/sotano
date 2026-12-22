@@ -68,7 +68,7 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 | confirm | press | prompt, paused, dead, toll, meditation, news | click / Enter | A | tap |
 | navigate | axis | inventory, toll, paused, meditation, prompt, news | arrows | d-pad | tap a tile; on the menu, drag the field-of-view bar or tap − and + |
 
-| back | press | inventory, toll, meditation, news; prompt (keyboard/gamepad) | Esc | B | ✕ (in a sitting, the Leave button); offer card buttons |
+| back | press | inventory, toll, meditation, news; prompt (keyboard/gamepad) | Esc | B | ✕ (in a sitting, the Leave button); news: Close; offer card buttons |
 | skip | press | meditation | N | RB | the Next part button |
 | mute | press | meditation | M | X | the Sound button |
 | calm | press | meditation | C | Y | the Calm visuals button |
