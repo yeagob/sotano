@@ -239,7 +239,7 @@
         },
         "roots-spring": {
           "north": { "id": "5-spring-n", "layout": "prose", "text": "Bajas piso a piso, de lo más nuevo a lo más antiguo de ti. Es el camino de una vida, contado hacia dentro. No hay prisa, hay pasos..." },
-          "south": { "id": "5-spring-s", "layout": "plate", "title": "Camina a tu propio ritmo", "subtitle": "Desde maestría X (10)", "text": "Las Raíces siempre la dejan en un pedestal. Recógela para poder correr.", "image": "icon/item/fartlek" }
+          "south": { "id": "5-spring-s", "layout": "plate", "title": "Caminar a tu propio ritmo", "subtitle": "Desde maestría X (10)", "text": "Las Raíces siempre la dejan en un pedestal. Recógela para poder correr.", "image": "icon/item/fartlek" }
         },
         "roots-gift": {
           "north": { "id": "5-gift-n", "layout": "lesson", "title": "Maestría de las Raíces", "text": "Cada logro suma un nivel. Mira el número romano junto a la bajada. En nuevas partidas, las Raíces preparan más llaves, bombas, corazones y cofres sin llave.", "image": "lesson/mastery-v" },

@@ -1114,12 +1114,14 @@ export const ES: Catalog = {
     'inv.toxicMeal': 'Toxicidad: la comida ya no cura.',
     'inv.clearPractice': 'Ver solo valores actuales',
   'inv.selectPractice': 'Selecciona una práctica para ver sus detalles.',
-  'inv.statsComparison': 'Sin esta práctica (todas sus copias) → actual',
+  'inv.statsPrevious': 'Una copia menos → actual',
   'inv.state': 'Estadísticas',
     'inv.teaching': 'Enseñanza',
     'inv.inGame': 'En el juego',
     'inv.stats': 'Estadísticas',
     'inv.noStats': 'No cambia ninguna estadística.',
+    'inv.withoutIt': 'Sin ella',
+    'inv.copies': { one: '{n} copia', other: '{n} copias' },
 
     // ── enseñanzas de las prácticas (issue #202) ──
     'teach.acceptance.quote': 'Cuando aprendes a desear lo que ya tienes, la felicidad deja de estar en otra parte.',
@@ -1935,7 +1937,7 @@ export const ES: Catalog = {
       breakingbread: {
         name: 'Compartir tu comida',
         description: 'Cuando compartes tu comida, fortaleces la amistad. Una mesa compartida es una pequeña paz.',
-        effect: 'Tú y tus proyecciones aliadas ganáis +0,35 de fuerza al recogerla y con cada comida, hasta seis veces por copia.',
+        effect: 'Tú y tus proyecciones aliadas ganáis +0,35 de fuerza al recogerla y con cada comida, hasta seis veces.',
         messages: { stack: 'Compartir tu comida ×{n}: aumenta tu fuerza y la de tus proyecciones aliadas (bono +{value})', allies: 'Compartir tu comida ×{n}: aumenta la fuerza de tus proyecciones aliadas (bono +{value})' },
       },
       harahachibu: {
@@ -1974,7 +1976,7 @@ export const ES: Catalog = {
       discharge: {
         name: 'Actitud',
         description: 'Pisa fuerte al andar; tu actitud transforma quién eres en realidad.',
-        effect: 'Al caer desde unos dos bloques o más, lanzas una onda de choque de 4,25 bloques que causa 8 de daño y empuja menos cuanto más lejos. Cada copia extra suma un 25 % del radio base y un 50 % del empuje base. El suelo bajo tus pies se desgasta levemente; el primer aterrizaje no rompe un bloque intacto.',
+        effect: 'Al caer desde unos dos bloques o más, lanzas una onda de choque de 4,25 bloques que causa 8 de daño y empuja menos cuanto más lejos. El suelo bajo tus pies se desgasta levemente; el primer aterrizaje no rompe un bloque intacto.',
       },
       kindling: {
         name: "Furia controlada",
@@ -1994,7 +1996,7 @@ export const ES: Catalog = {
       bilateral: {
         name: 'Estimulación bilateral',
         description: 'Balancéate despacio y deja que tu peso pase de un lado al otro. Así empieza la pequeña danza.',
-        effect: 'Antes de otros bonificadores, cadencia ×2 con una copia, ×3 con dos y ×4 con tres. Cada copia extra suma otro ×1 de la cadencia base, hasta el límite de cadencia. Desde la primera copia, alternas las manos y tus prácticas se aplican a cada disparo.',
+        effect: 'Antes de otros bonificadores, cadencia ×2. Alternas las manos y tus prácticas se aplican a cada disparo.',
       },
       ruleofthree: {
         name: 'Regla de tres',
@@ -2044,7 +2046,7 @@ export const ES: Catalog = {
       'toxicity': {
         name: "Toxicidad",
         description: "Un anillo oscuro crece donde antes había calor.",
-        effect: "Aura de corazón negro (no se acumula). La comida daña en vez de curar. Las pociones funcionan y luego hacen medio corazón de daño. Puede ser mortal.",
+        effect: "Aura de corazón negro. La comida daña en vez de curar. Las pociones funcionan y luego hacen medio corazón de daño. Puede ser mortal.",
       },
       'friendship': {
         name: "Amistad",
@@ -2097,7 +2099,7 @@ export const ES: Catalog = {
       bounceback: {
         name: 'Volver a levantarse',
         description: 'Caer es parte del camino; levantarse es el camino.',
-        effect: 'Las intenciones que no rompen un bloque rebotan, hasta 2 veces, conservando el 75 % de su velocidad y de su fuerza en cada rebote. Cada copia adicional añade un rebote.',
+        effect: 'Las intenciones que no rompen un bloque rebotan, hasta 2 veces, conservando el 75 % de su velocidad y de su fuerza en cada rebote.',
       },
       affirmation: {
         name: 'Afirmación',
@@ -2142,7 +2144,7 @@ export const ES: Catalog = {
       catharsis: {
         name: 'Acto simbólico',
         description: 'Un acto simbólico llega adonde no llegan las palabras.',
-        effect: 'Los cubos que lanzas explotan al chocar, con los mismos efectos que tus bombas. Cada copia te permite lanzar los cubos más lejos y añade un 10 % a la fuerza y al radio de la explosión.',
+        effect: 'Los cubos que lanzas explotan al chocar, con los mismos efectos que tus bombas. Te permite lanzar los cubos más lejos y añade un 10 % a la fuerza y al radio de la explosión.',
       },
       constellation: {
         name: 'Constelación sistémica',
@@ -2152,12 +2154,12 @@ export const ES: Catalog = {
       deepfocus: {
         name: 'Atención plena',
         description: 'Una cosa cada vez, y toda tu atención en ella.',
-        effect: 'Excavación ×1,5 y fuerza ×1,2 con la primera copia. Cada copia extra aporta la mitad del bono de la anterior.',
+        effect: 'Excavación ×1,5 y fuerza ×1,2.',
       },
       exposure: {
         name: "Salir de tu zona de confort",
         description: "Los horizontes se expanden al atrevernos a probar cosas nuevas",
-        effect: "Caminar contra los bloques que te rodean los desgasta, salvo los de debajo. Cada copia añade 20 de daño a bloques por segundo. La armadura sigue contando.",
+        effect: "Caminar contra los bloques que te rodean los desgasta, salvo los de debajo. Añade 20 de daño a bloques por segundo. La armadura sigue contando.",
       },
       flow: {
         name: "Dejar que fluya",
@@ -2213,10 +2215,10 @@ export const ES: Catalog = {
       irimi: {
         name: 'Irimi',
         description: "Muévete deprisa sin perder tu centro.",
-        effect: 'Doble toque en una dirección (doble empujón del stick, o el botón del cuerpo en el móvil) para impulsarte 4,5 bloques en esa dirección. Impulso hacia delante mirando hacia arriba para subir (hasta 3,5 bloques). Intocable mientras impulsas: cada proyección que atraviesas recibe 7 de daño, y los bloques en tu camino se rompen (hasta la piedra profunda; la obsidiana, los marcos y lo más duro te detienen, y el impulso nunca excava bajo tus pies). Enfriamiento de 0,8 s; un impulso en el aire hasta que aterrizas. En el agua, el impulso cubre la mitad del camino. Un impulso horizontal durante el primer, segundo, tercer o cuarto salto te lleva 2, 4, 8 o 16 veces más lejos sin cambiar la altura del salto. Cada copia extra añade un 10 % de distancia horizontal en seco y reduce el enfriamiento en 0,1 s, hasta un máximo de +30 % y un mínimo de 0,5 s.',
+        effect: 'Doble toque en una dirección (doble empujón del stick, o el botón del cuerpo en el móvil) para impulsarte 4,5 bloques en esa dirección. Impulso hacia delante mirando hacia arriba para subir (hasta 3,5 bloques). Intocable mientras impulsas: cada proyección que atraviesas recibe 7 de daño, y los bloques en tu camino se rompen (hasta la piedra profunda; la obsidiana, los marcos y lo más duro te detienen, y el impulso nunca excava bajo tus pies). Enfriamiento de 0,8 s; un impulso en el aire hasta que aterrizas. En el agua, el impulso cubre la mitad del camino. Un impulso horizontal durante el primer, segundo, tercer o cuarto salto te lleva 2, 4, 8 o 16 veces más lejos sin cambiar la altura del salto.',
       },
       fartlek: {
-        name: "Camina a tu propio ritmo",
+        name: "Caminar a tu propio ritmo",
         description: "Descubre tu propio ritmo y camina a tu paso, no al de los demás",
         effect: "Mantén pulsado el control de correr para moverte más rápido",
       },
@@ -2238,13 +2240,13 @@ export const ES: Catalog = {
       waymark: {
         name: 'Hito del camino',
         description: 'Un montón de piedras en el camino, apiladas por alguien que pasó antes. Adonde te reconociste por última vez, siempre puedes volver.',
-        effect: 'Marca dónde estás y el inicio de cada nuevo piso. Cuando fueras a morir, vuelves allí con corazones llenos, 2,5 s de invulnerabilidad y todo lo que llevas. Se gasta cuando te salva: una copia, una vida extra.',
+        effect: 'Marca dónde estás y el inicio de cada nuevo piso. Cuando fueras a morir, vuelves allí con corazones llenos, 2,5 s de invulnerabilidad y todo lo que llevas. Se gasta cuando te salva.',
         messages: { revived: 'El hito te trae de vuelta.' },
       },
       luciddream: {
         name: 'Sueño lúcido',
         description: 'Las paredes están hechas de sueños. Y los sueños están hechos de ti',
-        effect: 'Recoge una llave para volar y atravesar bloques durante 3 s, incluido el lecho de roca. Cada copia extra añade 2 s a la duración inicial. Cada llave que recojas antes de que termine el vuelo añade 2 s más que la anterior. Las puertas siguen siendo sólidas.',
+        effect: 'Recoge una llave para volar y atravesar bloques durante 3 s, incluido el lecho de roca. Cada llave que recojas antes de que termine el vuelo añade 2 s más que la anterior. Las puertas siguen siendo sólidas.',
       },
       tummo: {
         name: 'Fuego interior',
@@ -2285,7 +2287,7 @@ export const ES: Catalog = {
       'triple-jump': {
         name: 'Triple salto',
         description: 'Subir no se hace de un solo salto. Cada salto llega más alto que el anterior, y el último te lleva adonde ningún paso solo alcanzaba.',
-        effect: 'Dos saltos más en el aire: pulsa saltar otra vez mientras estás fuera del suelo. El primero sube 2× un salto en tierra; el segundo sube 8× y da control completo en el aire. Ninguno te empuja hacia delante. Al aterrizar se recuperan. Una segunda copia añade un salto más, que sube 16×, el doble del anterior. Una tercera copia no añade nada.',
+        effect: 'Dos saltos más en el aire: pulsa saltar otra vez mientras estás fuera del suelo. El primero sube 2× un salto en tierra; el segundo sube 8× y da control completo en el aire. Ninguno te empuja hacia delante. Al aterrizar se recuperan.',
       },
       'double-jump': {
         name: 'Doble Impulso',
@@ -2310,7 +2312,7 @@ export const ES: Catalog = {
       'wall-jump': {
         name: 'Salto desde la pared',
         description: 'Una pared no es solo lo que te detiene. Apóyate en lo sólido que tienes al lado, y el cuerpo puede impulsarse una vez más.',
-        effect: 'Tocar una pared sólida con el costado restaura todos tus saltos, igual que aterrizar. Cada copia te permite dar un salto extra desde la pared después de tus saltos aéreos normales, pero no desbloquea el cuarto salto. Permanecer pegado a la misma pared no vuelve a restaurarlos.',
+        effect: 'Tocar una pared sólida con el costado restaura todos tus saltos, igual que aterrizar. Te permite dar un salto extra desde la pared después de tus saltos aéreos normales, pero no desbloquea el cuarto salto. Permanecer pegado a la misma pared no vuelve a restaurarlos.',
       },
       occamsrazor: {
         name: 'Corta con las relaciones tóxicas',
@@ -2331,7 +2333,7 @@ export const ES: Catalog = {
       posttraumatic: {
         name: 'Crecimiento postraumático',
         description: 'Hay quien sale de un mal momento con más de lo que tenía antes: un cuidado más hondo por los demás, una idea más clara de lo que importa, una fuerza que no sabía que tenía. La herida queda, y puede volverse suelo.',
-        effect: 'Camina sobre la lava 2 segundos por copia, hasta 6 segundos; después te quema como siempre. El tiempo vuelve cuando sales de ella. Tus intenciones se apagan igual en ella.',
+        effect: 'Camina sobre la lava 2 segundos; después te quema como siempre. El tiempo vuelve cuando sales de ella. Tus intenciones se apagan igual en ella.',
       },
       lionsmane: {
         name: 'Usar la cabeza',
@@ -2361,7 +2363,7 @@ export const ES: Catalog = {
       apprenticeship: {
         name: 'Aprender',
         description: 'Conocimiento es información; la sabiduría es acción.',
-        effect: 'Al cocinar o preparar una poción recuperas un cuarto de corazón. Tus pociones salen heladas: los efectos temporales duran 60 segundos más. Cada copia adicional suma otro cuarto de corazón y 30 segundos.',
+        effect: 'Al cocinar o preparar una poción recuperas un cuarto de corazón. Tus pociones salen heladas: los efectos temporales duran 60 segundos más.',
       },
       secondbrain: {
         name: 'Segundo cerebro',
@@ -2444,7 +2446,7 @@ export const ES: Catalog = {
       boltfromtheblue: {
         name: 'Bajar información',
         description: "A veces, una certeza llega de golpe. No sabes de dónde viene, pero se siente verdadera",
-        effect: 'Tus bombas alcanzan hasta 4 proyecciones en el radio de explosión más 3 bloques. Los rayos rojos hacen 6 de daño; los blancos aumentan la barra de alianza o curan a tus aliados. Cada copia extra suma 2 objetivos y 2 de fuerza por rayo. Sin objetivos, cuatro rayos iluminan la sala sin hacer daño.',
+        effect: 'Tus bombas alcanzan hasta 4 proyecciones en el radio de explosión más 3 bloques. Los rayos rojos hacen 6 de daño; los blancos aumentan la barra de alianza o curan a tus aliados. Sin objetivos, cuatro rayos iluminan la sala sin hacer daño.',
       },
       serendipity: {
         name: 'Serendipia',

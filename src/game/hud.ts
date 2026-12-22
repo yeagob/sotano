@@ -1,6 +1,6 @@
 import { InventoryPanels } from './inventory-panels';
 import { PrescienceView } from './prescience-view';
-import { statLegendRow } from './stat-glyphs';
+import { statDiffers, statLegendRow } from './stat-glyphs';
 import { potionStatReadout } from './potion-stat-readout';
 // DOM HUD. Isaac-style corner: hearts, bombs and keys (capped at 99); item icons; minimap and
 // floor; hand slots; the pickup banner (icon, quality, what it changed, new synergies) with a
@@ -71,7 +71,7 @@ import { bindRecipeDetails, bindRecipeSearch, recipeBook, recipeBookHtml } from 
 import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
 import { ITEMS } from '../content/items';
 import artOfNourishment from '../content/items/art-of-nourishment';
-import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from './practice-card';
+import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, stopCounts } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
 import { movePhotoSelection, photoStripHtml, photosTabHtml } from './photos-view';
 import { PAN_STEP, panBy, toggleZoom, VIEW_START, WHEEL_ZOOM, zoomAbout, type View } from './photo-viewer';
@@ -2396,7 +2396,7 @@ export class Hud {
     const top = chosen >= 0 ? hand[chosen] : undefined;
     const inHand = top && isFlask(top) ? this.inHandBlock(top) : '';
 
-    const detail = sel ? this.itemDetail(sel, g.inventory.items.filter(i => i.def.id === sel.id).map(i => i.stacks))
+    const detail = sel ? this.itemDetail(g, sel)
       : handSel ? this.carriedDetail(handSel)
       : `<p class="none">${th(held.length || hand.length ? 'inv.selectPractice' : 'inv.empty')}</p>`;
 
@@ -2423,9 +2423,13 @@ export class Hud {
       : '';
 
     const order = [...new Set([...STAT_ORDER, ...Object.keys(BASE_STATS) as StatName[]])];
-    const without = sel ? g.inventory.statsWithoutPractice(sel.id) : null;
-    const shown = without ? [...order].sort((a, b) => Number(Math.abs(s[b] - without[b]) > 1e-9) - Number(Math.abs(s[a] - without[a]) > 1e-9)) : order;
-    const stats = shown.map(n => statLegendRow(n, s[n], without?.[n])).join('');
+    // From two held copies on, the selected practice's stats show their state with one copy fewer (#950). What a copy the
+    // player does not hold yet would do is never shown.
+    const copies = sel ? g.inventory.copyCount(sel.id) : 0;
+    const previous = sel && copies > 1 ? g.inventory.statsWithCopies(sel.id, copies - 1) : null;
+    const changes = (n: StatName) => Number(previous !== null && statDiffers(previous[n], s[n]));
+    const shown = [...order].sort((a, b) => changes(b) - changes(a));
+    const stats = shown.map(n => statLegendRow(n, s[n], previous?.[n])).join('');
 
     const bombIcon = this.lastPolarity === 'positive' ? HUD_ICONS.seedLove : HUD_ICONS.seed;
     const supplies = `<div class="supplies"><span><img src="${hudIconUrl(bombIcon)}" alt="${th('toll.bomb')}">${fmtNum(g.player.bombs)}</span>` +
@@ -2442,7 +2446,7 @@ export class Hud {
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}${burdens}</section>` +
-      `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary>${without ? `<p>${th('inv.statsComparison')} <button type="button" data-clear-practice>${th('inv.clearPractice')}</button></p>` : ''}<dl class="stat-grid">${stats}</dl></details></section></div></div>`;
+      `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary>${order.some(changes) ? `<p>${th('inv.statsPrevious')} <button type="button" data-clear-practice>${th('inv.clearPractice')}</button></p>` : ''}<dl class="stat-grid">${stats}</dl></details></section></div></div>`;
 
     this.invEl.querySelector<HTMLButtonElement>('[data-clear-practice]')?.addEventListener('click', () => {
       this.selected = null;
@@ -2495,8 +2499,13 @@ export class Hud {
   }
 
   /** A practice in the inventory: its teaching, what it does in the game and its stats (practice-card.ts, issue #202). */
-  private itemDetail(d: ItemDef, copies: readonly number[] = []) {
-    return practiceDetailHtml(d, itemText(d), practiceTeaching(d), copies);
+  private itemDetail(g: Game, d: ItemDef) {
+    const stacks = g.inventory.items.filter(i => i.def.id === d.id).map(i => i.stacks);
+    const states = stopCounts(stacks.length).flatMap(copies => {
+      const stats = g.inventory.statsWithCopies(d.id, copies);
+      return stats ? [{ copies, stats }] : [];
+    });
+    return practiceDetailHtml(d, itemText(d), practiceTeaching(d), stacks, iconDataUrl, states);
   }
 
   private chakraTree(g: Game, active: ReadonlySet<string>, discovered: Game['discoveredChakras']) {

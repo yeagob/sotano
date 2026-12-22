@@ -1118,12 +1118,14 @@ const messages = {
   'inv.toxicMeal': 'Toxicity: the meal no longer heals.',
   'inv.clearPractice': 'Show current values only',
   'inv.selectPractice': 'Select a practice to see its details.',
-  'inv.statsComparison': 'Without this practice (all copies) → current',
+  'inv.statsPrevious': 'One copy fewer → current',
   'inv.state': 'Statistics',
   'inv.teaching': 'Teaching',
   'inv.inGame': 'In the game',
   'inv.stats': 'Stats',
   'inv.noStats': 'Changes no stat.',
+  'inv.withoutIt': 'Without it',
+  'inv.copies': { one: '{n} copy', other: '{n} copies' },
 
   // ── practice teachings (issue #202): one phrase that carries the practice into everyday life, and how to live it.
   //    Every phrase is original or a short paraphrase of a public-domain idea; the credit stays in inspiredBy. ──

@@ -9,7 +9,7 @@ export default defineItem({
   id: 'wall-jump',
   name: 'Wall Jump',
   description: 'A wall is not only what stops you. Lean on what is solid beside you, and the body can push off once more.',
-  effect: 'Touch a solid wall with your side to restore all your jumps, just as when you land. Each copy lets you use an extra jump from a wall after your regular air jumps, but cannot unlock the fourth jump. Staying in contact with the same wall does not restore them again.',
+  effect: 'Touch a solid wall with your side to restore all your jumps, just as when you land. Lets you use an extra jump from a wall after your regular air jumps, but cannot unlock the fourth jump. Staying in contact with the same wall does not restore them again.',
   pools: { treasure: 1 },
   tags: ['root', 'body'],
   color: pal('path.body.glow'),

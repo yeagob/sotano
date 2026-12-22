@@ -8,7 +8,7 @@ export default defineItem({
   id: 'apprenticeship',
   name: 'Learning',
   description: 'Knowledge is information; wisdom is action.',
-  effect: 'Cooking or brewing restores a quarter heart. You brew iced potions: timed effects last 60 seconds longer. Each extra copy adds another quarter heart and 30 seconds.',
+  effect: 'Cooking or brewing restores a quarter heart. You brew iced potions: timed effects last 60 seconds longer.',
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'tables'],
   color: pal('path.mind.glow'),
