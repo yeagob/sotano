@@ -234,7 +234,7 @@ export interface ItemDef extends Effect {
   /** Scale the bonus above ×1 for the nth extra copy by this factor to the nth power.
    *  Only positive multiplicative stats are supported, and the same-practice increments add. */
   copyStatFalloff?: number;
-  /** 12×12 pixel-art icon: rows of palette keys ('.' = transparent). */
+  /** 12×12 legacy or 48×48 detailed pixel-art icon: rows of palette keys ('.' = transparent). */
   icon: ItemIcon;
   /** Stacks (docs/design/built/practices/STACKING.md): each held copy counts its own stacks; every
    *  stack adds the listed `add` value, or the percentage above 1 of a `mul` factor. Installed by the inventory. */
@@ -242,6 +242,9 @@ export interface ItemDef extends Effect {
   /** One-shot effect when picked up (heal, spawn something…). Never re-run by rebuilds or restores. */
   onGain?(api: ItemApi): void;
 }
+
+export const LEGACY_ITEM_ICON_SIZE = 12;
+export const DETAILED_ITEM_ICON_SIZE = 48;
 
 export interface ItemIcon {
   rows: string[];

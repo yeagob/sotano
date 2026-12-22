@@ -18,7 +18,7 @@ try {
   const rows = def.icon.rows, colors = def.icon.palette;
   const hex = n => '#' + n.toString(16).padStart(6, '0');
   const pixels = rows.flatMap((row, y) => [...row].map((c, x) => c === '.' ? '' : `<rect x="${x}" y="${y}" width="1" height="1" fill="${hex(colors[c])}"/>`)).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="144" height="144" shape-rendering="crispEdges">${pixels}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${rows[0].length} ${rows.length}" width="144" height="144" shape-rendering="crispEdges">${pixels}</svg>`;
   const ids = items.map(p => p.id).sort();
   console.log(JSON.stringify({ ...item, bodies: item.tags.filter(t => ['body','mind','emotion','will'].includes(t)), icon: { rows, palette: colors, svg }, nextId: ids[ids.indexOf(id)+1] ?? null }, null, 2));
 } finally { await vite.close(); }
