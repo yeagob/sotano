@@ -17,7 +17,7 @@ export default defineItem({
   id: 'luciddream',
   name: 'Lucid Dream',
   description: 'Walls are made of dreams. And dreams are made of you.',
-  effect: 'Pick up a key to fly through blocks, even bedrock, for 3 seconds. Each extra copy adds 2 seconds to the starting duration. Every key you collect before the flight ends adds 2 more seconds than the previous one. Doors remain solid.',
+  effect: 'Pick up a key to fly through blocks, even bedrock, for 3 seconds. Every key you collect before the flight ends adds 2 more seconds than the previous one. Doors remain solid.',
   pools: { unlock: 1 }, // runtime loot eligibility is decided at run start
   tags: ['crown', 'milagros', 'miracle', 'movement'],
   color: pal('path.milagros.glow'),

@@ -5,7 +5,7 @@ export default defineItem({
   id: 'shield',
   name: 'Shield',
   description: 'In the leap nothing can hold you. While your feet are off the ground, you belong to no one\'s grip.',
-  effect: 'While you are in the air nothing reaches you: no damage, push, hold, freeze, drain, capture or wind. On the ground you are as before. Extra copies add nothing.',
+  effect: 'While you are in the air nothing reaches you: no damage, push, hold, freeze, drain, capture or wind. On the ground you are as before.',
   pools: { sky: 1 },
   tags: ['crown', 'will'],
   color: pal('path.will.glow'),

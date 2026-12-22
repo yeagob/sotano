@@ -20,7 +20,7 @@ export default defineItem({
   id: 'habitstack',
   name: 'Chain of Favors',
   description: 'If every favor we receive leads us to do one for someone else, the chain can reach around the world.',
-  effect: 'Breaking a block damages connected blocks around it in two waves, including diagonals. A second copy, the most, makes it three waves at 90%, 60% and 30% of the broken block’s hardness instead of two at 60% and 30%.',
+  effect: 'Breaking a block damages connected blocks around it in two waves, including diagonals.',
   pools: { treasure: 1 },
   maxCopies: 2,
   tags: ['sacral', 'will', 'blocks'],

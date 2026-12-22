@@ -5,7 +5,7 @@ export default defineItem({
   id: 'omens',
   name: 'Follow the Omens',
   description: 'The world speaks to those who listen: more luck, and every cleared room leaves something behind.',
-  effect: 'Luck +1. Every cleared room leaves a reward. Each copy adds Luck +1; the reward is not doubled.',
+  effect: 'Luck +1. Every cleared room leaves a reward.',
   pools: { treasure: 1 },
   tags: ['heart', 'mind', 'emotion'],
   color: pal('path.mind.glow'),

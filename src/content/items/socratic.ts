@@ -5,7 +5,7 @@ export default defineItem({
   id: 'socratic',
   name: 'Socratic Questioning',
   description: 'Question the belief behind the lock: two keys now, and locked doors sometimes just open.',
-  effect: '+2 keys when picked up. Locked doors open without a key 35% of the time. Each copy gives 2 more keys and its own 35% chance on each locked door: about 58% with two copies.',
+  effect: '+2 keys when picked up. Locked doors open without a key 35% of the time.',
   pools: { treasure: 1 },
   tags: ['throat', 'mind'],
   color: pal('path.mind.glow'),

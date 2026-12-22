@@ -91,9 +91,9 @@ describe('carrying capacity (issue #563)', () => {
 
   it('the effect states the one-block benefit in both languages and both copies stack in play', () => {
     const def = ITEM_BY_ID.get('chunking')!;
-    expect(def.effect).toMatch(/lets you carry one more block\./);
+    expect(def.effect).toMatch(/lets you carry one more block\.$/);
     setLocale('es');
-    expect(itemText(def).effect).toMatch(/Te permite llevar un bloque más\./);
+    expect(itemText(def).effect).toMatch(/Te permite llevar un bloque más\.$/);
     const { stats, inv } = setup();
     inv.gain('chunking');
     inv.gain('chunking');

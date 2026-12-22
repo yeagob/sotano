@@ -5,7 +5,7 @@ export default defineItem({
   id: 'exposure',
   name: "Step Outside Your Comfort Zone",
   description: "Our horizons widen when we dare to try something new.",
-  effect: "Walking into the blocks around you wears them down, except the ones underfoot. Every copy adds 20 block damage per second. Armor still counts.",
+  effect: "Walking into the blocks around you wears them down, except the ones underfoot. Adds 20 block damage per second. Armor still counts.",
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'body', 'contact'],
   color: pal('path.emotion.glow'),

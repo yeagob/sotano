@@ -6,7 +6,7 @@ export default defineItem({
   id: 'serendipity',
   name: 'Serendipity',
   description: 'What you did not look for finds you, if you stay open to it. Some of what you set off comes back as something you can use.',
-  effect: 'Luck +1. Each of your bomb blasts has a 25% chance (+5% per luck, up to 60%) to leave a key, a bomb or a heart. Each copy adds Luck +1; still one roll per blast.',
+  effect: 'Luck +1. Each of your bomb blasts has a 25% chance (+5% per luck, up to 60%) to leave a key, a bomb or a heart.',
   pools: { treasure: 1 },
   tags: ['crown', 'emotion', 'bomb', 'luck'],
   color: pal('path.emotion.glow'),

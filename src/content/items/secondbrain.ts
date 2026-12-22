@@ -5,7 +5,7 @@ export default defineItem({
   id: 'secondbrain',
   name: 'Second Brain',
   description: 'Let something else hold what you carry: carry one more block.',
-  effect: 'Carry 1 more block. Reach +1 block. Each copy adds 1 more block carried and Reach +1 again.',
+  effect: 'Carry 1 more block. Reach +1 block.',
   pools: { treasure: 1 },
   tags: ['brow', 'mind', 'blocks'],
   color: pal('path.mind.glow'),

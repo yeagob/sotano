@@ -5,7 +5,7 @@ export default defineItem({
   id: 'stretch',
   name: 'Stretch',
   description: 'Stretching is a good physical habit: a few minutes of it keep the body long, loose and ready. Reach a little further than your hands, and what you need on the floor comes closer when you open up.',
-  effect: 'Keys, bombs and hearts on the floor within 3 blocks of you fly to you, when you could take them (a red heart only while you are hurt). Practices are not pulled. Counts toward the Root chakra. Each copy adds 3 more blocks of pull, up to 8.',
+  effect: 'Keys, bombs and hearts on the floor within 3 blocks of you fly to you, when you could take them (a red heart only while you are hurt). Practices are not pulled. Counts toward the Root chakra.',
   pools: { treasure: 1 },
   tags: ['root', 'body', 'movement'],
   color: pal('path.body.glow'),

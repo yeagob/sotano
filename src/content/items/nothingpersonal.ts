@@ -5,7 +5,7 @@ export default defineItem({
   id: 'nothingpersonal',
   name: 'Nothing Personal',
   description: 'What others do is about them: contact hits slide off you two times in three.',
-  effect: 'Two out of three contact hits from projections do nothing to you. Each copy rolls again: two copies stop 8 of 9 contact hits.',
+  effect: 'Two out of three contact hits from projections do nothing to you.',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'mind'],
   color: pal('path.emotion.glow'),

@@ -10,7 +10,7 @@ export default defineItem({
   id: 'menders-thread',
   name: "Mender's Thread",
   description: 'What broke was mended with gold, and the seam shows. It is stronger where it broke.',
-  effect: '+1 heart container, and 0.25 s more invulnerability after each hit. Promised: no capture, toll or rule can take it from you. Each copy adds both again.',
+  effect: '+1 heart container, and 0.25 s more invulnerability after each hit. Promised: no capture, toll or rule can take it from you.',
   pools: { covenant: 1 },
   tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),

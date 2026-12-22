@@ -5,7 +5,7 @@ export default defineItem({
   id: 'ahamoment',
   name: 'Take Perspective',
   description: 'When you stop thinking about the problem, you give the solution room to arrive.',
-  effect: 'Intentions that hit a projection arc to the nearest other projection within 4 blocks, carrying half their force, up to 2 times. Each copy sends its own chain from the same hit: two copies arc twice as much.',
+  effect: 'Intentions that hit a projection arc to the nearest other projection within 4 blocks, carrying half their force, up to 2 times.',
   pools: { treasure: 1 },
   tags: ['brow', 'mind', 'electric'],
   color: pal('path.mind.glow'),

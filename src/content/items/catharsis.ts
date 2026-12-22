@@ -14,7 +14,7 @@ export default defineItem({
   id: 'catharsis',
   name: 'Symbolic Act',
   description: 'A symbolic act reaches where words cannot.',
-  effect: 'Blocks you throw explode on impact with the same effects as your bombs. Each copy lets you throw blocks farther and adds 10% to the blast\'s force and radius.',
+  effect: 'Blocks you throw explode on impact with the same effects as your bombs. Lets you throw blocks farther and adds 10% to the blast\'s force and radius.',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'blocks', 'explosive'],
   color: pal('path.emotion.glow'),

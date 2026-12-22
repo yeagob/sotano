@@ -7,7 +7,7 @@ export default defineItem({
   id: 'spiralgrowth',
   name: 'Spiral Growth',
   description: 'Growth rarely goes in a straight line. It turns around its own centre and moves on.',
-  effect: 'Fire rate ×2. Your hands take turns. Each intention flies as three spiralling strands (one full, two at 40% force and mining), and intention effects carry over to each strand. Each extra copy adds only fire rate: ×3 with two copies.',
+  effect: 'Fire rate ×2. Your hands take turns. Each intention flies as three spiralling strands (one full, two at 40% force and mining), and intention effects carry over to each strand.',
   pools: { boss: 1, vault: 1 },
   tags: ['crown', 'body', 'intent'],
   color: pal('path.body.glow'),

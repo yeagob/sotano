@@ -9,7 +9,7 @@ import { Input } from '../src/input/input';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
 import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, practiceStatSteps, stopCounts } from '../src/game/practice-card';
 import { BASE_STATS, fmtStat, StatSheet, type StatName } from '../src/core/stats';
-import { ITEM_BY_ID } from '../src/content/items';
+import { ITEM_BY_ID, ITEMS } from '../src/content/items';
 import type { HostApi, ItemDef } from '../src/items/types';
 import { Inventory } from '../src/items/inventory';
 import { EventBus } from '../src/core/events';
@@ -520,8 +520,8 @@ describe('reviewed practice cards (#1101)', () => {
 
 describe('Walk at Your Own Pace bilingual copy', () => {
   it.each([
-    ['es', ["Caminar a tu propio ritmo","Descubre tu propio ritmo y camina a tu paso, no al de los demás","En el Camino de Santiago, intentar seguir el ritmo de los demás puede agotarte o acabar en una lesión. Encuentra un paso que puedas sostener y respétalo, aunque otros vayan más deprisa. No se trata de llegar primero, sino de llegar hasta el final","Mantén pulsado el control de correr para moverte más rápido. Correr es ×1,4 con una copia, ×1,6 con dos, ×1,8 con tres y ×2 con cuatro, el máximo."]],
-    ['en', ["Walk at Your Own Pace","Find your own rhythm and walk at your pace, not someone else’s.","On the Camino de Santiago, trying to keep up with others can leave you exhausted or injured. Find a pace you can sustain and stick to it, even when others walk faster. The point isn’t to get there first. It’s to make it all the way.","Hold the run control to move faster. Running is ×1.4 with one copy, ×1.6 with two, ×1.8 with three and ×2 with four, the most."]],
+    ['es', ["Caminar a tu propio ritmo","Descubre tu propio ritmo y camina a tu paso, no al de los demás","En el Camino de Santiago, intentar seguir el ritmo de los demás puede agotarte o acabar en una lesión. Encuentra un paso que puedas sostener y respétalo, aunque otros vayan más deprisa. No se trata de llegar primero, sino de llegar hasta el final","Mantén pulsado el control de correr para moverte más rápido"]],
+    ['en', ["Walk at Your Own Pace","Find your own rhythm and walk at your pace, not someone else’s.","On the Camino de Santiago, trying to keep up with others can leave you exhausted or injured. Find a pace you can sustain and stick to it, even when others walk faster. The point isn’t to get there first. It’s to make it all the way.","Hold the run control to move faster."]],
   ] as const)('uses the approved name, phrase, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
     setLocale(locale);
     const def = ITEM_BY_ID.get('fartlek')!;
@@ -603,6 +603,13 @@ describe('reviewed practice phrases and teaching', () => {
     expect(pause).toContain(teaching);
     expect(tx.inspiredBy).toBeUndefined();
   });
+});
+
+it.each(['en', 'es'])('no practice explains its copies in its effect text (#950, owner; %s)', lang => {
+  setLocale(lang);
+  // Affirmation copies blocks: a verb, not a stack of the practice
+  const copies = ITEMS.filter(d => d.id !== 'affirmation' && /\bcop(y|ies)\b|\bcopias?\b|\bstacks?\b|\bacumula/i.test(itemText(d).effect));
+  expect(copies.map(d => d.id)).toEqual([]);
 });
 
 describe('the held copies on a practice card (#950)', () => {

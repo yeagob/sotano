@@ -44,9 +44,9 @@ describe('reach practices (issue #162)', () => {
   it('the other effect descriptions continue to state the reach in both languages', () => {
     for (const id of REACH_PRACTICES.filter(id => id !== 'grounding')) {
       const def = ITEM_BY_ID.get(id)!;
-      expect(def.effect, id).toMatch(/Reach \+1 block\./);
+      expect(def.effect, id).toMatch(/Reach \+1 block\.$/);
       setLocale('es');
-      expect(itemText(def).effect, id).toMatch(/Alcance \+1 bloque\./);
+      expect(itemText(def).effect, id).toMatch(/Alcance \+1 bloque\.$/);
       setLocale('en');
     }
   });

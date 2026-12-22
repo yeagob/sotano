@@ -71,7 +71,7 @@ describe('the item', () => {
   it('passes the validator, gives lavaWalk in seconds (2 per copy), and its effect text is the designed one', () => {
     expect(validateItem(growth)).toEqual([]);
     expect(growth.stats).toEqual([{ stat: 'lavaWalk', layer: 'add', value: 2 }]);
-    expect(growth.effect).toBe('Walk on lava for 2 seconds per copy, up to 6 seconds, then the lava burns you as usual. The time comes back once you are out of it. Your intentions still go out in it.');
+    expect(growth.effect).toBe('Walk on lava for 2 seconds, then the lava burns you as usual. The time comes back once you are out of it. Your intentions still go out in it.');
   });
 
   it('is a treasure practice on the emotion path and fire', () => {

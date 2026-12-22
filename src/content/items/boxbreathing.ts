@@ -5,7 +5,7 @@ export default defineItem({
   id: 'boxbreathing',
   name: 'Box Breathing',
   description: 'Practice box breathing. It is a meditation method that can help you calm down.',
-  effect: '+1 heart container and a full heal when picked up. Losing it removes the container. Each copy adds another container and heals fully again when picked up.',
+  effect: '+1 heart container and a full heal when picked up. Losing it removes the container.',
   teaching: 'Imagine tracing a square, one side for each step. Breathe in for a count of four. Hold for four. Breathe out for four. Rest without breath for another four counts, without forcing. Return to the first side and repeat at a comfortable pace.',
   pools: { treasure: 1, boss: 1 },
   tags: ['root', 'body', 'emotion'],

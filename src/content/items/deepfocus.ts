@@ -5,7 +5,7 @@ export default defineItem({
   id: 'deepfocus',
   name: 'Mindful Focus',
   description: 'One thing at a time, with all your attention on it.',
-  effect: 'Excavation ×1.5 and Force ×1.2 on the first copy. Each extra copy adds half the previous copy’s bonus.',
+  effect: 'Excavation ×1.5 and Force ×1.2.',
   pools: { treasure: 1, boss: 1 },
   tags: ['brow', 'mind', 'will', 'mining'],
   color: pal('path.mind.glow'),

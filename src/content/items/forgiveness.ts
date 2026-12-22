@@ -11,7 +11,7 @@ export default defineItem({
   id: 'forgiveness',
   name: 'Forgive',
   description: 'Forgiving transforms the past: you reclaim the energy that was trapped in the conflict',
-  effect: 'Improves all your stats by 14% and adds 1 inventory slot. Each further copy improves them by 7% more and adds 1 more slot.',
+  effect: 'Improves all your stats by 14% and adds 1 inventory slot',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),

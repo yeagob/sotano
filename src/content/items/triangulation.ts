@@ -5,7 +5,7 @@ export default defineItem({
   id: 'triangulation',
   name: 'Triangulation',
   description: 'Three points of view, and the truth sits where they cross.',
-  effect: 'Each shot fires three intentions in a fan; the two extra ones carry 60% of the force and mining. Each copy adds two more intentions to the fan.',
+  effect: 'Each shot fires three intentions in a fan; the two extra ones carry 60% of the force and mining.',
   pools: { treasure: 1, vault: 2 },
   tags: ['brow', 'mind', 'intent'],
   color: pal('path.mind.glow'),

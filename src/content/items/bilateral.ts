@@ -7,7 +7,7 @@ export default defineItem({
   id: 'bilateral',
   name: 'Bilateral Stimulation',
   description: 'Sway slowly and let your weight shift from side to side. That is how the small dance begins.',
-  effect: 'Before other bonuses, fire rate ×2 with one copy, ×3 with two, ×4 with three. Each extra copy adds another ×1 of base fire rate, up to the fire-rate cap. From the first copy, your hands take turns and your practices apply to every shot.',
+  effect: 'Before other bonuses, fire rate ×2. Your hands take turns and your practices apply to every shot.',
   pools: { treasure: 1 },
   tags: ['sacral', 'body', 'intent'],
   color: pal('path.body.glow'),
