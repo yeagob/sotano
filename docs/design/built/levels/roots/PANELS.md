@@ -105,7 +105,7 @@ Budgeted fields in both languages must fit their budgets. Prose has no fixed cha
 |---|---|---|---|
 | lesson | `title` | 26 | 1 |
 | lesson | `text` | 120 | ≤ 5 |
-| plate | `title` | 22 | 1 |
+| plate | `title` | 25 | 1 |
 | plate | `subtitle` | 30 | 1 |
 | plate | `text` | 150 | ≤ 6 |
 | plate | `note` | 30 | 1 |

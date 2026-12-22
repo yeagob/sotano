@@ -7,9 +7,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PAD, TAP_SLOP } from '../src/input/bindings';
 import { Input } from '../src/input/input';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
-import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from '../src/game/practice-card';
-import { ITEM_BY_ID } from '../src/content/items';
-import type { ItemDef } from '../src/items/types';
+import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, practiceStatSteps, stopCounts } from '../src/game/practice-card';
+import { BASE_STATS, fmtStat, StatSheet, type StatName } from '../src/core/stats';
+import { ITEM_BY_ID, ITEMS } from '../src/content/items';
+import type { HostApi, ItemDef } from '../src/items/types';
+import { Inventory } from '../src/items/inventory';
+import { EventBus } from '../src/core/events';
+import type { GameEvents } from '../src/game/events';
 import { setLocale } from '../src/i18n';
 import { itemText, practiceTeaching } from '../src/i18n/content';
 
@@ -516,7 +520,7 @@ describe('reviewed practice cards (#1101)', () => {
 
 describe('Walk at Your Own Pace bilingual copy', () => {
   it.each([
-    ['es', ["Camina a tu propio ritmo","Descubre tu propio ritmo y camina a tu paso, no al de los demás","En el Camino de Santiago, intentar seguir el ritmo de los demás puede agotarte o acabar en una lesión. Encuentra un paso que puedas sostener y respétalo, aunque otros vayan más deprisa. No se trata de llegar primero, sino de llegar hasta el final","Mantén pulsado el control de correr para moverte más rápido"]],
+    ['es', ["Caminar a tu propio ritmo","Descubre tu propio ritmo y camina a tu paso, no al de los demás","En el Camino de Santiago, intentar seguir el ritmo de los demás puede agotarte o acabar en una lesión. Encuentra un paso que puedas sostener y respétalo, aunque otros vayan más deprisa. No se trata de llegar primero, sino de llegar hasta el final","Mantén pulsado el control de correr para moverte más rápido"]],
     ['en', ["Walk at Your Own Pace","Find your own rhythm and walk at your pace, not someone else’s.","On the Camino de Santiago, trying to keep up with others can leave you exhausted or injured. Find a pace you can sustain and stick to it, even when others walk faster. The point isn’t to get there first. It’s to make it all the way.","Hold the run control to move faster."]],
   ] as const)('uses the approved name, phrase, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
     setLocale(locale);
@@ -598,5 +602,69 @@ describe('reviewed practice phrases and teaching', () => {
     expect(pause).toContain(line);
     expect(pause).toContain(teaching);
     expect(tx.inspiredBy).toBeUndefined();
+  });
+});
+
+it.each(['en', 'es'])('no practice explains its copies in its effect text (#950, owner; %s)', lang => {
+  setLocale(lang);
+  // Affirmation copies blocks: a verb, not a stack of the practice
+  const copies = ITEMS.filter(d => d.id !== 'affirmation' && /\bcop(y|ies)\b|\bcopias?\b|\bstacks?\b|\bacumula/i.test(itemText(d).effect));
+  expect(copies.map(d => d.id)).toEqual([]);
+});
+
+describe('the held copies on a practice card (#950)', () => {
+  const def = (id: string) => ITEM_BY_ID.get(id)!;
+  /** The states the pause menu gives the card for `n` copies held of a practice. */
+  const holding = (id: string, n: number) => {
+    const inv = new Inventory(ITEM_BY_ID, [], new StatSheet(), () => new EventBus<GameEvents>(), () => ({}) as HostApi);
+    for (let i = 0; i < n; i++) inv.gain(id);
+    return stopCounts(n).map(copies => ({ copies, stats: inv.statsWithCopies(id, copies)! }));
+  };
+  const card = (id: string, n?: number) => practiceDetailHtml(def(id), itemText(def(id)), practiceTeaching(def(id)), [], undefined, n === undefined ? undefined : holding(id, n));
+  const title = (html: string) => /class="d-name">([^<]*)</.exec(html)![1];
+
+  it('counts down from the held copies to none, and keeps a long pile short', () => {
+    expect([0, 1, 2, 3, 7].map(stopCounts)).toEqual([[0], [1, 0], [2, 1, 0], [3, 2, 1, 0], [7, 6, 5, 0]]);
+  });
+
+  it('names the count only from two copies on', () => {
+    const name = itemText(def('arttherapy')).name;
+    expect([1, 2, 3].map(n => title(card('arttherapy', n)))).toEqual([name, `${name} ×2`, `${name} ×3`]);
+    expect(title(card('arttherapy'))).toBe(name);
+  });
+
+  it('with one copy, or none held as in the book, adds nothing to the card', () => {
+    for (const id of ['fartlek', 'mindset', 'prometheus', 'double-jump']) {
+      expect(card(id, 1)).toBe(card(id));
+      expect(card(id)).not.toContain('fx-step');
+    }
+  });
+
+  it('with two or more copies steps down from what is held, and never past it', () => {
+    const run = (n: number) => practiceStatSteps(holding('fartlek', n)).find(r => r.stat === 'run')!.steps.map(s => s.value);
+    expect(run(2)).toEqual([1.6, 1.4, BASE_STATS.run]);
+    expect(run(3)).toEqual([1.8, 1.6, 1.4, BASE_STATS.run]);
+    expect(card('fartlek', 2)).toContain('2 copies → 1 copy → Without it');
+    expect(card('fartlek', 2)).not.toContain('3 copies');
+    const [jump] = practiceStatSteps(holding('mindset', 2)).filter(r => r.stat === 'jump');
+    [2.4, 1.7, 1].forEach((factor, i) => expect(jump!.steps[i]!.value).toBeCloseTo(BASE_STATS.jump * factor));
+  });
+
+  it('Stolen Fire works through hooks: two copies count in its title and change no stat', () => {
+    const html = card('prometheus', 2);
+    expect(title(html)).toContain('×2');
+    expect(html).not.toContain('fx-step');
+    expect(html).toContain('Changes no stat.');
+  });
+
+  it('draws each stat once, with its symbol and the states it is given', () => {
+    const states = [{ copies: 2, stats: { ...BASE_STATS, jump: 3, reach: 6 } }, { copies: 1, stats: { ...BASE_STATS, jump: 2, reach: 4 } }];
+    const html = practiceDetailHtml(def('mindset'), itemText(def('mindset')), practiceTeaching(def('mindset')), [], undefined, states);
+    for (const [stat, from, to] of [['jump', 3, 2], ['reach', 6, 4]] as [StatName, number, number][]) { // reach: a synergy's
+      const row = html.split('<li').filter(li => li.includes(`data-stat="${stat}"`));
+      expect(row).toHaveLength(1);
+      expect(row[0]).toContain(`<strong>${fmtStat(stat, from)}</strong>`);
+      expect(row[0]).toContain(`<strong>${fmtStat(stat, to)}</strong>`);
+    }
   });
 });

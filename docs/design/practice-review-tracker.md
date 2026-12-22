@@ -37,7 +37,7 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `dualprocess` | Contemplar la polaridad; dos intenciones al 60 %, una copia | Integrada en #1130 (#1114) |
 | `exposure` | Salir de tu zona de confort; desgaste de +20 por copia | Integrada en #1130 (#1114) |
 | `eyecontact` | Mirada a los ojos; sin límite de búsqueda, una copia | Integrada en #1130 (#1114) |
-| `fartlek` | Camina a tu propio ritmo; hasta cuatro copias con bono de carrera | Integrada en #1130 (#1119) |
+| `fartlek` | Caminar a tu propio ritmo; hasta cuatro copias con bono de carrera | Integrada en #1130 (#1119) |
 | `firewalking` | No perder la calma; una copia, efecto anterior y nuevo icono | Integrada en #1130 (#1117) |
 | `flow` | Dejar que fluya; una copia, movimiento y salto sin bono de cadencia | Integrada en #1130 (#1121) |
 

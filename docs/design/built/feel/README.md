@@ -15,5 +15,6 @@ What the player sees, hears and feels, as built: the HUD and its screens, the so
 | [FEEDBACK.md](FEEDBACK.md) | The gentleness rules: flash budget, the beat of the last heart, steady invulnerable hearts, the hurt vignette and its side, the knockback and the sound of a hit, shake, rumble, and the Roots' book panels |
 | [ART.md](ART.md) | The built art pass: colour tokens, materials, cracks of light, projections, hands, the slate HUD, and the gallery view |
 | [LANGUAGES.md](LANGUAGES.md) | English and Spanish, how the language is chosen, and the message catalogues |
+| [NEWS.md](NEWS.md) | The news panel: a release's announcement over the menu, its switch per version, "Don't show this again", its Markdown |
 
 The art rules themselves are in [docs/art/ART-GUIDE.md](../../../art/ART-GUIDE.md) and the binding decisions in [docs/art/DECISIONS.md](../../../art/DECISIONS.md). What is not built yet is in [not-built/feel](../../not-built/feel/README.md).
