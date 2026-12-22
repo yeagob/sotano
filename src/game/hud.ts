@@ -2407,14 +2407,13 @@ export class Hud {
       : '';
 
     const order = [...new Set([...STAT_ORDER, ...Object.keys(BASE_STATS) as StatName[]])];
-    // the selected practice's previous state (one copy fewer) and next one (one more, when it stacks), issue #950
+    // From two held copies on, the selected practice's stats show their state with one copy fewer (#950). What a copy the
+    // player does not hold yet would do is never shown.
     const copies = sel ? g.inventory.copyCount(sel.id) : 0;
-    const previous = sel ? g.inventory.statsWithCopies(sel.id, copies - 1) : null;
-    const next = sel ? g.inventory.statsWithCopies(sel.id, copies + 1) : null;
-    const changes = (n: StatName) => Number([previous, next].some(x => x !== null && statDiffers(x[n], s[n])));
+    const previous = sel && copies > 1 ? g.inventory.statsWithCopies(sel.id, copies - 1) : null;
+    const changes = (n: StatName) => Number(previous !== null && statDiffers(previous[n], s[n]));
     const shown = [...order].sort((a, b) => changes(b) - changes(a));
-    const stats = shown.map(n => statLegendRow(n, s[n], previous?.[n], next?.[n])).join('');
-    const comparison = next ? 'inv.statsNext' : copies > 1 ? 'inv.statsPrevious' : 'inv.statsComparison';
+    const stats = shown.map(n => statLegendRow(n, s[n], previous?.[n])).join('');
 
     const bombIcon = this.lastPolarity === 'positive' ? HUD_ICONS.seedLove : HUD_ICONS.seed;
     const supplies = `<div class="supplies"><span><img src="${hudIconUrl(bombIcon)}" alt="${th('toll.bomb')}">${fmtNum(g.player.bombs)}</span>` +
@@ -2431,7 +2430,7 @@ export class Hud {
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}${burdens}</section>` +
-      `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary>${previous ? `<p>${th(comparison)} <button type="button" data-clear-practice>${th('inv.clearPractice')}</button></p>` : ''}<dl class="stat-grid">${stats}</dl></details></section></div></div>`;
+      `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary>${order.some(changes) ? `<p>${th('inv.statsPrevious')} <button type="button" data-clear-practice>${th('inv.clearPractice')}</button></p>` : ''}<dl class="stat-grid">${stats}</dl></details></section></div></div>`;
 
     this.invEl.querySelector<HTMLButtonElement>('[data-clear-practice]')?.addEventListener('click', () => {
       this.selected = null;

@@ -4,10 +4,10 @@ import { formattedMod, statDelta, statDiffers, statGlyph } from './stat-glyphs';
 // (hud.ts) and the practices editor (tools/book-editor) draw exactly the same thing. The labels come from the current
 // language (`t`); the practice's own words are passed in, so the editor can show words that are not saved yet.
 
-import { BASE_STATS, computeStats, fmtStat, statLabel, type StatName, type Stats } from '../core/stats';
+import { BASE_STATS, fmtStat, statLabel, type StatName, type Stats } from '../core/stats';
 import { fill, t, type MessageKey, type Params } from '../i18n';
 import { chakraName, synergyText } from '../i18n/content';
-import { copyLimit, copyMods, gainedCopyMods, type ItemDef, type SynergyDef } from '../items/types';
+import { copyMods, type ItemDef, type SynergyDef } from '../items/types';
 import { palCss } from '../content/palette';
 import { practiceNumber } from '../content/practice-order';
 import { CHAKRA_LOOK, chakraOf, type ChakraId } from '../content/chakras';
@@ -35,13 +35,6 @@ export function stopCounts(copies: number): number[] {
   return copies <= 3 ? Array.from({ length: copies + 1 }, (_, i) => copies - i) : [copies, copies - 1, copies - 2, 0];
 }
 
-/** The steps of a practice read on its own (the book, the editor): over the base stats, from two copies when it stacks. */
-export function baseCopyStates(def: ItemDef): CopyState[] {
-  return stopCounts(Math.min(2, copyLimit(def))).map(copies => ({
-    copies, stats: computeStats(Array.from({ length: copies }, (_, i) => gainedCopyMods(def, i, `card:${i}`)).flat()),
-  }));
-}
-
 /** The stats that change along `states`, with their value at each step. */
 export function practiceStatSteps(states: readonly CopyState[]): StatSteps[] {
   return (Object.keys(BASE_STATS) as StatName[])
@@ -50,10 +43,8 @@ export function practiceStatSteps(states: readonly CopyState[]): StatSteps[] {
 }
 
 /** What each value of the steps stands for, in the same order: two copies → one copy → without it. */
-function stepsHead(states: readonly CopyState[]): string {
-  const stacked = states.some(s => s.copies > 1);
-  return states.map(({ copies }) => copies === 0 ? th('inv.withoutIt') : stacked ? th('inv.copies', { n: copies }) : th('inv.withIt')).join(' → ');
-}
+const stepsHead = (states: readonly CopyState[]) =>
+  states.map(({ copies }) => copies === 0 ? th('inv.withoutIt') : th('inv.copies', { n: copies })).join(' → ');
 
 function statStepsHtml({ stat, steps }: StatSteps): string {
   return `<span class="fx-steps">` + steps.map(({ value }, i) => {
@@ -88,10 +79,12 @@ export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: rea
 /**
  * A practice in the inventory, in three blocks, always in this order (issue #202): the teaching (a phrase that carries
  * the practice into everyday life, how to live it, and its credit), what it does in the game, and the stats it changes:
- * each with its symbol and the steps from having the practice to not having it (`states`, #950).
+ * each with its symbol. From two held copies on (#950), `states` (the held copies down to none) adds the count to the
+ * title and the steps to not having the practice; with one copy, or none held (the book, the editor), neither shows.
  */
-export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: PracticeLesson, copies: readonly number[] = [], icon = iconDataUrl, states: readonly CopyState[] = baseCopyStates(def)): string {
-  const steps = practiceStatSteps(states);
+export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: PracticeLesson, copies: readonly number[] = [], icon = iconDataUrl, states: readonly CopyState[] = []): string {
+  const held = states[0]?.copies ?? 1;
+  const steps = held > 1 ? practiceStatSteps(states) : [];
   const mods = copyMods(def, 0);
   const fx = mods.map((m, i) => {
     const v = formattedMod(m), own = steps.find(s => s.stat === m.stat);
@@ -105,7 +98,7 @@ export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: Prac
   const paths = chakra ? chakraChip(chakra) : '';
   const number = practiceNumber(def.id);
   return `<div class="detail" style="--c:${hex(def.color)}"><header class="d-head"><img src="${icon(def, 6)}" alt="">` +
-    `<div><b class="d-name">${esc(tx.name)}</b><span class="q q${def.quality}">${qualityStars(def.quality)}</span> ${paths}` +
+    `<div><b class="d-name">${esc(tx.name)}${held > 1 ? ` ×${held}` : ''}</b><span class="q q${def.quality}">${qualityStars(def.quality)}</span> ${paths}` +
     (number === undefined ? '' : `<small class="practice-catalogue-id">#${number} · ${esc(def.id)}</small>`) + `</div></header>` +
     `<section class="d-block d-teach"><h4>${th('inv.teaching')}</h4><blockquote>${esc(lesson.quote)}</blockquote><p>${esc(lesson.lesson)}</p>` +
     `${!def.hideVisibleCredit && tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : ''}</section>` +

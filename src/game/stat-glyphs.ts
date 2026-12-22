@@ -81,16 +81,15 @@ export function statDelta(stat: StatName, from: number, to: number, unit = true)
   return unit ? formattedMod({ stat, layer: 'add', value }) : (value > 0 ? '+' : '') + fmtNum(value);
 }
 
-/** The inventory is the visible legend; compact notices use statModsHtml instead. With a practice selected (#950) a stat
- *  it changes shows its previous state (one copy fewer), the current one and, when another copy can be held, the next. */
-export function statLegendRow(stat: StatName, value: number, previous?: number, next?: number): string {
-  const changed = (previous !== undefined && statDiffers(previous, value)) || (next !== undefined && statDiffers(next, value));
-  const delta = (from: number, to: number) => { const d = statDelta(stat, from, to); return d ? ` <small>(${escape(d)})</small>` : ''; };
+/** The inventory is the visible legend; compact notices use statModsHtml instead. With several copies of the selected
+ *  practice held (#950), a stat they change shows its previous state (one copy fewer) and the current one. */
+export function statLegendRow(stat: StatName, value: number, previous?: number): string {
   const now = escape(fmtStat(stat, value));
-  const values = !changed ? now
-    : (previous === undefined ? '' : `<span class="stat-before">${escape(fmtStat(stat, previous))} → </span>`) +
-      `<b class="stat-now">${now}</b>${previous === undefined ? '' : delta(previous, value)}` +
-      (next === undefined ? '' : `<span class="stat-next"> → ${escape(fmtStat(stat, next))}${delta(value, next)}</span>`);
+  const changed = previous !== undefined && statDiffers(previous, value);
+  const delta = changed ? statDelta(stat, previous, value) : '';
+  const values = changed
+    ? `<span class="stat-before">${escape(fmtStat(stat, previous))} → </span><b class="stat-now">${now}</b>${delta ? ` <small>(${escape(delta)})</small>` : ''}`
+    : now;
   return `<div class="stat-entry${changed ? ' stat-changed' : ''}"><dt><span class="stat-legend-icon" aria-hidden="true">${statGlyph(stat)}</span><span class="stat-label">${escape(statLabel(stat))}</span></dt><dd>${values}</dd></div>`;
 }
 

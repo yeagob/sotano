@@ -597,13 +597,13 @@
     #inventory .d-game p:first-of-type { font-style: italic; }
     #inventory .d-game .effect { margin-top: 8px; }
     #inventory .fx { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 4px; }
-    #inventory .fx li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: center; gap: 0 8px; padding: 3px 8px; background: var(--ui-line); font-size: 15px; color: var(--ui-text-2); }
+    #inventory .fx li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 8px; background: var(--ui-line); font-size: 15px; color: var(--ui-text-2); }
     #inventory .fx .fx-label { overflow-wrap: anywhere; }
     #inventory .fx li b { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ui-text); }
     #inventory .fx li.up b { color: var(--ui-up); } #inventory .fx li.up b::before { content: '\25B2 '; }
     #inventory .fx li.down b { color: var(--ui-down); } #inventory .fx li.down b::before { content: '\25BC '; }
     #inventory .d-stats .fx-head { margin: 0 0 6px; font-size: 14px; }
-    #inventory .fx .fx-steps { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; font-variant-numeric: tabular-nums; }
+    #inventory .fx .fx-steps { grid-column: 1 / -1; margin-top: -6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; font-variant-numeric: tabular-nums; }
     #inventory .fx .fx-step strong { white-space: nowrap; font: 16px/1.2 "Pixelify Sans", system-ui, sans-serif; color: var(--ui-text); }
     #inventory .fx .fx-step small { display: inline; margin: 0; font-size: 13px; color: inherit; }
     #inventory .fx .fx-step.up { color: var(--ui-up); } #inventory .fx .fx-step.down { color: var(--ui-down); }
@@ -624,11 +624,11 @@
     .stat-chip { display: inline-flex; gap: .16em; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
     #inventory button[data-clear-practice] { display: block; margin-top: .35rem; padding: .3rem .5rem; border: 1px solid var(--ui-line); color: var(--ui-text); background: transparent; font: inherit; cursor: pointer; }
     #inventory .stat-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: 3px; margin: 0; }
-    #inventory .stat-entry { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,auto); align-items: center; gap: .45em; min-width: 0; min-height: 32px; padding: 2px 6px; background: var(--ui-line); }
+    #inventory .stat-entry { display: grid; grid-template-columns: minmax(min-content,1fr) minmax(0,auto); align-items: center; gap: .45em; min-width: 0; min-height: 32px; padding: 2px 6px; background: var(--ui-line); }
     #inventory .stat-entry.stat-changed { grid-template-columns: minmax(0,1fr); gap: 1px; }
     #inventory .stat-entry.stat-changed dd { text-align: left; padding-left: 23px; }
     #inventory .stat-entry .stat-now { color: var(--ui-gold); font-weight: inherit; }
-    #inventory .stat-entry dt { display: flex; gap: .3em; align-items: center; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+    #inventory .stat-entry dt { display: flex; gap: .3em; align-items: center; min-width: 0; font-size: 13px; overflow-wrap: break-word; }
     #inventory .stat-entry .stat-legend-icon { flex: 0 0 auto; }
     #inventory .stat-entry dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; min-width: 0; }
     #inventory table { width: 100%; border-collapse: collapse; }

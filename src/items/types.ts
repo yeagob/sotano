@@ -9,7 +9,7 @@
 import type { DamageKind } from '../core/damage';
 import type { EventCtx } from '../core/events';
 import type { Rng } from '../core/rng';
-import type { StatLayer, StatMod, StatName, Stats } from '../core/stats';
+import type { StatLayer, StatName, Stats } from '../core/stats';
 import type { ActorId, ActorKind, Owner } from '../entities/actors';
 import type { GameBus, GameEvents, IntentSpec, PickupKind, WeaponId } from '../game/events';
 import type { Polarity } from '../combat/polarity';
@@ -159,16 +159,6 @@ export function copyMods(e: Effect & { copyStatFalloff?: number }, index = 0): S
   if (e.copyStatFalloff === undefined || index === 0) return e.stats ?? [];
   const share = e.copyStatFalloff ** index;
   return (e.stats ?? []).map(m => ({ ...m, value: 1 + (m.value - 1) * share }));
-}
-
-/** Every modifier the copy at `index` would bring when gained: its own and those of the stacks it starts with. */
-export function gainedCopyMods(def: ItemDef, index: number, source: string): StatMod[] {
-  const own: StatMod[] = copyMods(def, index).map(m => ({ ...m, source, family: def.id }));
-  const stacks = def.stack?.initial ?? 0;
-  if (stacks <= 0) return own;
-  return own.concat(def.stack!.stats.map(m => ({
-    stat: m.stat, layer: m.layer, value: m.layer === 'mul' ? 1 + (m.value - 1) * stacks : m.value * stacks, source: `${source}:stack`,
-  })));
 }
 
 /** The part shared by items and synergies. */

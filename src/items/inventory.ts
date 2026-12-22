@@ -15,7 +15,7 @@ import { isChakra, KUNDALINI_ITEM } from '../content/chakras';
 import { Rng } from '../core/rng';
 import { StatSheet, diffStats, type StatMod, type Stats } from '../core/stats';
 import type { GameBus, WeaponId } from '../game/events';
-import { copyMods, copyLimit, gainedCopyMods, isStackable, type HostApi, type ItemApi, type ItemDef, type ItemInstance, type Req, type SynergyDef } from './types';
+import { copyMods, copyLimit, isStackable, type HostApi, type ItemApi, type ItemDef, type ItemInstance, type Req, type SynergyDef } from './types';
 import type { Params } from '../i18n';
 
 export interface GainResult {
@@ -134,8 +134,12 @@ export class Inventory {
     for (const it of dropped) { without.add(`item:${it.uid}`); without.add(`item:${it.uid}:stack`); }
     const extra: StatMod[] = [];
     for (let k = 0; k < added; k++) {
-      const index = mine.length + k;
-      extra.push(...gainedCopyMods(def, index, `preview:${id}:${index}`));
+      const index = mine.length + k, source = `preview:${id}:${index}`;
+      for (const m of copyMods(def, index)) extra.push({ ...m, source, family: id });
+      const stacks = def.stack?.initial ?? 0;
+      for (const m of stacks > 0 ? def.stack!.stats : []) {
+        extra.push({ stat: m.stat, layer: m.layer, value: m.layer === 'mul' ? 1 + (m.value - 1) * stacks : m.value * stacks, source: `${source}:stack` });
+      }
     }
     const activeNow = new Set(this.active.map(s => s.id));
     for (const synergy of this.synergies) {

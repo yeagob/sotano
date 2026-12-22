@@ -7,10 +7,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PAD, TAP_SLOP } from '../src/input/bindings';
 import { Input } from '../src/input/input';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
-import { baseCopyStates, practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, practiceStatSteps, stopCounts } from '../src/game/practice-card';
-import { BASE_STATS, fmtStat, type StatName } from '../src/core/stats';
+import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, practiceStatSteps, stopCounts } from '../src/game/practice-card';
+import { BASE_STATS, fmtStat, StatSheet, type StatName } from '../src/core/stats';
 import { ITEM_BY_ID } from '../src/content/items';
-import type { ItemDef } from '../src/items/types';
+import type { HostApi, ItemDef } from '../src/items/types';
+import { Inventory } from '../src/items/inventory';
+import { EventBus } from '../src/core/events';
+import type { GameEvents } from '../src/game/events';
 import { setLocale } from '../src/i18n';
 import { itemText, practiceTeaching } from '../src/i18n/content';
 
@@ -602,51 +605,59 @@ describe('reviewed practice phrases and teaching', () => {
   });
 });
 
-describe('the steps from having a practice to not having it (#950)', () => {
-  const stepsOf = (id: string) => practiceStatSteps(baseCopyStates(ITEM_BY_ID.get(id)!));
-  const card = (id: string, states?: ReturnType<typeof baseCopyStates>) => {
-    const def = ITEM_BY_ID.get(id)!;
-    return practiceDetailHtml(def, itemText(def), practiceTeaching(def), [], undefined, states);
+describe('the held copies on a practice card (#950)', () => {
+  const def = (id: string) => ITEM_BY_ID.get(id)!;
+  /** The states the pause menu gives the card for `n` copies held of a practice. */
+  const holding = (id: string, n: number) => {
+    const inv = new Inventory(ITEM_BY_ID, [], new StatSheet(), () => new EventBus<GameEvents>(), () => ({}) as HostApi);
+    for (let i = 0; i < n; i++) inv.gain(id);
+    return stopCounts(n).map(copies => ({ copies, stats: inv.statsWithCopies(id, copies)! }));
   };
-  const arrows = (html: string) => html.match(/class="fx-step (?:up|down|same)"/g)?.length ?? 0;
+  const card = (id: string, n?: number) => practiceDetailHtml(def(id), itemText(def(id)), practiceTeaching(def(id)), [], undefined, n === undefined ? undefined : holding(id, n));
+  const title = (html: string) => /class="d-name">([^<]*)</.exec(html)![1];
 
   it('counts down from the held copies to none, and keeps a long pile short', () => {
     expect([0, 1, 2, 3, 7].map(stopCounts)).toEqual([[0], [1, 0], [2, 1, 0], [3, 2, 1, 0], [7, 6, 5, 0]]);
   });
 
-  it('a stackable practice goes from two copies to one to none, over the base stats', () => {
-    const [jump] = stepsOf('mindset').filter(r => r.stat === 'jump');
-    expect(jump!.steps.map(s => s.copies)).toEqual([2, 1, 0]);
+  it('names the count only from two copies on', () => {
+    const name = itemText(def('arttherapy')).name;
+    expect([1, 2, 3].map(n => title(card('arttherapy', n)))).toEqual([name, `${name} ×2`, `${name} ×3`]);
+    expect(title(card('arttherapy'))).toBe(name);
+  });
+
+  it('with one copy, or none held as in the book, adds nothing to the card', () => {
+    for (const id of ['fartlek', 'mindset', 'prometheus', 'double-jump']) {
+      expect(card(id, 1)).toBe(card(id));
+      expect(card(id)).not.toContain('fx-step');
+    }
+  });
+
+  it('with two or more copies steps down from what is held, and never past it', () => {
+    const run = (n: number) => practiceStatSteps(holding('fartlek', n)).find(r => r.stat === 'run')!.steps.map(s => s.value);
+    expect(run(2)).toEqual([1.6, 1.4, BASE_STATS.run]);
+    expect(run(3)).toEqual([1.8, 1.6, 1.4, BASE_STATS.run]);
+    expect(card('fartlek', 2)).toContain('2 copies → 1 copy → Without it');
+    expect(card('fartlek', 2)).not.toContain('3 copies');
+    const [jump] = practiceStatSteps(holding('mindset', 2)).filter(r => r.stat === 'jump');
     [2.4, 1.7, 1].forEach((factor, i) => expect(jump!.steps[i]!.value).toBeCloseTo(BASE_STATS.jump * factor));
-    // the copies of a table replace each other instead of adding
-    expect(stepsOf('fartlek')).toEqual([{ stat: 'run', steps: [{ copies: 2, value: 1.6 }, { copies: 1, value: 1.4 }, { copies: 0, value: BASE_STATS.run }] }]);
   });
 
-  it('a practice that does not stack has one step, with it and without it', () => {
-    const rows = stepsOf('double-jump');
-    expect(rows.length).toBeGreaterThan(0);
-    for (const r of rows) expect(r.steps.map(s => s.copies)).toEqual([1, 0]);
-    expect(arrows(card('double-jump'))).toBe(rows.length);
-    expect(card('double-jump')).toContain('With it → Without it');
-    expect(card('mindset')).toContain('2 copies → 1 copy → Without it');
-  });
-
-  it('Stolen Fire works through hooks: with none, one or two copies no stat changes, so no step is drawn', () => {
-    expect(baseCopyStates(ITEM_BY_ID.get('prometheus')!).map(s => s.copies)).toEqual([2, 1, 0]);
-    expect(stepsOf('prometheus')).toEqual([]);
-    expect(arrows(card('prometheus'))).toBe(0);
-    expect(card('prometheus')).toContain('Changes no stat.');
+  it('Stolen Fire works through hooks: two copies count in its title and change no stat', () => {
+    const html = card('prometheus', 2);
+    expect(title(html)).toContain('×2');
+    expect(html).not.toContain('fx-step');
+    expect(html).toContain('Changes no stat.');
   });
 
   it('draws each stat once, with its symbol and the states it is given', () => {
-    const states = [{ copies: 1, stats: { ...BASE_STATS, jump: 3, reach: 6 } }, { copies: 0, stats: { ...BASE_STATS, jump: 2, reach: 4 } }];
-    const html = card('mindset', states);
+    const states = [{ copies: 2, stats: { ...BASE_STATS, jump: 3, reach: 6 } }, { copies: 1, stats: { ...BASE_STATS, jump: 2, reach: 4 } }];
+    const html = practiceDetailHtml(def('mindset'), itemText(def('mindset')), practiceTeaching(def('mindset')), [], undefined, states);
     for (const [stat, from, to] of [['jump', 3, 2], ['reach', 6, 4]] as [StatName, number, number][]) { // reach: a synergy's
       const row = html.split('<li').filter(li => li.includes(`data-stat="${stat}"`));
       expect(row).toHaveLength(1);
       expect(row[0]).toContain(`<strong>${fmtStat(stat, from)}</strong>`);
       expect(row[0]).toContain(`<strong>${fmtStat(stat, to)}</strong>`);
-      expect(arrows(row[0]!)).toBe(1);
     }
   });
 });

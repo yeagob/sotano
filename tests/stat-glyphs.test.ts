@@ -83,13 +83,11 @@ describe('selected practice comparison', () => {
     expect(statLegendRow('damage', 5.5, 5.5)).not.toContain('→');
     expect(statLegendRow('run', 1, 0)).toContain('→');
   });
-  it('shows the previous, current and next states when another copy can be held (#950)', () => {
+  it('reads a run pace and whole hearts as the player gets them (#950)', () => {
     setLocale('en');
     const text = (html: string) => html.replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, '');
-    expect(text(statLegendRow('damage', 5.5, 3.5, 7.5))).toContain('3.50 → 5.50 (+2) → 7.50 (+2)');
-    expect(text(statLegendRow('damage', 5.5, 5.5, 7.5))).toContain('5.50 → 5.50 (±0) → 7.50 (+2)');
-    expect(text(statLegendRow('run', 1.4, 0, 1.6))).toMatch(/×1\.40.*→.*×1\.60/); // the pace, not only the switch
-    expect(text(statLegendRow('maxHearts', 3.4, 3, 4))).toContain('3 → 3 (±0) → 4 (+1)'); // whole hearts
-    expect(statLegendRow('damage', 5.5, 5.5, 5.5)).not.toContain('→');
+    expect(text(statLegendRow('damage', 5.5, 3.5))).toContain('3.50 → 5.50 (+2)');
+    expect(text(statLegendRow('run', 1.6, 1.4))).toMatch(/×1\.40.*→.*×1\.60/); // the pace, not only the switch
+    expect(text(statLegendRow('maxHearts', 3.4, 3))).toContain('3 → 3 (±0)');
   });
 });
