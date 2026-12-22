@@ -35,6 +35,7 @@ interface MetaState {
 - The **shown page** (browsing) is not stored.
 - The settings (`the-roots.settings`) and the language keep their own keys and are not part of this record.
 - The photos of the Roots' wall keep their own key too (`the-roots.photos`, [PHOTOS](../levels/roots/PHOTOS.md#4-the-cache)): a cache of up to 24 images that never shares a write with this record.
+- The news items the player asked not to see again keep their own key (`the-roots.news`, [NEWS](../feel/NEWS.md)). The reset and the export file leave it alone.
 
 ## 2. Reading
 

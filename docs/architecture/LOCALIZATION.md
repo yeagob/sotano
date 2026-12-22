@@ -124,6 +124,12 @@ hand-slot cache (material names in tooltips), redraws the items bar, floor label
 language selector, and whatever is open (banner without replaying its entrance animation,
 inventory, death screen) from their last inputs. A visible toast is simply hidden.
 
+### 2.7 News
+
+A news item is a whole Markdown file for each language (`src/content/news/<id>.<code>.md`), not catalog messages: a long
+text with links and images reads and translates better in one piece. `newsItem(id, locale)` falls back to English, and
+`tests/news.test.ts` asks for a file in every shipped locale. The panel's own words are messages (`news.*`).
+
 ## 3. Death cause
 
 The death screen names what overcame you. `source` is an id string from the damage pipeline:

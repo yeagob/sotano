@@ -14,6 +14,7 @@ Run it for **any** change that adds or edits player-facing text, however small: 
 | You are adding… | Write the English in | Add the translation in | Show it with |
 |---|---|---|---|
 | UI text (HUD, toast, banner, inventory, death, pause card) | `src/i18n/locales/en.ts` `messages` (dotted key: `toast.*`, `hud.*`, `inv.*`, `death.*`…) | every other `src/i18n/locales/<code>.ts` `messages` (the build fails until you do) | `t('key', params)`; in `innerHTML` use `th('key')` (escaped); toasts: `hud.toast('key', params)` |
+| A news item (`sotano-news`) | `src/content/news/<id>.en.md` | `src/content/news/<id>.<code>.md`, one file per language | `Hud.openNews(id, …)` |
 | Static text in `index.html` | `en.ts` + the English inline in the HTML | other catalogs | `data-i18n="key"` (text) or `data-i18n-label="key"` (CSS `attr(data-label)`) |
 | An item / synergy name, description, effect, `inspiredBy` | its definition file (as always) | `content.items.<id>` / `content.synergies.<id>` in each non-English catalog | `itemText(def)`, `synergyText(def)` - never `def.name` in the HUD |
 | Text an item or synergy shows while held | `messages: { <id>: '…' }` in its definition | `content.items.<id>.messages.<id>` | `api.toast('<id>', params?)` - never a literal |

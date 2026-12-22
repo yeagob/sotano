@@ -53,6 +53,7 @@ Players and testers report through the [issue templates](../../.github/ISSUE_TEM
 A release is cut when `develop` has enough for a version, or on a steady rhythm, whichever comes first.
 
 1. Create `release/<version>` from `develop`. Set `package.json` to the release version without the dev suffix (`npm version 0.2.0 --no-git-tag-version`). An alpha keeps its label (`npm version 0.2.6-alpha --no-git-tag-version`). Fix only what the release needs.
+   If the release carries a news item, switch it on here, with the owner's yes ([`sotano-news`](../../.claude/skills/sotano-news/SKILL.md) §5).
    Then build the changelog section from the fragments, in this order:
    1. `npm run changelog:check`
    2. `npm run changelog:release -- <version>` (for example `npm run changelog:release -- 0.2.6-alpha`)
