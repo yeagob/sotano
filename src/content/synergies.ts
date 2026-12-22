@@ -3,14 +3,13 @@ import { sameMaterial } from './materials';
 import { defineSynergy, hook, type SynergyDef } from '../items/types';
 import { CHAIN_SOURCE, NEIGHBOURS } from './items/habitstack';
 import { VOLATILE, VOLATILE_POSITIVE } from './items/catharsis';
+import { HEARTH } from '../combat/hearth';
+import { SPECTRAL_INTENT } from '../combat/spectral';
 import { CHAKRA_THRESHOLD } from './chakras';
 
 export { BEFRIEND_HOOK } from '../game/friend-intentions';
 export const CROWN_INVULN = 1.5;
 
-
-/** The item ids whose bursts are fire bursts (Hearth warms you when one goes off). */
-const FIRE_BURSTS: ReadonlySet<string> = new Set(['prometheus']);
 
 export const SPIDER_SENSE = 'spider_sense';
 
@@ -38,10 +37,10 @@ export const SYNERGIES: readonly SynergyDef[] = [
   }),
   defineSynergy({
     id: 'compound_effect',
-    name: 'Compound Effect',
-    description: 'Small steps with deep focus go through stone and brick as well.',
+    name: 'Spectral Intentions',
+    description: 'Your intentions pass through destructible blocks and affect everything they touch, retaining their polarity.',
     requires: ['kaizen', 'deepfocus'],
-    hooks: [hook('fire', e => { e.intent.pierceTier = Math.max(e.intent.pierceTier, 1); }, { id: 'pierce-stone', priority: 20 })],
+    hooks: [hook('fire', e => { e.intent.tags.add(SPECTRAL_INTENT); }, { id: 'spectral', priority: 20 })],
   }),
   defineSynergy({
     id: 'flooding',
@@ -76,21 +75,14 @@ export const SYNERGIES: readonly SynergyDef[] = [
   }),
 
   defineSynergy({
-    id: 'hearth',
+    id: HEARTH,
     name: 'Hearth',
-    description: 'Three fires keep one warm place. Where a fire bursts from you, you warm yourself a little.',
+    description: 'Fire cannot hurt you, but lava still can. While touching fire, your intentions have 75% more strength and you cast 25% faster.',
     requires: [{ tag: 'fire', count: 3 }],
-    stats: [{ stat: 'damage', layer: 'add', value: 1 }, { stat: 'fireRate', layer: 'mul', value: 1.1 }],
-    hooks: [
-      // Stolen Fire's burst warms you, at most every 4 s
-      hook('burst', (e, api) => {
-        if (!FIRE_BURSTS.has(e.source)) return;
-        const m = api.memory(), t = api.time(), c = api.counts();
-        if (c.hp >= c.maxHp || t < (m.next ?? 0)) return;
-        m.next = t + 4;
-        api.heal(0.5);
-      }, { id: 'warmth', priority: 200 }),
-    ],
+    // Later than Stay Calm's ward, so its independent healing still works.
+    hooks: [hook('actorDamage', e => {
+      if (e.kind === 'fire' && e.source === 'fire') e.cancel();
+    }, { id: 'fire-ward', priority: 110, target: 'player' })],
   }),
 
   defineSynergy({
