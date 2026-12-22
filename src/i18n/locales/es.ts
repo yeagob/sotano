@@ -1901,7 +1901,7 @@ export const ES: Catalog = {
       rapport: {
         name: 'Sintonía',
         description: 'Dos cosas que se entienden se pasan la corriente.',
-        effect: 'Las intenciones negativas cargan los cubos sueltos. El tercer impacto detona el cubo como una bomba, donde las bombas funcionan. Al patear o lanzar un cubo cargado, electrocuta a las proyecciones hostiles mientras se mueve: 2 bloques de radio con una carga, 4 y el doble de daño con dos. Las positivas siguen colocando cubos.',
+        effect: 'Las intenciones negativas cargan los cubos sueltos. El tercer impacto detona el cubo como una bomba, donde las bombas funcionan. Al patear o lanzar un cubo cargado, electrocuta a las proyecciones hostiles mientras se mueve: 2 bloques de radio con una carga, 4 y el doble de daño con dos. Las positivas siguen colocando cubos. Las copias extra no añaden nada.',
       },
       teaceremony: {
         name: 'Ceremonia del té',
@@ -2000,7 +2000,7 @@ export const ES: Catalog = {
       ruleofthree: {
         name: 'Regla de tres',
         description: 'Tres cosas conocidas dan la que no conoces. Tres hebras, cada una con su parte de la respuesta.',
-        effect: 'Cada intención vuela como tres, en un triángulo que se ensancha al avanzar; cada una lleva el 70 % de la fuerza y de la excavación.',
+        effect: 'Cada intención vuela como tres, en un triángulo que se ensancha al avanzar; cada una lleva el 70 % de la fuerza y de la excavación. Las copias extra no añaden nada.',
       },
       spiralgrowth: {
         name: 'Espiral de crecimiento',
@@ -2060,7 +2060,7 @@ export const ES: Catalog = {
       'walk-slow': {
         name: 'Camina Despacio',
         description: 'La lentitud no es quedarse atrás: es negarse a la prisa. Dóblate y quédate cerca del suelo, y la prisa del mundo se afloja a tu alrededor hasta que puedes ver todo lo que se mueve.',
-        effect: 'Agachado y con los pies en el suelo, todo el mundo va al 50% de velocidad: las proyecciones y sus disparos, tus intenciones, los bloques sueltos, los elementos y tu propio cuerpo (agachado caminas al 22,5% del paso normal). Tus intenciones salen desde tu altura agachado, y el sonido se ralentiza y se oscurece con el mundo. Levantarte o dejar el suelo lo termina al instante. Te da el agachado de la Postura del niño si no la tienes: pulsa C para agacharte y otra vez para levantarte (R3, o el botón del cuerpo en el móvil, alterna).',
+        effect: 'Agachado y con los pies en el suelo, todo el mundo va al 50% de velocidad: las proyecciones y sus disparos, tus intenciones, los bloques sueltos, los elementos y tu propio cuerpo (agachado caminas al 22,5% del paso normal). Tus intenciones salen desde tu altura agachado, y el sonido se ralentiza y se oscurece con el mundo. Levantarte o dejar el suelo lo termina al instante. Te da el agachado de la Postura del niño si no la tienes: pulsa C para agacharte y otra vez para levantarte (R3, o el botón del cuerpo en el móvil, alterna). Las copias extra no añaden nada.',
         inspiredBy: 'Santiago Dopazo: «El acto más revolucionario que puedes llevar a cabo es caminar despacio»',
       },
       kundalini: {
@@ -2082,7 +2082,7 @@ export const ES: Catalog = {
       prescience: {
         name: 'Presciencia',
         description: 'Quien ha cabalgado al gran gusano aprende a leer lo que aún no ha salido de la arena: la forma de un lugar antes de recorrerlo, y lo que guarda para ti.',
-        effect: 'El mapa de cada piso muestra todas sus salas desde el principio, también las cámaras tras sus muros duros, y una marca dorada en cada sala que guarda una práctica (en un pedestal, en un cofre o puesta por las raíces). En el exterior, la brújula indica los tres castillos, el puerto y el camino de vuelta al árbol. Única: solo la da el gusano del desierto profundo.',
+        effect: 'El mapa de cada piso muestra todas sus salas desde el principio, también las cámaras tras sus muros duros, y una marca dorada en cada sala que guarda una práctica (en un pedestal, en un cofre o puesta por las raíces). En el exterior, la brújula indica los tres castillos, el puerto y el camino de vuelta al árbol. Única: solo la da el gusano del desierto profundo. Las copias extra no añaden nada.',
         inspiredBy: 'Frank Herbert, Dune (1965): la presciencia que da el desierto',
       },
       'instant-camera': {
@@ -2108,7 +2108,7 @@ export const ES: Catalog = {
       thoughtstopping: {
         name: 'Detención del pensamiento',
         description: 'Corta el bucle, y el pensamiento ya no tiene adónde ir.',
-        effect: 'Una proyección golpeada por una intención se congela durante 2 segundos: se detiene y no puede tocarte.',
+        effect: 'Una proyección golpeada por una intención se congela durante 2 segundos: se detiene y no puede tocarte. Las copias extra no añaden nada.',
       },
       selfefficacy: {
         name: 'Fe',
@@ -2133,7 +2133,7 @@ export const ES: Catalog = {
       arttherapy: {
         name: 'Arteterapia',
         description: 'Crear algo te transforma. Lo que hacen tus manos, tu corazón lo puede leer.',
-        effect: 'Colocar 4 bloques conectados en la misma sala cura un cuarto de corazón. Una vez por sala, y en cuatro salas como máximo por piso.',
+        effect: 'Colocar 4 bloques conectados en la misma sala cura un cuarto de corazón. Una vez por sala, y en cuatro salas como máximo por piso. Las copias extra no añaden nada.',
       },
       boxbreathing: {
         name: 'Respiración cuadrada',
@@ -2188,7 +2188,7 @@ export const ES: Catalog = {
       kaizen: {
         name: 'Paciencia',
         description: 'La pausa antes de actuar da el doble de fuerza a la acción',
-        effect: 'Tras 2 segundos sin disparar, el siguiente tiro suelta hasta 7 intenciones con una ligera dispersión y concentra el daño y el tamaño de 3 segundos de disparo a tu cadencia actual.',
+        effect: 'Tras 2 segundos sin disparar, el siguiente tiro suelta hasta 7 intenciones con una ligera dispersión y concentra el daño y el tamaño de 3 segundos de disparo a tu cadencia actual. Las copias extra no añaden nada.',
       },
       manthinketh: {
         name: 'Manifestar',
@@ -2229,7 +2229,7 @@ export const ES: Catalog = {
       drlauncher: {
         name: "Conservar el saber",
         description: "Lo que sabemos sigue vivo cuando lo compartimos y dejamos que otros lo pongan a prueba",
-        effect: 'Doble toque de disparo (en 0,3 s) lanza una bomba como misil: recto, hasta 24 bloques/s, explota en lo primero que toca o a los 40 bloques. Negativo: explosión de bomba, que puede herirte. Positivo: explosión de amor que repara bloques. Se rechaza, sin gastar bomba, si hay un bloque a 2.',
+        effect: 'Doble toque de disparo (en 0,3 s) lanza una bomba como misil: recto, hasta 24 bloques/s, explota en lo primero que toca o a los 40 bloques. Negativo: explosión de bomba, que puede herirte. Positivo: explosión de amor que repara bloques. Se rechaza, sin gastar bomba, si hay un bloque a 2. Las copias extra no añaden nada.',
       },
       'menders-thread': {
         name: 'Hilo del Sanador',
@@ -2266,7 +2266,7 @@ export const ES: Catalog = {
       'self-distancing': {
         name: 'Distanciamiento',
         description: 'Dar un paso atrás no es retirarse. De lejos el nudo se ve más pequeño, y se ve por dónde tirar.',
-        effect: 'Tus intenciones hieren más a las proyecciones cuanto más lejos vuelan: ×0,5 al salir de tu mano, ×1 a la mitad de su vuelo recto, ×2 al final, y su tamaño también lo multiplica (tamaño 2 da ×2).',
+        effect: 'Tus intenciones hieren más a las proyecciones cuanto más lejos vuelan: ×0,5 al salir de tu mano, ×1 a la mitad de su vuelo recto, ×2 al final, y su tamaño también lo multiplica (tamaño 2 da ×2). Las copias extra no añaden nada.',
       },
       'guarding-the-centre': {
         name: 'Frenar',
@@ -2281,7 +2281,7 @@ export const ES: Catalog = {
       'shield': {
         name: 'Escudo',
         description: 'En el salto nada puede sujetarte. Mientras tus pies no tocan el suelo, no eres presa de nadie.',
-        effect: 'Mientras estás en el aire nada te alcanza: ni daño, ni empujón, ni sujeción, ni congelación, ni drenaje, ni captura, ni viento. En el suelo sigues como antes.',
+        effect: 'Mientras estás en el aire nada te alcanza: ni daño, ni empujón, ni sujeción, ni congelación, ni drenaje, ni captura, ni viento. En el suelo sigues como antes. Las copias extra no añaden nada.',
       },
       'triple-jump': {
         name: 'Triple salto',
@@ -2301,7 +2301,7 @@ export const ES: Catalog = {
       'ledge-grab': {
         name: "Buscar un apoyo",
         description: "No tienes que llegar por tu cuenta. Atrévete a pedir ayuda",
-        effect: "Al caer, puedes agarrarte a un borde real y despejado que alcances con la cabeza. Usa el movimiento hacia el borde para subir, o aléjate para soltarte. No te agarra a una pared lisa.",
+        effect: "Al caer, puedes agarrarte a un borde real y despejado que alcances con la cabeza. Usa el movimiento hacia el borde para subir, o aléjate para soltarte. No te agarra a una pared lisa. Las copias extra no añaden nada.",
       },
       'wall-slide': {
         name: "Desafiar la gravedad",
@@ -2316,7 +2316,7 @@ export const ES: Catalog = {
       occamsrazor: {
         name: 'Corta con las relaciones tóxicas',
         description: 'Hay relaciones que te quitan más de lo que te dan: con personas, sustancias, comida o tecnología. Córtalas y guarda tu energía para lo que te devuelve algo. Un filo de luz acompaña a tu intención.',
-        effect: 'Añade una hoja de luz junto a tus intenciones, que siguen volando: mantén pulsado para tajar (80% de tu cadencia). Cada tajo corta todos los bloques rompibles a 2,5 bloques delante de ti (más con tamaño, hasta 6) y parte en dos los escombros, golpea a las proyecciones con 3× daño y destruye sus proyectiles.',
+        effect: 'Añade una hoja de luz junto a tus intenciones, que siguen volando: mantén pulsado para tajar (80% de tu cadencia). Cada tajo corta todos los bloques rompibles a 2,5 bloques delante de ti (más con tamaño, hasta 6) y parte en dos los escombros, golpea a las proyecciones con 3× daño y destruye sus proyectiles. Las copias extra no añaden nada.',
       },
       kiai: {
         name: "Recuerda respirar",
@@ -2326,7 +2326,7 @@ export const ES: Catalog = {
       solvecoagula: {
         name: 'Solve et coagula',
         description: 'Los antiguos alquimistas aflojaban lo que se había endurecido y endurecían lo que se había aflojado: la misma obra, hecha en las dos direcciones. Donde tu intención toca agua o lava, la obra puede correr.',
-        effect: 'Una intención positiva que toca lava convierte la lava conectada (hasta 256 casillas) en agua. Una negativa convierte el agua conectada en lava, nunca el agua en la que estás.',
+        effect: 'Una intención positiva que toca lava convierte la lava conectada (hasta 256 casillas) en agua. Una negativa convierte el agua conectada en lava, nunca el agua en la que estás. Las copias extra no añaden nada.',
         messages: { refused: 'Aquí no: la lava te alcanzaría.' },
       },
       posttraumatic: {

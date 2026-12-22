@@ -5,7 +5,7 @@ export default defineItem({
   id: 'thoughtstopping',
   name: 'Thought Stopping',
   description: 'Stop the loop, and the thought has nowhere left to go.',
-  effect: 'A projection hit by an intention freezes for 2 seconds: it stops moving and cannot touch you.',
+  effect: 'A projection hit by an intention freezes for 2 seconds: it stops moving and cannot touch you. Extra copies add nothing.',
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'intent'],
   color: pal('path.mind.glow'),

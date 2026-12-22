@@ -8,7 +8,7 @@ export default defineItem({
   id: 'drlauncher',
   name: "Preserving Knowledge",
   description: "What we know stays alive when we share it and let others put it to the test.",
-  effect: 'Double-tap fire (within 0.3 s) launches a bomb as a missile: straight, up to 24 blocks/s, exploding on the first thing it meets or after 40 blocks. Negative: a bomb blast, which can hurt you. Positive: a love blast that mends blocks. Refused, no bomb spent, if a block is within 2.',
+  effect: 'Double-tap fire (within 0.3 s) launches a bomb as a missile: straight, up to 24 blocks/s, exploding on the first thing it meets or after 40 blocks. Negative: a bomb blast, which can hurt you. Positive: a love blast that mends blocks. Refused, no bomb spent, if a block is within 2. Extra copies add nothing.',
   pools: { treasure: 1 },
   tags: ['crown', 'milagros', 'explosive'],
   causes: ['missile'],
