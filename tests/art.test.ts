@@ -4,6 +4,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { createHash } from 'node:crypto';
+import { ITEM_BY_ID } from '../src/content/items';
 import { PALETTE, PATHS, type PalToken } from '../src/content/palette';
 
 type Rgb = [number, number, number];
@@ -101,6 +103,35 @@ describe('colour sources (ratchet)', () => {
   // the palette's parts (src/content/palette/*.ts, docs/architecture/SKY.md §11) are palette.ts spread in pieces
   const isPalette = (rel: string) => SKIP.has(rel) || rel.startsWith('src/content/palette/');
 
+  // The owner's 48px artwork has a separately verified exact raster and authored
+  // palette; exempt only the palette literal within the verified icon block.
+  const approved: { icons: { id: string; rgba_sha256: string }[] } =
+    JSON.parse(readFileSync(join(ROOT, 'docs/art/practice-icons-48.json'), 'utf8'));
+  const iconPalettes = new Map(approved.icons.map(record => [
+    'src/content/items/' + (({ 'instant-camera': 'instantcamera', 'walk-slow': 'walkslow' } as Record<string, string>)[record.id] ?? record.id) + '.ts',
+    record,
+  ]));
+  function approvedPaletteSource(rel: string, source: string): string {
+    const record = iconPalettes.get(rel);
+    if (!record) return source;
+    const def = ITEM_BY_ID.get(record.id);
+    if (!def || def.icon.rows.length !== 48) return source;
+    const raster = Buffer.alloc(48 * 48 * 4);
+    for (let y = 0; y < 48; y++) {
+      if (def.icon.rows[y].length !== 48) return source;
+      for (let x = 0; x < 48; x++) {
+        const key = def.icon.rows[y][x];
+        if (key === '.') continue;
+        const colour = def.icon.palette[key];
+        if (!Number.isInteger(colour) || colour < 0 || colour > 0xffffff) return source;
+        raster.writeUInt32BE((colour * 256 + 255) >>> 0, (y * 48 + x) * 4);
+      }
+    }
+    if (createHash('sha256').update(raster).digest('hex') !== record.rgba_sha256) return source;
+    return source.replace(/^  icon: \{[\s\S]*?^  \},/m,
+      block => block.replace(/^    palette: \{[^}]*\},$/m, ''));
+  }
+
   function files(dir: string, out: string[] = []): string[] {
     for (const name of readdirSync(dir)) {
       const p = join(dir, name);
@@ -116,7 +147,7 @@ describe('colour sources (ratchet)', () => {
     for (const p of targets) {
       const rel = relative(ROOT, p).split('\\').join('/');
       if (isPalette(rel)) continue;
-      const n = (readFileSync(p, 'utf8').match(HEX) ?? []).length;
+      const n = (approvedPaletteSource(rel, readFileSync(p, 'utf8')).match(HEX) ?? []).length;
       if (n > 0) out[rel] = n;
     }
     return out;

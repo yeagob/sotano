@@ -70,6 +70,7 @@ for lang in ['en', 'es']:
   os.makedirs(os.path.join(root, lang), exist_ok=True)
   for page in range(math.ceil(count/22)):
     canvas = Image.new('RGB', (2400, 2160), '#1b1815')
+    overlays = []
     for cell in range(22):
       n=page*22+cell
       if n>=count: break
@@ -81,8 +82,15 @@ for lang in ['en', 'es']:
       rect = json.load(open(os.path.join(tmp, lang+'-'+str(n)+'.json')))
       box = (round(rect['x']), round(rect['y']), round(rect['x']+rect['width']), round(rect['y']+rect['height']))
       scaled = tuple(round(v * (im.width/original.width if i%2==0 else im.height/original.height)) for i,v in enumerate(box))
-      im.paste(original.crop(box).resize((scaled[2]-scaled[0],scaled[3]-scaled[1]),Image.Resampling.NEAREST), scaled[:2])
-      canvas.paste(im, ((cell%4)*600+(600-im.width)//2,(cell//4)*360+(360-im.height)//2))
+      icon = original.crop(box).resize((scaled[2]-scaled[0],scaled[3]-scaled[1]),Image.Resampling.NEAREST)
+      origin = ((cell%4)*600+(600-im.width)//2,(cell//4)*360+(360-im.height)//2)
+      canvas.paste(im, origin)
+      overlays.append((icon, (origin[0]+scaled[0],origin[1]+scaled[1])))
+    # Restore the previous small atlas budget for text and background. The actual
+    # native icon rectangles are composited AFTER quantization, byte-for-byte.
+    canvas = canvas.quantize(colors=80, dither=Image.Dither.NONE).convert('RGB')
+    for icon, position in overlays:
+      canvas.paste(icon, position)
     canvas.save(os.path.join(root, lang, 'page-'+str(page+1)+'.webp'), 'WEBP', lossless=True, method=6)
 `;
   const result = spawnSync('python', ['-c', generator, out, temp, String(ids.length)], { encoding: 'utf8' });
