@@ -163,6 +163,8 @@ export interface GameEvents {
   roomClear: { room: number; drops: PickupKind[]; potion?: PotionId };
   /** The player entered a floor; `arrival` is that floor's arrival point (its feet position). */
   floorEnter: { depth: number; arrival: { x: number; y: number; z: number } };
+  /** The camera's place changed (a teleport into another realm or zone, a biome change): the change that gives the floor's photo back. `from` and `to` are the places (realm and outer zone). React only. */
+  placeChange: { from: string | null; to: string | null };
   /** A run's end advanced the Roots' page (PAGES §1): the new current page, once per run. React only. */
   pageReached: { page: number; final?: boolean };
   bookSectionReached: { section: import('../content/achievements').BookAchievementSection };

@@ -59,6 +59,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   itemGained: () => ({ id: 'x', uid: 1 }),
   roomEnter: () => ({ room: 1, floor: 2, type: 'normal', template: 'test', firstVisit: true }),
   floorEnter: () => ({ depth: 2, arrival: { x: 0, y: 0, z: 0 } }),
+  placeChange: () => ({ from: 'dungeon:', to: 'ego:' }),
   pageReached: () => ({ page: 2, final: false }),
   bookSectionReached: () => ({ section: 'tutorial' }),
   outerPracticeCollected: () => ({ source: 'port:freediving', item: 'freediving' }),
