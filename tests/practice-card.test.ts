@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PAD, TAP_SLOP } from '../src/input/bindings';
 import { Input } from '../src/input/input';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
-import { copyPreviewRows, practiceBannerHtml, practiceBannerMillis, practiceCopiesHtml, practiceDetailHtml } from '../src/game/practice-card';
-import { BASE_STATS, type StatName } from '../src/core/stats';
+import { baseCopyStates, practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, practiceStatSteps, stopCounts } from '../src/game/practice-card';
+import { BASE_STATS, fmtStat, type StatName } from '../src/core/stats';
 import { ITEM_BY_ID } from '../src/content/items';
 import type { ItemDef } from '../src/items/types';
 import { setLocale } from '../src/i18n';
@@ -602,28 +602,51 @@ describe('reviewed practice phrases and teaching', () => {
   });
 });
 
-describe('copy preview in the inventory (#950)', () => {
-  const order = Object.keys(BASE_STATS) as StatName[];
-  const none = { ...BASE_STATS, reach: 4, jump: 1 };
-  const one = { ...none, reach: 5 };
-  const two = { ...none, reach: 6, jump: 1.2 };
+describe('the steps from having a practice to not having it (#950)', () => {
+  const stepsOf = (id: string) => practiceStatSteps(baseCopyStates(ITEM_BY_ID.get(id)!));
+  const card = (id: string, states?: ReturnType<typeof baseCopyStates>) => {
+    const def = ITEM_BY_ID.get(id)!;
+    return practiceDetailHtml(def, itemText(def), practiceTeaching(def), [], undefined, states);
+  };
+  const arrows = (html: string) => html.match(/class="fx-step (?:up|down|same)"/g)?.length ?? 0;
 
-  it('lists only the stats a copy changes, with none, one and two copies', () => {
-    expect(copyPreviewRows(order, none, one, two)).toEqual([
-      { stat: 'jump', none: 1, one: 1, two: 1.2 },
-      { stat: 'reach', none: 4, one: 5, two: 6 },
-    ].sort((a, b) => order.indexOf(a.stat as StatName) - order.indexOf(b.stat as StatName)));
-    expect(copyPreviewRows(order, none, one, null)).toEqual([{ stat: 'reach', none: 4, one: 5 }]);
+  it('counts down from the held copies to none, and keeps a long pile short', () => {
+    expect([0, 1, 2, 3, 7].map(stopCounts)).toEqual([[0], [1, 0], [2, 1, 0], [3, 2, 1, 0], [7, 6, 5, 0]]);
   });
 
-  it('draws two arrows with each copy\'s own change and unit, in both languages', () => {
-    const html = practiceCopiesHtml(copyPreviewRows(order, none, one, two), false);
-    expect(html.match(/copy-step/g)?.length).toBe(4);
-    expect(html).toContain('+1 block');
-    expect(html).toContain('Without it → 1 copy → 2 copies');
-    expect(practiceCopiesHtml(copyPreviewRows(order, none, one, null), true)).toContain('Only one copy');
-    expect(practiceCopiesHtml([], false)).toContain('change no stat');
-    setLocale('es');
-    expect(practiceCopiesHtml(copyPreviewRows(order, none, one, two), false)).toContain('Sin ella → 1 copia → 2 copias');
+  it('a stackable practice goes from two copies to one to none, over the base stats', () => {
+    const [jump] = stepsOf('mindset').filter(r => r.stat === 'jump');
+    expect(jump!.steps.map(s => s.copies)).toEqual([2, 1, 0]);
+    [2.4, 1.7, 1].forEach((factor, i) => expect(jump!.steps[i]!.value).toBeCloseTo(BASE_STATS.jump * factor));
+    // the copies of a table replace each other instead of adding
+    expect(stepsOf('fartlek')).toEqual([{ stat: 'run', steps: [{ copies: 2, value: 1.6 }, { copies: 1, value: 1.4 }, { copies: 0, value: BASE_STATS.run }] }]);
+  });
+
+  it('a practice that does not stack has one step, with it and without it', () => {
+    const rows = stepsOf('double-jump');
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(r.steps.map(s => s.copies)).toEqual([1, 0]);
+    expect(arrows(card('double-jump'))).toBe(rows.length);
+    expect(card('double-jump')).toContain('With it → Without it');
+    expect(card('mindset')).toContain('2 copies → 1 copy → Without it');
+  });
+
+  it('Stolen Fire works through hooks: with none, one or two copies no stat changes, so no step is drawn', () => {
+    expect(baseCopyStates(ITEM_BY_ID.get('prometheus')!).map(s => s.copies)).toEqual([2, 1, 0]);
+    expect(stepsOf('prometheus')).toEqual([]);
+    expect(arrows(card('prometheus'))).toBe(0);
+    expect(card('prometheus')).toContain('Changes no stat.');
+  });
+
+  it('draws each stat once, with its symbol and the states it is given', () => {
+    const states = [{ copies: 1, stats: { ...BASE_STATS, jump: 3, reach: 6 } }, { copies: 0, stats: { ...BASE_STATS, jump: 2, reach: 4 } }];
+    const html = card('mindset', states);
+    for (const [stat, from, to] of [['jump', 3, 2], ['reach', 6, 4]] as [StatName, number, number][]) { // reach: a synergy's
+      const row = html.split('<li').filter(li => li.includes(`data-stat="${stat}"`));
+      expect(row).toHaveLength(1);
+      expect(row[0]).toContain(`<strong>${fmtStat(stat, from)}</strong>`);
+      expect(row[0]).toContain(`<strong>${fmtStat(stat, to)}</strong>`);
+      expect(arrows(row[0]!)).toBe(1);
+    }
   });
 });

@@ -157,7 +157,7 @@ const STAT_FMT: Record<StatName, (v: number) => string> = {
   breath: v => t('unit.seconds', { n: fmtNum(v, 1) }),
   missile: v => (v < 1 ? t('unit.crushNone') : t('unit.missileOn')),
   dash: v => (v < 1 ? t('unit.crushNone') : t('unit.dashOn')),
-  run: v => (v < 1 ? t('unit.crushNone') : t('unit.runOn')),
+  run: v => (v < 1 ? t('unit.crushNone') : v > 1 ? `${t('unit.runOn')} ${times(v)}` : t('unit.runOn')),
   crouch: v => (v < 1 ? t('unit.crushNone') : t('unit.crouchOn')),
   lavaWalk: v => (v < 1 ? t('unit.crushNone') : t('unit.seconds', { n: fmtNum(v, 1) })),
   twinCast: v => (v < 1 ? t('unit.off') : t('unit.alternate')),
