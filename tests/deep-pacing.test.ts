@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { buildRun } from './helpers';
 import { level } from '../src/content/levels';
 import { needsBuilding, needsBuildingIn, ROOM_TEMPLATES } from '../src/content/rooms';
-import { GEN_VERSION, QUIET_DEEP_GENERATION, SAFE_WOOD_GENERATION } from '../src/core/seed';
+import { GEN_VERSION, QUIET_DEEP_GENERATION } from '../src/core/seed';
 import { RunRandom } from '../src/core/rng';
 import { planDungeon, quietRoomsIn } from '../src/world/floor';
 
@@ -15,7 +15,7 @@ describe('deep pacing (#488)', () => {
   it('is the current generation, and leaves generation 63 untouched', () => {
     expect(GEN_VERSION).toBe(QUIET_DEEP_GENERATION);
     for (const seed of SEEDS) {
-      const rr = new RunRandom(seed, SAFE_WOOD_GENERATION);
+      const rr = new RunRandom(seed, QUIET_DEEP_GENERATION - 1);
       const dungeon = planDungeon(rr);
       for (let k = 0; k < dungeon.plans.length; k++) expect(quietRoomsIn(rr, k, dungeon.plans[k])).toEqual([]);
     }
@@ -32,7 +32,7 @@ describe('deep pacing (#488)', () => {
   });
 
   for (const seed of SEEDS) it(`paces floors 8 and 9 and keeps a Listener on 6 to 9 (seed ${seed})`, () => {
-    const run = buildRun(seed, 10, undefined, { generation: QUIET_DEEP_GENERATION });
+    const run = buildRun(seed, 10);
     const tally = [0, 0];
     for (const k of [8, 9]) {
       const f = run.floors[k], plan = run.dungeon.plans[k];

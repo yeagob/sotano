@@ -35,7 +35,7 @@ function world(seed: number, route: AscentRoute, easyRoots: boolean) {
   const before = run.w.data.slice();
   carveStairNow(run.w, run.floors, STAIR_START_FLOOR, route);
   const carved = run.w.data.slice();
-  const tree = new GiantTree(run.w, SURFACE_Y, i => run.rr.fork('tree', i), () => route === 'corner', run.rr.genVersion, () => route === 'heart');
+  const tree = new GiantTree(run.w, SURFACE_Y, i => run.rr.fork('tree', i), () => route === 'corner', () => route === 'heart');
   tree.grow(0);
   return { w: run.w, f: run.floors[0], before, carved };
 }
@@ -241,7 +241,7 @@ describe('the ascent: the well and its tunnel (both layouts)', () => {
   it('the tree leaves the mouth open when the heart well is on, and keeps its mound when it is off', () => {
     const on = world(1, 'heart', true).w, off = buildRun(1, 1).w;
     const rr = buildRun(1, 1).rr;
-    new GiantTree(off, SURFACE_Y, i => rr.fork('tree', i), () => false, rr.genVersion, () => false).grow(0);
+    new GiantTree(off, SURFACE_Y, i => rr.fork('tree', i), () => false, () => false).grow(0);
     for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
       if (Math.hypot(dx, dz) > MOUTH_R) continue;
       for (let y = HALL; y <= HALL + 2; y++) expect(on.get(CX + dx, y, CZ + dz)).toBe(AIR);

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { GEN_VERSION } from '../src/core/seed';
 import { RunRandom } from '../src/core/rng';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { Mountains } from '../src/world/mountains';
@@ -8,10 +7,10 @@ import { meshOuterSightline } from '../src/world/outer-sightline-mesh';
 import { approachAxis, exteriorApproach, landmarkInFront, nearSightlineBlocked, outerSightline, outerSightlineReveal, sightlineFloor } from '../src/world/outer-sightlines';
 
 const zones = ['ice', 'mountain', 'desert', 'port'] as const;
-function terrain(seed: number, version: number = GEN_VERSION) {
-  const run = new RunRandom(seed, version);
+function terrain(seed: number) {
+  const run = new RunRandom(seed);
   return new Mountains(run.fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1,
-    SURFACE_Y, WORLD_SIZE, outerLandmarkFactoryForRun(run), version);
+    SURFACE_Y, WORLD_SIZE, outerLandmarkFactoryForRun(run));
 }
 
 describe('outer landmark sightlines', () => {
@@ -43,14 +42,14 @@ describe('outer landmark sightlines', () => {
     }
   });
 
-  it('follows the authored east shore and west mountain of a kept G52 world', () => {
-    const t = terrain(42, 52);
-    expect(exteriorApproach(1000, 0, t)).toBe('port');
-    expect(exteriorApproach(-1000, 0, t)).toBe('mountain');
-    expect(approachAxis(t, 'port')).toEqual({ x: 1, z: 0 });
-    expect(approachAxis(t, 'mountain')).toEqual({ x: -1, z: 0 });
-    expect(outerSightline(t, 'port')!.entrance.x).toBeGreaterThan(t.cx);
-    expect(outerSightline(t, 'mountain')!.entrance.x).toBeLessThan(t.cx);
+  it('follows the west shore and east mountain of the current world', () => {
+    const t = terrain(42);
+    expect(exteriorApproach(-1000, 0, t)).toBe('port');
+    expect(exteriorApproach(1000, 0, t)).toBe('mountain');
+    expect(approachAxis(t, 'port')).toEqual({ x: -1, z: 0 });
+    expect(approachAxis(t, 'mountain')).toEqual({ x: 1, z: 0 });
+    expect(outerSightline(t, 'port')!.entrance.x).toBeLessThan(t.cx);
+    expect(outerSightline(t, 'mountain')!.entrance.x).toBeGreaterThan(t.cx);
   });
 
   it('clips behind actual hills and regards heavily off-axis subjects as needing a cue', () => {

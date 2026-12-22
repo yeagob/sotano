@@ -90,7 +90,7 @@ describe('Tender la mano: the practice', () => {
     expect(BRANCH_PRACTICES).not.toContain('fartlek');
     expect(BRANCH_PRACTICES.slice(1)).toEqual(['double-jump', 'wall-slide', 'wall-jump', 'irimi', 'ledge-grab']);
     const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
-    const t = new GiantTree(w, SURFACE_Y, i => new Rng(31 + i), undefined, undefined, undefined, NEW_TREE_LAYOUT);
+    const t = new GiantTree(w, SURFACE_Y, i => new Rng(31 + i), undefined, undefined, NEW_TREE_LAYOUT);
     const gift = branchGifts(t.branchPlans, id => ITEM_BY_ID.has(id)).find(g => g.branch === 0)!;
     expect(gift.item).toBe('lend-a-hand');
     expect(t.branchPlans[0].angle).toBe(0);
@@ -225,7 +225,7 @@ describe('the rope\'s physics on the real Player', () => {
 function branchWorld() {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) w.data[w.idx(x, SURFACE_Y, z)] = MAT.grass;
-  const t = new GiantTree(w, SURFACE_Y, i => new Rng(31 + i), undefined, undefined, undefined, NEW_TREE_LAYOUT);
+  const t = new GiantTree(w, SURFACE_Y, i => new Rng(31 + i), undefined, undefined, NEW_TREE_LAYOUT);
   t.grow(TREE_STORIES.findIndex(s => s.key === 'branches'));
   return { w, t };
 }

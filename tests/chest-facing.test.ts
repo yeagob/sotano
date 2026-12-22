@@ -30,7 +30,7 @@ import { WORLD_SIZE } from '../src/world/floor';
 describe('real exterior plans', () => {
   it.each([0, 42, 0xbeef])('faces every clearable exterior lock into air, seed %s', seed => {
     const rng = new RunRandom(seed, 56);
-    const terrain = new Mountains(rng.fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, SURFACE_Y, WORLD_SIZE, outerLandmarkFactoryForRun(rng), 56);
+    const terrain = new Mountains(rng.fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, SURFACE_Y, WORLD_SIZE, outerLandmarkFactoryForRun(rng));
     const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
     for (const plan of Object.values(terrain.biomes.outerLandmarks ?? {})) {
       if (!plan) continue;

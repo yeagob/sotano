@@ -289,9 +289,9 @@ describe('mountain territorial projections (#697)',()=>{
   });
 
   it('finds supported mirrored territories from foot to summit outside paths across twelve real worlds, never moves a voxel',()=>{
-    for (const version of [50,51,52,53,54]) for (const seed of [0,7,42,0xbeef,0xf00d,0xffffffff]) {
-      const run=new RunRandom(seed,version), cx=WORLD_SIZE.sx>>1,cz=WORLD_SIZE.sz>>1;
-      const t=new Mountains(run.fork('mountains'),cx,cz,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(run),version);
+    for (const seed of [0,7,42,0xbeef,0xf00d,0xffffffff]) {
+      const run=new RunRandom(seed), cx=WORLD_SIZE.sx>>1,cz=WORLD_SIZE.sz>>1;
+      const t=new Mountains(run.fork('mountains'),cx,cz,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(run));
       const {x,z}=t.biomes.temple, plan=t.biomes.outerLandmarks?.mountain?.structure;
       const slots=mountainWildlifeSlots(x,z,cx), base=t.editVersion, spawnAt:Vec3[]=[];
       const h=rig({
@@ -313,7 +313,7 @@ describe('mountain territorial projections (#697)',()=>{
         trial.restore(slots.filter(o=>o.id!==s.id).map(o=>[o.id,'released']));
         trial.update(.05,body(s.x-8.5,y,s.z+.53),true,false);
         const first=spawnAt[0];
-        expect(first,JSON.stringify({seed,version,s,plan})).toBeDefined();
+        expect(first,JSON.stringify({seed,s,plan})).toBeDefined();
         expect(Math.hypot(first!.x-s.x,first!.z-s.z)).toBeLessThan(4);
         expect(boxHits(h.solid,first!.x,first!.y,first!.z,.43,.75)).toBe(false);
         elevations.push(first!.y);

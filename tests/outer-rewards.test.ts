@@ -38,33 +38,14 @@ describe('the exterior unique rewards in generation 52', () => {
     }
   });
 
-  it('updates only the old pending preview ice pair, retaining its position and no duplicate or auto-spawn', () => {
-    const s = sampleSnapshot(), p = { ...s.things.pickups[0], type: 'item',
-      item: 'guarding-the-centre', outerRewardId: 'ice:guarding-the-centre', x: -100 };
-    const newIce = { ...p, item: 'thoughtstopping', outerRewardId: 'ice:thoughtstopping' };
-    const live = new Map([[newIce.outerRewardId, newIce.item]]);
-
-    expect(validateOuterRewardPickups([p], live, 52)).toEqual([newIce]);
-    expect(p.item).toBe('guarding-the-centre');
-    expect(validateOuterRewardPickups([newIce], live, 52)).toEqual([newIce]);
-    expect(validateOuterRewardPickups([], live, 52)).toEqual([]);
-    expect(validateOuterRewardPickups([p, newIce], live, 52)).toBeNull();
-    expect(validateOuterRewardPickups([{ ...p, item: 'thoughtstopping' }], live, 52)).toBeNull();
-    expect(validateOuterRewardPickups([p], live, 51)).toBeNull();
-    expect(validateOuterRewardPickups([p], new Map(), 52)).toBeNull();
-  });
-
-  it('only moves the untouched preview shoal pickup to the new canonical coastal point', () => {
-    const s = sampleSnapshot(), p = { ...s.things.pickups[0], type: 'item',
-      item: 'freediving', outerRewardId: 'port:freediving', x: 134.5, y: 120.25, z: 304.5 };
-    const from = { x: p.x, y: p.y, z: p.z }, to = { x: 139.5, y: 116.25, z: 304.5 };
-    const live = new Map([[p.outerRewardId, p.item]]), newPort = { ...p, ...to };
-    const moved = { ...p, y: p.y + 0.125 };
-    expect(validateOuterRewardPickups([p], live, 52, { from, to })).toEqual([newPort]);
-    expect(validateOuterRewardPickups([newPort], live, 52, { from, to })).toEqual([newPort]);
-    expect(validateOuterRewardPickups([moved], live, 52, { from, to })).toEqual([moved]);
-    expect(validateOuterRewardPickups([], live, 52, { from, to })).toEqual([]);
-    expect(validateOuterRewardPickups([p], live, 51, { from, to })).toEqual([p]);
+  it('accepts one pickup per landmark reward holding its practice, and refuses anything else', () => {
+    const s = sampleSnapshot(), p = { ...s.things.pickups[0], type: 'item', item: 'thoughtstopping', outerRewardId: 'ice:thoughtstopping', x: -100 };
+    const live = new Map([[p.outerRewardId, p.item]]);
+    expect(validateOuterRewardPickups([p], live)).toEqual([p]);
+    expect(validateOuterRewardPickups([], live)).toEqual([]);
+    expect(validateOuterRewardPickups([p, p], live)).toBeNull();
+    expect(validateOuterRewardPickups([{ ...p, item: 'guarding-the-centre' }], live)).toBeNull();
+    expect(validateOuterRewardPickups([p], new Map())).toBeNull();
   });
 
   it('a relocated fixed pickup survives a snapshot in a stable namespace, never duplicated', () => {

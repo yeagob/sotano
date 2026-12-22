@@ -29,7 +29,7 @@ import { ROCK_THEME, type RockTheme } from '../content/tables/floors';
 import { rootsRewards, type RootsCurve } from '../content/tables/roots-mastery';
 import type { HeartKind } from '../content/heart-art';
 import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from '../content/tables/rooms';
-import { CENTRAL_TEMPLE_GENERATION, SAFE_WOOD_GENERATION, usesExtraStations, usesQuietDeep } from '../core/seed';
+import { usesQuietDeep } from '../core/seed';
 import { hash3, type Rng, type RunRandom } from '../core/rng';
 import { branchesOf, DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
 import { boxOf, GRID, MARGIN, originOf, PITCH_X, PITCH_Z } from './grid';
@@ -63,7 +63,7 @@ export const SURFACE = -1;
 export const LABORATORY_FLOORS = [2, 4, 6, 8];
 /** The floors that hold a kitchen: one tile in one normal room each, on the odd floors the laboratory skips (never 0 or 9). */
 export const KITCHEN_FLOORS = [1, 3, 5, 7];
-/** From EXTRA_STATIONS_GENERATION: the chance that a floor holds one extra alembic or kitchen (issue #853), a 13 to 50 %
+/** The chance that a floor holds one extra alembic or kitchen (issue #853), a 13 to 50 %
  *  range. 20 % is about one floor in five, so an average run gets one or two extras among its eight station floors. */
 export const EXTRA_STATION_CHANCE = 0.2;
 /** The floors that may hold an extra station: the tutorial (0) and the last zone's floor (9) hold none, as the guaranteed ones. */
@@ -207,7 +207,7 @@ export function planDungeon(rr: RunRandom): DungeonPlan {
     } else if (lv.kind === 'tree') {
       // Tree floors alternate north–south so each crown lies over the next kingdom
       // the last Tree floor ends in the great pit (a wide crown over a 4×4 shaft)
-      plan = treePlan(treeIndex(k) % 2 === 1, lv.vaults, below?.kind !== 'tree', below?.kind !== 'tree' && rr.genVersion >= CENTRAL_TEMPLE_GENERATION);
+      plan = treePlan(treeIndex(k) % 2 === 1, lv.vaults, below?.kind !== 'tree', below?.kind !== 'tree');
     } else if (below?.kind === 'tree') {
       // the floor above the first Tree floor grows from its way down, right over the kingdom
       plan = generatePlan(rr.fork('plan', k, lv.kind), { ...DEFAULT_PLAN, ...lv.plan }, treeCell(TREE_ENTRY, treeIndex(k + 1) % 2 === 1), true);
@@ -377,7 +377,7 @@ export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan, outer?: 
   });
   // the surface and its mountains, centred on the giant tree's axis (GiantTree: sx >> 1, sz >> 1):
   // a formula, streamed round the viewer by the chunk renderer (`outerChunksNear`)
-  w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w, outer, rr.genVersion);
+  w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w, outer);
   return w;
 }
 
@@ -573,7 +573,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
   const dressing = k === 0 && opt.clearRootsDressing ? new Map<number, number>() : undefined;
   const result = w.generate(() => {
     const floor = carveFloorInto(w, rr, k, plan, opt, dressing);
-    if (rr.genVersion >= SAFE_WOOD_GENERATION) protectGeneratedWood(w, ...bandRows(k));
+    protectGeneratedWood(w, ...bandRows(k));
     return floor;
   });
   for (const [i, material] of dressing ?? []) w.retireDressing(i, material);
@@ -629,7 +629,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   const stationMat = stationKind === 'kitchen' ? MAT.kitchen : MAT.alembic;
   let laboratory: FloorResult['laboratory'] = null;
   let kitchen: FloorResult['kitchen'] = null;
-  const width = stationKind === 'laboratory' && rr.genVersion !== 50 ? 2 : 1;
+  const width = stationKind === 'laboratory' ? 2 : 1;
   const placeStation = (at: NonNullable<FloorResult['laboratory']>) => {
     for (let dx = 0; dx < width; dx++) w.writeBlock(w.idx(at.x + dx, at.y, at.z), stationMat);
     if (stationKind === 'kitchen') kitchen = at; else laboratory = at;
@@ -969,11 +969,11 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     const eligible = rooms.filter(rm => (rm.type === 'normal' || rm.type === 'path') && !rm.presence && !fitted.get(rm.id % ROOM_ID_STRIDE)!.t.layers?.length);
     for (const rm of rootsThroughRooms(w, eligible, doors, keep, rootCells)) markRoomDirty(w, rm);
   }
-  // 4c. an extra station (issue #853, from generation 61): one roll per station floor, from its own fork, after every
+  // 4c. an extra station (issue #853): one roll per station floor, from its own fork, after every
   //     guaranteed placement and the roots. A coin toss picks the kind (a second one of a type the floor has, or the first of
   //     the other type). It takes a free tile of a normal room; an alembic also needs the free tile beside it in that room.
   let extra: FloorResult['extra'] = null;
-  if (usesExtraStations(rr.genVersion) && !lv.tutorial && EXTRA_STATION_FLOORS.includes(k)) {
+  if (!lv.tutorial && EXTRA_STATION_FLOORS.includes(k)) {
     const extraRng = rr.fork('floor', k, 'extra');
     if (extraRng.chance(EXTRA_STATION_CHANCE)) {
       const kind = extraRng.pick(['laboratory', 'kitchen'] as const);
@@ -997,7 +997,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     }
   }
   if (hole?.shape === 'circle') dressCentralTemple(w, rooms.find(r => r.id === hole.room)!, hole);
-  if (k === 6 && rr.genVersion >= CENTRAL_TEMPLE_GENERATION) prepareTempleLanding(w, rooms[plan.start]);
+  if (k === 6) prepareTempleLanding(w, rooms[plan.start]);
   // 5. the secret room, last: an empty cell of its floor, from its own fork, so nothing above moves (#414)
   let secret: SecretRoom | null = null;
   if (k === cartographerFloor && rooms.some(rm => rm.presence === 'cartographer')) {

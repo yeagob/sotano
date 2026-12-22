@@ -112,7 +112,7 @@ describe('the harbour ray', () => {
 });
 
 describe('streamed harbour reefs', () => {
-  it('keeps at most two rays, despawns far away and persists separate home IDs', async () => {
+  it('keeps one ray per nearby reef, despawns far away and persists separate home IDs', async () => {
     const { HarbourReefs } = await import('../src/game/harbour-ray');
     const actors: Enemy[] = [];
     const reefs = new HarbourReefs(0,0,0,{
@@ -122,7 +122,8 @@ describe('streamed harbour reefs', () => {
     });
     const at = { x:45,y:-3,z:0 };
     for (let i=0;i<60;i++) reefs.update(1/60,at,1.7);
-    expect(actors).toHaveLength(2);
+    // every reef of RAY_REEFS within reach of (45, 0) streams its own resident (the full habitat set since #944)
+    expect(actors).toHaveLength(4);
     actors[0].hidden=true; actors[1].hidden=true;
     expect(reefs.snapshot()).toEqual([0,2]);
     const newReefs = new HarbourReefs(0,0,0,{wet:()=>true,spawn:()=>({} as Enemy),remove:()=>{},touch:()=>{},warn:()=>{}});
