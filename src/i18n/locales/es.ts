@@ -1024,7 +1024,7 @@ export const ES: Catalog = {
     'death.title': 'La intención se apagó',
     // progreso del juego (COMPLETION.md): la pausa y la pantalla de muerte
     'completion.title': 'Progreso {percent}%',
-    'completion.part.floors': 'Pisos',
+    'completion.part.floors': 'Lugares',
     'completion.part.bosses': 'Jefes',
     'completion.part.achievements': 'Logros',
     'completion.part.practices': 'Prácticas',
@@ -1684,7 +1684,7 @@ export const ES: Catalog = {
     'sun.platinum.fruit': 'Por tus frutos se te conocerá.',
     'sun.finale.return': 'Volver a las raíces',
     'achievement.bestiary.full.name': 'Conócete a ti mismo',
-    'achievement.bestiary.full.desc': 'Completa el bestiario: ve cada proyección en negro, amarillo y rojo, hostil y como aliada.',
+    'achievement.bestiary.full.desc': 'Completa el bestiario: conoce cada criatura, presencia, guardián y manada, y ve cada proyección en negro, amarillo y rojo, hostil y como aliada.',
 
     // ── the hidden book: a quotation's translation note (PANELS §4b) ──
     'book.quote.translated': 'Traducción nuestra',

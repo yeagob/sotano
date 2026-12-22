@@ -209,8 +209,8 @@ export interface GameEvents {
   /** The run holds the six branch practices of the giant tree at once (issue #329, BRANCHES.md), however each was taken.
    *  Emitted once a run, by the game. `practices` is how many there are (6). React only. */
   branchPracticesAll: { practices: number };
-  /** A category of the completion percentage reached 100 (its part: floors, bosses, practices or recipes), while its
-   *  achievement is still locked (COMPLETION.md §8, issue #361). Emitted by the game, once per category. React only. */
+  /** A category of the completion percentage reached 100 (its part: floors, bosses, practices, recipes or bestiary), while
+   *  its achievement is still locked (COMPLETION.md §8, issues #361, #360). Emitted by the game, once per category. React only. */
   completionPart: { part: string };
   /** A projection turned to the player's side (`convert`, once per conversion). `boss` is true for a boss, whose own
    *  achievements count it (ACHIEVEMENTS §1). React only. */
@@ -228,9 +228,6 @@ export interface GameEvents {
    *  `platinum` is present only if all 99 active prerequisites were already earned before this arrival.
    *  React only (ACHIEVEMENTS §1). */
   illumination: { friends: number; platinum?: true };
-  /** Every variation of every projection has been seen (its three tiers, hostile and allied; COMPLETION.md §2, issue #360):
-   *  `projections` is how many projections that is. Emitted once, by the game, while `bestiary.full` is locked. React only. */
-  bestiaryComplete: { projections: number };
   chakrasAll: { chakras: number };
   /** The player reached the previous floor while riding a current opened by a converted dungeon boss. React only. */
   bossCurrentAscent: { from: number; to: number };
