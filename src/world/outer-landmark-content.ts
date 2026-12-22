@@ -1,18 +1,10 @@
 import type { RunRandom } from '../core/rng';
-import { OUTER_STATIONS_GENERATION, usesHarbourUpgrade, TREE_LABS_GENERATION, usesWestSea } from '../core/seed';
 import { createDesertCastle } from './desert-castle';
 import { harbourApproach } from './harbour-approach';
 import { createPortVillage } from './port-village';
 import { createIceTemple } from './ice-temple';
 import { mountainTempleChests, mountainTempleEntrance, mountainTemplePractice, mountainTempleStations, mountainTempleStructure } from './mountain-temple';
 import { stationWidth, type LandmarkPoint, type OuterLandmarkFactory, type OuterLandmarkPlan } from './outer-landmark';
-
-export const OUTER_LANDMARK_GENERATION = 52;
-
-/** Audited worlds that opt into modern exterior landmarks, gravity, FX and solid-air rules. */
-export function supportsOuterLandmarks(version: number): boolean {
-  return version === OUTER_LANDMARK_GENERATION || usesWestSea(version);
-}
 
 /** Reflect voxel indices about the axis cell, not a floating body about its voxel edge. */
 function reflectPlanX(plan: OuterLandmarkPlan, cx: number): OuterLandmarkPlan {
@@ -28,28 +20,25 @@ function reflectPlanX(plan: OuterLandmarkPlan, cx: number): OuterLandmarkPlan {
   };
 }
 
-/** Saved runs always use the pre-approved map for their own generation, never the default map. */
-export function outerLandmarkFactoryForRun(run: RunRandom): OuterLandmarkFactory | undefined {
-  const westSea = usesWestSea(run.genVersion);
-  const modernHarbour = usesHarbourUpgrade(run.genVersion);
-  const stations = run.genVersion === OUTER_STATIONS_GENERATION || run.genVersion === TREE_LABS_GENERATION || modernHarbour;
-  if (!supportsOuterLandmarks(run.genVersion)) return undefined;
+/** The outer landmarks of the one current generator (issue #944): the west sea, the harbour approach and every
+ *  landmark's stations. The port and the mountain temple are built on the east side and reflected onto the west. */
+export function outerLandmarkFactoryForRun(_run?: RunRandom): OuterLandmarkFactory {
   return ({ seed, cx, cz, village, temple, ground }) => {
-    const originalX = (worldX: number) => westSea ? 2 * cx - worldX : worldX;
+    const originalX = (worldX: number) => 2 * cx - worldX;
     // Keep the gallery's hash inputs and IDs stable; reflect the finished lightweight plan.
-    const orient = (plan: OuterLandmarkPlan) => westSea ? reflectPlanX(plan, cx) : plan;
+    const orient = (plan: OuterLandmarkPlan) => reflectPlanX(plan, cx);
     const { z, floor } = temple, x = originalX(temple.x);
-    const port = createPortVillage(originalX(village.x), village.z, stations, modernHarbour);
+    const port = createPortVillage(originalX(village.x), village.z, true, true);
     return {
-      port: orient(modernHarbour ? harbourApproach(port, u => ground(village.x + (westSea ? -u : u), village.z)) : port),
-      desert: createDesertCastle(seed, cx, cz, stations),
-      ice: createIceTemple(seed, cx, cz, stations),
+      port: orient(harbourApproach(port, u => ground(village.x - u, village.z))),
+      desert: createDesertCastle(seed, cx, cz, true),
+      ice: createIceTemple(seed, cx, cz, true),
       mountain: orient({
         structure: mountainTempleStructure(x, z, floor),
         chests: mountainTempleChests(x, z, floor),
         entrance: mountainTempleEntrance(x, z, floor),
         reward: mountainTemplePractice(x, z, floor),
-        ...(stations ? { stations: mountainTempleStations(x, z, floor) } : {}),
+        stations: mountainTempleStations(x, z, floor),
       }),
     };
   };

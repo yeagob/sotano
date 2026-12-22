@@ -1,54 +1,27 @@
-// Extra alembics and kitchens (issue #853): from EXTRA_STATIONS_GENERATION, one seeded roll per station floor, after the
-// guaranteed stations (LABORATORY_FLOORS, KITCHEN_FLOORS), which keep their place. Older generations build none.
+// Extra alembics and kitchens (issue #853): one seeded roll per station floor, after the guaranteed stations
+// (LABORATORY_FLOORS, KITCHEN_FLOORS), which keep their place.
 
 import { describe, expect, it } from 'vitest';
 import { MAT } from '../src/content/materials';
-import { EXTRA_STATIONS_GENERATION, usesExtraStations } from '../src/core/seed';
 import { EXTRA_STATION_CHANCE, KITCHEN_FLOORS, LABORATORY_FLOORS } from '../src/world/floor';
 import { buildRun } from './helpers';
 
 const SEEDS = [0xBEEF, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-const NEXT = EXTRA_STATIONS_GENERATION;   // 61: the current generation (GEN_VERSION)
-const OLD = 60;                           // the generation before: its worlds must not change
-
-// each seed is built once per generation: buildRun costs about 0.4 s a seed
-const built = new Map<string, ReturnType<typeof buildRun>>();
-function runAt(seed: number, generation: number) {
-  const key = `${seed}/${generation}`;
-  if (!built.has(key)) built.set(key, buildRun(seed, 10, undefined, { generation }));
-  return built.get(key)!;
+// each seed is built once: buildRun costs about 0.4 s a seed
+const built = new Map<number, ReturnType<typeof buildRun>>();
+function runAt(seed: number) {
+  if (!built.has(seed)) built.set(seed, buildRun(seed, 10));
+  return built.get(seed)!;
 }
 
-describe('extra stations: the gate', () => {
-  it('starts at generation 61 and is off for every earlier generation', () => {
-    expect(EXTRA_STATIONS_GENERATION).toBe(61);
-    expect(usesExtraStations(OLD)).toBe(false);
-    expect(usesExtraStations(NEXT)).toBe(true);
-    expect(usesExtraStations(NEXT + 1)).toBe(true);
+describe('extra stations: the chance and the guaranteed stations', () => {
+  it('rolls within the 13 to 50 % range and keeps every guaranteed alembic and kitchen', { timeout: 120000 }, () => {
     expect(EXTRA_STATION_CHANCE).toBeGreaterThanOrEqual(0.13);
     expect(EXTRA_STATION_CHANCE).toBeLessThanOrEqual(0.5);
-  });
-
-  it('a floor of generation 60 gets no extra station, and the guaranteed ones are there', { timeout: 120000 }, () => {
     for (const seed of SEEDS) {
-      const { floors } = runAt(seed, OLD);
-      for (const f of floors) {
-        expect(f.extra, `seed ${seed} floor ${f.floor}`).toBeNull();
+      for (const f of runAt(seed).floors) {
         expect(f.laboratory !== null, `seed ${seed} floor ${f.floor}`).toBe(LABORATORY_FLOORS.includes(f.floor));
         expect(f.kitchen !== null, `seed ${seed} floor ${f.floor}`).toBe(KITCHEN_FLOORS.includes(f.floor));
-      }
-    }
-  });
-});
-
-describe('extra stations: the guaranteed placements', () => {
-  it('stay where they were: the same alembic and kitchen as generation 60, on every floor', { timeout: 120000 }, () => {
-    for (const seed of SEEDS) {
-      const before = runAt(seed, OLD).floors;
-      const after = runAt(seed, NEXT).floors;
-      for (let i = 0; i < before.length; i++) {
-        expect(after[i].laboratory, `seed ${seed} floor ${i} laboratory`).toEqual(before[i].laboratory);
-        expect(after[i].kitchen, `seed ${seed} floor ${i} kitchen`).toEqual(before[i].kitchen);
       }
     }
   });
@@ -59,7 +32,7 @@ describe('extra stations: their placement', () => {
     const extras: { floor: number; kind: string }[] = [];
     let rolled = 0;
     for (const seed of SEEDS) {
-      for (const f of runAt(seed, NEXT).floors) {
+      for (const f of runAt(seed).floors) {
         if (f.floor === 0 || f.floor === 9) { expect(f.extra, `seed ${seed} floor ${f.floor}`).toBeNull(); continue; }
         rolled++;
         if (f.extra) extras.push({ floor: f.floor, kind: f.extra.kind });
@@ -76,7 +49,7 @@ describe('extra stations: their placement', () => {
 
   it('every extra stands on a free tile of a normal room, with its pair and its support, and no key, bomb or chest on it', { timeout: 120000 }, () => {
     for (const seed of SEEDS) {
-      const { floors, w } = runAt(seed, NEXT);
+      const { floors, w } = runAt(seed);
       for (const f of floors) {
         const ex = f.extra;
         if (!ex) continue;
@@ -97,9 +70,9 @@ describe('extra stations: their placement', () => {
     }
   });
 
-  it('the extra blocks are the only station blocks added to a floor of generation 61', { timeout: 120000 }, () => {
+  it('the extra blocks are the only station blocks added to a floor', { timeout: 120000 }, () => {
     for (const seed of SEEDS.slice(0, 4)) {
-      const { floors, w } = runAt(seed, NEXT);
+      const { floors, w } = runAt(seed);
       for (const f of floors) {
         let alembics = 0, kitchens = 0;
         for (const r of f.rooms) for (let x = r.x0; x < r.x0 + r.w; x++) for (let z = r.z0; z < r.z0 + r.d; z++) {

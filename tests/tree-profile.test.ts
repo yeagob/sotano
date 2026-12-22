@@ -11,7 +11,7 @@ const base = SURFACE_Y + 1;
 function grown(seed: number, layout: TreeLayout, order = [0, 1, 2, 3, 4, 5]) {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   const run = new RunRandom(seed, GEN_VERSION);
-  const t = new GiantTree(w, SURFACE_Y, i => run.fork('tree', i), () => false, GEN_VERSION, () => false, layout);
+  const t = new GiantTree(w, SURFACE_Y, i => run.fork('tree', i), () => false, () => false, layout);
   for (const i of order) t.grow(i);
   return { t, w };
 }

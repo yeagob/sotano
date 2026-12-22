@@ -42,12 +42,13 @@ const seconds = (n: number) => computeStats(copies(n)).lavaWalk;
 /** A Game stand-in: the element grid, the player's body and what the element methods read. `lavaWalk` is the stat, in seconds. */
 function rig(lavaWalk: number, body: Partial<Body> = { x: 5.5, y: 0, z: 5.5 }) {
   const cells = new Map<string, number>();
-  const world = { elemAt: (x: number, y: number, z: number) => cells.get(key(x, y, z)) ?? 0, get: () => 0 };
+  const world = { elemAt: (x: number, y: number, z: number) => cells.get(key(x, y, z)) ?? 0, get: () => 0, solid: () => false };
   const b: Body = { x: 5.5, y: 0, z: 5.5, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: false, ...body };
   const player = { id: 0, hp: 8, breath: 8, body: b, forward: null };
   const g = Object.assign(Object.create(Game.prototype), {
     world,
-    rng: new RunRandom(1, 51), // this pre-burial fixture exercises the original lava practice
+    rng: new RunRandom(1),
+    statuses: new Map(), // no phase: the burial check reads it, and the open stand-in world never buries the head
     bus: createBus(),
     player,
     playerIn: new Set(),

@@ -146,12 +146,11 @@ describe('which map shows (Game.roundMap)', () => {
   it('hides both maps in two generated exterior dives and restores the sea chart after surfacing', async () => {
     const { Mountains } = await import('../src/world/mountains');
     const { RunRandom } = await import('../src/core/rng');
-    const { WEST_SEA_GENERATION } = await import('../src/core/seed');
     const { outerLandmarkFactoryForRun } = await import('../src/world/outer-landmark-content');
     const { Hud } = await import('../src/game/hud');
-    const rng = new RunRandom(42, WEST_SEA_GENERATION);
+    const rng = new RunRandom(42);
     const terrain = new Mountains(rng.fork('mountains'), tree.cx, tree.cz, SURFACE_Y, WORLD_SIZE,
-      outerLandmarkFactoryForRun(rng), rng.genVersion);
+      outerLandmarkFactoryForRun(rng));
     const dw = { terrain, elemAt: terrain.elemAt.bind(terrain), solid: () => false };
     const port = terrain.biomes.village;
     for (const offset of [-15, 15]) {

@@ -64,7 +64,7 @@ import { NOURISHMENT_ITEM } from '../src/content/items/art-of-nourishment';
 import { SECRETS_ITEM } from '../src/content/items/bookofsecrets';
 import { ITEM_BY_ID, ITEMS } from '../src/content/items';
 import { fixedPracticeAt } from '../src/content/tables/roots-mastery';
-import { encodeSeed, TREE_LABS_GENERATION } from '../src/core/seed';
+import { encodeSeed } from '../src/core/seed';
 import { Rng } from '../src/core/rng';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
@@ -92,11 +92,11 @@ async function gameWith(store: MetaStore): Promise<Any> {
 /** The discovered practice ids the save holds, read back through a fresh tracker on the same store. */
 const discovered = (store: MetaStore, id: string) => new AchievementKeeper(loadMeta(store), store).discoveredPractice(id);
 
-/** A tree in a new world (the tree-labs generation), grown with the given seed; the world is the tree's own. */
+/** A tree grown with the given seed; the world is the tree's own. */
 function treeWorld(seed: number) {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) w.data[w.idx(x, SURFACE_Y, z)] = MAT.grass;
-  const tree = new GiantTree(w, SURFACE_Y, i => new Rng(seed * 31 + i), () => false, TREE_LABS_GENERATION);
+  const tree = new GiantTree(w, SURFACE_Y, i => new Rng(seed * 31 + i), () => false);
   return { w, tree };
 }
 
@@ -173,9 +173,7 @@ describe('the top alembic of the giant tree (issue #379)', () => {
     expect(alembics).toBe(2);
   });
 
-  it('is laid only in the tree-labs generations, and the older generation places none', () => {
-    const legacy = new GiantTree(new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz), SURFACE_Y, i => new Rng(i), () => false, 54);
-    expect(legacy.laboratory(STARS)).toBeNull();
+  it('is laid in every world', () => {
     expect(treeWorld(42).tree.laboratory(STARS)).not.toBeNull();
   });
 });

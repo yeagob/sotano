@@ -1,4 +1,3 @@
-import { usesHarbourUpgrade, TREE_LABS_GENERATION } from '../core/seed';
 import { AIR, MAT } from '../content/materials';
 import { CELL_STACK, ROCK, ROOM_D, ROOM_H, ROOM_W, ceilingAt } from '../content/rooms';
 import { CROWN_PALETTE, LEAVES_OCULUS, LEAVES_ROOM } from '../content/crown';
@@ -351,7 +350,7 @@ export class GiantTree {
    *  never the tree's build. */
   constructor(
     private w: VoxelWorld, surfaceY: number, private fork: (story: number) => Rng,
-    private readonly walkwayOn: () => boolean = () => false, private readonly generation: number = 54,
+    private readonly walkwayOn: () => boolean = () => false,
     private readonly heartOn: () => boolean = () => false, readonly layout: TreeLayout = NEW_TREE_LAYOUT,
   ) {
     this.cx = w.sx >> 1; this.cz = w.sz >> 1; this.base = surfaceY + 1;
@@ -398,10 +397,9 @@ export class GiantTree {
     return hash3(this.salt + 1, (x - this.gx0) >> 2, y >> 2, (z - this.gz0) >> 2) < YOUNG_LEAF_SHARE * (0.4 + 1.2 * t) ? MAT.youngleaf : MAT.leaves;
   }
 
-  /** The first trunk hall, the Leaves room and the top pad of the stars each hold a two-cell alembic in new worlds (no kitchen
-   *  is ever placed in the tree). The top one is the last of the climb (issue #379). */
+  /** The first trunk hall, the Leaves room and the top pad of the stars each hold a two-cell alembic (no kitchen is ever
+   *  placed in the tree). The top one is the last of the climb (issue #379). */
   laboratory(i: number): { x: number; y: number; z: number } | null {
-    if (this.generation !== TREE_LABS_GENERATION && !usesHarbourUpgrade(this.generation)) return null;
     if (i === 0) return { x: this.cx - 12, y: this.base, z: this.cz - 8 };
     if (i === CANOPY) return { x: this.leaves.x0 + 2, y: this.leaves.y0, z: this.leaves.z0 + 1 };
     if (i === STARS) { const top = this.topPad(); return { x: top.x + 1, y: top.y, z: top.z + 1 }; }

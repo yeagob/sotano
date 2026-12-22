@@ -1,16 +1,12 @@
 import { pal } from '../palette';
 import { defineItem, type ItemDef } from '../../items/types';
-import { SUN_GIFT_GENERATION } from '../../core/seed';
 
 export const LUCID_DREAM_ID = 'luciddream';
 export const SUN_ARRIVAL_ACHIEVEMENT = 'sun.illumination';
 
-/** Current runs unlock the ordinary tier-3 draw only from the saved run-start decision. Older saved seeds keep their prior table. */
-export function lucidDreamPoolItems(items: readonly ItemDef[], generation: number, unlocked?: boolean): readonly ItemDef[] {
-  return items.map(item => item.id !== LUCID_DREAM_ID ? item : {
-    ...item, pools: unlocked ? { treasure: 1 } : unlocked === undefined && generation < SUN_GIFT_GENERATION
-      ? { vault: 1, boss: 0.5 } : { unlock: 1 },
-  });
+/** Lucid Dream joins the ordinary tier-3 draw only when the saved run-start decision unlocked it; otherwise it is never drawn. */
+export function lucidDreamPoolItems(items: readonly ItemDef[], unlocked?: boolean): readonly ItemDef[] {
+  return items.map(item => item.id !== LUCID_DREAM_ID ? item : { ...item, pools: unlocked ? { treasure: 1 } : { unlock: 1 } });
 }
 
 export default defineItem({

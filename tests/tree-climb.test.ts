@@ -35,7 +35,7 @@ const GALLERIES = TREE_STORIES.findIndex(s => s.key === 'galleries');
 function tree(seed: number, stories: readonly number[] = TREE_STORIES.map((_, i) => i), layout = NEW_TREE_LAYOUT) {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) w.data[w.idx(x, SURFACE_Y, z)] = MAT.grass;
-  const t = new GiantTree(w, SURFACE_Y, i => new Rng(seed * 31 + i), undefined, undefined, undefined, layout);
+  const t = new GiantTree(w, SURFACE_Y, i => new Rng(seed * 31 + i), undefined, undefined, layout);
   for (const i of stories) t.grow(i);
   return { w, t };
 }
