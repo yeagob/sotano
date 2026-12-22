@@ -317,7 +317,8 @@
         "inventory",
         "toll",
         "meditation",
-        "prompt"
+        "prompt",
+        "news"
       ]
     },
     "gamepad": {
@@ -328,7 +329,8 @@
         "inventory",
         "toll",
         "meditation",
-        "prompt"
+        "prompt",
+        "news"
       ]
     }
   },

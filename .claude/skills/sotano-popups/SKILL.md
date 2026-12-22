@@ -48,6 +48,7 @@ Never:
 | **Rotate prompt** | `#rotate` | shown by the device check | Blocks a phone in portrait until the player turns it. | Portrait phones only. |
 | **Loading** (the spinner) | `#loading` | `pageSpinner()` (`src/realms/spinner.ts`), and the realm loader's `enter` | Full-screen turning ring, no words (a hidden `app.loading` for screen readers). Only a failure to start writes text there (`app.failed`). The only loading screen (the `sotano-realms` skill). | The first start, and every realm being built (the dimension, the way back). |
 | **Sanctuary view** | `hud.sanctuary`, `hud.sanctuaryOpen` (`src/game/meditation-view.ts`) | opened from the Boundary; sets the input context to meditation | The meditation screen of the Sanctuary, drawn by its own view. | Sanctuary sittings. |
+| **News panel** | `#news` (`data-menu`, `role="dialog"`, `aria-modal`) | `openNews(id, o)`, `newsOpen` (`src/game/news-panel.ts`) | **Blocking**, over the menu only. A banner, a title, a subtitle, a date and a scrolling Markdown text on a fixed background, with a "Don't show this again" box. Closes with ✕, Close, a click or tap outside, Escape or B; focus goes back to the menu. Opens once for each load, only for a version switched on (`sotano-news`). New type (#1188): no other holds a long rich text over the title with a remembered choice. | The news of a release. Nothing else. |
 
 If a type you need is missing from this table, it is not a type yet. Read section 1 again before you add one.
 

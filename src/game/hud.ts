@@ -40,6 +40,8 @@ import { carriedDef, flaskIcon, flaskSeconds, isFlask, POTIONS, type Flask } fro
 import { flaskEffect, flaskName } from '../content/potion-text';
 import { practiceTollEntries, handTollIds, heartTollIds, heartTollPlan, rememberTollScroll, restoreTollScroll, splitHeartPicks } from './toll';
 import { MeditationView } from './meditation-view';
+import { NewsPanel } from './news-panel';
+import { sfxUi } from '../audio/sfx';
 import type { Game } from './game';
 import { PHASE_WARN_S } from './phase';
 import { hurtEdge } from './hurt-feedback';
@@ -211,6 +213,17 @@ export class Hud {
   /** The Sanctuary, the Boundary's meditation app: a full-screen layer of its own (meditation-view.ts). */
   readonly sanctuary = new MeditationView();
   get sanctuaryOpen() { return this.sanctuary.open; }
+  /** The news of a release, over the menu (news-panel.ts). Closing it gives the focus back to the menu's first action. */
+  readonly news = new NewsPanel($('news'), {
+    sound: cue => sfxUi.play(cue),
+    closed: () => {
+      const saved = $('continue-run');
+      (saved.hidden ? $('play') : saved).focus({ preventScroll: true });
+    },
+  });
+  get newsOpen() { return this.news.open; }
+  /** The one way to open the news panel: an item of src/content/news, and what a ticked "Don't show this again" does. */
+  openNews(id: string, o: { preview: boolean; dismiss: () => void }) { this.news.show(id, o); }
   private flashEl = $('flash');
   private hurtEl = $('hurt');
   private impairments = ['slow', 'freeze', 'mute', 'hold'].map(key => $('impair-' + key));
@@ -429,6 +442,7 @@ export class Hud {
       this.overlay.querySelector<HTMLElement>('[data-lang="' + locale() + '"]')?.focus();
     });
     addEventListener('keydown', e => {
+      if (this.news.key(e)) return;
       if (this.tollOpen && e.code === 'Tab') {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -495,6 +509,8 @@ export class Hud {
       } else this.renderScreen(this.game);
     }
     if (this.tollOpen && this.game) this.renderToll(this.game);
+    // not on a change of device: a redraw between a press and its release loses the click (#356)
+    if (!deviceChanged) this.news.relocalize();
     this.toastEl.classList.remove('show');
   }
 

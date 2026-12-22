@@ -38,6 +38,7 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 | `toll` | The way-down window: pick what to give, confirm gives, back stays (LEVELS §2.3c) |
 | `photo` | The camera is out (the Instant Camera, `Game.photo`, PHOTOS §2): a sub-state of `play`, so the world holds still. Its zoom is read here (wheel, + and -, the pad's up and down, a pinch); the wheel and the pad's down do what they do in `play` only when the camera is put away |
 | `meditation` | The Sanctuary, the Boundary's meditation app, over the paused world: navigate moves between the choices of its screen, confirm chooses (and pauses or resumes a sitting), skip moves to the next part, mute and calm are its two switches, back goes one screen back (not now on its first screen, the leave sheet in a sitting). A click on it never captures the mouse (`Input.modal`) ([MEDITATION-APP.md](../../design/built/presences/MEDITATION-APP.md)) |
+| `news` | The news panel over the menu (NEWS.md): back closes it, navigate left and right moves between its links and buttons, confirm activates the focused one; the held arrows, the left stick and the d-pad scroll the text |
 
 ## 3. The actions
 
@@ -64,10 +65,10 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 | pause | press | play, paused | Esc | Menu | none: the tab button opens the same screen |
 | restart | hold (keyboard), press (other devices) | see each device | Hold R for 2 seconds | View | "New run" on the landing and the pause card |
 | book | press | paused, dead | H | X | the "Download the book" button, at 100% completion (COMPLETION §8) |
-| confirm | press | prompt, paused, dead, toll, meditation | click / Enter | A | tap |
-| navigate | axis | inventory, toll, paused, meditation, prompt | arrows | d-pad | tap a tile; on the menu, drag the field-of-view bar or tap − and + |
+| confirm | press | prompt, paused, dead, toll, meditation, news | click / Enter | A | tap |
+| navigate | axis | inventory, toll, paused, meditation, prompt, news | arrows | d-pad | tap a tile; on the menu, drag the field-of-view bar or tap − and + |
 
-| back | press | inventory, toll, meditation; prompt (keyboard/gamepad) | Esc | B | ✕ (in a sitting, the Leave button); offer card buttons |
+| back | press | inventory, toll, meditation, news; prompt (keyboard/gamepad) | Esc | B | ✕ (in a sitting, the Leave button); offer card buttons |
 | skip | press | meditation | N | RB | the Next part button |
 | mute | press | meditation | M | X | the Sound button |
 | calm | press | meditation | C | Y | the Calm visuals button |
