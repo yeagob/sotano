@@ -15,9 +15,11 @@ A window over the menu that announces a release: a banner, a title, a subtitle, 
 
 | Device | Close | Scroll | The box |
 |---|---|---|---|
-| Keyboard and mouse | Esc, ✕, Close, or a click outside | wheel, arrows, W and S | click, or Tab (or left and right) and Space |
+| Keyboard and mouse | Esc, Close, or a click outside | wheel, arrows, W and S | click, or Tab (or left and right) and Space |
 | Gamepad | B, or A on Close | left stick, d-pad up and down | d-pad left and right, then A |
-| Touch | ✕, Close, or a tap outside | drag | tap |
+| Touch | Close, or a tap outside | drag | tap |
+
+The window has one close button, Close in the footer, and a click or tap outside it.
 
 A press that begins inside the card and ends outside does not close it. Closing never starts play: the focus goes back to the menu's first action.
 

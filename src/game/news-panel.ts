@@ -63,7 +63,6 @@ export function newsHtml(item: NewsItem, o: { preview: boolean; ticked: boolean 
     ? `<div class="news-banner" data-pending="${esc(t('news.bannerPending'))}"${o.preview ? ' data-preview' : ''}><img src="${esc(item.banner)}" alt="${esc(item.bannerAlt)}"></div>`
     : '';
   return `<div class="card slate">
-    <button type="button" class="news-x" data-news="close" title="${esc(t('news.close'))}" aria-label="${esc(t('news.close'))}">✕</button>
     <div class="news-scroll">${banner}<div class="news-text">
       <header><h2 id="news-title">${esc(item.title)}</h2><p class="news-subtitle">${esc(item.subtitle)}</p><time datetime="${esc(item.date)}">${esc(newsDate(item.date))}</time></header>
       <div class="news-body">${renderMarkdown(item.body).html}</div>
