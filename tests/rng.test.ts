@@ -233,7 +233,9 @@ describe('golden seed', () => {
     expect(digest(CENTRAL_TEMPLE_GENERATION)).toBe('b5bbdbd0');
     // generation 61 keeps its lottery: Ledge Grab and Yielding to the Wall join the draw only from 62 (issue #891)
     expect(digest(61)).toBe('7fc2273d');
-    expect([GEN_VERSION, digest(GEN_VERSION)]).toEqual([63, GOLDEN]);
+    // generation 64 (issue #488) paces floors 8 and 9 at carve time: plans, themes and reservations are unchanged
+    expect(digest(63)).toBe(GOLDEN);
+    expect([GEN_VERSION, digest(GEN_VERSION)]).toEqual([64, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
@@ -248,13 +250,16 @@ it('only a valid, replayable versioned link starts a legacy generator', () => {
   expect(sharedGeneration(code, '54')).toBe(54);
   expect(sharedGeneration(code, '55')).toBe(55);
   expect(sharedGeneration(code, '56')).toBe(56);
-  expect(sharedGeneration(code, '57')).toBe(63);
+  expect(sharedGeneration(code, '57')).toBe(64);
   expect(sharedGeneration(code, '58')).toBe(58);
   expect(sharedGeneration(code, '59')).toBe(59);
   expect(sharedGeneration(code, '60')).toBe(60);
   expect(sharedGeneration(code, '61')).toBe(61);
   expect(sharedGeneration(code, '62')).toBe(62);
+  // generation 63 is not replayed on 64 (issue #488 changes floors 6 to 9): its link opens the current generation
+  expect(sharedGeneration(code, '63')).toBe(64);
+  expect(sharedGeneration(code, '64')).toBe(64);
   for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49']]) {
-    expect(sharedGeneration(seed, v)).toBe(63);
+    expect(sharedGeneration(seed, v)).toBe(64);
   }
 });

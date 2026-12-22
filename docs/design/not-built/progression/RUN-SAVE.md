@@ -165,7 +165,7 @@ The meta part is read by the same per-field cleaning as `loadMeta` (older versio
 | `META_VERSION` | the save record, in `localStorage` and in the file | 3 (unchanged) |
 | `PHOTOS_VERSION` | the album | 1 (unchanged) |
 | `RUN_VERSION` | the run snapshot's layout | 1 |
-| `GEN_VERSION` | the generator, stored beside `RUN_VERSION` | 46 |
+| `GEN_VERSION` | the generator, stored beside `RUN_VERSION` | 64 (generation 63 runs are unsupported on it: issue #488) |
 
 They stay separate: the record is long-lived and migrates forward; a run lives for an hour and is never migrated.
 

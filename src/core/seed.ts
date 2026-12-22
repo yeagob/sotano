@@ -33,7 +33,16 @@ export const EXTRA_STATIONS_GENERATION = 61;
  *  same G61 world; older generations keep them out of every draw, so their reservations stay the same. */
 export const WALL_PRACTICES_GENERATION = 62;
 export const SAFE_WOOD_GENERATION = 63;
-export const GEN_VERSION = SAFE_WOOD_GENERATION;
+/** The deep circles' pacing (issue #488): quiet rooms that break long runs of fights on floors 8 and 9, and a Listener
+ *  on every random floor: generation 64, the current one (the owner's ruling). It changes floors 6 to 9 for every seed,
+ *  so generation 63 runs are no longer replayed: they become unsupported and wait behind the replace question. */
+export const QUIET_DEEP_GENERATION = 64;
+export const GEN_VERSION = QUIET_DEEP_GENERATION;
+
+/** Does this generation pace the deep circles with quiet rooms and Listeners (issue #488)? */
+export function usesQuietDeep(version: number): boolean {
+  return version >= QUIET_DEEP_GENERATION;
+}
 
 /** Does this generation roll the extra stations? */
 export function usesExtraStations(version: number): boolean {
@@ -42,19 +51,20 @@ export function usesExtraStations(version: number): boolean {
 
 /** The approach, skiff, deeper dive, reef and sunset are one audited coastal layout family. */
 export function usesHarbourUpgrade(version: number): boolean {
-  return version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION || version === SAFE_WOOD_GENERATION;
+  return version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION || version === SAFE_WOOD_GENERATION || version === QUIET_DEEP_GENERATION;
 }
 
 /** The cloud sanctuaries and their gifts and checkpoints: generation 57, and 58 which keeps them (issue #379). */
 export function usesCloudSanctuaries(version: number): boolean {
-  return version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION || version === SAFE_WOOD_GENERATION;
+  return version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION || version === SAFE_WOOD_GENERATION || version === QUIET_DEEP_GENERATION;
 }
 
 /** Explicit map family: do not infer geography from an unrecognized later version. */
 export function usesWestSea(version: number): boolean {
-  return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION || version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION || version === SAFE_WOOD_GENERATION;
+  return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION || version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION || version === SAFE_WOOD_GENERATION || version === QUIET_DEEP_GENERATION;
 }
 const REPLAYABLE: Readonly<Record<number, readonly number[]>> = {
+  [QUIET_DEEP_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, PORT_DEEP_DIVE_GENERATION, TOP_ALEMBIC_GENERATION, CENTRAL_TEMPLE_GENERATION, SUN_GIFT_GENERATION, EXTRA_STATIONS_GENERATION, WALL_PRACTICES_GENERATION],
   [SAFE_WOOD_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, PORT_DEEP_DIVE_GENERATION, TOP_ALEMBIC_GENERATION, CENTRAL_TEMPLE_GENERATION, SUN_GIFT_GENERATION, EXTRA_STATIONS_GENERATION, WALL_PRACTICES_GENERATION],
   [WALL_PRACTICES_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, PORT_DEEP_DIVE_GENERATION, TOP_ALEMBIC_GENERATION, CENTRAL_TEMPLE_GENERATION, SUN_GIFT_GENERATION, EXTRA_STATIONS_GENERATION],
   [EXTRA_STATIONS_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, PORT_DEEP_DIVE_GENERATION, TOP_ALEMBIC_GENERATION, CENTRAL_TEMPLE_GENERATION, SUN_GIFT_GENERATION],
@@ -73,7 +83,7 @@ export function canReplayGeneration(saved: number, build = GEN_VERSION): boolean
 }
 /** Only an explicitly versioned valid seed link may start an old generator. */
 export function sharedGeneration(seed: string | null, v: string | null): number {
-  const requested = v === '50' || v === '51' || v === '52' || v === '53' || v === '54' || v === '55' || v === '56' || v === '57' || v === '58' || v === '59' || v === '60' || v === '61' || v === '62' || v === '63' ? Number(v) : GEN_VERSION;
+  const requested = v === '50' || v === '51' || v === '52' || v === '53' || v === '54' || v === '55' || v === '56' || v === '57' || v === '58' || v === '59' || v === '60' || v === '61' || v === '62' || v === '63' || v === '64' ? Number(v) : GEN_VERSION;
   return seed !== null && decodeSeed(seed) !== null && canReplayGeneration(requested) ? requested : GEN_VERSION;
 }
 
