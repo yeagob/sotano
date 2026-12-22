@@ -14,23 +14,16 @@ import { DEEP_PORT_DIVE as PORT_DIVE } from '../src/world/port-apnea';
 import { VoxelWorld } from '../src/world/world';
 
 const y0=SURFACE_Y;
-function fixture(seed:number, version:number) {
-  const r=new RunRandom(seed,version);
-  const t=new Mountains(r.fork('mountains'),WORLD_SIZE.sx>>1,WORLD_SIZE.sz>>1,y0,WORLD_SIZE,outerLandmarkFactoryForRun(r),version);
+function fixture(seed:number) {
+  const r=new RunRandom(seed);
+  const t=new Mountains(r.fork('mountains'),WORLD_SIZE.sx>>1,WORLD_SIZE.sz>>1,y0,WORLD_SIZE,outerLandmarkFactoryForRun(r));
   const w=new VoxelWorld(16,WORLD_SIZE.sy,16);w.terrain=t;
   return {w,t};
 }
 
 describe('the Wave Gate and Freediving cave',()=>{
-  it('keeps the existing v52–55 pickup depth and original marker untouched',()=>{
-    for (const version of [52,53,54,55]) {
-      const {t}=fixture(42,version);
-      expect(t.biomes.outerLandmarks?.port?.reward?.d).toBe(-7);
-    }
-  });
-
   it('keeps the chamber fully flooded and blocks a direct reach through its roof',()=>{
-    const {w,t}=fixture(42,56), a=t.biomes.outerLandmarks!.port!.reward!;
+    const {w,t}=fixture(42), a=t.biomes.outerLandmarks!.port!.reward!;
     for (let x=a.x-1;x<=a.x+1;x++) for (let z=a.z-1;z<=t.biomes.village.z+PORT_DIVE.mouth-1;z++) {
       for (let d=-14;d<=-4;d++) {
         expect(w.get(x,y0+d,z), `${x},${d},${z}`).toBe(AIR);
@@ -42,7 +35,7 @@ describe('the Wave Gate and Freediving cave',()=>{
   });
 
   for(const seed of [0,42,0xbeef,0x7fffffff]) it('reaches the deeper practice with ordinary movement and at most two drowning ticks: '+seed,()=>{
-    const {w,t}=fixture(seed,56), port=t.biomes.village, a=t.biomes.outerLandmarks!.port!.reward!;
+    const {w,t}=fixture(seed), port=t.biomes.village, a=t.biomes.outerLandmarks!.port!.reward!;
     expect(a.id).toBe('port:freediving');
     expect(a.d).toBe(-14);
 

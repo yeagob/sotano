@@ -1,16 +1,12 @@
 import { pal } from '../palette';
 import { defineItem, type ItemDef } from '../../items/types';
-import { SUN_GIFT_GENERATION } from '../../core/seed';
 
 export const LUCID_DREAM_ID = 'luciddream';
 export const SUN_ARRIVAL_ACHIEVEMENT = 'sun.illumination';
 
-/** Current runs unlock the ordinary tier-3 draw only from the saved run-start decision. Older saved seeds keep their prior table. */
-export function lucidDreamPoolItems(items: readonly ItemDef[], generation: number, unlocked?: boolean): readonly ItemDef[] {
-  return items.map(item => item.id !== LUCID_DREAM_ID ? item : {
-    ...item, pools: unlocked ? { treasure: 1 } : unlocked === undefined && generation < SUN_GIFT_GENERATION
-      ? { vault: 1, boss: 0.5 } : { unlock: 1 },
-  });
+/** Lucid Dream joins the ordinary tier-3 draw only when the saved run-start decision unlocked it; otherwise it is never drawn. */
+export function lucidDreamPoolItems(items: readonly ItemDef[], unlocked?: boolean): readonly ItemDef[] {
+  return items.map(item => item.id !== LUCID_DREAM_ID ? item : { ...item, pools: unlocked ? { treasure: 1 } : { unlock: 1 } });
 }
 
 export default defineItem({
@@ -24,10 +20,55 @@ export default defineItem({
   quality: 3,
   icon: {
     rows: [
-      'kkkk....rrrr', '..k.......r.', '.k.......r..', 'kkkk....rrrr',
-      '.lll....lll.', 'lpppl..lpppl', 'lpddl..lpddl', 'lpdkl..lpdkl',
-      '.lllkkkklll.', '......k.....', '.....k......', '....kkkk....',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '.................................aaaaaaaaa......',
+      '.....aaaaaaaaa...................eeeeeeeeee.....',
+      '.....dddddddddd..................eeeeeeeeea.....',
+      '.....ddddddddda..................aaaaaeeea......',
+      '.....aaaaaddda......................aeeea.......',
+      '........addda......................aeeea........',
+      '.......addda......................aeeea.........',
+      '......addda......................aeeea..........',
+      '.....addda......................aeeeaaaaaa......',
+      '....adddaaaaaa...................eeeeeeeee......',
+      '.....ddddddddd...................eeeeeeeee......',
+      '.....ddddddddd...................aaaaaaaaa......',
+      '.....aaaaaaaaa..................................',
+      '................................................',
+      '...........aaaa.................aaaa............',
+      '.........aafaaaaa.............aafaaaaa..........',
+      '........affabbbafaa..........affabbbafaa........',
+      '......aaffabacabaffa.......aaffabacabaffa.......',
+      '.....affffabaaabafffaa....affffabaaabafffaa.....',
+      '....afffffabaaabafffffa..afffffabaaabafffffa....',
+      '.....affffabaaabaffffa....affffabaaabaffffa.....',
+      '......aaffabaaabafffa......aaffabaaabafffa......',
+      '........affabbbafffa.........affabbbafffa.......',
+      '.........aaaaaafaaa...........aaaaaafaaa........',
+      '............aaaa.................aaaa...........',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '....................aaaaaaaaa...................',
+      '....................dddddddddd..................',
+      '....................ddddddddda..................',
+      '....................aaaaaddda...................',
+      '.......................addda....................',
+      '......................addda.....................',
+      '.....................addda......................',
+      '....................addda.......................',
+      '...................adddaaaaaa...................',
+      '....................ddddddddd...................',
+      '....................ddddddddd...................',
+      '....................aaaaaaaaa...................',
+      '................................................',
+      '................................................',
+      '................................................',
     ],
-    palette: { k: pal('path.mind.base'), r: pal('path.milagros.glow'), l: pal('path.mind.glow'), p: pal('bone.paper'), d: pal('path.mind.shadow') },
+    palette: { 'a': 0x282335, 'b': 0x72509c, 'c': 0xb4edf7, 'd': 0xb78cdd, 'e': 0xf3a5ab, 'f': 0xfff1cc },
   },
 });

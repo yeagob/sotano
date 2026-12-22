@@ -38,7 +38,7 @@ export type RunClass = 'resumable' | 'discard' | 'readOnly';
 
 /**
  * RUN-SAVE §9.2. A stored run from a newer build (higher version in either number) is read-only, even when
- * the other number is lower: a mixed run is never destroyed. A replayable generator and an equal run schema can resume; other older versions cannot.
+ * the other number is lower: a mixed run is never destroyed. Only the build's own generator and run schema can resume; any older run is discarded (issue #944: no older generator is kept before 1.0).
  */
 export function classifyStored(header: RunVersions, build: RunVersions): RunClass {
   if (header.runVersion > build.runVersion || header.genVersion > build.genVersion) return 'readOnly';

@@ -23,7 +23,7 @@ export interface ExteriorLandscapeMesh {
 export function meshExteriorLandscape(source: TreeLandmarkSource): ExteriorLandscapeMesh {
   const run = new RunRandom(source.seed, source.generation);
   const cx = source.sx >> 1, cz = source.sz >> 1;
-  const terrain = new Mountains(run.fork('mountains'), cx, cz, source.surfaceY, source, undefined, source.generation);
+  const terrain = new Mountains(run.fork('mountains'), cx, cz, source.surfaceY, source);
   const width = 2 * LANDSCAPE_RADIUS / LANDSCAPE_STEP + 1, count = width * width;
   const positions = new Float32Array(count * 3);
   const materials = new Uint8Array(count);

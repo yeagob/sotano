@@ -5,7 +5,7 @@
 import { BASE_STATS, type StatName } from '../core/stats';
 import { CHAKRAS, chakrasOf } from '../content/chakras';
 import { WEAPON_IDS } from '../game/events';
-import { ACTOR_EVENTS, type Effect, type ItemDef, type SynergyDef } from './types';
+import { ACTOR_EVENTS, DETAILED_ITEM_ICON_SIZE, LEGACY_ITEM_ICON_SIZE, type Effect, type ItemDef, type SynergyDef } from './types';
 
 const STATS = new Set(Object.keys(BASE_STATS) as StatName[]);
 const ID = /^[a-z][a-z0-9_-]*$/;
@@ -38,10 +38,12 @@ export function validateItem(d: ItemDef): string[] {
   if (d.rarity === 'unique' && !((d.pools.secret ?? 0) > 0)) e.push(`${at}: a unique practice lives only in the secret pool`);
   if (d.stackable !== undefined && typeof d.stackable !== 'boolean') e.push(`${at}: stackable must be true or false (absent means true)`);
   if (d.maxCopies !== undefined && (d.stackable === false || !Number.isInteger(d.maxCopies) || d.maxCopies < 2)) e.push(`${at}: maxCopies must be an integer >= 2 for a stackable practice`);
-  // icon: 12×12, every key in the palette
+  // Each icon is a square on one of the two supported grids, with a colour for every opaque key.
   const rows = d.icon?.rows ?? [];
-  if (rows.length !== 12 || rows.some(r => r.length !== 12)) e.push(`${at}: icon must be 12 rows of 12`);
-  for (const ch of new Set(rows.join(''))) if (ch !== '.' && d.icon.palette[ch] === undefined) e.push(`${at}: icon uses "${ch}" with no palette colour`);
+  if (![LEGACY_ITEM_ICON_SIZE, DETAILED_ITEM_ICON_SIZE].includes(rows.length) || rows.some(r => r.length !== rows.length)) {
+    e.push(`${at}: icon must be ${LEGACY_ITEM_ICON_SIZE}×${LEGACY_ITEM_ICON_SIZE} or ${DETAILED_ITEM_ICON_SIZE}×${DETAILED_ITEM_ICON_SIZE}`);
+  }
+  for (const ch of new Set(rows.join(''))) if (ch !== '.' && !Object.hasOwn(d.icon?.palette ?? {}, ch)) e.push(`${at}: icon uses "${ch}" with no palette colour`);
   for (const m of [...(d.stats ?? []), ...(d.copyStats ?? []).flat()]) {
     if (!STATS.has(m.stat)) e.push(`${at}: unknown stat "${m.stat}"`);
     if (!Number.isFinite(m.value)) e.push(`${at}: non-finite value for ${m.stat}`);

@@ -297,8 +297,8 @@ describe('the landing in the lava', () => {
     const spawnBurning = vi.fn();
     const elementFx = vi.fn();
     const g = Object.assign(Object.create(Game.prototype), {
-      player, stats: { get: () => 0 }, world: { get: () => 0 }, playerIn: new Set(), drownT: 0, lavaSpent: 0,
-      rng: new RunRandom(0xBEEF, 50),
+      player, stats: { get: () => 0 }, world: { get: () => 0, solid: () => false }, playerIn: new Set(), drownT: 0, lavaSpent: 0,
+      rng: new RunRandom(0xBEEF), statuses: new Map(),
       burningDue: 6, tempWater: { near: () => false },
       bodyMedium: () => ({ feet: LAVA, mid: LAVA, head: null }),
       elementAt: () => null, fireShielded: () => false, hotSource: () => null,
@@ -321,8 +321,8 @@ describe('the landing in the lava', () => {
     player.spawnAt(4.5, 150.5, 4.5);
     const spawnBurning = vi.fn();
     const g = Object.assign(Object.create(Game.prototype), {
-      player, stats: { get: () => 0 }, world: { get: () => 0 }, playerIn: new Set(), drownT: 0, lavaSpent: 0,
-      rng: new RunRandom(0xBEEF, 50),
+      player, stats: { get: () => 0 }, world: { get: () => 0, solid: () => false }, playerIn: new Set(), drownT: 0, lavaSpent: 0,
+      rng: new RunRandom(0xBEEF), statuses: new Map(),
       burningDue: 6, tempWater: { near: () => false },
       bodyMedium: () => ({ feet: null, mid: null, head: null }),
       elementAt: () => null, fireShielded: () => false, hotSource: () => null,
