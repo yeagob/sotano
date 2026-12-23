@@ -97,7 +97,7 @@ Every verb the player has, against each device, including the verbs that are a n
 | intention polarity | always | F | LB | half turn of the phone | had it |
 | air jumps | Double Jump, Triple Jump, Wall Jump | Space again in the air | A again | the arrow again | had it |
 | launch a missile | Dr. Launcher (`missile`) | double click | double RT | double tap on the bead | had it |
-| run | Fartlek, Stride Tonic (`run`) | Shift | L3 | stick at its edge | had it |
+| run | Walk at Your Own Pace (`run`) | Shift | L3 | stick at its edge | had it |
 | **crouch** | Child's Pose, Walk Slow, Folding Tincture (`crouch`) | C | R3 | **the body button** (+ the swipe) | **gap**: only a hidden swipe at the bottom edge, where the phone's home gesture lives |
 | **dash** | Irimi (`dash`) | double tap a direction | double flick | **the body button** (+ the swipe) | **gap**: only a hidden swipe, no visible control |
 | slow time | Walk Slow | crouch on the ground | crouch | the body button | gap (through crouch) |

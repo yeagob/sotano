@@ -34,8 +34,6 @@ const SAMPLES: [string, Carried[]][] = [
   ['patient-draught', [part('autopilot', 'heart'), part('autopilot', 'mind')]],
   ['berserker-draught', [part('panic', 'heart'), part('autopilot', 'heart'), MAT.obsidian]],
   ['rebirth-draught', [part('doubt', 'mind'), part('panic', 'heart'), part('impulse', 'flesh')]],
-  ['stride-tonic', [part('impulse', 'mind')]],
-  ['stride-tonic', [part('craving', 'mind')]],
   ['folding-tincture', [part('impulse', 'mind'), MAT.dirt]],
   ['folding-tincture', [MAT.dirt, part('craving', 'mind')]],
   ['rebirth-draught', [part('impulse', 'flesh'), part('panic', 'heart'), part('doubt', 'mind')]],

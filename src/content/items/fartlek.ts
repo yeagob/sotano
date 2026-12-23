@@ -67,6 +67,5 @@ export default defineItem({
     ],
     palette: { 'a': 0x211d32, 'b': 0x52759c, 'c': 0x8fcbee, 'd': 0xbcf3ed, 'e': 0xffefc7 },
   },
-  // A stride tonic unlocks standard running; held copies override its pace.
   copyStats: [1.4, 1.6, 1.8, 2].map(value => [{ stat: 'run', layer: 'final', value }]),
 });

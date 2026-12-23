@@ -159,6 +159,18 @@ export const GENERATION_ITEMS: readonly ItemDef[] = [
 // While DOWSING_PAUSED it is absent from every playable catalogue and keeps its stable ID for the redesign (#997).
 export const ITEMS: readonly ItemDef[] = GENERATION_ITEMS.filter(i => !(DOWSING_PAUSED && i.id === dowsing.id));
 export const ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(ITEMS.map(i => [i.id, i]));
+
+/** The two movement gifts which new runs only acquire at their own branch. */
+export function isBranchMobilityId(id: string): boolean {
+  return id === 'ledge-grab' || id === 'wall-jump';
+}
+
+/** Keep the exact old G65 lottery and held-copy rules for runs saved before the branch-only decision.
+ *  Do not mutate the current catalogue; multiple games may coexist. */
+export function branchMobilityItems(items: readonly ItemDef[], branchOnly: boolean): readonly ItemDef[] {
+  return branchOnly ? items : items.map(item => isBranchMobilityId(item.id)
+    ? { ...item, pools: { treasure: 1 }, stackable: true } : item);
+}
 // Retired items (paused until their redesign, #997): never gained, since no pool and no grant path can name them,
 // but a saved run that still holds one restores it, inert (the Inventory restores from here, not from ITEM_BY_ID).
 export const RETIRED_ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(

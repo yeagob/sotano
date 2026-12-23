@@ -57,9 +57,10 @@ describe('the Wall Jump item', () => {
     expect(validateCatalogue(ITEMS, SYNERGIES)).toEqual([]);
   });
 
-  it('is in the catalogue under its id, a quality 3 body practice in the treasure pool (the common one)', () => {
+  it('is in the catalogue under its id, a unique quality 3 body practice in its branch only', () => {
     expect(ITEM_BY_ID.get('wall-jump')).toBe(wallJump);
-    expect(Object.keys(wallJump.pools)).toEqual(['treasure']);
+    expect(Object.keys(wallJump.pools)).toEqual(['unlock']);
+    expect(wallJump.stackable).toBe(false);
     expect(wallJump.tags).toEqual(['root', 'body']);
     expect(wallJump.quality).toBe(3);
   });

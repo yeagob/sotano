@@ -331,11 +331,11 @@ describe('potion recipe search (#965)', () => {
       const card = (id: string) => html.match(new RegExp(`<li class="page" data-potion="${id}"[^]*?<\/li>`))?.[0] ?? '';
       const tincture = card('questioning-tincture');
       expect(recipeSearchMatches(potionSearchKey(tincture), [lang === 'es' ? 'llave menos' : 'key less'])).toBe(true);
-      const stride = card('stride-tonic');
-      const detailOnly = lang === 'es' ? 'mayus' : 'shift';
-      expect(stride.split('recipe-full-effect')[0].toLowerCase()).not.toContain(detailOnly);
-      expect(recipeSearchMatches(potionSearchKey(stride), [detailOnly])).toBe(true);
-      expect(stride).toContain('data-recipe-ingredient');
+      const folding = card('folding-tincture');
+      const detailOnly = lang === 'es' ? 'bloque mas bajo' : 'block shorter';
+      expect(recipeSearchMatches(potionSearchKey(folding.split('recipe-full-effect')[0]), [detailOnly])).toBe(false);
+      expect(recipeSearchMatches(potionSearchKey(folding), [detailOnly])).toBe(true);
+      expect(folding).toContain('data-recipe-ingredient');
       expect(html).toContain('<dialog class="recipe-detail"');
     }
   });

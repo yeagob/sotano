@@ -114,7 +114,7 @@ export class ItemPools {
    * taken or rare item. Marks it taken, as `drawRuntime` does. Undefined when none qualifies, and then no draw is made.
    */
   drawAmong(ids: readonly string[], rng: Rng): string | undefined {
-    const free = ids.filter(id => !this.reservedIds.has(id) && !this.isTaken(id) && !this.rare.has(id));
+    const free = ids.filter(id => this.all.includes(id) && !this.reservedIds.has(id) && !this.isTaken(id) && !this.rare.has(id));
     if (!free.length) return undefined;
     const id = free[Math.min(free.length - 1, Math.floor(rng.next() * free.length))];
     this.taken.add(id);

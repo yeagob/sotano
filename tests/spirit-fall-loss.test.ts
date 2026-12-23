@@ -27,6 +27,7 @@ const guardians = ITEMS.filter(isSkyGift);
 
 function rig(opts: { held: string[]; keys: number; bombs: number; hand: unknown[]; gateBusy?: boolean; seed?: number }) {
   const g = Object.create(Game.prototype) as Record<string, any>;
+  g.runItemById = new Map(ITEM_BY_ID);
   const held = opts.held.map(id => ({ def: ITEM_BY_ID.get(id)! }));
   const hand = [...opts.hand];
   const pools = new ItemPools(ITEMS);

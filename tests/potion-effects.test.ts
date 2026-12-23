@@ -48,14 +48,12 @@ describe('potion effects', () => {
       'steadfast-cordial': { damage: 1.3 },
       'steadfast-elixir': { damage: 1.3, fireRate: 1.2 },
       'echo-draught': {},
-      'stride-tonic': {},
       'folding-tincture': {},
     };
     const added: Partial<Record<PotionId, Partial<Record<StatName, number>>>> = {
       'tender-tincture': { luck: 0.5 },
       'tender-cordial': { luck: 1 },
       'tender-elixir': { luck: 1 },
-      'stride-tonic': { run: 1 },
       'folding-tincture': { crouch: 1 },
     };
     for (const id of timed) {

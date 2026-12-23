@@ -1,3 +1,4 @@
+import { ITEM_BY_ID } from '../src/content/items';
 import { expect, it, vi } from 'vitest';
 vi.hoisted(() => { vi.stubGlobal('matchMedia', () => ({ matches: false })); });
 import { Game } from '../src/game/game';
@@ -6,6 +7,7 @@ it.each([true, false])('practice pickup keeps inventory and gain events with pre
   const instance = { def: { id: 'preview-test', color: 0xbeefed }, uid: 'preview-test-1' };
   const gain = { instance, changes: [], newSynergies: [] };
   const game = Object.assign(Object.create(Game.prototype), {
+    runItemById: new Map(ITEM_BY_ID),
     pickupPreview,
     inventory: { items: [], gain: vi.fn() },
     pools: { gained: vi.fn() },

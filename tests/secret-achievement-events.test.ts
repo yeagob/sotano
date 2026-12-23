@@ -43,6 +43,7 @@ function run() {
     }),
   };
   const rig = {
+    runItemById: new Map(ITEM_BY_ID),
     realm: 'dungeon', sandbox: false, backdropOnly: false, player: { body }, keeper, bus,
     floors: new Map([[secret.floor, { secret }]]), depth: secret.floor,
     secretRevealed: false, inPortal: false, enterDimension: vi.fn(),
