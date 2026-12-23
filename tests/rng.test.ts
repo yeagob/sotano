@@ -238,7 +238,7 @@ const GOLDEN = 'b01061b5';
 
 it('no seed link starts an older generator (issue #944)', () => {
   const code = encodeSeed(42);
-  for (const [seed, v] of [[code, null], [code, '50'], [code, '57'], [code, '62'], [code, '63'], [code, '64'], [null, '50'], ['bad', '50'], [code, '49']]) {
-    expect(sharedGeneration(seed, v)).toBe(64);
+  for (const [seed, v] of [[code, null], [code, '50'], [code, '57'], [code, '62'], [code, '63'], [code, '64'], [code, '65'], [null, '50'], ['bad', '50'], [code, '49']]) {
+    expect(sharedGeneration(seed, v)).toBe(65);
   }
 });
