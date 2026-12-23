@@ -406,7 +406,7 @@ export function recipeBookHtml(book: RecipeBook, icons: BookIcons, device: Devic
   return `<div class="card slate"><header>${ornament}<h2>${th(title)}</h2><small>${th(sub)} · <span data-recipe-controls>${th(forDevice('recipes.close', device))}</span>${presentation.both ? `<span data-recipe-switch${device === 'touch' ? ' hidden' : ''}> · ${th('recipes.switchBooks')}</span>` : ''}</small>` +
     `<button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
     chapter('potions', 'recipes.ch.potions', [
-      th('recipes.note.alembic', { bulb: book.bulb, brews: book.brews }),
+      th(plant ? 'recipes.note.alembic.plant' : 'recipes.note.alembic', { bulb: book.bulb, brews: book.brews }),
       ...(plant ? [] : [th('recipes.note.order')]),
       th('recipes.note.ice', { ice: materialName(ICE) }),
     ], book.potions.map(p => potionHtml(p, icons)).join(''),

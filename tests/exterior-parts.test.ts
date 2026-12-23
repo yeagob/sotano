@@ -19,7 +19,7 @@ describe('exterior creature parts', () => {
     for (const kind of seen) {
       const p=PART_BY_ID.get(`${source}.${kind}`)!;
       const a=newAlembic(); expect(feed(a,p)).toBe('fed');
-      const outcome=brew(a,'positive',createBus(),0,0,0);
+      const outcome=brew(a,'negative',createBus(),0,0,0);
       expect(outcome.flask).toEqual(resolve([p]));
       expect(outcome.flask?.potion).not.toBe('plain-tonic');
     }
