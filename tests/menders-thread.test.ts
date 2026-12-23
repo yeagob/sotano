@@ -66,7 +66,8 @@ describe("the Mender's Thread is an inventory item (owner, #228, D10)", () => {
   it('its name, texts and teaching exist in English and Spanish, with the same numbers', () => {
     const es = (ES.content.items as Record<string, { name: string; effect: string }>)[MENDERS_THREAD];
     expect(es.name).toBeTruthy();
-    expect(es.effect).toContain('0,25');
+    expect(es.name).toBe('Escuchar el corazón');
+    expect(es.effect).toContain('medio segundo');
     for (const k of ['teach.menders-thread.quote', 'teach.menders-thread.lesson'] as const) {
       expect((EN.messages as Record<string, string>)[k]).toBeTruthy();
       expect((ES.messages as Record<string, string>)[k]).toBeTruthy();
