@@ -1,4 +1,4 @@
-import { clingSide, moveAlongWall, wallAt } from '../physics/wall-slide';
+import { clingSide, moveAlongWall, wallWish, wallAt } from '../physics/wall-slide';
 import { WU_WEI_ASCENT, WU_WEI_BREACH_HEIGHT, WU_WEI_SWIM } from '../physics/wu-wei';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
 // Movement reads stats every frame; jumping and landing go through the game's events
@@ -619,11 +619,12 @@ export class Player implements Actor {
           return;
         }
       } else {
-        // The movement stick becomes wall-relative: forward/back climb, left/right traverse.
+        // The movement stick becomes wall-relative: project the same camera-relative input all devices use onto the supporting face.
         // No gravity or momentum while supported. Only Ledge Grab lets continued movement leave a true
         // vertical edge; a physical obstacle is never a handoff, and lateral edges remain stops.
         const side = this.cling;
-        const edge = moveAlongWall(b, solid, side, f, s, this.yaw, dt);
+        const dir = wallWish(side, f, s, this.yaw, this.pitch);
+        const edge = moveAlongWall(b, solid, side, dir.vertical, dir.tangent, dt);
         if (grab && edge?.direction === 'upper') {
           const ledge = findLedge(solid, b, edge.head, side);
           if (ledge) {

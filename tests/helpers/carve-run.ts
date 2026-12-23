@@ -23,10 +23,10 @@ export interface CarveRun {
 }
 
 /** The run's world before any floor is carved (the same steps as `buildRun` in helpers.ts). */
-export function startRun(root: number, genVersion?: number, rootsCurve?: RootsCurve, branchOnly = true): CarveRun {
+export function startRun(root: number, genVersion?: number, rootsCurve?: RootsCurve, branchOnly = true, wallSlideOnly = branchOnly): CarveRun {
   const rr = new RunRandom(root, genVersion);
   const dungeon = planDungeon(rr);
-  const pools = new ItemPools(branchMobilityItems(ITEMS, branchOnly));
+  const pools = new ItemPools(branchMobilityItems(ITEMS, branchOnly, wallSlideOnly));
   pools.reserve(pedestalSlots(dungeon), rr.fork('reserve'));
   const w = createDungeonWorld(rr, dungeon);
   return { rr, dungeon, rootsCurve, pools, w, floors: [], fingerprints: [] };

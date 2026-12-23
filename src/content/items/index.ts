@@ -167,9 +167,10 @@ export function isBranchMobilityId(id: string): boolean {
 
 /** Keep the exact old G65 lottery and held-copy rules for runs saved before the branch-only decision.
  *  Do not mutate the current catalogue; multiple games may coexist. */
-export function branchMobilityItems(items: readonly ItemDef[], branchOnly: boolean): readonly ItemDef[] {
-  return branchOnly ? items : items.map(item => isBranchMobilityId(item.id)
-    ? { ...item, pools: { treasure: 1 }, stackable: true } : item);
+export function branchMobilityItems(items: readonly ItemDef[], branchOnly: boolean, wallSlideOnly: boolean): readonly ItemDef[] {
+  return items.map(item => !branchOnly && isBranchMobilityId(item.id)
+    ? { ...item, pools: { treasure: 1 }, stackable: true }
+    : !wallSlideOnly && item.id === 'wall-slide' ? { ...item, pools: { treasure: 1 } } : item);
 }
 // Retired items (paused until their redesign, #997): never gained, since no pool and no grant path can name them,
 // but a saved run that still holds one restores it, inert (the Inventory restores from here, not from ITEM_BY_ID).
