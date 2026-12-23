@@ -65,7 +65,9 @@ export default defineItem({
     palette: { 'a': 0x282335, 'b': 0x72509c, 'c': 0xa983af, 'd': 0xb78cdd, 'e': 0xf3a5ab, 'f': 0xfff1cc },
   },
   stats: [{ stat: 'maxHearts', layer: 'add', value: 1 }],
-  onGain(api) {
-    api.heal(2);
+  onGain(api, before) {
+    // Fill the container actually gained, plus heal one existing heart.
+    const containersAdded = Math.max(0, Math.floor(api.stats().maxHearts) - Math.floor(before.maxHearts));
+    api.heal(2 + 2 * containersAdded, 'selfcompassion');
   },
 });

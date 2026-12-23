@@ -16,6 +16,7 @@ import type { Params } from '../i18n';
 import { qualityStars } from '../render/icons';
 import { canUnlockPlatinum, isUnlocked, mastery, track, type Payload } from './achievements';
 import { bestiaryVariations, completion, type Completion, type VariationCount } from './completion';
+import type { RecipeTab } from './recipe-navigation';
 import { adoptMeta, emptyFirsts, resetMeta, saveMeta, type FirstKind, type LoadedMeta, type MetaStore } from './meta';
 
 /** One achievement earned, waiting for its card. `level` is the mastery level once it counts (1 to 100). */
@@ -190,6 +191,14 @@ export class AchievementKeeper {
 
   /** The projections' variations this record has seen (completion.ts `bestiaryVariations`, issue #360). */
   get variations(): VariationCount { return bestiaryVariations(this.record.firsts); }
+
+  /** Mark the tab only after its book has been displayed. A repeat visit must not write. */
+  openedRecipeBook(tab: RecipeTab): void {
+    if (!this.live || this.record.readOnly || this.record.openedRecipeBooks?.includes(tab)) return;
+    this.record.openedRecipeBooks = [...(this.record.openedRecipeBooks ?? []), tab];
+    const merged = saveMeta(this.record, this.store);
+    if (merged) adoptMeta(this.record, merged);
+  }
 
   /** Whether a practice was legitimately acquired in any run. Uses the existing personal record. */
   discoveredPractice(id: string): boolean { return this.record.firsts?.practices?.includes(id) ?? false; }

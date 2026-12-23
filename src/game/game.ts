@@ -41,7 +41,7 @@ import { updateComparison } from './comparison-burden';
 import { GENERATION_ITEMS, ITEM_BY_ID, ITEMS, RETIRED_ITEM_BY_ID, branchMobilityItems, isBranchMobilityId } from '../content/items';
 import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
 import { SECRETS_ITEM } from '../content/items/bookofsecrets';
-import type { RecipeAccess } from './recipe-navigation';
+import type { RecipeAccess, RecipeTab } from './recipe-navigation';
 import { AIR, MAT, mat, MATERIALS, isPlaceable } from '../content/materials';
 import {
   DEFAULT_AFFINITY, ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemByte, elemDef, elemKind, elemLevel, fluidHeight, isFalling, type ElementDef, type ElementKey,
@@ -3885,6 +3885,13 @@ export class Game {
       recipes: this.stats.get('recipes') >= 1 || this.keeper.discoveredPractice(SECRETS_ITEM),
       nourishment: this.inventory.has(NOURISHMENT_ITEM) || this.keeper.discoveredPractice(NOURISHMENT_ITEM) || this.keeper.unlocked(NOURISHMENT_ACHIEVEMENT),
     };
+  }
+
+  /** A sandbox, lab or newer read-only profile can acknowledge the notice only for this session. */
+  get sessionOnlyRecipeVisits(): boolean { return !this.keeper.live || !!this.meta.readOnly; }
+
+  openedRecipeBook(tab: RecipeTab): void {
+    if (this.recipeAccess[tab]) this.keeper.openedRecipeBook(tab);
   }
 
   /** The player's maximum health in points (heart containers × HEART). */

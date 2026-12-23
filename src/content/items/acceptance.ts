@@ -5,7 +5,7 @@ export default defineItem({
   id: 'acceptance',
   name: 'Acceptance',
   description: 'When you learn to want what you already have, happiness is no longer somewhere else.',
-  effect: 'Your own bomb and thrown-block explosions no longer damage you. +1 heart container.',
+  effect: 'Your own bomb explosions no longer damage you. +1 heart container.',
   hideVisibleCredit: true,
   pools: { treasure: 1 },
   tags: ['heart', 'emotion'],
