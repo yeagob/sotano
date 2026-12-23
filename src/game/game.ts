@@ -124,7 +124,7 @@ import { validateCatalogue, validateItem } from '../items/validate';
 import { CUBE_HIT_SPEED, DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
 import { RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight } from '../physics/rapport-charge';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
-import { castHook, HOOK_RANGE, ropeHolds, TIE_Y } from '../physics/grapple';
+import { castHook, HOOK_RANGE, hookMiss, missPoint, ropeHolds, TIE_Y } from '../physics/grapple';
 import { rightButtonVerb } from '../input/context-button';
 import { GrappleRopeView } from '../render/grapple-rope';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
@@ -8116,14 +8116,14 @@ export class Game {
   /** Right click: place the top block on the face you look at; with nowhere to place it, throw it. */
   /**
    * The right button (the `place` action; on touch also the use button in its hook state): placement, or the hook of
-   * Tender la mano (#1076, LEND-A-HAND.md). The rule is one function, `rightButtonVerb` (src/input/context-button.ts): a
-   * block in hand in the placement zone places exactly as before; anything else, with the practice, is the hook. A press
+   * Tender la mano (#1076, LEND-A-HAND.md). The rule is one function, `rightButtonVerb` (src/input/context-button.ts): an
+   * attached rope always receives its button; otherwise a block in the placement zone places as before. A press
    * that was the hook's keeps the hook until its release (swing, or a tap's cut), whatever the hand does meanwhile.
    */
   private rightButton() {
     const p = this.player, g = p.grapple, inp = this.input;
     if (this.stats.get('grapple') < 1) {
-      if (g.rope || g.held) g.cut();
+      if (g.rope || g.held || g.miss) g.cut();
       this.hookPress = false;
       this.tryPlace();
       return;
@@ -8135,25 +8135,29 @@ export class Game {
     // the tap on the world (touch) always places: the hook on touch is the use button (TOUCH.md §1.1)
     if (inp.hit('place') && inp.hitBy('place') === 'touch') { this.tryPlace(); return; }
     if (!inp.hookHit()) return;
-    const verb = inp.hookTouch.hit ? 'hook' : rightButtonVerb({ hook: true, holding: p.hand.length > 0, placeZone: this.inPlaceZone() });
+    const verb = inp.hookTouch.hit ? 'hook' : rightButtonVerb({ hook: true, roped: !!g.rope, holding: p.hand.length > 0, placeZone: this.inPlaceZone() });
     if (verb === 'place') { this.tryPlace(); return; }
     if (p.ropeReleasedByMove) return; // a jump/dash wins over firing a hook on the same frame
     this.hookPress = true;
-    if (g.press(this.time, () => this.fireHook()) === 'fired') sfx.place();
+    const result = g.press(this.time, () => this.fireHook());
+    if (result === 'fired') sfx.place();
+    else if (result === 'missed' && g.miss) sfx2.swish();
   }
 
-  /** Casts the hook from the eye along the aim (what the crosshair points at), tied to the right hand: the first solid
-   *  block within HOOK_RANGE, or null (a miss does nothing). */
+  /** Casts from the eye, with a visual-only preview if nothing is in range. */
   private fireHook() {
     const p = this.player, e = this.camera.position, d = p.forward, b = p.body;
-    return castHook((x, y, z) => this.solid(x, y, z), (x, y, z) => this.world.get(x, y, z), e.x, e.y, e.z, d.x, d.y, d.z,
+    const solid = (x: number, y: number, z: number) => this.solid(x, y, z);
+    const rope = castHook(solid, (x, y, z) => this.world.get(x, y, z), e.x, e.y, e.z, d.x, d.y, d.z,
       { x: b.x, y: b.y + TIE_Y, z: b.z });
+    if (!rope) p.grapple.miss = hookMiss(solid, e, d, this.time);
+    return rope;
   }
 
   /** The rope ends when its anchor block is broken or changed (#1076): checked before the body moves on it. */
   private checkRope() {
     const g = this.player.grapple;
-    if (g.rope && !ropeHolds(g.rope, (x, y, z) => this.solid(x, y, z), (x, y, z) => this.world.get(x, y, z))) { g.cut(); sfx.select(); }
+    if (g.rope && !ropeHolds(g.rope, (x, y, z) => this.solid(x, y, z), (x, y, z) => this.world.get(x, y, z))) { g.cut(); sfx2.ropeSnap(); }
   }
 
   /** The aim meets a block within the placing reach: the placement zone of the right button's rule (rightButtonVerb). */
@@ -11377,7 +11381,7 @@ export class Game {
     this.tapMissile();
     if (this.weapon) this.weapon.update(dt);
     if (!this.weapon || WEAPONS_KEEPING_SHOT.has(this.weaponId)) this.fire();
-    if (this.player.ropeSnapped) sfx.select();
+    if (this.player.ropeSnapped) sfx2.ropeSnap();
     this.rightButton();
     if (inp.hit('throw')) this.throwTop();
     if (inp.hit('drink')) this.drink();
@@ -11439,7 +11443,10 @@ export class Game {
     else this.skyWindView?.clear();
     this.debrisView.update(this.debris);
     this.missileView.update(this.missiles.list);
-    this.ropeView.update(this.player.grapple.rope, this.ropeHand(), this.player.body);
+    const grapple = this.player.grapple, hand = this.ropeHand();
+    const preview = grapple.miss ? missPoint(grapple.miss, this.time, hand) : null;
+    if (!preview) grapple.miss = null;
+    this.ropeView.update(grapple.rope, hand, this.player.body, preview);
     this.cutHalves.update(dt);
     const marks = holeMarksOf(this.world);
     this.cracks.update(this.world, i => marks.has(i));

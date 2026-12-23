@@ -14,7 +14,7 @@ Only in the ball of leaves at the end of the giant tree's first branch (branch 0
 
 | The player | The hook |
 |---|---|
-| presses the right button with no rope out (and is not placing) | a hook flies in a straight line along the aim and bites the first solid block within 14 blocks. A miss does nothing |
+| presses the right button with no rope out (and is not placing) | a hook flies in a straight line along the aim and bites the first solid block within 14 blocks. A miss visibly flies 14 blocks and retracts without applying forces |
 | keeps holding | reels in: the body is pulled toward the anchor at a steady 9 blocks/s, down to 1.5 blocks |
 | lets go | swings: the rope stays on, the body hangs as a pendulum, with a small steer in the air |
 | holds again, lets go again | reels in more, swings again, as often as wanted |
@@ -22,9 +22,9 @@ Only in the ball of leaves at the end of the giant tree's first branch (branch 0
 | presses jump while attached | lets go and makes one normal-strength jump, reeling or swinging, carrying the current swing momentum; it neither spends nor restores any air jumps |
 | starts a dash while attached | lets go before moving along the normal dash path; a refused dash leaves the rope attached |
 
-**Placement wins.** With a block (or anything placeable) in hand and the aim on a block within the placing reach (the placement zone), the right button places exactly as without the practice, and the hook never fires. Anywhere else the button is the hook. Without the practice nothing changes (with nothing in reach the block is still thrown). The one rule is `rightButtonVerb` (`src/input/context-button.ts`); the input side is [input README §3.1](../../../architecture/input/README.md).
+**An attached rope wins.** A tap cuts it without touching carried items; a hold still reels. Otherwise placement wins. With a block (or anything placeable) in hand and the aim on a block within the placing reach (the placement zone), the right button places exactly as without the practice, and the hook never fires. Anywhere else the button is the hook. Without the practice nothing changes (with nothing in reach the block is still thrown). The one rule is `rightButtonVerb` (`src/input/context-button.ts`); the input side is [input README §3.1](../../../architecture/input/README.md).
 
-**The rope ends by itself** when its anchor block is broken or replaced by another material, when a block comes between the hand and the anchor (it snaps: there is no wrap round edges yet), on death, a respawn, a floor change, travel or a world swap, when the practice is lost, and on a carry, flight or a phase. No rope is saved: a load starts with none.
+**The rope ends by itself** when its anchor block is broken or replaced by another material, when a block comes between the hand and the anchor (a distinct short snap sounds once; there is no wrap round edges yet), on death, a respawn, a floor change, travel or a world swap, when the practice is lost, and on a carry, flight or a phase. No rope is saved: a load starts with none.
 
 **Climbing.** With the practice held and no rope, the cling (Yielding to the Wall) and Wall Jump work as before. A swing into a wall clings, but a fresh jump from a live rope is the normal-strength rope launch. Reeling in pulls the body off a wall or a ledge, and nothing catches it while the rope pulls; let go and the wall or the ledge can catch it again.
 
@@ -50,7 +50,7 @@ The practice only adds a way to move: it reaches ledges, crosses gaps, slows a f
 
 - **Keyboard and mouse:** right click (the `place` action).
 - **Gamepad:** LT, the same button as place, by the same rule.
-- **Touch:** placement stays the tap on the world. The hook takes the use button's place (above the bead), never a new one: it shows the hook glyph while the hook can bite (a block in range on the aim, no flask on top, and the rule would hook), and the cut glyph while a rope is out. Press fires, hold reels, release swings, tap cuts. See [TOUCH.md §1.1](../../../architecture/input/TOUCH.md).
+- **Touch:** placement stays the tap on the world. The hook takes the use button's place (above the bead), never a new one: it shows the hook glyph while the hand is empty or the hook can bite (a block in range on the aim, no flask on top, and the rule would hook), and the cut glyph while a rope is out. Press fires, hold reels, release swings, tap cuts. See [TOUCH.md §1.1](../../../architecture/input/TOUCH.md).
 
 ## Art and sound (provisional)
 

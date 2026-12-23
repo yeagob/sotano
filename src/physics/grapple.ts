@@ -14,8 +14,33 @@ import type { Body } from './voxel-collide';
 
 type Solid = (x: number, y: number, z: number) => boolean;
 
-/** How far the hook flies, in blocks, from the eye along the aim. A miss does nothing. */
+/** How far the hook flies, in blocks, from the eye along the aim. A miss only has a visual preview. */
 export const HOOK_RANGE = 14;
+export const HOOK_OUT_S = .28;
+export const HOOK_RETURN_S = .2;
+export const HOOK_TIP_S = .06;
+type Point = { x: number; y: number; z: number };
+/** A missed cast is presentation only, never a Rope. */
+export interface HookMiss { start: Point; end: Point; t: number }
+
+/** Preview an unobstructed miss; a clipped eye is never a cast through solid terrain. */
+export function hookMiss(solid: Solid, origin: Point, dir: Point, t: number): HookMiss | null {
+  const d = Math.hypot(dir.x, dir.y, dir.z);
+  if (!d || raycastVoxels(solid, origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, HOOK_RANGE)) return null;
+  const k = HOOK_RANGE / d;
+  return { start: { ...origin }, end: { x: origin.x + dir.x*k, y: origin.y + dir.y*k, z: origin.z + dir.z*k }, t };
+}
+
+/** The hook follows the cast ray outward, then returns to the current hand. */
+export function missPoint(m: HookMiss, t: number, hand: Point): Point | null {
+  const elapsed = Math.max(0, t - m.t);
+  if (elapsed >= HOOK_OUT_S + HOOK_TIP_S + HOOK_RETURN_S) return null;
+  if (elapsed >= HOOK_OUT_S && elapsed < HOOK_OUT_S+HOOK_TIP_S) return { ...m.end };
+  const returning = elapsed >= HOOK_OUT_S+HOOK_TIP_S;
+  const a = returning ? m.end : m.start, b = returning ? hand : m.end;
+  const k = returning ? (elapsed-HOOK_OUT_S-HOOK_TIP_S)/HOOK_RETURN_S : elapsed/HOOK_OUT_S;
+  return { x: a.x+(b.x-a.x)*k, y: a.y+(b.y-a.y)*k, z: a.z+(b.z-a.z)*k };
+}
 /** How fast a held button reels the rope in, blocks/s: the body is pulled toward the anchor at this steady speed. */
 export const REEL_SPEED = 9;
 /** The rope never reels shorter than this, in blocks (the body hangs a little under the anchor, never on it). */
@@ -86,6 +111,7 @@ export type GrappleRelease = 'cut' | 'swing' | 'none';
  */
 export class Grapple {
   rope: Rope | null = null;
+  miss: HookMiss | null = null;
   private down = false;
   private downAt = 0;
   private fired = false;
@@ -98,6 +124,7 @@ export class Grapple {
     this.down = true;
     this.downAt = t;
     if (this.rope) { this.fired = false; return 'held'; }
+    this.miss = null;
     this.rope = fire();
     this.fired = true;
     return this.rope ? 'fired' : 'missed';
@@ -113,7 +140,7 @@ export class Grapple {
   }
 
   /** The rope ends (its anchor went, a death, a respawn, a floor or world change); a held button lets go too. */
-  cut() { this.rope = null; this.down = false; this.fired = false; }
+  cut() { this.miss = null; this.rope = null; this.down = false; this.fired = false; }
 }
 
 /**

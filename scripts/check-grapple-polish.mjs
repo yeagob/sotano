@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+import { startRecording } from './recording.mjs';
+const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+await server.listen();
+const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const scene={id:'grapple-last-polish',rows:Array(9).fill('............................'),height:8,seed:41,god:true,player:[6,0,4],items:['lend-a-hand'],hand:['stone'],place:[{at:[0,1,0,27,45,8],clear:true},{at:[11,0,4,11,3,4],block:'stone'}]};
+const url=server.resolvedUrls.local[0]+'?lang=es&sandbox='+encodeURIComponent(JSON.stringify(scene));
+let rec;
+try {
+  rec=await startRecording(browser,{url,feature:'lend-a-hand',slug:'miss-cut-snap',seed:41,issue:1243,viewport:{width:720,height:432},title:'Lend a Hand: miss, release and snap',description:'Use real right button to cast into open air, cut an attached rope with stone in hand, then break a rope by placing an intervening block.',designDoc:'docs/design/not-built/practices/LEND-A-HAND.md'});
+  const pg=rec.page;
+  await pg.waitForFunction(()=>window.S?.game,null,{timeout:120000});
+  await pg.locator('#play').click({timeout:60000});
+  await pg.waitForFunction(()=>window.S.game.input.playing,null,{timeout:30000});
+  await pg.waitForFunction(()=>document.querySelector('#overlay').classList.contains('hide') || getComputedStyle(document.querySelector('#overlay')).display==='none',null,{timeout:15000});
+  const result=await pg.evaluate(async()=>{
+    const g=S.game,p=g.player;S.sb.pause(true);
+    const {sfx2}=await import('/src/audio/sfx.ts');
+    const {MAT}=await import('/src/content/materials.ts');
+    const {HOOK_RANGE,HOOK_OUT_S,HOOK_RETURN_S,missPoint}=await import('/src/physics/grapple.ts');
+    const original=sfx2.ropeSnap;let snaps=0;
+    sfx2.ropeSnap=()=>{snaps++;original();};
+    const ev=(type)=>document.dispatchEvent(new MouseEvent(type,{button:2,buttons:type==='mousedown'?2:0,bubbles:true,cancelable:true}));
+    const step=(n=1)=>{for(let i=0;i<n;i++)g.step();};
+    const click=()=>{ev('mousedown');step();ev('mouseup');step();};
+    const aim=(yaw,pitch=0)=>{p.yaw=yaw;p.pitch=pitch;step();g.drawBackdrop();};
+    const originalCount=p.hand.length;
+    aim(0,1.42); // open space: aim away from the test pillar
+    click();
+    const m=p.grapple.miss;
+    if(!m)throw Error('miss invisible or wrong mouse event');
+    const range=Math.hypot(m.end.x-m.start.x,m.end.y-m.start.y,m.end.z-m.start.z);
+    const peak=missPoint(m,m.t+HOOK_OUT_S,g.ropeHand());
+    const free=p.grapple.rope===null;
+    step(40);
+    g.drawBackdrop();
+    const expired=p.grapple.miss===null;
+    aim(-Math.PI/2,0);
+    ev('mousedown');step(20);ev('mouseup');step();if(!p.grapple.rope)throw Error('did not attach to pillar');
+    // Move close to placeable wall while attached (the formerly incorrect branch).
+    for(let i=0;i<5;i++)step();
+    const r=p.grapple.rope;
+    const prevHand=p.hand.length;
+    aim(-Math.PI/2,-1);
+    const zone=g.inPlaceZone();
+    click();
+    const detach=p.grapple.rope===null,hand=p.hand.length,quiet=snaps;
+    aim(-Math.PI/2,0);
+    const stored=p.hand.slice();p.hand=[];click();if(!p.grapple.rope)throw Error('did not reattach');p.hand=stored;
+    const r2=p.grapple.rope, b=p.body;
+    const mid=[Math.floor((r2.ax+b.x)/2),Math.floor((r2.ay+b.y+1.3)/2),Math.floor((r2.az+b.z)/2)];
+    g.world.set(...mid,MAT.stone);step(15);const broken=p.grapple.rope===null;step(15);
+    sfx2.ropeSnap=original;
+    return {range,free,peak,expired,originalCount,prevHand,hand,zone,detach,quiet,broken,snaps,mid};
+  });console.log(JSON.stringify(result));
+  assert(Math.abs(result.range-14)<1e-8);assert(result.zone);assert(result.free&&result.expired&&result.detach&&result.broken);
+  assert(result.hand===result.prevHand && result.hand===result.originalCount);
+  assert.equal(result.quiet,0);assert.equal(result.snaps,1);
+  await rec.finish({result:'pass',run:result});
+}catch(e){console.error(e);try{await rec?.finish({result:'fail',failure:e.message});}catch{}throw e;}finally{await browser.close();server.httpServer.closeAllConnections();await server.close();}

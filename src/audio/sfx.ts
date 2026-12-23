@@ -412,6 +412,8 @@ export const sfx2 = {
   /** A step down (kept for its callers): a low tone that sinks and a rumble. The floor's own entry is sfxWorld.floor. */
   descend: () => { tone(330, 0.5, 'sine', 0.22, 0.3); noise(0.6, 0.2, 200, 0.7, master, 0.05); },
   /** Cut Ties with Toxic Relationships: a quick airy cut. */
+  /** A short, dry strand breaking: distinct from selection or an intentional release. */
+  ropeSnap: () => { noise(.028, .20, 3200, 1.2, master, .001); tone(520, .075, 'triangle', .12, .38); noise(.06, .055, 820, 1.1); },
   swish: () => { noise(0.14, 0.3, jitter(2600), 1.4, master, 0.01); tone(jitter(900), 0.1, 'sine', 0.08, 0.5); },
   /** A charge is full: a small clear bell. */
   charged: () => { tone(1175, 0.18, 'triangle', 0.12); tone(1568, 0.25, 'triangle', 0.1, 0, master, 0.07); },
