@@ -39,6 +39,7 @@ describe('Optional burdens', () => {
     const { inv, stats } = rig();
     let saves = 0;
     const game = Object.assign(Object.create(Game.prototype), {
+    runItemById: new Map(ITEM_BY_ID),
       inventory: inv, stats, depth: 0, maxDepth: 0, hud: { setItems: () => {} }, clampHealth: () => {},
       runSave: { request: () => { saves++; } },
     }) as Game;
@@ -97,6 +98,7 @@ it('grants companions from authentic alliance events, once, in either order; not
     const bus = createBus();
     const gained: string[] = [];
     const g = Object.assign(Object.create(Game.prototype), {
+    runItemById: new Map(ITEM_BY_ID),
       bus, inventory: inv, keeper: { live: true }, realm: 'dungeon', listenEgoJournal: () => {},
       journalAuthentic: () => false, achieved: () => {}, showGain: (id: string) => gained.push(id),
       bossRooms: new Map([[1, {}]]), floors: new Map([[1, { boss: 'boss' }]]),

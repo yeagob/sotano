@@ -8,7 +8,7 @@ import { MeditationApp, PARTICLE_CAP, PARTICLE_CAP_SMALL, TOUCH_TILE, particleCa
 import { MAX_LENGTH_SEC, MIN_LENGTH_SEC, SEQUENCES, SEQUENCE_IDS, momentAt, planSitting } from '../src/content/presences/meditations';
 import { BINDING, BINDINGS, DEVICES, contextsFor, type Action, type Device } from '../src/input/bindings';
 import { makeScene, paintEnding, paintHome, type SceneFrame } from '../src/render/meditation-scenes';
-import { ITEMS } from '../src/content/items';
+import { ITEM_BY_ID, ITEMS } from '../src/content/items';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -514,6 +514,7 @@ describe('calm visuals and the particle caps', () => {
 
 function stand() {
   const rig = {
+    runItemById: new Map(ITEM_BY_ID),
     hud: { toast: vi.fn() },
     bus: { emit: vi.fn() },
     rng: { stream: () => ({}) },

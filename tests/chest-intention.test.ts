@@ -1,3 +1,4 @@
+import { ITEM_BY_ID } from '../src/content/items';
 // A positive intention that hits a closed chest opens it, as touching it does (issue #1087). A chest is an unbreakable
 // block (MAT.chest), so the intention's own voxel ray reaches it through no wall, and Game's intentHitsBlock opens it
 // through the same rules as touchChests (useChest). Game's methods run on a stand-in object (Object.create(Game.prototype))
@@ -67,6 +68,7 @@ function rig(opts: { keys: number; polarity: Polarity; near?: boolean; spec?: Pa
   const pickups = { add: vi.fn(() => ({})), launch: vi.fn() };
   const player = { keys: opts.keys, eyeHeight: 1.6, body: near(opts.near) };
   const g = Object.assign(Object.create(Game.prototype), {
+    runItemById: new Map(ITEM_BY_ID),
     realm: 'dungeon',
     world,
     bus,

@@ -228,6 +228,7 @@ function rig(catalog: readonly ItemDef[], held: readonly string[], hand: Carried
   const pools = new ItemPools(catalog);
   for (const id of held) pools.gained(inventory.gain(id)!.instance.def, inventory.copyCount(id));   // a pickup: the pool rule of stacking by default
   const g: Rig = Object.assign(Object.create(Game.prototype), {
+    runItemById: new Map(catalog.map(i => [i.id, i])),
     player, bus, inventory, pools, rng: new RunRandom(7), respawn: null, sandbox: false,
     pendingLetGo: false, pendingShed: false, pendingRebirth: false, pendingHeldChoice: null, pendingPresenceChoice: null,
     choiceGuard: new ChoiceGuard(), roomState: new Map(), challenges: new Map(), bossRooms: new Map(),

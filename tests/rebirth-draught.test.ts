@@ -46,6 +46,7 @@ function rig(hand: Carried[], active: number | null, extra: Rig = {}): Rig {
   if (active !== null) player.select(active);
   player.body = { x: 20, y: 20, z: 20, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: false };
   return Object.assign(Object.create(Game.prototype), {
+    startInputs: { branchMobilityOnly: true },
     player,
     egoJournal: createEgoJournalRecorder(null),
     keeper: { live: false, debugRun: false }, // isolated rig does not track profile rewards

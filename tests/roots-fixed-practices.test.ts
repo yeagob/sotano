@@ -27,6 +27,7 @@ it('swaps the fixed Roots copy of Inclinarte if the player gains it elsewhere', 
   const entry = { site, item: 'balasana', pickup: old, again: 0 };
   const item = ITEM_BY_ID.get('balasana')!;
   const game = Object.assign(Object.create(Game.prototype), {
+    runItemById: new Map(ITEM_BY_ID),
     rootsSpots: [entry], rootsDrawn: drawn, pools: run.pools, rng: run.rr,
     inventory: { gain: vi.fn(() => ({ instance: { uid: 1, def: item } })), items: [{ def: item }] },
     pickups: { take: vi.fn((p: typeof old) => { p.taken = true; }), add: vi.fn(() => ({ taken: false })) },
