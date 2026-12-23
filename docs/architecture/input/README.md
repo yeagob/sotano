@@ -126,8 +126,8 @@ No new action: the hook is a new meaning of `place` (right click, LT), decided b
 |---|---|
 | without Tender la mano (the `grapple` stat) | places as before (throws the block when nothing is in reach) |
 | a block (or anything placeable) in hand, and the aim meets a block within the placing reach (the placement zone) | places, exactly as without the practice; the hook never fires |
-| anything else, with no rope out | fires the hook along the aim (HOOK_RANGE, 14 blocks); a miss does nothing. Keep holding to reel in at once |
-| anything else, with a rope out | hold reels in; release swings; a tap (press and release within TAP_S, 0.2 s) cuts the rope |
+| anything else, with no rope out | fires the hook along the aim (HOOK_RANGE, 14 blocks); a miss previews the full range and retracts visually. Keep holding to reel in at once |
+| with the practice and a rope out, regardless of inventory or aim | hold reels in; release swings; a tap (press and release within TAP_S, 0.2 s) cuts the rope |
 
 A press that was the hook's stays the hook's until its release (`Game.hookPress`), whatever the hand does meanwhile. The press that fired never counts as a tap, so a quick click fires a hook and leaves it on. The state machine is `Grapple` (`src/physics/grapple.ts`). The gamepad gets the same rule on LT (`Input.hookHit`, `Input.hookHeld` read the `place` action's mouse and pad inputs). On touch, `place` stays the tap on the world (always placement); the hook is the use button in its hook state (`useButtonHooks`, TOUCH §1.1), never a new place on screen. A suppressed `place` (a card, a prompt) suppresses the hook too. References: Minecraft (the use button does what the held thing does: a fishing rod is cast and reeled on the same right click), Noita (one button, the held tool decides), Isaac (an item changes what a button does, never adds one).
 
