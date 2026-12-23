@@ -102,10 +102,22 @@ describe('generic stackable practice engine compatibility', () => {
   });
 });
 
-it('the transversal change does not add the separately reviewed alchemy invulnerability effect', () => {
+it('Practicing Alchemy has seven total steps, +14% cadence and +0.2s invulnerability on pickup', () => {
   const { inv, stats, drink } = setup();
   inv.gain('spagyric');
-  expect(stats.all.invuln).toBe(BASE_STATS.invuln);
-  for (let i=0; i<6; i++) drink('plain-tonic');
-  expect(stats.all.invuln).toBe(BASE_STATS.invuln);
+  expect(stats.all.fireRate).toBeCloseTo(BASE_STATS.fireRate * 1.14);
+  expect(stats.all.invuln).toBeCloseTo(BASE_STATS.invuln + 0.2);
+  drink('meal-small');
+  expect(stats.all.invuln).toBeCloseTo(BASE_STATS.invuln + 0.2);
+  for (let i=1; i<=6; i++) {
+    drink('plain-tonic');
+    expect(stats.all.fireRate).toBeCloseTo(BASE_STATS.fireRate * (1.14 + 0.07 * i));
+    expect(stats.all.invuln).toBeCloseTo(BASE_STATS.invuln + 0.2 + i * 0.1);
+  }
+  drink('plain-tonic');
+  expect(stats.all.fireRate).toBeCloseTo(BASE_STATS.fireRate * 1.56);
+  expect(stats.all.invuln).toBeCloseTo(BASE_STATS.invuln + 0.8);
+  expect(inv.gain('spagyric')).toBeNull();
+  inv.restore(inv.serialize());
+  expect(stats.all.invuln).toBeCloseTo(BASE_STATS.invuln + 0.8);
 });

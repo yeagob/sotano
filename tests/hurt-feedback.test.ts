@@ -1,5 +1,10 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { StatSheet } from '../src/core/stats';
+import { Rng } from '../src/core/rng';
+import type { DamageKind } from '../src/core/damage';
+import { Inventory } from '../src/items/inventory';
+import { copyLimit, type HostApi } from '../src/items/types';
+import nothingpersonal from '../src/content/items/nothingpersonal';
 import { createBus } from '../src/game/events';
 import { HURT_FLINCH, HURT_HOP, HURT_PUSH, HURT_SWIM, hotFrom, hurtAngle, hurtEdge, hurtKnock, hurtPan } from '../src/game/hurt-feedback';
 import { hazardFrom } from '../src/enemies/attacks';
@@ -120,6 +125,64 @@ describe('a hit on the player', () => {
     sounds.hurt.length = 0;
     return { g, player, hud };
   }
+
+  function dodgeRig() {
+    const r = rig();
+    const rng = new Rng(1);
+    const draw = vi.spyOn(rng, 'next').mockReturnValue(0);
+    const inv = new Inventory(new Map([[nothingpersonal.id, nothingpersonal]]), [], r.g.stats, () => r.g.bus, () => ({} as HostApi), () => rng);
+    expect(inv.gain(nothingpersonal.id)).not.toBeNull();
+    return { ...r, inv, draw };
+  }
+  it('uniqueness and no contact-hook draw', () => {
+    const { inv, g, draw } = dodgeRig();
+    expect(copyLimit(nothingpersonal)).toBe(1);
+    expect(inv.gain(nothingpersonal.id)).toBeNull();
+    expect(g.bus.emit('contact', { attacker: 9, attackerDef: 'doubt', target: g.player.id, targetKind: 'player', toTarget: 4, toAttacker: 0 }).toTarget).toBe(4);
+    expect(draw).not.toHaveBeenCalled();
+  });
+  for (const [kind, source] of [
+    ['contact', 'doubt'], ['projectile', 'judgement'], ['explosion', 'bomb'], ['fire', 'fire'], ['fire', 'lava'],
+    ['drown', 'drown'], ['suffocate', 'suffocate'], ['crush', 'fall'], ['kick', 'cube'], ['melee', 'worm'],
+    ['item', 'toxicity'], ['cut', 'cut'], ['beam', 'beam'], ['intent', 'intent'],
+  ] as [DamageKind, string][]) {
+    it(`one successful 25% roll cancels ${kind}/${source} without damage or feedback`, () => {
+      const { g, player, hud, draw } = dodgeRig();
+      draw.mockReturnValue(.24999);
+      player.blood = { t: 10 };
+      player.layers = [{ kind: 'blue', hp: 8 }];
+      const loss = vi.fn(); g.bus.on('playerHeartLoss', { priority: 0, source: 'test', fn: loss });
+      expect(g.damageActor(player, 4, kind, source, 'world', 0, 0, undefined, { x: 2, z: 0 })).toBe(false);
+      expect(draw).toHaveBeenCalledTimes(1); expect(player.hp).toBe(24);
+      expect(player.layers).toEqual([{ kind: 'blue', hp: 8 }]); expect(player.blood).toEqual({ t: 10 });
+      expect(player.invulnT).toBe(0); expect(hud.hurt).not.toHaveBeenCalled(); expect(loss).not.toHaveBeenCalled();
+      expect(player.body.vx).toBe(0); expect(player.body.vy).toBe(0);
+    });
+  }
+  it('the boundary .25 does not dodge; the hit and only its actual loss proceed', () => {
+    const { g, player, draw } = dodgeRig(); draw.mockReturnValue(.25);
+    const loss = vi.fn(); g.bus.on('playerHeartLoss', { priority: 0, source: 'test', fn: loss });
+    expect(g.damageActor(player, 4, 'contact', 'doubt', 'world')).toBe(true);
+    expect(draw).toHaveBeenCalledTimes(1); expect(player.hp).toBe(20); expect(loss).toHaveBeenCalledTimes(1);
+    expect(player.invulnT).toBe(1); expect(g.damageActor(player, 4, 'fire', 'lava', 'world')).toBe(false);
+    expect(draw).toHaveBeenCalledTimes(1);
+  });
+  it('never rolls on zero, immunity, invulnerability, or an earlier damage cancellation', () => {
+    const { g, player, draw } = dodgeRig(); const hit = (n: number) => g.damageActor(player, n, 'fire', 'fire', 'world');
+    expect(hit(0)).toBe(false);
+    player.invulnT = 1; expect(hit(4)).toBe(false); player.invulnT = 0;
+    player.starT = 1; expect(hit(4)).toBe(false); player.starT = 0;
+    player.airShield = true; player.body.onGround = false; expect(hit(4)).toBe(false); player.airShield = false;
+    g.bus.on('actorDamage', { priority: 100, source: 'ward', fn: e => e.cancel() }); expect(hit(4)).toBe(false);
+    g.bus.off('actorDamage', 'ward');
+    g.bus.on('actorDamage', { priority: 100, source: 'zero', fn: e => { e.amount = 0; } }); expect(hit(4)).toBe(false);
+    expect(draw).not.toHaveBeenCalled();
+  });
+  it('does not spend a roll when stone armour rounds damage to zero', () => {
+    const { g, player, draw } = dodgeRig(); player.layers = [{ kind: 'stone', hp: 8 }];
+    g.damageActor(player, .08, 'contact', 'test', 'world');
+    expect(draw).not.toHaveBeenCalled(); expect(player.hp).toBe(24); expect(player.layers).toEqual([{ kind: 'stone', hp: 8 }]);
+  });
 
   it('from a source pushes the player away from it and flashes that side', () => {
     const { g, player, hud } = rig();

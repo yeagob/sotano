@@ -1,16 +1,17 @@
 import { pal } from '../palette';
 import { defineItem, hook } from '../../items/types';
 
-// What you did not look for finds you: some of your bomb blasts leave a key, a bomb or a heart behind.
+// What you did not look for finds you: a collected resource may leave another beside it.
 export default defineItem({
   id: 'serendipity',
-  name: 'Serendipity',
-  description: 'What you did not look for finds you, if you stay open to it. Some of what you set off comes back as something you can use.',
-  effect: 'Luck +1. Each of your bomb blasts has a 25% chance (+5% per luck, up to 60%) to leave a key, a bomb or a heart.',
+  name: 'Be Open to the Unexpected',
+  description: 'Stay open, and what you were not looking for may find you.',
+  effect: 'Luck +1. Picking up a resource has a 10% chance (+5 percentage points per luck, up to 50%) to leave an identical copy beside it. Half of duplicated bombs appear lit, with your current polarity.',
   pools: { treasure: 1 },
   tags: ['crown', 'emotion', 'bomb', 'luck'],
   color: pal('path.emotion.glow'),
   quality: 2,
+  stackable: false,
   icon: {
     rows: [
       '................................................',
@@ -66,17 +67,12 @@ export default defineItem({
   },
   stats: [{ stat: 'luck', layer: 'add', value: 1 }],
   hooks: [
-    hook('bombBlast', (e, api) => {
-      // one roll per blast, however many copies are held
-      if (e.acted.has('serendipity')) return;
-      e.acted.add('serendipity');
-      const { x, y, z } = e;
-      // the chance is read from luck now, the roll happens at the end of the frame
-      const chance = Math.min(0.6, 0.25 + 0.05 * Math.max(0, api.stats().luck));
-      api.defer(() => {
-        if (!api.rng().chance(chance)) return;
-        api.spawnPickup(api.rng().pick(['key', 'bomb', 'heart'] as const), x, y, z);
-      });
+    hook('groundPickupCollected', (e, api) => {
+      if (e.spent) return;
+      e.considered = true;
+      const chance = Math.min(0.5, 0.1 + 0.05 * Math.max(0, api.stats().luck));
+      if (!api.rng().chance(chance)) return;
+      e.duplicate = e.kind === 'bomb' && api.rng().chance(0.5) ? 'litBomb' : 'pickup';
     }, { id: 'find', priority: 200 }),
   ],
 });

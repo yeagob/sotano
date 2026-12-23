@@ -2,7 +2,7 @@
 
 Up: [all practices](README.md) · [built design](../../README.md)
 
-Four practices that change what your own bombs and missiles do: Pressure Valve (emotion), Controlled Burn (will), Receiving Insight (mind) and Serendipity (emotion). Issue #110, section 5. The bomb is "bomb" in the game (the vocabulary's word, [VOCABULARY](../story/VOCABULARY.md)); a missile is a bomb launched by [Dr. Launcher](milagros/DR-LAUNCHER.md).
+Four practices that change what your own bombs and missiles do: Let It Out in Time (emotion), Controlled Burn (will), Receiving Insight (mind) and Serendipity (emotion). Issue #110, section 5. The bomb is "bomb" in the game (the vocabulary's word, [VOCABULARY](../story/VOCABULARY.md)); a missile is a bomb launched by [Dr. Launcher](milagros/DR-LAUNCHER.md).
 
 All four are found in treasure rooms (weight 1). They have a positive outcome in every case: each one only adds, and none hurts you more than a plain bomb does.
 
@@ -21,13 +21,11 @@ So a blast of Symbolic Act's volatile cube is never a bomb blast, and the practi
 
 Effects that could explode a bomb again (fire that reaches a loose bomb) run at the end of the frame (`api.defer`); a bomb caught in the fire goes off as its own blast, and the fire is finite (it burns the flammable blocks away), so the chain ends.
 
-## 1. Pressure Valve (`pressurevalve`)
+## 1. Let It Out in Time (`pressurevalve`)
 
-- **Meaning:** what is let out on purpose does not burst on its own. Inspired by emotional release and the "pressure cooker" model of anger.
-- **Path:** emotion. Tags: emotion, explosive, bomb. Quality 2. Pools: treasure 1.
-- **Effect:** bombs: blast radius +0.8 blocks and damage ×1.6. Gives 2 bombs.
-- **Mechanics:** `bombRadius` add +0.8 (2.6 becomes 3.4), `bombDamage` mul ×1.6 (40 becomes 64). `onGain` gives two bombs once; a rebuild never gives them again. No hooks.
-- **Positive outcome:** the bigger blast and the two bombs are the outcome. It has no cost.
+- Heart, emotion, quality 2, treasure, four copies maximum.
+- First copy gives three bombs and +50% blast radius and power (negative damage/positive healing). Each further copy gives three bombs and adds 25 percentage points: total +50/+75/+100/+125%. Same-practice multipliers add, not compound.
+- Equipped bomb power controls damage/repair to blocks, and damage/healing/conversion of actors in both polarities. Existing negative self-damage is not increased; no new self-damage behavior. Positive bombs heal the player at the equipped power. The proposed person-and-bomb icon awaits visual approval.
 
 ## 2. Gather Around the Fire (`controlledburn`)
 
@@ -49,20 +47,18 @@ Effects that could explode a bomb again (fire that reaches a loose bomb) run at 
 
 **Icon:** the sun at the centre sends four lightning bolts along the cardinal directions.
 
-## 4. Serendipity (`serendipity`)
+## 4. Be Open to the Unexpected (`serendipity`)
 
-- **Meaning:** what you did not look for finds you. Inspired by the word coined by Horace Walpole (1754).
-- **Path:** emotion. Tags: emotion, bomb, luck. Quality 2. Pools: treasure 1.
-- **Effect:** luck +1. Each of your bomb blasts has a 25% chance (+5% per luck, up to 60%) to leave a key, a bomb or a heart.
-- **Mechanics:** `luck` add +1 (base 0). On each player blast the chance is `min(0.6, 0.25 + 0.05 × luck)`, read from the stat at the blast; a deferred roll on the item's own stream (`api.rng().chance`), then `api.rng().pick` of key, bomb or heart with equal odds, placed at the blast's centre (`api.spawnPickup`).
-- **Luck:** luck was read by the crate and room-clear rolls only. Serendipity makes it a second use in blasts; the stat is unchanged.
-- **Positive outcome:** the find is a gain at the place of the blast; a love blast can find too.
+- **Meaning:** Stay open, and what you were not looking for may find you.
+- **Chakra/body:** Crown, emotion. Quality 2, treasure, one copy only. Clover icon unchanged.
+- **Effect:** +1 luck; on successful ground resource collection, roll 10% + 5 percentage points per nonnegative current luck, capped at 50%. Spawn an identical pickup beside the original. Half of duplicated bombs emerge lit with the player's current polarity.
+- **Mechanics:** `groundPickupCollected` fires only for real collected keys, bombs, hearts, projection parts, flasks (including meals). Not practices, loose cubes, direct inventory grants, or refused pickups. Original and generated carried objects retain a spent mark through drops and saves; no recursive duplication. Previous blast-drop hook removed.
 
 ## Decisions taken without the owner
 
 - **Fire shield instead of a fire tag:** the shield is local and temporary; see Gather Around the Fire.
 - **Once per blast per practice:** the owner's text says "a chance per blast" and "one key, bomb or heart". Duplicates of one practice would otherwise each roll and each burn. The `acted` set makes each practice act once per blast; its stats still stack, as every stat does.
-- **Love blasts count for Serendipity and Receiving Insight:** their existing effects and radii are unchanged by Gather Around the Fire.
+- **Love blasts count for Receiving Insight:** their existing effects and radii are unchanged by Gather Around the Fire.
 - **Damage source of Gather Around the Fire:** normal fire element damage, with no separate +4 pulse.
 - **Receiving Insight's radius:** the search radius is the blast's real radius (after every hook on `explosion`) plus 3, measured from the centre to each projection's middle.
 

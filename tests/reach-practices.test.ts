@@ -31,7 +31,7 @@ describe('reach practices (issue #162)', () => {
   });
 
   it('keeps the practice own effects next to the reach (Second Brain carry, Grounding kick)', () => {
-    expect(computeStats(mods('secondbrain')).carry).toBe(BASE_STATS.carry + 1);
+    expect(computeStats(mods('secondbrain')).carry).toBe(BASE_STATS.carry + 2);
     expect(computeStats(mods('grounding')).kick).toBe(BASE_STATS.kick * 2);
     // mining and damage stay at base for the reach practices that do not touch them
     for (const id of REACH_PRACTICES) {
@@ -44,9 +44,9 @@ describe('reach practices (issue #162)', () => {
   it('the other effect descriptions continue to state the reach in both languages', () => {
     for (const id of REACH_PRACTICES.filter(id => id !== 'grounding')) {
       const def = ITEM_BY_ID.get(id)!;
-      expect(def.effect, id).toMatch(/Reach \+1 block\.$/);
+      expect(def.effect, id).toMatch(/(?:Placement reach|Reach) \+1 block\.$/);
       setLocale('es');
-      expect(itemText(def).effect, id).toMatch(/Alcance \+1 bloque\.$/);
+      expect(itemText(def).effect, id).toMatch(/Alcance(?: de colocación)? \+1 bloque\.$/);
       setLocale('en');
     }
   });

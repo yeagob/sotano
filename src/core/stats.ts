@@ -110,7 +110,7 @@ export const STAT_LIMITS: Record<StatName, [number, number]> = {
   dash: [0, MAX_DASH_COPIES],
   run: [0, 2],
   crouch: [0, 1],
-  lavaWalk: [0, 6],
+  lavaWalk: [0, 4],
   twinCast: [0, 1],
   triad: [0, 1],
   spiral: [0, 1],

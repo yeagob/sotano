@@ -75,9 +75,10 @@ export interface RoomsPart {
 }
 
 /** A thing the player carries: a block's material, a part by id, or a flask. */
-export type CarriedPlain = number | { part: string } | { potion: string; iced?: true; extraSeconds?: number; echo?: string };
+export type CarriedPlain = number | { part: string; unexpectedSpent?: true } | { potion: string; iced?: true; extraSeconds?: number; echo?: string; unexpectedSpent?: true };
 
 export interface SavedPickup {
+  unexpectedSpent?: true;
   outerRewardId?: string;
   type: string;
   x: number; y: number; z: number;

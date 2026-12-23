@@ -271,3 +271,32 @@ describe('Receiving Insight, through the real Game blast and intention routes', 
     expect([ally.hp, hostile.hp]).toEqual([8, 20]);
   });
 });
+
+describe('Let It Out in Time: actual bomb damage and healing use equipped power', () => {
+  function powered(polarity: Polarity, factor: number) {
+    const {g,player}=rig(polarity);
+    const origin={x:5.5,y:1.5,z:5.5};
+    Object.assign(player,{kind:'player',alive:true,spawning:0});
+    Object.assign(player.body,{h:1});
+    const projection={id:71,kind:'projection',alive:true,spawning:0,body:{x:6.5,y:1,z:5.5,h:1}};
+    g.actors.all=()=>[player,projection];
+    g.stats.get=(key:string)=>key==='bombRadius'?2.6*factor:key==='bombDamage'?40*factor:0;
+    g.damageActor=vi.fn();g.damageBlock=vi.fn();g.repairBlock=vi.fn();g.heal=vi.fn();g.intentTouch=vi.fn();g.hearPresences=vi.fn();
+    return {g,player,projection,origin};
+  }
+  it.each([1.5,1.75,2,2.25])('negative explosion factor %s boosts block and projection damage but not existing self-damage',factor=>{
+    const {g,player,projection,origin}=powered('negative',factor);
+    g.blast({...origin,radius:2.6*factor,damage:40*factor,actorDamage:8,source:'bomb',owner:player.id,cause:{origin:'bomb',gen:0}});
+    expect(g.damageBlock).toHaveBeenCalledWith(5,1,5,40*factor,'explosion','explosion:bomb');
+    expect(g.damageActor.mock.calls.find((a:any[])=>a[0]===projection)?.[1]).toBeCloseTo(8*factor);
+    expect(g.damageActor.mock.calls.find((a:any[])=>a[0]===player)?.[1]).toBe(8);
+  });
+  it.each([1.5,1.75,2,2.25])('positive explosion factor %s increases repair, projection conversion and player heal',factor=>{
+    const {g,projection,origin}=powered('positive',factor);
+    g.loveBlast(origin.x,origin.y,origin.z,'bomb');
+    expect(g.repairBlock).toHaveBeenCalledWith(5,1,5,40*factor,'bomb');
+    expect(g.intentTouch.mock.calls.find((a:any[])=>a[0]===projection.id)?.[1]).toBeCloseTo(8*factor);
+    expect(g.heal).toHaveBeenCalledWith(8*factor,'bomb');
+    expect(g.damageActor).not.toHaveBeenCalled();
+  });
+});

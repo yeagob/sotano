@@ -1,19 +1,22 @@
 // The deep circles' pacing (issue #488, docs/design/built/levels/floors/PACING.md): quiet rooms break long runs of fights
 // on floors 8 and 9, every other one a crossing that needs building, each with a chest; the random floors keep a Listener.
-// Built at QUIET_DEEP_GENERATION, the current generation since the owner's ruling; generation 63 builds none.
+// Introduced at QUIET_DEEP_GENERATION; generation 63 builds none and generation 65 retains it.
 import { describe, expect, it } from 'vitest';
 import { buildRun } from './helpers';
 import { level } from '../src/content/levels';
 import { needsBuilding, needsBuildingIn, ROOM_TEMPLATES } from '../src/content/rooms';
-import { GEN_VERSION, QUIET_DEEP_GENERATION } from '../src/core/seed';
+import { GEN_VERSION, QUIET_DEEP_GENERATION, PRACTICES_REVIEW_GENERATION, usesQuietDeep } from '../src/core/seed';
 import { RunRandom } from '../src/core/rng';
 import { planDungeon, quietRoomsIn } from '../src/world/floor';
 
 const SEEDS = [13, 7932, 15851];
 
 describe('deep pacing (#488)', () => {
-  it('is the current generation, and leaves generation 63 untouched', () => {
-    expect(GEN_VERSION).toBe(QUIET_DEEP_GENERATION);
+  it('is enabled in the current generation, and leaves generation 63 untouched', () => {
+    expect(QUIET_DEEP_GENERATION).toBe(64);
+    expect(GEN_VERSION).toBe(PRACTICES_REVIEW_GENERATION);
+    expect(usesQuietDeep(GEN_VERSION)).toBe(true);
+    expect(usesQuietDeep(QUIET_DEEP_GENERATION - 1)).toBe(false);
     for (const seed of SEEDS) {
       const rr = new RunRandom(seed, QUIET_DEEP_GENERATION - 1);
       const dungeon = planDungeon(rr);

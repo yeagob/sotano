@@ -307,6 +307,7 @@ export class Inventory {
     const family = copy ? ownerId : undefined;
     for (const m of copyMods(e, index)) this.stats.add({ ...m, source, family });
     for (const h of e.hooks ?? []) {
+      if (h.oncePerPractice && copy && index > 0) continue;
       if (h.id && suppressed.has(`${ownerId}.${h.id}`)) continue;
       const only = h.target && h.target !== 'any' ? h.target : null;
       bus.on(h.event, {

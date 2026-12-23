@@ -39,8 +39,8 @@ describe('the five deity gifts', () => {
     for (const id of ['still-sitting', 'co-regulation', 'long-memory', 'assertive-roar', 'open-field']) expect(ITEM_BY_ID.has(id)).toBe(false);
   });
 
-  it('retain their approved tiers: panda 3, koala 2, elephant 4, lion 4; the triple jump keeps its 3', () => {
-    expect(NEW_GIFTS.map(g => g.quality)).toEqual([3, 2, 4, 4]);
+  it('retain their approved tiers: panda 4, koala 2, elephant 4, lion 4; the triple jump keeps its 3', () => {
+    expect(NEW_GIFTS.map(g => g.quality)).toEqual([4, 2, 4, 4]);
     expect(tripleJump.quality).toBe(3);
   });
 

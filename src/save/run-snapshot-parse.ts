@@ -125,8 +125,9 @@ function rooms(x: unknown): RoomsPart {
 function carried(x: unknown, w: string): CarriedPlain {
   if (typeof x === 'number') { const m = int(x, w); return m > 0 && m < 256 ? m : bad(w); }
   const o = obj(x, w);
-  if ('part' in o) return { part: str(o.part, w) };
-  const f: CarriedPlain = { potion: str(o.potion, w) };
+  if (o.unexpectedSpent !== undefined && o.unexpectedSpent !== true) bad(w);
+  if ('part' in o) return { part: str(o.part, w), ...(o.unexpectedSpent ? { unexpectedSpent: true as const } : {}) };
+  const f: CarriedPlain = { potion: str(o.potion, w), ...(o.unexpectedSpent ? { unexpectedSpent: true as const } : {}) };
   if (o.iced !== undefined) { if (o.iced !== true) bad(w); f.iced = true; }
   if (o.extraSeconds !== undefined) {
     const seconds = int(o.extraSeconds, w);
@@ -147,7 +148,9 @@ function things(x: unknown): ThingsPart {
       if (!isOuterAnchorId(outerRewardId) || rewardIds.has(outerRewardId) || p.type !== 'item' || typeof p.item !== 'string') bad(w);
       rewardIds.add(outerRewardId);
     }
+    if (p.unexpectedSpent !== undefined && p.unexpectedSpent !== true) bad(w);
     return {
+      ...(p.unexpectedSpent ? { unexpectedSpent: true as const } : {}),
       ...(outerRewardId !== undefined ? { outerRewardId } : {}),
       type: str(p.type, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), room: int(p.room, w),
       item: nullable(p.item, w, str), carried: nullable(p.carried, w, carried), heart: str(p.heart, w),

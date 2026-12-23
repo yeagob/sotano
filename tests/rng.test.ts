@@ -229,16 +229,16 @@ describe('golden seed', () => {
       for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
       return h.toString(16);
     };
-    // generation 64 (issue #488) paces floors 8 and 9 at carve time: plans, themes and reservations did not change
-    expect([GEN_VERSION, digest()]).toEqual([64, GOLDEN]);
+    // Generation 65: the 0.6 reviewed practice tiers change the reservation lottery, so repin on a new generator.
+    expect([GEN_VERSION, digest()]).toEqual([65, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
-const GOLDEN = 'eb3fda9';
+const GOLDEN = 'b01061b5';
 
 it('no seed link starts an older generator (issue #944)', () => {
   const code = encodeSeed(42);
-  for (const [seed, v] of [[code, null], [code, '50'], [code, '57'], [code, '62'], [code, '63'], [code, '64'], [null, '50'], ['bad', '50'], [code, '49']]) {
-    expect(sharedGeneration(seed, v)).toBe(64);
+  for (const [seed, v] of [[code, null], [code, '50'], [code, '57'], [code, '62'], [code, '63'], [code, '64'], [code, '65'], [null, '50'], ['bad', '50'], [code, '49']]) {
+    expect(sharedGeneration(seed, v)).toBe(65);
   }
 });

@@ -29,6 +29,10 @@ export interface ItemApi {
   rng(): Rng;
   /** Game time in seconds (advances only while the game runs; the sandbox steps it too). */
   time(): number;
+  /** Elapsed run time, continuous across Continue; optional for legacy hosts. */
+  runTime?(): number;
+  /** Stable room key of a real projection or boss; creatures, players and missing actors return null. */
+  projectionRoom?(id: ActorId): string | null;
   /** Scratch numbers kept per practice (or synergy) for the whole run: shared by its copies, dropped
    *  when the last copy is lost. For timers and per-room caps. Never saved. */
   memory(): Record<string, number>;
@@ -138,6 +142,8 @@ export interface HookSpec<K extends keyof GameEvents = keyof GameEvents> {
   event: K;
   id?: string;
   priority?: number;
+  /** Install only the first copy; its API can query the total number of copies. */
+  oncePerPractice?: boolean;
   /** Actor events (`actorDamage`, `contact`, `actorDeath`) cover every actor: say which ones this
    *  hook is for. The installer skips the others before calling `fn`. Required on those events. */
   target?: ActorKind | 'any';
@@ -148,7 +154,7 @@ export interface HookSpec<K extends keyof GameEvents = keyof GameEvents> {
 export function hook<K extends keyof GameEvents>(
   event: K,
   fn: HookSpec<K>['fn'],
-  opts: { id?: string; priority?: number; target?: ActorKind | 'any' } = {},
+  opts: { id?: string; priority?: number; target?: ActorKind | 'any'; oncePerPractice?: boolean } = {},
 ): HookSpec<K> {
   return { event, fn, ...opts };
 }
@@ -158,7 +164,7 @@ export function copyMods(e: Effect & { copyStatFalloff?: number }, index = 0): S
   if (e.copyStats) return e.copyStats[index] ?? (e.copyStatsRepeatLast ? e.copyStats.at(-1) : undefined) ?? [];
   if (e.copyStatFalloff === undefined || index === 0) return e.stats ?? [];
   const share = e.copyStatFalloff ** index;
-  return (e.stats ?? []).map(m => ({ ...m, value: 1 + (m.value - 1) * share }));
+  return (e.stats ?? []).map(m => m.layer === 'mul' ? ({ ...m, value: 1 + (m.value - 1) * share }) : m);
 }
 
 /** The part shared by items and synergies. */
@@ -232,7 +238,7 @@ export interface ItemDef extends Effect {
   /** Optional finite ownership cap for a stackable practice; drink progression is separate. */
   maxCopies?: number;
   /** Scale the bonus above ×1 for the nth extra copy by this factor to the nth power.
-   *  Only positive multiplicative stats are supported, and the same-practice increments add. */
+   *  Positive multiplicative bonuses decay; flat additive stats stay constant per copy. Same-practice increments add. */
   copyStatFalloff?: number;
   /** 12×12 legacy or 48×48 detailed pixel-art icon: rows of palette keys ('.' = transparent). */
   icon: ItemIcon;
