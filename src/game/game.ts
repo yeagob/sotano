@@ -37,7 +37,7 @@ import { fireCompanion } from './companion';
 import { CompanionFlight } from './companion-flight';
 import { FlyingCompanionView } from '../render/flying-companion';
 import { updateComparison } from './comparison-burden';
-import { GENERATION_ITEMS, ITEM_BY_ID, ITEMS, RETIRED_ITEM_BY_ID } from '../content/items';
+import { GENERATION_ITEMS, ITEM_BY_ID, ITEMS, RETIRED_ITEM_BY_ID, branchMobilityItems, isBranchMobilityId } from '../content/items';
 import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
 import { SECRETS_ITEM } from '../content/items/bookofsecrets';
 import type { RecipeAccess } from './recipe-navigation';
@@ -330,7 +330,6 @@ type GiftReward = { type: 'item'; item: ItemDef } | { type: 'heart'; heart: Hear
 const ECHO_RELEASE_ARC = 2.4;
 const CATALOGUE_ERRORS = validateCatalogue(ITEMS, SYNERGIES);
 for (const e of CATALOGUE_ERRORS) console.error('[items]', e);
-const PLAYABLE_ITEMS = ITEMS.filter(i => validateItem(i).length === 0);
 
 const MAX_CUBES = IS_TOUCH ? 1000 : 2000;
 const DUNGEON_FOG = new THREE.Color(pal('fog.f1'));
@@ -947,6 +946,8 @@ export class Game {
   /** Bumped whenever the bomb and key counts are set wholesale (new run, save load, sandbox), so the HUD takes the new value as its baseline and plays no pickup pulse (#1083). */
   countersEpoch = 0;
   private playStart = 0;
+  /** Stable map instance shared with Inventory; updated before generating each run. */
+  private runItemById = new Map(ITEM_BY_ID);
   private startInputs: Omit<GenInputs, 'seed'> = { mastery: 0, difficulty: 1, rootsPage: 1, echoFloor: null, echoKept: null, staircase: false };
   /** The run carves the corner staircase and its walkway (a run saved before issue #900). */
   private cornerAscent(): boolean { return this.startInputs.staircase && ascentOf(this.startInputs.ascent) === 'corner'; }
@@ -1124,7 +1125,7 @@ export class Game {
     });
     this.api = this.makeApi();
     this.weaponHost = this.makeWeaponHost();
-    this.inventory = new Inventory(ITEM_BY_ID, SYNERGIES, this.stats, () => this.bus, () => this.api,
+    this.inventory = new Inventory(this.runItemById, SYNERGIES, this.stats, () => this.bus, () => this.api,
       (id, copy) => this.rng.fork('item', id, copy), RETIRED_ITEM_BY_ID, id => this.hasProfileChakraPower(id));
     document.addEventListener('mousedown', unlockAudio);
     document.addEventListener('ego-history-changed',()=>{
@@ -1178,6 +1179,7 @@ export class Game {
     let root: number | null = typeof seed === 'number' ? seed >>> 0 : typeof seed === 'string' ? decodeSeed(seed) : null;
     const invalid = typeof seed === 'string' && root === null;
     root ??= randomRoot();
+    const preserveBranchGifts = this.startInputs.branchMobilityOnly === true;
     this.resumeInputs = null;
     // a new run (the menu, R, a death's restart, the Rebirth Draught) ends the saved one (RUN-SAVE §10)
     if (!opts?.keepSaved) void this.runSave?.discard();
@@ -1191,7 +1193,8 @@ export class Game {
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
-      this.inventory.restore(keep);
+      // A new-rule Rebirth carries legitimately acquired gifts; a pre-rule run cannot prove their source.
+      this.inventory.restore(preserveBranchGifts ? keep : keep.filter(i => !isBranchMobilityId(typeof i === 'string' ? i : i.id)));
       const bounded = new Map(this.inventory.items.filter(i => i.def.maxCopies !== undefined).map(i => [i.def.id, i.def]));
       for (const def of bounded.values()) {
         this.pools.syncCopyCapacity(def, this.inventory.copyCount(def.id));
@@ -1258,11 +1261,15 @@ export class Game {
     this.phasePeak = 0;
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
-    const generated = lucidDreamPoolItems(outerDrawableItems(GENERATION_ITEMS.filter(i => validateItem(i).length === 0), outerFactory !== undefined), lucidUnlocked);
+    const branchOnly = resume ? resume.branchMobilityOnly === true : true;
+    const runCatalogue = branchMobilityItems(GENERATION_ITEMS, branchOnly);
+    this.runItemById.clear();
+    for (const item of runCatalogue) if (ITEM_BY_ID.has(item.id)) this.runItemById.set(item.id, item);
+    const generated = lucidDreamPoolItems(outerDrawableItems(runCatalogue.filter(i => validateItem(i).length === 0), outerFactory !== undefined), lucidUnlocked);
     const reservations = new ItemPools(generated);
     // Keep every other seeded pedestal unchanged while retiring Dowsing from actual play.
     reservations.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
-    this.pools = new ItemPools(generated.filter(i => ITEM_BY_ID.has(i.id)));
+    this.pools = new ItemPools(generated.filter(i => this.runItemById.has(i.id)));
     this.pools.importState(reservations.exportState());
     this.chunks?.dispose();
     this.doors?.dispose();
@@ -1320,6 +1327,7 @@ export class Game {
       mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
       rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
+      ...(resume ? (resume.branchMobilityOnly === undefined ? {} : { branchMobilityOnly: resume.branchMobilityOnly }) : { branchMobilityOnly: true }),
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
       echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
       staircase: resume ? resume.staircase : this.keeper.staircase,
@@ -1528,7 +1536,7 @@ export class Game {
   }
 
   chooseBurden(id: string) {
-    if (!this.canChooseBurden || !ITEM_BY_ID.get(id)?.harmful || !this.grant(id)) return false;
+    if (!this.canChooseBurden || !this.runItemById.get(id)?.harmful || !this.grant(id)) return false;
     this.runSave?.request();
     return true;
   }
@@ -1888,10 +1896,10 @@ export class Game {
   /** The first id in a snapshot this build does not know (an item, a being, a carried thing), or null. */
   private unknownIds(s: RunSnapshot): string | null {
     // a retired practice (paused, #997) is still a known id: a saved copy restores inert
-    for (const it of s.practices.items) { const id = typeof it === 'string' ? it : it.id; if (!ITEM_BY_ID.has(id) && !RETIRED_ITEM_BY_ID.has(id)) return `item ${id}`; }
+    for (const it of s.practices.items) { const id = typeof it === 'string' ? it : it.id; if (!this.runItemById.has(id) && !RETIRED_ITEM_BY_ID.has(id)) return `item ${id}`; }
     for (const q of s.things.pickups) {
       if (!PICKUP_TYPES.has(q.type)) return `pickup ${q.type}`;
-      if (q.item !== null && !ITEM_BY_ID.has(q.item)) return `item ${q.item}`;
+      if (q.item !== null && !this.runItemById.has(q.item)) return `item ${q.item}`;
       if (q.carried !== null && !carriedFrom(q.carried)) return `carried ${JSON.stringify(q.carried)}`;
       if (!(q.heart in HEART_FX)) return `heart ${q.heart}`;
     }
@@ -1956,7 +1964,7 @@ export class Game {
     // rest were taken; what play dropped is laid again
     const free = this.pickups.list.filter(q => !q.taken), used = new Set<Pickup>(), laid: Pickup[] = [];
     for (const sp of t.pickups) {
-      const item = sp.item ? ITEM_BY_ID.get(sp.item) ?? null : null;
+      const item = sp.item ? this.runItemById.get(sp.item) ?? null : null;
       const carried = sp.carried ? carriedFrom(sp.carried) ?? null : null;
       const same = free.filter(q => !used.has(q) && q.outerRewardId === sp.outerRewardId && q.type === sp.type && (q.item?.id ?? null) === sp.item && q.room === sp.room && q.heart === sp.heart
         && JSON.stringify(q.carried ? carriedPlain(q.carried) : null) === JSON.stringify(sp.carried));
@@ -2111,7 +2119,7 @@ export class Game {
       templates: ROOM_TEMPLATES,
       pedestalItem: room => {
         const id = this.pools.reservedFor(String(room));
-        return id && ITEM_BY_ID.has(id) ? id : null;
+        return id && this.runItemById.has(id) ? id : null;
       },
       enemies: ENEMY_BUDGET,
       bossSmallRoom: !!(boss && BOSS_BY_ID.get(boss)?.smallRoom),
@@ -2480,14 +2488,14 @@ export class Game {
   }
 
   private placeKundalini() {
-    const def = ITEM_BY_ID.get(KUNDALINI_ITEM), start = this.startRoom();
+    const def = this.runItemById.get(KUNDALINI_ITEM), start = this.startRoom();
     if (!def || !start || !this.keeper.live || !this.keeper.unlocked(CHAKRAS_ALL_ACHIEVEMENT)) return;
     const s = kundaliniSpot(start.hx, start.y0, start.hz);
     this.serpent = this.pickups.add('item', s.x, s.y, s.z, start.id, def);
   }
 
   private dropSerpent() {
-    const def = ITEM_BY_ID.get(KUNDALINI_ITEM), start = this.startRoom();
+    const def = this.runItemById.get(KUNDALINI_ITEM), start = this.startRoom();
     if (!def || !start || this.serpent) return;
     const s = kundaliniSpot(start.hx, start.y0, start.hz);
     this.serpent = this.pickups.add('item', s.x, start.y0 + SERPENT_DROP_HEIGHT, s.z, start.id, def);
@@ -2648,7 +2656,7 @@ export class Game {
 
   /** A practice of the catalogue that stacks (an unknown id does not). */
   private isStackableId(id: string): boolean {
-    const def = ITEM_BY_ID.get(id);
+    const def = this.runItemById.get(id);
     return def !== undefined && isStackable(def);
   }
 
@@ -2657,13 +2665,13 @@ export class Game {
       const type = this.rooms.get(p.room)?.type;
       return this.pools.drawRuntime(type === 'vault' || type === 'boss' ? type : 'treasure', this.rng.stream('loot'));
     });
-    return id ? ITEM_BY_ID.get(id) ?? null : null;
+    return id ? this.runItemById.get(id) ?? null : null;
   }
 
   /** The Leaves' gift (issue #316, LEAVES.md): the jump practice floats over the ring's east stone, as a pedestal's
    *  practice floats over its pedestal, taken by touch. It belongs to no room of a floor. */
   private placeLeavesGift(): Pickup | null {
-    const s = LEAVES_GIFT_SPOT, def = ITEM_BY_ID.get(s.item) ?? null;
+    const s = LEAVES_GIFT_SPOT, def = this.runItemById.get(s.item) ?? null;
     return def ? this.pickups.add('item', s.x, s.y, s.z, -1, def) : null;
   }
 
@@ -2671,7 +2679,7 @@ export class Game {
    *  by touch, as the Leaves' gift is. A practice this build does not have (the double jump, the wall jump: their own
    *  issues) leaves its ball empty. */
   private placeBranchGifts(): Pickup[] {
-    return branchGifts(this.tree.branchPlans, id => ITEM_BY_ID.has(id)).map(g => this.pickups.add('item', g.x, g.y, g.z, -1, ITEM_BY_ID.get(g.item)!));
+    return branchGifts(this.tree.branchPlans, id => this.runItemById.has(id)).map(g => this.pickups.add('item', g.x, g.y, g.z, -1, this.runItemById.get(g.item)!));
   }
 
   /** The duplicate rule of the branches (owner's decision on #891, BRANCHES.md): a ball whose practice the player already
@@ -2683,8 +2691,8 @@ export class Game {
       if (g.taken || !g.item || !this.inventory.has(g.item.id)) continue;
       this.pickups.take(g);
       const waiting = new Set(this.branchGifts.filter(o => !o.taken && o.item).map(o => o.item!.id));
-      const ids = branchSwapCandidates(PLAYABLE_ITEMS, id => this.inventory.has(id) || waiting.has(id));
-      const def = ITEM_BY_ID.get(this.pools.drawAmong(ids, this.rng.stream('gifts')) ?? '');
+      const ids = branchSwapCandidates([...this.runItemById.values()].filter(i => validateItem(i).length === 0), id => this.inventory.has(id) || waiting.has(id));
+      const def = this.runItemById.get(this.pools.drawAmong(ids, this.rng.stream('gifts')) ?? '');
       if (def) this.branchGifts[k] = this.pickups.add('item', g.x, g.y, g.z, g.room, def);
     }
   }
@@ -2695,7 +2703,7 @@ export class Game {
   private branchesComplete() {
     this.branchesAll = true;
     this.bus.emit('branchPracticesAll', { practices: BRANCH_PRACTICES.length });
-    const def = ITEM_BY_ID.get(WALK_SLOW_ITEM);
+    const def = this.runItemById.get(WALK_SLOW_ITEM);
     if (!def || this.inventory.has(def.id)) return;
     const i = TREE_STORIES.findIndex(s => s.key === 'branches');
     const at = walkSlowSpot(this.tree.cx, this.tree.cz, this.tree.base + TREE_STORIES[i].y0 + 2);
@@ -2704,7 +2712,7 @@ export class Game {
   }
 
   private placePolaroid() {
-    const def = ITEM_BY_ID.get(POLAROID_ITEM);
+    const def = this.runItemById.get(POLAROID_ITEM);
     const start = this.floors.get(FIRST_FLOOR)?.rooms.find(r => r.type === 'start');
     if (!def || !start || !polaroidGranted(this.runMastery)) return;
     const s = polaroidSpot(start.hx, start.y0, start.hz);
@@ -2917,7 +2925,7 @@ export class Game {
   private placeRootsSpots() {
     for (const r of this.rootsSpots) {
       const s = r.site.spot;
-      const def = r.item ? ITEM_BY_ID.get(r.item) ?? null : null;
+      const def = r.item ? this.runItemById.get(r.item) ?? null : null;
       if (def) r.pickup = this.pickups.add('item', s.x + 0.5, rootsPracticeY(s), s.z + 0.5, s.room, def);
     }
   }
@@ -2932,7 +2940,7 @@ export class Game {
       const s = r.site.spot, old = r.pickup;
       this.pickups.take(r.pickup);
       r.item = redrawRootsSite(this.pools, this.rng, r.site, ++r.again, this.rootsDrawn);
-      const def = ITEM_BY_ID.get(r.item) ?? null;
+      const def = this.runItemById.get(r.item) ?? null;
       r.pickup = def ? this.pickups.add('item', s.x + 0.5, rootsPracticeY(s), s.z + 0.5, s.room, def) : null;
       this.call?.replace(old, r.pickup);
     }
@@ -2942,7 +2950,7 @@ export class Game {
     const t = this.dw.terrain;
     if (!t) return;
     for (const a of outerPracticeAnchors(t.biomes.outerLandmarks)) {
-      const item = ITEM_BY_ID.get(a.item);
+      const item = this.runItemById.get(a.item);
       if (!item) throw new Error(`Unregistered outer practice: ${a.item}`);
       const p = this.pickups.add('item', a.x + 0.5, t.surfaceY + a.d + 0.25, a.z + 0.5, SURFACE, item);
       p.outerRewardId = a.id;
@@ -3210,7 +3218,7 @@ export class Game {
       place: key => this.hud.placeLabel(key),
       meetFloor: animal => this.meetSkyFloor(animal),
       gift: (itemId, x, y, z, stationary) => {
-        const p = this.pickups.add('item', x, y, z, this.room, ITEM_BY_ID.get(itemId) ?? null);
+        const p = this.pickups.add('item', x, y, z, this.room, this.runItemById.get(itemId) ?? null);
         this.guardianGiftPickups.add(p);
         if (!stationary) this.ejectReward(p, 1.5, 3);
       },
@@ -3526,7 +3534,7 @@ export class Game {
   private placeSecretGift(s: SecretRoom) {
     if (!this.keeper.postit || this.dimensionGiven || this.inventory.has('kiai')) return;
     if (this.pickups.list.some(q => q.item?.id === 'kiai' && !q.taken)) return;
-    const def = ITEM_BY_ID.get('kiai');
+    const def = this.runItemById.get('kiai');
     if (!def) return;
     const { x, y, z } = secretGiftSpot(s);
     this.pickups.add('item', x, y, z, -1, def);
@@ -3638,7 +3646,7 @@ export class Game {
   /** Loses one copy of a practice. A checkpoint lasts while an item that carries the checkpoint tag is held. */
   loseItem(id: string): boolean {
     if (!this.inventory.lose(id)) return false;
-    const def = ITEM_BY_ID.get(id);
+    const def = this.runItemById.get(id);
     if (def?.maxCopies !== undefined) this.pools.syncCopyCapacity(def, this.inventory.copyCount(id));
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.hud.setItems(this.inventory.items.map(i => i.def));
@@ -3814,7 +3822,7 @@ export class Game {
 
   /** Gives an item (pedestal or console) with the full pickup feedback. */
   give(id: string) {
-    if (ITEM_BY_ID.get(id)?.harmful) { this.grant(id); return; }
+    if (this.runItemById.get(id)?.harmful) { this.grant(id); return; }
     const r = this.inventory.gain(id);
     if (!r) { console.warn('Unknown item:', id, '· available:', ITEMS.map(i => i.id)); return; }
     this.showGain(id, r);
@@ -4305,7 +4313,7 @@ export class Game {
     // the owner's rule: the kill gives its own achievement and the tooth knife on a pedestal by the mouth (not Prescience)
     const r = wormReward('slain', id => this.inventory.has(id), this.wormKnifeLaid);
     this.bus.emit('wormKilled', { blasts: this.worm?.mouthBlasts ?? 0 });
-    const at = this.worm?.pedestalSpot(), def = r.pedestal ? ITEM_BY_ID.get(r.pedestal) : undefined;
+    const at = this.worm?.pedestalSpot(), def = r.pedestal ? this.runItemById.get(r.pedestal) : undefined;
     if (at && def) {
       this.wormKnifeLaid = true;
       this.dw.set(at.x, at.y, at.z, MAT.pedestal);
@@ -4474,7 +4482,7 @@ export class Game {
       if (!to) continue;
       this.pools.replaceLaid(from, to);
       this.pickups.take(q);
-      this.pickups.add('item', q.x, q.y, q.z, q.room, ITEM_BY_ID.get(to)!);
+      this.pickups.add('item', q.x, q.y, q.z, q.room, this.runItemById.get(to)!);
       moved++;
     }
     return moved ? { acted: true } : { acted: false, toast: 'potion.fresh-eyes-tincture.none' };
@@ -4557,7 +4565,7 @@ export class Game {
   chooseAnyPractice(): PotionOutcome {
     if (this.sandbox) return { acted: false, toast: 'potion.elixir-of-choice.sandbox' };
     if (this.transitioning || !!this.dimension) return { acted: false, toast: 'potion.elixir-of-choice.transition' };
-    const ids = choiceOffers(ITEMS, this.inventory, this.pools, CHOICE_MAX_QUALITY);
+    const ids = choiceOffers([...this.runItemById.values()], this.inventory, this.pools, CHOICE_MAX_QUALITY);
     if (!ids.length) return { acted: false, toast: 'potion.elixir-of-choice.refused' };
     return this.askHeldPractice('elixir-of-choice', 'potion.elixir-of-choice.question', ids,
       (id, flask) => this.resolveChoice(id, flask));
@@ -4629,7 +4637,7 @@ export class Game {
   private askHeldPractice(potion: PotionId, question: MessageKey, ids: readonly string[], onPick: (id: string, flask: Flask) => void): PotionOutcome {
     this.pendingHeldChoice = { potion, ids, onPick };
     this.choiceGuard.open();
-    this.hud.presenceChoiceCard(POTIONS[potion].name, question, ids.map(id => () => itemText(ITEM_BY_ID.get(id)!).name), undefined, true);
+    this.hud.presenceChoiceCard(POTIONS[potion].name, question, ids.map(id => () => itemText(this.runItemById.get(id)!).name), undefined, true);
     this.input.modal = true;
     this.input.unlockFor();
     return { acted: false, asked: true };
@@ -5480,7 +5488,7 @@ export class Game {
     }
     this.keeper.clearFade();
     this.meet(e);
-    const rewards = echoReleases(kept, id => ITEM_BY_ID.get(id), id => this.inventory.has(id));
+    const rewards = echoReleases(kept, id => this.startInputs.branchMobilityOnly && isBranchMobilityId(id) ? undefined : this.runItemById.get(id), id => this.inventory.has(id));
     if (rewards.length) this.launchGiftPickups(e, rewards, Math.min(0.6, ECHO_RELEASE_ARC / Math.max(1, rewards.length - 1)));
     sfx3.reveal();
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 12, 1.6, 0.05);
@@ -8735,8 +8743,8 @@ export class Game {
     // a Sanctuary on floor 0 is the Roots': its practice comes from the Roots' fork and never marks an item taken
     const s = c.spec;
     const def = bandOf(s.y) === FIRST_FLOOR
-      ? ITEM_BY_ID.get(drawRootsPractice(this.pools, rootsFork(this.rng, 'gift', s.x, s.y, s.z), band, this.rootsDrawn)) ?? null
-      : ITEM_BY_ID.get(this.pools.drawRuntime('treasure', this.rng.stream('loot'), band)) ?? null;
+      ? this.runItemById.get(drawRootsPractice(this.pools, rootsFork(this.rng, 'gift', s.x, s.y, s.z), band, this.rootsDrawn)) ?? null
+      : this.runItemById.get(this.pools.drawRuntime('treasure', this.rng.stream('loot'), band)) ?? null;
     this.openChest(c, 0, def ?? undefined);
   }
 
@@ -8789,8 +8797,8 @@ export class Game {
       out.push(...rollChestContents(lootRng, {
         floor: depthOf(s.y), luck: this.stats.get('luck'), draws: s.draws,
         practice: roots
-          ? (r, band) => ITEM_BY_ID.get(drawRootsPractice(this.pools, r, band, this.rootsDrawn)) ?? null
-          : (r, band) => ITEM_BY_ID.get(this.pools.drawRuntime('treasure', r, band)) ?? null,
+          ? (r, band) => this.runItemById.get(drawRootsPractice(this.pools, r, band, this.rootsDrawn)) ?? null
+          : (r, band) => this.runItemById.get(this.pools.drawRuntime('treasure', r, band)) ?? null,
       }));
       // a potion or meal on top (issue #526): its own fork, so the contents above never move
       const flaskRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'flask') : this.rng.fork('chest', 'flask', s.x, s.y, s.z);
@@ -8800,7 +8808,7 @@ export class Game {
       const bonusRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'key-bonus') : this.rng.fork('chest', 'key-bonus', s.x, s.y, s.z);
       const bonus = rollChestKeyBonus(bonusRng, s.keys, out.some(piece => piece.type === 'item'), !!potion);
       if (bonus === 'practice') {
-        const def = ITEM_BY_ID.get(this.pools.drawRuntime('treasure', bonusRng));
+        const def = this.runItemById.get(this.pools.drawRuntime('treasure', bonusRng));
         if (def) out.push({ type: 'item', def });
       }
       if (bonus === 'blood') out.push({ type: 'heart', def: null, heart: 'blood' });
@@ -9288,7 +9296,7 @@ export class Game {
    * flask kept, when the practice is no longer one `choiceOffers` lists.
    */
   private resolveChoice(id: string, flask: Flask) {
-    const offered = choiceOffers(ITEMS, this.inventory, this.pools, CHOICE_MAX_QUALITY).includes(id);
+    const offered = choiceOffers([...this.runItemById.values()], this.inventory, this.pools, CHOICE_MAX_QUALITY).includes(id);
     const gain = offered ? gainChosen(this.inventory, this.pools, id) : null;
     if (!gain) { sfx.denied(); this.hud.toast('potion.elixir-of-choice.refused'); return; }
     this.spend(flask);
@@ -9794,7 +9802,7 @@ export class Game {
       const gift = rollMenderGift(rng);
       const rewards: GiftReward[] = [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }];
       // the Covenant's Thread, dropped once beside the gift, as an item (owner, #228, D10); it draws no randomness
-      const thread = ITEM_BY_ID.get(MENDERS_THREAD);
+      const thread = this.runItemById.get(MENDERS_THREAD);
       if (thread && menderDropsThread(this.covenant, this.threadDropped, this.inventory.has(MENDERS_THREAD))) {
         this.threadDropped = true;
         rewards.push({ type: 'item', item: thread });

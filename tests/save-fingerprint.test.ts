@@ -18,8 +18,8 @@ const GOLDEN: Record<number, number[]> = {
   42: [3065116524, 2671879465, 2009271865, 3668965020, 2099347451, 397200179, 416558219, 4020444965, 4208894317, 2025977163],
 };
 
-function carvedFingerprints(seed: number): number[] {
-  const run = startRun(seed, undefined, ROOTS_CURVE_LEGACY);
+function carvedFingerprints(seed: number, branchOnly = true): number[] {
+  const run = startRun(seed, undefined, ROOTS_CURVE_LEGACY, branchOnly);
   for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) carveNext(run, k);
   return run.fingerprints;
 }
@@ -39,6 +39,10 @@ describe('floor fingerprint', () => {
     for (const seed of [0xBEEF, 0xC0FFEE, 42]) {
       expect(carvedFingerprints(seed), `seed ${seed.toString(16)}`).toEqual(GOLDEN[seed]);
     }
+  });
+
+  it('keeps the previous G65 voxel fingerprints with the legacy branch lottery', { timeout: 60000 }, () => {
+    expect(carvedFingerprints(0xBEEF, false)).toEqual(GOLDEN[0xBEEF]);
   });
 
   it('a block changed in a floor\'s band moves that floor\'s fingerprint and no other', { timeout: 60000 }, () => {

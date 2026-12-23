@@ -72,7 +72,7 @@ Each course holds one fixed body practice, in its ball at the end of the branch,
 5. **Irimi** (`irimi`, the dash, #261), on the rhythm (315).
 6. **Ledge Grab** (`ledge-grab`), on the beams (270).
 
-Flow and Child's Pose were branch practices before; they are no longer on the branches. Ledge Grab and Yielding to the Wall are also in the treasure rooms' draw from generation 62 (owner's decision on #891), which is why `GEN_VERSION` went to 62; generation 61 keeps them out of the draw.
+Flow and Child's Pose were branch practices before; they are no longer on the branches. Ledge Grab and Yielding to the Wall entered the treasure draw in generation 62 (#891). In new G65 runs, Wall Jump and Ledge Grab are exclusively the fixed gifts at their own branches and are non-stackable. They cannot drop, reroll or duplicate in the general pool or return via the Echo. A Rebirth carries a legitimately earned new-rule gift, but legacy gifts cannot prove their source and must be obtained at their branch in the next run. The old G65 lottery and held copies remain exact while Continuing a playtest run; the persisted `branchMobilityOnly` input separates the two rules. Yielding to the Wall remains in the normal treasure pool.
 
 ### The duplicate rule (owner's decision on #891)
 

@@ -122,6 +122,59 @@ function kept(store: MetaStore) {
 }
 
 describe('the autosave in a whole Game (#497)', () => {
+  it('keeps the legacy branch lottery, copies and Continue; new branch gifts are unique and Rebirth retains only legitimate gifts', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    const live = g as Any, ids = ['ledge-grab', 'wall-jump'];
+    expect(settle(g)).toBeNull();
+    const initial = g.snapshot(7000)!;
+    expect(initial.inputs.branchMobilityOnly).toBe(true);
+    expect(initial.practices.pools.reservedIds.filter(id => ids.includes(id))).toEqual([]);
+    const branchGifts = () => live.branchGifts.filter((p: Any) => ids.includes(p.item?.id));
+    const places = branchGifts().map((p: Any) => [p.item.id, p.x, p.y, p.z]);
+    expect(places).toHaveLength(2);
+    for (const p of branchGifts()) {
+      g.player.spawnAt(p.x, p.y, p.z);
+      live.touchPickups();
+      expect(p.taken).toBe(true);
+      expect(g.inventory.copyCount(p.item.id)).toBe(1);
+      expect(g.inventory.gain(p.item.id)).toBeNull();
+    }
+    const carry = g.inventory.serialize(true);
+    g.newRun(42, carry);
+    for (const id of ids) expect(g.inventory.copyCount(id)).toBe(1);
+    expect(settle(g)).toBeNull();
+    const newSave = g.snapshot(7000)!;
+    expect(g.resume(newSave)).toEqual({ ok: true });
+    expect(g.inventory.copyCount('wall-jump')).toBe(1);
+
+    // Rebuild the exact predecessor inputs (no flag), as Continue does.
+    const input = { ...initial.inputs };
+    delete input.branchMobilityOnly;
+    live.resumeInputs = input;
+    live.begin(input.seed, null, GEN_VERSION);
+    expect(branchGifts().map((p: Any) => [p.item.id, p.x, p.y, p.z])).toEqual(places);
+    expect(live.runItemById.get('wall-jump').pools).toEqual({ treasure: 1 });
+    for (const id of ids) { g.give(id); g.give(id); }
+    g.give('fartlek');
+    expect(settle(g)).toBeNull();
+    const legacy = g.snapshot(7000)!;
+    expect(legacy.inputs).not.toHaveProperty('branchMobilityOnly');
+    expect(autosave.saveNow(g)).toBe(true);
+    await autosave.flush();
+    const savedId = (await runs.readHeader())!.runId;
+    expect(await resumeSaved(legacy, { game: g, autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    expect((await runs.readHeader())!.runId).toBe(savedId);
+    for (const id of ids) expect(g.inventory.copyCount(id)).toBe(2);
+    expect(g.snapshot(7000)?.practices.pools).toEqual(legacy.practices.pools);
+    g.newRun(42, g.inventory.serialize(true));
+    for (const id of ids) expect(g.inventory.copyCount(id)).toBe(0);
+    expect(g.inventory.copyCount('fartlek')).toBe(1);
+    expect(branchGifts().map((p: Any) => [p.item.id, p.x, p.y, p.z])).toEqual(places);
+    expect(settle(g)).toBeNull();
+    expect(g.snapshot(7000)?.inputs.branchMobilityOnly).toBe(true);
+  });
+
   it('keeps six profiled powers on New game, earns the seventh, and Continues an earlier inventory with the seven (#1136)', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const profile = loadMeta(store);

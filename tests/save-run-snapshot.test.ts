@@ -43,6 +43,18 @@ describe('the run snapshot (RUN-SAVE §6, §8)', () => {
     expect(parseRunSnapshot(invalid)).toBeNull();
   });
 
+  it('keeps the branch mobility lottery local to each run', () => {
+    const s = sampleSnapshot();
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('branchMobilityOnly');
+    for (const value of [true, false]) {
+      s.inputs.branchMobilityOnly = value;
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.branchMobilityOnly).toBe(value);
+    }
+    const invalid = JSON.parse(encodeRunSnapshot(s));
+    invalid.inputs.branchMobilityOnly = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+  });
+
   it('keeps the stagedStairs choice local to new runs and rejects non-boolean choices', () => {
     const s = sampleSnapshot();
     expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('treeLayout');
