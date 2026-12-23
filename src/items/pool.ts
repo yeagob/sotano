@@ -396,6 +396,11 @@ export function gainChosen(inventory: Inventory, pools: ItemPools, id: string): 
 export const isDuplicable = (item: ItemDef) =>
   isStackable(item) && !item.rarity && !isHandedOut(item) && Object.values(item.pools).some(w => (w ?? 0) > 0);
 
+/** The Mender's promised Thread may only be copied by Twinning after it is already held (owner, Dec 2026).
+ * Reflecting and all draws continue to use isDuplicable and cannot copy an uncollected promise. */
+const canTwinHeld = (item: ItemDef) => isDuplicable(item) ||
+  (item.id === 'menders-thread' && isStackable(item) && isPromised(item));
+
 /**
  * The practice ids the Twinning Draught's chooser may offer (issue #311): each held practice that can be duplicated, once, the
  * most recently gained copy first (so the last practice taken is first). Empty when none qualifies.
@@ -404,7 +409,7 @@ export function duplicateChoices(inventory: Inventory): string[] {
   const ids: string[] = [];
   for (let i = inventory.items.length - 1; i >= 0; i--) {
     const { def } = inventory.items[i];
-    if (!ids.includes(def.id) && isDuplicable(def) && (def.maxCopies === undefined || inventory.canGainCopy(def))) ids.push(def.id);
+    if (!ids.includes(def.id) && canTwinHeld(def) && (def.maxCopies === undefined || inventory.canGainCopy(def))) ids.push(def.id);
   }
   return ids;
 }
@@ -415,6 +420,6 @@ export function duplicateChoices(inventory: Inventory): string[] {
  */
 export function duplicatePractice(inventory: Inventory, id: string): GainResult | null {
   const held = inventory.items.find(c => c.def.id === id);
-  if (!held || !isDuplicable(held.def) || (held.def.maxCopies !== undefined && !inventory.canGainCopy(held.def))) return null;
+  if (!held || !canTwinHeld(held.def) || (held.def.maxCopies !== undefined && !inventory.canGainCopy(held.def))) return null;
   return inventory.gain(id);
 }

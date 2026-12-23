@@ -1303,8 +1303,8 @@ export const ES: Catalog = {
     'teach.wall-slide.lesson': "Cuando algo te cierre el paso, cambia el punto de vista. En cuanto encuentras otra manera de hacer las cosas, la pared que te cerraba el paso puede convertirse en el camino",
     'teach.wall-jump.quote': 'Lo que te detiene también puede sostenerte un paso más.',
     'teach.wall-jump.lesson': 'Cuando una pared te detiene, no vuelvas al punto de partida. Busca el apoyo que ya está ahí, apóyate en él un momento y da el siguiente paso desde allí. Usar lo que tienes no es un fracaso.',
-    'teach.menders-thread.quote': 'Donde se rompió, aguanta.',
-    'teach.menders-thread.lesson': 'Una reparación no tiene por qué ocultar la rotura. Lo que reparaste puede ser lo más fuerte de ti, y la costura es su registro honesto.',
+    'teach.menders-thread.quote': 'Cuando cuidas tu corazón, este empieza a hablarte. No te olvides de cuidar de los corazones de los demás también.',
+    'teach.menders-thread.lesson': 'Atrévete a bajar tus defensas y a conectar con la calidez que habita en tu pecho. Desde ahí, siente quién eres en realidad y encuentra al niño interior que nunca se fue. El corazón nunca deja de hablarnos, solo dejamos de escucharlo. Es nuestro mejor guía y nuestro mejor amigo.',
     'teach.dowsing.quote': 'Confía en el tirón tranquilo y mira adónde te lleva.',
     'teach.dowsing.lesson': 'Algunas respuestas llegan cuando dejas de forzarlas y notas adónde vuelve tu atención. Sigue ese tirón con suavidad, compáralo con lo que ya sabes y cava allí con paciencia.',
     'teach.eyecontact.quote': "A veces hace falta mirar a alguien a los ojos para poder vernos a nosotr@s mism@s",
@@ -2237,9 +2237,9 @@ export const ES: Catalog = {
         effect: 'Doble toque de disparo (en 0,3 s) lanza una bomba como misil: recto, hasta 24 bloques/s, explota en lo primero que toca o a los 40 bloques. Negativo: explosión de bomba, que puede herirte. Positivo: explosión de amor que repara bloques. Se rechaza, sin gastar bomba, si hay un bloque a 2.',
       },
       'menders-thread': {
-        name: 'Hilo del Sanador',
-        description: 'Lo que se rompió se reparó con oro, y la costura se ve. Es más fuerte donde se rompió.',
-        effect: '+1 contenedor de corazón, y 0,25 s más de invulnerabilidad tras cada golpe. Prometido: ninguna captura, peaje ni regla puede quitártelo.',
+        name: 'Escuchar el corazón',
+        description: 'Cuando cuidas tu corazón, este empieza a hablarte. No te olvides de cuidar de los corazones de los demás también.',
+        effect: 'Añade un contenedor de corazón lleno, cura un corazón y prolonga medio segundo la invulnerabilidad tras recibir daño.',
       },
       waymark: {
         name: 'Hito del camino',

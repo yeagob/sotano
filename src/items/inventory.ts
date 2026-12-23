@@ -167,7 +167,7 @@ export class Inventory {
     this.held.push(instance);
     this.rebuild();
     const copy = this.held.filter(h => h.def.id === id).length - 1;
-    def.onGain?.(this.scoped(def, `item:${instance.uid}`, this.itemRng(id, copy), instance));
+    def.onGain?.(this.scoped(def, `item:${instance.uid}`, this.itemRng(id, copy), instance), before);
     return {
       instance,
       changes: diffStats(before, this.stats.all),
