@@ -6,7 +6,7 @@ export default defineItem({
   id: 'nourishment',
   name: 'Nourishment',
   description: 'Care for the whole self: the body, the mind and the spirit are all fed by the same food.',
-  effect: 'Increases your movement speed, force, jump height and fire rate by 14%. Each of the first six meals or potions adds 7 percentage points to each, up to 56%.',
+  effect: 'Increases your movement speed, force, jump height and fire rate by 14%. Each of the first six meals or potions adds another 7% to each, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'potion', 'meal', 'nourish'],
   color: pal('path.body.glow'),

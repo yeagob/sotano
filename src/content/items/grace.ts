@@ -6,7 +6,7 @@ export default defineItem({
   id: 'grace',
   name: 'Give Thanks for Your Food',
   description: "Being thankful for our food helps every bite sit a little better",
-  effect: 'Increases your fire rate by 14%. Each of the first six meals adds 7 percentage points, up to 56%.',
+  effect: 'Increases your fire rate by 14%. Each of the first six meals adds another 7%, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['heart', 'emotion', 'meal', 'nourish'],
   color: pal('path.emotion.glow'),
