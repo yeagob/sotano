@@ -56,6 +56,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   doorOpen: () => ({ door: 0, locked: true, needsKey: true }),
   chestOpen: () => ({ x: 1, y: 1, z: 1, cost: 2 }),
   pickupCollect: () => ({ kind: 'key', amount: 1 }),
+  groundPickupCollected: () => ({ kind: 'key', spent: false, considered: false, duplicate: null }),
   itemGained: () => ({ id: 'x', uid: 1 }),
   roomEnter: () => ({ room: 1, floor: 2, type: 'normal', template: 'test', firstVisit: true }),
   floorEnter: () => ({ depth: 2, arrival: { x: 0, y: 0, z: 0 } }),

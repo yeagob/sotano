@@ -172,3 +172,13 @@ it('writes legacy-safe crate IDs but restores only the valid tagged copy positio
   wire.copiedCrates.version = 2;
   expect(parseRunSnapshot(wire)?.player.hand).toEqual([original, original]);
 });
+
+it('preserves the one-roll marker across floor pickups, food/flasks and carried parts', () => {
+  const s=sampleSnapshot();
+  s.things.pickups.push({type:'key',x:1,y:2,z:3,room:0,item:null,carried:null,heart:'red',unexpectedSpent:true});
+  s.player.hand=[{part:'doubt.heart',unexpectedSpent:true},{potion:'meal-small',unexpectedSpent:true}];
+  expect(decodeRunSnapshot(encodeRunSnapshot(s))).toEqual(s);
+  const malformed=JSON.parse(encodeRunSnapshot(s));
+  malformed.player.hand[0].unexpectedSpent='yes';
+  expect(parseRunSnapshot(malformed)).toBeNull();
+});

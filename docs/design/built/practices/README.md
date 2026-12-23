@@ -86,13 +86,13 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Stolen Fire](FIRE.md) | Emotion | 3 | treasure rooms |
 | [Systemic Constellation](emotion/SYSTEMIC-CONSTELLATION.md) | Emotion | 3 | treasure rooms |
 | [Pressure Valve](BOMBS.md#1-pressure-valve-pressurevalve) | Emotion | 2 | treasure rooms |
-| [Serendipity](BOMBS.md#4-serendipity-serendipity) | Emotion | 2 | treasure rooms |
+| [Be Open to the Unexpected](BOMBS.md#4-be-open-to-the-unexpected-serendipity) | Emotion | 2 | treasure rooms |
 | [Bounce Back](will/BOUNCE-BACK.md) | Will | 2 | treasure rooms |
 | [Firewalking](FIRE.md) | Will | 2 | treasure rooms |
 | [Habit Stacking](will/HABIT-STACKING.md) | Will | 3 | treasure rooms |
 | [Kaizen](will/KAIZEN.md) | Will | 2 | treasure rooms |
 | [Kindling](will/KINDLING.md) | Will | 2 | treasure rooms |
-| [Letters from a Stoic](will/LETTERS-FROM-A-STOIC.md) | Will | 4 | treasure rooms, vault rooms |
+| [Write a Letter](will/LETTERS-FROM-A-STOIC.md) | Will | 3 | treasure rooms, vault rooms |
 | [Daily Meditation](will/MEDITATIONS.md) | Will | 4 | treasure rooms, vault rooms |
 | [Remember Breathing](will/REMEMBER-BREATHING.md) | Will | 4 | boss rewards |
 | [Faith](will/SELF-EFFICACY.md) | Will | 3 | treasure rooms |
@@ -130,7 +130,6 @@ Naming questions (the lore rule: practices are generic techniques or public-doma
 | Code | Practice | Where | Question |
 |---|---|---|---|
 | N2 | Second Brain | [mind/SECOND-BRAIN.md](mind/SECOND-BRAIN.md) | The name is the title of a 2022 book; the lore rule allows the title only as credit. |
-| N3 | Letters from a Stoic | [will/LETTERS-FROM-A-STOIC.md](will/LETTERS-FROM-A-STOIC.md) | May be the English title of a modern translation of Seneca (verify). |
 | N4 | Growth Mindset | [mind/GROWTH-MINDSET.md](mind/GROWTH-MINDSET.md) | A term coined by the credited author (lore rule: Caution). |
 | N5 | Self-Compassion | [emotion/SELF-COMPASSION.md](emotion/SELF-COMPASSION.md) | The name is the title of the credited 2011 book. |
 | N7 | Flow | [body/FLOW.md](body/FLOW.md) | The central term of the credited book; verify whether the author coined it (lore rule: Caution). |

@@ -248,7 +248,12 @@
     #banner[data-book-panel="true"] { position: fixed; inset: 0; max-width: none; width: 100vw; height: 100dvh; transform: none; background: var(--pal-ink-void); display: flex; align-items: center; justify-content: center; }
     #banner[data-book-panel="true"].show { animation: none; opacity: 1; transform: none; }
     #banner[data-book-panel="true"] img { display: block; max-width: 100%; max-height: 90%; object-fit: contain; }
-    #banner[data-book-panel="true"] .dismiss { position: absolute; bottom: 1vh; right: 3vw; }
+    #banner[data-book-panel="true"] { pointer-events: auto; flex-direction: column; z-index: 51; gap: 6px; padding: 8px; box-sizing: border-box; }
+    #banner[data-book-panel="true"] img { max-height: calc(100% - 60px - env(safe-area-inset-bottom)); min-height: 0; }
+    #banner .panel-toolbar { width: min(94%, 1000px); display: flex; justify-content: flex-end; gap: 16px; align-items: center; padding-bottom: env(safe-area-inset-bottom); }
+    #banner .panel-toolbar .dismiss { position: static; margin: 0; }
+    #banner .panel-toolbar button { font: bold 18px "Pixelify Sans", system-ui, sans-serif; color: var(--ui-gold); background: var(--pal-ink-void); border: 2px solid currentColor; padding: 6px 16px; min-height: 44px; cursor: pointer; }
+    #banner .panel-toolbar button:focus-visible { outline: 3px solid var(--ui-text); outline-offset: 2px; }
     @keyframes bannerIn { 0% { opacity: 0; transform: translate(-50%, -14px) scale(.96); } 60% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
       100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
     @media (prefers-reduced-motion: reduce) { #banner.show { animation: none; opacity: 1; transform: translate(-50%, 0); } }

@@ -31,7 +31,7 @@ export const POTION_IDS = [
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
-export interface Flask { potion: PotionId; iced?: true; extraSeconds?: number; echo?: string }
+export interface Flask { unexpectedSpent?: true; potion: PotionId; iced?: true; extraSeconds?: number; echo?: string }
 
 export type Duration =
   | { kind: 'instant' }

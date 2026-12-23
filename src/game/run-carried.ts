@@ -16,21 +16,24 @@ import type { CarriedPlain } from '../save/run-snapshot';
 export function carriedPlain(c: Carried): CarriedPlain {
   if (typeof c === 'number') return c;
   if ('potion' in c) {
-    const f: CarriedPlain = { potion: c.potion };
+    const f: CarriedPlain = { potion: c.potion, ...(c.unexpectedSpent ? { unexpectedSpent: true as const } : {}) };
     if (c.iced) f.iced = true;
     if (c.extraSeconds) f.extraSeconds = c.extraSeconds;
     if (c.echo !== undefined) f.echo = c.echo;
     return f;
   }
-  return { part: c.id };
+  return { part: c.id, ...(c.unexpectedSpent ? { unexpectedSpent: true as const } : {}) };
 }
 
 /** A saved carried thing back to the catalogue's object, or undefined when its id is not in this build. */
 export function carriedFrom(p: CarriedPlain): Carried | undefined {
   if (typeof p === 'number') return p;
-  if ('part' in p) return PART_BY_ID.get(p.part);
+  if ('part' in p) {
+    const part = PART_BY_ID.get(p.part);
+    return part && p.unexpectedSpent ? { ...part, unexpectedSpent: true } : part;
+  }
   if (!(p.potion in POTIONS)) return undefined;
-  const f: Flask = { potion: p.potion as PotionId };
+  const f: Flask = { potion: p.potion as PotionId, ...(p.unexpectedSpent ? { unexpectedSpent: true as const } : {}) };
   if (p.iced) f.iced = true;
   if (p.extraSeconds) f.extraSeconds = p.extraSeconds;
   if (p.echo !== undefined) f.echo = p.echo;

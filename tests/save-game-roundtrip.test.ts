@@ -793,3 +793,21 @@ describe('companion heart offer after four closed rooms (#903)', () => {
     expect(hearts(g, 'doubt.heart')).toBe(0);
   });
 });
+
+it('unexpected pickup markers survive actual Continue and cannot roll again', { timeout: 60000 }, async () => {
+  const g=await calmGame(), x=g as Any;
+  expect(g.grant('serendipity')).toBe(true);
+  const b=g.player.body;
+  const p=x.pickups.add('key',b.x+2,b.y,b.z,x.room);
+  p.unexpectedSpent=true;
+  g.player.gain({potion:'meal-small',unexpectedSpent:true});
+  const {h,first}=await roundTrip(g);
+  expect(first.things.pickups.some(q=>q.type==='key'&&q.unexpectedSpent)).toBe(true);
+  expect(first.player.hand.some(c=>typeof c!=='number'&&c.unexpectedSpent)).toBe(true);
+  const y=h as Any, restored=y.pickups.list.find((q:Any)=>q.type==='key'&&q.unexpectedSpent);
+  expect(restored).toBeTruthy();
+  expect(h.player.hand.some(c=>typeof c!=='number'&&c.unexpectedSpent)).toBe(true);
+  const before=y.pickups.list.length;
+  expect(y.absorbPickup(restored)).toBe(true);
+  expect(y.pickups.list.length).toBe(before);
+});

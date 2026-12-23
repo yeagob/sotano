@@ -1076,13 +1076,13 @@ export class Game {
         const canvas = this.tablets?.hit(p.x, p.y, p.z, n.z, t.polarity);
         if (!canvas) return false;
         // a negative intention only darkens the sheet (tablets.hit); a positive one opens its tutorial (issue #1086)
-        return shotPanelFace(canvas, t.polarity, c => this.hud.bookPanel(c));
+        return shotPanelFace(canvas, t.polarity, c => this.readWallPanel(c));
       },
       // a tutorial projector's lamp opens its tutorial; a torch or wall lamp steps its light (issue #1086)
       shootLight: (x, y, z, r, polarity) => {
         if (this.photo || this.hud.screenOpen || this.player.dead) return false;
         const canvas = this.tablets?.lampAt(x, y, z, r);
-        if (canvas) return shotProjector(canvas, this.hud.bannerOpen, c => this.hud.bookPanel(c));
+        if (canvas) return shotProjector(canvas, this.hud.bannerOpen, c => this.readWallPanel(c));
         if (this.hud.bannerOpen) return false;
         return this.dressing?.shootLight(x, y, z, r, polarity) ?? false;
       },
@@ -1699,6 +1699,7 @@ export class Game {
         doors: this.doors.list.map(d => ({ locked: !!d.locked, broken: d.broken })),
         pickups: lying.map(q => ({
           ...(q.outerRewardId ? { outerRewardId: q.outerRewardId } : {}),
+          ...(q.unexpectedSpent ? { unexpectedSpent: true as const } : {}),
           type: q.type, x: q.x, y: q.y, z: q.z, room: q.room, item: q.item?.id ?? null,
           carried: q.carried ? carriedPlain(q.carried) : null, heart: q.heart,
         })),
@@ -1962,6 +1963,7 @@ export class Game {
       same.sort((a, b2) => Math.hypot(a.x - sp.x, a.y - sp.y, a.z - sp.z) - Math.hypot(b2.x - sp.x, b2.y - sp.y, b2.z - sp.z));
       const q = same[0] ?? this.pickups.add(sp.type as PickupType, sp.x, sp.y, sp.z, sp.room, item, 0, typeof carried === 'number' ? null : carried, sp.heart as HeartKind);
       if (sp.outerRewardId) q.outerRewardId = sp.outerRewardId;
+      q.unexpectedSpent = sp.unexpectedSpent;
       q.x = sp.x; q.y = sp.y; q.z = sp.z; q.vx = q.vy = q.vz = 0; q.flying = false;
       used.add(q);
       laid.push(q);
@@ -6362,6 +6364,17 @@ export class Game {
   }
 
   /** A positive intention mends a damaged block and never breaks one; a negative one damages it. */
+  private readWallPanel(canvas: HTMLCanvasElement) {
+    this.input.modal = true;
+    this.input.unlockFor();
+    this.hud.bookPanel(canvas, () => {
+      this.hud.dismissBanner();
+      this.input.modal = false;
+      this.input.suppressPressedInputs();
+      this.input.resume();
+    });
+  }
+
   private intentHitsBlock(hit: VoxelHit, mining: number, polarity: Polarity, shot?: object) {
     const id = this.world.get(hit.x, hit.y, hit.z);
     if (id === AIR) return false; // a door
@@ -8422,7 +8435,8 @@ export class Game {
         const carried = p.carried;
         if (carried && p.delay <= 0 && this.player.hand.length < Math.floor(this.stats.get('carry'))) {
           this.pickups.take(p);
-          this.player.gain(carried);
+          if (this.inventory?.has('serendipity')) this.afterGroundPickup(p);
+          this.player.gain(p.carried ?? carried);
           if (this.pickupPreview !== false) this.hands.holdUp(carriedDef(carried));
           if (typeof carried === 'object') {
             if (isFlask(carried)) this.hud.toastDrinkHint('hand.took', { item: this.carriedName(carried) }, carried);
@@ -8441,6 +8455,7 @@ export class Game {
    * `collectHeart`. False when it was refused (it stays where it is). The touch and the Roots' call both use it.
    */
   private absorbPickup(p: Pickup): boolean {
+    if (p.taken) return false;
     if (p.type === 'item') {
       if (!p.item || p.taken) return false;
       if (p.item.maxCopies !== undefined && !this.inventory.canGainCopy(p.item)) return false;
@@ -8475,8 +8490,33 @@ export class Game {
     if (p.type === 'part' || p.type === 'flask') return false;
     if (!(p.type === 'heart' ? this.collectHeart(p.heart) : this.collect(p.type, 1))) return false;
     this.pickups.take(p);
+    if (this.inventory?.has('serendipity')) this.afterGroundPickup(p);
     this.particles.burst(p.x, p.y + 0.3, p.z, p.type === 'heart' ? pal(HEART_FX[p.heart]) : PICKUP_FX[p.type], 10, 2, 0.06);
     return true;
+  }
+
+  /** Complete one successful floor pickup; the item's hook alone decides whether there is a bonus. */
+  private afterGroundPickup(p: Pickup) {
+    if (p.type === 'item') return;
+    const ev = this.bus.emit('groundPickupCollected', {
+      kind: p.type, spent: !!(p.unexpectedSpent || p.carried?.unexpectedSpent), considered: false, duplicate: null,
+    });
+    if (!ev.considered) return;
+    // Mark the original as well as a generated copy: dropping a held part or flask never buys another roll.
+    p.unexpectedSpent = true;
+    if (p.carried) p.carried = { ...p.carried, unexpectedSpent: true };
+    if (!ev.duplicate) return;
+    const choices = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+    const offset = choices.find(([dx, dz]) => !this.solid(Math.floor(p.x + dx), Math.floor(p.y), Math.floor(p.z + dz)));
+    const x = p.x + (offset?.[0] ?? 0), z = p.z + (offset?.[1] ?? 0);
+    if (ev.duplicate === 'litBomb' && p.type === 'bomb') {
+      const cube = lightBomb(this.debris, x, p.y + 0.5, z, 0, 0, BOMB_FUSE, this.polarity === 'positive');
+      this.bombCause.delete(cube); this.bombBlast.delete(cube);
+      sfx3.fuse();
+      return;
+    }
+    const copy = this.pickups.add(p.type, x, p.y + (offset ? 0 : 0.6), z, p.room, null, 0.5, p.carried ? { ...p.carried } : null, p.heart);
+    copy.unexpectedSpent = true;
   }
 
   /**
@@ -10838,7 +10878,12 @@ export class Game {
     if (ctx === 'prompt') this.hud.tickListen(dt);
     // an information banner stays until clicked; that click only dismisses it. A practice card closes on a pointer's
     // tap release (hud.practiceRelease), so a pointer's press here does not close it (#375)
-    if (ctx === 'prompt' && this.hud.presenceChoiceOpen) {
+    if (ctx === 'prompt' && this.hud.readingPanel) {
+      const nav = inp.navigate();
+      if (nav.x) this.hud.selectPanelShare(nav.x > 0);
+      if (inp.hit('back')) this.hud.closeReadingPanel();
+      else if (inp.hit('confirm') && !inp.pointerConfirm) this.hud.confirmPanelAction();
+    } else if (ctx === 'prompt' && this.hud.presenceChoiceOpen) {
       // the choice card: navigate moves between the answers, confirm picks the selected one, back declines
       const n = inp.navigate();
       if (n.x || n.y) this.hud.moveChoice(n.x || n.y);

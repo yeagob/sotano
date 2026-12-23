@@ -564,9 +564,9 @@
     {
       "number": 81,
       "id": "self-distancing",
-      "source": "52-v2",
-      "png_sha256": "9570fa8688f5daefdb797f1187f937011bec56771ee0a1ac8c70f041a778684c",
-      "rgba_sha256": "347c1d7ce146d9797037b50c05c394a37f7f44f009b056aec04d82cfceb53f09"
+      "source": "step-back-proposal-pending-approval",
+      "png_sha256": "e7fdca1f6a145187124278212389e32786e5216032cf1a8b750e21d2c18f0587",
+      "rgba_sha256": "0ce9644dcafccb954f2ac88271a17ad98f81dfedea62cdc4e492acd286c1ed7d"
     },
     {
       "number": 82,

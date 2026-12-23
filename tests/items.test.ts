@@ -353,7 +353,7 @@ describe('contract', () => {
     .map(p => readFileSync(p, 'utf8')).join('\n');
   const eventNames = Object.keys({
     fire: 0, strike: 0, blockDamage: 0, blockBreak: 0, blockRepair: 0, blockPlace: 0, touchBlock: 0, headBump: 0, explosion: 0, touchCube: 0, kick: 0, throw: 0,
-    looseCubeHit: 0, drop: 0, debrisImpact: 0, jump: 0, land: 0, doorOpen: 0, chestOpen: 0, pickupCollect: 0, itemGained: 0, roomEnter: 0, floorEnter: 0, placeChange: 0, pageReached: 0, bookSectionReached: 0, outerPracticeCollected: 0, journeyCloudGlide: 0,
+    looseCubeHit: 0, drop: 0, debrisImpact: 0, jump: 0, land: 0, doorOpen: 0, chestOpen: 0, pickupCollect: 0, groundPickupCollected: 0, itemGained: 0, roomEnter: 0, floorEnter: 0, placeChange: 0, pageReached: 0, bookSectionReached: 0, outerPracticeCollected: 0, journeyCloudGlide: 0,
     blockLoot: 0, bombPlace: 0, missileLaunch: 0, playerHeartLoss: 0, actorDamage: 0, contact: 0, actorDeath: 0, factionChange: 0, heal: 0, death: 0, enemySpawn: 0, roomClear: 0,
     ignite: 0, materialReact: 0, elementEnter: 0, elementLeave: 0, intentElement: 0, doorBreak: 0, polarityChange: 0, intentHit: 0, intentBounce: 0, bombBlast: 0,
     brew: 0, drink: 0, heartLost: 0, berserkChange: 0, bossOvercome: 0, deityWon: 0, egoGateOpened: 0, meditationComplete: 0, meditationAnother: 0, cook: 0,
@@ -467,4 +467,30 @@ describe('0.6 priority practice review', () => {
     expect(grants).toEqual([2,4,8,16,32,64,99]);
     expect(inv.gain('socratic')).toBeNull();
   });
+});
+
+it('Write a Letter is tier three, grants all approved bonuses once and is excluded from duplicate offers', () => {
+  const { inv, stats } = setup(ITEMS, []);
+  const d=ITEM_BY_ID.get('senecaletters')!;
+  expect(d.quality).toBe(3);
+  const before={...stats.all};
+  expect(inv.gain(d.id)).not.toBeNull();
+  expect(stats.get('carry')).toBe(before.carry+3);
+  expect(stats.get('kick')).toBeCloseTo(before.kick*2);
+  expect(stats.get('throw')).toBeCloseTo(before.throw*2);
+  expect(stats.get('reach')).toBe(before.reach+2);
+  expect(stats.get('luck')).toBe(before.luck+1);
+  expect(inv.gain(d.id)).toBeNull();
+  expect(duplicateChoices(inv)).not.toContain(d.id);
+});
+
+it('Taking a Step Back keeps the sky gift, tier 4 and its single distance-damage modifier', () => {
+  const { inv, stats }=setup(ITEMS,[]);
+  const d=ITEM_BY_ID.get('self-distancing')!;
+  expect(d.quality).toBe(4);
+  expect(d.pools).toEqual({sky:1});
+  expect(inv.gain(d.id)).not.toBeNull();
+  expect(stats.get('flightDamage')).toBe(1);
+  expect(inv.gain(d.id)).toBeNull();
+  expect(duplicateChoices(inv)).not.toContain(d.id);
 });

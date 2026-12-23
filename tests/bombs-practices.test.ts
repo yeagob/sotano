@@ -5,7 +5,13 @@
 // real Game methods (blast, loveBlast) on a stand-in, as tests/love-bomb.test.ts does.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { ITEMS } from '../src/content/items';
+import { ITEMS, ITEM_BY_ID } from '../src/content/items';
+import { DebrisSystem } from '../src/physics/debris';
+import { BOMB_FUSE } from '../src/game/bomb';
+import { carriedPlain, carriedFrom } from '../src/game/run-carried';
+import type { GameEvents } from '../src/game/events';
+import { PART_BY_ID } from '../src/content/parts';
+import { duplicateChoices } from '../src/items/pool';
 import { SYNERGIES } from '../src/content/synergies';
 import { MAT, AIR, mat } from '../src/content/materials';
 import { Rng } from '../src/core/rng';
@@ -224,51 +230,90 @@ describe('Bolt from the Blue: lightning to up to four projections', () => {
   });
 });
 
-describe('Serendipity: a find after your bomb blasts', () => {
-  it('luck +1 with one copy, +1 more per copy', () => {
-    const one = host();
-    one.inv.gain('serendipity');
-    expect(one.stats.all.luck).toBe(1);
-    const two = host();
-    two.inv.gain('serendipity');
-    two.inv.gain('serendipity');
-    expect(two.stats.all.luck).toBe(2);
-  });
-
-  it('the chance is 25% + 5% per luck, capped at 60%', () => {
-    // a long seeded run: the share of blasts that leave something is close to the chance
-    const share = (copies: number) => {
-      const h = host();
-      for (let i = 0; i < copies; i++) h.inv.gain('serendipity');
-      const N = 4000;
-      for (let i = 0; i < N; i++) explodeOnBus(h.bus, blast());
-      return h.calls.spawn.length / N;
-    };
-    expect(share(1)).toBeCloseTo(0.30, 1);   // luck 1
-    expect(share(2)).toBeCloseTo(0.35, 1);   // luck 2
-    expect(share(8)).toBeCloseTo(0.60, 1);   // luck 8: 25 + 40 = 65, capped at 60
-  });
-
-  it('a find is a key, a bomb or a heart, at the blast centre', () => {
+describe('Be Open to the Unexpected: genuine floor resource collections', () => {
+  const event = (kind: GameEvents['groundPickupCollected']['kind'] = 'key', spent = false): GameEvents['groundPickupCollected'] =>
+    ({ kind, spent, considered: false, duplicate: null });
+  const practice = ITEM_BY_ID.get('serendipity')!;
+  const run = (luck: number, kind: GameEvents['groundPickupCollected']['kind'], answers: boolean[], spent = false) => {
+    const chance = vi.fn((_p: number) => answers.shift() ?? false);
+    const e = event(kind, spent);
+    practice.hooks![0].fn(e as never, { stats: () => ({ luck }), rng: () => ({ chance }) } as never);
+    return { e, chance };
+  };
+  it('grants one luck and cannot be duplicated or granted a second time', () => {
     const h = host();
-    h.inv.gain('serendipity');
-    for (let i = 0; i < 300; i++) explodeOnBus(h.bus, blast());
-    expect(h.calls.spawn.length).toBeGreaterThan(0);
-    const kinds = new Set(h.calls.spawn.map(s => s[0]));
-    expect([...kinds].every(k => k === 'key' || k === 'bomb' || k === 'heart')).toBe(true);
-    expect(kinds.size).toBe(3);
-    expect(h.calls.spawn.every(s => s[1] === 10.5 && s[2] === 2.5 && s[3] === 10.5)).toBe(true);
+    expect(h.inv.gain('serendipity')).not.toBeNull();
+    expect(h.stats.all.luck).toBe(1);
+    expect(h.inv.gain('serendipity')).toBeNull();
+    expect(duplicateChoices(h.inv)).not.toContain('serendipity');
   });
-
-  it('two copies roll once per blast, not twice', () => {
-    const one = host();
-    one.inv.gain('serendipity');
-    const two = host();
-    two.inv.gain('serendipity');
-    two.inv.gain('serendipity');
-    // one copy at luck 1 (30%) and two copies at luck 2 (35%): the second copy never rolls again
-    for (let i = 0; i < 2000; i++) { explodeOnBus(one.bus, blast()); explodeOnBus(two.bus, blast()); }
-    expect(two.calls.spawn.length / 2000).toBeCloseTo(0.35, 1);
+  it.each([[0,.10], [1,.15], [4,.30], [8,.50], [30,.50]])('reads current luck %s and caps at 50%%', (luck, expected) => {
+    const {e,chance} = run(luck, 'key', [true]);
+    expect(chance).toHaveBeenCalledTimes(1);
+    expect(chance.mock.calls[0][0]).toBeCloseTo(expected);
+    expect(e.duplicate).toBe('pickup');
+  });
+  it('one extra roll only for a successful bomb duplication; generated items never roll', () => {
+    expect(run(1, 'bomb', [true, true]).e.duplicate).toBe('litBomb');
+    expect(run(1, 'bomb', [true, false]).e.duplicate).toBe('pickup');
+    expect(run(1, 'bomb', [false]).chance).toHaveBeenCalledTimes(1);
+    expect(run(1, 'heart', [true]).chance).toHaveBeenCalledTimes(1);
+    const {e,chance}=run(1,'flask',[true],true);
+    expect(chance).not.toHaveBeenCalled();
+    expect(e.duplicate).toBeNull();
+  });
+  it('no old bomb-blast rewards or direct collect hook', () => {
+    const h = host(); h.inv.gain('serendipity');
+    explodeOnBus(h.bus, blast()); h.bus.emit('pickupCollect', {kind:'key',amount:1});
+    expect(h.calls.spawn).toEqual([]);
+  });
+  function rig(outcome: 'pickup'|'litBomb', positive = false) {
+    const h=host(); h.inv.gain('serendipity');
+    h.bus.on('groundPickupCollected', { priority: 300, source:'test', fn: e => {
+      if (!e.spent) { e.considered=true; e.duplicate=outcome; }
+    }});
+    const add=vi.fn((type,x,y,z,room,item,delay,carried,heart)=>({type,x,y,z,room,item,delay,carried,heart,taken:false}));
+    const g=Object.assign(Object.create(Game.prototype), {
+      bus:h.bus, inventory:h.inv, polarity:positive?'positive':'negative', solid:()=>false, pickups:{add,take:(p:any)=>{p.taken=true}},
+      debris:new DebrisSystem(12,()=>false,()=>{}), bombCause:new Map(), bombBlast:new Map(), collect:vi.fn(()=>true), collectHeart:vi.fn(()=>true),
+      particles:{burst:()=>{}},
+    });
+    return {g,add};
+  }
+  it('actual floor collection duplicates the exact heart, not direct grants or a second collection', () => {
+    const {g,add}=rig('pickup');
+    const original={type:'heart',heart:'blue',x:1.5,y:1,z:2.5,room:7,taken:false,carried:null};
+    expect(g.absorbPickup(original)).toBe(true);
+    expect(add).toHaveBeenCalledWith('heart',2.5,1,2.5,7,null,.5,null,'blue');
+    const copy=add.mock.results[0].value;
+    expect(copy.unexpectedSpent).toBe(true);
+    expect(g.absorbPickup(copy)).toBe(true);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(g.absorbPickup(original)).toBe(false);
+  });
+  it('preserves meal/flask metadata and part identity across drop and save round-trip', () => {
+    const {g,add}=rig('pickup');
+    for (const [type,carried] of [['flask',{potion:'meal-small',iced:true,extraSeconds:3,echo:'x'}], ['part',PART_BY_ID.get('doubt.heart')!]] as const) {
+      const p={type,carried,x:1.5,y:1,z:2.5,room:7,heart:'red'};
+      g.afterGroundPickup(p);
+      const copy=add.mock.results.at(-1)!.value;
+      expect(copy.carried).toMatchObject({...carried,unexpectedSpent:true});
+      const restored=carriedFrom(carriedPlain(copy.carried))!;
+      const n=add.mock.calls.length;
+      g.afterGroundPickup({...p,carried:restored,unexpectedSpent:undefined});
+      expect(add.mock.calls.length).toBe(n);
+    }
+  });
+  it.each([false,true])('duplicates a bomb as lit with current polarity %s without spending another bomb', positive => {
+    const {g,add}=rig('litBomb',positive);
+    expect(g.absorbPickup({type:'bomb',heart:'red',x:1.5,y:1,z:2.5,room:7,taken:false,carried:null})).toBe(true);
+    expect(g.collect).toHaveBeenCalledExactlyOnceWith('bomb',1);
+    expect(add).not.toHaveBeenCalled();
+    const d=g.debris;
+    const i=Array.from({length:d.max},(_,i)=>i).find(i=>d.isAlive(i))!;
+    expect(d.isBomb(i)).toBe(true);
+    expect(d.fuse[i]).toBeCloseTo(BOMB_FUSE);
+    expect(d.love[i]).toBe(positive?1:0);
   });
 });
 
