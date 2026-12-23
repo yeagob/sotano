@@ -1,12 +1,12 @@
 import { pal } from '../palette';
 import { defineItem } from '../../items/types';
-import { pct, stackOf, stackOnDrink } from './stacking';
+import { stackOnDrink } from './stacking';
 
 export default defineItem({
   id: 'teaceremony',
   name: 'Tea Ceremony',
   description: 'Making tea slowly, with every movement attended to, turns a drink into a practice of presence.',
-  effect: 'Every potion you drink: move speed +5%, up to 6 times (starts at 1).',
+  effect: 'Increases your movement speed by 14%. Each of the first six potions adds 7 percentage points, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['crown', 'mind', 'potion', 'nourish'],
   color: pal('path.mind.glow'),
@@ -64,8 +64,8 @@ export default defineItem({
     ],
     palette: { 'a': 0x282335, 'b': 0x44354d, 'c': 0x4bcf93, 'd': 0x866276, 'e': 0xa4ecc5, 'f': 0xb78cdd, 'g': 0xe4c8df, 'h': 0xf3a5ab, 'i': 0xffd67a, 'j': 0xfff1cc },
   },
-  stack: stackOf(6, [{ stat: 'moveSpeed', layer: 'add', value: 0.05 }]),
-  hooks: [stackOnDrink('potion', n => ({ value: pct(n, 0.05) }))],
-  messages: { stack: 'Tea Ceremony ×{n}: move speed +{value}%' },
-  onGain: api => { api.addStack(1); },
+  stackable: false,
+  stack: { max: 7, initial: 1, firstDouble: true, stats: [{ stat: 'moveSpeed', layer: 'mul', value: 1.07 }] },
+  hooks: [stackOnDrink('potion', n => ({ value: Math.round((n + 1) * 7) }), true)],
+  messages: { stack: 'Tea Ceremony ({n}/7): movement speed +{value}%' },
 });

@@ -73,3 +73,9 @@ Every drink of a stacking practice only ever adds to it. No drink hurts the play
 - **Nourishment tags**: it carries both `potion` and `meal`, so a tag-based synergy would count it for either.
 - **Stack toast at the cap**: the toast still names the capped total.
 - **Spanish percentages**: written with a space before the percent sign, as in the dualprocess entry.
+
+## Release 0.6: food and potion progression (issue #1195)
+
+Tea Ceremony, Stay Hydrated, Macerate, Practicing Alchemy, Mindful Eating, Eat Without Filling Up, Give Thanks for Your Food and Nourishment have one copy and seven tiers. Tier 1 on pickup gives +14% to each affected stat; each of the first six qualifying meals or potions adds seven percentage points to +56%. Nourishment responds to both. These are consumption tiers, not extra practice copies. Legacy duplicate saves keep the highest tier. Share Your Food's legacy food buff remains untouched here; its independently approved redesign is pending.
+
+The inventory recognizes `firstDouble: true`: the first stack counts twice, while the saved count and cap remain the real seven tiers. Additive and multiplier steps use the same count; a multiplier's increments are added in percentage points, not compounded per consumable. The old table above describes pre-0.6 behavior and is superseded by this section.

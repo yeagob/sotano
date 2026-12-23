@@ -349,3 +349,16 @@ describe('potion recipe search (#965)', () => {
     }
   });
 });
+
+describe('brewing polarity instructions', () => {
+  it('renders the correct player-facing guidance in both books and languages', () => {
+    for (const lang of ['es', 'en'] as const) {
+      setLocale(lang);
+      const beings = recipeBookHtml(recipeBook('beings'), icons, 'keyboard');
+      const plant = recipeBookHtml(recipeBook('plant-mineral'), icons, 'keyboard');
+      expect(beings).toContain(lang === 'es' ? 'Si hay partes de seres, usa una intención negativa' : 'If any are parts of beings, use a negative intention');
+      expect(beings).toContain(lang === 'es' ? 'si solo hay vegetales y minerales, usa una positiva' : 'for plants and minerals only, use a positive one');
+      expect(plant).toContain(lang === 'es' ? 'Para estas recetas vegetales y minerales, usa una intención positiva' : 'For these plant and mineral recipes, use a positive intention');
+    }
+  });
+});

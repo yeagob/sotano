@@ -1,6 +1,4 @@
-// The laboratory's alembic (docs/design/not-built/practices/potions/BREWING-RULES.md §1, approved
-// 2026-10-28): three things in the bulb, a positive intention brews and spends one of three brews,
-// a negative one boils the bulb off for nothing, and the third brew leaves it cold.
+// The alembic brews being parts with negative intentions and plant/mineral-only mixes with positive ones.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
@@ -39,13 +37,27 @@ describe('the alembic bulb', () => {
     expect(a.bulb).toEqual([]);
   });
 
-  it('a negative intention boils the bulb off and spends no brew', () => {
+  it('a mixture containing a part needs a negative intention; the wrong one preserves its contents', () => {
     const a = newAlembic();
     feed(a, 1);
     feed(a, PARTS[1]);
-    expect(hit(a, 'negative')).toBe('boil');
+    expect(hit(a, 'positive')).toBe('needs-negative');
     expect(a.brews).toBe(BREWS);
-    expect(a.bulb).toEqual([]);
+    expect(a.bulb).toEqual([1, PARTS[1]]);
+    tick(a, HIT_GAP);
+    expect(hit(a, 'negative')).toBe('brew');
+    expect(a.brews).toBe(BREWS - 1);
+  });
+
+  it('a block-only mixture needs a positive intention; a negative one preserves its contents', () => {
+    const a = newAlembic();
+    feed(a, MAT.grass);
+    feed(a, MAT.dirt);
+    expect(hit(a, 'negative')).toBe('needs-positive');
+    expect(a.bulb).toEqual([MAT.grass, MAT.dirt]);
+    expect(a.brews).toBe(BREWS);
+    tick(a, HIT_GAP);
+    expect(hit(a, 'positive')).toBe('brew');
   });
 
   it('an intention on an empty bulb does nothing and spends nothing', () => {
@@ -96,11 +108,11 @@ describe('the brew event', () => {
     return { bus, seen };
   };
 
-  it('a positive brew emits the potion the bulb resolves to, where the alembic stands, and returns its flask', () => {
+  it('a negative brew emits the potion the bulb resolves to, where the alembic stands, and returns its flask', () => {
     const { bus, seen } = listen();
     const a = newAlembic();
     feed(a, heart('panic'));
-    const out = brew(a, 'positive', bus, 4, 5, 6);
+    const out = brew(a, 'negative', bus, 4, 5, 6);
     expect(out).toEqual({ result: 'brew', flask: { potion: 'ember-tonic' } });
     expect(seen).toHaveLength(1);
     expect(seen[0]).toMatchObject({ potion: 'ember-tonic', iced: false, contents: 1, x: 4, y: 5, z: 6 });
@@ -111,15 +123,17 @@ describe('the brew event', () => {
     const a = newAlembic();
     feed(a, heart('panic'));
     feed(a, MAT.ice);
-    expect(brew(a, 'positive', bus, 0, 0, 0).flask).toEqual({ potion: 'ember-tonic', iced: true });
+    expect(brew(a, 'negative', bus, 0, 0, 0).flask).toEqual({ potion: 'ember-tonic', iced: true });
     expect(seen[0]).toMatchObject({ iced: true, contents: 2 });
   });
 
-  it('a boil, an empty bulb, a cold alembic or a hit inside the gap emit nothing', () => {
+  it('wrong polarity, an empty bulb, a cold alembic or a hit inside the gap emit nothing', () => {
     const { bus, seen } = listen();
     const a = newAlembic();
     feed(a, heart('panic'));
-    expect(brew(a, 'negative', bus, 0, 0, 0)).toEqual({ result: 'boil', flask: null });
+    expect(brew(a, 'positive', bus, 0, 0, 0)).toEqual({ result: 'needs-negative', flask: null });
+    expect(a.bulb).toHaveLength(1);
+    a.bulb = [];
     tick(a, HIT_GAP);
     expect(brew(a, 'positive', bus, 0, 0, 0)).toEqual({ result: 'empty', flask: null });
     feed(a, 1);
@@ -135,7 +149,7 @@ describe('the brew event', () => {
     const a = newAlembic();
     for (let i = 0; i < BREWS + 1; i++) {
       feed(a, heart('panic'));
-      brew(a, 'positive', bus, 0, 0, 0);
+      brew(a, 'negative', bus, 0, 0, 0);
       tick(a, HIT_GAP);
     }
     expect(seen).toHaveLength(BREWS);
@@ -256,10 +270,10 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
   }
 
   it('a hit on the condenser and one on the hearth brew only once from the same bulb', () => {
-    const { g, seen, lab, pickups } = rig('positive');
+    const { g, seen, lab, pickups } = rig('negative');
     const real = g as unknown as GameInternals;
-    real.intentHitsBlock({ x: 1, y: 1, z: -2 }, 1, 'positive');
-    real.intentHitsBlock({ x: 0, y: 1, z: -2 }, 1, 'positive');
+    real.intentHitsBlock({ x: 1, y: 1, z: -2 }, 1, 'negative');
+    real.intentHitsBlock({ x: 0, y: 1, z: -2 }, 1, 'negative');
     expect(seen).toHaveLength(1);
     expect(pickups.add).toHaveBeenCalledTimes(1);
     expect(pickups.add.mock.calls[0].slice(0, 4)).toEqual(['flask', 1.5, 2, -1.5]);
@@ -267,8 +281,8 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
     expect(lab.bulb).toEqual([]);
   });
 
-  it('the love-shot brews three fed items once, and the bulb is empty after it', () => {
-    const r = rig('positive');
+  it('the negative shot brews three fed items once, and the bulb is empty after it', () => {
+    const r = rig('negative');
     r.shoot();
     expect(r.seen).toHaveLength(1);
     expect(r.pickups.add).toHaveBeenCalledTimes(1);
@@ -279,21 +293,21 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
   });
 
   it('the brew notice names the potion it made, in the player\'s language', () => {
-    const r = rig('positive');
+    const r = rig('negative');
     r.shoot();
     expect(r.hud.toastDrinkHint).toHaveBeenCalledTimes(1);
     expect(r.hud.toastDrinkHint).toHaveBeenCalledWith('lab.brewed', { name: t('potion.lucid-cordial.name'), left: 1, total: BREWS });
   });
 
   it('the notice names the potion the bulb makes, not a fixed one', () => {
-    const r = rig('positive', [flesh, flesh]);
+    const r = rig('negative', [flesh, flesh]);
     r.shoot();
     expect(r.pickups.add.mock.calls[0][7]).toEqual({ potion: 'restoring-draught' });
     expect(r.hud.toastDrinkHint).toHaveBeenCalledWith('lab.brewed', expect.objectContaining({ name: t('potion.restoring-draught.name') }));
   });
 
   it('Remember Breathing brews the same three fed items once, however many beam ticks land', () => {
-    const r = rig('positive');
+    const r = rig('negative');
     r.fireBeam();
     // the beam's other ticks land inside the hit gap: they count for nothing
     expect(r.seen).toHaveLength(1);
@@ -305,7 +319,7 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
   });
 
   it('One Clear Cut (Remember Breathing with Occam\'s Razor) brews the same three items once', () => {
-    const r = rig('positive');
+    const r = rig('negative');
     r.fireGreatCut();
     expect(r.seen).toHaveLength(1);
     expect(r.pickups.add).toHaveBeenCalledTimes(1);
@@ -313,23 +327,22 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
     expect(r.lab.brews).toBe(BREWS - 1);
   });
 
-  it('a negative love-shot boils the three items off, and a negative beam does the same', () => {
-    const shot = rig('negative');
+  it('positive shots and beams reject parts without consuming them', () => {
+    const shot = rig('positive');
     shot.shoot();
-    expect(shot.hud.toast).toHaveBeenCalledWith('lab.boiled');
-    expect(shot.hud.toastDrinkHint).not.toHaveBeenCalled();
+    expect(shot.hud.toast).toHaveBeenCalledWith('lab.needsNegative');
     expect(shot.seen).toEqual([]);
     expect(shot.pickups.add).not.toHaveBeenCalled();
     expect(shot.lab.brews).toBe(BREWS);
-    expect(shot.lab.bulb).toEqual([]);
+    expect(shot.lab.bulb).toHaveLength(3);
 
-    const beam = rig('negative');
+    const beam = rig('positive');
     beam.fireBeam();
-    expect(beam.hud.toast.mock.calls.filter(c => c[0] === 'lab.boiled')).toHaveLength(1);
+    expect(beam.hud.toast).toHaveBeenCalledWith('lab.needsNegative');
     expect(beam.seen).toEqual([]);
-    expect(beam.lab.brews).toBe(BREWS);
-    expect(beam.lab.bulb).toEqual([]);
+    expect(beam.lab.bulb).toHaveLength(3);
   });
+
 });
 
 
