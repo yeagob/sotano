@@ -32,7 +32,7 @@ const kickCube = (bus: GameBus, cube: number, tags: Set<string>) =>
   bus.emit('kick', { cube, material: 1, speed: 6, lift: 3.2, tags: new Set(tags) });
 
 const land = (bus: GameBus, cube: number, tags: Set<string>) =>
-  bus.emit('debrisImpact', { cube, x: 1, y: 1, z: 1, material: 1, speed: 8, tags, keepTags: false });
+  bus.emit('debrisImpact', { cube, handThrown: true, x: 1, y: 1, z: 1, material: 1, speed: 8, tags, keepTags: false });
 
 describe('Symbolic Act', () => {
   it('a thrown block is armed and explodes when it lands', () => {
@@ -51,7 +51,7 @@ describe('Symbolic Act', () => {
     const { bus, inv } = rig([catharsis]);
     inv.gain('catharsis');
     const thrown = throwCube(bus, 5);
-    const ev = { cube: 5, x: 1, y: 1, z: 1, material: 1, speed: 8, tags: thrown.tags, keepTags: false, destroy: false };
+    const ev = { cube: 5, handThrown: true, x: 1, y: 1, z: 1, material: 1, speed: 8, tags: thrown.tags, keepTags: false, destroy: false };
     bus.emit('debrisImpact', ev);
     expect(ev.destroy).toBe(true);
   });
@@ -97,7 +97,7 @@ describe('Symbolic Act: hardness', () => {
     const { bus, inv, explode } = rig([catharsis]);
     inv.gain('catharsis');
     for (const material of [1, 4, 7, 59]) {
-      bus.emit('debrisImpact', { cube: material, x: 1, y: 1, z: 1, material, speed: 8,
+      bus.emit('debrisImpact', { cube: material, handThrown: true, x: 1, y: 1, z: 1, material, speed: 8,
         tags: new Set([VOLATILE]), keepTags: false });
     }
     const calls = explode.mock.calls;
@@ -119,7 +119,7 @@ describe('Symbolic Act: copies', () => {
     const { bus, inv, explode } = rig([catharsis]);
     for (let i = 0; i < copies; i++) inv.gain('catharsis');
     for (const material of [1, 7]) {
-      bus.emit('debrisImpact', { cube: material, x: 1, y: 1, z: 1, material, speed: 8,
+      bus.emit('debrisImpact', { cube: material, handThrown: true, x: 1, y: 1, z: 1, material, speed: 8,
         tags: new Set([VOLATILE]), keepTags: false });
     }
     expect(explode).toHaveBeenCalledTimes(2);

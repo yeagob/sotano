@@ -7024,7 +7024,8 @@ export class Game {
     if (!tags) return;
     // a boss's shed rubble just lands: its mark goes, and nothing (no item) hears about it
     if (tags.size === 1 && tags.has('shed')) { this.debris.tags[i] = null; return; }
-    const ev = this.bus.emit('debrisImpact', { cube: i, x, y, z, material: this.debris.material[i], speed, tags, keepTags: false, destroy: false });
+    const ev = this.bus.emit('debrisImpact', { cube: i, handThrown: this.debris.handThrown[i] === 1, x, y, z, material: this.debris.material[i], speed, tags, keepTags: false, destroy: false });
+    this.debris.handThrown[i] = 0;
     if (ev.destroy) { this.debris.remove(i); return; }
     if (!ev.keepTags) this.debris.tags[i] = null;
   }
@@ -7063,6 +7064,7 @@ export class Game {
       if (kick.cancelled) continue;
       d.launch(i, (kx / kl) * kick.speed, kick.lift, (kz / kl) * kick.speed);
       d.thrown[i] = 0;
+      d.handThrown[i] = 0;
       d.kicked[i] = 1;
       d.armRapport(i);
       d.tags[i] = kick.tags.size ? kick.tags : null;
@@ -8246,6 +8248,7 @@ export class Game {
     if (ev.cancelled) { this.debris.remove(cube); return; }
     this.debris.launch(cube, dir.x * ev.speed + p.body.vx, dir.y * ev.speed + ev.lift, dir.z * ev.speed + p.body.vz);
     this.debris.thrown[cube] = 1;
+    this.debris.handThrown[cube] = 1;
     const charge = p.chargeAt(p.activeIndex);
     if (charge) {
       this.debris.setRapportCharge(cube, charge);
