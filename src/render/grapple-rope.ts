@@ -33,11 +33,12 @@ export class GrappleRopeView {
   }
 
   /** Draws the right-hand strand, with `feet` locating the physical tie independently of the camera. */
-  update(rope: Rope | null, hand: Point, feet: Point) {
-    this.hook.visible = !!rope;
-    if (!rope) { this.rope.visible = false; return; }
+  update(rope: Rope | null, hand: Point, feet: Point, preview: Point | null = null) {
+    this.hook.visible = !!rope || !!preview;
+    if (!rope && !preview) { this.rope.visible = false; return; }
     this.a.set(hand.x, hand.y, hand.z);
-    this.b.set(rope.ax, rope.ay, rope.az);
+    if (rope) this.b.set(rope.ax, rope.ay, rope.az);
+    else this.b.set(preview!.x, preview!.y, preview!.z);
     const d = this.a.distanceTo(this.b);
     this.hook.position.copy(this.b);
     this.rope.visible = d > 1e-4;
@@ -45,8 +46,8 @@ export class GrappleRopeView {
 
     // Requested length can hit its floor before the body reaches the anchor. Keep the
     // full strand until *both* are close, smoothly leaving the short end at the hook.
-    const tieDistance = Math.hypot(feet.x - rope.ax, feet.y + TIE_Y - rope.ay, feet.z - rope.az);
-    const full = THREE.MathUtils.smoothstep(Math.max(rope.length, tieDistance), ROPE_MIN, ROPE_MIN + REEL_BLEND);
+    const tieDistance = Math.hypot(feet.x - this.b.x, feet.y + TIE_Y - this.b.y, feet.z - this.b.z);
+    const full = rope ? THREE.MathUtils.smoothstep(Math.max(rope.length, tieDistance), ROPE_MIN, ROPE_MIN + REEL_BLEND) : 1;
     const drawn = THREE.MathUtils.lerp(Math.min(d, STUB_LENGTH), d, full);
     const towardAnchor = this.a.subVectors(this.b, this.a).multiplyScalar(1 / d);
     this.rope.position.copy(this.b).addScaledVector(towardAnchor, -drawn * 0.5);

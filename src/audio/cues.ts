@@ -13,7 +13,7 @@ export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx.jump': 'intention', 'sfx.land': 'block', 'sfx.bounce': 'block', 'sfx.footstep': 'world',
   'sfx.place': 'block', 'sfx.denied': 'ui', 'sfx.select': 'ui', 'sfx.mend': 'block', 'sfx.headbutt': 'block',
   'sfx2.boom': 'feedback', 'sfx2.door': 'door', 'sfx2.unlock': 'door', 'sfx2.key': 'door', 'sfx2.item': 'practice',
-  'sfx2.descend': 'world', 'sfx2.swish': 'practice', 'sfx2.charged': 'practice', 'sfx2.beam': 'practice', 'sfx2.greatcut': 'practice',
+  'sfx2.descend': 'world', 'sfx2.ropeSnap': 'feedback', 'sfx2.swish': 'practice', 'sfx2.charged': 'practice', 'sfx2.beam': 'practice', 'sfx2.greatcut': 'practice',
   'sfx3.bell': 'breath', 'sfx3.hurt': 'feedback', 'sfx3.heal': 'heart', 'sfx3.heartPickup': 'heart', 'sfx3.bombPickup': 'feedback', 'sfx3.phaseStart': 'practice',
   'sfx3.phaseTick': 'practice', 'sfx3.fuse': 'feedback', 'sfx3.spawn': 'feedback', 'sfx3.dissolve': 'feedback', 'sfx3.seal': 'door',
   'sfx3.clear': 'feedback', 'sfx3.rumble': 'world', 'sfx3.tremor': 'world', 'sfx3.buried': 'breath', 'sfx3.polarity': 'intention', 'sfx3.dash': 'practice',

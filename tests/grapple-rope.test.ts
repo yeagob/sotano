@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { ROPE_MIN, TIE_Y, type Rope } from '../src/physics/grapple';
+import { ROPE_MIN, TIE_Y, HOOK_RANGE, HOOK_OUT_S, HOOK_RETURN_S, HOOK_TIP_S, hookMiss, missPoint, Grapple, type Rope } from '../src/physics/grapple';
 import { GrappleRopeView } from '../src/render/grapple-rope';
 
 const anchor = new THREE.Vector3(2, 8, 3);
@@ -70,5 +70,31 @@ describe('Lend a Hand rope rendering', () => {
     expect([strand.visible, hook.visible]).toEqual([true, true]);
     expect(hook.position.toArray()).toEqual([5, 8, 3]);
     expect(strand.scale.y).toBeCloseTo(hand.distanceTo(hook.position));
+  });
+});
+
+describe('visual-only missed hook', () => {
+  it('flies exactly HOOK_RANGE from the eye then returns to the current hand', () => {
+    const eye = { x: 1.5, y: 3, z: 2 }, dir = { x: 2, y: 0, z: 0 };
+    const m = hookMiss(() => false, eye, dir, 0)!;
+    const hand = new THREE.Vector3(2, 2.5, 2), { view: v, hook, strand } = view();
+    expect(m.end.x-eye.x).toBe(HOOK_RANGE);
+    v.update(null, hand, eye, missPoint(m, HOOK_OUT_S/2, hand));
+    expect(hook.visible).toBe(true); expect(hook.position.x).toBeCloseTo(eye.x+HOOK_RANGE/2);
+    v.update(null, hand, eye, missPoint(m, HOOK_OUT_S, hand));
+    expect(hook.position.x).toBeCloseTo(eye.x+HOOK_RANGE);
+    v.update(null, hand, eye, missPoint(m, HOOK_OUT_S+HOOK_TIP_S+HOOK_RETURN_S/2, hand));
+    expect(hook.position.x).toBeCloseTo((m.end.x+hand.x)/2);
+    v.update(null, hand, eye, missPoint(m, HOOK_OUT_S+HOOK_TIP_S+HOOK_RETURN_S+.01, hand));
+    expect([hook.visible,strand.visible]).toEqual([false,false]);
+    expect(hookMiss(x=>x===1,eye,dir,0)).toBeNull();
+    expect(hookMiss(x=>x===7,eye,dir,0)).toBeNull();
+  });
+  it('does not attach on a miss, cancels preview on a fresh cast or cut', () => {
+    const g=new Grapple(), miss=hookMiss(()=>false,{x:0,y:0,z:0},{x:0,y:1,z:0},0)!;
+    g.press(0,()=>{g.miss=miss;return null;});
+    expect(g.rope).toBeNull(); expect(g.mode).toBe('free'); expect(g.release(.05)).toBe('none');
+    expect(g.miss).toBe(miss); g.press(.06,()=>rope(4)); expect(g.miss).toBeNull();
+    g.cut(); expect(g.rope).toBeNull();
   });
 });
