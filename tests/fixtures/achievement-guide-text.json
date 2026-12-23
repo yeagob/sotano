@@ -228,10 +228,6 @@
       "name": "Spider Sense",
       "description": "Hold Defy Gravity and Lend a Hand together to activate Spider Sense."
     },
-    "synergy.somatic-release": {
-      "name": "The Body Lets Go",
-      "description": "Hold Symbolic Act and Grounding together: the synergy Somatic Release turns on."
-    },
     "synergy.compound-effect": {
       "name": "Don’t Let Anything Distract You",
       "description": "Hold Patience and Mindful Focus together to activate Spectral Intentions."
@@ -399,6 +395,10 @@
     "sun.platinum": {
       "name": "Platinum",
       "description": "Reach the Sun after earning the other 99 achievements."
+    },
+    "synergy.kali": {
+      "name": "Kali",
+      "description": "The goddess who destroys ignorance. Hold two copies of Daily Meditation."
     }
   },
   "es": {
@@ -630,10 +630,6 @@
       "name": "Sentido arácnido",
       "description": "Lleva Desafiar la gravedad y Tender la mano a la vez para activar Sentido arácnido."
     },
-    "synergy.somatic-release": {
-      "name": "El cuerpo suelta",
-      "description": "Lleva a la vez Acto simbólico y Enraizamiento: se activa la sinergia Liberación somática."
-    },
     "synergy.compound-effect": {
       "name": "Que nada te distraiga",
       "description": "Lleva a la vez Paciencia y Atención plena para activar Intenciones espectrales."
@@ -801,6 +797,10 @@
     "sun.platinum": {
       "name": "Platino",
       "description": "Llega al Sol después de conseguir los otros 99 logros."
+    },
+    "synergy.kali": {
+      "name": "Kali",
+      "description": "La diosa que destruye la ignorancia. Consigue dos copias de Meditar cada día."
     }
   }
 }

@@ -12,7 +12,8 @@ import { potionStatReadout } from './potion-stat-readout';
 // LOCALIZATION.md); `relocalize()` redraws whatever is on screen when the language changes.
 
 import { heartQuarters, HEART } from '../entities/actors';
-import { bloodFill, heartCount } from '../entities/hearts';
+import { heartCount } from '../entities/hearts';
+import { HeartStrip } from './heart-strip';
 import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
 import { BASE_STATS, type StatName } from '../core/stats';
@@ -34,7 +35,7 @@ import { bandOf, ROOM_ID_STRIDE, SURFACE, type FloorResult } from '../world/floo
 import { AIR } from '../content/materials';
 import {
   ARROW_BORDER, ARROW_BORDER_PX, arrowFill, arrowPoints, bandRange, COMPASS_FONT_PX, COMPASS_PX, COMPASS_TONE, FOLLOW_MARGIN, followView, gridPx,
-  knownRooms, MAP_CELL, MAP_PAD, mapBackingScale, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
+  knownRooms, mapSpecialMarkVisible, MAP_CELL, MAP_PAD, mapBackingScale, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
 } from './minimap';
 import { level, tollOf } from '../content/levels';
 import { carriedDef, flaskIcon, flaskSeconds, isFlask, POTIONS, type Flask } from '../content/potions';
@@ -158,6 +159,7 @@ export class Hud {
   private bossName = $('bossname');
   private bossCaption = $('bosscaption');
   private heartsEl = $('hearts');
+  private heartStrip = new HeartStrip(this.heartsEl);
   private heartsRow = $('hearts-row');
   /** The spirit (sky only): its outline round the hearts and its number; -1 until first drawn. */
   private spiritRing = createSpiritRing();
@@ -241,9 +243,7 @@ export class Hud {
   /** The secret room is revealed: the minimap frames its cell. */
   private secretShown = false;
   private handKey = '';
-  private heartsKey = '';
-  /** The provisional container's fill while a blood heart charges (#498): its clip is set each frame, not rebuilt. */
-  private chargeFillEl: HTMLElement | null = null;
+  private heartsKey = -1;
   private slotUrls = new Map<number, string>();
   private debugTimer = 0;
   private toastTimer = 0;
@@ -312,6 +312,7 @@ export class Hud {
   private mapYaw = 0;
   /** The player holds Prescience: the map shows every room and where the practices lie (issue #354). */
   private prescient = false;
+  private kaliPlan = false;
   /** The rooms the Cartographer charted (its mind part, CARTOGRAPHER.md): on the minimap they are known as if walked. */
   private charted: ReadonlySet<number> = new Set();
   /** Where the arrow is (updateMap), and what the map was last drawn from: it redraws only when that changes. */
@@ -1026,30 +1027,17 @@ export class Hud {
       this.impairmentMask = mask;
       this.impairments.forEach((el, i) => { el.hidden = !(mask & (1 << i)); });
     }
-    const star = p.starT > 0, layersKey = p.layers.map(l => `${l.kind}${l.hp}`).join(',');
-    const hk = `${max}:${hp}:${p.invulnT > 0 ? 1 : 0}:${star ? 1 : 0}:${p.blood ? 1 : 0}:${layersKey}`;
-    if (hk !== this.heartsKey) {
+    this.heartStrip.update(g.countersEpoch, max, p);
+    const star = p.starT > 0;
+    const low = hp > 0 && heartCount(hp, p.layers) <= 1 && hp + p.layers.reduce((a, l) => a + l.hp, 0) <= HEART;
+    const hk = Number(star) | Number(p.invulnT > 0 && !star) << 1 | Number(low) << 2;
+    if (this.heartsKey !== hk) {
       this.heartsKey = hk;
-      const fill = (q: number, cls: string) => {
-        const shown = q === 4 ? 0 : (1 - (1 + 9 * q / 4) / 11) * 100;
-        return `<span class="heart full ${cls}" style="clip-path: inset(0 ${shown.toFixed(1)}% 0 0)"></span>`;
-      };
-      let html = '';
-      for (let i = 0; i < max; i++) {
-        const q = heartQuarters(hp, i);
-        html += q === 0 ? '<span class="heart"></span>' : `<span class="heart">${fill(q, '')}</span>`;
-      }
-      for (const l of p.layers) html += `<span class="heart layer">${fill(heartQuarters(l.hp, 0), `k-${l.kind}`)}</span>`;
-      // the blood heart's provisional container: an empty heart that fills from the bottom while it charges (#498)
-      if (p.blood) html += '<span class="heart charge"><span class="heart full k-blood"></span></span>';
-      this.heartsEl.innerHTML = html;
-      this.chargeFillEl = p.blood ? this.heartsEl.querySelector<HTMLElement>('.heart.charge > .heart') : null;
       this.heartsEl.classList.toggle('safe', p.invulnT > 0 && !star);
       this.heartsEl.classList.toggle('star', star);
-      this.heartsEl.classList.toggle('low', hp > 0 && heartCount(hp, p.layers) <= 1 && hp + p.layers.reduce((a, l) => a + l.hp, 0) <= HEART);
+      this.heartsEl.classList.toggle('low', low);
       this.starEl.classList.toggle('on', star);
     }
-    if (this.chargeFillEl && p.blood) this.chargeFillEl.style.clipPath = `inset(${((1 - bloodFill(p.blood)) * 100).toFixed(2)}% 0 0 0)`;
     // spirit: only in the sky; the outline slides (CSS) to the new length, and the number is whole
     const sky = g.inSky;
     this.heartsRow.classList.toggle('sky', sky);
@@ -1277,10 +1265,11 @@ export class Hud {
     }
     // Prescience (issue #354): every room of the floor and where its practices lie
     this.prescient = g.stats.get('prescience') >= 1;
+    this.kaliPlan = g.inventory.copyCount('meditations') >= 2;
     this.secretShown = g.secretRevealed;
     const win = this.mapView ? `${Math.round(this.mapView.x)}:${Math.round(this.mapView.y)}` : '';
     const key = `${this.secretShown}:${g.depth}:${this.mapState.room}:${Math.round(px)}:${Math.round(pz)}:${Math.round(this.mapYaw * 64)}:` +
-      `${g.visited.size}:${this.charted.size}:${this.lastCleared.size}:${this.tunnelStamp}:${win}:${this.prescient}`;
+      `${g.visited.size}:${this.charted.size}:${this.lastCleared.size}:${this.tunnelStamp}:${win}:${this.prescient}:${this.kaliPlan}`;
     if (key === this.mapDrawn) return;
     this.mapDrawn = key;
     this.drawMap(floor, this.mapState.room, g.visited);
@@ -1315,7 +1304,7 @@ export class Hud {
     const [vx, vy] = view ? [Math.round(view.x), Math.round(view.y)] : [0, 0];
     g.translate(padX - vx, padZ - vy);
     if (view) { g.save(); g.beginPath(); g.rect(vx, vy, gridW, gridH); g.clip(); }
-    const known = knownRooms(floor, visited, this.prescient, id => Object.values(floor.plan.rooms[id % ROOM_ID_STRIDE].links).map(i => floor.rooms[i as number].id));
+    const known = knownRooms(floor, visited, this.prescient || this.kaliPlan, id => Object.values(floor.plan.rooms[id % ROOM_ID_STRIDE].links).map(i => floor.rooms[i as number].id));
     for (const r of floor.rooms) if (this.charted.has(r.id)) known.add(r.id);
     const holds = this.prescient ? practiceRooms(floor) : null;
     const marks: [string, number, number][] = [];
@@ -1354,7 +1343,7 @@ export class Hud {
         continue;
       }
       paint(x, y, rw, rh);
-      if (r.type !== 'normal') marks.push([r.type, x + cw / 2, y + ch / 2]);
+      if (r.type !== 'normal' && mapSpecialMarkVisible(this.prescient, this.kaliPlan, visitedHere)) marks.push([r.type, x + cw / 2, y + ch / 2]);
       if (holds?.has(r.id)) { g.fillStyle = palCss(PRACTICE_MARK); g.fillRect(x + cw - 3, y + 1, 2, 2); }
     }
     // the secret room, once the Cartographer has revealed it (issue #414): its cell framed by four brass corners, as on the star map

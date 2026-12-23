@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   ARROW_BORDER, ARROW_BORDER_PX, arrowFill, arrowPoints, bandRange, COMPASS_FONT_PX, COMPASS_PX, COMPASS_TONE, FOLLOW_MARGIN, followView,
-  gridPoint, gridPx, MAP_BG, MAP_CELL, MAP_MAX_SCALE, MAP_PAD, mapBackingScale, mapPlace, mapPx, TUNNEL_MIN_HEIGHT, TUNNEL_MIN_PX,
+  gridPoint, gridPx, mapSpecialMarkVisible, knownRooms, MAP_BG, MAP_CELL, MAP_MAX_SCALE, MAP_PAD, mapBackingScale, mapPlace, mapPx, TUNNEL_MIN_HEIGHT, TUNNEL_MIN_PX,
   TUNNEL_TONE, TunnelLog, tunnelRect, type MapFloor, type MapView,
 } from '../src/game/minimap';
 import { PALETTE } from '../src/content/palette';
@@ -330,5 +330,18 @@ describe('the canvas is drawn sharp at its shown size (issue #872)', () => {
         }
       }
     }
+  });
+});
+
+
+describe('Kali floor plan only (#1170)', () => {
+  it('reveals room layout without special markers unless visited or Prescience active', () => {
+    const floor = { rooms: [{id: 1}, {id: 2}, {id: 3}], pedestals: [], chests: [] };
+    expect([...knownRooms(floor, new Set([1]), false, () => [])]).toEqual([1]);
+    expect([...knownRooms(floor, new Set([1]), true, () => [])]).toEqual([1, 2, 3]);
+    expect(mapSpecialMarkVisible(false, true, false)).toBe(false);
+    expect(mapSpecialMarkVisible(false, true, true)).toBe(true);
+    expect(mapSpecialMarkVisible(true, true, false)).toBe(true);
+    expect(mapSpecialMarkVisible(false, false, false)).toBe(true);
   });
 });

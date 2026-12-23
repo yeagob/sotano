@@ -251,7 +251,7 @@ export function mirrorOf(held: readonly string[]): Mirror {
   for (const d of defs) {
     const k = copies.get(d.id) ?? 0;
     copies.set(d.id, k + 1);
-    const family = d.copyStatFalloff !== undefined || d.copyStats ? d.id : undefined;
+    const family = d.copyStatFalloff !== undefined || d.copyStats !== undefined ? d.id : undefined;
     take(family ? `${d.id}:${k}` : d.id, copyMods(d, k), family);
   }
   for (const syn of synergies) take(syn.id, copyMods(syn));

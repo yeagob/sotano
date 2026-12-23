@@ -82,17 +82,13 @@ describe('Symbolic Act', () => {
     expect([...kick.tags]).toEqual(['charged']);
   });
 
-  it('with Grounding too, kicked blocks burst (Somatic Release)', () => {
+  it('retired Somatic Release no longer arms a kicked block with Grounding', () => {
     const { bus, inv, explode } = rig([catharsis, grounding]);
-    inv.gain('catharsis');
-    inv.gain('grounding');
+    inv.gain('catharsis'); inv.gain('grounding');
     const kick = kickCube(bus, 5, new Set());
-    expect(kick.tags.has(VOLATILE)).toBe(true);
+    expect(kick.tags.has(VOLATILE)).toBe(false);
     land(bus, 5, kick.tags);
-    expect(explode).toHaveBeenCalledTimes(1);
-    expect(explode.mock.calls[0][3]).toBeCloseTo(1.8 * 1.1);
-    expect(explode.mock.calls[0][4]).toBeCloseTo(14 * 1.1);
-    expect(explode.mock.calls[0][6]).toBeCloseTo(1.1);
+    expect(explode).not.toHaveBeenCalled();
   });
 });
 
@@ -137,15 +133,14 @@ describe('Symbolic Act: copies', () => {
     expect(hard[4]).toBeGreaterThan(soft[4]);
     expect(hard[6]).toBeGreaterThan(soft[6]);
   });
-  it('detonates a kicked cube just once with three copies and Grounding', () => {
+  it('does not arm a kicked cube with three copies and Grounding after retirement', () => {
     const { bus, inv, explode } = rig([catharsis, grounding]);
     for (let i = 0; i < 3; i++) inv.gain('catharsis');
     inv.gain('grounding');
     const tags = kickCube(bus, 4, new Set()).tags;
-    expect(tags.has(VOLATILE)).toBe(true);
+    expect(tags.has(VOLATILE)).toBe(false);
     land(bus, 4, tags);
-    expect(explode).toHaveBeenCalledTimes(1);
-    expect(explode.mock.calls[0][3]).toBeCloseTo(1.8 * 1.3);
+    expect(explode).not.toHaveBeenCalled();
   });
 });
 
@@ -160,13 +155,12 @@ describe('Symbolic Act: polarity', () => {
     expect(symbolicBomb).toHaveBeenCalledTimes(1);
     expect(symbolicBomb.mock.calls[0][6]).toBe(polarity);
   });
-  it('uses the polarity at the time of a Somatic Release kick', () => {
+  it('positive kicks do not explode after Somatic Release is retired', () => {
     const symbolicBomb = vi.fn();
     const { bus, inv } = rig([catharsis, grounding], symbolicBomb);
     inv.gain('catharsis'); inv.gain('grounding');
     const kicked = bus.emit('kick', { cube: 9, material: 1, speed: 6, lift: 3, tags: new Set<string>(), polarity: 'positive' });
     land(bus, 9, kicked.tags);
-    expect(symbolicBomb).toHaveBeenCalledTimes(1);
-    expect(symbolicBomb.mock.calls[0][6]).toBe('positive');
+    expect(symbolicBomb).not.toHaveBeenCalled();
   });
 });

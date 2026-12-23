@@ -246,7 +246,8 @@ export interface ItemDef extends Effect {
    *  stack adds the listed `add` value, or the percentage above 1 of a `mul` factor. Installed by the inventory. */
   stack?: { max: number; stats: StatModSpec[]; initial?: number; firstDouble?: boolean };
   /** One-shot effect when picked up (heal, spawn something…). Never re-run by rebuilds or restores. */
-  onGain?(api: ItemApi): void;
+  /** `before` is the stat snapshot before the new copy; `api.stats()` is after its effects. */
+  onGain?(api: ItemApi, before: Readonly<Stats>): void;
 }
 
 export const LEGACY_ITEM_ICON_SIZE = 12;

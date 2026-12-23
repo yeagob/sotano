@@ -549,3 +549,26 @@ it('Cultivating Silence keeps every approved stat, its four body tags and tier 4
   expect(inv.gain(d.id)).toBeNull();
   expect(duplicateChoices(inv)).not.toContain(d.id);
 });
+
+describe('Daily Meditation and Kali (#1170)', () => {
+  it('limits copies, gives one slot and grants ×2.5/×5 force without adding mining', () => {
+    const { inv, stats } = setup();
+    const first = inv.gain('meditations')!;
+    expect(first.newSynergies.map(s => s.id)).not.toContain('kali');
+    expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage * 2.5);
+    expect(stats.get('carry')).toBe(BASE_STATS.carry + 1);
+    const second = inv.gain('meditations')!;
+    expect(second.newSynergies.map(s => s.id)).toContain('kali');
+    expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage * 5);
+    expect(stats.get('carry')).toBe(BASE_STATS.carry + 1);
+    expect(stats.get('mining')).toBe(BASE_STATS.mining);
+    expect(inv.gain('meditations')).toBeNull();
+    expect(duplicateChoices(inv)).not.toContain('meditations');
+    inv.restore(inv.serialize());
+    expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage * 5);
+    expect(inv.synergiesActive.some(s => s.id === 'kali')).toBe(true);
+    inv.lose('meditations');
+    expect(inv.synergiesActive.some(s => s.id === 'kali')).toBe(false);
+    expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage * 2.5);
+  });
+});
