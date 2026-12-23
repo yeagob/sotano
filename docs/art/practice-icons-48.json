@@ -424,9 +424,9 @@
     {
       "number": 61,
       "id": "friendship",
-      "source": "52-v2",
-      "png_sha256": "ef3a211e825a29eafc5ef16affc1357824cb35eca9415da4d996396facbf2d3f",
-      "rgba_sha256": "79e4b97bcd02ad983207bf1bdb2d95d48ba4be9304238a6dc5b4fe0a2206e2c8"
+      "source": "playtest-1210-approved",
+      "png_sha256": "69bf851151deaede95aab21be64b9da5a8ccdb09287b23d02c38d0ee0f78222f",
+      "rgba_sha256": "d411fd649af01bed048efde743f8286437df4e7f2aff3dddd414331bfd6aa467"
     },
     {
       "number": 62,
@@ -669,9 +669,9 @@
     {
       "number": 96,
       "id": "taoteching",
-      "source": "52-v2",
-      "png_sha256": "74aad20e7181fde43197aad7b91c58770739d76cf43e0fa3e8a37760559f122a",
-      "rgba_sha256": "21efcaa7b4ad2841bf48cfb3b5c1e760f2def9f0cf5d0a5c2b5e9a825e7abb9e"
+      "source": "playtest-1210-approved",
+      "png_sha256": "0e95ee29273f6da9416ff46003f96fe3b5f16d3ced92f8349ab8ca667f4a797c",
+      "rgba_sha256": "229228a2435d5b34d680c86726203be964260f6e06180a588e325e6f467aecae"
     },
     {
       "number": 97,
