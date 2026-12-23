@@ -6,7 +6,7 @@ export default defineItem({
   id: 'mindfuleating',
   name: 'Mindful Eating',
   description: 'Taste every bite, notice when you are full, and let the meal settle the body.',
-  effect: 'Increases your movement speed by 14%. Each of the first six meals adds 7 percentage points, up to 56%.',
+  effect: 'Increases your movement speed by 14%. Each of the first six meals adds another 7%, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'meal', 'nourish'],
   color: pal('path.body.glow'),

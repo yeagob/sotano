@@ -126,9 +126,9 @@ const lastPlay = new Map<string, number>();
  * for a cue with a retrigger rule (cues.ts RETRIGGER), quieter when it fired a moment ago and dropped when it fired just
  * now. A dropped play keeps the last play's time, so a stream faster than the gap still sounds once per gap.
  */
-function voice(name: string, build: () => void) {
+function voice(name: string, build: () => void, varyLevel = true) {
   if (!ctx || silent()) return;
-  let g = variedGain(soundFx.random());
+  let g = varyLevel ? variedGain(soundFx.random()) : 1;
   const rule = RETRIGGER[name];
   if (rule) {
     const now = ctx.currentTime, k = retriggerGain(now - (lastPlay.get(name) ?? -Infinity), rule);
@@ -649,22 +649,18 @@ export const sfx3 = {
     tone(jitter(220), 0.18, 'square', 0.15 * k, 0.5, to); noise(0.12, 0.27 * k, jitter(600), 1, to); tone(jitter(95 - 20 * s), 0.14 + 0.08 * s, 'sine', 0.28 * k, 0.6, to);
   }),
   heal: () => notes([523, 784], 0.09, 0.15, 'sine', 0.15),
-  /**
-   * A bomb is picked up: the casing snaps (a click and a short metal tink of two inharmonic sines), its latch catches
-   * a moment later, a tiny fuse hiss sparks and dies, and a low warm pulse beats twice under it, like something alive
-   * in the hand. Under 0.5 s; no bell and no sustained note, so it is never heard as a key or a shot.
-   */
-  bombPickup: () => voice('sfx3.bombPickup', () => {
-    noise(0.006, 0.12, jitter(3800), 0.7, master, 0, 0, 'highpass');
-    shaped(jitter(2350), 0.045, 'sine', 0.045);
-    shaped(2350 * 1.47 * nudge(1), 0.03, 'sine', 0.025);
-    noise(0.02, 0.09, jitter(2200), 4, master, 0, 0.035);
-    noise(0.14, 0.045, jitter(6500), 0.7, master, 0.01, 0.05, 'highpass');
+  /** Red heart picked up: warm glass opens to a sixth, with one soft reflection of its top note. */
+  heartPickup: () => voice('sfx3.heartPickup', () => {
     const k = nudge(1);
-    shaped(110 * k, 0.2, 'sine', 0.2, [[1.3, 0], [1, 0.04]], 0.004, 0.02);
-    shaped(220 * k, 0.12, 'triangle', 0.05, [[1.3, 0], [1, 0.04]], 0.004, 0.02);
-    shaped(110 * k, 0.2, 'sine', 0.12, [[1.25, 0], [1, 0.04]], 0.006, 0.24);
+    noise(0.007, 0.035, jitter(3300), 1.4);
+    shaped(659 * k, 0.28, 'sine', 0.15);
+    shaped(330 * k, 0.32, 'sine', 0.08);
+    shaped(1580 * k, 0.15, 'sine', 0.045);
+    shaped(1046.5 * k, 0.36, 'triangle', 0.115, [], 0.009, 0.085);
+    shaped(1046.5 * k, 0.31, 'sine', 0.040, [], 0.011, 0.285);
   }),
+  /** The owner chose the previous red-heart pickup's exact two ascending notes for bombs. */
+  bombPickup: () => voice('sfx3.bombPickup', () => notes([523, 784], 0.09, 0.15, 'sine', 0.15), false),
   /** Lucid Dream starts: a soft low swell that opens upward, the walls going thin. */
   phaseStart: () => { tone(196, 0.5, 'sine', 0.12, 2); tone(392, 0.6, 'sine', 0.1, 1.5, master, 0.14); },
   /** The last second of a phase: one soft tick. */

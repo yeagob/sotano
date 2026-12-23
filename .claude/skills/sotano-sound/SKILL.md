@@ -49,7 +49,7 @@ Layer them as separate voices where the budget allows (§5). Vary the level and 
 ### Intention and identity
 
 - **A player's action carries its intention.** The shot is the same family for both polarities, but the positive one sits brighter and shorter, the negative one darker and heavier, and both are recognisable at once. When a sound must say a choice, give the two choices a shared family and a clear difference in pitch centre, onset, glide and tail. Do not give them a different family.
-- **A pickup has an identity.** A pickup is a reward, so it must be memorable. Practices are warm and harmonic (a bell, a glassy fifth over a foundation). Bombs are mechanical and alive (a casing snap, a fuse, a pulse). Keys are brass and metal (a tick, an inharmonic bell, a spring). No two pickups share a shape, and none is a plain arpeggio of square or triangle notes.
+- **A pickup has an identity.** A pickup is a reward, so it must be memorable. Practices are warm and harmonic (a bell, a glassy fifth over a foundation). Bombs use the owner-approved former red-heart two-note chime (an explicit exception to layering and variation, #1235). Keys are brass and metal (a tick, an inharmonic bell, a spring). No two pickups share a shape, and none is a plain arpeggio of square or triangle notes.
 - **An event that happens often is quiet.** A cube bouncing, a footstep, a repeated tick: very soft, short, and retriggered (§5). A rare event can be loud.
 - **A heavy outcome is heavy.** A worm's tremor, a blast, a floor entry, a boss's strike. Tune them as the loudest sounds, and check the level table (§6).
 
