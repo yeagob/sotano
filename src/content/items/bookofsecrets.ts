@@ -13,7 +13,7 @@ export default defineItem({
   id: 'bookofsecrets',
   name: 'The Roots Recipe Book',
   description: 'What you learn below is worth writing down. A book of secrets keeps the remedies, the meals and the small arts in one place, so nothing you found has to be found twice.',
-  effect: 'Opens the Recipe Book (J, D-pad Down, or its tab in the menu): potion recipes that use parts, meals, and what each presence takes.',
+  effect: 'Opens recipes for potions made with parts of beings, meals, and what each presence takes. Find them in the Recipes tab of the Practices menu (J or D-pad Down).',
   pools: { roots: 1 },
   stackable: false,
   tags: ['throat', 'mind', 'potion'],
