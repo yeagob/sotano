@@ -26,6 +26,8 @@ export interface GenInputs {
   branchMobilityOnly?: boolean;
   /** New runs reserve Defy Gravity for its fixed branch. Missing retains the previous G65 lottery. */
   wallSlideBranchOnly?: boolean;
+  /** New runs have a finite exterior; missing preserves the original endless landscape of earlier G65 saves. */
+  finiteExterior?: boolean;
   /** New runs have a centred 3×3 Roots shaft and the pedestal behind it. Absent on earlier saves. */
   rootsExitAltarBehind?: boolean;
   /** The Roots' page the run started on (it decides floor 0's layout). */

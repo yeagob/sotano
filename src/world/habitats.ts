@@ -198,7 +198,9 @@ const FOREST_TOP = 20, HEIGHTS_FROM = 28;
 /** The zone of a column, or null where nothing lives. */
 export function zoneAt(t: BiomeTerrain, x: number, z: number): BiomeZone | null {
   if (Math.hypot(x - t.cx, z - t.cz) < BIOME_LIFE_FROM) return null;
-  const b = t.biomeOf(x, z), h = t.heightOf(x, z);
+  const b = t.biomeOf(x, z);
+  if (b === 'void') return null;
+  const h = t.heightOf(x, z);
   if (b === 'ice') return 'ice';
   if (h < 0) return null;
   if (b === 'desert') return 'desert';

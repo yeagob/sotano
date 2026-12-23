@@ -122,6 +122,34 @@ function kept(store: MetaStore) {
 }
 
 describe('the autosave in a whole Game (#497)', () => {
+  it('preserves the unbounded saved G65 map and starts new runs with straight world edges', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g } = await game(encodeSeed(42), store, runs);
+    const live = g as Any;
+    expect(settle(g)).toBeNull();
+    const fresh = g.snapshot(7000)!;
+    expect(fresh.inputs.finiteExterior).toBe(true);
+    const edge = live.dw.terrain.worldEdge;
+    expect(edge).toBeDefined();
+    expect(g.resume(fresh)).toEqual({ok:true});
+    expect(live.dw.terrain.worldEdge).toEqual(edge);
+    const input = {...fresh.inputs}; delete input.finiteExterior;
+    live.resumeInputs = input; live.begin(input.seed, null, GEN_VERSION);
+    expect(live.dw.terrain.worldEdge).toBeUndefined();
+    // A previous player who walked beyond today's edge must not fall on Continue.
+    const x = edge.maxX + 100, z = live.dw.terrain.cz;
+    const y = live.dw.terrain.height(x,z) + live.dw.terrain.surfaceY + 1;
+    g.player.spawnAt(x + .5, y, z + .5);
+    expect(settle(g)).toBeNull();
+    const previous = g.snapshot(7000)!;
+    expect(previous.inputs).not.toHaveProperty('finiteExterior');
+    expect(g.resume(previous)).toEqual({ok:true});
+    expect(g.player.body.x).toBeCloseTo(x+.5); expect(g.player.body.y).toBeCloseTo(y);
+    expect(live.dw.terrain.worldEdge).toBeUndefined();
+    expect(g.snapshot(7000)?.world.fingerprints).toEqual(previous.world.fingerprints);
+    g.newRun(42); expect(live.dw.terrain.worldEdge).toEqual(edge);
+  });
+
   it('continues a pre-unique Acceptance run with all earned containers, while Rebirth carries only one', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const { g } = await game(encodeSeed(42), store, runs);
