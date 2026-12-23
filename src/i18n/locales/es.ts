@@ -1099,6 +1099,7 @@ export const ES: Catalog = {
     'inv.close': 'Tab para cerrar',
     'inv.carried': 'En la mano',
     'inv.hand': 'Llevas',
+    'inv.consumeInPlay': 'Para consumirlo, selecciónalo y usa {key} al volver al juego.',
     'inv.choose': 'Enter o un número lo elige como objeto activo',
     'inv.choose.pad': 'A lo elige como objeto activo',
     'inv.choose.touch': 'Tócalo para elegirlo como objeto activo',

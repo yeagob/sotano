@@ -1103,6 +1103,7 @@ const messages = {
   'inv.close': 'Tab to close',
   'inv.carried': 'In hand',
   'inv.hand': 'Carried',
+  'inv.consumeInPlay': 'To consume it, select it and use {key} when you return to play.',
   'inv.choose': 'Enter or a number makes it the active item',
   'inv.choose.pad': 'A makes it the active item',
   'inv.choose.touch': 'Tap it to make it the active item',

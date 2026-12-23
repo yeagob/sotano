@@ -1105,11 +1105,14 @@ export class Hud {
     return d.kind === 'instant' ? t('potion.duration.instant') : t('potion.duration.rooms', { rooms: flaskSeconds(f) });
   }
 
-  /** The "In hand" block at the top of the inventory when a flask or meal is the active item: name, effect, duration. */
-  private inHandBlock(f: Flask): string {
+  /** The same flask-specific readout for the equipped and the highlighted flask (which may differ). */
+  private flaskEffectBlock(f: Flask): string {
     const readout = potionStatReadout(f);
-    const effect = readout ? `<p>${readout}</p>` : `<p>${esc(flaskEffect(f))}</p><small>${esc(this.potionDuration(f))}</small>`;
-    return `<section class="in-hand"><h3>${th('inv.carried')}</h3><b class="d-name">${esc(flaskName(f))}</b>${effect}</section>`;
+    return readout ? `<p>${readout}</p>` : `<p>${esc(flaskEffect(f))}</p><small>${esc(this.potionDuration(f))}</small>`;
+  }
+
+  private inHandBlock(f: Flask): string {
+    return `<section class="in-hand"><h3>${th('inv.carried')}</h3><b class="d-name">${esc(flaskName(f))}</b>${this.flaskEffectBlock(f)}</section>`;
   }
 
   private slotUrl(m: number) {
@@ -2520,10 +2523,13 @@ export class Hud {
   }
 
   private carriedDetail(c: Carried) {
-    const source = typeof c !== 'number' && !isFlask(c) && c.familyItem
-      ? `<p>${esc(partText(c).description)}</p>` : '';
-    return `<div class="detail"><header class="d-head"><div><b class="d-name">${esc(this.carriedLabel(c))}</b></div></header>` +
-      `<section class="d-block">${source}<p>${th(forDevice('inv.choose', activeDevice()))}</p></section></div>`;
+    const header = `<div class="detail"><header class="d-head"><div><b class="d-name">${esc(this.carriedLabel(c))}</b></div></header>`;
+    if (isFlask(c)) {
+      const hint = th('inv.consumeInPlay', { key: keyLabel('drink', activeDevice()) });
+      return header + `<section class="d-block">${this.flaskEffectBlock(c)}<p class="d-consume-hint"><small>${hint}</small></p></section></div>`;
+    }
+    const source = typeof c !== 'number' && c.familyItem ? `<p>${esc(partText(c).description)}</p>` : '';
+    return header + `<section class="d-block">${source}<p>${th(forDevice('inv.choose', activeDevice()))}</p></section></div>`;
   }
 
   private carriedLabel(c: Carried): string {
