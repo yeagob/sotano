@@ -160,8 +160,9 @@ describe('the Shadow: the mirror', () => {
   it('no cap beyond your own power: a strong build gives its damage, converted, and its speed', () => {
     const m = mirrorOf(['meditations', 'breakingbread', 'kairos']);
     expect(m.practices).toEqual(['meditations']);
-    const yours = computeStats(ITEM_BY_ID.get('meditations')!.stats!.map(s => ({ ...s, source: 'meditations' }) as StatMod));
-    expect(yours.damage).toBeCloseTo((3.5 + 2) * 3, 9);
+    const yours = computeStats(ITEM_BY_ID.get('meditations')!.copyStats![0].map(s => ({ ...s, source: 'meditations', family: 'meditations' }) as StatMod));
+    expect(yours.damage).toBeCloseTo(3.5 * 2.5, 9);
+    expect(mirrorOf(['meditations', 'meditations']).shot.damage).toBeCloseTo(3.5 * 5 * POINTS_PER_DAMAGE, 9);
     expect(m.shot.damage).toBeCloseTo(yours.damage * POINTS_PER_DAMAGE, 9);
     const fast = mirrorOf(['selfreliance', 'triangulation', 'stoic', 'flow']);
     expect(fast.shot.strands).toEqual([1, 0.6, 0.6]);
