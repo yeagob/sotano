@@ -2134,7 +2134,7 @@ export const ES: Catalog = {
       acceptance: {
         name: 'Aceptación',
         description: 'Cuando aprendes a desear lo que ya tienes, la felicidad deja de estar en otra parte.',
-        effect: 'Las explosiones de tus bombas y de tus bloques lanzados ya no te dañan. +1 contenedor de corazón.',
+        effect: 'Las explosiones de tus bombas ya no te dañan. +1 contenedor de corazón.',
       },
       arttherapy: {
         name: 'Arteterapia',
@@ -2463,12 +2463,12 @@ export const ES: Catalog = {
       'art-of-nourishment': {
         name: 'El arte de nutrirte',
         description: 'Aprender qué te nutre es una práctica en sí misma.',
-        effect: 'Abre un recetario de pociones hechas exclusivamente con ingredientes vegetales y minerales.',
+        effect: 'Abre un recetario de pociones vegetales y minerales. Lo encontrarás en la pestaña Nutrición del menú de prácticas.',
       },
       bookofsecrets: {
         name: 'El recetario de las raíces',
         description: 'Lo que aprendes abajo merece escribirse. Un libro de secretos guarda los remedios, las comidas y las pequeñas artes en un solo sitio, para que nada de lo que encontraste haya que encontrarlo dos veces.',
-        effect: 'Abre el libro de recetas (J, cruceta abajo, o su pestaña en el menú): recetas de pociones con partes de seres, comidas y lo que toma cada presencia.',
+        effect: 'Abre las recetas de pociones con partes de seres, las comidas y lo que toma cada presencia. Las encontrarás en la pestaña Recetas del menú de prácticas (J o cruceta abajo).',
       },
     },
 
