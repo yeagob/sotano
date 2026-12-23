@@ -98,7 +98,7 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
 
   it('has six synergy achievements, one first time per synergy, each waiting for a real synergy of content/synergies.ts', () => {
     const synergies = ACHIEVEMENTS.filter(d => d.id.startsWith('synergy.'));
-    expect(ids(synergies)).toEqual(['synergy.spider-sense', 'synergy.somatic-release', 'synergy.compound-effect', 'synergy.flooding', 'synergy.hearth', 'synergy.doublehelix']);
+    expect(ids(synergies)).toEqual(['synergy.spider-sense', 'synergy.kali', 'synergy.compound-effect', 'synergy.flooding', 'synergy.hearth', 'synergy.doublehelix']);
     for (const d of synergies) {
       expect(d.on).toBe('synergyOn');
       expect(d.times).toBeUndefined();
@@ -571,5 +571,17 @@ describe('mastery (MASTERY §1)', () => {
     const state: AchievementState = { achievements: {}, counts: { 'meditation.ground': 2 } };
     expect(mastery(state)).toBe(0);
     expect(isUnlocked(state, 'meditation.ground')).toBe(false);
+  });
+});
+
+describe('Kali replaces Somatic Release (#1170)', () => {
+  it('grants Kali when its two-copy synergy activates and preserves the old award as history', () => {
+    expect(RETIRED_ACHIEVEMENTS).toContain('synergy.somatic-release');
+    expect(ids(ACHIEVEMENTS)).not.toContain('synergy.somatic-release');
+    const old = { achievements: { 'synergy.somatic-release': 123 }, counts: {} };
+    const result = run(old, 'synergyOn', { synergy: 'kali' });
+    expect(result.unlocked.map(d => d.id)).toContain('synergy.kali');
+    expect(result.state.achievements['synergy.somatic-release']).toBe(123);
+    expect(ACHIEVEMENTS).toHaveLength(100);
   });
 });

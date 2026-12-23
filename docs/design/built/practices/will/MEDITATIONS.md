@@ -17,11 +17,12 @@ Sitting with yourself every day. Every intention lands with enormous weight.
 
 ## What it does
 
-Damage x3, then +2. The strongest damage boost in the game.
+The first copy multiplies Force by 2.5 and adds one inventory slot. A second copy makes Force ×5 total and awakens Kali, revealing the current floor plan without secret or reward markers. Two copies maximum.
 
 ## Stats and events
 
-- damage: x3, then +2
+- Force: ×2.5 with one copy, ×5 total with two.
+- Carry: +1 total. Kali reveals room layout while two copies are held, including on entering a new floor; Prescience alone controls practice markers and the compass.
 
 ## Synergies and chakra
 

@@ -5,10 +5,11 @@ export default defineItem({
   id: 'meditations',
   name: 'Daily Meditation',
   description: 'Sitting with yourself every day. Every intention lands with enormous weight.',
-  effect: 'Force ×3, then +2. The strongest force boost in the game.',
+  effect: 'Increases Force by 150% and adds one inventory slot.',
   inspiredBy: 'Santiago Dopazo, on daily meditation; the Eastern meditation traditions',
   pools: { treasure: 1, vault: 2 },
-  tags: ['crown', 'will', 'mind', 'intent'],
+  tags: ['crown', 'will', 'mind', 'intent', 'kali-meditation'],
+  maxCopies: 2,
   color: pal('path.will.glow'),
   quality: 4,
   icon: {
@@ -64,8 +65,9 @@ export default defineItem({
     ],
     palette: { 'a': 0x2b1d18, 'b': 0x634d36, 'c': 0x66411c, 'd': 0x9c4b22, 'e': 0xca7622, 'f': 0xe8803f, 'g': 0xf2c14e, 'h': 0xfff1a8 },
   },
-  stats: [
-    { stat: 'damage', layer: 'mul', value: 3 },
-    { stat: 'damage', layer: 'add', value: 2 },
+  // Copy multipliers add their bonuses within a family: 2.5 then 3.5 = ×5 total.
+  copyStats: [
+    [{ stat: 'damage', layer: 'mul', value: 2.5 }, { stat: 'carry', layer: 'add', value: 1 }],
+    [{ stat: 'damage', layer: 'mul', value: 3.5 }],
   ],
 });

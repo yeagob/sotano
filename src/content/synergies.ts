@@ -2,7 +2,6 @@ import { befriend } from '../game/friend-intentions';
 import { sameMaterial } from './materials';
 import { defineSynergy, hook, type SynergyDef } from '../items/types';
 import { CHAIN_SOURCE, NEIGHBOURS } from './items/habitstack';
-import { VOLATILE, VOLATILE_POSITIVE } from './items/catharsis';
 import { HEARTH } from '../combat/hearth';
 import { SPECTRAL_INTENT } from '../combat/spectral';
 import { CHAKRA_THRESHOLD } from './chakras';
@@ -29,11 +28,10 @@ export const SYNERGIES: readonly SynergyDef[] = [
     weapon: { id: 'greatcut', priority: 100 },
   }),
   defineSynergy({
-    id: 'somatic_release',
-    name: 'Somatic Release',
-    description: 'Kicked blocks burst too.',
-    requires: ['catharsis', 'grounding'],
-    hooks: [hook('kick', e => { e.tags.add(VOLATILE); if (e.polarity === 'positive') e.tags.add(VOLATILE_POSITIVE); }, { id: 'arm-kicks' })],
+    id: 'kali',
+    name: 'Kali',
+    description: 'The goddess who destroys ignorance: the current floor plan is revealed.',
+    requires: [{ tag: 'kali-meditation', count: 2 }],
   }),
   defineSynergy({
     id: 'compound_effect',
