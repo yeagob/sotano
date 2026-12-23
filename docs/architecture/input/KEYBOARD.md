@@ -64,3 +64,7 @@ The news panel ([NEWS](../../design/built/feel/NEWS.md)) takes Escape or a click
 The play button requests pointer lock from its click. If the browser denies it, play continues with an unlocked pointer: mouse movement and buttons still work within the window, and Escape pauses. Looking is limited by the screen edges until the pointer is repositioned. Leaving the window pauses as usual. A pending denied request cannot resume a game that was paused in the meantime.
 
 In the title and pause menus, Tab and Shift+Tab move focus. Enter or Space activates a control. Escape returns from an Options page or cancels the new-run confirmation.
+
+## Browser close shortcut
+
+During focused play, if the browser delivers a cancellable Ctrl+W over the playing surface, the game ignores it instead of treating it as movement or a close request. A browser can reserve this shortcut and close its tab before the game receives a key event. Menus, text fields, Shift+W, and other shortcuts are unchanged. No keyboard permission is requested.

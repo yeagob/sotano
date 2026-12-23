@@ -126,8 +126,20 @@ export class Input {
   sensitivity = 0.0022;
   onPadChange: ((connected: boolean) => void) | null = null;
 
-  constructor(private el: HTMLElement) {
+  constructor(private el: HTMLElement, isWorldInteractive: () => boolean = () => false) {
     addEventListener('keydown', e => {
+      // Chrome and other browsers may reserve Ctrl+W without dispatching anything. Only cancel a
+      // delivered plain Ctrl+W over this game's playing surface; no keyboard lock or navigation trap.
+      if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && !e.isComposing
+        && e.key?.toLowerCase() === 'w' && e.cancelable && !e.defaultPrevented
+        && this.playing && !this.modal && !this.practiceCardOpen && isWorldInteractive()
+        && !document.hidden && document.hasFocus()) {
+        const surface = (target: EventTarget | null) => target === this.el || target === document.body || target === document.documentElement;
+        if ((surface(e.target) || e.target === document || e.target === window) && surface(document.activeElement)) {
+          e.preventDefault();
+          return; // the cancelled chord is not a W movement/double-tap either
+        }
+      }
       this.use('keyboard');
       const inFullscreen = typeof document !== 'undefined' && !!document.fullscreenElement;
       if (this.fullscreenEscape.takes(e.code, inFullscreen, performance.now())) return;

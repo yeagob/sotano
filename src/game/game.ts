@@ -1041,7 +1041,8 @@ export class Game {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.autoClear = false;
-    this.input = new Input(canvas);
+    this.input = new Input(canvas, () => !this.backdropOnly && !this.paused && !this.rite.active
+      && !this.hud.newsOpen && !this.hud.bannerOpen && this.worldRuns(this.input.playing));
     this.touch = new TouchControls(this.input);
     // the phone's way back to fullscreen after it was left (#161); its failures use the shared toast
     new FullscreenButton(this.input, key => this.hud.toast(key));
