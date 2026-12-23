@@ -147,12 +147,21 @@ describe('the shot, the practice, the bomb and the key (redesigned)', () => {
         expect(t.m.peak, name).toBeLessThan(-6);
         expect(t.m.peak, name).toBeGreaterThan(-24);
         expect(t.m.length, name).toBeLessThan(max);
-        expect(t.oscs.length, name).toBeGreaterThanOrEqual(3);
+        expect(t.oscs.length, name).toBeGreaterThanOrEqual(name === 'bomb' ? 2 : 3);
         expect(t.oscs.length, name).toBeLessThanOrEqual(VOICE_BUDGET.oscillators);
-        expect(t.noises.length, name).toBeGreaterThanOrEqual(1);
+        expect(t.noises.length, name).toBeGreaterThanOrEqual(name === 'bomb' ? 0 : 1);
         expect(t.noises.length, name).toBeLessThanOrEqual(VOICE_BUDGET.noises);
       }
     }
+  });
+
+  it('the approved bomb cue is the previous healing sound, sample for sample', () => {
+    const formerHeart = take(audio.sfx3.heal, 0.6);
+    const bomb = take(audio.sfx3.bombPickup, 0.6);
+    expect(bomb.oscs).toHaveLength(2);
+    expect(bomb.noises).toHaveLength(0);
+    // The sample clocks differ, hence the tiny floating-point tolerance.
+    for (let i = 0; i < bomb.buf.length; i++) expect(Math.abs(bomb.buf[i] - formerHeart.buf[i])).toBeLessThan(1e-5);
   });
 
   it('suppresses rapid repeats and creates no pickup voice when effects are muted', () => {

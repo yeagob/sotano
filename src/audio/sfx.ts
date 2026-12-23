@@ -126,9 +126,9 @@ const lastPlay = new Map<string, number>();
  * for a cue with a retrigger rule (cues.ts RETRIGGER), quieter when it fired a moment ago and dropped when it fired just
  * now. A dropped play keeps the last play's time, so a stream faster than the gap still sounds once per gap.
  */
-function voice(name: string, build: () => void) {
+function voice(name: string, build: () => void, varyLevel = true) {
   if (!ctx || silent()) return;
-  let g = variedGain(soundFx.random());
+  let g = varyLevel ? variedGain(soundFx.random()) : 1;
   const rule = RETRIGGER[name];
   if (rule) {
     const now = ctx.currentTime, k = retriggerGain(now - (lastPlay.get(name) ?? -Infinity), rule);
@@ -657,18 +657,8 @@ export const sfx3 = {
     shaped(1046.5 * k, 0.36, 'triangle', 0.115, [], 0.009, 0.085);
     shaped(1046.5 * k, 0.31, 'sine', 0.040, [], 0.011, 0.285);
   }),
-  /** A hollow metal double knock: bright casing strike, then a lower latch. Unlike the key's rising spring. */
-  bombPickup: () => voice('sfx3.bombPickup', () => {
-    const k = nudge(1);
-    noise(0.008, 0.095, jitter(3000), 1.1);
-    shaped(690 * k, 0.20, 'triangle', 0.15, [[1.05, 0], [1, 0.025]]);
-    shaped(1590 * k, 0.12, 'sine', 0.075);
-    shaped(285 * k, 0.14, 'sine', 0.09, [[1.18, 0], [1, 0.035]]);
-    const latch = 0.115;
-    noise(0.013, 0.08, jitter(2250), 2, master, 0, latch);
-    shaped(455 * k, 0.23, 'triangle', 0.15, [[1.04, 0], [1, 0.025]], 0.003, latch);
-    shaped(1050 * k, 0.15, 'sine', 0.065, [], 0.003, latch);
-  }),
+  /** The owner chose the previous red-heart pickup's exact two ascending notes for bombs. */
+  bombPickup: () => voice('sfx3.bombPickup', () => notes([523, 784], 0.09, 0.15, 'sine', 0.15), false),
   /** Lucid Dream starts: a soft low swell that opens upward, the walls going thin. */
   phaseStart: () => { tone(196, 0.5, 'sine', 0.12, 2); tone(392, 0.6, 'sine', 0.1, 1.5, master, 0.14); },
   /** The last second of a phase: one soft tick. */
