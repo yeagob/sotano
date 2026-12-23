@@ -109,6 +109,7 @@ describe('Tender la mano: the practice', () => {
 describe('the right button: placement still wins (one rule, rightButtonVerb)', () => {
   it('a block in hand in the placement zone places; anything else with the practice is the hook; without it, place', () => {
     expect(rightButtonVerb({ hook: true, holding: true, placeZone: true })).toBe('place');
+    expect(rightButtonVerb({ hook: true, roped: true, holding: true, placeZone: true })).toBe('hook');
     expect(rightButtonVerb({ hook: true, holding: true, placeZone: false })).toBe('hook');
     expect(rightButtonVerb({ hook: true, holding: false, placeZone: true })).toBe('hook');
     expect(rightButtonVerb({ hook: true, holding: false, placeZone: false })).toBe('hook');
@@ -118,7 +119,8 @@ describe('the right button: placement still wins (one rule, rightButtonVerb)', (
   it('the touch use button shows the hook while a rope is out, or while it can bite and no flask is on top', () => {
     const base = { hook: true, roped: false, holding: false, placeZone: false, target: true, flask: false };
     expect(useButtonHooks(base)).toBe(true);
-    expect(useButtonHooks({ ...base, target: false })).toBe(false);
+    expect(useButtonHooks({ ...base, target: false })).toBe(true);
+    expect(useButtonHooks({ ...base, target: false, holding: true })).toBe(false);
     expect(useButtonHooks({ ...base, flask: true, holding: true })).toBe(false);
     expect(useButtonHooks({ ...base, holding: true, placeZone: true })).toBe(false);
     expect(useButtonHooks({ ...base, holding: true, placeZone: false })).toBe(true);

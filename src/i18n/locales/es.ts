@@ -2221,7 +2221,7 @@ export const ES: Catalog = {
       irimi: {
         name: 'Irimi',
         description: "Muévete deprisa sin perder tu centro.",
-        effect: 'Doble toque en una dirección (doble empujón del stick, o el botón del cuerpo en el móvil) para impulsarte 4,5 bloques en esa dirección. Impulso hacia delante mirando hacia arriba para subir (hasta 3,5 bloques). Intocable mientras impulsas: cada proyección que atraviesas recibe 7 de daño, y los bloques en tu camino se rompen (hasta la piedra profunda; la obsidiana, los marcos y lo más duro te detienen, y el impulso nunca excava bajo tus pies). Enfriamiento de 0,8 s; un impulso en el aire hasta que aterrizas. En el agua, el impulso cubre la mitad del camino. Un impulso horizontal durante el primer, segundo, tercer o cuarto salto te lleva 2, 4, 8 o 16 veces más lejos sin cambiar la altura del salto.',
+        effect: 'Doble toque en una dirección (doble empujón del stick, o el botón del cuerpo en el móvil) para impulsarte 4,5 bloques en esa dirección. Impulso hacia delante mirando hacia arriba para subir (hasta 3,5 bloques). Intocable mientras impulsas: cada proyección que atraviesas recibe 7 de daño, y los bloques a tu paso se rompen.',
       },
       fartlek: {
         name: "Caminar a tu propio ritmo",

@@ -137,9 +137,10 @@ export class Player implements Actor {
   dashDir: DashDir | null = null;
   dashHits = new Set<ActorId>();
   private dashFloor = 0;
-  private dashFollowsJump = false;
-  /** Successful dry jump presses in this flight. Falling, swimming and automatic pops are not jumps. */
-  private dashJumps = 0;
+  private dashFollowsGravity = false;
+  /** Dry airborne Irimi continues travelling after its short combat dash, until supported again. */
+  private dashAirTravel = false;
+  get airTravelActive() { return this.dashAirTravel && !this.body.onGround; }
   private dashV = { x: 0, y: 0, z: 0 };
   /** How far through the dash the body is, 0 to 1 (0 when it is not dashing). */
   get dashProgress() { return this.dashT > 0 ? 1 - this.dashT / DASH_TIME : 0; }
@@ -297,7 +298,7 @@ export class Player implements Actor {
     this.holdT = 0;
     this.ice.reset();
     this.waterLeapRequested = this.waterLeapUsed = this.waterLeapWasWet = false;
-    this.dashJumps = 0;
+    this.endAirTravel();
     this.airStep = 0;
     this.jumpWallContact = false;
     this.jumpBuffer = 0;
@@ -311,7 +312,7 @@ export class Player implements Actor {
     this.muteT = 0;
     this.float = false;
     this.dashT = 0; this.dashCool = 0; this.dashAirUsed = false; this.dashAge = Infinity;
-    this.dashJumps = 0; this.dashFollowsJump = false;
+    this.dashAirTravel = false; this.dashFollowsGravity = false;
   }
 
   /**
@@ -325,7 +326,7 @@ export class Player implements Actor {
    * the cooldown, a dash under way, a carry or a hold, and a second dash in the air before landing. It is
    * invulnerable for its length (a hit cannot land while it lasts), and a dash in water covers half the way.
    */
-  startDash(dir: DashDir, dashStat: number, medium: PlayerMedium): boolean {
+  startDash(dir: DashDir, dashStat: number, medium: PlayerMedium, allowAirTravel = true): boolean {
     if (!(dashStat >= 1) || this.dashCool > 0 || this.dashT > 0 || this.dead || this.carrying || this.heldT > 0) return false;
     const b = this.body;
     if (!b.onGround) {
@@ -333,9 +334,10 @@ export class Player implements Actor {
       this.dashAirUsed = true;
     }
     const wet = !!(medium.feet?.fluid || medium.head?.swim);
-    const { displacement: d, cooldown, followsJump } = irimiDash(dir, this.yaw, this.pitch, wet, dashStat,
-      b.onGround || this.flying || this.float ? 0 : this.dashJumps);
-    this.dashFollowsJump = followsJump;
+    const { displacement: d, cooldown, airTravel, followsGravity } = irimiDash(dir, this.yaw, this.pitch, wet, dashStat,
+      allowAirTravel && !b.onGround && !this.flying && !this.float && !this.ghost);
+    this.dashAirTravel = airTravel;
+    this.dashFollowsGravity = followsGravity;
     this.dashV = { x: d.x / DASH_TIME, y: d.y / DASH_TIME, z: d.z / DASH_TIME };
     this.dashT = DASH_TIME;
     this.dashCool = cooldown;
@@ -351,13 +353,23 @@ export class Player implements Actor {
     return true;
   }
 
+  /** Finishes sustained travel, without changing ordinary grounded, aimed or wet dashes. */
+  private endAirTravel(stopVelocity = false) {
+    if (!this.dashAirTravel) return;
+    this.dashAirTravel = false;
+    this.dashFollowsGravity = false;
+    this.dashT = 0;
+    this.dashV = { x: 0, y: 0, z: 0 };
+    if (stopVelocity) this.body.vx = this.body.vz = 0;
+  }
+
   /** One frame of a dash: a straight line at dash speed, through the voxel collision, sliding along walls and stopping at ceilings. */
   private dashStep(dt: number, solid: (x: number, y: number, z: number) => boolean, hooks: PlayerHooks) {
     const step = Math.min(dt, this.dashT);
     this.dashT -= step;
     const b = this.body, v = this.dashV;
-    if (this.dashFollowsJump) {
-      // Preserve the jump's normal vertical physics. Keep travel/mining bounded per voxel even at 16×.
+    if (this.dashFollowsGravity) {
+      // Airborne horizontal travel uses normal gravity and bounded collision/mining steps.
       b.vy = Math.max(-40, b.vy - GRAVITY * dt);
       const rise = b.vy, beganGrounded = b.onGround;
       const n = Math.max(1, Math.ceil(Math.hypot(v.x, b.vy, v.z) * step / DASH_SAMPLE));
@@ -370,9 +382,10 @@ export class Player implements Actor {
         if (wasGround && b.vy === 0) b.onGround = true;
         if (b.vx === 0) v.x = 0;
         if (b.vz === 0) v.z = 0;
+        if (b.onGround && !beganGrounded) break;
       }
-      if (dt > step && b.vy !== 0) {
-        b.vx = b.vz = 0;
+      if (dt > step && b.vy !== 0 && !b.onGround) {
+        b.vx = v.x; b.vz = v.z;
         moveBody(solid, b, dt - step);
       }
       if (b.onGround && !beganGrounded && rise < -2) hooks.land(-rise, b.x, b.y, b.z);
@@ -389,8 +402,9 @@ export class Player implements Actor {
     if (this.dashT <= 0) {
       this.dashT = 0;
       // no fall build-up after a dash: the vertical speed restarts at 0
-      b.vx = b.vz = 0;
-      if (!this.dashFollowsJump) b.vy = 0;
+      if (!this.dashAirTravel) b.vx = b.vz = 0;
+      if (!this.dashFollowsGravity) b.vy = 0;
+      v.y = 0;
     }
   }
 
@@ -476,12 +490,13 @@ export class Player implements Actor {
     this.ropeReleasedByMove = false;
     this.dashCool = Math.max(0, this.dashCool - dt);
     if (b.onGround) this.dashAirUsed = false;
-    if (b.onGround || medium.feet?.fluid || medium.head?.swim || this.flying || opts.phased || this.carrying) this.dashJumps = 0;
+    if (b.onGround || medium.feet?.fluid || medium.head?.swim || this.flying || this.float || opts.phased || this.carrying || this.ghost || this.dead || this.heldT > 0 || stats.dash < 1 || this.grapple.rope)
+      this.endAirTravel(b.onGround || !!medium.feet?.fluid || !!medium.head?.swim);
     // crouching is a stance, not a move: it changes the body's height before anything moves it (a dash keeps it)
     // A crouch press lowers the camera immediately; keep the lip visible just before that press for this tick.
     const eyeBeforeStance = b.y + this.eyeHeight;
     this.setStance(stats.crouch >= 1 && input.held('crouch'), solid);
-    if (input.hit('dash') && input.dashDir) this.startDash(input.dashDir, stats.dash, medium);
+    if (input.hit('dash') && input.dashDir) this.startDash(input.dashDir, stats.dash, medium, !opts.phased);
     this.airForce.x = this.airForce.z = 0; this.airControl = 0;
     this.sandGliding = false;
     if (!opts.dune || !b.onGround || this.carrying || this.dashT > 0 || this.flying || opts.phased) this.duneStride.stop();
@@ -493,6 +508,14 @@ export class Player implements Actor {
     else if (this.dashT > 0) this.dashStep(dt, solid, hooks);
     else if (this.flying || opts.phased) this.flyStep(dt, input, solid);
     else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, eyeBeforeStance, opts.air, opts.dune);
+    if (this.dashAirTravel) {
+      if (b.onGround || this.ledge || this.cling) this.endAirTravel(true);
+      else if (this.dashT === 0) {
+        // A blocked axis stops rather than restarting into the same obstruction.
+        if (Math.abs(b.vx) < 1e-6) this.dashV.x = 0;
+        if (Math.abs(b.vz) < 1e-6) this.dashV.z = 0;
+      }
+    }
     this.dashAge += dt;
     if (b.onGround && !this.sandGliding) this.walkPhase += Math.hypot(b.vx, b.vz) * dt;
     this.fireCooldown -= dt;
@@ -662,6 +685,11 @@ export class Player implements Actor {
     if (!swinging) {
       b.vx = ownX + (wx * speed - ownX) * blend + this.pushX;
       b.vz = ownZ + (wz * speed - ownZ) * blend + this.pushZ;
+      // The sustained part is travel, not another strike. Keep the chosen direction independently of keys and jump count.
+      if (this.airTravelActive && Math.hypot(this.dashV.x, this.dashV.z) > 1e-6) {
+        b.vx = this.dashV.x + this.pushX;
+        b.vz = this.dashV.z + this.pushZ;
+      }
     }
     // the air's forces act only on a body off the ground (the collision's own ground test) and out of the water. Each is
     // integrated as part of the walk's own pull: it moves the velocity the walk settles at by force / rate, so pushing
@@ -717,13 +745,11 @@ export class Player implements Actor {
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat), 0, 'rope');
         if (v !== null) {
           b.vy = v;
-          if (!fluid && !swim && v > 0) this.dashJumps++;
         }
       } else if (this.jumpBuffer > 0 && this.coyote > 0) {
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat) * (fluid ? Math.sqrt(WADE_JUMP) : 1), 0);
         if (v !== null) {
           b.vy = v;
-          if (!fluid && v > 0) this.dashJumps++;
           if (b.onGround) { this.airStep = 0; this.mantledGround = false; }
         }
         this.jumpBuffer = 0; this.coyote = 0;
@@ -734,7 +760,6 @@ export class Player implements Actor {
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat * LADDER[step]), this.airStep);
         if (v !== null) {
           b.vy = v;
-          if (!fluid && v > 0) this.dashJumps++;
         }
         this.jumpBuffer = 0;
         this.clingDrop = false;

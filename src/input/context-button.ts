@@ -60,6 +60,8 @@ export function bodyDashDir(stickX: number, stickY: number): DashDir {
 export interface RightButtonState {
   /** Tender la mano is held (the `grapple` stat). */
   hook: boolean;
+  /** Already attached: the same hook action must release or reel before placing. */
+  roped?: boolean;
   /** The hand holds something to place (a block, a part or a flask: what `place` sets down). */
   holding: boolean;
   /** The aim meets a block within the placing reach (the `reach` stat): the placement zone. */
@@ -73,6 +75,7 @@ export interface RightButtonState {
  * before, when nothing is in reach).
  */
 export function rightButtonVerb(s: RightButtonState): 'place' | 'hook' {
+  if (s.hook && s.roped) return 'hook';
   if (s.holding && s.placeZone) return 'place';
   return s.hook ? 'hook' : 'place';
 }
@@ -92,5 +95,5 @@ export interface UseButtonState extends RightButtonState {
 export function useButtonHooks(s: UseButtonState): boolean {
   if (!s.hook) return false;
   if (s.roped) return true;
-  return s.target && !s.flask && rightButtonVerb(s) === 'hook';
+  return (s.target || !s.holding) && !s.flask && rightButtonVerb(s) === 'hook';
 }
