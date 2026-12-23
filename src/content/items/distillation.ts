@@ -1,12 +1,12 @@
 import { pal } from '../palette';
 import { defineItem } from '../../items/types';
-import { pct, stackOf, stackOnDrink } from './stacking';
+import { stackOnDrink } from './stacking';
 
 export default defineItem({
   id: 'distillation',
   name: 'Macerate',
   description: 'Given time and patience, everything yields its essence.',
-  effect: 'Jump height +7%. Each potion you drink adds another 7 percentage points, up to +49%.',
+  effect: 'Increases your jump height by 14%. Each of the first six potions adds 7 percentage points, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['solar', 'mind', 'potion', 'nourish'],
   color: pal('path.mind.glow'),
@@ -65,7 +65,7 @@ export default defineItem({
     palette: { 'a': 0x211d32, 'b': 0x28615b, 'c': 0x52759c, 'd': 0x5b487d, 'e': 0x5c3c39, 'f': 0x7e69ac, 'g': 0x84d9b0, 'h': 0xbcf3ed, 'i': 0xecaa43, 'j': 0xfffbec },
   },
   stackable: false,
-  stack: { ...stackOf(7, [{ stat: 'jump', layer: 'add', value: 0.07 }]), initial: 1 },
-  hooks: [stackOnDrink('potion', n => ({ value: pct(n, 0.07) }))],
-  messages: { stack: 'Macerate ({n}/7): jump +{value}%' },
+  stack: { max: 7, initial: 1, firstDouble: true, stats: [{ stat: 'jump', layer: 'mul', value: 1.07 }] },
+  hooks: [stackOnDrink('potion', n => ({ value: Math.round((n + 1) * 7) }), true)],
+  messages: { stack: 'Macerate ({n}/7): jump height +{value}%' },
 });

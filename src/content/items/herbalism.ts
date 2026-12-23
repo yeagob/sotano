@@ -1,12 +1,12 @@
 import { pal } from '../palette';
 import { defineItem } from '../../items/types';
-import { pct, stackOnDrink } from './stacking';
+import { stackOnDrink } from './stacking';
 
 export default defineItem({
   id: 'herbalism',
-  name: "Stay Hydrated",
+  name: 'Stay Hydrated',
   description: "We’re mostly water. When we don’t stay hydrated, we lose strength.",
-  effect: "Increases your force by 13%. Each of the first five potions you consume adds 13 percentage points, up to 78%.",
+  effect: 'Increases your force by 14%. Each of the first six potions adds 7 percentage points, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'potion', 'nourish'],
   color: pal('path.body.glow'),
@@ -65,7 +65,7 @@ export default defineItem({
     palette: { 'a': 0x211d32, 'b': 0x52759c, 'c': 0x5c3c39, 'd': 0x8fcbee, 'e': 0xbcf3ed, 'f': 0xecaa43, 'g': 0xffefc7, 'h': 0xfffbec },
   },
   stackable: false,
-  stack: { max: 6, initial: 1, stats: [{ stat: 'damage', layer: 'mul', value: 1.13 }] },
-  hooks: [stackOnDrink('potion', n => ({ value: pct(n, 0.13) }), true)],
-  messages: { stack: "Stay Hydrated ({n}/6): force +{value}%" },
+  stack: { max: 7, initial: 1, firstDouble: true, stats: [{ stat: 'damage', layer: 'mul', value: 1.07 }] },
+  hooks: [stackOnDrink('potion', n => ({ value: Math.round((n + 1) * 7) }), true)],
+  messages: { stack: 'Stay Hydrated ({n}/7): force +{value}%' },
 });
