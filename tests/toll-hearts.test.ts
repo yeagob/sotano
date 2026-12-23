@@ -255,7 +255,7 @@ describe('stacked copies at a practice toll, with the real inventory and window'
   }
   const tap = (hud: Rig, g: Rig, id: string) => hud.tollAct(g, id);
   const confirmAt = (hud: Rig, g: Rig, id: string) => { hud.selected = id; hud.confirmToll(g); };
-  const three = [{ id: 'teaceremony', stacks: 2 }, { id: 'teaceremony', stacks: 4 }, { id: 'teaceremony', stacks: 1 }];
+  const three = [{ id: 'breakingbread', stacks: 2 }, { id: 'breakingbread', stacks: 4 }, { id: 'breakingbread', stacks: 1 }];
   const kinds = (inv: Inventory) => inv.items.map(i => [i.uid, i.def.id, i.stacks]);
 
   it('each stacked copy is chosen on its own, by choosing its tile and by the keyboard confirm', () => {
@@ -278,7 +278,7 @@ describe('stacked copies at a practice toll, with the real inventory and window'
     tap(hud, g, 'item:2');
     tap(hud, g, 'pay');
     expect(g.st.open).toBe(true);
-    expect(kinds(inv)).toEqual([[uids[1], 'teaceremony', 4]]);
+    expect(kinds(inv)).toEqual([[uids[1], 'breakingbread', 4]]);
     expect(g.input.resume).toHaveBeenCalledTimes(1);
     expect(g.input.lock).not.toHaveBeenCalled();
     expect(hud.tollOpen).toBe(false);
@@ -291,11 +291,11 @@ describe('stacked copies at a practice toll, with the real inventory and window'
     tap(hud, g, 'item:2');
     tap(hud, g, 'pay');
     expect(g.st.open).toBe(true);
-    expect(kinds(inv)).toEqual([[uids[1], 'teaceremony', 4]]);
+    expect(kinds(inv)).toEqual([[uids[1], 'breakingbread', 4]]);
   });
 
   it('cannot pay more copies than the floor asks, and a copy that is not held is refused and spends nothing', () => {
-    const two = [{ id: 'teaceremony', stacks: 2 }, { id: 'teaceremony', stacks: 4 }];
+    const two = [{ id: 'breakingbread', stacks: 2 }, { id: 'breakingbread', stacks: 4 }];
     const owned = stackRig(6, two);
     tap(owned.hud, owned.g, 'item:0');
     tap(owned.hud, owned.g, 'item:1');
@@ -315,7 +315,7 @@ describe('stacked copies at a practice toll, with the real inventory and window'
   });
 
   it('a promised or harmful copy is refused at payment, even when its tile is chosen, and nothing else is spent', () => {
-    const { g, inv, hud } = stackRig(6, [{ id: 'teaceremony', stacks: 2 }, { id: 'menders-thread' }, { id: 'anxious-eating' }]);
+    const { g, inv, hud } = stackRig(6, [{ id: 'breakingbread', stacks: 2 }, { id: 'menders-thread' }, { id: 'anxious-eating' }]);
     const before = kinds(inv);
     tap(hud, g, 'item:0');
     tap(hud, g, 'item:1');
@@ -355,7 +355,7 @@ describe('stacked copies at a practice toll, with the real inventory and window'
   });
 
   it('the floor asks the same count however many copies are held: five copies pay four on floor 8, three is refused', () => {
-    const five = Array.from({ length: 5 }, () => ({ id: 'teaceremony', stacks: 1 }));
+    const five = Array.from({ length: 5 }, () => ({ id: 'breakingbread', stacks: 1 }));
     const { g, inv, hud } = stackRig(8, five);
     const pay = vi.spyOn(g, 'payToll');
     tap(hud, g, 'item:0');
@@ -376,9 +376,9 @@ describe('stacked copies at a practice toll, with the real inventory and window'
     tap(hud, g, 'item:2');
     tap(hud, g, 'pay');
     const saved = inv.serialize();
-    expect(saved).toEqual([{ id: 'teaceremony', stacks: 4 }]);
+    expect(saved).toEqual([{ id: 'breakingbread', stacks: 4 }]);
     const back = new Inventory(ITEM_BY_ID, [], new StatSheet(), () => createBus(), () => api);
     back.restore(saved);
-    expect(back.items.map(i => [i.def.id, i.stacks])).toEqual([['teaceremony', 4]]);
+    expect(back.items.map(i => [i.def.id, i.stacks])).toEqual([['breakingbread', 4]]);
   });
 });

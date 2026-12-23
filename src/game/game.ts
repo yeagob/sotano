@@ -7883,7 +7883,7 @@ export class Game {
     this.hud.toastDrinkHint('kitchen.cooked', { name: flaskName(meal), left: COOKS - k.cooks, total: COOKS });
   }
 
-  /** An intention on the alembic: a brew, a boil, or nothing (game/alembic.ts). */
+  /** An intention on the alembic: a brew, a polarity hint, or nothing (game/alembic.ts). */
   private hitLab(x: number, y: number, z: number, polarity: Polarity) {
     // Canonicalise both hits: the event belongs to the hearth and the finished flask to its stand.
     x = this.labAnchorX(x, y, z);
@@ -7898,10 +7898,9 @@ export class Game {
       this.pickups.add('flask', x + 1.5, y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
       if (a.unlimited) this.hud.toastDrinkHint('lab.brewedUnlimited', { name: flaskName(flask) });
       else this.hud.toastDrinkHint('lab.brewed', { name: flaskName(flask), left: BREWS - a.brews, total: BREWS });
-    } else if (r === 'boil') {
-      this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('ink.ash'), 24, 2, 0.1);
-      sfx.hit(3);
-      this.hud.toast('lab.boiled');
+    } else if (r === 'needs-positive' || r === 'needs-negative') {
+      sfx.denied();
+      this.hud.toast(r === 'needs-positive' ? 'lab.needsPositive' : 'lab.needsNegative');
     } else if (r === 'cold') this.hud.toast('lab.cold');
   }
 

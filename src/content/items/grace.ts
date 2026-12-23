@@ -1,12 +1,12 @@
 import { pal } from '../palette';
 import { defineItem } from '../../items/types';
-import { pct, stackOnDrink } from './stacking';
+import { stackOnDrink } from './stacking';
 
 export default defineItem({
   id: 'grace',
-  name: "Give Thanks for Your Food",
+  name: 'Give Thanks for Your Food',
   description: "Being thankful for our food helps every bite sit a little better",
-  effect: "Increases your fire rate by 13%. Each of your first five meals adds another 13 percentage points.",
+  effect: 'Increases your fire rate by 14%. Each of the first six meals adds 7 percentage points, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['heart', 'emotion', 'meal', 'nourish'],
   color: pal('path.emotion.glow'),
@@ -65,7 +65,7 @@ export default defineItem({
     palette: { 'a': 0x211d32, 'b': 0x342f49, 'c': 0x7e69ac, 'd': 0x84d9b0, 'e': 0xa35f38, 'f': 0xb5a2ef, 'g': 0xff9652, 'h': 0xffefc7 },
   },
   stackable: false,
-  stack: { max: 6, initial: 1, stats: [{ stat: 'fireRate', layer: 'mul', value: 1.13 }] },
-  hooks: [stackOnDrink('meal', n => ({ value: pct(n, 0.13) }), true)],
-  messages: { stack: 'Give Thanks for Your Food ({n}/6): fire rate +{value}%' },
+  stack: { max: 7, initial: 1, firstDouble: true, stats: [{ stat: 'fireRate', layer: 'mul', value: 1.07 }] },
+  hooks: [stackOnDrink('meal', n => ({ value: Math.round((n + 1) * 7) }), true)],
+  messages: { stack: 'Give Thanks for Your Food ({n}/7): fire rate +{value}%' },
 });

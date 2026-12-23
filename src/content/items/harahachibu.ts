@@ -1,12 +1,12 @@
 import { pal } from '../palette';
 import { defineItem } from '../../items/types';
-import { pct, stackOnDrink } from './stacking';
+import { stackOnDrink } from './stacking';
 
 export default defineItem({
   id: 'harahachibu',
-  name: "Eat Without Filling Up",
+  name: 'Eat Without Filling Up',
   description: "When you eat until you’re too full, your body feels clumsy and heavy.",
-  effect: "Increases your jump height by 13%. Each of the first five meals you consume adds 13 percentage points, up to 78%.",
+  effect: 'Increases your jump height by 14%. Each of the first six meals adds 7 percentage points, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'meal', 'nourish'],
   color: pal('path.body.glow'),
@@ -65,7 +65,7 @@ export default defineItem({
     palette: { 'a': 0x282638, 'b': 0x345759, 'c': 0x345861, 'd': 0x386f72, 'e': 0x436a78, 'f': 0x4a807d, 'g': 0x559b94, 'h': 0x5a8791, 'i': 0x9d633f, 'j': 0xa3bfad, 'k': 0xd18a48, 'l': 0xe8a351, 'm': 0xf6d69b, 'n': 0xffe3a2 },
   },
   stackable: false,
-  stack: { max: 6, initial: 1, stats: [{ stat: 'jump', layer: 'mul', value: 1.13 }] },
-  hooks: [stackOnDrink('meal', n => ({ value: pct(n, 0.13) }), true)],
-  messages: { stack: "Eat Without Filling Up ({n}/6): jump height +{value}%" },
+  stack: { max: 7, initial: 1, firstDouble: true, stats: [{ stat: 'jump', layer: 'mul', value: 1.07 }] },
+  hooks: [stackOnDrink('meal', n => ({ value: Math.round((n + 1) * 7) }), true)],
+  messages: { stack: 'Eat Without Filling Up ({n}/7): jump height +{value}%' },
 });

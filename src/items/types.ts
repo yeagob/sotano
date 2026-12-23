@@ -238,7 +238,7 @@ export interface ItemDef extends Effect {
   icon: ItemIcon;
   /** Stacks (docs/design/built/practices/STACKING.md): each held copy counts its own stacks; every
    *  stack adds the listed `add` value, or the percentage above 1 of a `mul` factor. Installed by the inventory. */
-  stack?: { max: number; stats: StatModSpec[]; initial?: number };
+  stack?: { max: number; stats: StatModSpec[]; initial?: number; firstDouble?: boolean };
   /** One-shot effect when picked up (heal, spawn something…). Never re-run by rebuilds or restores. */
   onGain?(api: ItemApi): void;
 }

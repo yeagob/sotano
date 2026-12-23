@@ -1,12 +1,12 @@
 import { pal } from '../palette';
 import { defineItem } from '../../items/types';
-import { amt, pct, stackOf, stackOnDrink } from './stacking';
+import { stackOnDrink } from './stacking';
 
 export default defineItem({
   id: 'nourishment',
   name: 'Nourishment',
   description: 'Care for the whole self: the body, the mind and the spirit are all fed by the same food.',
-  effect: 'Every potion or meal you drink: move speed +2%, force +0.15, jump +2.5%, fire rate +0.05 per second, up to 8 times (starts at 1).',
+  effect: 'Increases your movement speed, force, jump height and fire rate by 14%. Each of the first six meals or potions adds 7 percentage points to each, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'potion', 'meal', 'nourish'],
   color: pal('path.body.glow'),
@@ -64,15 +64,8 @@ export default defineItem({
     ],
     palette: { 'a': 0x211d32, 'b': 0x28615b, 'c': 0x40baab, 'd': 0x458b88, 'e': 0x84d9b0, 'f': 0xa35f38, 'g': 0xecaa43, 'h': 0xffefc7 },
   },
-  stack: stackOf(8, [
-    { stat: 'moveSpeed', layer: 'add', value: 0.02 },
-    { stat: 'damage', layer: 'add', value: 0.15 },
-    { stat: 'jump', layer: 'add', value: 0.025 },
-    { stat: 'fireRate', layer: 'add', value: 0.05 },
-  ]),
-  hooks: [stackOnDrink('any', n => ({
-    speed: pct(n, 0.02), damage: amt(n, 0.15), jump: pct(n, 0.025), rate: amt(n, 0.05),
-  }))],
-  messages: { stack: 'Nourishment ×{n}: move speed +{speed}%, force +{damage}, jump +{jump}%, fire rate +{rate} per second' },
-  onGain: api => { api.addStack(1); },
+  stackable: false,
+  stack: { max: 7, initial: 1, firstDouble: true, stats: [{ stat: 'moveSpeed', layer: 'mul', value: 1.07 }, { stat: 'damage', layer: 'mul', value: 1.07 }, { stat: 'jump', layer: 'mul', value: 1.07 }, { stat: 'fireRate', layer: 'mul', value: 1.07 }] },
+  hooks: [stackOnDrink('any', n => ({ value: Math.round((n + 1) * 7) }), true)],
+  messages: { stack: 'Nourishment ({n}/7): stats +{value}%' },
 });

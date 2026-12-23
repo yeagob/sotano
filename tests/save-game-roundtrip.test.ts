@@ -713,7 +713,7 @@ it('takes one exterior claim from a true defeat through pickup, alchemy, Continu
   const y = g.dw.terrain!.surfaceY + a.d;
   x.feedLab(a.x, y, a.z);
   expect(x.labAt(a.x, y, a.z).bulb).toEqual([part.carried]);
-  x.hitLab(a.x, y, a.z, 'positive');
+  x.hitLab(a.x, y, a.z, 'negative');
   expect(x.pickups.list.some((p: Any) => p.type === 'flask' && p.carried?.potion !== 'plain-tonic')).toBe(true);
   expect(settle(g)).toBeNull();
   const { h, first } = await roundTrip(g);
