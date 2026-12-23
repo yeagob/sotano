@@ -196,7 +196,7 @@ describe('the option off is the teaching layout, byte for byte (EASY-LAYOUT §9.
     for (const seed of SEEDS) for (const level of [0, 22]) for (const carve of [{ mastery: level }, { mastery: level, easyRoots: false }]) {
       // the pins predate issue #902's curve: level 22 is carved on the old curve, which a resumed old run still uses,
       // so this also checks that curve regenerates floor 0 byte for byte (level 0 is the same on both curves)
-      const run = buildRun(seed, undefined, undefined, { ...carve, rootsCurve: ROOTS_CURVE_LEGACY });
+      const run = buildRun(seed, undefined, undefined, { ...carve, rootsCurve: ROOTS_CURVE_LEGACY, branchMobilityOnly: false });
       const pinned = BASELINE[`${seed}/${level}`];
       const where = `seed ${seed}, level ${level}, ${JSON.stringify(carve)}`;
       expect(fnv(shape(run.floors[0])), `${where}: floor 0`).toBe(pinned.shape);

@@ -208,6 +208,7 @@ describe('the game moves the player and keeps doors consistent (a rig on the rea
   /** A Game with only the fields the teleport, the rooms and the checkpoint read. */
   function rig(opts: { solid?: (x: number, y: number, z: number) => boolean; roomOf?: (x: number, z: number) => number | null }) {
     const g: any = Object.create(Game.prototype);
+  g.runItemById = new Map(ITEM_BY_ID);
     const seals: [number, boolean][] = [];
     const solid = opts.solid ?? ((_x: number, y: number) => y < 1);
     Object.defineProperty(g, 'below', { value: true });

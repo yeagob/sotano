@@ -54,6 +54,7 @@ function rig(paths: ChakraId[]) {
   const { inv, bus } = inventory();
   for (const c of paths) for (const id of quiet(c)) inv.gain(id);
   const g: any = Object.create(Game.prototype);
+  g.runItemById = new Map(ITEM_BY_ID);
   const actors: Actor[] = [];
   const host = {
     solid: () => false, worldVersion: () => 1, actors: () => actors, actor: (id: number) => actors.find(a => a.id === id),
@@ -189,6 +190,7 @@ describe('the Crown: longer invulnerability, no aura (#362)', () => {
     const { inv, stats, bus } = inventory();
     for (const id of quiet('crown')) inv.gain(id);
     const g: any = Object.create(Game.prototype);
+    g.runItemById = new Map(ITEM_BY_ID);
     const p = { id: 0, kind: 'player', alive: true, spawning: 0, hp: 40, invulnT: 0, starT: 0, shielded: false, layers: [], blood: null, body: { x: 0, y: 0, z: 0 } };
     Object.assign(g, { bus, player: p, stats: { get: (n: string) => (stats.all as Record<string, number>)[n] }, blasts: { current: null }, hurtFeedback() {}, enemies: { get: () => undefined } });
     expect(g.damageActor(p, 2, 'contact', 'doubt', 31)).toBe(true);
@@ -248,6 +250,7 @@ describe('the Kundalini Serpent (#362)', () => {
 
 function placer(unlocked: boolean, live = true) {
   const g: any = Object.create(Game.prototype);
+  g.runItemById = new Map(ITEM_BY_ID);
   const added: { x: number; y: number; z: number; room: number; id: string; flying: boolean }[] = [];
   const start = { type: 'start', id: 5, hx: 100, y0: 20, hz: 200 };
   Object.assign(g, {
@@ -412,6 +415,7 @@ describe('the reveal ceremony (#362)', () => {
 
   it('freezes time: while it runs, the game\'s clock and the world do not advance', () => {
     const g: any = Object.create(Game.prototype);
+    g.runItemById = new Map(ITEM_BY_ID);
     const c = new ChakraCeremony();
     c.add(['heart']);
     c.begin({ far: false, wall: true, drop: false });
