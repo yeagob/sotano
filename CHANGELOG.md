@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.6.0 · 2026-12-23](#060--2026-12-23)
 - [0.5.5-beta · 2026-12-18](#055-beta--2026-12-18)
 - [0.5.4-beta.f1 · 2026-12-16](#054-betaf1--2026-12-16)
 - [0.5.4-beta · 2026-12-15](#054-beta--2026-12-15)
@@ -73,6 +74,1049 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.6.0 · 2026-12-23
+
+### #1253 - Transmit Your Energy with charged cubes
+
+- **Charged cubes (src/game/game.ts)**: positive hits now charge loose blocks with pale mint sparks. Throw or kick one to send positive arcs, or hit it three times with the same polarity for the corresponding bomb effect.
+- **Carrying blocks (src/save/run-snapshot.ts)**: a held charge keeps its polarity through changing intentions and continuing a saved run.
+- **Practice guide (src/content/items/rapport.ts)**: the renamed tier-three practice has a new teaching; existing runs keep their original tier-two reward generation.
+
+Issue: https://github.com/yeagob/sotano/issues/1253
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1248 — A world with an edge
+
+- **Exterior:** new runs end at four straight borders, 1000 blocks beyond each outer landmark (the western harbour is the sea reference). The sea spills over the west edge into the existing lava below. Descending to Hell still awards Persephone. Earlier G65 runs keep their original terrain.
+
+#### Deployment notes
+
+No generation bump; the new optional run input keeps earlier saves replayable.
+
+### #1246 - Sustained airborne Irimi
+
+- **Irimi**: A dry air dash keeps its normal speed and trail until landing, no longer multiplying its speed by the jump count. Ground and water dash rules are unchanged; the short initial combat window does not last for the whole flight.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1244 — Shorter Irimi description
+
+- Simplified Irimi's in-game description in Spanish and English, without changing how it works.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1243 - Clearer grapple feedback and release
+
+- **Lend a Hand (src/physics/grapple.ts, src/game/game.ts)**: Missed hooks fly to their full range and return visually; a tap releases the attached rope before handling an item, and involuntary breaks have a distinct sound.
+
+Issue: https://github.com/yeagob/sotano/issues/1243
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1240 — Clearer food and potion practice descriptions
+
+- Descriptions of the practices that gain a 14% initial bonus and 7% more per meal or potion now use the familiar percentage notation in both languages. Stats, stacking and limits are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1239 - Acceptance heals and is unique
+
+- **Acceptance**: Protects against your own bomb damage, fills the new heart container and heals up to two additional hearts. One copy can be acquired; Continue retains earlier earned copies without repeating the pickup healing.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1235 — Hear when you pick up a bomb or healing heart
+
+- **Bomb pickup (src/audio/sfx.ts)**: the familiar former red-heart two-note sound now confirms bomb collection, as requested after listening to the comparison.
+
+- **Red heart pickup (src/game/game.ts)**: a warm glass chime with a short echo confirms health restored. Other healing keeps its existing cue.
+
+Issue: https://github.com/yeagob/sotano/issues/1235
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1234 - Defy Gravity is a tree reward
+
+- **Branch practices**: Defy Gravity is only found at its existing fixed branch in new runs. Previous G65 runs retain their original loot; Double Jump remains available in normal loot.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1232 — Clearer chakra powers
+
+- Opening a chakra and viewing it in Practices now explain the same practical effect, with the exact stat bonuses and ally behavior in both languages. The opening card also explains that the power persists in future runs.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1231 - Whole red hearts at tolls
+
+- **Toll payments**: Each selected red heart costs one full red heart, even if its tile is partially filled. The preview shows the true cost and an unaffordable payment spends nothing. Containers and bonus hearts are unaffected unless explicitly offered.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1229 - Follow your gaze while moving on a wall
+
+- **Defy Gravity (src/physics/wall-slide.ts)**: Move along the wall in the direction you look, or look up and down to climb and descend.
+
+Issue: https://github.com/yeagob/sotano/issues/1229
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1225 - Self-Compassion restores health
+
+- Self-Compassion fills its new heart container and heals one existing heart, up to the normal limit.
+
+#### Deployment notes
+
+- No special deployment steps.
+
+### #1224 — Clearer Acceptance description
+
+- Clarified Acceptance's in-game description in Spanish and English, without changing its mechanics.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1223 — Notice a newly available recipe book
+
+- Each new recipe book highlights its tab until you open it once on your profile; reduced motion uses a static highlight (src/game/hud.ts).
+- Both book practices name the corresponding tab in the Practices menu (src/content/items/bookofsecrets.ts).
+
+Issue: https://github.com/yeagob/sotano/issues/1223
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1218 - Two practices found only in the tree
+
+- **Branch practices**: Find a Handhold and Wall Jump are exclusive, single-copy rewards at their existing branches in new runs. Previous G65 saves retain their original loot and copies.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1217 - A potion was retired
+
+- **Retired Stride Tonic (src/content/potions.ts)**: the tonic is no longer available from any source.
+- The book was changed.
+
+Issue: https://github.com/yeagob/sotano/issues/1217
+
+#### Deployment notes
+
+- Continuing an otherwise compatible save removes any carried, dropped or active copies of the retired potion. No generation or save layout version change.
+
+### #1216 — Read a carried potion before drinking it
+
+- The Practices screen shows the highlighted potion’s effect under its name, with the keyboard, gamepad or touch control to consume it (src/game/hud.ts).
+
+Issue: https://github.com/yeagob/sotano/issues/1216
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1215 — Clearer Rapport description
+
+- Shortened Rapport's in-game description in Spanish and English, without changing its mechanics.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1212 - Symbolic blocks only explode when thrown
+
+- Kicked blocks and blocks moved by other forces no longer trigger Symbolic Act explosions.
+
+#### Deployment notes
+
+- No special deployment steps.
+
+### #1210 — Friendship and Wall Jump polish
+
+- Refined the Tao Te King icon with its approved clean yin-yang outline.
+- Refined Friendship's approved icon and its flying companion's sprite.
+- Clarified Wall Jump's short phrase and in-game description in Spanish and English, without changing how it works.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1208 - Pull up onto a ledge when it comes into view
+
+- **Find a Handhold (src/entities/player.ts, src/physics/ledge.ts)**: Holding toward a reachable edge lets you climb as soon as your eyes reach it, including on an air jump. Crouching at the lip can fit a low opening; a normal jump can reach a clear three-block column.
+
+Issue: https://github.com/yeagob/sotano/issues/1208
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1206 - Make the Roots descent visible
+
+- **Roots descent**: the way down is visible before the practice pedestal on entering its room and has a centred three-by-three opening; existing runs keep their original layout.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1204 — Ignore accidental close shortcuts when the browser allows it
+
+- During focused play, prevent a delivered Ctrl+W from closing the tab when the browser allows it. Browser-reserved shortcuts may still close it (src/input/input.ts).
+
+Issue: https://github.com/yeagob/sotano/issues/1204
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1202 — Fourteen reviewed practices and refreshed icons
+
+- **Practices:** revised fourteen practice designs, their teaching, effects and stacking; refreshed the approved native 48×48 icons.
+- **Balance:** updated practice rewards and their tier distribution, including damage prevention, lava traversal and other reviewed mechanics.
+- **Visual consistency:** new humanoid icons use the approved in-game visual references; affected guide cards were refreshed without altering unrelated cards; Manifest’s cube now fits in the icon, and Walk at Your Own Pace names the correct Shift keyboard control.
+
+#### Deployment notes
+
+Generation 65 replaces the unreleased generation 64 because the updated practice tiers change the seeded reward lottery. The generated voxel layout is unchanged. Earlier active runs cannot be continued under the new generator; profile progress is preserved using the existing save migration. Keep the current production version available until the owner authorizes deployment after their run. No other deployment action required.
+
+### #1199 — Hearts show what you recover
+
+- Healing fills and pulses only the affected hearts. Special hearts have distinct entrances and a star heart shows its remaining protection without taking a health slot (src/game/heart-strip.ts).
+
+Issue: https://github.com/yeagob/sotano/issues/1199
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1195 — Meal and potion practice progression
+
+- Standardized consumption growth for eight practices.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1188 — A news panel for release announcements
+
+- **News panel (src/game/news-panel.ts, src/content/news/index.ts)**: a release can now open with its news over the menu: a banner, a title, a date and a text that scrolls, in English and Spanish. Close it with its buttons, a click or tap outside, Escape or B on a gamepad.
+- **Don't show this again (src/game/news-panel.ts)**: tick the box and that news does not come back. The next news does.
+- The news of 0.6.0 is written and stays off until it is approved.
+
+Issue: https://github.com/yeagob/sotano/issues/1188
+
+#### Deployment notes
+
+- **Nothing shows by default.** `NEWS_FOR` in `src/content/news/index.ts` is empty. To announce 0.6.0, add `'0.6.0': '0.6.0-practices-update'` on the release branch, after the owner approves the preview (the `sotano-news` skill).
+- **The key must be the released number.** `package.json` says `0.5.6-dev` on `develop`; the news shows only when the release branch sets it to `0.6.0` (a label such as `-beta` is fine).
+- **Verify:** open the deployed game in a private window; the panel opens over the menu. **Rollback:** empty `NEWS_FOR` and deploy.
+- One new browser key, `the-roots.news`. No migration.
+
+### #1175 — Redesigned practice icons
+
+Issue: https://github.com/yeagob/sotano/issues/1175
+
+- Practices now use newly drawn 48 × 48 pixel icons at their existing visual size.
+- The book was changed.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1172 — Spectral Intentions and Hearth
+
+- Patience and Mindful Focus activate Spectral Intentions, which pass through destructible blocks and retain their polarity when they reach projections.
+- Hearth prevents fire damage, not lava damage. Touching fire raises intention strength by 75% and casting rate by 25%.
+
+Issue: https://github.com/yeagob/sotano/issues/1172
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1170 — Meditar cada día y Kali
+
+- Daily Meditation now grants ×2.5 force and one inventory slot. A second copy brings force to ×5 and reveals the current floor plan as Kali, without revealing secret or reward markers. Two copies maximum.
+- The Somatic Release combination is retired; existing achievement history is preserved and Kali replaces it in the active catalogue.
+
+Issue: #1170
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1169 — Intentions share size improvements
+
+- **Remember Breathing and Helix of Life**: size improvements now scale their visible strands and contact widths, including the finite trails of Helix of Life. Force and excavation continue to use their existing separate damage rules.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1169 — Helix of Life
+
+- **Helix of Life (`src/combat/intents.ts`)**: combining Bilateral Stimulation and Spiral Growth now launches two opposite, converging strands with finite visible trails that affect projections on contact. The shared tick gate prevents double-counting crossings. The existing pair cadence is retained; the earlier extra force multiplier is removed. The achievement retains its ID under its new name.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1168 — Manifest projectile drop
+
+- Manifest reduces projectile drop by 25 % instead of half. The bilingual card no longer promises double range.
+
+#### Deployment notes
+
+No configuration or save format changes.
+
+### #1166 — Sueño lúcido
+
+- First Sun arrival unlocks Lucid Dream for normal tier-3 treasure in future runs. Remove the guaranteed Roots gift.
+- Successfully collected keys start and extend the phase. Update its halo, artwork and cards in both languages.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1164 — Channel Creativity and Use Your Head
+
+- Reviewed both practice cards in Spanish and English, including new icons.
+- Use Your Head keeps double-height jumps and now chips away at resistant ceilings with successive impacts.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1158 — Spider Sense
+
+- Combining wall climbing with the grappling hook now warns of unseen projectiles that are about to hit. The world briefly slows so you can tap left or right to dodge. A safe sidestep can clear a one-block obstacle. The combination also awards Spider Sense, without clearing prior achievement history.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1157 — Serpiente Kundalini
+
+- Updated both practice cards. The unique reward improves scalable stats by 10%, keeps its three flat bonuses, and no longer adds an aura.
+
+#### Deployment notes
+
+No settings or save migration required.
+
+### #1156 — Wall and ledge traversal
+
+- Wall climbing alone stays on the wall and stops at both ends. Walking into a flat wall does not start a climb, and contact damage still works.
+- With both wall climbing and ledge grabbing, keep moving up to mantle onto a clear ledge, or keep moving down to release safely at the bottom of the wall.
+
+#### Deployment notes
+
+No configuration, saved data or stable ID changes.
+
+### #1155 — Optional item pickup previews
+
+- Options includes a persistent switch to skip the pickup hand animation and practice card, without skipping the item. Existing players keep previews on by default.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1152 — Making Friends
+
+- Rename Kinship and refresh its bilingual practice card. Only one copy is allowed.
+- Heal a quarter heart for each projection you personally convert for the first time, capped at one heart per room. Revisits and Continue do not refill the cap.
+- Allied projections fire harmless positive shots and can turn hostile projections to your side.
+
+#### Deployment notes
+
+No configuration or save-format change. Keeps the Kinship practice ID; clarifies the handshake without changing the two figures or their palette.
+
+### #1151 — Remember Breathing and Controlled Fury
+
+- Refresh both bilingual practice cards. Remember Breathing remains a secret reward and now explicitly allows only one copy.
+- Controlled Fury releases a player-centered bomb-like effect for each full heart of actual damage. The current polarity decides its effect on beings, with no terrain damage, ignition, repair or chain reaction.
+
+#### Deployment notes
+
+No configuration or save-format change. Stable practice IDs are unchanged. The approved Fury heart with four zigzag rays replaces the former flare icon.
+
+### #1149 — Irimi, Journey and Seize the Opportunity
+
+- Update the bilingual practice cards. Journey and Seize the Opportunity now allow just one copy.
+- Seize the Opportunity stops time without a timer. Release at the fifth mark or with the Miracle button; each mark receives one double-size, double-damage piercing intention.
+
+#### Deployment notes
+
+No configuration changes. Practice IDs are unchanged.
+
+### #1147 — Patience stores a burst
+
+- Patience now charges during two seconds without firing and releases a volley of up to seven concentrated intentions. A small bar below the reticle indicates charge.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1145 — Extend the book
+
+- The book was extended.
+
+#### Deployment notes
+
+No migration required; established book anchors are unchanged.
+
+### #1143 — Recognize parts by family
+
+- Ordinary parts now share a name and a distinct icon within their family, including when you hold them. Named special parts retain their own appearance.
+- The recipe book spells out the family needed, and the hand tooltip shows the source for recipes that need it.
+
+#### Deployment notes
+
+Existing saves, ingredient requirements and drop chances are unchanged.
+
+### #1141 — Explain AI assistance and open-source principles
+
+- Document the use of Anthropic and OpenAI models and the creator’s reasons for releasing The Roots as open source.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1138 — Add a bilingual press kit
+
+- Reworked the repository README and added spoiler-free English and Spanish press materials.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1136 — Keep unlocked chakra powers
+
+- Once a chakra opens, its power stays with you in later runs, even if you no longer hold its practices. Previously opened chakras count too.
+
+- Earn a new achievement by riding an allied boss’s air current all the way back to the previous floor. The old single-run chakra badge stays in earned history.
+- The book was changed.
+
+Issue: https://github.com/yeagob/sotano/issues/1136
+
+#### Deployment notes
+
+No deployment action required. The existing chakra achievements are the source; there is no save migration.
+
+### #1135 — Three reviewed practices
+
+- **Eating and hydration (src/content/items/harahachibu.ts, src/content/items/herbalism.ts):** Updated both bilingual cards and icons. Meals grow the jump bonus; potions grow the force bonus. Each practice is unique.
+- **Keepsakes (src/content/items/instantcamera.ts):** New name and lesson, with the same camera and special reward.
+- **Practice guide (public/book/practices):** Refreshed the bilingual practice cards.
+
+Issue: https://github.com/yeagob/sotano/issues/1135
+
+#### Deployment notes
+
+No deployment action required. Legacy duplicate copies of these now-unique practices collapse through normal inventory restore; the two consumable practices keep their highest saved tier.
+
+### #1133 — Refine the reviewed practices
+
+- Updated bilingual practice descriptions and teachings.
+- Refined how meals improve fire rate and how extra inventory slots are awarded.
+- The book was changed.
+
+#### Deployment notes
+
+- Existing saves preserve practice IDs; old duplicate copies of newly non-stackable practices are consolidated by the inventory.
+
+### #1129 - Book layout update
+
+- The book was revised.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1129 — The book editor
+
+- The book was changed.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1126 — The book
+
+- The book was changed.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1122 — New landmarks in the Roots’ book
+
+- Earn an achievement by advancing to the last page of each section: Tutorial, Achievements, and Practices.
+- Complete Mula Bandha, Sufi Circle, and Breath of Fire three times each to earn Kundalini Yoga.
+- The four replaced achievements remain in the player's earned history. The live catalogue remains at 100.
+
+#### Deployment notes
+
+No deployment action required. Previously earned achievements are not relabelled; the three secret meditations only count where their completions were explicitly recorded.
+
+### #1120 — Practice catalogue on the Roots walls
+
+- The practice catalogue now follows the achievement guide and comes before the book.
+- Every active practice has a panel with its full pause card in English or Spanish, including the teaching, effect and changes to stats.
+- The book editor can preview both languages; saved book pages and literary milestones keep their original numbers.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1118 — Let It Flow
+
+- Let It Flow keeps its movement boost and now increases jump height instead of fire rate. It can only be collected once.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1116 — Stay Calm
+
+- Stay Calm has a new name, phrase, teaching and icon, and can only be collected once. Fire healing and lava damage work as before.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1115 — Walk at Your Own Pace
+
+- Walk at Your Own Pace has a new name, phrase and teaching. Running gets faster with each copy, up to four.
+- Once you hold four copies, pools and potions won’t offer more. Normal walking is unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1113 — Five practice reviews
+
+- Drinking Alcohol cuts straight flight to 70%.
+- Preserving Knowledge has a new name and teaching; its effect is unchanged.
+- Contemplating Polarity gives both intentions 60% Force and mining, and is limited to one copy.
+- Step Outside Your Comfort Zone adds 20 block wear per second per copy without the old cap.
+- Look into Someone’s Eyes guides intentions toward the nearest eligible projection without a search-distance limit. It does not extend their flight or beam length and is limited to one copy.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1111 — Compulsive Shopping
+
+- The English Compulsive Shopping practice now matches the Spanish name, short line and teaching. Its effect and icon are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1108 — Close practice cards with jump
+
+- Practice pickup cards can be dismissed with the jump key (Space by default), while Enter no longer closes them.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1107 — Double Lift
+
+- Double Lift has a new name, line and teaching. You can only collect it once.
+- A fourth jump remains possible with Double Lift and Triple Jump together, or with two Triple Jumps. Wall Jump still refreshes the ladder on new contact, but does not add a fifth jump.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1105 — Lend a Hand: shorter rope and easier release
+
+- **Grappling rope (src/render/grapple-rope.ts)**: when fully reeled in close to the anchor, only a tiny strand remains by the hook. At a distance, the rope still shows its full length. Cutting still hides both immediately.
+
+- **Release (src/entities/player.ts)**: jump off the rope to launch without spending an air jump. A successful dash also releases the rope; an unavailable dash leaves it attached.
+- **Tender la mano**: saltar desde la cuerda no gasta un salto aéreo. Un dash que se ejecuta también te suelta; si no está disponible, sigues agarrado.
+
+Issue: https://github.com/yeagob/sotano/issues/1105
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1101 — Mindful Focus, Join Forces and Macerate
+
+- Mindful Focus now increases excavation and Force, with half the previous bonus on each extra copy.
+- Join Forces has a new name and teaching; the rebound effect and icon are unchanged.
+- Distillation is now Macerate and has a new short line and teaching. It can only be collected once. Jump height starts at +7% and grows by 7 percentage points per potion, up to +49%.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1100 — Attitude: a stronger landing wave that grows with each copy
+
+- **Attitude (src/content/items/discharge.ts, src/game/game.ts)**: formerly Discharge, this practice creates one landing wave that pushes projections more strongly close to its center and less toward its edge. Each additional copy increases the first radius by 25% and the first maximum push by 50%, without increasing damage or floor wear. Its visible wording and icon reflect the new name.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1099 — Gather Around the Fire
+
+- **Practice:** negative bomb blasts leave temporary fire in a supported two-block annulus around their crater. Flammable blocks in the blast radius can still catch as before. The nearby eight-second fire shield remains; the old +4 direct pulse is removed. Positive blasts do not ignite, but heal the player and wounded friendly actors two blocks farther without enlarging other blast effects. The practice is non-stackable.
+- **Book and pickup:** approved Spanish text and a faithful English translation replace the old controlled-burn wording.
+- **Boundary:** streamed outer terrain does not currently store fire element cells; the ring is limited to the stored voxel volume.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1096 — Remember Breathing follows intention synergies
+
+- **Beam combinations**: Bilateral releases two beams and multiple-shot practices up to three; straight flight lengthens their duration, while charge follows fire rate.
+- **Intention effects**: Guidance, contact effects and rebounds apply to beam paths, including reflected ticks. Positive beams heal and negative beams deal force.
+- **Recuerda respirar**: Bilateral libera dos rayos y los efectos de disparo múltiple hasta tres; el vuelo recto alarga su duración y la cadencia reduce la carga. Los rayos heredan guiado, contactos y rebotes.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1090 — The photo is taken once the break effects have settled; the shutter sound stays at the press
+
+- **The shutter photo (src/game/game.ts, src/game/photo-wait.ts)**: the press keeps the camera's pose and plays the shutter, the flash and the toast at once; the photo is taken once the block-break effects alive at the press have ended, with a cap of 1.0 s, so the hole stays and the effects are gone. The automatic camera of a toll hole waits the same way, and it still comes up if the player falls through the hole before the effects settle.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1087 — A positive intention opens a closed chest
+
+- **Chests hit by intentions (src/game/game.ts)**: a positive intention that hits a closed chest opens it as touching does: the same keys, the same toast when they are short, the same contents, once. Distance does not matter; a wall in the way stops the shot. A guarded chest is not opened by a hit, and a Sanctuary chest opens its meditation. A negative intention does nothing to a chest, so it no longer makes a sound on one.
+
+Issue: https://github.com/yeagob/sotano/issues/1087
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1086 — Share a panel from the Roots
+
+- **Fullscreen panel reader (src/game/hud.ts)**: share any displayed wall panel in its original language, with the game's artwork and address. Browsers without image sharing save a PNG.
+
+Issue: https://github.com/yeagob/sotano/issues/1086
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1086 — Shootable lights: projectors open their tutorial, torches brighten or dim
+
+- **Tutorial projectors (src/render/tablets.ts, src/game/game.ts)**: shooting a projector's lamp, or its zone, with any intention opens its tutorial full screen, once, as the same view as reading it. On the face of a panel only a positive intention opens it; a negative one only darkens the panel.
+- **Torches and wall lamps (src/render/light-steps.ts, src/render/room-dressing.ts)**: a positive intention makes a torch or wall lamp a step brighter, a negative one a step dimmer, clamped at a quarter and twice its base light.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1083 — Bomb and key pickups make their corner counter grow, shake and spark
+
+- **Pickup feedback on the corner counters (src/game/counter-pulse.ts, src/game/hud.ts, index.html)**: when the bomb or key count rises, its counter grows to 1.5x, shakes once and settles, with up to 8 small sparks in its colour. Using a bomb, spending a key, a new run or a save load play nothing. Under the system's reduced-motion setting only the grow plays. Provisional art until the gallery gate.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1082 — A positive intention starts the interaction of the presence it reaches
+
+- **A positive intention starts a presence's interaction (src/game/game.ts, approachByIntention, updatePresences)**: when a positive intention or a bomb's light reaches within 2.2 blocks of a presence, that presence reacts as if you had walked into its zone: the same card, offer, sitting or walk. You no longer have to stand next to it. The nearest one is chosen, and one intention starts at most one interaction.
+- **The Boundary opens its Sanctuary from an intention (src/game/game.ts, openGuardSanctuary)**: a positive intention that reaches a guarded vault's Boundary opens the meditation, once while it is open.
+- **Negative intentions are unchanged**: they still silence a presence within two blocks, and the lift of silence is unchanged.
+- **Trigger path (src/combat/intents.ts)**: an intention in flight now passes itself to the touch hook, so the game can tell one intention flight from another.
+
+Issue: https://github.com/yeagob/sotano/issues/1082
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1079 — Test mode shows an always-on FPS counter
+
+- **The FPS counter stays on screen in test mode (src/debug/fps-counter.ts, src/main.ts)**: with `?test` in the URL, a small box under the status line shows the frame rate and the worst frame of the last second in milliseconds, on every screen. It updates about twice a second. Without `?test` nothing is created.
+- **The panel's FPS line is removed (src/debug/test-panel.ts)**: the counter on screen replaces it, so there is one counter.
+
+Issue: https://github.com/yeagob/sotano/issues/1079
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1078 — A distorted mirror for Comparing Yourself
+
+- **Comparing Yourself icon (src/content/items/comparison-burden.ts)**: A person and their reflection in a warped mirror.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1077 — Three secret meditations in the Sanctuary
+
+- **Three secret sittings (src/content/presences/meditations.ts, src/render/meditation-scenes.ts, src/content/palette/meditation.ts)**: Mula bandha (breathe in, then hold 20 to 30 seconds gently lifting the pelvic floor), Sufi circle (seated chest circles, forward on the in-breath and back on the out-breath, 20 seconds each way) and Breath of fire (20 to 30 seconds of quick breaths through the nose, the out-breath strong). Each has its own colours, scene, music and words in English and Spanish, and a short line to stop if you feel dizzy or unwell. Their scenes are provisional until the art gallery gate.
+- **How they open (src/game/game.ts)**: they appear in the meditation library once the save holds all six meditation achievements, or the hour of meditation; until then nothing names them. They have no achievement of their own.
+- **Where they sit (src/game/meditation-view.ts, index.html)**: one above the six meditations and one at each side; on narrow screens they stack above the six. The arrows and the stick move to the card that lies that way.
+- **Timed sittings**: each keeps its own length. Add time is not offered for them, and Next part shortens the sitting instead of lengthening the hold.
+
+Issue: https://github.com/yeagob/sotano/issues/1077
+
+#### Deployment notes
+
+No deployment action required. The voice clips of the three sittings are not generated yet; their guidance is shown, not spoken.
+
+### #1076 — Tender la mano (Lend a Hand): a grappling hook on the right button
+
+- **New practice, Tender la mano / Lend a Hand (src/content/items/lend-a-hand.ts)**: a Body practice that turns the right button into a grappling hook when it is not placing a block. Press to throw a hook up to 14 blocks along your aim, hold to reel in, let go to swing, tap to cut the rope. A block in hand with something in reach still places, as before.
+- **The rope (src/physics/grapple.ts, src/entities/player.ts)**: the body swings as a pendulum and is reeled in at a steady speed; the rope snaps when a block comes between your hand and the anchor, and ends when the anchor block is broken, on death, a respawn or a floor change. The cling and the wall jump still work with it.
+- **Every device (src/input/context-button.ts, src/input/touch.ts)**: right click, LT on a gamepad, and on a phone the use button, which shows the hook while it can bite and the cut while a rope is out. No new button on screen.
+- **Giant tree (src/world/branches.ts)**: the ball at the end of the sideways branch now holds Tender la mano instead of Fartlek. Fartlek stays in the treasure rooms' draw, unchanged.
+- **Provisional art (src/render/grapple-rope.ts, src/content/hud-icons.ts)**: the rope, the hook, the icon and the touch glyphs wait for the art review.
+
+#### Deployment notes
+
+No deployment action required. No generation change: the practice is handed out by id only, so no seed moves.
+
+### #1061 — Reduce redundant outdoor streaming work
+
+- Avoid rebuilding the outdoor chunk list for edits that do not extend its vertical range.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1054 — Irimi carries your jump farther
+
+- A horizontal Irimi dash goes farther depending on which jump you used, without increasing its height. Extra copies add distance and shorten the cooldown.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1051 — Wu Wei water leap
+
+- With Wu Wei, jump out of water to rise about ten blocks above the surface, provided there is room overhead.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1049 — Hide the map underwater in the exterior
+
+- Diving outside the starting region no longer shows an unrelated floor plan. The map returns when you surface.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1044 — Hear the full horizon journey
+
+- The surface travel theme starts on the way out, shortly before the tree's mountain ring usually comes into view. Heading home no longer cuts it short.
+- The exterior Prescience panel appears at the same distance from the tree and goes away on return, regardless of whether the song is playing.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1043 — Wall contact restores jumps
+
+- Touching a wall with Wall Jump restores all jumps once per contact. Wall Jump adds to, rather than replaces, open-air jumps from Double and Triple Jump.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1000 — A clean yin-yang on floor 5
+
+- **The seal of the central temple (src/game/game.ts, src/render/debris-view.ts)**: the crack the boss's fall leaves on the yin-yang is hidden, because its drawing already marks the descent. The cracks from the player's own hits on the seal still show. The descent and the damage work as before.
+
+Issue: https://github.com/yeagob/sotano/issues/1000
+
+#### Deployment notes
+
+No deployment action required.
+
+### #997 — Dowsing is paused until its redesign
+
+Issue: https://github.com/yeagob/sotano/issues/997
+
+- **Dowsing**: it no longer appears in gameplay. No treasure, pedestal, gift, potion or choice gives it, and it is not offered as a practice.
+- **Saved games**: a run that holds Dowsing still loads. The Dowsing stays in the inventory but does nothing: it steers no intention, adds no stat, and counts toward no chakra.
+- **Eye Contact**: it guides alone while Dowsing is paused, and no longer says that Dowsing is set aside.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #996 — Opening the pause card saves the run
+
+- **Pause save (src/game/game.ts, src/save/run-autosave.ts)**: opening the pause card from play (the state going from play to paused) saves the run at once when the moment is calm, and at the first calm moment after it otherwise. Entering pause from a prompt, meditation, inventory or another screen does not save. The card always opens; a failing save never blocks it. The death screen does not save, and nothing is saved when no run is active.
+
+Issue: https://github.com/yeagob/sotano/issues/996
+
+#### Deployment notes
+
+No deployment action required.
+
+### #995 — 15-heart cap and clearer tutorial guidance
+
+- **Heart capacity (`src/entities/hearts.ts`, `src/core/stats.ts`)**: containers and extra heart layers share a limit of 15 total slots; an in-progress blood-heart charge still reserves one.
+- **Tutorial**: The tutorial was clarified in both languages.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #994 - Friendship stays out of your way
+
+- **Friendship follows nearer the upper-left corner (src/game/companion-flight.ts, src/render/flying-companion.ts)**: the companion keeps its size and half the halo, lets you look and turn freely, and returns from a clear screen edge when it loses you. Its echo and the Teachers companion are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/994
+
+#### Deployment notes
+
+No deployment action required.
+
+### #994 — The Friendship and Teachers companion flies beside you
+
+- **The companion flies in the world (src/game/companion-flight.ts, src/render/flying-companion.ts)**: the Friendship or Teachers companion is no longer a picture pinned to the screen. It flies beside you on the left of the view, drifts a little, keeps pace as you walk and turn, and finds another clear place, or follows your trail, round corners, through narrow doors and under low ceilings, without entering walls.
+- **The echo leaves from the companion (src/game/companion.ts)**: each echo now starts where the companion is and flies toward where you aim. Its cadence, strength, speed and distance are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/994
+
+#### Deployment notes
+
+No deployment action required.
+
+### #993 — Perfectionism's dash varies in length
+
+- **What changed (src/enemies/vault.ts)**: Perfectionism's dash now covers a distance drawn for each dash between 6 and 12 blocks, instead of always stopping just past its target. The telegraph line shows the distance chosen before the dash starts, so every dash, short or long, is announced.
+- **What changed (src/enemies/vault.ts)**: the distance comes from the run's seeded enemy stream, so a seed replays the same dashes.
+
+Issue: https://github.com/yeagob/sotano/issues/993
+
+#### Deployment notes
+
+No deployment action required.
+
+### #992 — Recognise projection parts by shape
+
+- **Projection parts (src/content/part-icons.ts)** use a stepped body, a forked mind and a broad heart across projections. Named shells, threads and eyes keep their familiar icons.
+
+Issue: https://github.com/yeagob/sotano/issues/992
+
+#### Deployment notes
+
+No deployment action required.
+
+### #974 — Optional practice credits
+
+- Practice source credits are optional; the catalogue validator and practice editor allow an empty credit while keeping optional attribution available.
+
+- Reconciled revised practice texts in English and Spanish, and made Systemic Constellation non-stackable.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #952 — Total Expansion
+
+Issue: https://github.com/yeagob/sotano/issues/952
+
+- **Flooding is now Total Expansion (src/content/synergies.ts, src/i18n/locales/en.ts, src/i18n/locales/es.ts)**: the synergy keeps its id and its achievement. Its description says that breaking or healing a block reaches the same-material blocks that share a face with it, without chaining.
+- **Healing spreads with Total Expansion (src/content/synergies.ts, src/game/game.ts)**: a heal mends the damaged same-material blocks that share a face with the healed one. Breaking works as before. Without the synergy, healing is unchanged.
+- **New event and item verb (src/game/events.ts, src/items/types.ts)**: `blockRepair` fires when a damaged block is mended, and items can mend a block through `repairBlock`.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #950 — What each copy of a practice adds
+
+- **Copy preview in the inventory (src/game/practice-card.ts, src/game/hud.ts, src/items/inventory.ts)**: from two held copies of a practice on, its card in the pause menu names the count in the title (Art Therapy ×2) and shows each stat's steps from the held copies down to none, and the statistics panel shows each stat with one copy fewer and now. With one copy nothing extra shows, and what a copy not held yet would do is never shown. The values come from the real stat layers (copy tables, falloff, caps and the synergies a copy opens), and nothing in the run changes.
+- **No copy figures in the explanations (src/content/items/, src/i18n/locales/es.ts)**: the sixteen practices whose effect text mentioned copies or stacking no longer do, in English and Spanish. The rest of each text is unchanged.
+- **Book (src/content/book/)**: the title of every plate panel may have 25 characters (it was 24), so the Spanish page names Caminar a tu propio ritmo in full.
+
+Issue: https://github.com/yeagob/sotano/issues/950
+
+#### Deployment notes
+
+No deployment action required.
+
+### #949 — Move along walls while clinging
+
+- While clinging, use the normal movement controls to move up, down or sideways. Wall edges, gaps and obstacles stop movement; jumping still releases the wall.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #947 — Stolen Fire warms at most one heart per floor
+
+- Stolen Fire's warmth (a positive fire seed) heals a quarter heart, at most four times per floor, so one heart in all. The allowance comes back on a new floor and when the place changes (a teleport into another zone, a biome change). Warmth at full health spends nothing.
+
+#### Deployment notes
+
+No settings or save migration required.
+
+### #944 — Only the current world generator is kept before 1.0
+
+- **Older generations are no longer replayed (src/core/seed.ts)**: `canReplayGeneration` accepts only the build's own `GEN_VERSION` (64), and a seed link's `v` no longer selects an older generator.
+- **Pre-1.0 generation forks removed (src/world, src/game, src/render, src/save)**: the east-coast map and the old harbour, the old landmark stations, the single-tile alembic and kitchen of generation 50, the old Lucid Dream and wall-practice draws, the gated extra stations, central temple, wood protection, tree laboratories, cloud sanctuaries, outdoor atmosphere and the v52 reward migrations now always take the current path. The world of a current seed is unchanged.
+- **Break: a run saved by an older generation cannot be continued.** It is not offered as Continue; its bytes stay behind the replace question until the player starts a New game. Progress, achievements, mastery and photos are untouched.
+- **Break: a `.rootsave` file whose run is older loads only its progress.** Its run part is discarded (the existing "run discarded" line); the file itself is untouched.
+- **Break: an old seed link (`?seed=…&v=52`) opens the same seed with the current generator**, so it builds today's world for that seed, not the one it was shared from.
+- **Documented in RUN-SAVE §9.2 and RNG.md.**
+
+#### Deployment notes
+
+No deployment action required. Players with an older run in progress lose that run (not their progress) on the first load of this build.
+
+### #903 — A companion always offers its heart after four closed rooms
+
+Issue: https://github.com/yeagob/sotano/issues/903
+
+- **Heart offer (src/game/ally-gifts.ts, src/game/game.ts)**: a friendly companion that has accompanied you through four closed rooms now always offers its heart when a Listener is approached with no heart in hand. The 20% chance is removed.
+- Only the first eligible companion in slot order gives the heart, once per demand; the other companions do not offer for it.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #872 — The minimap is drawn sharper
+
+- **Minimap (src/game/hud.ts, src/game/minimap.ts)**: the map is drawn at a whole multiple of its size on screen, so it no longer looks pixelated and blurry at any map size or on high-density screens. Its layout, colours and size are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/872
+
+#### Deployment notes
+
+No deployment action required.
+
+### #839 — Lighter title screen with a saved run
+
+- **Continue title (src/main.ts, src/game/save-menu.ts)**: with a saved run, the title keeps its own lit opening room behind Continue instead of rebuilding the saved world in a hidden second renderer. The title uses less memory and starts drawing sooner; Continue still restores the run exactly where it was saved, and a run that cannot be rebuilt stays stored.
+
+Issue: https://github.com/yeagob/sotano/issues/839
+
+#### Deployment notes
+
+No deployment action required.
+
+### #801 — A lighter load
+
+- **Compulsive shopping (src/content/items/consumerism.ts)**: carrying capacity is reduced by one in addition to the existing placement and throwing penalties.
+- **Reduced carrying capacity (src/game/game.ts)**: excess carried objects are dropped newest first when any effect reduces the available space.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #801 — Dollar eyes for Consumerism
+
+- Comprar compulsivamente now has a face with dollar signs for eyes and a straight green mouth.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #800 — The book was changed
+
+- The book was changed.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #709 — Potion recipe polarity
+
+- **Alembic**: mixtures with parts of beings brew with negative intentions; plant/mineral-only mixtures use positive intentions. The wrong polarity preserves ingredients and displays a hint. The recipe book and tutorial explain both routes.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #674 — Frost coat checked: only the frozen being turns white
+
+- **A test that two beings of one kind never share the coat (tests/frost-tint.test.ts)**: two projections built from the same model have no material in common, and freezing one leaves the other's colours, glow and vertex colours exactly as they were. Nothing changes in play.
+
+Issue: https://github.com/yeagob/sotano/issues/674
+
+#### Deployment notes
+
+No deployment action required.
+
+### #595 — Remember Breathing in the secret room
+
+- After the dimension's post-it is complete, finding the secret room places Remember Breathing in front of its portal, to pick up there. It is placed once per run, never while a copy lies in the world or is held, and never duplicated.
+- Before the post-it is complete, the secret room behaves as before and gives nothing.
+- The mastery achievement for Remember Breathing counts when the practice is picked up.
+
+#### Deployment notes
+
+The saved record gains one optional flag (the post-it is complete, kept across runs). Older saves without it are read as not complete. No stable ID changes.
+
+### #488 — Pacing of the deep circles (generation 64)
+
+- **Quiet rooms on floors 8 and 9 (src/world/floor.ts, src/content/levels.ts)**: no walk from the start meets more than three fights in a row; the next normal room holds no projections and always a chest. Every other quiet room is a crossing, a room you build your way through with no fight in it.
+- **A Listener on every random floor (src/content/presences/index.ts)**: floors 6 to 9 each keep one Listener, as the Tree floors do, so Presences are easier to meet in the depths.
+- **Generation 64 (src/core/seed.ts)**: `GEN_VERSION` moves from 63 to 64 (`QUIET_DEEP_GENERATION`), so the pacing is on for every new run. This bump changes floors 6 to 9 for every seed; floors 0 to 5 are unchanged. The seed pins are re-recorded for generation 64.
+- **Old runs**: runs saved at generation 63 are unsupported. They are not offered for Continue and stay behind the replace question until the player starts a new game; a generation 63 seed link opens the run at generation 64.
+
+Issue: https://github.com/yeagob/sotano/issues/488
+
+#### Deployment notes
+
+`GEN_VERSION` is 64. Players with a run saved at generation 63 lose Continue for that run (the save is kept until they accept replacing it). The atlas source stamp is re-baked because `src/core/seed.ts` is one of its hashed sources; the atlas image is unchanged.
+
+### #361 — The main menu's Floors category is now Places
+
+- The progress category that counted floors is called Places (Lugares in Spanish). Its contents and percentage are unchanged, and so is the achievement that comes with it.
+- The bestiary achievement, Ninguna bestia sin nombre / No Beast Left Unnamed, now unlocks when the Bestiary percentage reaches 100%. That percentage also counts creatures, presences, the Boundary, guardians and herds, not only projections. Players who already earned it keep it.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #228 — Listening to the Heart
+
+- **Practice (src/content/items/menders-thread.ts):** the Mender's promised Thread now fills its new heart container, heals another heart and extends invulnerability after damage. Additional copies may be made only with the Twinning Draught after obtaining the original.
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.5.5-beta · 2026-12-18
 
