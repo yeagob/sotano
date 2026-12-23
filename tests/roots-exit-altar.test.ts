@@ -4,7 +4,7 @@ import { AIR, MAT } from '../src/content/materials';
 import { ROOM_TEMPLATES } from '../src/content/rooms';
 import { RunRandom } from '../src/core/rng';
 import { captureWorld, restoreWorld } from '../src/save/run-world';
-import { carveFloor, createDungeonWorld, floorFingerprint, planDungeon } from '../src/world/floor';
+import { carveFloor, createDungeonWorld, floorFingerprint, openHole, planDungeon } from '../src/world/floor';
 
 function carve(behind: boolean | undefined, seed: number, easyRoots: boolean, mastery: number) {
   const rr = new RunRandom(seed), dungeon = planDungeon(rr);
@@ -13,12 +13,13 @@ function carve(behind: boolean | undefined, seed: number, easyRoots: boolean, ma
   const options = { templates: ROOM_TEMPLATES, pedestalItem: () => null, enemies: ENEMY_BUDGET,
     clearRootsDressing: true, rootsExitAltarBehind: behind, easyRoots, mastery };
   const f = carveFloor(w, rr, 0, dungeon.plans[0], options);
-  return { w, f };
+  const lower = carveFloor(w, rr, 1, dungeon.plans[1], options);
+  return { w, f, lower };
 }
 
 describe('the Roots descent before the altar', () => {
   for (const [seed, easy, mastery] of [[42, false, 0], [0xBEEF, true, 100]] as const) {
-    it('moves exactly one pedestal and leaves the shaft, the other rewards and the rest of the world unchanged', { timeout: 120000 }, () => {
+    it('centres the enlarged shaft, moves one pedestal, and preserves every other reward, voxel and lower floor', { timeout: 120000 }, () => {
       const old = carve(undefined, seed, easy, mastery), next = carve(true, seed, easy, mastery);
       const rm = next.f.rooms.find(r => r.template === 'roots-door')!;
       const prev = old.f.pedestals.find(p => p.room === rm.id)!;
@@ -29,7 +30,13 @@ describe('the Roots descent before the altar', () => {
       expect(prev.z).toBeLessThan(hole.z);
       expect(after.z).toBeGreaterThanOrEqual(hole.z + hole.size);
       expect(after).toEqual({ ...prev, z: prev.z + 4 });
-      expect(next.f).toEqual({ ...old.f, pedestals: old.f.pedestals.map(p => p.room === rm.id ? after : p) });
+      expect(old.f.hole!.size).toBe(2);
+      expect(hole).toEqual({ ...old.f.hole!, x: old.f.hole!.x - 1, z: old.f.hole!.z - 1, size: 3 });
+      expect(hole.x + 1.5).toBe(rm.x0 + rm.w / 2);
+      expect(hole.z + 1.5).toBe(rm.z0 + rm.d / 2);
+      expect(next.f).toEqual({ ...old.f, hole, pedestals: old.f.pedestals.map(p => p.room === rm.id ? after : p) });
+      expect(next.lower).toEqual(old.lower);
+      expect(floorFingerprint(next.w, 1)).toEqual(floorFingerprint(old.w, 1));
       expect(next.w.get(prev.x, prev.y - 1, prev.z)).toBe(AIR);
       expect(next.w.get(after.x, after.y - 1, after.z)).toBe(MAT.pedestal);
       // A clear path via the left side of the shaft to the altar, without needing a jump.
@@ -45,7 +52,16 @@ describe('the Roots descent before the altar', () => {
       }
       expect(changed.size).toBe(0);
       expect(floorFingerprint(next.w, 0)).not.toEqual(floorFingerprint(old.w, 0));
-      const saved = captureWorld({ w: old.w, floors: [0], stories: [], terrain: null });
+      // The new opening lands over the unchanged clear 3×3 centre tiles below.
+      expect(next.lower.spawn[0]).toBe(hole.x + 1.5);
+      expect(next.lower.spawn[2]).toBe(hole.z + 1.5);
+      openHole(next.w, hole);
+      for (let z = hole.z; z < hole.z + hole.size; z++) for (let x = hole.x; x < hole.x + hole.size; x++) {
+        for (let y = next.lower.spawn[1]; y <= hole.yTop; y++) expect(next.w.get(x, y, z)).toBe(AIR);
+        expect(next.w.get(x, next.lower.spawn[1] - 1, z)).not.toBe(AIR);
+      }
+      openHole(old.w, old.f.hole!);
+      const saved = captureWorld({ w: old.w, floors: [0, 1], stories: [], terrain: null });
       expect(restoreWorld(old.w, saved)).toMatchObject({ ok: true });
       expect(restoreWorld(next.w, saved)).toMatchObject({ ok: false, reason: 'fingerprint' });
     });

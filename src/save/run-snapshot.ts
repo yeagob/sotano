@@ -22,7 +22,7 @@ export interface GenInputs {
   difficulty: number;
   /** The Roots' reward curve the run was carved with. Missing means 1; 2 predates the starter package in 3. */
   rootsCurve?: number;
-  /** New runs put the way-down pedestal behind the opening. Absent on earlier saves. */
+  /** New runs have a centred 3×3 Roots shaft and the pedestal behind it. Absent on earlier saves. */
   rootsExitAltarBehind?: boolean;
   /** The Roots' page the run started on (it decides floor 0's layout). */
   rootsPage: number;

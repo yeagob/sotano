@@ -145,7 +145,8 @@ describe('the autosave in a whole Game (#497)', () => {
     const old = g.snapshot(7000)!;
     expect(old.inputs).not.toHaveProperty('rootsExitAltarBehind');
     const oldSite = site();
-    expect(oldSite.hole).toEqual(newSite.hole);
+    expect(oldSite.hole.size).toBe(2);
+    expect(newSite.hole).toEqual({ ...oldSite.hole, x: oldSite.hole.x - 1, z: oldSite.hole.z - 1, size: 3 });
     expect(oldSite.p.z).toBeLessThan(oldSite.hole.z);
     expect(autosave.saveNow(g)).toBe(true);
     await autosave.flush();
@@ -156,6 +157,8 @@ describe('the autosave in a whole Game (#497)', () => {
     g.newRun(legacy.seed);
     expect(settle(g)).toBeNull();
     expect(g.snapshot(7000)?.inputs.rootsExitAltarBehind).toBe(true);
+    expect(site()).toEqual(newSite);
+    expect(g.resume(fresh)).toEqual({ ok: true });
     expect(site()).toEqual(newSite);
   });
 
