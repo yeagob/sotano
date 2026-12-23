@@ -6,7 +6,7 @@ import { WU_WEI_ASCENT, WU_WEI_BREACH_HEIGHT, WU_WEI_SWIM } from '../physics/wu-
 
 import * as THREE from 'three';
 import type { Input } from '../input/input';
-import { findLedge, ledgeOpen, type Ledge } from '../physics/ledge';
+import { eyeLedge, findLedge, ledgeOpen, type Ledge } from '../physics/ledge';
 import { Grapple, ropeClear, ropeStep, TIE_Y } from '../physics/grapple';
 import { boxHits, moveBody, type Body } from '../physics/voxel-collide';
 import { DUNE_CREST_SPEED, DuneStride, type DuneFooting } from '../physics/sand-travel';
@@ -478,6 +478,8 @@ export class Player implements Actor {
     if (b.onGround) this.dashAirUsed = false;
     if (b.onGround || medium.feet?.fluid || medium.head?.swim || this.flying || opts.phased || this.carrying) this.dashJumps = 0;
     // crouching is a stance, not a move: it changes the body's height before anything moves it (a dash keeps it)
+    // A crouch press lowers the camera immediately; keep the lip visible just before that press for this tick.
+    const eyeBeforeStance = b.y + this.eyeHeight;
     this.setStance(stats.crouch >= 1 && input.held('crouch'), solid);
     if (input.hit('dash') && input.dashDir) this.startDash(input.dashDir, stats.dash, medium);
     this.airForce.x = this.airForce.z = 0; this.airControl = 0;
@@ -490,7 +492,7 @@ export class Player implements Actor {
     if (this.carrying) this.carryStep(dt, solid);
     else if (this.dashT > 0) this.dashStep(dt, solid, hooks);
     else if (this.flying || opts.phased) this.flyStep(dt, input, solid);
-    else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, opts.air, opts.dune);
+    else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, eyeBeforeStance, opts.air, opts.dune);
     this.dashAge += dt;
     if (b.onGround && !this.sandGliding) this.walkPhase += Math.hypot(b.vx, b.vz) * dt;
     this.fireCooldown -= dt;
@@ -559,7 +561,7 @@ export class Player implements Actor {
   }
 
   private walk(dt: number, input: Input, stats: Stats, jumpStat: number, solid: (x: number, y: number, z: number) => boolean,
-    hooks: PlayerHooks, medium: PlayerMedium, airForces?: AirForces, dune?: DuneFooting) {
+    hooks: PlayerHooks, medium: PlayerMedium, eyeBeforeStance: number, airForces?: AirForces, dune?: DuneFooting) {
     const held = this.heldT > 0;
     const jumpPressed = !held && input.hit('jump');
     const ropeJump = jumpPressed && !!this.grapple.rope;
@@ -587,7 +589,7 @@ export class Player implements Actor {
     // reeling in pulls the body off a wall or a ledge, and nothing catches it while the rope pulls (#1076)
     const reeling = this.grapple.mode === 'reel';
     this.refreshJumpsAtWall(stats, solid);
-    const grab = stats.ledgeGrab >= 1 && !held && !crouch && !swim && !fluid && !this.ghost && !reeling && !ropeJump;
+    const grab = stats.ledgeGrab >= 1 && !held && !swim && !fluid && !this.ghost && !reeling && !ropeJump;
     const clingOk = stats.wallSlide >= 1 && !held && !swim && !fluid && !this.float && !this.ghost && !reeling && !ropeJump;
     if (this.ledge) {
       const l = this.ledge, toward = wx * l.dx + wz * l.dz;
@@ -756,14 +758,18 @@ export class Player implements Actor {
     const moved = this.grapple.rope;
     if (moved && !ropeClear(moved, b.x, b.y + TIE_Y, b.z, solid)) { this.grapple.cut(); this.ropeSnapped = true; }
     this.refreshJumpsAtWall(stats, solid);
-    if (grab && !b.onGround && fall >= 0) {
-      const l = findLedge(solid, b, oldHead), drop = this.droppedLedge;
+    if (grab && !b.onGround) {
+      const visible = eyeLedge(solid, b, eyeBeforeStance, b.y + this.eyeHeight, wx, wz);
+      const l = visible ?? (fall >= 0 ? findLedge(solid, b, oldHead) : null), drop = this.droppedLedge;
       if (l && !(drop && Math.floor(drop.x) === Math.floor(l.x) && drop.y === l.y && Math.floor(drop.z) === Math.floor(l.z))) {
-        this.ledge = l;
-        // Walking off a ledge must catch even while the old movement away is still held.
-        this.ledgeDropArmed = wx * l.dx + wz * l.dz >= -0.3;
-        Object.assign(b, { x: l.hangX, y: l.hangY, z: l.hangZ, vx: 0, vy: 0, vz: 0 });
-        this.refreshJumpsAtWall(stats, solid);
+        if (visible) this.mantle(l);
+        else {
+          this.ledge = l;
+          // Walking off a ledge must catch even while the old movement away is still held.
+          this.ledgeDropArmed = wx * l.dx + wz * l.dz >= -0.3;
+          Object.assign(b, { x: l.hangX, y: l.hangY, z: l.hangZ, vx: 0, vy: 0, vz: 0 });
+          this.refreshJumpsAtWall(stats, solid);
+        }
         hooks.ledgeCatch?.();
         this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
         return;
@@ -789,7 +795,7 @@ export class Player implements Actor {
   }
 
   private mantle(ledge: Ledge) {
-    Object.assign(this.body, { x: ledge.x, y: ledge.y, z: ledge.z, onGround: true });
+    Object.assign(this.body, { x: ledge.x, y: ledge.y, z: ledge.z, vx: 0, vy: 0, vz: 0, onGround: true });
     this.ledge = null;
     this.mantledGround = true;
   }
