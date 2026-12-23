@@ -1913,19 +1913,19 @@ export const ES: Catalog = {
       teaceremony: {
         name: 'Ceremonia del té',
         description: 'Preparar el té despacio, atento a cada gesto, convierte la bebida en una práctica de presencia.',
-        effect: 'Aumenta tu velocidad de movimiento un 14 %. Cada una de las seis primeras pociones suma 7 puntos porcentuales, hasta un 56 %.',
+        effect: 'Aumenta tu velocidad de movimiento un 14 %. Cada una de las seis primeras pociones suma otro 7 %, hasta un 56 %.',
         messages: { stack: 'Ceremonia del té ({n}/7): velocidad de movimiento +{value} %' },
       },
       herbalism: {
         name: 'Hidratarse',
         description: "En gran parte, somos agua. Si no nos hidratamos, nos debilitamos.",
-        effect: 'Aumenta tu fuerza un 14 %. Cada una de las seis primeras pociones suma 7 puntos porcentuales, hasta un 56 %.',
+        effect: 'Aumenta tu fuerza un 14 %. Cada una de las seis primeras pociones suma otro 7 %, hasta un 56 %.',
         messages: { stack: 'Hidratarse ({n}/7): fuerza +{value} %' },
       },
       distillation: {
         name: 'Macerar',
         description: 'Con tiempo y paciencia, todas las cosas desprenden su esencia',
-        effect: 'Aumenta tu altura de salto un 14 %. Cada una de las seis primeras pociones suma 7 puntos porcentuales, hasta un 56 %.',
+        effect: 'Aumenta tu altura de salto un 14 %. Cada una de las seis primeras pociones suma otro 7 %, hasta un 56 %.',
         messages: { stack: 'Macerar ({n}/7): salto +{value} %' },
       },
       spagyric: {
@@ -1937,7 +1937,7 @@ export const ES: Catalog = {
       mindfuleating: {
         name: 'Comer con atención',
         description: 'Saborea cada bocado, nota cuándo estás lleno y deja que la comida asiente el cuerpo.',
-        effect: 'Aumenta tu velocidad de movimiento un 14 %. Cada una de las seis primeras comidas suma 7 puntos porcentuales, hasta un 56 %.',
+        effect: 'Aumenta tu velocidad de movimiento un 14 %. Cada una de las seis primeras comidas suma otro 7 %, hasta un 56 %.',
         messages: { stack: 'Comer con atención ({n}/7): velocidad de movimiento +{value} %' },
       },
       breakingbread: {
@@ -1949,19 +1949,19 @@ export const ES: Catalog = {
       harahachibu: {
         name: 'Comer sin llenarte',
         description: "Cuando te llenas demasiado, el cuerpo se vuelve torpe y pesado.",
-        effect: 'Aumenta tu altura de salto un 14 %. Cada una de las seis primeras comidas suma 7 puntos porcentuales, hasta un 56 %.',
+        effect: 'Aumenta tu altura de salto un 14 %. Cada una de las seis primeras comidas suma otro 7 %, hasta un 56 %.',
         messages: { stack: 'Comer sin llenarte ({n}/7): salto +{value} %' },
       },
       grace: {
         name: 'Dar gracias por la comida',
         description: "Agradecer lo que comemos hace que cada bocado nos siente mejor",
-        effect: 'Aumenta tu cadencia un 14 %. Cada una de las seis primeras comidas suma 7 puntos porcentuales, hasta un 56 %.',
+        effect: 'Aumenta tu cadencia un 14 %. Cada una de las seis primeras comidas suma otro 7 %, hasta un 56 %.',
         messages: { stack: 'Dar gracias por la comida ({n}/7): cadencia +{value} %' },
       },
       nourishment: {
         name: 'Nutrición',
         description: 'Cuidado de todo el ser: el cuerpo, la mente y el espíritu se alimentan del mismo alimento.',
-        effect: 'Aumenta tu velocidad de movimiento, fuerza, altura de salto y cadencia un 14 %. Cada una de las seis primeras comidas o pociones suma 7 puntos porcentuales a cada estadística, hasta un 56 %.',
+        effect: 'Aumenta tu velocidad de movimiento, fuerza, altura de salto y cadencia un 14 %. Cada una de las seis primeras comidas o pociones suma otro 7 % a cada estadística, hasta un 56 %.',
         messages: { stack: 'Nutrición ({n}/7): estadísticas +{value} %' },
       },
       kairos: {

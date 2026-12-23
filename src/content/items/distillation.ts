@@ -6,7 +6,7 @@ export default defineItem({
   id: 'distillation',
   name: 'Macerate',
   description: 'Given time and patience, everything yields its essence.',
-  effect: 'Increases your jump height by 14%. Each of the first six potions adds 7 percentage points, up to 56%.',
+  effect: 'Increases your jump height by 14%. Each of the first six potions adds another 7%, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['solar', 'mind', 'potion', 'nourish'],
   color: pal('path.mind.glow'),

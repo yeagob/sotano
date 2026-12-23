@@ -6,7 +6,7 @@ export default defineItem({
   id: 'teaceremony',
   name: 'Tea Ceremony',
   description: 'Making tea slowly, with every movement attended to, turns a drink into a practice of presence.',
-  effect: 'Increases your movement speed by 14%. Each of the first six potions adds 7 percentage points, up to 56%.',
+  effect: 'Increases your movement speed by 14%. Each of the first six potions adds another 7%, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['crown', 'mind', 'potion', 'nourish'],
   color: pal('path.mind.glow'),
