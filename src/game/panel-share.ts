@@ -1,3 +1,4 @@
+import { palCss } from '../content/palette';
 import { downloadBlob } from './download';
 
 export const PANEL_SITE = 'theroots.localplayer.dev';
@@ -31,17 +32,17 @@ export async function makePanelCard(sheet: CanvasImageSource, width: number, hei
   canvas.width = w; canvas.height = h;
   const g = canvas.getContext('2d')!;
   g.drawImage(art, 0, 0, w, h);
-  g.fillStyle = 'rgba(4,12,21,.94)'; g.fillRect(0, 0, w, h);
+  g.globalAlpha = .94; g.fillStyle = palCss('shareCard.back'); g.fillRect(0, 0, w, h); g.globalAlpha = 1;
   const inset = Math.round(pad * 0.34);
-  g.strokeStyle = '#a67d4f'; g.lineWidth = 3; g.strokeRect(inset, inset, w-2*inset, h-2*inset);
-  g.strokeStyle = '#466569'; g.lineWidth = 2; g.strokeRect(inset+8, inset+8, w-2*inset-16, h-2*inset-16);
-  g.fillStyle = '#e8a65a';
+  g.strokeStyle = palCss('shareCard.rim'); g.lineWidth = 3; g.strokeRect(inset, inset, w-2*inset, h-2*inset);
+  g.strokeStyle = palCss('shareCard.inner'); g.lineWidth = 2; g.strokeRect(inset+8, inset+8, w-2*inset-16, h-2*inset-16);
+  g.fillStyle = palCss('shareCard.corner');
   for (const x of [inset, w-inset-12]) for (const y of [inset, h-inset-12]) g.fillRect(x,y,12,12);
   g.drawImage(art, (w-hw)/2, pad, hw, hh);
-  g.strokeStyle = '#88764f'; g.strokeRect((w-pw)/2-3, py-3, pw+6,ph+6);
+  g.strokeStyle = palCss('shareCard.edge'); g.strokeRect((w-pw)/2-3, py-3, pw+6,ph+6);
   g.drawImage(sheet, (w-pw)/2, py, pw, ph);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = Math.round(pad * .54) + 'px sans-serif';
-  g.fillStyle = '#edc68d'; g.fillText(PANEL_SITE, w/2, py+ph+pad*.8);
+  g.fillStyle = palCss('shareCard.link'); g.fillText(PANEL_SITE, w/2, py+ph+pad*.8);
   const blob = await new Promise<Blob>((resolve,reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('PNG unavailable')), 'image/png'));
   return new File([blob], 'the-roots-panel.png', { type: 'image/png' });
 }
