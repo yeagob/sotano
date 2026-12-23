@@ -79,13 +79,13 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | ID | Diseño | Estado |
 | --- | --- | --- |
 | `thinkwaitfast` | Inteligencia emocional | Aprobado; pendiente integración |
-| `stoic` | Mens sana in corpore sano | Diseño aprobado; icono de bíceps pendiente aprobación |
+| `stoic` | Mens sana in corpore sano | Diseño e icono de bíceps Astra B aprobados |
 | `spagyric` | Practicar la alquimia | Aprobado; pendiente integración |
 | `solvecoagula` | Cambiar tus creencias | Aprobado; pendiente integración |
 | `socratic` | Cultivar la curiosidad | Aprobado; pendiente integración |
 | `serendipity` | Estar abierto a lo inesperado | Aprobado; pendiente integración |
 | `senecaletters` | Escribir una carta | Aprobado; pendiente integración |
-| `self-distancing` | Dar un paso atrás | Diseño aprobado; icono de huellas pendiente aprobación |
+| `self-distancing` | Dar un paso atrás | Diseño e icono de huellas Astra B aprobados |
 | `secondbrain` | Hacer una lista de tareas | Diseño aprobado; icono de lista pendiente aprobación |
 | `satori` | Cultivar el silencio | Aprobado; pendiente integración |
 | `prometheus` | Cuidar los límites | Diseño aprobado; pendiente integración |

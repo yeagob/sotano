@@ -564,9 +564,9 @@
     {
       "number": 81,
       "id": "self-distancing",
-      "source": "step-back-proposal-pending-approval",
-      "png_sha256": "e7fdca1f6a145187124278212389e32786e5216032cf1a8b750e21d2c18f0587",
-      "rgba_sha256": "0ce9644dcafccb954f2ac88271a17ad98f81dfedea62cdc4e492acd286c1ed7d"
+      "source": "astra-B-approved",
+      "png_sha256": "e3f61a2fd328e3f09d440771b722cd697b5763868791913f036cf40fe8fe2a0a",
+      "rgba_sha256": "0ffe518015beab89a1220d68e36607702e08d1800852b4abde83258b9a78464b"
     },
     {
       "number": 82,
@@ -655,9 +655,9 @@
     {
       "number": 94,
       "id": "stoic",
-      "source": "mens-sana-proposal-pending-approval",
-      "png_sha256": "33242062cdd0965182cf0933541416f1e66910c3a6c9faadde962727d90e1991",
-      "rgba_sha256": "3b93b1ce69d06a7b0566e19db655650b847539051d78e87118b2ff91f97654c0"
+      "source": "astra-B-approved",
+      "png_sha256": "b2f6ea7eaae7c8b234595af9fa7803681383361612af44198666374f7475cb69",
+      "rgba_sha256": "7b0a07ea13643546979e847ac677d169b501490ab28c6e3fdbc729c99a3fd3fa"
     },
     {
       "number": 95,
