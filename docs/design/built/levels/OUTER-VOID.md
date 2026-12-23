@@ -95,3 +95,7 @@ The owner's rule: the lava is a sea under the ground, at the level of the bottom
 - The fog closes at 90 blocks, so the summit does not see far; and the plain Void's view radius (96) is kept for the mountains.
 - The three-party architecture review of [LEVELS §14](../../../architecture/LEVELS.md#14-the-outer-void-issue-330) (engineer, architect and mediator).
 - Placing blocks out there: the breaking is wired, placing is not verified.
+
+## The edge of the world (#1248)
+
+New runs have a finite rectangular exterior. Each boundary is exactly 1000 complete cells beyond the authored outermost face of the Ice (north), Diamond (south), Mountain (east) castle and the seaward harbour (west). The sea had no prior far shore, so the harbour is its stable authored reference. The terrain formula and all landmarks inside remain intact; outside the rectangle the only natural terrain is the existing flat Hell sea and its bedrock, plus the single falling-water strip at the maritime western lip. No new land, trees, biome flocks or cached landscape are generated beyond the edge. There is no invisible wall. Nearby streaming includes the sea below so the lip can be seen; reaching Hell is still the existing Perséfone milestone. The old G65 exterior is preserved on Continue by the optional `finiteExterior` input, absent in previous saves.

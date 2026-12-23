@@ -1338,6 +1338,7 @@ export class Game {
       rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
       ...(resume ? (resume.branchMobilityOnly === undefined ? {} : { branchMobilityOnly: resume.branchMobilityOnly }) : { branchMobilityOnly: true }),
       ...(resume ? (resume.wallSlideBranchOnly === undefined ? {} : { wallSlideBranchOnly: resume.wallSlideBranchOnly }) : { wallSlideBranchOnly: true }),
+      ...(resume ? (resume.finiteExterior === undefined ? {} : { finiteExterior: resume.finiteExterior }) : { finiteExterior: true }),
       // Earlier saved runs keep the exact generated pedestal and pickup location.
       ...(resume ? (resume.rootsExitAltarBehind === undefined ? {} : { rootsExitAltarBehind: resume.rootsExitAltarBehind }) : { rootsExitAltarBehind: true }),
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
@@ -1349,7 +1350,7 @@ export class Game {
     this.runId = randomRoot().toString(16).padStart(8, '0');
     if (this.runDebug) this.markDebugCommand();
     this.playStart = this.time;
-    this.dw = createDungeonWorld(this.rng, this.dungeon, outerFactory);
+    this.dw = createDungeonWorld(this.rng, this.dungeon, outerFactory, this.startInputs.finiteExterior === true);
     this.world = this.dw;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
     // the play-write log (RUN-SAVE §7) records what the player changes from here on; generation (carved floors, the
@@ -5018,7 +5019,7 @@ export class Game {
 
   private updateHabitats(dt: number) {
     const b = this.player.body, t = this.biomeTerrain();
-    if (t && this.dw.terrain?.voidAt(Math.floor(b.x), Math.floor(b.z))) this.habitats.watchBiomes(dt, t, this.habitatSeed, b.x, b.z);
+    if (t && this.dw.terrain?.voidAt(Math.floor(b.x), Math.floor(b.z)) && !this.dw.terrain.beyondEdge(b.x, b.z)) this.habitats.watchBiomes(dt, t, this.habitatSeed, b.x, b.z);
     this.habitats.update(dt, b.x, b.y, b.z);
     this.harbour?.update(dt, b, b.h);
     for (const shark of this.harbourSharks) shark.update(dt, b, b.h, this.player.eyeHeight);
@@ -9687,12 +9688,12 @@ export class Game {
     this.starMarks.secret = { floor: secret.floor, gx: secret.gx, gz: secret.gz };
   }
 
-  /** Submerged exterior is uncharted, even at the same elevation as the Roots or a dungeon floor. */
+  /** Submerged exterior and the space beyond the world edge are uncharted, even at a dungeon floor's elevation. */
   exteriorMapSubmerged(): boolean {
     const terrain = this.dw?.terrain;
     if (!terrain || this.world !== this.dw || this.realm !== 'dungeon') return false;
     const { x, y, z } = this.player.body;
-    return terrain.voidAt(x, z) && this.elementAt(x, y + this.player.eyeHeight, z)?.key === 'water';
+    return terrain.beyondEdge(x, z) || (terrain.voidAt(x, z) && this.elementAt(x, y + this.player.eyeHeight, z)?.key === 'water');
   }
 
   /** Realm precedes height: the coast can be below floor 0 and the mountain can be as high as the crown. */
@@ -10298,6 +10299,7 @@ export class Game {
     const { x, y, z } = this.player.body;
     const waterline = terrain.surfaceY + SEA;
     if (y < waterline + 1 - 0.05) return;
+    if (terrain.beyondEdge(x, z)) return;
     const ground = terrain.groundAt(Math.floor(x), Math.floor(z));
     if (y < ground + 1 - 0.05) return;
     this.surfaceReached = true;
@@ -11081,7 +11083,7 @@ export class Game {
       : (inVoid ? VOID_VIEW : OUTER_VIEW);
     if (below) {
       this.stream(!this.backdropOnly && exterior && treeDistance <= TREE_LANDMARK_APPROACH);
-      this.chunks.streamOuter(p.eye.x, p.eye.z, terrainRadius, open);
+      this.chunks.streamOuter(p.eye.x, p.eye.z, terrainRadius, open || !!terrain?.nearEdge(e.x, e.z, terrainRadius));
     } else this.sky!.stream(p.eye);
     if (!this.backdropOnly) this.chunks.update();
     if (exterior && treeDistance <= TREE_LANDMARK_FAR + 70 && !this.treeLandmark) {
@@ -11157,6 +11159,8 @@ export class Game {
         fog.far = THREE.MathUtils.lerp(fog.far, VOID_FAR, vm);
       }
       if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
+      // From the lip, the actual distant sea and cliff should be legible before jumping.
+      if (terrain?.nearEdge(e.x, e.z, 48) && !under?.fog) { fog.near = Math.max(fog.near, 80); fog.far = Math.max(fog.far, 260); }
       if (exterior && !inVoid && treeDistance <= TREE_LANDMARK_SCENIC_NEAR) {
         fog.near = Math.max(fog.near, 95);
         fog.far = Math.max(fog.far, 208);
