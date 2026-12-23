@@ -829,7 +829,7 @@ export const ES: Catalog = {
     'potion.clear-infusion.name': 'Infusión clara',
     'potion.clear-infusion.effect': 'Vuelo recto ×1,3 y velocidad de disparo ×1,2 durante {rooms} segundos.',
     'potion.questioning-tincture.name': 'Tintura de la pregunta',
-    'potion.questioning-tincture.effect': 'La siguiente puerta o cofre cerrado pide una llave menos. Nunca el peaje. Durante un máximo de {rooms} segundos.',
+    'potion.questioning-tincture.effect': 'La siguiente puerta o cofre cerrado pide una llave menos. Durante un máximo de {rooms} segundos.',
     'potion.ember-tonic.name': 'Tónico de brasa',
     'potion.ember-tonic.effect': 'Cadencia ×1,3 durante {rooms} segundos.',
     'potion.berserker-draught.name': 'Brebaje berserker',

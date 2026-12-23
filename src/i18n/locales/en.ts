@@ -859,7 +859,7 @@ const messages = {
   'potion.clear-infusion.name': 'Clear Infusion',
   'potion.clear-infusion.effect': 'Straight flight ×1.3 and shot speed ×1.2 for {rooms} seconds.',
   'potion.questioning-tincture.name': 'Questioning Tincture',
-  'potion.questioning-tincture.effect': 'The next locked door or chest asks one key less. Never the toll. For up to {rooms} seconds.',
+  'potion.questioning-tincture.effect': 'The next locked door or chest asks one key less. For up to {rooms} seconds.',
   'potion.ember-tonic.name': 'Ember Tonic',
   'potion.ember-tonic.effect': 'Fire rate ×1.3 for {rooms} seconds.',
   'potion.berserker-draught.name': 'Berserker Draught',
