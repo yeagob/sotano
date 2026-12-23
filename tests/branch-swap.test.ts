@@ -11,8 +11,8 @@ import { BRANCH_PRACTICES } from '../src/world/branches';
 describe('a branch ball whose practice is already held', () => {
   it('swaps only from the movement practices: never breathing, eating, therapy, sleep or any other practice', () => {
     const all = branchSwapCandidates(ITEMS, () => false);
-    expect([...all].sort()).toEqual(BRANCH_SWAP_MOVEMENT.filter(id => !isBranchMobilityId(id)).sort());
-    expect(branchSwapCandidates(branchMobilityItems(ITEMS, false), () => false).sort()).toEqual([...BRANCH_SWAP_MOVEMENT].sort());
+    expect([...all].sort()).toEqual(BRANCH_SWAP_MOVEMENT.filter(id => !isBranchMobilityId(id) && id !== 'wall-slide').sort());
+    expect(branchSwapCandidates(branchMobilityItems(ITEMS, false, false), () => false).sort()).toEqual([...BRANCH_SWAP_MOVEMENT].sort());
     expect([...BRANCH_SWAP_MOVEMENT].sort()).toEqual(
       ['balasana', 'double-jump', 'fartlek', 'flow', 'irimi', 'ledge-grab', 'lionsmane', 'wall-jump', 'wall-slide']);
     // each is a Body practice a pool hands out, and changes how the body moves
@@ -61,13 +61,21 @@ describe('the two exclusive wall practices', () => {
       expect(current.pools).toEqual({ unlock: 1 });
       expect(current.stackable).toBe(false);
       expect(isHandedOut(current)).toBe(true);
-      const legacy = branchMobilityItems(ITEMS, false).find(i => i.id === id)!;
+      const legacy = branchMobilityItems(ITEMS, false, false).find(i => i.id === id)!;
       expect(legacy.pools).toEqual({ treasure: 1 });
       expect(legacy.stackable).toBe(true);
       expect(isHandedOut(legacy)).toBe(false);
       expect(new ItemPools(ITEMS).drawAmong([id], new Rng(1))).toBeUndefined();
-      expect(new ItemPools(branchMobilityItems(ITEMS, false)).drawAmong([id], new Rng(1))).toBe(id);
+      expect(new ItemPools(branchMobilityItems(ITEMS, false, false)).drawAmong([id], new Rng(1))).toBe(id);
     }
-    expect(ITEM_BY_ID.get('wall-slide')!.pools).toEqual({ treasure: 1 });
+    expect(ITEM_BY_ID.get('wall-slide')!.pools).toEqual({ unlock: 1 });
+    expect(ITEM_BY_ID.get('wall-slide')!.stackable).toBe(false);
+    expect(new ItemPools(ITEMS).drawAmong(['wall-slide'], new Rng(1))).toBeUndefined();
+    for (const branchOnly of [true, false]) {
+      const previous = branchMobilityItems(ITEMS, branchOnly, false);
+      expect(previous.find(i => i.id === 'wall-slide')!.stackable).toBe(false);
+      expect(new ItemPools(previous).drawAmong(['wall-slide'], new Rng(1))).toBe('wall-slide');
+    }
+    expect(new ItemPools(ITEMS).drawAmong(['double-jump'], new Rng(1))).toBe('double-jump');
   });
 });

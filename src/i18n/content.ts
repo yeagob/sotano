@@ -3,7 +3,8 @@
 // object and falls back field by field to the definition, so a missing translation shows English
 // and nothing here ever writes to a definition (localized text must never reach the simulation).
 
-import { CHAKRAS, type ChakraId } from '../content/chakras';
+import { CHAKRAS, chakraSynergyId, type ChakraId } from '../content/chakras';
+import { SYNERGIES } from '../content/synergies';
 import { ENEMY_BY_ID } from '../content/enemies';
 import { CREATURE_BY_ID } from '../content/creatures';
 import { ITEM_BY_ID } from '../content/items';
@@ -44,6 +45,13 @@ export function effectMessage(owner: ItemDef | SynergyDef, id: string, params?: 
 export function synergyText(s: SynergyDef) {
   const tr = catalog().content.synergies[s.id] ?? {};
   return { name: tr.name ?? s.name, description: tr.description ?? s.description };
+}
+
+/** The same localized mechanical effect appears in the opening card and Practices panel. */
+export function chakraEffect(c: ChakraId): string {
+  const power = SYNERGIES.find(s => s.id === chakraSynergyId(c));
+  if (!power) throw new Error(`Missing chakra power: ${c}`);
+  return synergyText(power).description;
 }
 
 export function enemyText(e: EnemyDef) {

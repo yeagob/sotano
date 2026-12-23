@@ -125,14 +125,15 @@ describe('the autosave in a whole Game (#497)', () => {
   it('keeps the legacy branch lottery, copies and Continue; new branch gifts are unique and Rebirth retains only legitimate gifts', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const { g, autosave } = await game(encodeSeed(42), store, runs);
-    const live = g as Any, ids = ['ledge-grab', 'wall-jump'];
+    const live = g as Any, ids = ['ledge-grab', 'wall-jump', 'wall-slide'];
     expect(settle(g)).toBeNull();
     const initial = g.snapshot(7000)!;
     expect(initial.inputs.branchMobilityOnly).toBe(true);
+    expect(initial.inputs.wallSlideBranchOnly).toBe(true);
     expect(initial.practices.pools.reservedIds.filter(id => ids.includes(id))).toEqual([]);
     const branchGifts = () => live.branchGifts.filter((p: Any) => ids.includes(p.item?.id));
     const places = branchGifts().map((p: Any) => [p.item.id, p.x, p.y, p.z]);
-    expect(places).toHaveLength(2);
+    expect(places).toHaveLength(3);
     for (const p of branchGifts()) {
       g.player.spawnAt(p.x, p.y, p.z);
       live.touchPickups();
@@ -150,6 +151,20 @@ describe('the autosave in a whole Game (#497)', () => {
 
     // Rebuild the exact predecessor inputs (no flag), as Continue does.
     const input = { ...initial.inputs };
+    delete input.wallSlideBranchOnly;
+    live.resumeInputs = input;
+    live.begin(input.seed, null, GEN_VERSION);
+    expect(live.runItemById.get('wall-slide').pools).toEqual({ treasure: 1 });
+    expect(live.runItemById.get('wall-jump').pools).toEqual({ unlock: 1 });
+    for (const id of ids) g.give(id);
+    expect(settle(g)).toBeNull();
+    const middle = g.snapshot(7000)!;
+    expect(middle.inputs).not.toHaveProperty('wallSlideBranchOnly');
+    expect(g.resume(middle)).toEqual({ ok: true });
+    expect(g.snapshot(7000)?.practices.pools).toEqual(middle.practices.pools);
+    g.newRun(42, g.inventory.serialize(true));
+    expect(g.inventory.copyCount('wall-slide')).toBe(0);
+    expect(g.inventory.copyCount('wall-jump')).toBe(1);
     delete input.branchMobilityOnly;
     live.resumeInputs = input;
     live.begin(input.seed, null, GEN_VERSION);
@@ -165,7 +180,7 @@ describe('the autosave in a whole Game (#497)', () => {
     const savedId = (await runs.readHeader())!.runId;
     expect(await resumeSaved(legacy, { game: g, autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
     expect((await runs.readHeader())!.runId).toBe(savedId);
-    for (const id of ids) expect(g.inventory.copyCount(id)).toBe(2);
+    for (const id of ids) expect(g.inventory.copyCount(id)).toBe(id === 'wall-slide' ? 1 : 2);
     expect(g.snapshot(7000)?.practices.pools).toEqual(legacy.practices.pools);
     g.newRun(42, g.inventory.serialize(true));
     for (const id of ids) expect(g.inventory.copyCount(id)).toBe(0);
@@ -173,6 +188,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(branchGifts().map((p: Any) => [p.item.id, p.x, p.y, p.z])).toEqual(places);
     expect(settle(g)).toBeNull();
     expect(g.snapshot(7000)?.inputs.branchMobilityOnly).toBe(true);
+    expect(g.snapshot(7000)?.inputs.wallSlideBranchOnly).toBe(true);
   });
 
   it('Continues the old Roots exit with its original pedestal and saves the new layout per run', T, async () => {
