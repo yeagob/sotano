@@ -32,14 +32,16 @@ export class FlyingCompanionView {
   }
 
   /** Draws `def`'s companion at (x, y, z), or hides it when there is none or it rides at the eye. */
-  update(def: ItemDef | undefined, x: number, y: number, z: number, eye: { x: number; y: number; z: number }) {
-    if (!def || Math.hypot(x - eye.x, y - eye.y, z - eye.z) < HIDE_NEAR_EYE) { this.group.visible = false; return; }
+  update(def: ItemDef | undefined, x: number, y: number, z: number, eye: { x: number; y: number; z: number }, opacity = 1) {
+    if (!def || opacity <= 0 || Math.hypot(x - eye.x, y - eye.y, z - eye.z) < HIDE_NEAR_EYE) { this.group.visible = false; return; }
     if (this.shown !== def.id) {
       this.shown = def.id;
       this.icon.material.map = iconTexture(def);
       this.icon.material.needsUpdate = true;
       this.halo.material.color.setHex(def.color);
     }
+    this.icon.material.opacity = opacity;
+    this.halo.material.opacity = HALO_OPACITY * (def.id === 'friendship' ? .5 : 1) * opacity;
     this.group.position.set(x, y, z);
     this.group.visible = true;
   }

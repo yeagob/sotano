@@ -7,7 +7,7 @@ const handledImpacts = new WeakSet<object>();
 
 /** Cube tag: explodes on its next hard impact. */
 export const VOLATILE = 'volatile';
-/** Polarity is captured when the block is thrown (or kicked by Somatic Release). */
+/** Polarity is captured when the block is thrown from the hand. */
 export const VOLATILE_POSITIVE = 'volatile-positive';
 
 export default defineItem({
@@ -77,11 +77,10 @@ export default defineItem({
   hooks: [
     // mark the cube; the explosion is a separate hook so synergies can reuse the tag
     hook('throw', e => { e.tags.add(VOLATILE); if (e.polarity === 'positive') e.tags.add(VOLATILE_POSITIVE); else e.tags.delete(VOLATILE_POSITIVE); }, { id: 'arm' }),
-    // a kicked block (or one that falls on you and is kicked) keeps no throw charge. It runs before
-    // the synergies' kick hooks, so Somatic Release can still arm kicks at the default priority.
+    // A kicked block (including one that falls on full hands) keeps no throw charge.
     hook('kick', e => { e.tags.delete(VOLATILE); e.tags.delete(VOLATILE_POSITIVE); }, { id: 'disarm-kicks', priority: 10 }),
     hook('debrisImpact', (e, api) => {
-      if (e.tags.has(VOLATILE) && !handledImpacts.has(e)) {
+      if (e.handThrown === true && e.tags.has(VOLATILE) && !handledImpacts.has(e)) {
         handledImpacts.add(e);
         // Dirt keeps the familiar baseline. Harder cubes carry more force, with a bounded radius.
         const hp = mat(e.material).hp;

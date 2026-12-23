@@ -81,6 +81,8 @@ export class DebrisSystem {
   /** 1 while a cube is a thrown block in the air (set by the throw, cleared when it lands, is kicked or goes):
    *  a thrown block that hits a projection knocks it back harder than a kicked one (issue #534). */
   readonly thrown: Uint8Array;
+  /** Independent provenance: only a block deliberately thrown from the hand can trigger Symbolic Act. */
+  readonly handThrown: Uint8Array;
   /** 1 while a cube is a kicked block in the air (set by the kick, cleared when it lands or goes): it hits other cubes
    *  (`clash`), as a thrown one does. */
   readonly kicked: Uint8Array;
@@ -124,6 +126,7 @@ export class DebrisSystem {
     this.cooldown = new Float32Array(max);
     this.tags = new Array(max).fill(null);
     this.thrown = new Uint8Array(max);
+    this.handThrown = new Uint8Array(max);
     this.kicked = new Uint8Array(max);
     this.health = new Float32Array(max);
     this.fuse = new Float32Array(max);
@@ -169,6 +172,7 @@ export class DebrisSystem {
     this.dislodgedFrom.delete(i);
     this.rapport.delete(i);
     this.thrown[i] = 0;
+    this.handThrown[i] = 0;
     this.kicked[i] = 0;
     const hp = mat(material).hp;
     this.health[i] = Number.isFinite(hp) ? hp : Infinity;
@@ -192,6 +196,7 @@ export class DebrisSystem {
     this.dislodgedFrom.delete(i);
     this.rapport.delete(i);
     this.thrown[i] = 0;
+    this.handThrown[i] = 0;
     this.kicked[i] = 0;
     this.fuse[i] = 0;
     this.love[i] = 0;
@@ -250,6 +255,8 @@ export class DebrisSystem {
 
   /** Adds to the velocity (an intention or explosion hitting it). */
   push(i: number, vx: number, vy: number, vz: number) {
+    // External forces are not another deliberate hand throw.
+    this.handThrown[i] = 0;
     const i3 = i * 3;
     this.launch(i, this.vel[i3] + vx, this.vel[i3 + 1] + vy, this.vel[i3 + 2] + vz, this.spin[i * 4 + 3] + 3);
   }

@@ -1301,7 +1301,7 @@ export const ES: Catalog = {
     'teach.ledge-grab.lesson': "Cuando algo se te haga cuesta arriba, piensa en alguien a quien puedas acudir y atrévete a pedirle ayuda. No hace falta que haga el camino por ti. A veces basta con que te acompañe y te enseñe a aprovechar recursos que no sabías cómo utilizar",
     'teach.wall-slide.quote': "No hace falta que te pique una araña para que el suelo deje de ser el único camino",
     'teach.wall-slide.lesson': "Cuando algo te cierre el paso, cambia el punto de vista. En cuanto encuentras otra manera de hacer las cosas, la pared que te cerraba el paso puede convertirse en el camino",
-    'teach.wall-jump.quote': 'Lo que te detiene también puede sostenerte un paso más.',
+    'teach.wall-jump.quote': 'Lo que creías que te detenía puede ser un lugar desde el que apoyarte para impulsarte y llegar más alto',
     'teach.wall-jump.lesson': 'Cuando una pared te detiene, no vuelvas al punto de partida. Busca el apoyo que ya está ahí, apóyate en él un momento y da el siguiente paso desde allí. Usar lo que tienes no es un fracaso.',
     'teach.menders-thread.quote': 'Cuando cuidas tu corazón, este empieza a hablarte. No te olvides de cuidar de los corazones de los demás también.',
     'teach.menders-thread.lesson': 'Atrévete a bajar tus defensas y a conectar con la calidez que habita en tu pecho. Desde ahí, siente quién eres en realidad y encuentra al niño interior que nunca se fue. El corazón nunca deja de hablarnos, solo dejamos de escucharlo. Es nuestro mejor guía y nuestro mejor amigo.',
@@ -2316,8 +2316,8 @@ export const ES: Catalog = {
       },
       'wall-jump': {
         name: 'Salto desde la pared',
-        description: 'Una pared no es solo lo que te detiene. Apóyate en lo sólido que tienes al lado, y el cuerpo puede impulsarse una vez más.',
-        effect: 'Tocar una pared sólida con el costado restaura todos tus saltos, igual que aterrizar. Te permite dar un salto extra desde la pared después de tus saltos aéreos normales, pero no desbloquea el cuarto salto. Permanecer pegado a la misma pared no vuelve a restaurarlos.',
+        description: 'Lo que creías que te detenía puede ser un lugar desde el que apoyarte para impulsarte y llegar más alto',
+        effect: 'Tocar una pared sólida con el costado restaura todos tus saltos, igual que aterrizar. Te permite dar un salto extra desde la pared después de tus saltos aéreos normales.',
       },
       occamsrazor: {
         name: 'Corta con las relaciones tóxicas',
