@@ -142,7 +142,7 @@ Everything floor 0 lays by mastery ([REWARDS §4–§5](REWARDS.md#4-the-extra-p
 - **The eight easy lesson rooms offer 256 free tiles** (32 + 42 + 48 + 20 + 16 + 32 + 36 + 30), against 240 in the teaching layout.
 - **The table's maximum fits many times over.** Level 100 lays 6 keys, 5 bombs, 11 hearts, 6 free chests and 2 extra-practice pedestals on lesson-room tiles: 30 tiles, at most one free chest and one pedestal per room (6 and 2 of 8 rooms). The smallest easy room (`roots-bridge-easy`) has 16 tiles. The altar has 44 tiles in the start room, the second Sanctuary 48 in the way-down room; both rooms are unchanged.
 - **Every free tile is reachable on foot**, because every tile of every easy room reaches every door (§2). A chest, a pedestal or a heart on a free tile never seals anything: chests, pedestals and crates are one block high and stood on like any step.
-- **The Sanctuary chest and the way-down pedestal** sit on the `T` markers of `roots-gift` and `roots-door`, which do not change.
+- **The Sanctuary chest and the way-down pedestal** have fixed reservations. The chest stays on its `T` marker. In new runs, the way-down pedestal stands beyond the shaft, so the player entering from the north sees the descent first (#1206); old runs keep the original position via the saved `rootsExitAltarBehind` generation input. New runs have a centred 3×3 opening over the original landing; saved runs lacking the flag retain the original 2×2 opening. The original template stays the reference for seeded mastery reward positions, and lower floors do not change.
 
 ## 4. The panels: which wall says what from page 2
 

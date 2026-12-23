@@ -8,8 +8,8 @@ import { defineItem } from '../../items/types';
 export default defineItem({
   id: 'wall-jump',
   name: 'Wall Jump',
-  description: 'A wall is not only what stops you. Lean on what is solid beside you, and the body can push off once more.',
-  effect: 'Touch a solid wall with your side to restore all your jumps, just as when you land. Lets you use an extra jump from a wall after your regular air jumps, but cannot unlock the fourth jump. Staying in contact with the same wall does not restore them again.',
+  description: 'What you thought was stopping you can be a place to lean on, push off from, and reach higher.',
+  effect: 'Touch a solid wall with your side to restore all your jumps, just as when you land. Lets you use an extra jump from a wall after your regular air jumps.',
   pools: { unlock: 1 }, // fixed gift on its branch only
   stackable: false,
   tags: ['root', 'body'],

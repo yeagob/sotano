@@ -72,6 +72,7 @@ function inputs(x: unknown): GenInputs {
     ...(o.rootsCurve === undefined ? {} : { rootsCurve: int(o.rootsCurve, 'rootsCurve') }),
   };
   if (o.branchMobilityOnly !== undefined) out.branchMobilityOnly = bool(o.branchMobilityOnly, 'branchMobilityOnly');
+  if (o.rootsExitAltarBehind !== undefined) out.rootsExitAltarBehind = bool(o.rootsExitAltarBehind, 'rootsExitAltarBehind');
   if (o.lucidUnlocked !== undefined) out.lucidUnlocked = bool(o.lucidUnlocked, 'lucidUnlocked');
   if (o.treeLayout !== undefined) {
     const layout = obj(o.treeLayout, 'treeLayout');

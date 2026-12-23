@@ -175,6 +175,46 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(g.snapshot(7000)?.inputs.branchMobilityOnly).toBe(true);
   });
 
+  it('Continues the old Roots exit with its original pedestal and saves the new layout per run', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    const gameInternals = g as Any;
+    const site = () => {
+      const f = gameInternals.floors.get(0);
+      const p = f.pedestals.find((p: Any) => p.room === f.hole.room);
+      return { p, hole: f.hole };
+    };
+    expect(settle(g)).toBeNull();
+    const fresh = g.snapshot(7000)!;
+    expect(fresh.inputs.rootsExitAltarBehind).toBe(true);
+    const newSite = site();
+    expect(newSite.p.z).toBeGreaterThan(newSite.hole.z);
+    const legacy = { ...fresh.inputs };
+    delete legacy.rootsExitAltarBehind;
+    // Build the old layout from the same saved inputs, the same path a real old Continue uses.
+    gameInternals.resumeInputs = legacy;
+    gameInternals.begin(legacy.seed, null, GEN_VERSION);
+    expect(settle(g)).toBeNull();
+    const old = g.snapshot(7000)!;
+    expect(old.inputs).not.toHaveProperty('rootsExitAltarBehind');
+    const oldSite = site();
+    expect(oldSite.hole.size).toBe(2);
+    expect(newSite.hole).toEqual({ ...oldSite.hole, x: oldSite.hole.x - 1, z: oldSite.hole.z - 1, size: 3 });
+    expect(oldSite.p.z).toBeLessThan(oldSite.hole.z);
+    expect(autosave.saveNow(g)).toBe(true);
+    await autosave.flush();
+    const original = (await runs.readHeader())!.runId;
+    expect(await resumeSaved(old, { game: g, autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    expect(site()).toEqual(oldSite);
+    expect((await runs.readHeader())!.runId).toBe(original);
+    g.newRun(legacy.seed);
+    expect(settle(g)).toBeNull();
+    expect(g.snapshot(7000)?.inputs.rootsExitAltarBehind).toBe(true);
+    expect(site()).toEqual(newSite);
+    expect(g.resume(fresh)).toEqual({ ok: true });
+    expect(site()).toEqual(newSite);
+  });
+
   it('keeps six profiled powers on New game, earns the seventh, and Continues an earlier inventory with the seven (#1136)', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const profile = loadMeta(store);
