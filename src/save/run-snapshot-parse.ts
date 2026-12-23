@@ -1,3 +1,4 @@
+import type { CubeCharge } from '../physics/rapport-charge';
 import { validateEgoCaveEdits } from '../ego/cave-world';
 import { cleanEgoJournalSummary, decodeEgoJournalHandle } from '../ego/dialogue/journal';
 import { decodeEgoScript } from '../ego/dialogue/protocol';
@@ -72,6 +73,7 @@ function inputs(x: unknown): GenInputs {
     ...(o.rootsCurve === undefined ? {} : { rootsCurve: int(o.rootsCurve, 'rootsCurve') }),
   };
   if (o.branchMobilityOnly !== undefined) out.branchMobilityOnly = bool(o.branchMobilityOnly, 'branchMobilityOnly');
+  if (o.rapportTierThree !== undefined) out.rapportTierThree = bool(o.rapportTierThree, 'rapportTierThree');
   if (o.wallSlideBranchOnly !== undefined) out.wallSlideBranchOnly = bool(o.wallSlideBranchOnly, 'wallSlideBranchOnly');
   if (o.finiteExterior !== undefined) out.finiteExterior = bool(o.finiteExterior, 'finiteExterior');
   if (o.rootsExitAltarBehind !== undefined) out.rootsExitAltarBehind = bool(o.rootsExitAltarBehind, 'rootsExitAltarBehind');
@@ -223,11 +225,11 @@ function projections(x: unknown): ProjectionsPart {
 function player(x: unknown): PlayerPart {
   const o = obj(x, 'player');
   const hand = arr(o.hand, 'hand', carried);
-  const handCharges = o.handCharges === undefined ? undefined : arr(o.handCharges, 'handCharges', (v, w): 0 | 1 | 2 => {
-    if (v !== 0 && v !== 1 && v !== 2) return bad(w);
+  const handCharges = o.handCharges === undefined ? undefined : arr(o.handCharges, 'handCharges', (v, w): CubeCharge => {
+    if (v !== 0 && v !== 1 && v !== 2 && v !== -1 && v !== -2) return bad(w);
     return v;
   });
-  if (handCharges && (handCharges.length !== hand.length || handCharges.some((n, i) => n > 0 && typeof hand[i] !== 'number'))) bad('handCharges');
+  if (handCharges && (handCharges.length !== hand.length || handCharges.some((n, i) => n !== 0 && typeof hand[i] !== 'number'))) bad('handCharges');
   return {
     x: num(o.x, 'x'), y: num(o.y, 'y'), z: num(o.z, 'z'), yaw: num(o.yaw, 'yaw'), pitch: num(o.pitch, 'pitch'),
     hp: num(o.hp, 'hp'),

@@ -1,3 +1,4 @@
+import type { CubeCharge } from '../physics/rapport-charge';
 import { clingSide, moveAlongWall, wallWish, wallAt } from '../physics/wall-slide';
 import { WU_WEI_ASCENT, WU_WEI_BREACH_HEIGHT, WU_WEI_SWIM } from '../physics/wu-wei';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
@@ -102,15 +103,15 @@ export class Player implements Actor {
   yaw = 0; pitch = 0;
   /** What your hand holds, bottom to top. The active one is placed, thrown, drunk or fed first. */
   private carriedItems: Carried[] = [];
-  private handCharges: (0 | 1 | 2)[] = [];
+  private handCharges: CubeCharge[] = [];
   get hand(): Carried[] { return this.carriedItems; }
   set hand(items: Carried[]) { this.carriedItems = items; this.handCharges = []; }
-  chargeAt(i: number): 0 | 1 | 2 { return typeof this.hand[i] === 'number' ? (this.handCharges[i] ?? 0) : 0; }
-  storeHandCharges(): { handCharges?: (0 | 1 | 2)[] } {
+  chargeAt(i: number): CubeCharge { return typeof this.hand[i] === 'number' ? (this.handCharges[i] ?? 0) : 0; }
+  storeHandCharges(): { handCharges?: CubeCharge[] } {
     const charges = this.hand.map((_, i) => this.chargeAt(i));
     return charges.some(Boolean) ? { handCharges: charges } : {};
   }
-  restoreHandCharges(charges: readonly (0 | 1 | 2)[] | undefined) {
+  restoreHandCharges(charges: readonly CubeCharge[] | undefined) {
     this.handCharges = this.hand.map((item, i) => typeof item === 'number' ? charges?.[i] ?? 0 : 0);
   }
   /** The slot the player chose in the hand; -1 means the top (the newest carry). Choosing never moves an item. */
@@ -217,7 +218,7 @@ export class Player implements Actor {
   }
 
   /** A new carry goes on top and becomes the choice again. */
-  gain(c: Carried, charge: 0 | 1 | 2 = 0) {
+  gain(c: Carried, charge: CubeCharge = 0) {
     this.handCharges[this.hand.length] = typeof c === 'number' ? charge : 0;
     this.hand.push(c);
     this.activeSlot = -1;
@@ -240,7 +241,7 @@ export class Player implements Actor {
 
   /** Release newest carried items until the effective capacity is met. A failed world drop leaves
    * the item and its charge in hand for a later retry; selecting a different slot never changes order. */
-  releaseOverflow(capacity: number, drop: (item: Carried, charge: 0 | 1 | 2) => boolean): number {
+  releaseOverflow(capacity: number, drop: (item: Carried, charge: CubeCharge) => boolean): number {
     const limit = Math.max(1, Math.floor(capacity));
     let released = 0;
     while (this.hand.length > limit) {

@@ -244,6 +244,31 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(g.snapshot(7000)?.inputs.wallSlideBranchOnly).toBe(true);
   });
 
+  it('Continues a pre-tier-three Rapport run without changing reservations', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g } = await game(encodeSeed(42), store, runs);
+    const live = g as Any;
+    expect(settle(g)).toBeNull();
+    const initial = g.snapshot(7000)!;
+    expect(initial.inputs.rapportTierThree).toBe(true);
+    expect(live.runItemById.get('rapport').quality).toBe(3);
+    const inputs = { ...initial.inputs };
+    delete inputs.rapportTierThree;
+    live.resumeInputs = inputs;
+    live.begin(inputs.seed, null, GEN_VERSION);
+    expect(live.runItemById.get('rapport').quality).toBe(2);
+    expect(settle(g)).toBeNull();
+    const legacy = g.snapshot(7000)!;
+    expect(legacy.inputs).not.toHaveProperty('rapportTierThree');
+    expect(g.resume(legacy)).toEqual({ ok: true });
+    expect(live.runItemById.get('rapport').quality).toBe(2);
+    expect(g.snapshot(7000)?.practices.pools).toEqual(legacy.practices.pools);
+    g.newRun(42);
+    expect(settle(g)).toBeNull();
+    expect(g.snapshot(7000)?.inputs.rapportTierThree).toBe(true);
+    expect(live.runItemById.get('rapport').quality).toBe(3);
+  });
+
   it('Continues the old Roots exit with its original pedestal and saves the new layout per run', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const { g, autosave } = await game(encodeSeed(42), store, runs);

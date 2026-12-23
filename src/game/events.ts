@@ -97,7 +97,7 @@ export interface GameEvents {
    *  steady speed (blocks/s) and `range` how far it flies (blocks); `polarity` decides the blast
    *  (negative: a bomb blast; positive: a love explosion). Change them, or cancel: no bomb is spent. */
   missileLaunch: { speed: number; range: number; polarity: Polarity };
-  /** A direct negative intention is about to shatter an ordinary loose cube. A practice may charge it instead. */
+  /** An intention is about to touch an ordinary loose cube. A practice may charge it instead. */
   looseCubeHit: { cube: number; material: number; chargeInstead: boolean };
   /** Kicking a loose cube. `tags` end up on the cube (see `debrisImpact`). */
   kick: { cube: number; material: number; speed: number; lift: number; tags: Set<string>; polarity?: Polarity };
