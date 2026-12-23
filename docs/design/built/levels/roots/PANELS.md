@@ -179,3 +179,7 @@ This is an interaction with thrown intentions (including formation strands), not
 
 The page 3 illustrations come from the actual Practices HUD. The `training/<lang>/<topic>` namespace is localized independently of the wall copy; both languages must reference the same topic. The image is framed on the left. A stat panel lists two or three short explanations on the right, with a matching row for each stat shown in the capture. The prose conclusion does not use a capture.
 Run `node scripts/tutorial-practices-captures.mjs` to recreate the captures with Playwright Chromium and ImageMagick. The browser boots the game in isolated profiles, loads sample practices, opens the real menu, and reframes its existing elements. Captures preserve the displayed names, icons and example values.
+
+### Sharing a wall panel
+
+Opening a projected panel frees the pointer. Click or tap anywhere outside **Share** to dismiss it. Move right to select Share with keyboard or gamepad, then confirm; move left to return to dismissal. Share keeps the reader open. The share image preserves the entire localized sheet, with the official The Roots banner, frame and playable address. Browsers without native file sharing download a PNG; cancellation does not download or publish anything.

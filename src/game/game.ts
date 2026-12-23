@@ -1076,13 +1076,13 @@ export class Game {
         const canvas = this.tablets?.hit(p.x, p.y, p.z, n.z, t.polarity);
         if (!canvas) return false;
         // a negative intention only darkens the sheet (tablets.hit); a positive one opens its tutorial (issue #1086)
-        return shotPanelFace(canvas, t.polarity, c => this.hud.bookPanel(c));
+        return shotPanelFace(canvas, t.polarity, c => this.readWallPanel(c));
       },
       // a tutorial projector's lamp opens its tutorial; a torch or wall lamp steps its light (issue #1086)
       shootLight: (x, y, z, r, polarity) => {
         if (this.photo || this.hud.screenOpen || this.player.dead) return false;
         const canvas = this.tablets?.lampAt(x, y, z, r);
-        if (canvas) return shotProjector(canvas, this.hud.bannerOpen, c => this.hud.bookPanel(c));
+        if (canvas) return shotProjector(canvas, this.hud.bannerOpen, c => this.readWallPanel(c));
         if (this.hud.bannerOpen) return false;
         return this.dressing?.shootLight(x, y, z, r, polarity) ?? false;
       },
@@ -6362,6 +6362,17 @@ export class Game {
   }
 
   /** A positive intention mends a damaged block and never breaks one; a negative one damages it. */
+  private readWallPanel(canvas: HTMLCanvasElement) {
+    this.input.modal = true;
+    this.input.unlockFor();
+    this.hud.bookPanel(canvas, () => {
+      this.hud.dismissBanner();
+      this.input.modal = false;
+      this.input.suppressPressedInputs();
+      this.input.resume();
+    });
+  }
+
   private intentHitsBlock(hit: VoxelHit, mining: number, polarity: Polarity, shot?: object) {
     const id = this.world.get(hit.x, hit.y, hit.z);
     if (id === AIR) return false; // a door
@@ -10839,7 +10850,12 @@ export class Game {
     if (ctx === 'prompt') this.hud.tickListen(dt);
     // an information banner stays until clicked; that click only dismisses it. A practice card closes on a pointer's
     // tap release (hud.practiceRelease), so a pointer's press here does not close it (#375)
-    if (ctx === 'prompt' && this.hud.presenceChoiceOpen) {
+    if (ctx === 'prompt' && this.hud.readingPanel) {
+      const nav = inp.navigate();
+      if (nav.x) this.hud.selectPanelShare(nav.x > 0);
+      if (inp.hit('back')) this.hud.closeReadingPanel();
+      else if (inp.hit('confirm') && !inp.pointerConfirm) this.hud.confirmPanelAction();
+    } else if (ctx === 'prompt' && this.hud.presenceChoiceOpen) {
       // the choice card: navigate moves between the answers, confirm picks the selected one, back declines
       const n = inp.navigate();
       if (n.x || n.y) this.hud.moveChoice(n.x || n.y);
