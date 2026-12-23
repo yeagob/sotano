@@ -23,7 +23,7 @@ The seven paths are the seven chakras and the seven states of being (issue #362,
 
 ## The practices of each path
 
-Every practice is on exactly one path. The historical 93-practice roster below holds Root 18, Sacral 9, Solar plexus 7, Heart 16, Throat 13, Third eye 14 and Crown 16. The live catalogue in `src/content/items/` also includes later additions.
+Every practice is on exactly one path. The historical 93-practice roster below holds Root 18, Sacral 9, Solar plexus 7, Heart 16, Throat 13, Third eye 14 and Crown 16. The live catalogue in `src/content/items/` also includes later additions. In the 0.6 review, Emotional Intelligence (`thinkwaitfast`) moves from Crown to Heart; Mens sana in corpore sano (`stoic`) remains Sacral.
 
 - **Crown (Coronal):** Daily Meditation, Dr. Launcher, Guarding the Centre, Kairos, Like Water, Lucid Dream, Receiving Insight, Satori, Serendipity, Shield, Solve et Coagula, Spiral Growth, Stolen Fire, Tao Te Ching, Tea Ceremony, “Thinking, Waiting, Fasting”.
 - **Third eye (Tercer ojo):** Aha Moment, Manifest, Chunking, Mindful Focus, Dowsing, Dual Process, Flow, Instant Camera, Lion's Mane, Prescience, Rule of Three, Second Brain, Triangulation, Visualization.

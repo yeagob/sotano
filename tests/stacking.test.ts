@@ -46,8 +46,9 @@ describe('practice definitions', () => {
     for (const id of DRINK_FAMILY.filter(i => i !== 'nourishment')) expect(stackOf(id).quality, id).toBe(1);
     expect(stackOf('nourishment').quality).toBe(2);
     expect(stackOf('nourishment').stack?.max).toBe(8);
-    for (const id of DRINK_FAMILY.filter(i => i !== 'nourishment' && i !== 'distillation')) expect(stackOf(id).stack?.max, id).toBe(6);
+    for (const id of DRINK_FAMILY.filter(i => i !== 'nourishment' && i !== 'distillation' && i !== 'spagyric')) expect(stackOf(id).stack?.max, id).toBe(6);
     expect(stackOf('distillation').stack?.max).toBe(7);
+    expect(stackOf('spagyric').stack?.max).toBe(7);
   });
 
   it('the catalogue validates with the stack rules (no problems reported)', () => {
@@ -324,4 +325,24 @@ describe('save and restore', () => {
     inv.restore([{ id: 'teaceremony', stacks: 2 }]);
     expect(inv.items[0].stacks).toBe(2);
   });
+});
+
+it('Practicing Alchemy has seven total steps, +14% cadence and +0.2s invulnerability on pickup', () => {
+  const { inv, stats, drink } = setup();
+  inv.gain('spagyric');
+  expect(stats.all.fireRate).toBeCloseTo(BASE_STATS.fireRate * 1.14);
+  expect(stats.all.invuln).toBeCloseTo(BASE_STATS.invuln + 0.2);
+  drink('meal-small');
+  expect(stats.all.invuln).toBeCloseTo(BASE_STATS.invuln + 0.2);
+  for (let i=1; i<=6; i++) {
+    drink('plain-tonic');
+    expect(stats.all.fireRate).toBeCloseTo(BASE_STATS.fireRate * (1.14 + 0.07 * i));
+    expect(stats.all.invuln).toBeCloseTo(BASE_STATS.invuln + 0.2 + i * 0.1);
+  }
+  drink('plain-tonic');
+  expect(stats.all.fireRate).toBeCloseTo(BASE_STATS.fireRate * 1.56);
+  expect(stats.all.invuln).toBeCloseTo(BASE_STATS.invuln + 0.8);
+  expect(inv.gain('spagyric')).toBeNull();
+  inv.restore(inv.serialize());
+  expect(stats.all.invuln).toBeCloseTo(BASE_STATS.invuln + 0.8);
 });

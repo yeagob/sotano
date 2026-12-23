@@ -28,7 +28,7 @@ Built with issue #342; the rules are in [not-built/practices/STACKING-DEFAULT](.
 | `teaceremony` | Tea Ceremony | potion | move speed +0.05 | 6 | mind | 1 | The Japanese tea ceremony (chadō) |
 | `herbalism` | Stay Hydrated | potion | force +13 percentage points | 6 | body | 1 | — |
 | `distillation` | Macerate | potion | jump +0.07 | 7 | mind | 1 | Maceration |
-| `spagyric` | Spagyric Art | potion | fire rate +0.12 per second | 6 | will | 1 | Paracelsus' spagyric medicine (16th century) |
+| `spagyric` | Practicing Alchemy | potion | cadence +14% and +0.2 s invulnerability initially; +7 percentage points and +0.1 s per potion | 7 | will | 1 | — |
 | `mindfuleating` | Mindful Eating | meal | move speed +0.05 | 6 | body | 1 | Mindful eating (contemplative practice) |
 | `breakingbread` | Breaking Bread | meal | force +0.35 | 6 | emotion | 1 | Sharing a meal as reconciliation (many traditions) |
 | `harahachibu` | Eat Without Filling Up | meal | jump height +13 percentage points | 6 | body | 1 | Hara hachi bu, the Okinawan habit of eating until 80% full |
@@ -50,7 +50,7 @@ Every drink of a stacking practice only ever adds to it. No drink hurts the play
 - Tea Ceremony: every potion you drink: move speed +5%, up to 6 times (starts at 1).
 - Stay Hydrated: one copy; +13% force on pickup, then +13 percentage points for each of the first five potions regardless of recipe, up to +78%.
 - Macerate: only one copy. Jump height starts at +7%; each potion adds 7 percentage points up to +49% after six potions. Restoring legacy copies keeps the highest saved tier, without counting the same drinks twice.
-- Spagyric Art: every potion you drink: fire rate +0.12 per second, up to 6 times (starts at 1).
+- Practicing Alchemy: cadence +14% and invulnerability +0.2 s on pickup. Each of the first six potions adds another 7 percentage points and 0.1 s. One held copy only.
 - Mindful Eating: every meal you eat: move speed +5%, up to 6 times (starts at 1).
 - Breaking Bread: every meal you eat: force +0.35, up to 6 times (starts at 1).
 - Eat Without Filling Up: one copy; +13% jump height on pickup, then +13 percentage points for each of the first five meals, up to +78%.

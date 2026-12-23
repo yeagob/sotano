@@ -367,9 +367,9 @@ describe('contract', () => {
     expect(content).not.toMatch(/keepTags\s*=\s*true/);
   });
 
-  it('no item changes mining with the add layer (mining is absolute: adds need a rebalance)', () => {
+  it('only explicitly balanced Mens sana changes mining with the add layer', () => {
     for (const i of [...ITEMS, ...SYNERGIES]) for (const m of i.stats ?? []) {
-      expect(m.stat === 'mining' && m.layer === 'add', `${i.id} adds to mining`).toBe(false);
+      if (m.stat === 'mining' && m.layer === 'add') { expect(i.id).toBe('stoic'); expect(m.value).toBe(2); }
     }
   });
 
@@ -407,4 +407,64 @@ describe('crate provenance and same-material chains (#1062)', () => {
       }
     });
   }
+});
+
+describe('0.6 priority practice review', () => {
+  it('Emotional Intelligence grants full first bonuses and half-sized later steps', () => {
+    const { inv, stats } = setup(ITEMS, []);
+    for (let i = 0; i < 4; i++) {
+      expect(inv.gain('thinkwaitfast')).not.toBeNull();
+      expect(stats.get('range')).toBeCloseTo(BASE_STATS.range * (1.25 + .125 * i));
+      expect(stats.get('invuln')).toBeCloseTo(BASE_STATS.invuln + .6 + .3 * i);
+      expect(stats.get('luck')).toBeCloseTo(BASE_STATS.luck + 1 + .5 * i);
+    }
+    expect(ITEM_BY_ID.get('thinkwaitfast')!.tags).toEqual(['heart', 'emotion']);
+  });
+  it('Mens sana retains flat force and excavation and halves each successive size increment', () => {
+    const { inv, stats } = setup(ITEMS, []);
+    for (let i = 1; i <= 4; i++) {
+      expect(inv.gain('stoic')).not.toBeNull();
+      expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage + 2 * i);
+      expect(stats.get('mining')).toBeCloseTo(BASE_STATS.mining + 2 * i);
+      expect(stats.get('size')).toBeCloseTo(BASE_STATS.size * (2 - .5 ** i));
+      expect(stats.get('gravity')).toBe(BASE_STATS.gravity);
+    }
+    inv.restore(inv.serialize());
+    expect(stats.get('size')).toBeCloseTo(BASE_STATS.size * 1.9375);
+  });
+  it('Changing beliefs is tier four and remains unique', () => {
+    const { inv } = setup(ITEMS, []);
+    expect(ITEM_BY_ID.get('solvecoagula')!.quality).toBe(4);
+    expect(inv.gain('solvecoagula')).not.toBeNull();
+    expect(inv.gain('solvecoagula')).toBeNull();
+  });
+  it('Curiosity makes exactly one door roll at 35% and 70%, then needs no roll', () => {
+    const bus = createBus();
+    const stats = new StatSheet();
+    const chances: number[] = [];
+    const rng = new Rng(1);
+    rng.chance = probability => { chances.push(probability); return false; };
+    const api = { bus, stats: () => stats.all, collect: () => true, message: () => {} } as unknown as HostApi;
+    const inv = new Inventory(ITEM_BY_ID, [], stats, () => bus, () => api, () => rng);
+    for (let i = 1; i <= 3; i++) {
+      inv.gain('socratic');
+      const event = bus.emit('doorOpen', { door: 1, locked: true, needsKey: true });
+      expect(event.needsKey).toBe(i < 3);
+    }
+    expect(chances).toEqual([0.35, 0.7]);
+  });
+  it('Curiosity grants doubling keys capped at 99 and a guaranteed free door from copy three', () => {
+    const { inv, api, bus } = setup(ITEMS, []);
+    const grants: number[] = [];
+    api.collect = (kind, n) => { expect(kind).toBe('key'); grants.push(n); return true; };
+    for (let i = 1; i <= 7; i++) {
+      expect(inv.gain('socratic')).not.toBeNull();
+      if (i >= 3) {
+        const event = { door: 1, locked: true, needsKey: true };
+        expect(bus.emit('doorOpen', event).needsKey).toBe(false);
+      }
+    }
+    expect(grants).toEqual([2,4,8,16,32,64,99]);
+    expect(inv.gain('socratic')).toBeNull();
+  });
 });

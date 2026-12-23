@@ -35,7 +35,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Wall Jump](body/WALL-JUMP.md) | Body | 3 | treasure rooms |
 | [Fartlek](RUN-AND-CROUCH.md) | Body (movement) | 2 | treasure rooms |
 | [Child's Pose](RUN-AND-CROUCH.md) | Body (movement) | 2 | treasure rooms |
-| [Solve et Coagula](milagros/SOLVE-ET-COAGULA.md) | Miracles | 3 | treasure rooms, vault rooms |
+| [Change Your Beliefs](milagros/SOLVE-ET-COAGULA.md) | Miracles | 4 | treasure rooms, vault rooms |
 | [Box Breathing](body/BOX-BREATHING.md) | Body | 2 | treasure rooms, boss rewards |
 | [Join Forces](mind/DIALECTIC.md) | Mind | 3 | treasure rooms |
 | [Attitude](body/DISCHARGE.md) | Body | 2 | treasure rooms |
@@ -63,9 +63,9 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Reframing](emotion/REFRAMING.md) | Emotion | 3 | treasure rooms |
 | [Resonance](mind/RESONANCE.md) | Mind | 3 | treasure rooms |
 | [Second Brain](mind/SECOND-BRAIN.md) | Mind | 3 | treasure rooms |
-| [Socratic Questioning](mind/SOCRATIC-QUESTIONING.md) | Mind | 1 | treasure rooms |
+| [Cultivating Curiosity](mind/SOCRATIC-QUESTIONING.md) | Mind | 1 | treasure rooms |
 | [Tao Te Ching](mind/TAO-TE-CHING.md) | Mind | 4 | treasure rooms, vault rooms |
-| [Thinking, Waiting, Fasting](mind/THINKING-WAITING-FASTING.md) | Mind | 2 | treasure rooms |
+| [Emotional Intelligence](mind/THINKING-WAITING-FASTING.md) | Emotion | 2 | treasure rooms |
 | [Thought Stopping](mind/THOUGHT-STOPPING.md) | Mind | 3 | treasure rooms |
 | [Triangulation](mind/TRIANGULATION.md) | Mind | 4 | treasure rooms, vault rooms |
 | [Dowsing](mind/DOWSING.md) | Mind | 2 | paused until its redesign (#997) |
@@ -100,7 +100,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Waymark](will/WAYMARK.md) | Will | 3 | vault rooms, boss rewards |
 | [Lucid Dream](MIRACLES.md#lucid-dream) | Miracles | 4 | Roots gift after the first Sun ending |
 | [Self-Reliance](will/SELF-RELIANCE.md) | Will | 4 | treasure rooms, vault rooms |
-| [Stoic Resolve](will/STOIC-RESOLVE.md) | Will | 2 | treasure rooms, boss rewards |
+| [Mens sana in corpore sano](will/STOIC-RESOLVE.md) | Body | 2 | treasure rooms, boss rewards |
 | [Controlled Burn](BOMBS.md#2-controlled-burn-controlledburn) | Will | 2 | treasure rooms |
 
 ## How a practice is filed
@@ -136,7 +136,6 @@ Naming questions (the lore rule: practices are generic techniques or public-doma
 | N7 | Flow | [body/FLOW.md](body/FLOW.md) | The central term of the credited book; verify whether the author coined it (lore rule: Caution). |
 | N8 | Habit Stacking | [will/HABIT-STACKING.md](will/HABIT-STACKING.md) | A term of the two credited books; verify whether it is coined by their authors (lore rule: Caution). |
 | N9 | Cut Ties with Toxic Relationships | [mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md](mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md) | A common self-help phrase; verify whether it is a modern book or course title. |
-| N10 | Thinking, Waiting, Fasting | [mind/THINKING-WAITING-FASTING.md](mind/THINKING-WAITING-FASTING.md) | Paraphrases a line of the credited novel (not its title); the owner confirms it. |
 
 Credit questions:
 

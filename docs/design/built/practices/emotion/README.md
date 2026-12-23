@@ -26,6 +26,7 @@ The folder holds the practices whose first path tag is emotion. Practices that a
 | [Self-Compassion](SELF-COMPASSION.md) | 2 | none | treasure rooms |
 | [Reframing](REFRAMING.md) | 3 | none | treasure rooms |
 | [Mender's Thread](MENDERS-THREAD.md) | 3 | none | the Mender only, once a run (promised) |
+| [Emotional Intelligence](../mind/THINKING-WAITING-FASTING.md) | 2 | none | treasure rooms |
 
 ## Also on this path (first path tag elsewhere)
 

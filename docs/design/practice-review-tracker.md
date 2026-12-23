@@ -74,6 +74,18 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 
 | `manthinketh` | Manifestar; 25 % menos de caída; otros efectos e icono intactos | #1168 |
 
+## Revisión prioritaria 0.6 (rama conjunta, sin integrar)
+
+| ID | Diseño | Estado |
+| --- | --- | --- |
+| `thinkwaitfast` | Inteligencia emocional | Aprobado; pendiente integración |
+| `stoic` | Mens sana in corpore sano | Diseño aprobado; icono de bíceps pendiente aprobación |
+| `spagyric` | Practicar la alquimia | Aprobado; pendiente integración |
+| `solvecoagula` | Cambiar tus creencias | Aprobado; pendiente integración |
+| `socratic` | Cultivar la curiosidad | Aprobado; pendiente integración |
+
+Siguiente: `serendipia`; quedan nueve de las catorce originales. Ceremonia del té conserva su diseño; no forma parte de estas catorce. La rama conjunta se integrará únicamente cuando se cierren las revisiones restantes.
+
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.
 - Separar aprobación de contenido, PR, fusión y despliegue. Verificar traducciones y comportamiento si se cambia la descripción.

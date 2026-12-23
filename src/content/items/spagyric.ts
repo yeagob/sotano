@@ -1,12 +1,12 @@
 import { pal } from '../palette';
 import { defineItem } from '../../items/types';
-import { amt, stackOf, stackOnDrink } from './stacking';
+import { stackOnDrink } from './stacking';
 
 export default defineItem({
   id: 'spagyric',
-  name: 'Spagyric Art',
-  description: 'Separate, purify and join again: a medicine made from the whole of the plant, sparks and all.',
-  effect: 'Every potion you drink: fire rate +0.12 per second, up to 6 times (starts at 1).',
+  name: "Practicing Alchemy",
+  description: "Combine the right elements, give them time and energy, and let them transform you too",
+  effect: "Fire rate +14% and invulnerability +0.2 s. Each of the first six potions adds another 7% to fire rate and 0.1 s of invulnerability.",
   pools: { treasure: 0.5 },
   tags: ['solar', 'will', 'potion', 'nourish'],
   color: pal('path.will.glow'),
@@ -64,8 +64,8 @@ export default defineItem({
     ],
     palette: { 'a': 0x211d32, 'b': 0x28615b, 'c': 0x40baab, 'd': 0x458b88, 'e': 0x84d9b0, 'f': 0xa35f38, 'g': 0xbcf3ed, 'h': 0xecaa43, 'i': 0xffefc7, 'j': 0xfffbec },
   },
-  stack: stackOf(6, [{ stat: 'fireRate', layer: 'add', value: 0.12 }]),
-  hooks: [stackOnDrink('potion', n => ({ value: amt(n, 0.12) }))],
-  messages: { stack: 'Spagyric Art ×{n}: fire rate +{value} per second' },
-  onGain: api => { api.addStack(1); },
+  stackable: false,
+  stack: { max: 7, initial: 1, firstDouble: true, stats: [{ stat: 'fireRate', layer: 'mul', value: 1.07 }, { stat: 'invuln', layer: 'add', value: 0.1 }] },
+  hooks: [stackOnDrink('potion', n => ({ value: Math.round((n + 1) * 7), invuln: Math.round((n + 1) * 10) / 100 }), true)],
+  messages: { stack: 'Practicing Alchemy ({n}/7): fire rate +{value}%, invulnerability +{invuln} s' },
 });

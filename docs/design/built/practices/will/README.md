@@ -10,7 +10,6 @@ The folder holds the practices whose first path tag is will. Practices that also
 
 | Practice | Quality | Also on | Found in |
 |---|---|---|---|
-| [Stoic Resolve](STOIC-RESOLVE.md) | 2 | none | treasure rooms, boss rewards |
 | [Gather Around the Fire](../BOMBS.md#2-gather-around-the-fire-controlledburn) | 2 | none | treasure rooms |
 | [Kaizen](KAIZEN.md) | 2 | none | treasure rooms |
 | [Habit Stacking](HABIT-STACKING.md) | 3 | none | treasure rooms |
@@ -30,7 +29,6 @@ The folder holds the practices whose first path tag is will. Practices that also
 |---|---|---|---|
 | [Mindful Focus](../mind/DEEP-FOCUS.md) | 2 | Mind (first) | treasure rooms, boss rewards |
 | [Satori](../body/SATORI.md) | 4 | Body (first) | treasure rooms, vault rooms |
-| [Thinking, Waiting, Fasting](../mind/THINKING-WAITING-FASTING.md) | 2 | Mind (first) | treasure rooms |
 
 ## Open questions in this folder
 

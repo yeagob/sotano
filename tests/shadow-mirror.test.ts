@@ -165,7 +165,7 @@ describe('the Shadow: the mirror', () => {
     expect(m.shot.damage).toBeCloseTo(yours.damage * POINTS_PER_DAMAGE, 9);
     const fast = mirrorOf(['selfreliance', 'triangulation', 'stoic', 'flow']);
     expect(fast.shot.strands).toEqual([1, 0.6, 0.6]);
-    expect(fast.shot.radius).toBeCloseTo(0.12 * 1.4, 9);
+    expect(fast.shot.radius).toBeCloseTo(0.12 * 1.5, 9);
     expect(fast.move).toBeCloseTo(1.3, 9);
     expect(fast.shot.interval).toBeCloseTo(FALLBACK.shot.interval / 2, 9);
     expect(fast.jump / FALLBACK.jump).toBeCloseTo(Math.sqrt(1.15), 9);

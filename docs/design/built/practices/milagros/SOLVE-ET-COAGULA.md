@@ -1,4 +1,4 @@
-# Solve et Coagula
+# Change Your Beliefs
 
 Up: [Miracles folder](README.md) · [all practices](../README.md) · [built design](../../README.md)
 
@@ -6,14 +6,15 @@ Up: [Miracles folder](README.md) · [all practices](../README.md) · [built desi
 |---|---|
 | Old path tags | Miracles; also the intention and the elements (tags `intent`, `element`) |
 | Path (chakra) | [Crown](../chakras/CROWN.md) |
-| Quality | 3 of 4 |
+| Quality | 4 of 4 |
 | Found in | treasure rooms, vault rooms |
-| Inspired by | The alchemical formula *solve et coagula* (dissolve and coagulate), an old image of transformation |
 | Code | `src/content/items/solvecoagula.ts`; the `intentElement` event, `Intents` (`entered`), `Game.convertFluid` and `ItemApi.convertFluid` |
+
+The practice is a non-stackable miracle.
 
 ## What it means
 
-The alchemists loosened what had hardened and hardened what had loosened: one work, run in both directions. Change is that same motion. An intention is the player's own act of light; where it meets water or lava, the work can run.
+What you believe today need not be what you believe tomorrow. Question certainty, listen to other perspectives, and let your own experience guide your growth.
 
 ## What it does
 

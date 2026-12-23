@@ -293,7 +293,8 @@ export class Inventory {
     if (!copy.def.stack || copy.stacks <= 0) return;
     for (const m of copy.def.stack.stats) {
       // The matching step is repeated in percentage points, not compounded per meal/potion.
-      const value = m.layer === 'mul' ? 1 + (m.value - 1) * copy.stacks : m.value * copy.stacks;
+      const steps = copy.stacks + (copy.def.stack.firstDouble ? 1 : 0);
+      const value = m.layer === 'mul' ? 1 + (m.value - 1) * steps : m.value * steps;
       this.stats.add({ stat: m.stat, layer: m.layer, value, source });
     }
     this.installed.add(source);
@@ -306,6 +307,7 @@ export class Inventory {
     const family = copy ? ownerId : undefined;
     for (const m of copyMods(e, index)) this.stats.add({ ...m, source, family });
     for (const h of e.hooks ?? []) {
+      if (h.oncePerPractice && copy && index > 0) continue;
       if (h.id && suppressed.has(`${ownerId}.${h.id}`)) continue;
       const only = h.target && h.target !== 'any' ? h.target : null;
       bus.on(h.event, {
