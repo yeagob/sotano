@@ -285,11 +285,11 @@ describe('hands', () => {
   it('carry items add to the two hands, and losing one returns the count', () => {
     const { stats, inv } = setup();
     inv.gain('secondbrain');
-    expect(Math.floor(stats.get('carry'))).toBe(3);
+    expect(Math.floor(stats.get('carry'))).toBe(4);
     inv.gain('senecaletters');
-    expect(Math.floor(stats.get('carry'))).toBe(6);
+    expect(Math.floor(stats.get('carry'))).toBe(7);
     inv.lose('senecaletters');
-    expect(Math.floor(stats.get('carry'))).toBe(3);
+    expect(Math.floor(stats.get('carry'))).toBe(4);
     inv.lose('secondbrain');
     expect(Math.floor(stats.get('carry'))).toBe(2);
   });
@@ -491,6 +491,20 @@ it('Taking a Step Back keeps the sky gift, tier 4 and its single distance-damage
   expect(d.pools).toEqual({sky:1});
   expect(inv.gain(d.id)).not.toBeNull();
   expect(stats.get('flightDamage')).toBe(1);
+  expect(inv.gain(d.id)).toBeNull();
+  expect(duplicateChoices(inv)).not.toContain(d.id);
+});
+
+it('Make a To-Do List grants two slots and one placement reach once, at tier two', () => {
+  const { inv, stats }=setup(ITEMS,[]);
+  const d=ITEM_BY_ID.get('secondbrain')!;
+  expect(d.quality).toBe(2);
+  expect(d.pools).toEqual({treasure:1});
+  expect(d.tags).toEqual(['brow','mind','blocks']);
+  const before={...stats.all};
+  expect(inv.gain(d.id)).not.toBeNull();
+  expect(stats.get('carry')).toBe(before.carry+2);
+  expect(stats.get('reach')).toBe(before.reach+1);
   expect(inv.gain(d.id)).toBeNull();
   expect(duplicateChoices(inv)).not.toContain(d.id);
 });

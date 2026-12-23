@@ -11,7 +11,7 @@ The folder holds the practices whose first path tag is mind. Practices that also
 | Practice | Quality | Also on | Found in |
 |---|---|---|---|
 | [Mindful Focus](DEEP-FOCUS.md) | 2 | Will | treasure rooms, boss rewards |
-| [Second Brain](SECOND-BRAIN.md) | 3 | none | treasure rooms |
+| [Make a To-Do List](SECOND-BRAIN.md) | 2 | none | treasure rooms |
 | [Growth Mindset](GROWTH-MINDSET.md) | 1 | none | treasure rooms, boss rewards |
 | [Visualization](VISUALIZATION.md) | 1 | none | treasure rooms, boss rewards |
 | [Receiving Insight](../BOMBS.md#3-receiving-insight-boltfromtheblue) | 3 | none | treasure rooms |
@@ -41,7 +41,6 @@ The folder holds the practices whose first path tag is mind. Practices that also
 
 ## Open questions in this folder
 
-- [Second Brain](SECOND-BRAIN.md): Naming N2: the name is the title of a 2022 book by the credited author. The lore rule allows that title only as credit. The owner decides whether the name stays or the generic idea (external memory) becomes the name.
 - [Growth Mindset](GROWTH-MINDSET.md): Naming N4: "growth mindset" is the term the credited author coined for her book. Under the lore rule (Caution: a coined term owned by its author) the owner decides whether the name stays.
 - [Cut Ties with Toxic Relationships](CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md): Credit C1: first draft, section 5 credits William of Ockham. The code and SOURCES credit the owner's words (Santiago, Game Glover). The code follows SOURCES. The owner decides which credit stands.
 - [Cut Ties with Toxic Relationships](CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md): Naming N9: the phrase is common in self-help writing. Verify whether it is the title of a modern book or course. The owner decides.

@@ -62,7 +62,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Growth Mindset](mind/GROWTH-MINDSET.md) | Mind | 1 | treasure rooms, boss rewards |
 | [Reframing](emotion/REFRAMING.md) | Emotion | 3 | treasure rooms |
 | [Resonance](mind/RESONANCE.md) | Mind | 3 | treasure rooms |
-| [Second Brain](mind/SECOND-BRAIN.md) | Mind | 3 | treasure rooms |
+| [Make a To-Do List](mind/SECOND-BRAIN.md) | Mind | 2 | treasure rooms |
 | [Cultivating Curiosity](mind/SOCRATIC-QUESTIONING.md) | Mind | 1 | treasure rooms |
 | [Tao Te Ching](mind/TAO-TE-CHING.md) | Mind | 4 | treasure rooms, vault rooms |
 | [Emotional Intelligence](mind/THINKING-WAITING-FASTING.md) | Emotion | 2 | treasure rooms |
@@ -129,7 +129,6 @@ Naming questions (the lore rule: practices are generic techniques or public-doma
 
 | Code | Practice | Where | Question |
 |---|---|---|---|
-| N2 | Second Brain | [mind/SECOND-BRAIN.md](mind/SECOND-BRAIN.md) | The name is the title of a 2022 book; the lore rule allows the title only as credit. |
 | N4 | Growth Mindset | [mind/GROWTH-MINDSET.md](mind/GROWTH-MINDSET.md) | A term coined by the credited author (lore rule: Caution). |
 | N5 | Self-Compassion | [emotion/SELF-COMPASSION.md](emotion/SELF-COMPASSION.md) | The name is the title of the credited 2011 book. |
 | N7 | Flow | [body/FLOW.md](body/FLOW.md) | The central term of the credited book; verify whether the author coined it (lore rule: Caution). |

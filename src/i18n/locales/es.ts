@@ -1219,8 +1219,8 @@ export const ES: Catalog = {
     'teach.resonance.lesson': 'Busca lo que te suena verdadero y dilo en voz alta, a ti o a alguien. Fíjate en qué ideas y personas te hacen sentir más vivo. Pasa más tiempo cerca de ellas.',
     'teach.satori.quote': 'Un instante de claridad puede cambiar cómo lo ves todo.',
     'teach.satori.lesson': 'Los momentos de claridad llegan más a una mente en calma. Date unos minutos de silencio al día, sin ningún objetivo. Cuando algo cobre sentido de golpe, apúntalo antes de que se borre.',
-    'teach.secondbrain.quote': 'Escríbelo, y tu mente queda libre para pensar.',
-    'teach.secondbrain.lesson': 'Ten un solo lugar de confianza para notas, tareas e ideas, y vacía la cabeza en él cada día. Una mente que no tiene que recordarlo todo tiene sitio para pensar.',
+    'teach.secondbrain.quote': 'Escribe tus tareas pendientes y tu mente quedará libre para pensar',
+    'teach.secondbrain.lesson': 'No tienes que cargarlo todo en la cabeza. Anota lo pendiente, ordénalo y decide después por dónde empezar. Liberar tu cabeza de tareas deja espacio para las nuevas ideas',
     'teach.furoshiki.quote': "A veces nos equivocamos. Reconocerlo es de sabios",
     'teach.furoshiki.lesson': "Asumir la responsabilidad es encargarte de lo que todavía puedes cambiar. Reconocer un error no borra lo ocurrido, pero te permite corregirlo",
     'teach.kinship.quote': "Con un amigo, hasta perderse es divertido.",
@@ -2370,9 +2370,9 @@ export const ES: Catalog = {
         effect: 'Al cocinar o preparar una poción recuperas un cuarto de corazón. Tus pociones salen heladas: los efectos temporales duran 60 segundos más.',
       },
       secondbrain: {
-        name: 'Segundo cerebro',
-        description: 'Deja que otra cosa sostenga lo que cargas: llevas un bloque más.',
-        effect: 'Llevas 1 bloque más. Alcance +1 bloque.',
+        name: 'Hacer una lista de tareas',
+        description: 'Escribe tus tareas pendientes y tu mente quedará libre para pensar',
+        effect: 'Añade 2 huecos a tu inventario. Alcance de colocación +1 bloque.',
       },
       selfreliance: {
         name: 'Confianza en sí mismo',

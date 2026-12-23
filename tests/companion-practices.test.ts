@@ -52,7 +52,7 @@ describe('Take Responsibility', () => {
   });
 
   it('stacks with the other carry practices', () => {
-    expect(rig(['furoshiki', 'secondbrain']).stats.all.carry).toBe(6);
+    expect(rig(['furoshiki', 'secondbrain']).stats.all.carry).toBe(7);
   });
 });
 

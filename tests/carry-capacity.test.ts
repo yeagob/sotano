@@ -52,7 +52,7 @@ describe('carrying capacity (issue #563)', () => {
   });
 
   it('stacks with each existing carry bonus', () => {
-    expect(computeStats([...mods('chunking'), ...mods('secondbrain')]).carry).toBe(4);
+    expect(computeStats([...mods('chunking'), ...mods('secondbrain')]).carry).toBe(5);
     expect(computeStats([...mods('chunking'), ...mods('furoshiki')]).carry).toBe(6);
     expect(computeStats([...mods('chunking'), ...mods('senecaletters')]).carry).toBe(6);
   });

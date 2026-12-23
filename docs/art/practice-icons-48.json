@@ -557,9 +557,9 @@
     {
       "number": 80,
       "id": "secondbrain",
-      "source": "52-v2",
-      "png_sha256": "641dc6163b67269da1fc64ded87fb070b27fbb8587aa7e525b813253d7b3fe03",
-      "rgba_sha256": "68b3f950615a2d3bce6d79c7d9dfabc198f4a08fab1289f977e906e28a181b91"
+      "source": "task-list-proposal-pending-approval",
+      "png_sha256": "8e7aeaf7f67824ecc99bd71e36f6991b4eb496634529dab6ba8fd967c084716c",
+      "rgba_sha256": "f0a12616a30c1dcd4a99709e09df588bee1177204af04cd82a9068d719357309"
     },
     {
       "number": 81,
