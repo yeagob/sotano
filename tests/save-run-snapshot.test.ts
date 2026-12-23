@@ -46,12 +46,18 @@ describe('the run snapshot (RUN-SAVE §6, §8)', () => {
   it('keeps the branch mobility lottery local to each run', () => {
     const s = sampleSnapshot();
     expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('branchMobilityOnly');
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('wallSlideBranchOnly');
     for (const value of [true, false]) {
       s.inputs.branchMobilityOnly = value;
+      s.inputs.wallSlideBranchOnly = !value;
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.wallSlideBranchOnly).toBe(!value);
       expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.branchMobilityOnly).toBe(value);
     }
     const invalid = JSON.parse(encodeRunSnapshot(s));
     invalid.inputs.branchMobilityOnly = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+    invalid.inputs.branchMobilityOnly = true;
+    invalid.inputs.wallSlideBranchOnly = 'true';
     expect(parseRunSnapshot(invalid)).toBeNull();
   });
 

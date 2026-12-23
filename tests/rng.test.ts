@@ -210,14 +210,14 @@ describe('randomness discipline', () => {
 describe('golden seed', () => {
   // A fixed seed's structure, hashed: plans, rock themes and reserved practices on every floor.
   // The G65 playtest predecessor and branch-only successor have different persisted generation inputs.
-  // Both lotteries are pinned explicitly; an omitted flag must still restore the exact original lottery.
+  // All three lotteries are pinned explicitly; an omitted flag must still restore the exact original lottery.
   it('keeps the seeded plans, themes and lottery of the current generation', async () => {
     const { GEN_VERSION } = await import('../src/core/seed');
     const { pedestalSlots } = await import('../src/world/floor');
-    const digest = (branchOnly: boolean) => {
+    const digest = (branchOnly: boolean, wallSlideOnly: boolean) => {
       const rr = new RunRandom(0xBEEF);
       const d = planDungeon(rr);
-      const pools = new ItemPools(branchMobilityItems(ITEMS, branchOnly));
+      const pools = new ItemPools(branchMobilityItems(ITEMS, branchOnly, wallSlideOnly));
       const slots = pedestalSlots(d);
       pools.reserve(slots, rr.fork('reserve'));
       const text = JSON.stringify({
@@ -229,13 +229,15 @@ describe('golden seed', () => {
       for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
       return h.toString(16);
     };
-    expect([GEN_VERSION, digest(false)]).toEqual([65, GOLDEN]);
-    expect([GEN_VERSION, digest(true)]).toEqual([65, GOLDEN_BRANCH_ONLY]);
+    expect([GEN_VERSION, digest(false, false)]).toEqual([65, GOLDEN]);
+    expect([GEN_VERSION, digest(true, false)]).toEqual([65, GOLDEN_BRANCH_ONLY]);
+    expect([GEN_VERSION, digest(true, true)]).toEqual([65, GOLDEN_ALL_THREE]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
 const GOLDEN = 'b01061b5'; // existing G65 snapshots, unchanged
-const GOLDEN_BRANCH_ONLY = '7f40c0fd'; // same generation, explicitly new branch-only inputs
+const GOLDEN_BRANCH_ONLY = '7f40c0fd'; // earlier G65 with two exclusive branch gifts
+const GOLDEN_ALL_THREE = '144ed98e'; // new G65 with three exclusive branch gifts
 
 it('no seed link starts an older generator (issue #944)', () => {
   const code = encodeSeed(42);

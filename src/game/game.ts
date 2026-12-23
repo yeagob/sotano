@@ -1184,6 +1184,7 @@ export class Game {
     const invalid = typeof seed === 'string' && root === null;
     root ??= randomRoot();
     const preserveBranchGifts = this.startInputs.branchMobilityOnly === true;
+    const preserveWallSlide = this.startInputs.wallSlideBranchOnly === true;
     this.resumeInputs = null;
     // a new run (the menu, R, a death's restart, the Rebirth Draught) ends the saved one (RUN-SAVE §10)
     if (!opts?.keepSaved) void this.runSave?.discard();
@@ -1198,7 +1199,10 @@ export class Game {
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
       // A new-rule Rebirth carries legitimately acquired gifts; a pre-rule run cannot prove their source.
-      this.inventory.restore(preserveBranchGifts ? keep : keep.filter(i => !isBranchMobilityId(typeof i === 'string' ? i : i.id)));
+      this.inventory.restore(keep.filter(i => {
+        const id = typeof i === 'string' ? i : i.id;
+        return (preserveBranchGifts || !isBranchMobilityId(id)) && (preserveWallSlide || id !== 'wall-slide');
+      }));
       const bounded = new Map(this.inventory.items.filter(i => i.def.maxCopies !== undefined).map(i => [i.def.id, i.def]));
       for (const def of bounded.values()) {
         this.pools.syncCopyCapacity(def, this.inventory.copyCount(def.id));
@@ -1266,7 +1270,8 @@ export class Game {
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
     const branchOnly = resume ? resume.branchMobilityOnly === true : true;
-    const runCatalogue = branchMobilityItems(GENERATION_ITEMS, branchOnly);
+    const wallSlideOnly = resume ? resume.wallSlideBranchOnly === true : true;
+    const runCatalogue = branchMobilityItems(GENERATION_ITEMS, branchOnly, wallSlideOnly);
     this.runItemById.clear();
     for (const item of runCatalogue) if (ITEM_BY_ID.has(item.id)) this.runItemById.set(item.id, item);
     const generated = lucidDreamPoolItems(outerDrawableItems(runCatalogue.filter(i => validateItem(i).length === 0), outerFactory !== undefined), lucidUnlocked);
@@ -1332,6 +1337,7 @@ export class Game {
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
       rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
       ...(resume ? (resume.branchMobilityOnly === undefined ? {} : { branchMobilityOnly: resume.branchMobilityOnly }) : { branchMobilityOnly: true }),
+      ...(resume ? (resume.wallSlideBranchOnly === undefined ? {} : { wallSlideBranchOnly: resume.wallSlideBranchOnly }) : { wallSlideBranchOnly: true }),
       // Earlier saved runs keep the exact generated pedestal and pickup location.
       ...(resume ? (resume.rootsExitAltarBehind === undefined ? {} : { rootsExitAltarBehind: resume.rootsExitAltarBehind }) : { rootsExitAltarBehind: true }),
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
@@ -5503,7 +5509,7 @@ export class Game {
     }
     this.keeper.clearFade();
     this.meet(e);
-    const rewards = echoReleases(kept, id => this.startInputs.branchMobilityOnly && isBranchMobilityId(id) ? undefined : this.runItemById.get(id), id => this.inventory.has(id));
+    const rewards = echoReleases(kept, id => (this.startInputs.branchMobilityOnly && isBranchMobilityId(id)) || (this.startInputs.wallSlideBranchOnly && id === 'wall-slide') ? undefined : this.runItemById.get(id), id => this.inventory.has(id));
     if (rewards.length) this.launchGiftPickups(e, rewards, Math.min(0.6, ECHO_RELEASE_ARC / Math.max(1, rewards.length - 1)));
     sfx3.reveal();
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 12, 1.6, 0.05);
