@@ -1,18 +1,24 @@
+import { befriend } from '../game/friend-intentions';
 import { sameMaterial } from './materials';
 import { defineSynergy, hook, type SynergyDef } from '../items/types';
 import { CHAIN_SOURCE, NEIGHBOURS } from './items/habitstack';
-import { VOLATILE, VOLATILE_POSITIVE } from './items/catharsis';
+import { HEARTH } from '../combat/hearth';
+import { SPECTRAL_INTENT } from '../combat/spectral';
 import { CHAKRA_THRESHOLD } from './chakras';
 
-export const BEFRIEND_HOOK = 'befriend';
+export { BEFRIEND_HOOK } from '../game/friend-intentions';
 export const CROWN_INVULN = 1.5;
 
-const befriend = () => hook('actorDamage', e => { if (e.ally) e.befriend = true; }, { id: BEFRIEND_HOOK, priority: 40, target: 'projection' });
 
-/** The item ids whose bursts are fire bursts (Hearth warms you when one goes off). */
-const FIRE_BURSTS: ReadonlySet<string> = new Set(['kindling', 'prometheus']);
+export const SPIDER_SENSE = 'spider_sense';
 
 export const SYNERGIES: readonly SynergyDef[] = [
+  defineSynergy({
+    id: SPIDER_SENSE,
+    name: 'Spider Sense',
+    description: 'A red glow warns of an unseen shot about to hit. Time slows: tap left or right to dodge.',
+    requires: ['wall-slide', 'lend-a-hand'],
+  }),
   defineSynergy({
     id: 'one_clear_cut',
     name: 'One Clear Cut',
@@ -22,27 +28,25 @@ export const SYNERGIES: readonly SynergyDef[] = [
     weapon: { id: 'greatcut', priority: 100 },
   }),
   defineSynergy({
-    id: 'somatic_release',
-    name: 'Somatic Release',
-    description: 'Kicked blocks burst too.',
-    requires: ['catharsis', 'grounding'],
-    hooks: [hook('kick', e => { e.tags.add(VOLATILE); if (e.polarity === 'positive') e.tags.add(VOLATILE_POSITIVE); }, { id: 'arm-kicks' })],
+    id: 'kali',
+    name: 'Kali',
+    description: 'The goddess who destroys ignorance: the current floor plan is revealed.',
+    requires: [{ tag: 'kali-meditation', count: 2 }],
   }),
   defineSynergy({
     id: 'compound_effect',
-    name: 'Compound Effect',
-    description: 'Small steps with deep focus go through stone and brick as well.',
+    name: 'Spectral Intentions',
+    description: 'Your intentions pass through destructible blocks and affect everything they touch, retaining their polarity.',
     requires: ['kaizen', 'deepfocus'],
-    hooks: [hook('fire', e => { e.intent.pierceTier = Math.max(e.intent.pierceTier, 1); }, { id: 'pierce-stone', priority: 20 })],
+    hooks: [hook('fire', e => { e.intent.tags.add(SPECTRAL_INTENT); }, { id: 'spectral', priority: 20 })],
   }),
   defineSynergy({
     id: 'flooding',
-    name: 'Flooding',
-    description: 'Fears you walk through take their neighbours with them.',
+    name: 'Total Expansion',
+    description: 'When you break or heal a block, the effect reaches blocks of the same material that share a face with it. It doesn\'t chain.',
     requires: ['exposure', 'habitstack'],
-    // Exception example. Habit Stacking's hook already follows contact breaks, but only deals
-    // 60% of a block's HP to each neighbour. With Exposure we switch that hook off and install
-    // one that shatters same-material neighbours outright, for every break except its own.
+    // Existing exception: Exposure replaces Chain of Favors with this six-face,
+    // same-material effect. Its redesign is tracked separately from the practice wave.
     suppress: ['habitstack.spread'],
     hooks: [
       hook('blockBreak', (e, api) => {
@@ -54,52 +58,56 @@ export const SYNERGIES: readonly SynergyDef[] = [
           });
         }
       }, { id: 'shatter', priority: 200 }),
+      // A heal reaches the damaged same-material face neighbours and mends them fully (1e6 is more than any block's HP).
+      // The neighbours' repairs carry CHAIN_SOURCE, so they never reach this hook again: no second layer.
+      hook('blockRepair', (e, api) => {
+        if (e.source === CHAIN_SOURCE) return;
+        for (const [dx, dy, dz] of NEIGHBOURS) {
+          const x = e.x + dx, y = e.y + dy, z = e.z + dz;
+          api.defer(() => {
+            if (sameMaterial(api.materialAt(x, y, z), e.material)) api.repairBlock(x, y, z, 1e6, CHAIN_SOURCE);
+          });
+        }
+      }, { id: 'mend', priority: 200 }),
     ],
   }),
 
   defineSynergy({
-    id: 'hearth',
+    id: HEARTH,
     name: 'Hearth',
-    description: 'Three fires keep one warm place. Where a fire bursts from you, you warm yourself a little.',
+    description: 'Fire cannot hurt you, but lava still can. While touching fire, your intentions have 75% more strength and you cast 25% faster.',
     requires: [{ tag: 'fire', count: 3 }],
-    stats: [{ stat: 'damage', layer: 'add', value: 1 }, { stat: 'fireRate', layer: 'mul', value: 1.1 }],
-    hooks: [
-      // a fire practice's burst (Kindling's flare, Stolen Fire's burst) warms you, at most every 4 s
-      hook('burst', (e, api) => {
-        if (!FIRE_BURSTS.has(e.source)) return;
-        const m = api.memory(), t = api.time(), c = api.counts();
-        if (c.hp >= c.maxHp || t < (m.next ?? 0)) return;
-        m.next = t + 4;
-        api.heal(0.5);
-      }, { id: 'warmth', priority: 200 }),
-    ],
+    // Later than Stay Calm's ward, so its independent healing still works.
+    hooks: [hook('actorDamage', e => {
+      if (e.kind === 'fire' && e.source === 'fire') e.cancel();
+    }, { id: 'fire-ward', priority: 110, target: 'player' })],
   }),
 
   defineSynergy({
     id: 'chakra_root',
     name: 'Root Chakra',
-    description: 'Chakra open: your feet find the ground. Faster, and your kicks land harder.',
+    description: 'Increases movement speed by 15% and kick strength by 30%.',
     requires: [{ tag: 'root', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'moveSpeed', layer: 'mul', value: 1.15 }, { stat: 'kick', layer: 'mul', value: 1.3 }],
   }),
   defineSynergy({
     id: 'chakra_sacral',
     name: 'Sacral Chakra',
-    description: 'Chakra open: you move like water. You cast faster and jump higher.',
+    description: 'Increases casting rate and jump height by 15%.',
     requires: [{ tag: 'sacral', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'fireRate', layer: 'mul', value: 1.15 }, { stat: 'jump', layer: 'mul', value: 1.15 }],
   }),
   defineSynergy({
     id: 'chakra_solar',
     name: 'Solar Plexus Chakra',
-    description: 'Chakra open: a steady fire in the centre. More force, and blocks give way sooner.',
+    description: 'Increases Force by 15% and mining power by 20%.',
     requires: [{ tag: 'solar', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'damage', layer: 'mul', value: 1.15 }, { stat: 'mining', layer: 'mul', value: 1.2 }],
   }),
   defineSynergy({
     id: 'chakra_heart',
     name: 'Heart Chakra',
-    description: 'Chakra open: feeling instead of avoiding. Fortune favours you, and a friend\'s hit on a hostile projection is your positive intention, as strong as the hit: it harms nothing and can turn it to your side.',
+    description: 'Adds 2 Luck. Your allies’ hits on hostile projections become your positive intentions with the same Force, so they can befriend them instead of hurting them.',
     requires: [{ tag: 'heart', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'luck', layer: 'add', value: 2 }],
     hooks: [befriend()],
@@ -107,7 +115,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
   defineSynergy({
     id: 'chakra_throat',
     name: 'Throat Chakra',
-    description: 'Chakra open: your voice carries. Intentions fly faster and are bigger, and a friend\'s hit on a hostile projection is your positive intention, as strong as the hit: it harms nothing and can turn it to your side.',
+    description: 'Increases intention speed by 25% and size by 15%. Your allies’ hits on hostile projections become your positive intentions with the same Force, so they can befriend them instead of hurting them.',
     requires: [{ tag: 'throat', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'shotSpeed', layer: 'mul', value: 1.25 }, { stat: 'size', layer: 'mul', value: 1.15 }],
     hooks: [befriend()],
@@ -115,23 +123,23 @@ export const SYNERGIES: readonly SynergyDef[] = [
   defineSynergy({
     id: 'chakra_brow',
     name: 'Third Eye Chakra',
-    description: 'Chakra open: a clear sight. Intentions go further and you reach further.',
+    description: 'Increases the straight-line flight distance of your intentions by 25% and block placement reach by 1 block.',
     requires: [{ tag: 'brow', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'range', layer: 'mul', value: 1.25 }, { stat: 'reach', layer: 'add', value: 1 }],
   }),
   defineSynergy({
     id: 'chakra_crown',
     name: 'Crown Chakra',
-    description: 'Chakra open: the self is held more lightly. After you are hurt, you stay untouchable for longer.',
+    description: 'Increases invulnerability time after taking damage by 50%.',
     requires: [{ tag: 'crown', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'invuln', layer: 'mul', value: CROWN_INVULN }],
   }),
   defineSynergy({
     id: 'doublehelix',
-    name: 'Double Helix',
-    description: 'Two spirals in one rhythm: the pair fires at twice the base rate, not four times, and each strike carries 1.25× force.',
+    name: 'Helix of Life',
+    description: 'Your intentions share an origin and trace two strands. Each strand can affect projections it touches.',
     // Bilateral Stimulation and Spiral Growth each double the fire rate; this halves the pair back to ×2
     requires: ['bilateral', 'spiralgrowth'],
-    stats: [{ stat: 'fireRate', layer: 'mul', value: 0.5 }, { stat: 'damage', layer: 'mul', value: 1.25 }],
+    stats: [{ stat: 'fireRate', layer: 'mul', value: 0.5 }],
   }),
 ];

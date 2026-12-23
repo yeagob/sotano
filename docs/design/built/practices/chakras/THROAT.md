@@ -14,7 +14,7 @@ The Throat chakra is one of the seven paths, and its state of being (#362). Hold
 | Synergy id | `chakra_throat` (`src/content/synergies.ts`) |
 | Achievement | Finding Your Voice (`chakra.throat`), which also reveals this path on the map of the Roots' back wall |
 | Replaces | none (new) |
-| Practices (13) | [Affirmation](../emotion/AFFIRMATION.md), Apprenticeship (`apprenticeship`), Book of Secrets (`bookofsecrets`), [Cut Ties with Toxic Relationships](../mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md), [Dialectic](../mind/DIALECTIC.md), [Eye Contact](../will/EYE-CONTACT.md), [Letters from a Stoic](../will/LETTERS-FROM-A-STOIC.md), [Reframing](../emotion/REFRAMING.md), [Remember Breathing](../will/REMEMBER-BREATHING.md), [Resonance](../mind/RESONANCE.md), Self-Distancing (`self-distancing`), [Socratic Questioning](../mind/SOCRATIC-QUESTIONING.md), [Thought Stopping](../mind/THOUGHT-STOPPING.md) |
+| Practices (13) | [Affirmation](../emotion/AFFIRMATION.md), Apprenticeship (`apprenticeship`), Book of Secrets (`bookofsecrets`), [Cut Ties with Toxic Relationships](../mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md), [Join Forces](../mind/DIALECTIC.md), [Eye Contact](../will/EYE-CONTACT.md), [Write a Letter](../will/LETTERS-FROM-A-STOIC.md), [Reframing](../emotion/REFRAMING.md), [Remember Breathing](../will/REMEMBER-BREATHING.md), [Resonance](../mind/RESONANCE.md), Taking a Step Back (`self-distancing`), [Socratic Questioning](../mind/SOCRATIC-QUESTIONING.md), [Thought Stopping](../mind/THOUGHT-STOPPING.md) |
 
 ## Effect as built
 

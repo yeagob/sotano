@@ -19,6 +19,7 @@ export const STAT_PIXELS = {
   wallSlide: '41095129110901',   // down a wall
   wallJumps: '41050911294501',   // away from wall
   ledgeGrab: '00070c141c1010',   // hooked ledge
+  grapple: '0e110101020408',     // a hook on its line (provisional, #1076)
   reach: '000e14143c407f',       // hand extended
   carry: '1c227f4141417f',       // carrier
   kick: '181830307c0600',        // extended leg
@@ -65,13 +66,31 @@ export function statGlyph(stat: StatName): string {
   return `<svg class="stat-glyph" data-stat="${stat}" role="img" aria-label="${name}" viewBox="-1 -1 9 9" width="20" height="20" fill="currentColor" shape-rendering="crispEdges" style="vertical-align:middle"><title>${name}</title><path d="${path}"/></svg>`;
 }
 
-/** The inventory is the visible legend; compact notices use statModsHtml instead. */
-export function statLegendRow(stat: StatName, value: number, without?: number): string {
-  const changed = without !== undefined && Math.abs(without - value) > 1e-9;
-  const before = changed ? `<span class="stat-before">${escape(fmtStat(stat, without))} → </span>` : '';
-  const switches = new Set<StatName>(['ledgeGrab', 'missile', 'dash', 'run', 'crouch', 'twinCast', 'triad', 'spiral', 'recipes', 'walkSlow', 'flightDamage', 'freezeSphere', 'airShield', 'prescience', 'sandTravel']);
-  const delta = changed && !switches.has(stat) ? ` <small>(${escape(formattedMod({ stat, layer: 'add', value: value - without }))})</small>` : '';
-  return `<div class="stat-entry${changed ? ' stat-changed' : ''}"><dt><span class="stat-legend-icon" aria-hidden="true">${statGlyph(stat)}</span><span class="stat-label">${escape(statLabel(stat))}</span></dt><dd>${before}${escape(fmtStat(stat, value))}${delta}</dd></div>`;
+/** Stats that are switches (0 or 1): a delta in units would read as nonsense, so only the values show. */
+const SWITCHES = new Set<StatName>(['ledgeGrab', 'grapple', 'missile', 'dash', 'run', 'crouch', 'twinCast', 'triad', 'spiral', 'recipes', 'walkSlow', 'flightDamage', 'freezeSphere', 'airShield', 'prescience', 'sandTravel']);
+export const statDiffers = (a: number, b: number) => Math.abs(a - b) > 1e-9;
+
+/** Stats that count in whole units: their change is read from the whole values, as `fmtStat` shows them. */
+const WHOLE = new Set<StatName>(['airJumps', 'wallJumps', 'carry', 'maxHearts']);
+
+/** The signed change from one effective value to another: empty for a switch, ±0 for no change. `unit` adds the stat's unit. */
+export function statDelta(stat: StatName, from: number, to: number, unit = true): string {
+  const value = WHOLE.has(stat) ? Math.floor(to) - Math.floor(from) : to - from;
+  if (SWITCHES.has(stat)) return '';
+  if (!statDiffers(value, 0)) return '±0';
+  return unit ? formattedMod({ stat, layer: 'add', value }) : (value > 0 ? '+' : '') + fmtNum(value);
+}
+
+/** The inventory is the visible legend; compact notices use statModsHtml instead. With several copies of the selected
+ *  practice held (#950), a stat they change shows its previous state (one copy fewer) and the current one. */
+export function statLegendRow(stat: StatName, value: number, previous?: number): string {
+  const now = escape(fmtStat(stat, value));
+  const changed = previous !== undefined && statDiffers(previous, value);
+  const delta = changed ? statDelta(stat, previous, value) : '';
+  const values = changed
+    ? `<span class="stat-before">${escape(fmtStat(stat, previous))} → </span><b class="stat-now">${now}</b>${delta ? ` <small>(${escape(delta)})</small>` : ''}`
+    : now;
+  return `<div class="stat-entry${changed ? ' stat-changed' : ''}"><dt><span class="stat-legend-icon" aria-hidden="true">${statGlyph(stat)}</span><span class="stat-label">${escape(statLabel(stat))}</span></dt><dd>${values}</dd></div>`;
 }
 
 export function formattedMod(m: StatModSpec): string {

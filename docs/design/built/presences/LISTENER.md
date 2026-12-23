@@ -14,6 +14,8 @@ The Listener is a pale stone figure of bone, a tall column with a paper-coloured
 
 On each floor from 1 to 5, one room is chosen from the normal rooms that hold no projections, seeded by the floor. Its room is not sealed, since it holds no roster. Floor 0 holds none. A floor holds one Listener, placed when the floor is built; once it has dropped its reward it is gone, and the floor holds none for the rest of the run.
 
+From generation 64 (`QUIET_DEEP_GENERATION`, issue #488, the current generation) the random floors 6 to 9 hold one Listener each as well, on floors 8 and 9 in one of their quiet rooms ([PACING](../levels/floors/PACING.md)), so a run meets up to nine.
+
 ## What the player meets
 
 - **Replies.** If the player carries no heart, each time they come near with something else on top of the hand, the Listener names that thing and says it is not what it waits for. With empty hands it says so. It answers at most once every four seconds.
@@ -45,6 +47,7 @@ The silence rule (first bestiary draft §8.1) applies to presences that stay, th
 
 - **One Listener per floor, never two on the same floor.** A run has up to five Listeners, one per Tree floor, so "several per run" is met by the floors, not by a second Listener in the same place. A floor that has given its reward keeps none.
 - **Offer order and consent.** The Listener searches from the top of the hand (the interaction item) toward the bottom, asks before consuming, and accepts only the first matching heart the player agrees to give.
+- **A companion's heart (#903).** When the Listener is approached with no heart in hand, a friendly companion that has accompanied the player through four closed rooms tosses its heart onto the floor, with no roll. Only the first eligible companion in slot order gives it, once per demand; the others do not offer for that demand. The heart is a gift on the ground, so the offer and the player's consent are still needed, as above. See [PARTS](../projections/PARTS.md#gifts-from-allied-projections).
 - **The count is 1 to 3.** The issue leaves the number open; a single drop is too little for a reward that always lands. The weights are set by #77.
 - **Leaving is immediate.** The Listener is removed in the same moment its drop appears. (#77 made it wait for the pickups; #84 reverted that, see below.)
 

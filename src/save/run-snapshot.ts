@@ -1,3 +1,4 @@
+import type { CubeCharge } from '../physics/rapport-charge';
 import { MAT } from '../content/materials';
 // The run snapshot (docs/design/not-built/progression/RUN-SAVE.md §6): what a calm moment of a run holds that the seed
 // and the generation inputs cannot rebuild. Pure: no DOM, no three.js. Every field is plain JSON; the voxel log rides
@@ -13,6 +14,8 @@ import { decodeVoxelLog, encodeVoxelLog, type VoxelLogEntry } from './voxel-log'
 export interface GenInputs {
   /** Runs without a layout keep their original tree, including all future storeys. */
   treeLayout?: TreeLayout;
+  /** Whether the Sun had been reached before this run started. Absent on legacy saves. */
+  lucidUnlocked?: boolean;
   /** The 32-bit root. */
   seed: number;
   /** The run's mastery level and the global difficulty it set. */
@@ -20,6 +23,16 @@ export interface GenInputs {
   difficulty: number;
   /** The Roots' reward curve the run was carved with. Missing means 1; 2 predates the starter package in 3. */
   rootsCurve?: number;
+  /** New runs reserve Ledge Grab and Wall Jump for their own branches. Missing retains the previous lottery. */
+  branchMobilityOnly?: boolean;
+  /** New runs reserve Defy Gravity for its fixed branch. Missing retains the previous G65 lottery. */
+  wallSlideBranchOnly?: boolean;
+  /** New runs have a finite exterior; missing preserves the original endless landscape of earlier G65 saves. */
+  finiteExterior?: boolean;
+  /** New runs draw Rapport at tier three; missing retains the original tier two lottery. */
+  rapportTierThree?: boolean;
+  /** New runs have a centred 3×3 Roots shaft and the pedestal behind it. Absent on earlier saves. */
+  rootsExitAltarBehind?: boolean;
   /** The Roots' page the run started on (it decides floor 0's layout). */
   rootsPage: number;
   /** The Echo's floor and what it kept, as read at the start; null when no Echo waited. */
@@ -49,7 +62,11 @@ export interface WorldPart {
   terrain: TerrainEditPlain[];
 }
 
-export interface RoomFlags { id: number; cleared: boolean; started: boolean }
+export interface RoomFlags {
+  id: number; cleared: boolean; started: boolean;
+  /** This room spent its single practice-triggered revisit, even if the reroll gave no reward. */
+  revisited?: true;
+}
 export interface ChallengeFlags { room: number; entries: number; done: boolean }
 /** `rewarded`: the floor's reward was given this run (issue #537). Optional in a save: a save without it reads as `defeated`. */
 export interface BossFlags { lift?: boolean; floor: number; spawned: boolean; defeated: boolean; open: boolean; asked: boolean; warned: boolean; rewarded: boolean; allyThisRun?: boolean }
@@ -69,9 +86,10 @@ export interface RoomsPart {
 }
 
 /** A thing the player carries: a block's material, a part by id, or a flask. */
-export type CarriedPlain = number | { part: string } | { potion: string; iced?: true; extraSeconds?: number; echo?: string };
+export type CarriedPlain = number | { part: string; unexpectedSpent?: true } | { potion: string; iced?: true; extraSeconds?: number; echo?: string; unexpectedSpent?: true };
 
 export interface SavedPickup {
+  unexpectedSpent?: true;
   outerRewardId?: string;
   type: string;
   x: number; y: number; z: number;
@@ -133,7 +151,7 @@ export interface PlayerPart {
   keys: number; bombs: number;
   hand: CarriedPlain[];
   /** Optional slot-aligned Sintonía charges; old saves have ordinary uncharged blocks. */
-  handCharges?: (0 | 1 | 2)[];
+  handCharges?: CubeCharge[];
   activeSlot: number;
   polarity: 'positive' | 'negative';
   berserk: boolean;
@@ -200,7 +218,7 @@ export interface ExtraPart {
   sources: { stat: string; layer: string; value: number; source: string }[];
   /** The Roots' book of this run: the rooms entered (they decide whether the page advances at the end), the shown page,
    *  the lap in progress and the page each room shows. Null in a run with no Roots. */
-  book: { visited: string[]; shown: number; last: string | null; steps: number; painted: [string, number][]; here: string | null; ended: boolean; guideVersion?: 1 } | null;
+  book: { visited: string[]; shown: number; last: string | null; steps: number; painted: [string, number][]; here: string | null; ended: boolean; guideVersion?: 1 | 2; guidePages?: number } | null;
 }
 
 export interface EgoCheckpoint {

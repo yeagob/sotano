@@ -12,6 +12,7 @@ interface MetaState {
   staircase: boolean;                 // as version 1
   metAt?: number;                     // as version 1
   pact?: true;                        // the Listener's pact has been made once (ACHIEVEMENTS, Mind Crafter); absent until then
+  postit?: true;                      // the dimension's post-it of marks is complete (DIMENSION); kept across runs; absent until then
   fade?: { floor: number; kept: EchoKept };  // the deepest floor the last run reached when it ended by death, and what the death kept (ECHO.md; a kept practice may carry an optional `pool`, #518); absent when met or never recorded
   requests?: number;                  // how many requests the player answered "Yes" (REQUESTS.md, safety rule 6: the only request data kept); absent until the first
   roots: { page: number };            // the current page, an integer ≥ 1
@@ -34,6 +35,7 @@ interface MetaState {
 - The **shown page** (browsing) is not stored.
 - The settings (`the-roots.settings`) and the language keep their own keys and are not part of this record.
 - The photos of the Roots' wall keep their own key too (`the-roots.photos`, [PHOTOS](../levels/roots/PHOTOS.md#4-the-cache)): a cache of up to 24 images that never shares a write with this record.
+- The news items the player asked not to see again keep their own key (`the-roots.news`, [NEWS](../feel/NEWS.md)). The reset and the export file leave it alone.
 
 ## 2. Reading
 
@@ -77,3 +79,5 @@ Reading and writing never throw: blocked storage, a private window or a full quo
 - `tests/boss-alliances.test.ts` and `tests/boss-alliances-game.test.ts` (issue #537): the `bosses` field (round trip, a version 3 record without it, broken entries, merge of two tabs, reset, a newer record), the keeper, the run snapshot's `rewarded` flag, and a whole Game (a persuasion saved at once and met friendly in a new run, the turn back saved and kept after a reload, the reward once per run, the reconciled Continue, two bosses on their own).
 
 Round trip of every field; the version 1 migration; each broken field read on its own; broken JSON; the read-only newer version (a write is refused); a store that throws on read and on write; the reset keeping the staircase, the tab taking the reset over (the next save does not merge the old progress back, a later unlock saves alone, the queued notices cleared), the sandbox, a read-only record and a newer stored record refusing it (`tests/meta.test.ts`), a run under way at the reset advancing nothing (`tests/roots-book-game.test.ts`); two tabs (an unlock in one, a page in the other, both in the store); the merge rules (earlier unlock time, higher page, higher counts dropped when unlocked, staircase either way); the debug page never reaching the store (`tests/roots-book-game.test.ts`).
+
+Recipe-book visits (#1223) use the optional v3 field `openedRecipeBooks` (only `recipes` and `nourishment`). Missing means neither visited. First views are unioned across profile imports and tab writes, survive new runs, Rebirth and the Roots debug reset, and do not count towards completion. The run snapshot, generator and unlock conditions are unchanged.

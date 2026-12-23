@@ -1,4 +1,4 @@
-# As a Man Thinketh
+# Manifest
 
 Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](../../README.md)
 
@@ -8,23 +8,22 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 | Path (chakra) | [Third eye](../chakras/BROW.md) |
 | Quality | 4 of 4 |
 | Found in | treasure rooms, vault rooms |
-| Inspired by | James Allen, As a Man Thinketh (public domain) |
 | Code | `src/content/items/manthinketh.ts` |
 
 ## What it means
 
-Thought shapes circumstance: blocks crumble four times as fast and intentions fly true.
+Our intentions transform reality. We are instances of God.
 
 ## What it does
 
-Mining x4 and damage x1.5: walls crumble. Shot speed +50%, intentions drop half as much.
+Digging ×4 and strength ×1.5. Shot speed +50% and 25% less projectile drop.
 
 ## Stats and events
 
 - mining: x4
 - damage: x1.5
 - shot speed: +50%
-- intention drop: x0.5
+- intention drop: x0.75
 
 ## Synergies and chakra
 

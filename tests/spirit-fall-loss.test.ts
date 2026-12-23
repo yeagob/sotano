@@ -27,15 +27,17 @@ const guardians = ITEMS.filter(isSkyGift);
 
 function rig(opts: { held: string[]; keys: number; bombs: number; hand: unknown[]; gateBusy?: boolean; seed?: number }) {
   const g = Object.create(Game.prototype) as Record<string, any>;
+  g.runItemById = new Map(ITEM_BY_ID);
   const held = opts.held.map(id => ({ def: ITEM_BY_ID.get(id)! }));
   const hand = [...opts.hand];
   const pools = new ItemPools(ITEMS);
-  for (const id of opts.held) pools.remove(id);
+  pools.reconcileHeld(held.map(item => item.def));
   Object.assign(g, {
     realm: 'sky', spirit: 0, underground: null, fallLost: 0, sandbox: null, respawn: null,
     bus: createBus(), rng: new RunRandom(opts.seed ?? 1), captures: 0,
     inventory: {
       items: held,
+      copyCount: (id: string) => held.filter(item => item.def.id === id).length,
       lose: (id: string) => {
         const i = held.map(h => h.def.id).lastIndexOf(id);
         if (i < 0) return false;

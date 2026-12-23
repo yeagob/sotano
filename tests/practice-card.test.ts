@@ -4,12 +4,16 @@
 
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PAD, TAP_SLOP } from '../src/input/bindings';
+import { BINDING, PAD, TAP_SLOP } from '../src/input/bindings';
 import { Input } from '../src/input/input';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
-import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from '../src/game/practice-card';
-import { ITEM_BY_ID } from '../src/content/items';
-import type { ItemDef } from '../src/items/types';
+import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, practiceStatSteps, stopCounts } from '../src/game/practice-card';
+import { BASE_STATS, fmtStat, StatSheet, type StatName } from '../src/core/stats';
+import { ITEM_BY_ID, ITEMS } from '../src/content/items';
+import type { HostApi, ItemDef } from '../src/items/types';
+import { Inventory } from '../src/items/inventory';
+import { EventBus } from '../src/core/events';
+import type { GameEvents } from '../src/game/events';
 import { setLocale } from '../src/i18n';
 import { itemText, practiceTeaching } from '../src/i18n/content';
 
@@ -22,6 +26,44 @@ afterEach(() => setLocale('en'));
 const ON_CLOSE = { startedOnCard: true, endedOnCard: true, endedOnClose: true };
 const ON_TEXT = { startedOnCard: true, endedOnCard: true, endedOnClose: false };
 const OUTSIDE = { startedOnCard: false, endedOnCard: false, endedOnClose: false };
+
+
+describe('approved bilingual practice pickup and pause copy', () => {
+  it.each([
+    ['boltfromtheblue', 'es', 'Bajar información', 'A veces, una certeza llega de golpe. No sabes de dónde viene, pero se siente verdadera'],
+    ['boltfromtheblue', 'en', 'Receiving Insight', 'Sometimes a certainty arrives all at once. You don’t know where it comes from, but it feels true'],
+    ['freediving', 'es', 'Wu Wei', 'Cuando dejas de luchar contra la corriente, ella te lleva'],
+    ['freediving', 'en', 'Wu Wei', 'When you stop fighting the current, it carries you'],
+    ['furoshiki', 'es', 'Asumir la responsabilidad', 'A veces nos equivocamos. Reconocerlo es de sabios'],
+    ['furoshiki', 'en', 'Take Responsibility', 'We all make mistakes sometimes. Owning them is a sign of wisdom'],
+    ['grace', 'es', 'Dar gracias por la comida', 'Agradecer lo que comemos hace que cada bocado nos siente mejor'],
+    ['grace', 'en', 'Give Thanks for Your Food', 'Being thankful for our food helps every bite sit a little better'],
+  ] as const)('uses the same short line for %s in %s', (id, lang, name, line) => {
+    setLocale(lang);
+    const def = ITEM_BY_ID.get(id)!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name, description: line });
+    expect(lesson.quote).toBe(line);
+    expect(practiceBannerHtml(def, tx, [], [], "keyboard")).toContain(line);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(line);
+  });
+});
+
+describe('Let It Flow bilingual copy', () => {
+  it.each([
+    ['es', ["Dejar que fluya","Cuando dejamos de forzar las cosas, cada movimiento encuentra su ritmo","Deja de forzar lo que no toca. Deja de intentar ser quien no eres. Relájate y disfruta de lo que está ocurriendo. Solo así podrás desatar el verdadero potencial de todo tu ser","Velocidad de movimiento +30 %. Altura de salto +15 %."]],
+    ['en', ["Let It Flow","When we stop forcing things, every movement finds its rhythm.","Stop forcing what isn’t called for. Stop trying to be someone you’re not. Relax and enjoy what’s happening. Only then can you unlock your full potential.","Movement speed +30%. Jump height +15%."]],
+  ] as const)('shows name, short line, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('flow')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name, description: line, effect });
+    expect(lesson).toEqual({ quote: line, lesson: teaching });
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(line);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(teaching);
+    expect(tx.inspiredBy).toBeUndefined();
+  });
+});
 
 describe('practice card press travel under a locked pointer (#552)', () => {
   // A locked pointer keeps its clientX and clientY, so only the movement tells how far a press went.
@@ -97,6 +139,35 @@ describe('practice card scroll (#375)', () => {
 });
 
 
+describe('practice card jump dismissal copy (#1108)', () => {
+  it.each([['en', 'press space', 'Enter'], ['es', 'pulsa espacio', 'Intro']])(
+    'names the jump key in %s', (lang, phrase, oldKey) => {
+      setLocale(lang);
+      const def = ITEM_BY_ID.get('acceptance')!;
+      const card = practiceBannerHtml(def, itemText(def), [], [], 'keyboard');
+      expect(card).toContain(phrase);
+      expect(card).not.toContain(oldKey);
+    },
+  );
+});
+
+
+describe('Stay Calm bilingual copy', () => {
+  it.each([
+    ['es', ["No perder la calma","Cuando todo arde alrededor, no tienes por qué arder tú también","Cuando todo se acelera a tu alrededor, no tienes que responder a la misma velocidad. Haz una pausa, respira y pregúntate qué merece tu atención ahora. No perder la calma es no dejarte arrastrar por la intensidad de lo que está ocurriendo","El fuego nunca te hace daño. Estar en el fuego cura un cuarto de corazón cada 3 segundos (hasta 1 corazón por sala). La lava sigue quemando."]],
+    ['en', ["Stay Calm","When everything around you is burning, you don’t have to burn with it.","When everything around you speeds up, you don’t have to respond at the same pace. Pause, breathe, and ask yourself what deserves your attention right now. Staying calm means not getting swept up in the intensity of what’s happening.","Fire never hurts you. Standing in fire heals a quarter heart every 3 seconds (up to 1 heart per room). Lava still burns."]],
+  ] as const)('shows name, short line, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('firewalking')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name, description: line, effect });
+    expect(lesson).toEqual({ quote: line, lesson: teaching });
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(line);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(teaching);
+    expect(tx.inspiredBy).toBeUndefined();
+  });
+});
+
 describe('practice pickup reading time', () => {
   it('scales with the text and stays between six and ten seconds', () => {
     expect(practiceBannerMillis(0)).toBe(6000);
@@ -118,14 +189,26 @@ describe('Acceptance review (#832)', () => {
     for (const card of [pickup, pause]) {
       expect(card.split(text.description)).toHaveLength(2);
       expect(card).toContain(text.effect);
-      expect(card).not.toContain(text.inspiredBy);
+      if (text.inspiredBy) expect(card).not.toContain(text.inspiredBy);
     }
     expect(pause).toContain(teaching.lesson);
-    expect(def.inspiredBy).toContain('Dialectical Behaviour Therapy');
     expect(def.stats).toEqual([{ stat: 'maxHearts', layer: 'add', value: 1 }]);
     const other = ITEM_BY_ID.get('affirmation')!;
     const otherText = itemText(other);
-    expect(practiceDetailHtml(other, otherText, practiceTeaching(other))).toContain(otherText.inspiredBy);
+    if (otherText.inspiredBy) expect(practiceDetailHtml(other, otherText, practiceTeaching(other))).toContain(otherText.inspiredBy);
+  });
+});
+
+describe('optional credit', () => {
+  it('hides absent or empty credits but retains an explicitly provided credit', () => {
+    const def = ITEM_BY_ID.get('affirmation')!;
+    const words = itemText(def), teaching = practiceTeaching(def);
+    for (const credit of [undefined, '']) {
+      const text = { ...words, inspiredBy: credit };
+      expect(practiceDetailHtml(def, text, teaching)).not.toContain('Inspired by');
+      expect(practiceBannerHtml(def, text, [], [], 'keyboard')).not.toContain('Inspired by');
+    }
+    expect(practiceDetailHtml(def, { ...words, inspiredBy: 'Known source' }, teaching)).toContain('Known source');
   });
 });
 
@@ -198,15 +281,26 @@ describe('practice card closed by a key or button (#865)', () => {
     expect(inp.closesPractice).toBe(false);
   });
 
-  it('ignores unrelated keys and preserves deliberate Enter or Escape', () => {
+  it('ignores Enter and preserves deliberate jump or Escape', () => {
     const { inp, key, keyUp } = fakeInput();
     inp.practiceCardOpen = true;
-    for (const code of ['KeyQ', 'Space', 'Digit3']) {
+    for (const code of ['KeyQ', 'Enter', 'Digit3']) {
       key(code); inp.endFrame(); keyUp(code);
       expect(inp.closesPractice, code).toBe(false); inp.endFrame();
     }
-    key('Enter'); inp.endFrame(); keyUp('Enter');
+    key('Space'); inp.endFrame(); keyUp('Space');
     expect(inp.closesPractice).toBe(true);
+  });
+
+  it('does not immediately dismiss when the same-frame jump input opens the card', () => {
+    const { inp, key, keyUp } = fakeInput();
+    key('Space');
+    inp.practiceCardOpen = true;
+    expect(inp.closesPractice).toBe(false);
+    inp.endFrame();
+    inp.poll(1 / 60);
+    keyUp('Space');
+    expect(inp.closesPractice).toBe(false);
   });
 
   it('a key held from before the card opened does not close it, even when released while it is open', () => {
@@ -227,13 +321,13 @@ describe('practice card closed by a key or button (#865)', () => {
   it('a key pressed while open and still held does not close the card until it is released', () => {
     const { inp, key, keyUp } = fakeInput();
     inp.practiceCardOpen = true;
-    key('Enter');
+    key('Space');
     expect(inp.closesPractice).toBe(false);
     inp.endFrame();
     inp.poll(1 / 60);
     expect(inp.closesPractice).toBe(false);
     inp.endFrame();
-    keyUp('Enter');
+    keyUp('Space');
     expect(inp.closesPractice).toBe(true);
   });
 
@@ -306,9 +400,9 @@ describe('practice card closed by a key or button (#865)', () => {
   it('the key press that closes the card fires none of the actions bound to it, until it is up', () => {
     const { inp, key, keyUp } = fakeInput();
     inp.practiceCardOpen = true;
-    key('Enter');
+    key('Space');
     inp.endFrame();
-    keyUp('Enter');
+    keyUp('Space');
     expect(inp.closesPractice).toBe(true);
     inp.suppressPressedInputs();
     expect(inp.hit('jump')).toBe(false);
@@ -392,4 +486,189 @@ describe('reviewed practice copy (#974)', () => {
       }
     });
   }
+});
+
+describe('reviewed practice cards (#1101)', () => {
+  it.each([
+    ['es', 'deepfocus', 'Atención plena'],
+    ['en', 'deepfocus', 'Mindful Focus'],
+    ['es', 'dialectic', 'Sumar fuerzas'],
+    ['en', 'dialectic', 'Join Forces'],
+  ] as const)('shows the same short line in pickup and pause (%s / %s)', (language, id, name) => {
+    setLocale(language);
+    const def = ITEM_BY_ID.get(id)!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx.name).toBe(name);
+    expect(tx.description).toBe(lesson.quote);
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(lesson.quote);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.quote);
+  });
+
+  it('shows the approved Macerar line on pickup and pause and teaching in practice details', () => {
+    setLocale('es');
+    const def = ITEM_BY_ID.get('distillation')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx.name).toBe('Macerar');
+    expect(tx.description).toBe('Con tiempo y paciencia, todas las cosas desprenden su esencia');
+    expect(lesson.quote).toBe(tx.description);
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(lesson.quote);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.quote);
+    expect(lesson.lesson).toBe('No puedes acelerar el tiempo que necesita una planta para florecer. Entender los ritmos es aceptar que cada cosa necesita su tiempo');
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(lesson.lesson);
+  });
+});
+
+describe('Walk at Your Own Pace bilingual copy', () => {
+  it('describes the actual ShiftLeft binding without changing the controls', () => {
+    expect(BINDING.run.keyboard.keys).toContain('ShiftLeft');
+    expect(BINDING.run.keyboard.keys).not.toContain('ControlLeft');
+  });
+  it.each([
+    ['es', ["Caminar a tu propio ritmo","Descubre tu propio ritmo y camina a tu paso, no al de los demás","En el Camino de Santiago, intentar seguir el ritmo de los demás puede agotarte o acabar en una lesión. Encuentra un paso que puedas sostener y respétalo, aunque otros vayan más deprisa. No se trata de llegar primero, sino de llegar hasta el final","Mantén pulsada Mayús izquierda para moverte más rápido (L3 con mando, o empuja el stick hasta su borde en móvil)."]],
+    ['en', ["Walk at Your Own Pace","Find your own rhythm and walk at your pace, not someone else’s.","On the Camino de Santiago, trying to keep up with others can leave you exhausted or injured. Find a pace you can sustain and stick to it, even when others walk faster. The point isn’t to get there first. It’s to make it all the way.","Hold Left Shift to move faster (L3 on a controller, or push the stick to its edge on mobile)."]],
+  ] as const)('uses the approved name, phrase, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('fartlek')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name, description: line, effect });
+    expect(lesson).toEqual({ quote: line, lesson: teaching });
+    expect(practiceBannerHtml(def, tx, [], [], 'keyboard')).toContain(line);
+    expect(practiceDetailHtml(def, tx, lesson)).toContain(teaching);
+    expect(tx.inspiredBy).toBeUndefined();
+  });
+});
+
+describe('Doble Impulso', () => {
+  it.each([
+    ['es', {"name":"Doble Impulso","line":"El aire no parecía un lugar en el que apoyarse hasta que alguien lo hizo por primera vez","lesson":"Hay cosas que parecen imposibles hasta que alguien las hace por primera vez. Y en ese instante dejan de serlo. Muchas cosas que hoy hacemos sin pensarlo empezaron así. Lo que hoy nos parece imposible quizá solo esté esperando a que alguien lo intente de otra manera","effect":"Puedes dar un salto extra en el aire, el doble de alto que el primero"}],
+    ['en', {"name":"Double Lift","line":"The air didn’t seem like something you could push off from until someone did it for the first time.","lesson":"Some things seem impossible until someone does them for the first time. In that instant, they stop being impossible. Many things we do without a second thought today started that way. What seems impossible now may just be waiting for someone to try it differently.","effect":"You can jump once more in midair, twice as high as your first jump."}],
+  ] as const)('shows exact Doble Impulso copy on pickup and pause in %s', (locale, words) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('double-jump')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx).toMatchObject({ name: words.name, description: words.line, effect: words.effect });
+    expect(lesson).toEqual({ quote: words.line, lesson: words.lesson });
+    const pickup = practiceBannerHtml(def, tx, [], [], 'keyboard');
+    const pause = practiceDetailHtml(def, tx, lesson);
+    for (const html of [pickup, pause]) {
+      expect(html).toContain(words.name);
+      expect(html).toContain(words.line);
+      expect(html).toContain(words.effect);
+    }
+    expect(pause).toContain(words.lesson);
+  });
+});
+
+
+describe('Compulsive Shopping bilingual copy', () => {
+  it.each([
+    ['en', {"name":"Compulsive Shopping","line":"The thrill of buying fades once you pay; what you grow within goes with you on your way.","lesson":"Sometimes you shop to soothe anxiety or to feel a little happier. The thrill of buying soon fades, and the thing you wanted so much can end up gathering dust. When you feel like buying something, pause and ask yourself: “Do I want this, or do I want the feeling I hope buying it will give me?” If you’re looking to feel better, think about how you could spend that time and money on growing instead, like learning something new, picking up a hobby again, or travelling."}],
+    ['es', {"name":"Comprar compulsivamente","line":"El gusto de comprar se acaba al pagar; lo que cultivas en ti te acompaña al andar.","lesson":"A veces compras para calmar la ansiedad o para sentirte un poco más feliz. El gusto de comprar pasa pronto, y lo que tanto querías puede acabar cogiendo polvo. Cuando te entren ganas de comprar algo, haz una pausa y pregúntate: “¿Quiero esto o lo que espero sentir al comprarlo?”. Si lo que buscas es sentirte mejor, piensa en qué podrías invertir ese tiempo y ese dinero para crecer, como aprender algo, retomar una afición o viajar."}],
+  ] as const)('shows the corresponding pickup, pause and teaching text in %s', (locale, words) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('consumerism')!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx.name).toBe(words.name);
+    expect(tx.description).toBe(words.line);
+    expect(lesson).toEqual({ quote: words.line, lesson: words.lesson });
+    const pickup = practiceBannerHtml(def, tx, [], [], 'keyboard');
+    const pause = practiceDetailHtml(def, tx, lesson);
+    for (const html of [pickup, pause]) {
+      expect(html).toContain(words.name);
+      expect(html).toContain(words.line);
+    }
+    expect(pause).toContain(words.lesson);
+  });
+});
+
+describe('reviewed practice phrases and teaching', () => {
+  it.each([
+    ['en', 'drinking', ["Drinking Alcohol","A wavering horizon is hard to follow.","Alcohol can make it easier for a while to talk, dance, or stop thinking about what’s bothering you. But the relief passes, what was underneath is still there, and your body pays a price too. Ask yourself what you’re looking for in that drink: there may be another way to loosen up or feel at ease."]],
+    ['es', 'drinking', ["Beber alcohol","Cuesta seguir un horizonte que se tambalea.","El alcohol puede hacer que por un rato resulte más fácil hablar, bailar o dejar de pensar en lo que te preocupa. Pero el alivio pasa, lo que había debajo sigue ahí, y el cuerpo también paga el precio. Pregúntate qué buscas en esa copa: quizá haya otra forma de soltarte o sentirte a gusto"]],
+    ['en', 'drlauncher', ["Preserving Knowledge","What we know stays alive when we share it and let others put it to the test.","Preserving knowledge isn’t about keeping answers in a drawer. It means passing on what we’ve found and showing others how we found it. Then they don’t have to start from scratch: they can pick up where we left off and go further in less time."]],
+    ['es', 'drlauncher', ["Conservar el saber","Lo que sabemos sigue vivo cuando lo compartimos y dejamos que otros lo pongan a prueba","Conservar el saber no es guardar respuestas en un cajón. Es pasar a otros lo que hemos descubierto y contarles cómo llegamos a saberlo. Así no tienen que empezar de cero: pueden retomar el trabajo donde lo dejamos y llegar más lejos en menos tiempo"]],
+    ['en', 'dualprocess', ["Contemplating Polarity","A pendulum doesn’t swing back all at once. Give it time and you’ll see it swing the other way.","Polarity is the relationship between two extremes: light and dark, heat and cold, activity and rest. The universe is always moving: what leans one way today may lean the other way in time. Notice how day turns slowly into night. To contemplate polarity is to watch that back and forth, a cosmic dance."]],
+    ['es', 'dualprocess', ["Contemplar la polaridad","El péndulo no vuelve de golpe. Dale tiempo y lo verás ir hacia el otro lado","La polaridad es la relación entre dos extremos: la luz y la oscuridad, el calor y el frío, la actividad y el descanso. El universo está en movimiento: lo que hoy se inclina hacia un lado, con el tiempo puede inclinarse hacia el otro. Fíjate en cómo el día se vuelve noche poco a poco. Contemplar la polaridad es observar ese vaivén, que es una danza cósmica"]],
+    ['en', 'exposure', ["Step Outside Your Comfort Zone","Our horizons widen when we dare to try something new.","Try something you’re curious about that you would usually avoid: take another route, start a conversation, or do something you’re not good at yet. That first step doesn’t have to go well. It’s enough if it shows you something you couldn’t see from where you stood."]],
+    ['es', 'exposure', ["Salir de tu zona de confort","Los horizontes se expanden al atrevernos a probar cosas nuevas","Prueba algo que te dé curiosidad y que normalmente evitarías: tomar otro camino, empezar una conversación o hacer algo en lo que todavía no eres bueno. Ese primer paso no tiene por qué salir bien; basta con que te muestre algo que desde donde estabas no podías ver"]],
+    ['en', 'eyecontact', ["Look into Someone’s Eyes","Sometimes it takes looking someone in the eye to see ourselves.","When someone is telling you something, listen without rehearsing your reply. Give yourself time to hear how they feel and to notice how you feel. Sometimes, when you look the person in front of you in the eye, you discover something about yourself too."]],
+    ['es', 'eyecontact', ["Mirada a los ojos","A veces hace falta mirar a alguien a los ojos para poder vernos a nosotr@s mism@s","Cuando alguien te esté contando algo, escucha sin preparar tu respuesta. Date tiempo para escuchar cómo se siente esa persona y para notar cómo te sientes tú. A veces, al mirar a los ojos a quien tienes delante, también descubres algo de ti"]],
+  ] as const)('uses the exact approved copy in %s / %s', (locale, id, [name, line, teaching]) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get(id)!;
+    const tx = itemText(def), lesson = practiceTeaching(def);
+    expect(tx.name).toBe(name);
+    expect(tx.description).toBe(line);
+    expect(lesson).toEqual({ quote: line, lesson: teaching });
+    const pickup = practiceBannerHtml(def, tx, [], [], 'keyboard');
+    const pause = practiceDetailHtml(def, tx, lesson);
+    expect(pickup).toContain(line);
+    expect(pause).toContain(line);
+    expect(pause).toContain(teaching);
+    expect(tx.inspiredBy).toBeUndefined();
+  });
+});
+
+it.each(['en', 'es'])('no practice explains its copies in its effect text (#950, owner; %s)', lang => {
+  setLocale(lang);
+  // Affirmation copies blocks and Respecting the Unexpected copies resources, not copies of the practice.
+  const copies = ITEMS.filter(d => d.id !== 'affirmation' && d.id !== 'serendipity' && /\bcop(y|ies)\b|\bcopias?\b|\bstacks?\b|\bacumula/i.test(itemText(d).effect));
+  expect(copies.map(d => d.id)).toEqual([]);
+});
+
+describe('the held copies on a practice card (#950)', () => {
+  const def = (id: string) => ITEM_BY_ID.get(id)!;
+  /** The states the pause menu gives the card for `n` copies held of a practice. */
+  const holding = (id: string, n: number) => {
+    const inv = new Inventory(ITEM_BY_ID, [], new StatSheet(), () => new EventBus<GameEvents>(), () => ({}) as HostApi);
+    for (let i = 0; i < n; i++) inv.gain(id);
+    return stopCounts(n).map(copies => ({ copies, stats: inv.statsWithCopies(id, copies)! }));
+  };
+  const card = (id: string, n?: number) => practiceDetailHtml(def(id), itemText(def(id)), practiceTeaching(def(id)), [], undefined, n === undefined ? undefined : holding(id, n));
+  const title = (html: string) => /class="d-name">([^<]*)</.exec(html)![1];
+
+  it('counts down from the held copies to none, and keeps a long pile short', () => {
+    expect([0, 1, 2, 3, 7].map(stopCounts)).toEqual([[0], [1, 0], [2, 1, 0], [3, 2, 1, 0], [7, 6, 5, 0]]);
+  });
+
+  it('names the count only from two copies on', () => {
+    const name = itemText(def('arttherapy')).name;
+    expect([1, 2, 3].map(n => title(card('arttherapy', n)))).toEqual([name, `${name} ×2`, `${name} ×3`]);
+    expect(title(card('arttherapy'))).toBe(name);
+  });
+
+  it('with one copy, or none held as in the book, adds nothing to the card', () => {
+    for (const id of ['fartlek', 'mindset', 'prometheus', 'double-jump']) {
+      expect(card(id, 1)).toBe(card(id));
+      expect(card(id)).not.toContain('fx-step');
+    }
+  });
+
+  it('with two or more copies steps down from what is held, and never past it', () => {
+    const run = (n: number) => practiceStatSteps(holding('fartlek', n)).find(r => r.stat === 'run')!.steps.map(s => s.value);
+    expect(run(2)).toEqual([1.6, 1.4, BASE_STATS.run]);
+    expect(run(3)).toEqual([1.8, 1.6, 1.4, BASE_STATS.run]);
+    expect(card('fartlek', 2)).toContain('2 copies → 1 copy → Without it');
+    expect(card('fartlek', 2)).not.toContain('3 copies');
+    const [jump] = practiceStatSteps(holding('mindset', 2)).filter(r => r.stat === 'jump');
+    [2.4, 1.7, 1].forEach((factor, i) => expect(jump!.steps[i]!.value).toBeCloseTo(BASE_STATS.jump * factor));
+  });
+
+  it('Stolen Fire works through hooks: two copies count in its title and change no stat', () => {
+    const html = card('prometheus', 2);
+    expect(title(html)).toContain('×2');
+    expect(html).not.toContain('fx-step');
+    expect(html).toContain('Changes no stat.');
+  });
+
+  it('draws each stat once, with its symbol and the states it is given', () => {
+    const states = [{ copies: 2, stats: { ...BASE_STATS, jump: 3, reach: 6 } }, { copies: 1, stats: { ...BASE_STATS, jump: 2, reach: 4 } }];
+    const html = practiceDetailHtml(def('mindset'), itemText(def('mindset')), practiceTeaching(def('mindset')), [], undefined, states);
+    for (const [stat, from, to] of [['jump', 3, 2], ['reach', 6, 4]] as [StatName, number, number][]) { // reach: a synergy's
+      const row = html.split('<li').filter(li => li.includes(`data-stat="${stat}"`));
+      expect(row).toHaveLength(1);
+      expect(row[0]).toContain(`<strong>${fmtStat(stat, from)}</strong>`);
+      expect(row[0]).toContain(`<strong>${fmtStat(stat, to)}</strong>`);
+    }
+  });
 });

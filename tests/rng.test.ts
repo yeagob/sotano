@@ -5,8 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENEMY_BUDGET } from '../src/content/enemies';
-import { GENERATION_ITEMS as ITEMS } from '../src/content/items';
-import { generationPoolItems } from '../src/content/items/generation-pools';
+import { GENERATION_ITEMS as ITEMS, branchMobilityItems, rapportTierItems } from '../src/content/items';
 import { ROOM_TEMPLATES, TUTORIAL_CELLS, validateTemplate } from '../src/content/rooms';
 import { ALL_TABLES } from '../src/content/tables';
 import { ROOM_CLEAR } from '../src/content/tables/rewards';
@@ -208,17 +207,39 @@ describe('randomness discipline', () => {
   });
 });
 
+describe('Rapport tier and reservation cap', () => {
+  it('changes the tier-two/three counts only for new runs and keeps old quality caps', () => {
+    const current = rapportTierItems(ITEMS, true), legacy = rapportTierItems(ITEMS, false);
+    const count = (items: typeof ITEMS, q: number) => items.filter(i => i.pools.treasure && i.quality === q).length;
+    expect(current.find(i => i.id === 'rapport')?.quality).toBe(3);
+    expect(legacy.find(i => i.id === 'rapport')?.quality).toBe(2);
+    expect(count(current, 2)).toBe(count(legacy, 2) - 1);
+    expect(count(current, 3)).toBe(count(legacy, 3) + 1);
+    const candidates = (items: typeof ITEMS) => [
+      items.find(i => i.id === 'rapport')!,
+      items.find(i => i.id !== 'rapport' && i.quality === 2 && i.pools.treasure)!,
+    ];
+    const draws = (items: typeof ITEMS) => new Set(Array.from({ length: 32 }, (_, seed) => {
+      const pools = new ItemPools(candidates(items));
+      pools.reserve([{ key: 'lesson', pool: 'treasure', maxQuality: 2 }], new Rng(seed));
+      return pools.reservedFor('lesson');
+    }));
+    expect(draws(current)).not.toContain('rapport');
+    expect(draws(legacy)).toContain('rapport');
+  });
+});
+
 describe('golden seed', () => {
   // A fixed seed's structure, hashed: plans, rock themes and reserved practices on every floor.
-  // If this changes, every shared seed code plays differently: bump GEN_VERSION (src/core/seed.ts)
-  // and update both numbers here in the same change.
-  it('keeps the previous seeded lottery and assigns a new generation to the Sun gift', async () => {
-    const { CENTRAL_TEMPLE_GENERATION, GEN_VERSION } = await import('../src/core/seed');
+  // The G65 playtest predecessor and branch-only successor have different persisted generation inputs.
+  // All three lotteries are pinned explicitly; an omitted flag must still restore the exact original lottery.
+  it('keeps the seeded plans, themes and lottery of the current generation', async () => {
+    const { GEN_VERSION } = await import('../src/core/seed');
     const { pedestalSlots } = await import('../src/world/floor');
-    const digest = (generation: number) => {
-      const rr = new RunRandom(0xBEEF, generation);
+    const digest = (branchOnly: boolean, wallSlideOnly: boolean, rapportTierThree = false) => {
+      const rr = new RunRandom(0xBEEF);
       const d = planDungeon(rr);
-      const pools = new ItemPools(generationPoolItems(ITEMS, generation));
+      const pools = new ItemPools(rapportTierItems(branchMobilityItems(ITEMS, branchOnly, wallSlideOnly), rapportTierThree));
       const slots = pedestalSlots(d);
       pools.reserve(slots, rr.fork('reserve'));
       const text = JSON.stringify({
@@ -230,31 +251,20 @@ describe('golden seed', () => {
       for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
       return h.toString(16);
     };
-    expect(digest(CENTRAL_TEMPLE_GENERATION)).toBe('b5bbdbd0');
-    // generation 61 keeps its lottery: Ledge Grab and Yielding to the Wall join the draw only from 62 (issue #891)
-    expect(digest(61)).toBe('7fc2273d');
-    expect([GEN_VERSION, digest(GEN_VERSION)]).toEqual([63, GOLDEN]);
+    expect([GEN_VERSION, digest(false, false)]).toEqual([65, GOLDEN]);
+    expect([GEN_VERSION, digest(true, false)]).toEqual([65, GOLDEN_BRANCH_ONLY]);
+    expect([GEN_VERSION, digest(true, true)]).toEqual([65, GOLDEN_ALL_THREE]);
+    expect([GEN_VERSION, digest(true, true, true)]).toEqual([65, GOLDEN_ALL_THREE]); // the recorded seed's lottery stays identical
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
-const GOLDEN = 'eb3fda9';
+const GOLDEN = 'b01061b5'; // existing G65 snapshots, unchanged
+const GOLDEN_BRANCH_ONLY = '7f40c0fd'; // earlier G65 with two exclusive branch gifts
+const GOLDEN_ALL_THREE = '144ed98e'; // new G65 with three exclusive branch gifts
 
-it('only a valid, replayable versioned link starts a legacy generator', () => {
+it('no seed link starts an older generator (issue #944)', () => {
   const code = encodeSeed(42);
-  expect(sharedGeneration(code, '50')).toBe(50);
-  expect(sharedGeneration(code, '51')).toBe(51);
-  expect(sharedGeneration(code, '52')).toBe(52);
-  expect(sharedGeneration(code, '53')).toBe(53);
-  expect(sharedGeneration(code, '54')).toBe(54);
-  expect(sharedGeneration(code, '55')).toBe(55);
-  expect(sharedGeneration(code, '56')).toBe(56);
-  expect(sharedGeneration(code, '57')).toBe(63);
-  expect(sharedGeneration(code, '58')).toBe(58);
-  expect(sharedGeneration(code, '59')).toBe(59);
-  expect(sharedGeneration(code, '60')).toBe(60);
-  expect(sharedGeneration(code, '61')).toBe(61);
-  expect(sharedGeneration(code, '62')).toBe(62);
-  for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49']]) {
-    expect(sharedGeneration(seed, v)).toBe(63);
+  for (const [seed, v] of [[code, null], [code, '50'], [code, '57'], [code, '62'], [code, '63'], [code, '64'], [code, '65'], [null, '50'], ['bad', '50'], [code, '49']]) {
+    expect(sharedGeneration(seed, v)).toBe(65);
   }
 });

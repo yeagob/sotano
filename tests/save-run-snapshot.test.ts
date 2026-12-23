@@ -43,6 +43,54 @@ describe('the run snapshot (RUN-SAVE §6, §8)', () => {
     expect(parseRunSnapshot(invalid)).toBeNull();
   });
 
+  it('keeps the branch mobility lottery local to each run', () => {
+    const s = sampleSnapshot();
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('branchMobilityOnly');
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('wallSlideBranchOnly');
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('finiteExterior');
+    for (const value of [true, false]) {
+      s.inputs.branchMobilityOnly = value;
+      s.inputs.wallSlideBranchOnly = !value;
+      s.inputs.finiteExterior = value;
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.finiteExterior).toBe(value);
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.wallSlideBranchOnly).toBe(!value);
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.branchMobilityOnly).toBe(value);
+    }
+    const invalid = JSON.parse(encodeRunSnapshot(s));
+    invalid.inputs.branchMobilityOnly = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+    invalid.inputs.branchMobilityOnly = true;
+    invalid.inputs.wallSlideBranchOnly = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+    invalid.inputs.wallSlideBranchOnly = true;
+    invalid.inputs.finiteExterior = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+  });
+
+  it('keeps the Rapport tier lottery local to each run', () => {
+    const s = sampleSnapshot();
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('rapportTierThree');
+    for (const value of [true, false]) {
+      s.inputs.rapportTierThree = value;
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.rapportTierThree).toBe(value);
+    }
+    const invalid = JSON.parse(encodeRunSnapshot(s));
+    invalid.inputs.rapportTierThree = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+  });
+
+  it('keeps the Roots exit layout choice per run and rejects invalid flags', () => {
+    const s = sampleSnapshot();
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('rootsExitAltarBehind');
+    for (const value of [true, false]) {
+      s.inputs.rootsExitAltarBehind = value;
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.rootsExitAltarBehind).toBe(value);
+    }
+    const invalid = JSON.parse(encodeRunSnapshot(s));
+    invalid.inputs.rootsExitAltarBehind = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+  });
+
   it('keeps the stagedStairs choice local to new runs and rejects non-boolean choices', () => {
     const s = sampleSnapshot();
     expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('treeLayout');
@@ -133,6 +181,10 @@ describe('version rules (RUN-SAVE §9.2)', () => {
     expect(classifyRun(at(RUN_VERSION, 49), build)).toBe('discard');
   });
 
+  it('every older generation is unsupported on generation 65 (0.6 practice lottery and #944)', () => {
+    for (const old of [50, 62, 63, 64]) expect(classifyRun(at(RUN_VERSION, old), { runVersion: RUN_VERSION, genVersion: 65 })).toBe('discard');
+  });
+
   it('a higher run version or generator is read-only, even when the other number is lower', () => {
     expect(classifyRun(at(RUN_VERSION + 1, GEN_VERSION), build)).toBe('readOnly');
     expect(classifyRun(at(RUN_VERSION, GEN_VERSION + 1), build)).toBe('readOnly');
@@ -167,4 +219,14 @@ it('writes legacy-safe crate IDs but restores only the valid tagged copy positio
     .toEqual(Array(5).fill(copy));
   wire.copiedCrates.version = 2;
   expect(parseRunSnapshot(wire)?.player.hand).toEqual([original, original]);
+});
+
+it('preserves the one-roll marker across floor pickups, food/flasks and carried parts', () => {
+  const s=sampleSnapshot();
+  s.things.pickups.push({type:'key',x:1,y:2,z:3,room:0,item:null,carried:null,heart:'red',unexpectedSpent:true});
+  s.player.hand=[{part:'doubt.heart',unexpectedSpent:true},{potion:'meal-small',unexpectedSpent:true}];
+  expect(decodeRunSnapshot(encodeRunSnapshot(s))).toEqual(s);
+  const malformed=JSON.parse(encodeRunSnapshot(s));
+  malformed.player.hand[0].unexpectedSpent='yes';
+  expect(parseRunSnapshot(malformed)).toBeNull();
 });

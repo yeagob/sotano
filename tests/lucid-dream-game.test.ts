@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Player } from '../src/entities/player';
 import { AIR, MAT } from '../src/content/materials';
 import { boxHits } from '../src/physics/voxel-collide';
-import { PHASE_STATUS } from '../src/game/phase';
+import { lucidExtension, PHASE_STATUS } from '../src/game/phase';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -63,21 +63,21 @@ describe('Lucid Dream in the game: the phase, the solid test and the end of a ph
     expect(r.solid(8, 4, 10)).toBe(true);   // without the phase the block is solid
   });
 
-  it('a phase starts with 5 seconds, adds up to the cap of 10, and ends when its timer runs out', () => {
+  it('an uncapped key chain refreshes the halo peak and expires when time runs out', () => {
     const r = rig(new Set());
-    r.grantStatus(PHASE_STATUS, 5, { add: true, cap: 10 });
-    expect(r.statuses.get(PHASE_STATUS)).toBe(5);
+    r.grantStatus(PHASE_STATUS, lucidExtension(1, 0), { add: true });
+    expect(r.statuses.get(PHASE_STATUS)).toBe(3);
     expect(r.phasing).toBe(true);
-    r.grantStatus(PHASE_STATUS, 5, { add: true, cap: 10 });
-    r.grantStatus(PHASE_STATUS, 5, { add: true, cap: 10 });
-    expect(r.statuses.get(PHASE_STATUS)).toBe(10);
-    r.tickStatuses(9.9);
+    r.grantStatus(PHASE_STATUS, lucidExtension(1, 1), { add: true });
+    r.grantStatus(PHASE_STATUS, lucidExtension(1, 2), { add: true });
+    expect(r.statuses.get(PHASE_STATUS)).toBe(15);
+    r.tickStatuses(14.9);
     expect(r.phasing).toBe(true);
-    expect(r.hud.setPhase).toHaveBeenLastCalledWith(expect.any(Number), null);
+    expect(r.hud.setPhase).toHaveBeenLastCalledWith(expect.any(Number), null, 15);
     r.tickStatuses(0.2);
     expect(r.phasing).toBe(false);
     expect(r.statuses.has(PHASE_STATUS)).toBe(false);
-    expect(r.hud.setPhase).toHaveBeenLastCalledWith(null, null);
+    expect(r.hud.setPhase).toHaveBeenLastCalledWith(null, null, 15);
   });
 
   it('a body left inside a block when the phase ends is moved to a free standing cell', () => {

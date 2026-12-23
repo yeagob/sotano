@@ -2,7 +2,7 @@
 // the mountains first, then each floor carved in turn. Lets a test carve some floors, play, then carve the rest.
 
 import { ENEMY_BUDGET } from '../../src/content/enemies';
-import { ITEMS } from '../../src/content/items';
+import { ITEMS, branchMobilityItems } from '../../src/content/items';
 import { ROOM_TEMPLATES } from '../../src/content/rooms';
 import type { RootsCurve } from '../../src/content/tables/roots-mastery';
 import { RunRandom } from '../../src/core/rng';
@@ -23,10 +23,10 @@ export interface CarveRun {
 }
 
 /** The run's world before any floor is carved (the same steps as `buildRun` in helpers.ts). */
-export function startRun(root: number, genVersion?: number, rootsCurve?: RootsCurve): CarveRun {
+export function startRun(root: number, genVersion?: number, rootsCurve?: RootsCurve, branchOnly = true, wallSlideOnly = branchOnly): CarveRun {
   const rr = new RunRandom(root, genVersion);
   const dungeon = planDungeon(rr);
-  const pools = new ItemPools(ITEMS);
+  const pools = new ItemPools(branchMobilityItems(ITEMS, branchOnly, wallSlideOnly));
   pools.reserve(pedestalSlots(dungeon), rr.fork('reserve'));
   const w = createDungeonWorld(rr, dungeon);
   return { rr, dungeon, rootsCurve, pools, w, floors: [], fingerprints: [] };

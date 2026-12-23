@@ -44,50 +44,56 @@ const turned = (from: 'projection' | 'self' = 'projection') => ({
 });
 const room = (id: number) => ({ room: id, floor: 1, type: 'plain', template: 't', firstVisit: true });
 
-describe('Furoshiki', () => {
-  it('carries two more things: the base two plus its +2', () => {
+describe('Take Responsibility', () => {
+  it('adds three slots to the base two', () => {
     expect(BASE_STATS.carry).toBe(2);
-    expect(rig(['furoshiki']).stats.all.carry).toBe(4);
+    expect(rig(['furoshiki']).stats.all.carry).toBe(5);
     expect(rig([]).stats.all.carry).toBe(2);
   });
 
   it('stacks with the other carry practices', () => {
-    expect(rig(['furoshiki', 'secondbrain']).stats.all.carry).toBe(5);
+    expect(rig(['furoshiki', 'secondbrain']).stats.all.carry).toBe(7);
   });
 });
 
-describe('Kinship', () => {
-  it('heals a quarter heart the first time a projection turns to your side in a room', () => {
+describe('Making Friends', () => {
+  const personal = (room: number) => ({ ...turned(), friendRewardRoom: room });
+  it('heals a quarter on each personal conversion, to one heart per actual room', () => {
     const r = rig(['kinship']);
-    r.bus.emit('roomEnter', room(1));
-    r.bus.emit('factionChange', turned());
-    expect(r.heals).toEqual([KINSHIP_HEAL]);
-    expect(KINSHIP_HEAL * 4).toBe(2); // 2 points: a quarter of a heart (8 points)
-    r.bus.emit('factionChange', turned());
-    expect(r.heals).toHaveLength(1);
-  });
-
-  it('opens its heal again on each new room visit', () => {
-    const r = rig(['kinship']);
-    r.bus.emit('roomEnter', room(1));
-    r.bus.emit('factionChange', turned());
+    for (let i = 0; i < 6; i++) r.bus.emit('factionChange', personal(1));
+    expect(r.heals).toEqual(Array(4).fill(KINSHIP_HEAL));
+    expect(KINSHIP_HEAL * 4).toBe(2); // 2 points per charge, one quarter of an 8-point heart.
     r.bus.emit('roomEnter', room(2));
-    r.bus.emit('factionChange', turned());
-    expect(r.heals).toHaveLength(2);
+    r.bus.emit('factionChange', personal(2));
+    r.bus.emit('roomEnter', room(1));
+    r.bus.emit('factionChange', personal(1));
+    expect(r.heals).toHaveLength(5);
   });
-
-  it('ignores changes that are not a projection turning to your side', () => {
+  it('retains the budget on save and Continue with existing practice memory', () => {
+    const r = rig(['kinship']);
+    for (let i = 0; i < 4; i++) r.bus.emit('factionChange', personal(1));
+    const s = sampleSnapshot();
+    s.practices.items = r.inv.serialize();
+    s.practices.memory = r.inv.memoryState();
+    const decoded = decodeRunSnapshot(encodeRunSnapshot(s))!;
+    const restored = rig([]);
+    restored.inv.restore(decoded.practices.items);
+    restored.inv.restoreMemory(decoded.practices.memory);
+    restored.bus.emit('factionChange', personal(1));
+    restored.bus.emit('factionChange', personal(100001));
+    expect(restored.heals).toEqual([KINSHIP_HEAL]);
+  });
+  it('ignores ally conversions, no-room conversions, and other faction changes', () => {
     const r = rig(['kinship']);
     r.bus.emit('roomEnter', room(1));
-    r.bus.emit('factionChange', { ...turned(), to: 'projection' });
-    r.bus.emit('factionChange', { ...turned(), targetKind: 'player' as const });
+    r.bus.emit('factionChange', turned());
+    r.bus.emit('factionChange', { ...personal(1), to: 'projection' });
+    r.bus.emit('factionChange', { ...personal(1), targetKind: 'player' as const });
     expect(r.heals).toEqual([]);
   });
-
   it('does nothing without the practice', () => {
     const r = rig([]);
-    r.bus.emit('roomEnter', room(1));
-    r.bus.emit('factionChange', turned());
+    r.bus.emit('factionChange', personal(1));
     expect(r.heals).toEqual([]);
   });
 });
@@ -98,7 +104,7 @@ describe('Apprenticeship', () => {
     const a = newAlembic();
     feed(a, heart);
     if (iced) feed(a, ICE);
-    return brew(a, 'positive', bus, 4, 5, 6).flask!;
+    return brew(a, 'negative', bus, 4, 5, 6).flask!;
   }
 
   it.each([0, 1, 2, 3])('scales both tables at %i copies without stacking recipe ice twice', n => {
@@ -129,7 +135,7 @@ describe('Apprenticeship', () => {
     const r = rig(['apprenticeship', 'apprenticeship']);
     const a = newAlembic();
     feed(a, heart);
-    brew(a, 'negative', r.bus, 4, 5, 6);
+    brew(a, 'positive', r.bus, 4, 5, 6);
     expect(r.heals).toEqual([]);
     const instant = newAlembic();
     feed(instant, ICE);
@@ -151,7 +157,7 @@ describe('Apprenticeship', () => {
     const r = rig(['apprenticeship']);
     const a = newAlembic();
     feed(a, heart);
-    const out = brew(a, 'positive', r.bus, 4, 5, 6);
+    const out = brew(a, 'negative', r.bus, 4, 5, 6);
     expect(out.flask).toEqual({ potion: 'ember-tonic', iced: true });
   });
 
@@ -159,7 +165,7 @@ describe('Apprenticeship', () => {
     const r = rig([]);
     const a = newAlembic();
     feed(a, heart);
-    expect(brew(a, 'positive', r.bus, 4, 5, 6).flask).toEqual({ potion: 'ember-tonic' });
+    expect(brew(a, 'negative', r.bus, 4, 5, 6).flask).toEqual({ potion: 'ember-tonic' });
   });
 });
 

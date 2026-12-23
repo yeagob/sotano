@@ -1,4 +1,4 @@
-# Instant Camera
+# Keep Memories
 
 Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](../../README.md) · Status: built (issue #355), waits for the owner's acceptance
 
@@ -30,7 +30,7 @@ Each time a toll is paid below the Roots, the view turns into a square camera: o
 
 ## Decided by the owner
 
-- The name: Instant Camera (Cámara instantánea). The issue called it a Polaroid, a trademark.
+- The name: Keep Memories (Cámara instantánea). The issue called it a Polaroid, a trademark.
 - The photo key is RB on the pause card.
 - A bad intention deletes a photo with no confirmation.
 - A photo counts for the old Lucid state, which is now the Third eye path: the camera is on that path.

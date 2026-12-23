@@ -71,6 +71,7 @@ function rig(opts: { room?: number; pickups?: Rig[]; reserved?: [string, string 
   const pools = new ItemPools(ITEMS);
   const pickups = opts.pickups ?? [];
   return Object.assign(Object.create(Game.prototype), {
+    runItemById: new Map(ITEM_BY_ID),
     player,
     realm: 'dungeon',
     room: opts.room ?? 5,

@@ -1,5 +1,5 @@
 // The Wall Jump (issue #294, docs/design/built/practices/body/WALL-JUMP.md): one more air jump, usable only with a solid
-// block touching the body's side. It is the last of the airJumps counter, so it refreshes on landing like the others.
+// block touching the body's side. New lateral contact or landing restores the jump ladder.
 
 import { describe, expect, it } from 'vitest';
 import { ITEM_BY_ID, ITEMS } from '../src/content/items';
@@ -57,48 +57,52 @@ describe('the Wall Jump item', () => {
     expect(validateCatalogue(ITEMS, SYNERGIES)).toEqual([]);
   });
 
-  it('is in the catalogue under its id, a quality 3 body practice in the treasure pool (the common one)', () => {
+  it('is in the catalogue under its id, a unique quality 3 body practice in its branch only', () => {
     expect(ITEM_BY_ID.get('wall-jump')).toBe(wallJump);
-    expect(Object.keys(wallJump.pools)).toEqual(['treasure']);
+    expect(Object.keys(wallJump.pools)).toEqual(['unlock']);
+    expect(wallJump.stackable).toBe(false);
     expect(wallJump.tags).toEqual(['root', 'body']);
     expect(wallJump.quality).toBe(3);
   });
 
-  it('adds one air jump, and marks it as a wall one; two copies add two of each, and the stat caps at three', () => {
+  it('adds only wall jumps, capped at three', () => {
     const held = (copies: number) => computeStats(Array.from({ length: copies }, (_, k) => copyMods(wallJump, k).map(s => ({ ...s, source: `wall-jump-${k}` }))).flat());
-    expect([0, 1, 2].map(held).map(s => [s.airJumps, s.wallJumps])).toEqual([[0, 0], [1, 1], [2, 2]]);
-    expect(held(5).airJumps).toBe(3);
+    expect([0, 1, 2].map(held).map(s => [s.airJumps, s.wallJumps])).toEqual([[0, 0], [0, 1], [0, 2]]);
+    expect(held(5).wallJumps).toBe(3);
   });
 
-  it('stacks with the Triple Jump on the same counter: its last air jump is the wall one', () => {
-    const triple = [{ stat: 'airJumps' as const, layer: 'add' as const, value: 2, source: 'triple-jump-0' }, { stat: 'airJumps' as const, layer: 'add' as const, value: 1, source: 'triple-jump-1' }];
-    const one = computeStats([...triple.slice(0, 1), { stat: 'airJumps', layer: 'add', value: 1, source: 'wall-jump-0' }, { stat: 'wallJumps', layer: 'add', value: 1, source: 'wall-jump-0' }]);
-    expect([one.airJumps, one.wallJumps]).toEqual([3, 1]);
+  it('preserves all three open-air jumps when Double Jump, Triple Jump and Wall Jump are held', () => {
+    const stats = computeStats(['double-jump', 'triple-jump', 'wall-jump'].flatMap(id =>
+      copyMods(ITEM_BY_ID.get(id)!, 0).map(mod => ({ ...mod, source: id }))));
+    expect([stats.airJumps, stats.wallJumps]).toEqual([3, 1]);
+    const r = rig(stats, openAir);
+    for (let n = 0; n < 4; n++) r.frame(true);
+    expect(r.jumps.map(j => j.air)).toEqual([1, 2, 3]);
   });
 });
 
 describe('the Wall Jump in play', () => {
   it('is usable on a wall, and rises like the next air jump (2x a ground jump as the first)', () => {
-    const r = pressOnce({ airJumps: 1, wallJumps: 1 }, wall);
+    const r = pressOnce({ wallJumps: 1 }, wall);
     expect(r.jumps).toEqual([{ v: velocity(1), air: 1 }]);
     expect(r.p.airStep).toBe(1);
   });
 
   it('is not usable in open air without a wall: the press does nothing and spends nothing', () => {
-    const r = pressOnce({ airJumps: 1, wallJumps: 1 }, openAir, 0.5);
+    const r = pressOnce({ wallJumps: 1 }, openAir, 0.5);
     expect(r.jumps).toEqual([]);
     expect(r.p.airStep).toBe(0);
   });
 
   it('pushes nowhere forward: the body keeps its place and speed through the jump', () => {
-    const r = pressOnce({ airJumps: 1, wallJumps: 1 }, wall);
+    const r = pressOnce({ wallJumps: 1 }, wall);
     expect(r.p.body.x).toBeCloseTo(AT_WALL, 6);
     expect(r.p.body.vx).toBeCloseTo(0, 6);
     expect(r.p.body.vz).toBeCloseTo(0, 6);
   });
 
   it('is never a ground jump: a press beside the wall but near the ground waits (as every air jump does)', () => {
-    const r = rig({ airJumps: 1, wallJumps: 1 }, wallOnFloor);
+    const r = rig({ wallJumps: 1 }, wallOnFloor);
     r.p.body.x = AT_WALL; r.p.body.y = 1.2;
     r.frame(true);
     expect(r.jumps).toEqual([]);
@@ -106,7 +110,7 @@ describe('the Wall Jump in play', () => {
   });
 
   it('refreshes on landing: after the wall jump, the next wall jump is possible again once the body lands', () => {
-    const r = rig({ airJumps: 1, wallJumps: 1 }, wallOnFloor);
+    const r = rig({ wallJumps: 1 }, wallOnFloor);
     r.p.body.x = AT_WALL; r.p.body.y = 4;
     r.frame(true);
     expect(r.jumps).toEqual([{ v: velocity(1), air: 1 }]);
@@ -124,14 +128,36 @@ describe('the Wall Jump in play', () => {
     expect(r.jumps).toEqual([{ v: velocity(1), air: 1 }, { v: velocity(0), air: 0 }, { v: velocity(1), air: 1 }]);
   });
 
-  it('stacks with the Triple Jump: the two open air jumps need no wall, and the last one needs one', () => {
+  it('restores all jumps on contact without pressing, but does not restore them every frame', () => {
     const r = rig({ airJumps: 3, wallJumps: 1 }, wall);
-    // presses every sixth of a second, in open air (the body is at x 0.5, well clear of the wall)
-    for (let f = 0; f < 600; f++) r.frame(f % 40 === 0);
-    expect(r.jumps.map(j => j.air)).toEqual([1, 2]);  // the two open ones, in open air
+    for (let n = 0; n < 3; n++) r.frame(true);
+    expect(r.p.airStep).toBe(3);
     r.p.body.x = AT_WALL;
+    r.frame();
+    expect(r.p.airStep).toBe(0);
+    expect(r.jumps).toHaveLength(3);
+    for (let n = 0; n < 5; n++) r.frame(true);
+    expect(r.jumps.map(j => j.air)).toEqual([1, 2, 3, 1, 2, 3]);
+    expect(r.jumps.at(-1)?.v).toBeCloseTo(velocity(3), 9);
+    r.p.body.x = 0.5;
+    r.run(0.25); // let the excess press's normal jump buffer expire before new contact
+    r.p.body.x = AT_WALL;
+    r.frame();
+    expect(r.p.airStep).toBe(0);
+  });
+
+  it.each([[0, 3], [1, 3], [2, 3]])('wall stock cannot supply the fourth rung (air %i, wall %i)', (airJumps, wallJumps) => {
+    const r = rig({ airJumps, wallJumps }, wall);
+    r.p.body.x = AT_WALL;
+    for (let n = 0; n < 5; n++) r.frame(true);
+    expect(r.jumps.map(j => j.air)).toEqual([1, 2]);
+  });
+
+  it('does not recharge on a wall when the practice is absent', () => {
+    const r = rig({ airJumps: 3 }, wall);
     r.frame(true);
-    expect(r.jumps.map(j => j.air)).toEqual([1, 2, 3]);
-    expect(r.jumps[2].v).toBeCloseTo(velocity(3), 9); // the third rises 16×, the top of the ladder
+    r.p.body.x = AT_WALL;
+    r.frame();
+    expect(r.p.airStep).toBe(1);
   });
 });

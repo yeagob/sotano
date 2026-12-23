@@ -32,6 +32,7 @@ import {
   TRAP_DEPTH, TREE_REACH, canopyAt, groundHeight, groundRelief, reliefRamp, rootOf, rootRoll, trunkOf,
 } from './void';
 import type { OuterLandmarkFactory } from './outer-landmark';
+import { landmarkWorldEdge, outsideWorldEdge, intersectsWorldEdge, type WorldEdge } from './world-edge';
 import { BIOME, BIOME_R, Biomes, ICE_CRUST, PEAK_HIGH, SAND_DEPTH, SPIRE_CHANCE, type Structure } from './biomes';
 import { DEEP_SAND, basinBlend, basinHeight, inWormDesert, wormDesertDistance } from './worm-desert';
 
@@ -142,10 +143,13 @@ export class Mountains {
   private readonly edits = new Map<number, Map<number, number>>();
   private readonly editLow = new Map<number, number>();
   editVersion = 0;
+  /** Changes only when an edited column extends the vertical range of streamed chunks. */
+  outerRangeVersion = 0;
   readonly biomes: Biomes;
+  readonly worldEdge?: WorldEdge;
 
   /** (cx, cz): the tree's axis; `surfaceY`: the grass; `inner`: the dungeon array's size (sx, sz). */
-  constructor(rng: Rng, readonly cx: number, readonly cz: number, readonly surfaceY: number, private inner: { sx: number; sz: number }, outer?: OuterLandmarkFactory, genVersion = 52) {
+  constructor(rng: Rng, readonly cx: number, readonly cz: number, readonly surfaceY: number, private inner: { sx: number; sz: number }, outer?: OuterLandmarkFactory, finiteExterior = false) {
     const base = rng.range(0, Math.PI * 2);
     for (let k = 0; k < PASSES; k++) this.passes.push(base + (k * Math.PI * 2) / PASSES + rng.range(-0.25, 0.25));
     for (let k = 0; k < PASSES; k++) {
@@ -162,11 +166,27 @@ export class Mountains {
       this.stairSlot.push(this.open(a, PLAIN_R) >= 1 ? this.stairs.push(a) - 1 : -1);
     }
     for (const rd of this.ridges) this.summits.push([Math.round(cx + Math.cos(rd.peak) * CREST_R), Math.round(cz + Math.sin(rd.peak) * CREST_R)]);
-    this.biomes = new Biomes(this.noise, cx, cz, genVersion);
+    this.biomes = new Biomes(this.noise, cx, cz);
     if (outer) {
       const { village, temple } = this.biomes;
       this.biomes.attachOuterLandmarks(outer({ seed: this.noise, cx, cz, village, temple, ground: (x, z) => this.heightOf(x, z) }));
+      if (finiteExterior) this.worldEdge = landmarkWorldEdge(this.biomes.outerLandmarks);
     }
+  }
+
+  /** Beyond a straight exterior edge only the already-existing lower lava sea remains. No cached terrain queries. */
+  beyondEdge(x: number, z: number): boolean { return outsideWorldEdge(this.worldEdge, x, z); }
+
+  nearEdge(x: number, z: number, radius: number): boolean {
+    const e = this.worldEdge;
+    return !!e && (this.beyondEdge(x, z) || Math.min(x - e.minX, e.maxX - x, z - e.minZ, e.maxZ - z) <= radius);
+  }
+
+  /** A static spill immediately beyond the seaward lip, not an expanding simulated flood. */
+  private edgeWaterfall(x: number, z: number): boolean {
+    const e = this.worldEdge;
+    return !!e && x === e.minX - 1 && z >= e.minZ && z < e.maxZ &&
+      this.biomes.kind(e.minX, z) === BIOME.sea && this.height(e.minX, z) < SEA;
   }
 
   /** The crest's height at an angle: the ridge's own line, and its summit. Never above PEAK. */
@@ -265,17 +285,19 @@ export class Mountains {
   }
 
   height(x: number, z: number): number {
+    if (this.beyondEdge(x, z)) return LAVA_TOP;
     const ccx = Math.floor(x / CHUNK), ccz = Math.floor(z / CHUNK);
     return this.column(ccx, ccz).heights[(x - ccx * CHUNK + 1) + W * (z - ccz * CHUNK + 1)];
   }
 
   topAt(x: number, z: number): number {
+    if (this.beyondEdge(x, z)) return AIR;
     const ccx = Math.floor(x / CHUNK), ccz = Math.floor(z / CHUNK);
     return this.column(ccx, ccz).tops[(x - ccx * CHUNK) + CHUNK * (z - ccz * CHUNK)];
   }
 
   biomeAt(x: number, z: number): number {
-    return this.voidAt(x, z) ? this.biomes.kind(x, z) : BIOME.void;
+    return this.voidAt(x, z) && !this.beyondEdge(x, z) ? this.biomes.kind(x, z) : BIOME.void;
   }
 
   private structuresIn(x0: number, z0: number, x1: number, z1: number): Structure[] {
@@ -301,10 +323,17 @@ export class Mountains {
 
   /** The block at a cell (the world asks only for cells outside its array). */
   block(x: number, y: number, z: number): number {
+    if (this.beyondEdge(x, z)) return y === this.surfaceY + BEDROCK ? MAT.bedrock : AIR;
     return this.at(x, y, z).blocks[localOf(x, y, z)];
   }
 
   elemAt(x: number, y: number, z: number): number {
+    if (this.beyondEdge(x, z)) {
+      const d = y - this.surfaceY;
+      if (d >= LAVA_FLOOR && d <= LAVA_TOP) return elemByte(EL_LAVA, SOURCE);
+      if (d > LAVA_TOP && d <= SEA && this.edgeWaterfall(x, z)) return elemByte(EL_WATER, SOURCE, true);
+      return 0;
+    }
     return this.at(x, y, z).elem?.[localOf(x, y, z)] ?? 0;
   }
 
@@ -330,6 +359,7 @@ export class Mountains {
   }
 
   private rootAt(rx: number, rz: number): RootInfo | null {
+    if (this.beyondEdge(rx, rz)) return null;
     if (Math.hypot(rx - this.cx, rz - this.cz) <= EDGE_R + TREE_REACH) return null;
     const roll = rootRoll(this.noise, rx, rz);
     if (roll >= ROOT_CHANCE || this.biomes.near(rx, rz, TREE_REACH)) return null;
@@ -411,6 +441,7 @@ export class Mountains {
 
   /** The formula alone at a cell, ignoring exceptions. */
   base(x: number, y: number, z: number): number {
+    if (this.beyondEdge(x, z)) return this.block(x, y, z);
     const ccx = Math.floor(x / CHUNK), ccz = Math.floor(z / CHUNK);
     const st = this.structureAt(x, y, z);
     if (st >= 0) return st;
@@ -436,6 +467,7 @@ export class Mountains {
    *  below that the cells are air, so a hole there lets the player fall. In the Void the soil breaks only above the
    *  lava: the lava sea and the bedrock under it stay as they are (OUTER-VOID.md). */
   breakable(x: number, y: number, z: number): boolean {
+    if (this.beyondEdge(x, z)) return false;
     const d = y - this.surfaceY;
     if (!this.voidAt(x, z)) return d >= -DEPTH;
     return d > (this.deepAt(x, z) ? -DEEP_SAND : LAVA_TOP);
@@ -448,7 +480,7 @@ export class Mountains {
 
   /** Whether the column (x, z) is the worm's deep sand (worm-desert/README.md): no lava under it, no lava trap. */
   deepAt(x: number, z: number): boolean {
-    return this.voidAt(x, z) && inWormDesert(this.cx, this.cz, Math.floor(x), Math.floor(z));
+    return this.voidAt(x, z) && !this.beyondEdge(x, z) && inWormDesert(this.cx, this.cz, Math.floor(x), Math.floor(z));
   }
 
   trapped(x: number, y: number, z: number): boolean {
@@ -459,6 +491,7 @@ export class Mountains {
 
   /** Whether a point lies in the Void's cavern: under the crust, above the sea. The air there is open to the horizon. */
   cavernAt(x: number, y: number, z: number): boolean {
+    if (this.beyondEdge(x, z)) return y > this.surfaceY + LAVA_TOP + 1 && y < this.surfaceY;
     return this.voidAt(Math.floor(x), Math.floor(z)) && y > this.surfaceY + LAVA_TOP + 1 && y < this.groundAt(Math.floor(x), Math.floor(z)) - TRAP_DEPTH;
   }
 
@@ -479,7 +512,7 @@ export class Mountains {
     if (kind) { if (!e) { e = new Map(); this.edits.set(k, e); } e.set(li, m | kind << 8); }
     else if (e) { e.delete(li); if (!e.size) this.edits.delete(k); }
     const ck = colKey(x >> 4, z >> 4), low = this.editLow.get(ck);
-    if (low === undefined || y >> 4 < low) this.editLow.set(ck, y >> 4);
+    if (low === undefined || y >> 4 < low) { this.editLow.set(ck, y >> 4); this.outerRangeVersion++; }
     this.editVersion++;
     const c = this.cache.peek(k);
     if (c === EMPTY) this.cache.delete(k);
@@ -513,7 +546,7 @@ export class Mountains {
       if (!e) { e = new Map(); this.edits.set(k, e); }
       e.set(li, m | kind << 8);
       const ck = colKey(cx, cz), low = this.editLow.get(ck);
-      if (low === undefined || cy < low) this.editLow.set(ck, cy);
+      if (low === undefined || cy < low) { this.editLow.set(ck, cy); this.outerRangeVersion++; }
       this.editVersion++;
       const c = this.cache.peek(k);
       if (c === EMPTY) this.cache.delete(k);
@@ -549,12 +582,23 @@ export class Mountains {
       if (!this.outside(cx, cz)) continue;
       const d = Math.hypot(cx * CHUNK + 8 - x, cz * CHUNK + 8 - z);
       if (d > radius + CHUNK) continue;
+      const e = this.worldEdge, x0 = cx * CHUNK, z0 = cz * CHUNK;
+      const land = intersectsWorldEdge(e, x0, z0, x0 + CHUNK - 1, z0 + CHUNK - 1);
+      // A waterfall may occupy a partial land chunk or just its neighbouring column. Only stream those vertical rows.
+      const spill = !!e && e.minX - 1 >= x0 && e.minX - 1 < x0 + CHUNK &&
+        Array.from({ length: CHUNK }, (_, i) => z0 + i).some(z => this.edgeWaterfall(e.minX - 1, z));
+      if (!land) {
+        if (spill) for (let cy = 1; cy <= Math.floor((this.surfaceY + SEA) / CHUNK); cy++) out.push([cx, cy, cz, d]);
+        if (deep || spill) out.push([cx, 0, cz, d]);
+        continue;
+      }
       const col = this.column(cx, cz);
       let lo = Math.floor((deep ? col.ulo : col.vlo) / CHUNK);
       for (const [di, dj] of AROUND) {
         const e = this.editLow.get(colKey(cx + di, cz + dj));
         if (e !== undefined) lo = Math.min(lo, e - 1);
       }
+      if (spill) lo = Math.min(lo, 0);
       for (let cy = lo; cy <= Math.floor(col.vhi / CHUNK); cy++) out.push([cx, cy, cz, d]);
       // the sea's chunk: its top faces stand under the cavern, far below the faces above
       if (deep && lo > 0) out.push([cx, 0, cz, d]);

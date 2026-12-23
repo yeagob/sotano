@@ -8,6 +8,7 @@
 
 import type { MessageKey } from '../i18n';
 import type { RunAutosave } from '../save/run-autosave';
+import { withoutRetiredPotions } from '../save/retired-potions';
 import { runFromPart } from '../save/run-part';
 import type { ResumeResult, RunSnapshot } from '../save/run-snapshot';
 import { planImport, type ImportPlan, type OkDecode } from '../save/transfer';
@@ -87,7 +88,7 @@ export async function resumeSaved(s: RunSnapshot, deps: { game: FlowGame; autosa
   const first = attempt(game, s);
   if (first.ok) {
     if (origin === 'import') autosave.allowReplacingOlder();
-    autosave.adopt(s);
+    autosave.adopt(withoutRetiredPotions(s));
     return { ok: true };
   }
   if (!first.touched) return { ok: false, touched: false, restored: false };

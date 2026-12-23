@@ -8,7 +8,8 @@
 
 import { fx } from '../core/fx';
 import { mat } from '../content/materials';
-import { chargedCube, type ChargedCube, type CubeCharge } from './rapport-charge';
+import type { Polarity } from '../combat/polarity';
+import { carryCharge, chargedCube, type ChargedCube, type CubeCharge } from './rapport-charge';
 
 export const DEBRIS_SIZE = 0.72;     // loose cube edge length
 /** A loose cube must fly at least this fast (blocks/s) to hurt what it hits: an actor (Game.cubeStrikes) or another cube
@@ -63,14 +64,20 @@ export class DebrisSystem {
   readonly cooldown: Float32Array;
   /** Item-defined labels ('volatile'…) on cubes that were thrown or kicked. Sparse. */
   readonly tags: (Set<string> | null)[];
+  /** Original voxel for live rubble made by a block breaking; never carried, saved or reused with a recycled slot. */
+  readonly dislodgedFrom = new Map<number, readonly [number, number, number]>();
   /** Sparse electrical charge is independent of impact hooks and never leaks through a recycled slot. */
   readonly rapport = new Map<number, ChargedCube>();
-  rapportLevel(i: number): CubeCharge { return this.rapport.get(i)?.level ?? 0; }
-  setRapportCharge(i: number, level: 1 | 2) {
+  rapportLevel(i: number): 0 | 1 | 2 { return this.rapport.get(i)?.level ?? 0; }
+  carriedCharge(i: number): CubeCharge {
+    const charge = this.rapport.get(i);
+    return charge ? carryCharge(charge.level, charge.polarity) : 0;
+  }
+  setRapportCharge(i: number, level: 1 | 2, polarity: Polarity = 'negative') {
     if (!this.isAlive(i) || this.isBomb(i)) return;
     const charge = this.rapport.get(i);
-    if (charge) charge.level = level;
-    else this.rapport.set(i, chargedCube(level));
+    if (charge) { charge.level = level; charge.polarity = polarity; }
+    else this.rapport.set(i, chargedCube(level, polarity));
   }
   armRapport(i: number) {
     const charge = this.rapport.get(i);
@@ -79,6 +86,8 @@ export class DebrisSystem {
   /** 1 while a cube is a thrown block in the air (set by the throw, cleared when it lands, is kicked or goes):
    *  a thrown block that hits a projection knocks it back harder than a kicked one (issue #534). */
   readonly thrown: Uint8Array;
+  /** Independent provenance: only a block deliberately thrown from the hand can trigger Symbolic Act. */
+  readonly handThrown: Uint8Array;
   /** 1 while a cube is a kicked block in the air (set by the kick, cleared when it lands or goes): it hits other cubes
    *  (`clash`), as a thrown one does. */
   readonly kicked: Uint8Array;
@@ -122,6 +131,7 @@ export class DebrisSystem {
     this.cooldown = new Float32Array(max);
     this.tags = new Array(max).fill(null);
     this.thrown = new Uint8Array(max);
+    this.handThrown = new Uint8Array(max);
     this.kicked = new Uint8Array(max);
     this.health = new Float32Array(max);
     this.fuse = new Float32Array(max);
@@ -164,8 +174,10 @@ export class DebrisSystem {
     this.age[i] = 0;
     this.cooldown[i] = 0.25;
     this.tags[i] = null;
+    this.dislodgedFrom.delete(i);
     this.rapport.delete(i);
     this.thrown[i] = 0;
+    this.handThrown[i] = 0;
     this.kicked[i] = 0;
     const hp = mat(material).hp;
     this.health[i] = Number.isFinite(hp) ? hp : Infinity;
@@ -186,8 +198,10 @@ export class DebrisSystem {
     this.stuckSpinT[i] = 0;
     this.stuckPushes[i] = 0;
     this.tags[i] = null;
+    this.dislodgedFrom.delete(i);
     this.rapport.delete(i);
     this.thrown[i] = 0;
+    this.handThrown[i] = 0;
     this.kicked[i] = 0;
     this.fuse[i] = 0;
     this.love[i] = 0;
@@ -233,8 +247,21 @@ export class DebrisSystem {
     return false;
   }
 
+  /** Like holds, but excludes every live body intersecting the cell, even when its centre is in the next cell. */
+  overlapsCell(x: number, y: number, z: number, except: number): boolean {
+    for (let i = 0; i < this.max; i++) {
+      if (i === except || !this.state[i]) continue;
+      const j = i * 3;
+      if (Math.abs(this.pos[j] - x - 0.5) < 0.5 + HS && Math.abs(this.pos[j + 1] - y - 0.5) < 0.5 + HS
+          && Math.abs(this.pos[j + 2] - z - 0.5) < 0.5 + HS) return true;
+    }
+    return false;
+  }
+
   /** Adds to the velocity (an intention or explosion hitting it). */
   push(i: number, vx: number, vy: number, vz: number) {
+    // External forces are not another deliberate hand throw.
+    this.handThrown[i] = 0;
     const i3 = i * 3;
     this.launch(i, this.vel[i3] + vx, this.vel[i3 + 1] + vy, this.vel[i3 + 2] + vz, this.spin[i * 4 + 3] + 3);
   }

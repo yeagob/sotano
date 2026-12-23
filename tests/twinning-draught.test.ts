@@ -6,6 +6,7 @@
 // discernment-elixir.test.ts); the inventory and the pools are real.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import thread from '../src/content/items/menders-thread';
 import { Player, type Carried } from '../src/entities/player';
 import { MAT } from '../src/content/materials';
 import { PARTS } from '../src/content/parts';
@@ -151,7 +152,7 @@ function rig(catalog: readonly ItemDef[], held: readonly string[], hand: Carried
   player.select(0);
   player.body = { x: 20, y: 20, z: 20, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: false };
   const stats = new StatSheet();
-  const inventory = new Inventory(new Map(catalog.map(i => [i.id, i])), [], stats, () => bus, hostApi);
+  const inventory = new Inventory(new Map(catalog.map(i => [i.id, i])), [], stats, () => bus, () => ({ ...hostApi(), stats: () => stats.all }));
   const pools = new ItemPools(catalog);
   for (const id of held) pools.gained(inventory.gain(id)!.instance.def);
   const g: Rig = Object.assign(Object.create(Game.prototype), {
@@ -177,6 +178,19 @@ const CHOOSE = 'potion.twinning-draught.question';
 const cardOf = (g: Rig) => (g.hud.presenceChoiceCard as ReturnType<typeof vi.fn>).mock.calls[0];
 
 describe('the Twinning Draught: drinking it opens the chooser, and the pick decides', () => {
+  it('can twin the promised Thread only after it has been obtained', () => {
+    const empty = rig([thread], []);
+    empty.drink();
+    expect(empty.hud.presenceChoiceCard).not.toHaveBeenCalled();
+    expect(empty.player.hand).toEqual([TWIN]);
+    const g = rig([thread], [thread.id]);
+    g.drink();
+    expect(g.pendingHeldChoice.ids).toEqual([thread.id]);
+    g.resolvePresenceChoice(0);
+    expect(ids(g.inventory)).toEqual([thread.id, thread.id]);
+    expect(g.player.hand).toEqual([]);
+  });
+
   const CATALOG = [item('a', { treasure: 1 }, { stackable: false }), item('b', { treasure: 1 }, { stackable: false }),
     item('R', { treasure: 1 }, { rarity: 'special' }), item('K', { sky: 1 }), item('s'), item('t')];
 

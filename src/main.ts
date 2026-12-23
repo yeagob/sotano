@@ -9,11 +9,12 @@ import { initDom } from './i18n/dom';
 import { initLanding } from './game/landing';
 import { initEgoJournalSettings } from './game/ego-journal-settings';
 import { initSaveMenu } from './game/save-menu';
-import { BACKDROP_FLAG, listenForBackdrop, showResumeBackdrop } from './game/resume-backdrop';
+import { startNews } from './game/news-panel';
 import { IndexedDbRunStore } from './save/run-store';
 import { RunAutosave } from './save/run-autosave';
 import { initAchievementsPage } from './game/achievements-page';
 import { isolatedEgoOn, testBenchOn } from './debug/test-bench';
+import { mountFpsCounter, type FpsCounter } from './debug/fps-counter';
 import type { HeartKind } from './content/heart-art';
 
 import { prepareBootAtlas } from './render/atlas';
@@ -25,25 +26,6 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   const version = document.getElementById('version');
   if (version) version.textContent = APP_VERSION;
   const params = new URLSearchParams(location.search);
-  if (params.has(BACKDROP_FLAG) && window !== parent) {
-    // This disposable document gets only a copy of the snapshot. No stores, input loop, or live Continue path.
-    await prepareBootAtlas();
-    listenForBackdrop(({ snapshot, done }) => {
-      try {
-        const canvas = document.getElementById('game') as HTMLCanvasElement;
-        const preview = new Game(canvas, undefined, undefined, true);
-        if (!preview.resume(snapshot).ok) { done(); return; }
-        const paint = () => {
-          try {
-            if (preview.drawBackdrop()) done(canvas);
-            else requestAnimationFrame(paint);
-          } catch { done(); }
-        };
-        requestAnimationFrame(paint);
-      } catch { done(); }
-    });
-    return;
-  }
   // ?gallery: deterministic art captures instead of the game (docs/art/DECISIONS.md §12.5)
   if (params.has('gallery')) {
     const { runGallery } = await import('./debug/gallery');
@@ -74,7 +56,8 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
     const autosave = new RunAutosave(new IndexedDbRunStore());
     const opened = autosave.open();
     game.attachRunSave(autosave);
-    initSaveMenu({ game, autosave, metaStore: browserStore, photoStore, showBackdrop: showResumeBackdrop }, opened);
+    // #839: a saved run keeps the live title backdrop; no second Game or WebGL context rebuilds it before Continue
+    initSaveMenu({ game, autosave, metaStore: browserStore, photoStore }, opened);
   }
   // the menu's Achievements section reads the same record the game keeps (issue #503); it never writes it
   initAchievementsPage(game.hud.menu, save.meta);
@@ -147,6 +130,8 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   };
   (window as any).S = S;
   // ?test: the test bench, a panel to skip floors, hold god mode and read the guide (docs/testing/TEST-BENCH.md)
+  // the always-on FPS counter, also only with ?test (docs/testing/TEST-BENCH.md)
+  const fpsCounter: FpsCounter | null = mountFpsCounter(params);
   if (testBenchOn(params)) {
     const { mountEgoTestExit, mountTestPanel } = await import('./debug/test-panel');
     if(egoScratch){
@@ -163,12 +148,17 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   }));
   screen.complete('frame');
   document.getElementById('loading')?.classList.add('hide');
+  // the menu is on screen: the news of this release, if it has any switched on (docs/design/built/feel/NEWS.md)
+  if (!egoScratch && !params.has('sandbox') && !params.has('sky')) {
+    startNews((id, o) => game.hud.openNews(id, o), { build: APP_VERSION, preview: import.meta.env.DEV || EGO_TEST_PREVIEW ? params.get('news') : null });
+  }
 
   const loop = (now: number) => {
     requestAnimationFrame(loop);
     const dt = (now - last) / 1000;
     last = now;
     try { game.frame(dt); } catch (err) { console.error('[frame] failed', err); }
+    fpsCounter?.frame(dt);
   };
   requestAnimationFrame(loop);
 }

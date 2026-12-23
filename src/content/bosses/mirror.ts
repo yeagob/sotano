@@ -1,3 +1,4 @@
+import { runSpeedMultiplier } from '../../entities/stance';
 // The Shadow's mirror (issue #339, docs/design/built/bosses/SHADOW.md "The mirror"): what the floor 9 keystone
 // copies from the practices the player holds when the fight starts. Pure: practice ids in, numbers out. It never
 // runs an item's code (items are written against the player, ItemApi); it reads the practices' stat modifiers
@@ -60,7 +61,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   catharsis: S('world'),
   chunking: { how: 'adapted', strands: [0.5, 0.5] },
   constellation: S('foes'),
-  controlledburn: { how: 'adapted', blast: 4 },
+  controlledburn: S('world'), // a ground fire ring, not extra direct bomb damage
   deepfocus: C,
   dialectic: { how: 'adapted', strands: [0.5, 0.5] },
   discharge: { how: 'adapted', landing: true },
@@ -151,6 +152,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   'wall-slide': S('world'),
   'wall-jump': S('world'),
   'ledge-grab': S('world'),
+  'lend-a-hand': S('world'),
   waymark: S('life'),
 };
 
@@ -174,7 +176,6 @@ export const shadowLife = (points: number) => Math.max(1, points) * LIFE_PER_POI
 const BOLT_SPEED = 9;
 /** Blocks its shots reach: your intention's 0.5 s straight flight and its drop, times your range and shot speed. */
 const RANGE = 12;
-const RUN = 1.45;
 const TRIAD_SHARE = 0.7;
 const SPIRAL_SHARE = 0.4;
 /** A ground jump: 1.25 blocks for the base jump stat, under a projection's gravity (26 blocks/s²). */
@@ -243,9 +244,16 @@ export function mirrorOf(held: readonly string[]): Mirror {
   const synergies = resolve(defs);
   const mods: StatMod[] = [];
   const copies = new Map<string, number>();
-  const take = (id: string, list: readonly StatModSpec[]) => { for (const m of list) if (MIRROR_STATS.includes(m.stat)) mods.push({ ...m, source: id }); };
-  // each held copy adds its own modifiers, as in the inventory (Triple Jump's second copy adds one jump)
-  for (const d of defs) { const k = copies.get(d.id) ?? 0; copies.set(d.id, k + 1); take(d.id, copyMods(d, k)); }
+  const take = (id: string, list: readonly StatModSpec[], family?: string) => {
+    for (const m of list) if (MIRROR_STATS.includes(m.stat)) mods.push({ ...m, source: id, family });
+  };
+  // Diminishing copies use the same per-practice sum as inventory, without changing other mirror adaptations.
+  for (const d of defs) {
+    const k = copies.get(d.id) ?? 0;
+    copies.set(d.id, k + 1);
+    const family = d.copyStatFalloff !== undefined || d.copyStats !== undefined ? d.id : undefined;
+    take(family ? `${d.id}:${k}` : d.id, copyMods(d, k), family);
+  }
   for (const syn of synergies) take(syn.id, copyMods(syn));
   const s = computeStats(mods);
 
@@ -283,7 +291,7 @@ export function mirrorOf(held: readonly string[]): Mirror {
       seed: flags.seed,
     },
     harmless: flags.harmless,
-    move: s.moveSpeed * (s.run >= 1 ? RUN : 1),
+    move: s.moveSpeed * runSpeedMultiplier(s.run),
     jump: JUMP_V * Math.sqrt(s.jump),
     airJumps: Math.floor(s.airJumps),
     dash: s.dash >= 1,

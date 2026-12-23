@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   ARROW_BORDER, ARROW_BORDER_PX, arrowFill, arrowPoints, bandRange, COMPASS_FONT_PX, COMPASS_PX, COMPASS_TONE, FOLLOW_MARGIN, followView,
-  gridPoint, gridPx, MAP_BG, MAP_CELL, MAP_PAD, mapPlace, mapPx, TUNNEL_MIN_HEIGHT, TUNNEL_MIN_PX,
+  gridPoint, gridPx, mapSpecialMarkVisible, knownRooms, MAP_BG, MAP_CELL, MAP_MAX_SCALE, MAP_PAD, mapBackingScale, mapPlace, mapPx, TUNNEL_MIN_HEIGHT, TUNNEL_MIN_PX,
   TUNNEL_TONE, TunnelLog, tunnelRect, type MapFloor, type MapView,
 } from '../src/game/minimap';
 import { PALETTE } from '../src/content/palette';
@@ -298,5 +298,50 @@ describe('heading and compass (owner, 2026-11-28)', () => {
   it('the compass letters are legible on the map\'s background, and fit their strip', () => {
     expect(contrast(PALETTE[COMPASS_TONE], PALETTE[MAP_BG])).toBeGreaterThanOrEqual(4.5);
     expect(COMPASS_PX).toBeGreaterThanOrEqual(COMPASS_FONT_PX);
+  });
+});
+
+describe('the canvas is drawn sharp at its shown size (issue #872)', () => {
+  it('a whole factor that covers the shown width in screen pixels, at 1 and at 2 pixel ratio', () => {
+    expect(mapBackingScale(360, 194, 1)).toBe(2);
+    expect(mapBackingScale(180, 100, 1)).toBe(2);
+    expect(mapBackingScale(180, 100, 2)).toBe(4);
+    expect(mapBackingScale(130, 100, 2)).toBe(3);
+  });
+
+  it('never below 1, and never above MAP_MAX_SCALE', () => {
+    expect(mapBackingScale(50, 194, 1)).toBe(1);
+    expect(mapBackingScale(900, 100, 3)).toBe(MAP_MAX_SCALE);
+  });
+
+  it('a map not shown (width 0) or without a size gets 1', () => {
+    expect(mapBackingScale(0, 194, 2)).toBe(1);
+    expect(mapBackingScale(360, 0, 1)).toBe(1);
+  });
+
+  it('the backing store always holds at least the shown size in screen pixels, up to the cap', () => {
+    for (let shown = 60; shown <= 900; shown += 37) {
+      for (const dpr of [1, 1.25, 2, 3]) {
+        for (const logical of [98, 146, 194, 260]) {
+          const k = mapBackingScale(shown, logical, dpr);
+          expect(k).toBeGreaterThanOrEqual(1);
+          expect(k).toBeLessThanOrEqual(MAP_MAX_SCALE);
+          if (k < MAP_MAX_SCALE) expect(k * logical).toBeGreaterThanOrEqual(shown * dpr - 1e-3);
+        }
+      }
+    }
+  });
+});
+
+
+describe('Kali floor plan only (#1170)', () => {
+  it('reveals room layout without special markers unless visited or Prescience active', () => {
+    const floor = { rooms: [{id: 1}, {id: 2}, {id: 3}], pedestals: [], chests: [] };
+    expect([...knownRooms(floor, new Set([1]), false, () => [])]).toEqual([1]);
+    expect([...knownRooms(floor, new Set([1]), true, () => [])]).toEqual([1, 2, 3]);
+    expect(mapSpecialMarkVisible(false, true, false)).toBe(false);
+    expect(mapSpecialMarkVisible(false, true, true)).toBe(true);
+    expect(mapSpecialMarkVisible(true, true, false)).toBe(true);
+    expect(mapSpecialMarkVisible(false, false, false)).toBe(true);
   });
 });

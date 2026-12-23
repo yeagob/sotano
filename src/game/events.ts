@@ -8,6 +8,7 @@ import type { ActorId, ActorKind, Faction, Owner } from '../entities/actors';
 import type { Polarity } from '../combat/polarity';
 import type { HeartKind } from '../content/heart-art';
 import type { LayerKind } from '../entities/hearts';
+import type { PotionId } from '../content/potions';
 
 export type { Owner } from '../entities/actors';
 
@@ -47,6 +48,10 @@ export interface GameEvents {
   /** The block reached 0 HP. Cancel to keep it; `spawnDebris = false` makes it vanish without a loose cube.
    *  `source` says who broke it ('intent', 'contact', 'chain', 'explosion:volatile'…). */
   blockBreak: { x: number; y: number; z: number; material: number; kind: DamageKind; source: string; spawnDebris: boolean };
+  /** A damaged block was mended by a positive touch (an intention, a cut, a burn, a bomb's or a missile's love blast). Fires once
+   *  per mend that found damage to repair, after the block's HP changed. `amount` is the repair asked for; `source` says
+   *  who mended it ('intent', 'cut', 'burn', 'bomb', 'missile'…). React or modify only: it cannot be cancelled. */
+  blockRepair: { x: number; y: number; z: number; material: number; amount: number; source: string };
   /** Placing a block from your hand. `material` can be swapped (e.g. "placed blocks become TNT"). */
   blockPlace: { x: number; y: number; z: number; material: number };
   /** The player walked into a solid block. The core shatters it when `crush` is true
@@ -92,7 +97,7 @@ export interface GameEvents {
    *  steady speed (blocks/s) and `range` how far it flies (blocks); `polarity` decides the blast
    *  (negative: a bomb blast; positive: a love explosion). Change them, or cancel: no bomb is spent. */
   missileLaunch: { speed: number; range: number; polarity: Polarity };
-  /** A direct negative intention is about to shatter an ordinary loose cube. A practice may charge it instead. */
+  /** An intention is about to touch an ordinary loose cube. A practice may charge it instead. */
   looseCubeHit: { cube: number; material: number; chargeInstead: boolean };
   /** Kicking a loose cube. `tags` end up on the cube (see `debrisImpact`). */
   kick: { cube: number; material: number; speed: number; lift: number; tags: Set<string>; polarity?: Polarity };
@@ -102,14 +107,14 @@ export interface GameEvents {
   drop: { material: number; how: 'place' | 'throw' };
   /** A tagged cube (thrown or kicked) hit something hard. Its tags are cleared afterwards
    *  unless a hook sets `keepTags`. */
-  debrisImpact: { cube: number; x: number; y: number; z: number; material: number; speed: number; tags: Set<string>; keepTags: boolean; /** A hook sets it to destroy the cube (it is gone for good, not a loose block to pick up or throw again). */ destroy?: boolean };
+  debrisImpact: { cube: number; /** True only for a deliberate hand throw, not a kick or an indirect impulse. */ handThrown?: boolean; x: number; y: number; z: number; material: number; speed: number; tags: Set<string>; keepTags: boolean; /** A hook sets it to destroy the cube (it is gone for good, not a loose block to pick up or throw again). */ destroy?: boolean };
 
   // ── movement ──
   /** About to jump. Change `velocity` for higher jumps, or cancel. `air` is the jump's step on the
    *  ladder when it is made in the air (1 = the first air jump, 2 = the second; absent on the ground). */
   jump: { velocity: number; air?: number };
   /** Touched the ground after falling. React only. `cause` is 'descent' for the shaft to the next floor, 'sky' in the sky. */
-  land: { fallSpeed: number; cause: 'fall' | 'descent' | 'sky'; x: number; y: number; z: number };
+  land: { fallSpeed: number; cause: 'fall' | 'descent' | 'sky'; x: number; y: number; z: number; acted?: Set<string> };
 
   // ── actors (the player and projections; docs/architecture/ACTORS.md) ──
   // Hooks on actorDamage, contact and actorDeath must say which actors they are for
@@ -117,6 +122,11 @@ export interface GameEvents {
   /** Anything about to hurt an actor, in damage points (a heart is 8; the player loses exactly
    *  that, shown in quarter hearts). Cancel to ignore it. `polarity` is set for player intentions
    *  (shots and weapon strokes), already halved if positive; the ceiling of positive ones is applied after this event. */
+  /** Final player hit gate: emitted once only after immunity, actorDamage modifiers and zero-loss
+   *  armour checks. Cancel before any heart layer, blood charge, feedback or loss event changes. */
+  playerDamage: { amount: number; kind: DamageKind; source: string; owner: Owner };
+  /** After health and heart layers absorb a landed player hit; only actual loss, never overkill. */
+  playerHeartLoss: { amount: number; x: number; y: number; z: number; polarity: Polarity };
   actorDamage: { target: ActorId; targetKind: ActorKind; def: string; amount: number; kind: DamageKind; source: string; owner: Owner; knockback: number; cause?: Cause; polarity: Polarity | null; ally?: boolean; befriend?: boolean };
   /** A projection touches an actor it is hostile to (at most once per pair every 0.5 s):
    *  `toTarget` and `toAttacker` are damage points. */
@@ -126,7 +136,7 @@ export interface GameEvents {
   /** The player reached 0 hearts. Cancel to survive (with whatever health a hook sets). */
   death: { source: string };
   /** An actor changed side (react only), e.g. a projection that became part of the self. */
-  factionChange: { target: ActorId; targetKind: ActorKind; def: string; from: Faction; to: Faction; source: string };
+  factionChange: { target: ActorId; targetKind: ActorKind; def: string; from: Faction; to: Faction; source: string; friendRewardRoom?: number };
   /** An actor is gone (react only). `drops` can be changed (projections drop them). */
   actorDeath: { target: ActorId; targetKind: ActorKind; def: string; x: number; y: number; z: number; drops: PickupKind[] };
   /** An intention entered a water or lava cell, once per entry (not again while it stays in that element). Hooks may change
@@ -148,16 +158,21 @@ export interface GameEvents {
   chestOpen: { x: number; y: number; z: number; cost: number };
   /** Collecting a key, bomb or heart. `amount` can be changed (or cancel to leave it there). */
   pickupCollect: { kind: PickupKind; amount: number; readonly heart?: HeartKind };
+  /** A genuine successful ground-resource collection, never direct inventory grants or practices. */
+  groundPickupCollected: { readonly kind: PickupKind | 'part' | 'flask'; readonly spent: boolean; considered: boolean; duplicate: 'pickup' | 'litBomb' | null };
   heartLost: { readonly heart: LayerKind };
   berserkChange: { readonly on: boolean };
   itemGained: { id: string; uid: number };
   roomEnter: { room: number; floor: number; type: string; template: string; firstVisit: boolean };
-  /** Every projection of a room is gone; its doors open. `drops` is the room reward. */
-  roomClear: { room: number; drops: PickupKind[] };
+  /** A combat clear or challenge wave. A standard reward can be a potion instead of ordinary drops. */
+  roomClear: { room: number; drops: PickupKind[]; potion?: PotionId };
   /** The player entered a floor; `arrival` is that floor's arrival point (its feet position). */
   floorEnter: { depth: number; arrival: { x: number; y: number; z: number } };
+  /** The camera's place changed (a teleport into another realm or zone, a biome change): the change that gives the floor's photo back. `from` and `to` are the places (realm and outer zone). React only. */
+  placeChange: { from: string | null; to: string | null };
   /** A run's end advanced the Roots' page (PAGES §1): the new current page, once per run. React only. */
   pageReached: { page: number; final?: boolean };
+  bookSectionReached: { section: import('../content/achievements').BookAchievementSection };
   /** Real pickup of an authored exterior practice at its fixed source. React only. */
   outerPracticeCollected: { source: string; item: string };
   /** Genuine Journey movement on eligible Sky cloud. React only. */
@@ -201,8 +216,8 @@ export interface GameEvents {
   /** The run holds the six branch practices of the giant tree at once (issue #329, BRANCHES.md), however each was taken.
    *  Emitted once a run, by the game. `practices` is how many there are (6). React only. */
   branchPracticesAll: { practices: number };
-  /** A category of the completion percentage reached 100 (its part: floors, bosses, practices or recipes), while its
-   *  achievement is still locked (COMPLETION.md §8, issue #361). Emitted by the game, once per category. React only. */
+  /** A category of the completion percentage reached 100 (its part: floors, bosses, practices, recipes or bestiary), while
+   *  its achievement is still locked (COMPLETION.md §8, issues #361, #360). Emitted by the game, once per category. React only. */
   completionPart: { part: string };
   /** A projection turned to the player's side (`convert`, once per conversion). `boss` is true for a boss, whose own
    *  achievements count it (ACHIEVEMENTS §1). React only. */
@@ -220,12 +235,9 @@ export interface GameEvents {
    *  `platinum` is present only if all 99 active prerequisites were already earned before this arrival.
    *  React only (ACHIEVEMENTS §1). */
   illumination: { friends: number; platinum?: true };
-  /** Every variation of every projection has been seen (its three tiers, hostile and allied; COMPLETION.md §2, issue #360):
-   *  `projections` is how many projections that is. Emitted once, by the game, while `bestiary.full` is locked. React only. */
-  bestiaryComplete: { projections: number };
   chakrasAll: { chakras: number };
-  /** All seven chakra synergies became active together in a live, non-debug run. React only. */
-  chakrasAllInRun: { chakras: number };
+  /** The player reached the previous floor while riding a current opened by a converted dungeon boss. React only. */
+  bossCurrentAscent: { from: number; to: number };
   /** The player stepped off the deep desert's worm after calming it (worm-desert/README.md, issue #354): the dismount that gives
    *  Prescience. `warmth` is the positive intentions the worm's head took. Once per run at most, by the game. React only. */
   wormDismount: { warmth: number };
@@ -236,7 +248,7 @@ export interface GameEvents {
   photoPanelFull: { photos: number };
   /** The player's feet crossed into the Cartographer floor's secret chamber, not merely its map clue. */
   secretRoomEntered: { floor: number };
-  /** Returning after a completed dimension post-it actually granted Remember Breathing. */
+  /** Remember Breathing was taken from the secret room, once the dimension's post-it is complete (issue #595). */
   secretBreathingAcquired: { floor: number };
 }
 
@@ -272,10 +284,14 @@ export interface IntentSpec {
   /** Labels effects can add and react to (e.g. 'burning'). */
   tags: Set<string>;
   volley: number;
+  /** Optional share for the lead intention of the volley. Other rays retain their existing share. */
+  leadVolleyShare?: number;
   bounces: number;
   homing: number;
   /** What homing steers toward: the nearest block, or the nearest projection (Eye Contact). */
   homingTarget: 'block' | 'projection';
+  /** Eye Contact has no search-distance cutoff; this does not change flight or beam length. */
+  unboundedProjectionHoming?: boolean;
   /** Positive only (the Transcendent state): an aura of `absorb` times its radius. It takes every destructible block it
    *  touches, adds their armor to its damage, and warms each projection it touches. 0 or absent: no aura. */
   absorb?: number;

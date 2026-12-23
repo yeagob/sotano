@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { copyMods } from '../src/items/types';
 import { Rng, RunRandom } from '../src/core/rng';
 import {
   claimCreatureGrowthGift,
@@ -7,6 +8,8 @@ import {
   rollCreatureGrowthHeart,
   GIFT_HEART_KINDS,
   rollListenerGift,
+  TRICKSTER_DEAL_TABLE,
+  rollTricksterPractice,
 } from '../src/content/tables/heart-gifts';
 
 describe('The Listener’s reward', () => {
@@ -26,7 +29,7 @@ describe('The Listener’s reward', () => {
       const gift = rollListenerGift(rng);
       if (gift.kind === 'practice') {
         counts.practice++;
-        expect(gift.item.stats?.some(stat => stat.stat === 'maxHearts')).toBe(true);
+        expect(copyMods(gift.item).some(stat => stat.stat === 'maxHearts')).toBe(true);
       } else if (gift.hearts[0] === 'red') {
         counts.red++;
         expect(gift.hearts).toEqual(['red', 'red']);
@@ -121,5 +124,17 @@ describe('first-floor creature growth gifts', () => {
     for (let i = 0; i < 20; i++) secondRun.stream('drops').next();
     const second = secondRun.stream('gifts');
     expect(rollCreatureGrowthHeart(first)).toBe(rollCreatureGrowthHeart(second));
+  });
+});
+
+describe('The Trickster’s reward with Forgive at quality four', () => {
+  it('uses the ordinary quality-three fallback for a deterministic health branch roll', () => {
+    const seed = Array.from({ length: 100 }, (_, i) => i + 1)
+      .find(i => TRICKSTER_DEAL_TABLE.roll(new Rng(i), { floor: 0 }) === 'health');
+    expect(seed).toBeDefined();
+    const reward = rollTricksterPractice(new Rng(seed!));
+    expect(reward.quality).toBe(3);
+    expect(reward.id).not.toBe('forgiveness');
+    expect(rollTricksterPractice(new Rng(seed!))).toBe(reward);
   });
 });

@@ -10,6 +10,6 @@ Up: [recipes](README.md) · built (#262). Name and numbers are proposals the own
 - **Control:** C switches it; R3 on a gamepad toggles it; on touch, the body button toggles it (the swipe down from the bottom of the right side still does).
 - **Duration:** 180 seconds (240 with ice). When it ends under a low ceiling, the body stands up only once there is room, as the crouch already does.
 - **With Child's Pose:** nothing more. The stat is a switch (`crouch` is limited to 0 to 1).
-- **Why it is easy:** a body mind (about 12 % of releases) and a block of dirt, the commonest block there is. The dirt keeps it apart from the Stride Tonic, which is the same mind alone.
+- **Why it is easy:** a body mind (about 12 % of releases) and a block of dirt, the commonest block there is.
 
-Code: `src/content/potions.ts` (the effect) and `src/content/recipes.ts` (the bulb). Tests: `tests/stride-folding.test.ts`, `tests/recipes.test.ts`, `tests/potion-effects.test.ts`.
+Code: `src/content/potions.ts` (the effect) and `src/content/recipes.ts` (the bulb). Tests: `tests/folding-tincture.test.ts`, `tests/recipes.test.ts`, `tests/potion-effects.test.ts`.

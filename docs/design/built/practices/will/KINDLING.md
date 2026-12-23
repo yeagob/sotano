@@ -26,7 +26,7 @@ When a projection hurts you, fire bursts out of you: 2.5 blocks, 4 points to pro
 ## Synergies and chakra
 
 - [Solar plexus path](../chakras/SOLAR.md) (counts the solar tag; four practices open the path)
-- [Hearth](../FIRE.md#hearth-synergy) (its flare is a fire burst, which warms you)
+- [Hearth](../FIRE.md#hearth-synergy) (its fire tag counts toward Hearth)
 
 ## Open questions
 

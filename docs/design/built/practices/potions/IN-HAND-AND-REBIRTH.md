@@ -11,6 +11,8 @@ Potions are the active-item system of the hand: whatever flask or meal is chosen
 - **Inventory (Tab, every device).** With a flask or meal in hand, the inventory opens with an "In hand" block at the top: the name, the effect, and the duration ("Takes effect at once.", "Lasts N seconds.").
 - **Choosing among six or more carried items.** The number keys 1 to 9 choose slot 1 to 9; the wheel and the D-pad left and right step through the hand, wrapping round; a tap on a slot of the hand (touch) and a click in the inventory choose a slot. The unit tests cover choosing and stepping through six slots (`tests/rebirth-draught.test.ts`). The live check at carry 6 or more on each device is not done yet (see the report of the change).
 
+Highlighting a flask in the Practices hand row shows **that flask’s** consumption effect beneath its name, including its own duration, echo or stat glyphs where applicable. It can differ from the currently equipped flask. Selection only equips; drinking uses the current device’s drink control after returning to play.
+
 ## The Rebirth Draught
 
 - **Name and effect:** "Rebirth Draught", "Starts the run again from the first floor, keeping every practice you hold."

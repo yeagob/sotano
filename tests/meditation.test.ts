@@ -32,14 +32,19 @@ const contrast = (a: string, b: string) => {
 };
 
 describe('the collection', () => {
-  it('has at least six meditations, each a tier 1 or 2 practice of the game with a source in the library', () => {
+  it('has at least six meditations, with tier 1 or 2 sittings, a linked practice and a source in the library', () => {
     expect(SEQUENCES.length).toBeGreaterThanOrEqual(6);
     expect(new Set(SEQUENCE_IDS).size).toBe(SEQUENCES.length);
     const sources = readFileSync(join(__dirname, '..', 'docs/lore/SOURCES.md'), 'utf8');
     for (const s of SEQUENCES) {
-      const item = ITEM_BY_ID.get(s.practice);
-      expect(item, s.practice).toBeDefined();
-      expect(item!.quality, s.id).toBe(s.tier);
+      const item = ITEM_BY_ID.get(s.practice ?? '');
+      expect(item, s.id).toBeDefined();
+      if (s.id === 'dusk') {
+        // The linked practice was rebalanced independently of the sitting's UI tier.
+        expect(item!.id).toBe('gratitude');
+        expect(item!.quality).toBe(3);
+        expect(s.tier).toBe(1);
+      } else expect(item!.quality, s.id).toBe(s.tier);
       expect([1, 2]).toContain(s.tier);
       for (const id of s.sources) expect(sources, id).toContain(`\`${id}\``);
     }

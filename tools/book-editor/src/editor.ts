@@ -1,12 +1,18 @@
+import { ACHIEVEMENT_GUIDE_START, POTION_GUIDE_START, PRACTICE_GUIDE_PAGES, PRACTICE_GUIDE_START, TOTAL_GUIDE_PAGES } from '../../../src/content/book/practice-guide';
+import { POTION_GUIDE_PAGES, potionGuideRecipes } from '../../../src/content/book/potion-guide';
+import { ITEM_BY_ID } from '../../../src/content/items';
+import { EN } from '../../../src/i18n/locales/en';
+import { ES } from '../../../src/i18n/locales/es';
 // The Roots book editor (tools/book-editor/README.md): every page of the book in both languages, every panel carved by
 // the game's own renderer (src/render/tablets.ts) and checked by the game's own validator (src/content/book), edited
 // in both files at once and saved in the files' own layout (format.ts). Translation goes through the local server,
 // which holds the Gemini key (server.mjs).
 
 import {
-  BOOK_SLOT_MAP, BUDGET, BookValidationError, KEY_ACTIONS, PLACEHOLDER_ACTIONS, ROOM_KEYS, bookRefs, measuredLength, panelAt,
+  BOOK_SLOT_MAP, BUDGET, BookValidationError, bookProgressRanges, KEY_ACTIONS, PLACEHOLDER_ACTIONS, ROOM_KEYS, bookRefs, measuredLength, panelAt,
   quoteSource, readingBook, validateBook, type Book, type FileLayout, type Lang, type Panel, type RoomKey, type Side,
 } from '../../../src/content/book';
+import { rootsLayout } from '../../../src/game/roots-book';
 import { GUIDE_FIRST, GUIDE_PAGES, guideText } from '../../../src/content/book/achievement-guide';
 import { BESTIARY_PORTRAITS, LESSON_IMAGES, knownImageIds, resolveImage } from '../../../src/content/book/images';
 import type { Device } from '../../../src/input/bindings';
@@ -81,15 +87,45 @@ const pageCount = () => S.pair.en.pages.length;
 // Negative selections identify generated spreads; authored selections keep their file numbers,
 // so editing, history, Publish and old saved editor positions never renumber the book.
 const generated = (page: PageSel) => typeof page === 'number' && page < 0;
-const readingNumber = (page: number) => generated(page) ? GUIDE_FIRST - page - 1
-  : page >= GUIDE_FIRST ? page + GUIDE_PAGES : page;
+const achievementSelection = (page: number) => -page <= GUIDE_PAGES;
+const potionSelection = (page: number) => -page > GUIDE_PAGES + PRACTICE_GUIDE_PAGES;
+const guideGroups = [
+  { title: 'Practice catalogue · Prácticas', selections: Array.from({ length: PRACTICE_GUIDE_PAGES }, (_, i) => -GUIDE_PAGES - i - 1) },
+  { title: 'Potion catalogue · Pociones', selections: Array.from({ length: POTION_GUIDE_PAGES }, (_, i) => -GUIDE_PAGES - PRACTICE_GUIDE_PAGES - i - 1) },
+  { title: 'Achievement guide · Logros', selections: Array.from({ length: GUIDE_PAGES }, (_, i) => -i - 1) },
+];
+const readingNumber = (page: number) => {
+  if (!generated(page)) return page >= GUIDE_FIRST ? page + TOTAL_GUIDE_PAGES : page;
+  // Preserve the saved editor selection IDs even though their reading positions moved.
+  if (potionSelection(page)) return POTION_GUIDE_START - page - GUIDE_PAGES - PRACTICE_GUIDE_PAGES - 1;
+  return achievementSelection(page) ? ACHIEVEMENT_GUIDE_START - page - 1 : PRACTICE_GUIDE_START - page - GUIDE_PAGES - 1;
+};
 function navigationPages(): PageSel[] {
   return [
     ...S.pair.en.pages.slice(0, GUIDE_FIRST - 1).map((_, i) => i + 1),
-    ...Array.from({ length: GUIDE_PAGES }, (_, i) => -i - 1),
+    ...guideGroups.flatMap(group => group.selections),
     ...S.pair.en.pages.slice(GUIDE_FIRST - 1).map((_, i) => i + GUIDE_FIRST),
     'easy',
   ];
+}
+const generatedLabel = (page: number) => achievementSelection(page)
+  ? `Achievements ${-page} / ${GUIDE_PAGES}`
+  : potionSelection(page) ? `Potions ${-page - GUIDE_PAGES - PRACTICE_GUIDE_PAGES} / ${POTION_GUIDE_PAGES}`
+  : `Practices ${-page - GUIDE_PAGES} / ${PRACTICE_GUIDE_PAGES}`;
+const practicePrefix = 'practice-guide-';
+function generatedWords(panel: Extract<Panel, { layout: 'image' | 'plate' }>, lang: Lang): { name: string; description: string } {
+  if (panel.layout === 'plate') {
+    const rows = panel.potion ? potionGuideRecipes(lang, panel.potion) : [];
+    return { name: panel.title, description: [panel.subtitle, panel.text, ...rows.map(row => `${row.label}: ${row.text}`)].join(' ') };
+  }
+  if (!panel.id.startsWith(practicePrefix)) return guideText(panel.id.slice(6), lang);
+  const id = panel.id.slice(practicePrefix.length);
+  const def = ITEM_BY_ID.get(id);
+  const catalog = lang === 'es' ? ES : EN;
+  const text = (catalog.content.items as Record<string, { name?: string; description?: string; effect?: string }>)[id];
+  const messages = catalog.messages as Record<string, string>;
+  return { name: text?.name ?? def?.name ?? id, description: [text?.description ?? def?.description,
+    messages[`teach.${id}.quote`], messages[`teach.${id}.lesson`], text?.effect ?? def?.effect].filter(Boolean).join(' ') };
 }
 const generatedPanel = (lang: Lang, ref: SlotRef): Panel => {
   const b = readingBook(book(lang) as unknown as Book);
@@ -98,9 +134,12 @@ const generatedPanel = (lang: Lang, ref: SlotRef): Panel => {
 const cardId = (ref: SlotRef) => generated(ref.page) ? generatedPanel('en', ref).id : idFor(ref);
 function generatedMatches(ref: SlotRef, text: string) {
   const p = generatedPanel('en', ref);
+  if (p.layout === 'plate') return [p.id, ...LANGS.flatMap(l => {
+    const selected = generatedPanel(l, ref);
+    return selected.layout === 'plate' ? Object.values(generatedWords(selected, l)) : [];
+  })].some(t => t.toLocaleLowerCase().includes(text.toLocaleLowerCase()));
   if (p.layout !== 'image') return false;
-  const id = p.id.slice(6);
-  return [id, ...LANGS.flatMap(l => Object.values(guideText(id, l)))].some(t => t.toLocaleLowerCase().includes(text.toLocaleLowerCase()));
+  return [p.id, ...LANGS.flatMap(l => Object.values(generatedWords(p, l)))].some(t => t.toLocaleLowerCase().includes(text.toLocaleLowerCase()));
 }
 const isDirty = () => formatted().en !== S.disk.en.text || formatted().es !== S.disk.es.text;
 
@@ -237,10 +276,10 @@ const devicesFor = (p: Panel): boolean =>
 function renderTop() {
   const jump = $<HTMLSelectElement>('#jump');
   const want = String(S.page);
-  if (jump.options.length !== pageCount() + GUIDE_PAGES + 1 || jump.dataset.sig !== S.pair.en.pages.map(p => p.id).join('|')) {
+  if (jump.options.length !== pageCount() + TOTAL_GUIDE_PAGES + 1 || jump.dataset.sig !== S.pair.en.pages.map(p => p.id).join('|')) {
     jump.replaceChildren(
       ...navigationPages().map(page => el('option', { value: String(page) }, page === 'easy'
-        ? 'Remembered panels (easy)' : generated(page) ? `Achievements ${-page} / ${GUIDE_PAGES}`
+        ? 'Remembered panels (easy)' : generated(page) ? generatedLabel(page)
         : `${page} · ${S.pair.en.pages[page - 1].id}`)),
     );
     jump.dataset.sig = S.pair.en.pages.map(p => p.id).join('|');
@@ -276,16 +315,18 @@ function renderPageList() {
       class: [S.page === page ? 'on' : '', pageHasProblem(page) ? 'bad' : '', hit ? 'hit' : ''].join(' '),
       onclick: () => goto(page),
       title: label,
-    }, el('span', { class: 'n' }, page === 'easy' ? '↺' : generated(page) ? `★${-page}` : String(page)), el('span', { class: 'pid' }, label), el('span', { class: 'meta' }, meta));
+    }, el('span', { class: 'n' }, page === 'easy' ? '↺' : generated(page) ? `★${readingNumber(page) - GUIDE_FIRST + 1}` : String(page)), el('span', { class: 'pid' }, label), el('span', { class: 'meta' }, meta));
     if (q && !hit) li.style.opacity = '.35';
     return li;
   };
   S.pair.en.pages.forEach((p, i) => {
     if (i === GUIDE_FIRST - 1) {
-      items.push(el('li', { class: 'sep' }, 'Achievement guide · Logros'));
-      for (let n = 1; n <= GUIDE_PAGES; n++) {
-        const own = allSlots(-n).filter(r => generatedPanel('en', r).layout !== 'blank').length;
-        items.push(pageItem(-n, `Achievements ${n} / ${GUIDE_PAGES}`, String(own)));
+      for (const group of guideGroups) {
+        items.push(el('li', { class: 'sep' }, group.title));
+        for (const selection of group.selections) {
+          const own = allSlots(selection).filter(r => generatedPanel('en', r).layout !== 'blank').length;
+          items.push(pageItem(selection, generatedLabel(selection), String(own)));
+        }
       }
     }
     if (i === tutorials) items.push(el('li', { class: 'sep' }, `The book (${tutorials + 1}–${pageCount()})`));
@@ -317,9 +358,9 @@ function renderPageHead() {
   }
   if (generated(S.page)) {
     head.replaceChildren(
-      el('h1', {}, `Achievements ${-S.page} / ${GUIDE_PAGES}`),
+      el('h1', {}, generatedLabel(S.page)),
       el('button', { onclick: () => openGallery() }, 'Gallery ↗'),
-      el('div', { class: 'hint' }, 'Generated from the achievement catalogue. Click a wall panel to read its name and how to unlock it.'),
+      el('div', { class: 'hint' }, achievementSelection(S.page) ? 'Generated from the achievement catalogue. Click a wall panel to read how to unlock it.' : potionSelection(S.page) ? 'Generated from the two recipe books. Click a wall panel to see both ways to brew it.' : 'Generated from the active practice catalogue. Edit the canonical text in Practices, not on this wall.'),
     );
     return;
   }
@@ -352,7 +393,7 @@ function renderPageHead() {
     el('label', { class: 'inline', title: 'A blank book page shows empty slabs where it leaves a slot out' }, blank, 'Blank'),
     el('button', { onclick: () => openGallery(), title: 'The game’s own panel gallery for this page (shows the saved book)' }, 'Gallery ↗'),
     el('button', { onclick: () => translatePageDialog() }, 'Translate page…'),
-    el('div', { class: 'hint' }, `${S.page === 1 ? 'Seen in the teaching layout.' : 'Seen only in the easy rooms.'} ${fallback} Drag a panel onto another slot to swap them. ${page.kind === 'book' ? 'On book pages the slot key is remapped: “on the wall of” names the room that shows it.' : ''}`),
+    el('div', { class: 'hint' }, `${S.page === 1 ? 'Seen in the teaching layout.' : 'Seen only in the easy rooms.'} ${fallback} Drag a panel onto another slot to swap them.`),
   );
 }
 
@@ -367,9 +408,12 @@ function buildGrid() {
   grid.style.gridTemplateColumns = `100px repeat(2, minmax(${S.zoom * langs.length + 14}px, 1fr))`;
   const kids: HTMLElement[] = [el('div'), el('div', { class: 'colhead' }, 'North wall'), el('div', { class: 'colhead' }, 'South wall')];
   cells = new Map();
-  for (const room of ROOM_KEYS) {
+  const literary = typeof S.page === 'number' && S.pair.en.pages[S.page - 1]?.kind === 'book';
+  const rooms = literary ? [...rootsLayout().ring, rootsLayout().door].map(wall => BOOK_SLOT_MAP[wall as RoomKey]) : ROOM_KEYS;
+  for (const room of rooms) {
     const wall = generated(S.page) ? BOOK_SLOT_MAP[room] : S.page !== 'easy' ? wallRoom(S.pair.en, { page: S.page, room, side: 'north' }) : room;
-    kids.push(el('div', { class: 'room' }, el('b', {}, ROOM_NAME[room]), wall !== room ? `on the wall of ${ROOM_NAME[wall]}` : room));
+    kids.push(el('div', { class: 'room' }, el('b', {}, ROOM_NAME[literary ? wall : room]),
+      literary ? undefined : wall !== room ? `on the wall of ${ROOM_NAME[wall]}` : room));
     for (const side of ['north', 'south'] as Side[]) {
       const ref: SlotRef = { page: S.page, room, side };
       const figs = {} as CellEls['figs'];
@@ -452,10 +496,11 @@ function renderInspector() {
   }
   if (generated(ref.page)) {
     const p = generatedPanel('en', ref);
-    box.replaceChildren(el('h2', {}, p.layout === 'image' ? p.id : 'Empty slab'));
-    if (p.layout !== 'image') return;
+    box.replaceChildren(el('h2', {}, p.layout === 'image' || p.layout === 'plate' ? p.id : 'Empty slab'));
+    if (p.layout !== 'image' && p.layout !== 'plate') return;
     for (const lang of LANGS) {
-      const t = guideText(p.id.slice(6), lang);
+      const translated = generatedPanel(lang, ref);
+      const t = generatedWords(translated.layout === 'plate' ? translated : p, lang);
       const canvas = el('canvas');
       const cap = el('div', { class: 'sub' }, lang.toUpperCase());
       box.append(el('h3', {}, t.name), el('p', {}, t.description), cap, canvas);
@@ -843,7 +888,9 @@ function reloadFromDisk() {
 }
 
 function openGallery() {
-  const q = S.page === 'easy' ? '' : generated(S.page) ? `&reading=1&page=${readingNumber(S.page)}` : `&page=${S.page}`;
+  const q = S.page === 'easy' ? '' : generated(S.page) ? `&reading=1&page=${readingNumber(S.page)}`
+    : S.page < GUIDE_FIRST ? `&page=${S.page}`
+    : `&reading=1&page=${S.page + TOTAL_GUIDE_PAGES}`;
   if (isDirty()) toast('The gallery shows the saved book: save first to see your changes there.');
   window.open(`/?gallery=book${q}&device=${S.device}`, '_blank');
 }
@@ -1182,18 +1229,21 @@ function goMode(mode: 'book' | 'practices') {
 
 // what the window remembers between sessions: the view, not the book
 function remember() {
-  try { localStorage.setItem('book-editor.view', JSON.stringify({ view: S.view, device: S.device, zoom: S.zoom, page: S.page })); } catch { /* private mode */ }
+  try { localStorage.setItem('book-editor.view', JSON.stringify({ view: S.view, device: S.device, zoom: S.zoom, page: S.page, canonicalBook: true })); } catch { /* private mode */ }
 }
-function recall() {
+function recall(): boolean {
+  let canonicalBook = false;
   try {
     const v = JSON.parse(localStorage.getItem('book-editor.view') ?? '{}');
     if (v.view) S.view = v.view;
     if (v.device) S.device = v.device;
     if (v.zoom) S.zoom = v.zoom;
     if (v.page) S.page = v.page;
+    canonicalBook = v.canonicalBook === true;
   } catch { /* nothing remembered */ }
   $<HTMLSelectElement>('#device').value = S.device;
   $<HTMLInputElement>('#zoom').value = String(S.zoom);
+  return canonicalBook;
 }
 
 // for the desktop window's menu (main.cjs) and for scripts
@@ -1206,9 +1256,21 @@ function recall() {
 
 async function start() {
   wire();
-  recall();
-  const page = S.page;
+  const canonicalBook = recall();
+  const remembered = S.page;
+  const params = new URLSearchParams(location.search);
+  const explicit = Number(params.get('page'));
+  const lang = params.get('lang');
+  if (lang === 'es' || lang === 'en') S.view = lang;
   await load();
+  let page = remembered;
+  if (Number.isInteger(explicit) && explicit >= 1 && explicit <= pageCount()) page = explicit;
+  else if (params.get('reading') === '1') page = S.pair.en.pages.findIndex(p => p.id === 'book-epigraph') + 2;
+  else if (!canonicalBook && typeof remembered === 'number' && remembered >= GUIDE_FIRST) {
+    const range = bookProgressRanges(book('en') as unknown as Book);
+    const migrated = range?.findIndex(r => remembered <= r.last) ?? -1;
+    if (range) page = migrated < 0 ? pageCount() : migrated + 1;
+  }
   if (page === 'easy' || (typeof page === 'number' && page <= pageCount())) S.page = page;
   renderAll();
   window.addEventListener('beforeunload', remember);

@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { WALK_SLOW_SCALE, worldFrame, worldTimeScale, type TimeState } from '../src/game/time-scale';
-import { Kairos, KAIROS_STOP_SECONDS } from '../src/game/kairos';
+import { Kairos } from '../src/game/kairos';
 import { Player, type PlayerHooks } from '../src/entities/player';
 import { BASE_STATS, computeStats, type Stats } from '../src/core/stats';
 import { DebrisSystem } from '../src/physics/debris';
@@ -44,16 +44,14 @@ describe('the time scale', () => {
     for (const s of [ground(), ground({ walkSlow: 0 }), ground({ crouching: false })]) {
       expect(worldFrame(DT, { ...s, kairosStopped: true })).toEqual({ kind: 'stopped', dt: DT });
     }
-    const count = (step: (k: Kairos) => number) => {
-      const k = new Kairos();
-      k.start();
-      let frames = 0;
-      while (!k.tick(step(k))) frames++;
-      return frames + 1;
-    };
-    const crouched = count(k => worldFrame(DT, { ...ground(), kairosStopped: k.stopped }).dt);
-    expect(crouched).toBe(count(() => DT));
-    expect(crouched * DT).toBeCloseTo(KAIROS_STOP_SECONDS, 1);
+    const k = new Kairos();
+    k.start();
+    for (let i = 0; i < 3600; i++) {
+      expect(worldFrame(DT, { ...ground(), kairosStopped: k.stopped })).toEqual({ kind: 'stopped', dt: DT });
+      expect(k.readyToRelease).toBe(false);
+    }
+    expect(k.stopped).toBe(true);
+
   });
 });
 
@@ -248,7 +246,8 @@ describe('the practice Walk Slowly', () => {
     expect(isUnlockGift(def)).toBe(true);
     expect(isHandedOut(def)).toBe(true);
     const fixed = ITEMS.filter(i => !i.harmful && !i.companion && isUnlockGift(i)).map(i => i.id);
-    expect(fixed).toEqual(['luciddream', 'walk-slow', 'kundalini']);
+    // Tender la mano (#1076) is the giant tree's first ball's, handed out by id the same way
+    expect(fixed).toEqual(['wall-jump', 'wall-slide', 'ledge-grab', 'luciddream', 'walk-slow', 'kundalini', 'lend-a-hand']);
     const pools = new ItemPools(ITEMS);
     const rng = new RunRandom(1).fork('probe');
     for (let i = 0; i < 200; i++) for (const p of ['treasure', 'boss', 'vault', 'unlock'] as const) expect(fixed).not.toContain(pools.drawRuntime(p, rng));

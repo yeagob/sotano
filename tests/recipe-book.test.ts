@@ -266,9 +266,10 @@ describe('ingredient field guide (#1001)', () => {
     setLocale('es');
     const options = { discoveries: ['panic:black', 'panic:red:ally', 'ice-giant:guard:1', 'unknown'] };
     const html = recipeBookHtml(book, icons, 'keyboard', options);
-    expect(html).toContain('1 corazón · familia Ímpetu');
+    expect(html).toContain('1 corazón de un ser de la familia Ímpetu');
     const guide = html.split('data-chapter="guide"')[1].split('</section>')[0];
     expect(guide.match(/data-source=/g)).toHaveLength(2);
+    expect(guide).toContain('Las proyecciones suelen dejar partes al liberarlas.');
     expect(guide).toContain('part:ice-giant.heart');
     expect(guide).not.toContain('part:ice-giant.essence');
     expect(guide).not.toContain('doubt');
@@ -330,11 +331,11 @@ describe('potion recipe search (#965)', () => {
       const card = (id: string) => html.match(new RegExp(`<li class="page" data-potion="${id}"[^]*?<\/li>`))?.[0] ?? '';
       const tincture = card('questioning-tincture');
       expect(recipeSearchMatches(potionSearchKey(tincture), [lang === 'es' ? 'llave menos' : 'key less'])).toBe(true);
-      const stride = card('stride-tonic');
-      const detailOnly = lang === 'es' ? 'mayus' : 'shift';
-      expect(stride.split('recipe-full-effect')[0].toLowerCase()).not.toContain(detailOnly);
-      expect(recipeSearchMatches(potionSearchKey(stride), [detailOnly])).toBe(true);
-      expect(stride).toContain('data-recipe-ingredient');
+      const folding = card('folding-tincture');
+      const detailOnly = lang === 'es' ? 'bloque mas bajo' : 'block shorter';
+      expect(recipeSearchMatches(potionSearchKey(folding.split('recipe-full-effect')[0]), [detailOnly])).toBe(false);
+      expect(recipeSearchMatches(potionSearchKey(folding), [detailOnly])).toBe(true);
+      expect(folding).toContain('data-recipe-ingredient');
       expect(html).toContain('<dialog class="recipe-detail"');
     }
   });
@@ -345,6 +346,19 @@ describe('potion recipe search (#965)', () => {
       expect(html.match(/type="search"/g)).toHaveLength(1);
       expect(html).toMatch(/data-chapter="potions"[^]*type="search"[^]*id="potion-recipe-pages"/);
       expect(html).toContain('role="status"');
+    }
+  });
+});
+
+describe('brewing polarity instructions', () => {
+  it('renders the correct player-facing guidance in both books and languages', () => {
+    for (const lang of ['es', 'en'] as const) {
+      setLocale(lang);
+      const beings = recipeBookHtml(recipeBook('beings'), icons, 'keyboard');
+      const plant = recipeBookHtml(recipeBook('plant-mineral'), icons, 'keyboard');
+      expect(beings).toContain(lang === 'es' ? 'Si hay partes de seres, usa una intención negativa' : 'If any are parts of beings, use a negative intention');
+      expect(beings).toContain(lang === 'es' ? 'si solo hay vegetales y minerales, usa una positiva' : 'for plants and minerals only, use a positive one');
+      expect(plant).toContain(lang === 'es' ? 'Para estas recetas vegetales y minerales, usa una intención positiva' : 'For these plant and mineral recipes, use a positive intention');
     }
   });
 });

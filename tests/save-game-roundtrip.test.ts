@@ -61,9 +61,13 @@ import type { Game as GameT } from '../src/game/game';
 import { MAT, AIR } from '../src/content/materials';
 import { decodeSeed, encodeSeed } from '../src/core/seed';
 import { ITEMS } from '../src/content/items';
+import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakraAchievementId } from '../src/content/chakras';
 import { encodeRunSnapshot, type RunSnapshot } from '../src/save/run-snapshot';
 import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
 import { calmRefusal } from '../src/save/run-calm';
+import { RunAutosave } from '../src/save/run-autosave';
+import { MemoryRunStore } from '../src/save/run-store';
+import { resumeSaved } from '../src/game/save-flow';
 import { ElderReading } from '../src/content/presences/elder-story';
 import { WanderLap } from '../src/content/presences/wanderer-walk';
 import { elderBookPages } from '../src/content/book';
@@ -128,6 +132,50 @@ describe('habitat memory in a real Game save', () => {
 });
 
 describe('the whole run, saved and resumed (RUN-SAVE §13)', () => {
+  it('resumes an otherwise compatible save without its retired flask or live effect', { timeout: 120000 }, async () => {
+    const g = await calmGame();
+    const snapshot = g.snapshot(1000)!;
+    const player = snapshot.player;
+    player.hand = [{ potion: 'stride-tonic' }, MAT.brick, { potion: 'spring-tonic' }];
+    player.handCharges = [0, 2, 0];
+    player.activeSlot = 2;
+    player.potions = [
+      { potion: 'stride-tonic', rooms: 2, seconds: 100, locks: 0 },
+      { potion: 'ember-tonic', rooms: 1, seconds: 40, totalSeconds: 180, locks: 0 },
+    ];
+    snapshot.things.pickups.unshift({
+      type: 'flask', room: snapshot.rooms.room, x: player.x, y: player.y, z: player.z,
+      item: null, carried: { potion: 'stride-tonic', iced: true }, heart: 'red',
+    });
+    if (snapshot.extra.serpent >= 0) snapshot.extra.serpent++;
+    const parsed = decodeRunSnapshot(encodeRunSnapshot(snapshot))!;
+    const { Game } = await import('../src/game/game');
+    const resumed = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    const autosave = new RunAutosave(new MemoryRunStore());
+    await autosave.open();
+    expect(autosave.adopt(parsed)).toBe(true);
+    await autosave.flush();
+    expect((await autosave.savedRun())?.player.hand).toEqual(player.hand);
+    expect(await resumeSaved(parsed, { game: resumed, autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    await autosave.flush();
+    const stored = await autosave.savedRun();
+    expect(stored?.header).toEqual(snapshot.header);
+    expect(stored?.world).toEqual(snapshot.world);
+    expect(JSON.stringify(stored)).not.toContain('stride-tonic');
+    const after = resumed.snapshot(1000)!;
+    expect(after.header.runId).toBe(snapshot.header.runId);
+    expect(after.inputs).toEqual(snapshot.inputs);
+    expect(after.world).toEqual(snapshot.world);
+    expect(after.random).toEqual(snapshot.random);
+    expect(after.player.hand).toEqual([MAT.brick, { potion: 'spring-tonic' }]);
+    expect(after.player.handCharges).toEqual([2, 0]);
+    expect(after.player.activeSlot).toBe(1);
+    expect(after.player.potions).toEqual([player.potions[1]]);
+    expect(resumed.stats.get('run')).toBe(0);
+    expect(after.things.pickups).toEqual(snapshot.things.pickups.slice(1));
+    expect(parsed.player.hand).toEqual(player.hand);
+  });
+
   it('a Game built in Node: play, snapshot, JSON, parse, resume in a fresh Game, an equal second snapshot', { timeout: 120000 }, async () => {
     const { Game } = await import('../src/game/game');
     const g = new Game({} as HTMLCanvasElement, 'ABCD-EFGH');
@@ -191,9 +239,7 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     const r = x.rooms.get(g.player.room);
     expect(r).toBeTruthy();
     const demand = `${r.id}:listener:heart`;
-    const slot = Array.from({ length: 64 }, (_, n) => n)
-      .find(n => g.rng.fork('ally-gift', n, 'exchange', demand).chance(.20))!;
-    expect(slot).toBeDefined();
+    const slot = 0; // the run's first companion: its heart is guaranteed, with no roll to find a slot for (#903)
     x.nextAllyGiftSlot = slot;
     const ally = x.spawnEnemy('doubt', r, 240, b.x + 1.5, b.y, b.z + 0.3);
     ally.spawning = 0;
@@ -556,6 +602,41 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     expect((h as Any).pickups.list).toContain(s);
   });
 
+  it('Kundalini: a completed profile gets one map pickup per new run, not again when continuing', T, async () => {
+    const { kundaliniSpot } = await import('../src/game/chakra-ceremony');
+    const g = await calmGame(), x = g as Any;
+    const achievements = x.keeper.record.achievements;
+    const available = () => x.pickups.list.filter((p: Any) => p.item?.id === KUNDALINI_ITEM && !p.taken);
+    for (const chakra of CHAKRAS.slice(0, -1)) achievements[chakraAchievementId(chakra)] = 1;
+    g.newRun('ABCD-EFGH');
+    expect(available()).toHaveLength(0);
+
+    const crown = CHAKRAS[CHAKRAS.length - 1]!;
+    achievements[chakraAchievementId(crown)] = 1;
+    achievements[CHAKRAS_ALL_ACHIEVEMENT] = 1;
+    for (let run = 0; run < 2; run++) {
+      g.newRun('ABCD-EFGH');
+      expect(available()).toHaveLength(1);
+      const start = x.startRoom();
+      expect(available()[0]).toMatchObject(kundaliniSpot(start.hx, start.y0, start.hz));
+      expect(g.inventory.copyCount(KUNDALINI_ITEM)).toBe(0);
+    }
+    const [reward] = available();
+    expect(x.absorbPickup(reward)).toBe(true);
+    expect(x.absorbPickup(reward)).toBe(false);
+    expect(g.inventory.copyCount(KUNDALINI_ITEM)).toBe(1);
+
+    x.hud.dismissBanner();
+    expect(settle(g)).toBeNull();
+    const snapshot = g.snapshot(1000);
+    expect(snapshot).not.toBeNull();
+    const decoded = decodeRunSnapshot(encodeRunSnapshot(snapshot!));
+    expect(decoded).not.toBeNull();
+    expect(g.resume(decoded!)).toEqual({ ok: true });
+    expect(g.inventory.copyCount(KUNDALINI_ITEM)).toBe(1);
+    expect(available()).toHaveLength(0);
+  });
+
   it('rootsGuards: each Roots chest\'s draws continue where they were', T, async () => {
     const g = await calmGame(), x = g as Any;
     const r = x.rng.fork('test-guard');
@@ -679,7 +760,7 @@ it('takes one exterior claim from a true defeat through pickup, alchemy, Continu
   const y = g.dw.terrain!.surfaceY + a.d;
   x.feedLab(a.x, y, a.z);
   expect(x.labAt(a.x, y, a.z).bulb).toEqual([part.carried]);
-  x.hitLab(a.x, y, a.z, 'positive');
+  x.hitLab(a.x, y, a.z, 'negative');
   expect(x.pickups.list.some((p: Any) => p.type === 'flask' && p.carried?.potion !== 'plain-tonic')).toBe(true);
   expect(settle(g)).toBeNull();
   const { h, first } = await roundTrip(g);
@@ -688,4 +769,92 @@ it('takes one exterior claim from a true defeat through pickup, alchemy, Continu
   h.newRun(encodeSeed(42));
   expect((h as Any).exteriorPartClaims.size).toBe(0);
   expect(defeat(h)).toHaveLength(1);
+});
+
+describe('companion heart offer after four closed rooms (#903)', () => {
+  const T = { timeout: 60000 };
+
+  /** A companion of `source` in the player's room, four closed rooms behind it, at `slot` of the stable order. */
+  async function companion(g: GameT, source: string, slot: number, offset: number) {
+    const { countAllyRoom } = await import('../src/game/ally-gifts');
+    const x = g as Any, b = g.player.body, r = x.rooms.get(g.player.room);
+    x.nextAllyGiftSlot = slot;
+    const ally = x.spawnEnemy(source, r, 240, b.x + offset, b.y, b.z + 0.3);
+    ally.spawning = 0;
+    x.convert(ally);
+    for (const id of [...x.rooms.keys()].slice(0, 4) as number[]) countAllyRoom(ally.allyGifts, id, ally.allyGifts.joinedMs + 1);
+    return ally;
+  }
+
+  /** A Listener beside the player, unmet, in the player's room. */
+  async function listener(g: GameT) {
+    const { PRESENCE_BY_ID } = await import('../src/content/presences');
+    const x = g as Any, b = g.player.body;
+    const e = x.enemies.spawn(PRESENCE_BY_ID.get('listener')!, x.actors.newId(), g.player.room, b.x + 1.6, b.y, b.z, 1, 0, 0, new Set(['presence']));
+    e.faction = 'neutral';
+    e.spawning = 0;
+    x.actors.add(e);
+    return e;
+  }
+
+  const hearts = (g: GameT, id: string) => (g as Any).pickups.list.filter((p: Any) => !p.taken && p.carried?.id === id).length;
+
+  it('offers the heart every time, with no roll, for a lone companion with four closed rooms', { timeout: 120000 }, async () => {
+    for (const seed of ['ABCD-EFGH', 'WXYZ-2345', 'QRST-6789', 'KLMN-1357', 'BCDF-2468', 'GHJK-9753']) {
+      const g = await calmGame(seed), x = g as Any;
+      const ally = await companion(g, 'doubt', 0, 1.5);
+      const e = await listener(g);
+      expect(g.player.hand.some((p: Any) => p?.kind === 'heart'), seed).toBe(false);
+      x.updatePresences();
+      expect(ally.allyGifts.exchanges, seed).toEqual([`${e.room}:listener:heart`]);
+      expect(ally.allyGifts.given, seed).toEqual(['heart']);
+      expect(hearts(g, 'doubt.heart'), seed).toBe(1);
+    }
+  });
+
+  it('gives exactly one heart, from the first eligible companion in slot order', T, async () => {
+    const g = await calmGame('ABCD-EFGH'), x = g as Any;
+    const later = await companion(g, 'doubt', 1, 1.2); // listed first, but its slot is second
+    const first = await companion(g, 'critic', 0, 1.8);
+    await listener(g);
+    x.updatePresences();
+    expect(first.allyGifts.given).toEqual(['heart']);
+    expect(later.allyGifts.given).toEqual([]);
+    expect(later.allyGifts.exchanges).toEqual([]);
+    expect(hearts(g, 'critic.heart')).toBe(1);
+    expect(hearts(g, 'doubt.heart')).toBe(0);
+    x.updatePresences();
+    expect(hearts(g, 'critic.heart')).toBe(1);
+  });
+
+  it('does not give a second heart for the same demand once the first companion has answered it', T, async () => {
+    const g = await calmGame('ABCD-EFGH'), x = g as Any;
+    const later = await companion(g, 'doubt', 1, 1.2);
+    const first = await companion(g, 'critic', 0, 1.8);
+    await listener(g);
+    x.updatePresences();
+    for (const p of x.pickups.list) if (p.carried?.id === 'critic.heart') p.taken = true; // the gift is lost before the Listener is met
+    x.updatePresences();
+    expect(first.allyGifts.given).toEqual(['heart']);
+    expect(later.allyGifts.given).toEqual([]);
+    expect(hearts(g, 'doubt.heart')).toBe(0);
+  });
+});
+
+it('unexpected pickup markers survive actual Continue and cannot roll again', { timeout: 60000 }, async () => {
+  const g=await calmGame(), x=g as Any;
+  expect(g.grant('serendipity')).toBe(true);
+  const b=g.player.body;
+  const p=x.pickups.add('key',b.x+2,b.y,b.z,x.room);
+  p.unexpectedSpent=true;
+  g.player.gain({potion:'meal-small',unexpectedSpent:true});
+  const {h,first}=await roundTrip(g);
+  expect(first.things.pickups.some(q=>q.type==='key'&&q.unexpectedSpent)).toBe(true);
+  expect(first.player.hand.some(c=>typeof c!=='number'&&c.unexpectedSpent)).toBe(true);
+  const y=h as Any, restored=y.pickups.list.find((q:Any)=>q.type==='key'&&q.unexpectedSpent);
+  expect(restored).toBeTruthy();
+  expect(h.player.hand.some(c=>typeof c!=='number'&&c.unexpectedSpent)).toBe(true);
+  const before=y.pickups.list.length;
+  expect(y.absorbPickup(restored)).toBe(true);
+  expect(y.pickups.list.length).toBe(before);
 });

@@ -5,7 +5,7 @@
 import { BASE_STATS, type StatName } from '../core/stats';
 import { CHAKRAS, chakrasOf } from '../content/chakras';
 import { WEAPON_IDS } from '../game/events';
-import { ACTOR_EVENTS, type Effect, type ItemDef, type SynergyDef } from './types';
+import { ACTOR_EVENTS, DETAILED_ITEM_ICON_SIZE, LEGACY_ITEM_ICON_SIZE, type Effect, type ItemDef, type SynergyDef } from './types';
 
 const STATS = new Set(Object.keys(BASE_STATS) as StatName[]);
 const ID = /^[a-z][a-z0-9_-]*$/;
@@ -25,7 +25,6 @@ export function validateItem(d: ItemDef): string[] {
   if (!d.name?.trim()) e.push(`${at}: missing name`);
   if (!d.description?.trim()) e.push(`${at}: missing description`);
   if (!d.effect?.trim()) e.push(`${at}: missing effect (what it does, plainly, with numbers)`);
-  if (!d.inspiredBy?.trim()) e.push(`${at}: missing inspiredBy (credit the practice or work)`);
   if (!(d.quality >= 0 && d.quality <= 4 && Number.isInteger(d.quality))) e.push(`${at}: quality must be 0..4`);
   if (d.harmful && (!d.pools.unlock || d.stackable !== false || d.quality > 1)) e.push(`${at}: burdens must be low-quality, non-stacking and unlock-only`);
   if (chakrasOf(d).length !== 1) e.push(`${at}: needs exactly one chakra tag (${CHAKRAS.join(', ')})`);
@@ -38,24 +37,35 @@ export function validateItem(d: ItemDef): string[] {
   if (d.rarity !== undefined && d.rarity !== 'special' && d.rarity !== 'unique') e.push(`${at}: rarity must be 'special' or 'unique'`);
   if (d.rarity === 'unique' && !((d.pools.secret ?? 0) > 0)) e.push(`${at}: a unique practice lives only in the secret pool`);
   if (d.stackable !== undefined && typeof d.stackable !== 'boolean') e.push(`${at}: stackable must be true or false (absent means true)`);
-  // icon: 12×12, every key in the palette
+  if (d.maxCopies !== undefined && (!Number.isInteger(d.maxCopies) || (d.stackable === false ? d.maxCopies !== 1 : d.maxCopies < 2))) e.push(`${at}: maxCopies must be 1 for a unique practice or an integer >= 2 for a stackable practice`);
+  // Each icon is a square on one of the two supported grids, with a colour for every opaque key.
   const rows = d.icon?.rows ?? [];
-  if (rows.length !== 12 || rows.some(r => r.length !== 12)) e.push(`${at}: icon must be 12 rows of 12`);
-  for (const ch of new Set(rows.join(''))) if (ch !== '.' && d.icon.palette[ch] === undefined) e.push(`${at}: icon uses "${ch}" with no palette colour`);
+  if (![LEGACY_ITEM_ICON_SIZE, DETAILED_ITEM_ICON_SIZE].includes(rows.length) || rows.some(r => r.length !== rows.length)) {
+    e.push(`${at}: icon must be ${LEGACY_ITEM_ICON_SIZE}×${LEGACY_ITEM_ICON_SIZE} or ${DETAILED_ITEM_ICON_SIZE}×${DETAILED_ITEM_ICON_SIZE}`);
+  }
+  for (const ch of new Set(rows.join(''))) if (ch !== '.' && !Object.hasOwn(d.icon?.palette ?? {}, ch)) e.push(`${at}: icon uses "${ch}" with no palette colour`);
   for (const m of [...(d.stats ?? []), ...(d.copyStats ?? []).flat()]) {
     if (!STATS.has(m.stat)) e.push(`${at}: unknown stat "${m.stat}"`);
     if (!Number.isFinite(m.value)) e.push(`${at}: non-finite value for ${m.stat}`);
     if (m.layer === 'mul' && m.value <= 0) e.push(`${at}: multiplier for ${m.stat} must be > 0`);
   }
+  if (d.copyStatsRepeatLast && !d.copyStats?.at(-1)?.length) e.push(`${at}: copyStatsRepeatLast needs a non-empty final copyStats entry`);
   if (d.copyStats && d.stats) e.push(`${at}: give stats or copyStats, not both`);
+  if (d.copyStatFalloff !== undefined) {
+    if (!(d.copyStatFalloff > 0 && d.copyStatFalloff < 1)) e.push(`${at}: copyStatFalloff must be between 0 and 1`);
+    if (d.copyStats || !d.stats?.some(m => m.layer === 'mul' && m.value > 1) || d.stats.some(m => m.layer === 'final' || (m.layer === 'mul' && m.value <= 1))) {
+      e.push(`${at}: copyStatFalloff requires positive multiplicative bonuses in stats, not copyStats`);
+    }
+  }
   if (d.stack) {
     if (!(Number.isInteger(d.stack.max) && d.stack.max >= 1 && d.stack.max <= 99)) e.push(`${at}: stack max must be an integer 1..99`);
+    if (d.stack.initial !== undefined && !(Number.isInteger(d.stack.initial) && d.stack.initial >= 0 && d.stack.initial <= d.stack.max)) e.push(`${at}: initial stacks must be an integer between zero and the maximum`);
     if (!d.stack.stats?.length) e.push(`${at}: a stack needs at least one stat modifier`);
     for (const m of d.stack.stats ?? []) {
       if (!STATS.has(m.stat)) e.push(`${at}: unknown stack stat "${m.stat}"`);
       if (!Number.isFinite(m.value)) e.push(`${at}: non-finite stack value for ${m.stat}`);
       if (!(m.value !== 0)) e.push(`${at}: stack value for ${m.stat} must not be 0`);
-      if (m.layer !== 'add') e.push(`${at}: stack modifiers are additive (layer 'add') so they stack by multiplying the value`);
+      if (m.layer !== 'add' && (m.layer !== 'mul' || m.value <= 1)) e.push(`${at}: stack modifiers need an additive step or a multiplier greater than 1`);
     }
   }
   const ids = new Set<string>();

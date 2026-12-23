@@ -48,7 +48,7 @@ Budgets are **characters, in both languages**, enforced by the validator (`BUDGE
 { "id": "1-hall-n", "layout": "lesson", "title": "The roots", "text": "Everything down here is made of blocks. Throw an intention at one and see what happens.", "image": "lesson/blocks", "key": "cast" }
 ```
 
-**`plate`**: a creature, boss, item or potion, with a portrait or icon. Fields `id`, `title` (24), `subtitle` (30), `text` (150), `image`; optional `note` (30).
+**`plate`**: a creature, boss, item or potion, with a portrait or icon. Fields `id`, `title` (25), `subtitle` (30), `text` (150), `image`; optional `note` (30).
 ```json
 { "id": "3-pit-n", "layout": "plate", "title": "Resistance", "subtitle": "A boss · floors 1–2", "text": "A door that walks. It comes at you and rams, and what it rams breaks.", "image": "bestiary/resistance", "note": "Leaves a practice." }
 ```

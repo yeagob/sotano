@@ -1,5 +1,5 @@
 // The three multishot practices: Bilateral Stimulation (the hands take turns), Rule of Three (a triangle
-// of strands that widens) and Spiral Growth (a helix of strands that turns), and the Double Helix synergy.
+// of strands that widens) and Spiral Growth (a helix of strands that turns), and the Helix of Life synergy.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Intents, intentFromStats, HELIX_SHARE, TRIAD_SHARE, type IntentHooks } from '../src/combat/intents';
@@ -56,7 +56,7 @@ function sides(list: Flying[]): number[] {
 const advance = (m: Intents, seconds: number) => { for (let t = 0; t < seconds - 1e-9; t += DT) m.update(DT); };
 
 describe('the three practices are in the catalogue', () => {
-  it('bilateral, ruleofthree and spiralgrowth are items, and the catalogue validates with the Double Helix', () => {
+  it('bilateral, ruleofthree and spiralgrowth are items, and the catalogue validates with the Helix of Life', () => {
     for (const id of ['bilateral', 'ruleofthree', 'spiralgrowth']) expect(ITEM_BY_ID.has(id), id).toBe(true);
     expect(SYNERGIES.map(s => s.id)).toContain('doublehelix');
     expect(validateCatalogue(ITEMS, SYNERGIES)).toEqual([]);
@@ -121,13 +121,13 @@ describe('Spiral Growth and Rule of Three: the stats', () => {
     expect(stats.get('fireRate')).toBe(BASE_STATS.fireRate);
   });
 
-  it('the Double Helix holds the pair at twice the base rate, and hits 1.25 times harder', () => {
+  it('the Helix of Life holds the pair at twice the base rate without changing damage', () => {
     const { stats, inv } = setup();
     inv.gain('bilateral');
     const r = inv.gain('spiralgrowth')!;
     expect(r.newSynergies.map(s => s.id)).toContain('doublehelix');
     expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 2);
-    expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage * 1.25);
+    expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage);
     inv.lose('spiralgrowth');
     expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 2);
     expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage);

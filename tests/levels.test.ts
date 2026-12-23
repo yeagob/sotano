@@ -183,17 +183,6 @@ describe('big rooms and the great pit (L3a, L3b)', () => {
     }
   });
 
-  it('replays the older two-cell crown, its square shaft and its landing', async () => {
-    const { buildRun } = await import('./helpers');
-    for (const generation of [50, 56, 57]) {
-      const { floors } = buildRun(42, 7, undefined, {generation});
-      const f = floors[5], start = floors[6].rooms[floors[6].plan.start];
-      expect(f.rooms.find(r => r.type === 'boss')).toMatchObject({template:'abyss', w:28, d:7});
-      expect(f.hole).toMatchObject({size:4, x:start.hx + 5, z:start.hz + 2});
-      expect(f.hole?.shape).toBeUndefined();
-    }
-  });
-
   it('deeper floors grow bigger rooms, and a big room is open where its cells meet', async () => {
     const { buildRun } = await import('./helpers');
     let big = 0;

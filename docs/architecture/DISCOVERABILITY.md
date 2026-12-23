@@ -22,6 +22,9 @@ address, language list or description changes.
 | `public/llms.txt` | AI assistants and agents ([llmstxt.org](https://llmstxt.org)) | Summary, keywords and links to the play page and the documentation on GitHub |
 | `src/i18n/dom.ts` | players and browsers | Sets `document.title` and the description meta from `seo.title` and `seo.description` in the active language |
 
+For press, store copy and community listings, start with the [bilingual press kit](../press/README.md).
+`public/llms.txt` points to this spoiler-free material separately from the design docs.
+
 ## Languages
 
 English is the source. `?lang=es` (or the browser's language, or the saved choice) selects

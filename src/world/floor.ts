@@ -23,13 +23,13 @@ import { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { AIR, MAT } from '../content/materials';
 import { elemKind, isSource, EL_FIRE, EL_LAVA, EL_WATER, SOURCE } from '../content/elements';
 import { FIRST_FLOOR, LAST_FLOOR, level, LEVELS, type LevelDef } from '../content/levels';
-import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, homeAt, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
+import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, homeAt, needsBuilding, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
 import { CHEST_LOCK, ITEM_IN_CHEST, ROOM_CHEST } from '../content/tables/chests';
 import { ROCK_THEME, type RockTheme } from '../content/tables/floors';
 import { rootsRewards, type RootsCurve } from '../content/tables/roots-mastery';
 import type { HeartKind } from '../content/heart-art';
 import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from '../content/tables/rooms';
-import { CENTRAL_TEMPLE_GENERATION, SAFE_WOOD_GENERATION, usesExtraStations } from '../core/seed';
+import { usesQuietDeep } from '../core/seed';
 import { hash3, type Rng, type RunRandom } from '../core/rng';
 import { branchesOf, DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
 import { boxOf, GRID, MARGIN, originOf, PITCH_X, PITCH_Z } from './grid';
@@ -63,7 +63,7 @@ export const SURFACE = -1;
 export const LABORATORY_FLOORS = [2, 4, 6, 8];
 /** The floors that hold a kitchen: one tile in one normal room each, on the odd floors the laboratory skips (never 0 or 9). */
 export const KITCHEN_FLOORS = [1, 3, 5, 7];
-/** From EXTRA_STATIONS_GENERATION: the chance that a floor holds one extra alembic or kitchen (issue #853), a 13 to 50 %
+/** The chance that a floor holds one extra alembic or kitchen (issue #853), a 13 to 50 %
  *  range. 20 % is about one floor in five, so an average run gets one or two extras among its eight station floors. */
 export const EXTRA_STATION_CHANCE = 0.2;
 /** The floors that may hold an extra station: the tutorial (0) and the last zone's floor (9) hold none, as the guaranteed ones. */
@@ -207,7 +207,7 @@ export function planDungeon(rr: RunRandom): DungeonPlan {
     } else if (lv.kind === 'tree') {
       // Tree floors alternate north–south so each crown lies over the next kingdom
       // the last Tree floor ends in the great pit (a wide crown over a 4×4 shaft)
-      plan = treePlan(treeIndex(k) % 2 === 1, lv.vaults, below?.kind !== 'tree', below?.kind !== 'tree' && rr.genVersion >= CENTRAL_TEMPLE_GENERATION);
+      plan = treePlan(treeIndex(k) % 2 === 1, lv.vaults, below?.kind !== 'tree', below?.kind !== 'tree');
     } else if (below?.kind === 'tree') {
       // the floor above the first Tree floor grows from its way down, right over the kingdom
       plan = generatePlan(rr.fork('plan', k, lv.kind), { ...DEFAULT_PLAN, ...lv.plan }, treeCell(TREE_ENTRY, treeIndex(k + 1) % 2 === 1), true);
@@ -253,6 +253,44 @@ export function wandererRoomIn(rr: RunRandom, k: number, plan: FloorPlan): numbe
 }
 
 /**
+ * The quiet rooms of floor k (issue #488, docs/design/built/levels/floors/PACING.md), in the order they were chosen: normal
+ * rooms left without projections so that a walk from the start never meets more than `calm` fighting rooms in a row. Read
+ * from the plan alone (no draw): a breadth-first walk from the start counts the fights since the last calm room, and the
+ * normal room that would pass `calm` turns quiet. The Wanderer's room is quiet already. Boss and challenge rooms always
+ * fight. Empty on floors without `calm` and on generations before QUIET_DEEP_GENERATION.
+ */
+export function quietRoomsIn(rr: RunRandom, k: number, plan: FloorPlan): number[] {
+  const calm = level(k).calm;
+  if (!calm || !usesQuietDeep(rr.genVersion)) return [];
+  const wanderer = wandererRoomIn(rr, k, plan);
+  const fights = (r: PlanRoom) => r.type === 'boss' || r.type === 'challenge' || ((r.type === 'normal' || r.type === 'path') && r.id !== wanderer);
+  const run = new Array<number>(plan.rooms.length).fill(-1);
+  const quiet: number[] = [];
+  run[plan.start] = 0;
+  const queue = [plan.start];
+  while (queue.length) {
+    const i = queue.shift()!;
+    for (const j of Object.values(plan.rooms[i].links) as number[]) {
+      if (run[j] >= 0) continue;
+      const r = plan.rooms[j];
+      let n = fights(r) ? run[i] + 1 : 0;
+      if (n > calm && r.type === 'normal' && r.id !== wanderer) { quiet.push(j); n = 0; }
+      run[j] = n;
+      queue.push(j);
+    }
+  }
+  return quiet;
+}
+
+/** Templates whose rooms need building to cross (`needsBuilding`), measured once. */
+const crossing = new WeakMap<RoomTemplate, boolean>();
+const needsCrossing = (t: RoomTemplate) => {
+  let v = crossing.get(t);
+  if (v === undefined) crossing.set(t, v = needsBuilding(t));
+  return v;
+};
+
+/**
  * Every room's template and flips on floor k, and the space each takes, from the plan and the
  * floor's own forks only (nothing is carved). The boss room claims the empty cells east and west of
  * it first, and on floor 0 and below it always gets a large template unless its boss asks for a
@@ -265,6 +303,8 @@ export function fitTemplates(rr: RunRandom, k: number, plan: FloorPlan, template
   const space = new Int16Array(plan.grid);
   const fitted = new Map<number, FittedRoom>();
   const wanderer = wandererRoomIn(rr, k, plan);
+  // every other quiet room (the first, the third…) is a crossing: a room that needs building, with no fight in it (#488)
+  const crossings = new Set(quietRoomsIn(rr, k, plan).filter((_, i) => i % 2 === 0));
   for (const pr of plan.rooms) {
     const layout = rr.fork('floor', k, 'room', pr.id, 'layout');
     const mirror = (t: RoomTemplate) => t.mirror !== false && pr.type !== 'start';
@@ -276,7 +316,10 @@ export function fitTemplates(rr: RunRandom, k: number, plan: FloorPlan, template
       ? WANDERER_TEMPLATE
       : cell && templates.find(q => q.id === (easyRoots && cell.easy ? cell.easy : cell.template));
     const large = pr === bossRoom && bossRoomIsLarge(k, bossSmallRoom);
-    const t = fixed || pickTemplate(templates, pr.type, k, layout, pr.size, fits, lv.bigRooms, large);
+    const crossing = crossings.has(pr.id) && !pr.size
+      ? templates.filter(q => q.types.includes(pr.type) && (!q.floors || (k >= q.floors[0] && k <= q.floors[1])) && needsCrossing(q) && fits(q))
+      : [];
+    const t = fixed || pickTemplate(crossing.length ? crossing : templates, pr.type, k, layout, pr.size, fits, lv.bigRooms, large);
     const flips = flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t));
     const [flipX, flipZ] = fixed ? [false, !!cell?.flipZ] : flips.length ? flips[layout.int(0, flips.length - 1)] : [false, false];
     for (const [cx, cz] of spaceCells(t, pr, flipX, flipZ)) space[cx + cz * plan.w] = pr.id;
@@ -325,7 +368,7 @@ function fillSea(w: VoxelWorld) {
   }
 }
 
-export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan, outer?: OuterLandmarkFactory): VoxelWorld {
+export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan, outer?: OuterLandmarkFactory, finiteExterior = false): VoxelWorld {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   w.generate(() => {
     fillRock(w, [rr.fork('rock', 0).u32(), rr.fork('rock', 1).u32()], dungeon.themes);
@@ -334,7 +377,7 @@ export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan, outer?: 
   });
   // the surface and its mountains, centred on the giant tree's axis (GiantTree: sx >> 1, sz >> 1):
   // a formula, streamed round the viewer by the chunk renderer (`outerChunksNear`)
-  w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w, outer, rr.genVersion);
+  w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w, outer, finiteExterior);
   return w;
 }
 
@@ -495,6 +538,8 @@ export interface CarveOptions {
   /** Which curve of the mastery table floor 0 reads (issue #902): the current one by default, the old one for a run
    *  resumed from a snapshot written before it (`rootsCurveOf`). */
   rootsCurve?: RootsCurve;
+  /** New Roots layout: a centred 3×3 shaft and pedestal beyond it; omitted on legacy worlds. */
+  rootsExitAltarBehind?: boolean;
   /** The run's global difficulty (#352, enemies/difficulty.ts), from the mastery level the game read at run start: it
    *  adds projections to each room's roster on the same room fork. Default 1: every roster as before. */
   difficulty?: number;
@@ -530,7 +575,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
   const dressing = k === 0 && opt.clearRootsDressing ? new Map<number, number>() : undefined;
   const result = w.generate(() => {
     const floor = carveFloorInto(w, rr, k, plan, opt, dressing);
-    if (rr.genVersion >= SAFE_WOOD_GENERATION) protectGeneratedWood(w, ...bandRows(k));
+    protectGeneratedWood(w, ...bandRows(k));
     return floor;
   });
   for (const [i, material] of dressing ?? []) w.retireDressing(i, material);
@@ -579,12 +624,14 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   const labRng = rr.fork('floor', k, stationKind ?? 'laboratory');
   // the Wanderer's room (WANDERER.md) is the one room with no station, chest or key: its loop stays clear
   const wanderer = wandererRoomIn(rr, k, plan);
+  // quiet rooms hold no projections and always a chest: a breath, a find and a choice between fights (#488)
+  const quiet = new Set(quietRoomsIn(rr, k, plan));
   const normalRooms = plan.rooms.filter(p => p.type === 'normal' && p.id !== wanderer);
   const labRoom = stationKind && !lv.tutorial && normalRooms.length ? labRng.pick(normalRooms).id : -1;
   const stationMat = stationKind === 'kitchen' ? MAT.kitchen : MAT.alembic;
   let laboratory: FloorResult['laboratory'] = null;
   let kitchen: FloorResult['kitchen'] = null;
-  const width = stationKind === 'laboratory' && rr.genVersion !== 50 ? 2 : 1;
+  const width = stationKind === 'laboratory' ? 2 : 1;
   const placeStation = (at: NonNullable<FloorResult['laboratory']>) => {
     for (let dx = 0; dx < width; dx++) w.writeBlock(w.idx(at.x + dx, at.y, at.z), stationMat);
     if (stationKind === 'kitchen') kitchen = at; else laboratory = at;
@@ -678,16 +725,24 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
         // the boss's practice is earned, never locked away; most others wait in a chest
         const meditationChest = lv.tutorial && pr.type === 'treasure';
         const inChest = guarded || meditationChest || (!boss && !lv.tutorial && chestRng.chance(ITEM_IN_CHEST));
-        w.writeBlock(w.idx(x, y0, z), inChest ? MAT.chest : MAT.pedestal);
+        // The fixed Roots exit has only its north entrance. Move its pedestal from row 1 to row 5,
+        // leaving the H marker, template, free-spot lotteries and every RNG fork unchanged.
+        const pedestalZ = lv.tutorial && t.id === 'roots-door' && opt.rootsExitAltarBehind ? z + 4 : z;
+        if (pedestalZ === z) w.writeBlock(w.idx(x, y0, z), inChest ? MAT.chest : MAT.pedestal);
         if (inChest && guarded) chests.push({ room: gid(pr.id), x, y: y0, z, keys: 0, item: null, guard: true });
         else if (inChest) chests.push({
           room: gid(pr.id), x, y: y0, z, keys: meditationChest ? 0 : CHEST_LOCK.roll(chestRng, { floor: k })!,
           item: meditationChest ? null : item, ...(meditationChest ? { meditation: true } : {}),
         });
-        pedestals.push({ room: gid(pr.id), x, y: y0 + 1, z, item: guarded ? null : item, boss, chest: inChest });
+        pedestals.push({ room: gid(pr.id), x, y: y0 + 1, z: pedestalZ, item: guarded ? null : item, boss, chest: inChest });
       }
       if (ch === 'K') keySpots.push({ room: gid(pr.id), x, y: y0, z });
       if (ch === 'H') holeAt = [x, y0, z];
+    }
+    // The target tile must be written after all room cells have been carved.
+    if (lv.tutorial && t.id === 'roots-door' && opt.rootsExitAltarBehind) {
+      const p = pedestals.find(p => p.room === gid(pr.id))!;
+      w.writeBlock(w.idx(p.x, p.y - 1, p.z), MAT.pedestal);
     }
     if (pr.type === 'vault' && !lv.tutorial) {
       let spots = freeSpots(t, flipX, flipZ);
@@ -706,7 +761,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
           spots = spots.filter(([c, r]) => r !== row || c < col || c >= col + width);
         }
       }
-      if (spots.length && !lv.tutorial && chestRng.chance(ROOM_CHEST)) {
+      if (spots.length && !lv.tutorial && (chestRng.chance(ROOM_CHEST) || quiet.has(pr.id))) {
         const [col, row] = chestRng.pick(spots);
         w.writeBlock(w.idx(x0 + col, y0, z0 + row), MAT.chest);
         chests.push({ room: gid(pr.id), x: x0 + col, y: y0, z: z0 + row, keys: CHEST_LOCK.roll(chestRng, { floor: k })!, item: null });
@@ -719,12 +774,12 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       // the tutorial floor is peaceful: no roster at all
       // a bigger room holds more of them (the roster budget grows with its open floor, a cell at a time); the difficulty adds more
       // the Wanderer's room holds no projections (its loop stays clear)
-      enemies: fights && !lv.tutorial && pr.id !== wanderer ? opt.enemies.pick(rr.fork('floor', k, 'room', pr.id, 'roster'), k, Math.max(1, Math.round(openTiles / (ROOM_W * ROOM_D))), opt.difficulty ?? 1) : [],
+      enemies: fights && !lv.tutorial && pr.id !== wanderer && !quiet.has(pr.id) ? opt.enemies.pick(rr.fork('floor', k, 'room', pr.id, 'roster'), k, Math.max(1, Math.round(openTiles / (ROOM_W * ROOM_D))), opt.difficulty ?? 1) : [],
       presence: pr.type === 'vault' && !lv.tutorial ? 'boundary' : pr.id === wanderer ? 'wanderer' : undefined,
     });
   }
 
-  placePresences(rooms, k, rr.fork('floor', k, 'presence'));
+  placePresences(rooms, k, rr.fork('floor', k, 'presence'), usesQuietDeep(rr.genVersion));
   const cartographerFloor = dwellerFloorOf(rr, 'cartographer');
   // the Trickster (a dead end of its seeded floor) and the Echo (where the last run faded, from the save), after the Listener;
   // the Wanderer's room was set above, before the rooms were carved (wandererRoomIn)
@@ -896,7 +951,11 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     // centre of the start room below, whose templates keep that clear)
     const [bsx, bsz] = sizeOf(plan.rooms[boss.id % ROOM_ID_STRIDE]);
     const great = bsx * bsz > 1;
-    hole = boss.template === 'central-temple'
+    // New Roots layouts put the 3×3 seal around H (its centre tile), over the unchanged landing.
+    // The old layout keeps the two-by-two shaft and its saved voxel edits.
+    hole = lv.tutorial && opt.rootsExitAltarBehind
+      ? { room: boss.id, x: hx - 1, z: hz - 1, size: 3, yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H }
+      : boss.template === 'central-temple'
       ? { room: boss.id, x: hx - 5, z: hz - 5, size: 11, shape: 'circle', yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H }
       : great ? { room: boss.id, x: hx - 1, z: hz - 1, size: 4, yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H }
       : { room: boss.id, x: hx, z: hz, size: 2, yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H };
@@ -924,11 +983,11 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     const eligible = rooms.filter(rm => (rm.type === 'normal' || rm.type === 'path') && !rm.presence && !fitted.get(rm.id % ROOM_ID_STRIDE)!.t.layers?.length);
     for (const rm of rootsThroughRooms(w, eligible, doors, keep, rootCells)) markRoomDirty(w, rm);
   }
-  // 4c. an extra station (issue #853, from generation 61): one roll per station floor, from its own fork, after every
+  // 4c. an extra station (issue #853): one roll per station floor, from its own fork, after every
   //     guaranteed placement and the roots. A coin toss picks the kind (a second one of a type the floor has, or the first of
   //     the other type). It takes a free tile of a normal room; an alembic also needs the free tile beside it in that room.
   let extra: FloorResult['extra'] = null;
-  if (usesExtraStations(rr.genVersion) && !lv.tutorial && EXTRA_STATION_FLOORS.includes(k)) {
+  if (!lv.tutorial && EXTRA_STATION_FLOORS.includes(k)) {
     const extraRng = rr.fork('floor', k, 'extra');
     if (extraRng.chance(EXTRA_STATION_CHANCE)) {
       const kind = extraRng.pick(['laboratory', 'kitchen'] as const);
@@ -952,7 +1011,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     }
   }
   if (hole?.shape === 'circle') dressCentralTemple(w, rooms.find(r => r.id === hole.room)!, hole);
-  if (k === 6 && rr.genVersion >= CENTRAL_TEMPLE_GENERATION) prepareTempleLanding(w, rooms[plan.start]);
+  if (k === 6) prepareTempleLanding(w, rooms[plan.start]);
   // 5. the secret room, last: an empty cell of its floor, from its own fork, so nothing above moves (#414)
   let secret: SecretRoom | null = null;
   if (k === cartographerFloor && rooms.some(rm => rm.presence === 'cartographer')) {
@@ -1266,7 +1325,7 @@ export function holeContains(hole: NonNullable<FloorResult['hole']>, x: number, 
   return hole.shape !== 'circle' || (dx + 0.5 - radius) ** 2 + (dz + 0.5 - radius) ** 2 <= radius ** 2;
 }
 
-/** Opens the shaft (2×2, or 4×4 for the great pit) from a boss room floor down into the start room below. */
+/** Opens the shaft (2×2, 3×3 in new Roots layouts, or 4×4 for the great pit) down into the start room below. */
 export function openHole(w: VoxelWorld, hole: NonNullable<FloorResult['hole']>) {
   for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) {
     if (!holeContains(hole, hole.x + dx, hole.z + dz)) continue;

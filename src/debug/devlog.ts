@@ -72,6 +72,7 @@ export function attachDevlog(bus: GameBus, log: Devlog = devlog): () => void {
   });
   hook('roomClear', e => {
     for (const k of e.drops) log.line(`item dropped: ${k} as the reward of room ${e.room}`);
+    if (e.potion) log.line(`item dropped: ${e.potion} as the reward of room ${e.room}`);
   });
   return () => bus.off(null, SOURCE);
 }

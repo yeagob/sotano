@@ -1,35 +1,70 @@
 import { pal } from '../palette';
 import { defineItem, hook } from '../../items/types';
 
-// A forest burns a little on purpose so it never burns all at once. The fire of your own blasts is
-// set and kept small: it lights the dry blocks around the blast, burns projections, and is shielded
-// for the player near the blast (see Game.shieldFire). Positive (love) blasts set nothing alight.
+// Fire gathers people. Negative bombs leave a ring of real, temporary fire on the ground around their crater.
+// A local shield protects the player. Positive blasts extend only their healing (see Game.loveBlast).
 export default defineItem({
   id: 'controlledburn',
-  name: 'Controlled Burn',
-  description: 'The forest burns a little on purpose, so it never burns all at once. A small fire that you light yourself, where you can stand near it, clears what would otherwise catch later.',
-  effect: 'Your bomb blasts set flammable blocks in their radius on fire and burn projections for +4 damage. The fire never hurts you within 4 blocks of a blast, for 8 seconds.',
-  inspiredBy: 'Controlled burns in forest management',
+  name: 'Gather Around the Fire',
+  description: 'The fire you light brings warmth and light; tend it well and keep it bright.',
+  effect: 'Negative bomb blasts leave a two-block-wide ring of fire around the crater. You are immune to nearby fire for eight seconds. Positive blasts heal up to two blocks farther.',
+  stackable: false,
   pools: { treasure: 1 },
   tags: ['solar', 'will', 'explosive', 'bomb', 'fire'],
   color: pal('path.will.glow'),
   quality: 2,
   icon: {
     rows: [
-      '............',
-      '.....ww.....',
-      '..www..www..',
-      '.ww...g..ws.',
-      '.ws..gg..ws.',
-      '.ws.fggf.ws.',
-      '.ws.ffgf.ws.',
-      '..w..ff.ws..',
-      '...w...ws...',
-      '....w.ws....',
-      '.....ws.....',
-      '............',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '...........ffff..................ffff...........',
+      '...........fffff.................fffff..........',
+      '..........affffff..jjjjjjjjjj...affffff.........',
+      '..........fffffqajjjjjjjjjjjjjjjfffffqa.........',
+      '..........fqqqqqajj..........jjjfqqqqqa.........',
+      '...........aqqqa................jaqqqa..........',
+      '..........jjaaa...................aaaj..........',
+      '.........jaaaaaaa...............aaaaaaa.........',
+      '........jjnnnnnea...............gqgggbaj........',
+      '.......jjaeeeeeeqa...........q.aqqqbbbbaj.......',
+      '.......jjaeeeeeqqqq......a..qqqqqbbbbbbaj.......',
+      '......jjaeeeeeeeeqqq....saa..qaqbbbbbbbbaj......',
+      '.....jjjaeeeeeeeeeq.....apa...abbbbbbbbbajj.....',
+      '.....jj.aaaaaeeeea......appa..aaaaabbbba.jj.....',
+      '.....jj......aaaa......aprpa.......aaaa..jj.....',
+      '.....................aapprpa..............jj....',
+      '....................appprrra..............jj....',
+      '....................appprrrpaa..................',
+      '.....................aprrrrra...................',
+      '.......ffff........aaaprrrrpaa.......ffff.......',
+      '.......fffff......ahacaprrraaha......fffffii....',
+      '....iiaffffff....ahaccapppaacaha....affffffi....',
+      '.....ifffffqa....aaaaccaaaccaaaa....fffffqa.....',
+      '.....ifqqqqqa....ammmaaaaaaammma....fqqqqqa.....',
+      '.....iiaqqqa.....aaaaaaahhaaaaaa.....aqqqai.....',
+      '......iiaaa.......ahammmaammmaa.......aaai......',
+      '......aaaaaaa......aaaaahhaaaa......aaaaaaa.....',
+      '......kkkkkda........aaaaaaa........oqooola.....',
+      '.....addddddqa...................q.aqqqlllla....',
+      '.....adddddqqqq.................qqqqqlllllla....',
+      '....addddddddqqq.................qaqlllllllla...',
+      '....adddddddddqi................iiallllllllla...',
+      '....aaaaaddddaiiiii..........iiiiiaaaaalllla....',
+      '.........aaaa...iiiiiiiiiiiiiiii.......aaaa.....',
+      '...................iiiiiiiiii...................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
     ],
-    palette: { s: pal('ink.ash'), w: pal('bone.paper'), f: pal('el.fire.base'), g: pal('el.fire.hi') },
+    palette: { 'a': 0x282335, 'b': 0x4c7887, 'c': 0x513f49, 'd': 0x587a72, 'e': 0x74587f, 'f': 0x754650, 'g': 0x78a9ad, 'h': 0x7a717b, 'i': 0x7b5572, 'j': 0x805976, 'k': 0x86ae98, 'l': 0xa46766, 'm': 0xaba5a2, 'n': 0xad81a1, 'o': 0xca8877, 'p': 0xed8257, 'q': 0xf2b793, 'r': 0xffd67a, 's': 0xfff1cc },
   },
   hooks: [
     hook('bombBlast', (e, api) => {
@@ -38,10 +73,10 @@ export default defineItem({
       e.acted.add('controlledburn');
       const { x, y, z, radius } = e;
       api.shieldFire(x, y, z, radius + 4, 8);
-      // igniting and burning run at the end of the frame: a bomb caught in the fire goes off as its own blast
+      // Run after the blast has carved the crater, so the ring lands on surviving ground.
       api.defer(() => {
         api.igniteArea(Math.floor(x), Math.floor(y), Math.floor(z), radius);
-        api.pulse(x, y, z, radius, 4, 0, pal('el.fire.hi'), 'controlledburn');
+        api.igniteFireRing?.(x, y, z, radius);
       });
     }, { id: 'burn', priority: 200 }),
   ],

@@ -3,8 +3,10 @@
 // object and falls back field by field to the definition, so a missing translation shows English
 // and nothing here ever writes to a definition (localized text must never reach the simulation).
 
-import { CHAKRAS, type ChakraId } from '../content/chakras';
+import { CHAKRAS, chakraSynergyId, type ChakraId } from '../content/chakras';
+import { SYNERGIES } from '../content/synergies';
 import { ENEMY_BY_ID } from '../content/enemies';
+import { CREATURE_BY_ID } from '../content/creatures';
 import { ITEM_BY_ID } from '../content/items';
 import { MAT, mat } from '../content/materials';
 import type { PartDef } from '../content/parts';
@@ -45,6 +47,13 @@ export function synergyText(s: SynergyDef) {
   return { name: tr.name ?? s.name, description: tr.description ?? s.description };
 }
 
+/** The same localized mechanical effect appears in the opening card and Practices panel. */
+export function chakraEffect(c: ChakraId): string {
+  const power = SYNERGIES.find(s => s.id === chakraSynergyId(c));
+  if (!power) throw new Error(`Missing chakra power: ${c}`);
+  return synergyText(power).description;
+}
+
 export function enemyText(e: EnemyDef) {
   const tr = catalog().content.enemies[e.id] ?? {};
   return { name: tr.name ?? e.name, pattern: tr.pattern ?? e.pattern };
@@ -52,7 +61,15 @@ export function enemyText(e: EnemyDef) {
 
 export function partText(p: PartDef) {
   const tr = catalog().content.parts[p.id] ?? {};
-  return { name: tr.name ?? p.name, description: tr.description ?? p.description };
+  const item = p.familyItem;
+  if (!item) return { name: tr.name ?? p.name, description: tr.description ?? p.description };
+  const being = ENEMY_BY_ID.get(p.source) ?? CREATURE_BY_ID.get(p.source);
+  const sourceKey = `recipes.source.${p.source}` as MessageKey;
+  const source = being ? enemyText(being).name : catalog().messages[sourceKey] ? t(sourceKey) : p.source;
+  return {
+    name: t(`parts.name.${item.kind}`, { family: t(`recipes.familyName.${item.family}`) }),
+    description: t('parts.origin', { source }),
+  };
 }
 
 export function materialName(id: number) {

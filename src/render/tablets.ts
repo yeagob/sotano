@@ -26,14 +26,18 @@ import type { PotionId } from '../content/potions';
 import { locale } from '../i18n';
 import type { Device } from '../input/bindings';
 import { activeDevice } from '../input/input';
-import { iconCanvas } from './icons';
-import { disposeHoloSheet, hash1, holoSheet } from './panel-holo';
+import { iconCanvas, iconDisplaySize } from './icons';
+import { materialCanvas } from './atlas';
+import { potionGuideIcon, potionGuideOrigin, potionGuideRecipes } from '../content/book/potion-guide';
+import { disposeHoloSheet, hash1, holoSheet, SEED_DROP, SEED_OUT } from './panel-holo';
 import {
   IMAGE_CAPTION, PANEL_H, PANEL_W, authorLine, controlLabelKey, fillControls, fitBlock, fitLine, hashString, imageFrame,
   keycapGlyph, keycapLabelKey, keycapVerbKey, keycapWidth, panelImageIds, panelMount, panelSurfaceContains, seededRandom, showsTranslationNote,
   type MeasureAt, type Mount, type MountVariant, type SizeRange, type Size,
 } from './panel-layout';
 
+/** How far (blocks) past a shot's own radius its reach extends to a tutorial projector's lamp (issue #1086). */
+export const PROJECTOR_REACH = 0.3;
 const SANS = 'system-ui, "Segoe UI", sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
@@ -65,11 +69,15 @@ interface ImageEntry { state: 'loading' | 'ready' | 'missing'; img: HTMLImageEle
  */
 export class PanelImages {
   private entries = new Map<string, ImageEntry>();
-  /** A 1600×1320 atlas decodes to 8.5 MiB. Keep no more than three guide sheets in memory. */
+  /** Avoid retaining a whole catalogue after browsing. One practice spread per language
+   * supports the editor's side-by-side mode without requesting both on every repaint. */
   private trimGuideSheets(keep: string) {
-    const keys = [...this.entries.keys()].filter(k => k.startsWith('book/achievements/'));
+    const practice = keep.startsWith('book/practices/');
+    const prefix = practice ? keep.slice(0, keep.lastIndexOf('/') + 1) : 'book/achievements/';
+    const maximum = practice ? 1 : 3;
+    const keys = [...this.entries.keys()].filter(k => k.startsWith(prefix));
     for (const key of keys) {
-      if (keys.length <= 3) break;
+      if (keys.length <= maximum) break;
       const e = this.entries.get(key);
       if (key === keep || e?.state === 'loading') continue;
       this.entries.delete(key);
@@ -100,7 +108,7 @@ export class PanelImages {
   image(id: ImageId): HTMLImageElement | undefined {
     const ref = resolveImage(id);
     const e = ref && ref.kind !== 'icon' ? this.entries.get(ref.file) : undefined;
-    if (e?.state === 'ready' && ref?.kind === 'achievement') {
+    if (e?.state === 'ready' && (ref?.kind === 'achievement' || ref?.kind === 'practice')) {
       this.entries.delete(ref.file);
       this.entries.set(ref.file, e);
       this.trimGuideSheets(ref.file);
@@ -122,7 +130,7 @@ export class PanelImages {
         entry.done = new Promise<void>(resolve => {
           img.onload = () => {
             entry.state = img.naturalWidth > 0 ? 'ready' : 'missing';
-            if (ref.kind === 'achievement') this.trimGuideSheets(ref.file);
+            if (ref.kind === 'achievement' || ref.kind === 'practice') this.trimGuideSheets(ref.file);
             resolve();
           };
           img.onerror = () => {
@@ -296,7 +304,7 @@ function framedImage(g: CanvasRenderingContext2D, id: ImageId, x: number, y: num
   if (ref?.kind === 'icon') drawIcon(g, ref.icon, ref.id, ax, ay, aw, ah);
   else {
     const img = images.image(id);
-    if (img && ref?.kind === 'achievement') {
+    if (img && (ref?.kind === 'achievement' || ref?.kind === 'practice')) {
       g.drawImage(img, ref.x, ref.y, ref.w, ref.h, ax, ay, aw, ah);
     } else if (img) coverFit(g, img, ax, ay, aw, ah);
     else { placeholder(g, ax, ay, aw, ah); present = false; }
@@ -346,11 +354,12 @@ function drawIcon(g: CanvasRenderingContext2D, kind: 'item' | 'potion' | 'heart'
   g.fillStyle = css('limestone.hi'); g.fillRect(x, y, w, h);
   const fit = (pw: number, ph: number) => Math.max(1, Math.floor(Math.min(w * 0.72 / pw, h * 0.66 / ph)));
   let pic: HTMLCanvasElement;
+  let displayWidth: number, displayHeight: number;
   if (kind === 'heart') {
     const icon = HEART_HUD[id as HeartKind];
     const rows = icon.rows, pw = rows[0].length, ph = rows.length, k = fit(pw, ph);
     pic = document.createElement('canvas');
-    pic.width = pw * k; pic.height = ph * k;
+    pic.width = displayWidth = pw * k; pic.height = displayHeight = ph * k;
     const p = pic.getContext('2d')!;
     rows.forEach((r, yy) => [...r].forEach((ch, xx) => {
       const tok = icon.palette[ch];
@@ -360,15 +369,17 @@ function drawIcon(g: CanvasRenderingContext2D, kind: 'item' | 'potion' | 'heart'
   } else {
     const def = kind === 'item' ? ITEM_BY_ID.get(id) : flaskDef({ potion: id as PotionId });
     if (!def) { placeholder(g, x, y, w, h); return; }
-    pic = iconCanvas(def, fit(14, 14));
+    const scale = fit(iconDisplaySize(1), iconDisplaySize(1));
+    pic = iconCanvas(def, scale);
+    displayWidth = displayHeight = iconDisplaySize(scale);
   }
-  const px = Math.round(x + (w - pic.width) / 2), py = Math.round(y + (h - pic.height) / 2 - h * 0.03);
+  const px = Math.round(x + (w - displayWidth) / 2), py = Math.round(y + (h - displayHeight) / 2 - h * 0.03);
   g.save();
   g.globalAlpha = 0.22; g.fillStyle = css('limestone.dark');
-  g.beginPath(); g.ellipse(x + w / 2, py + pic.height + h * 0.045, pic.width * 0.42, h * 0.035, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(x + w / 2, py + displayHeight + h * 0.045, displayWidth * 0.42, h * 0.035, 0, 0, Math.PI * 2); g.fill();
   g.restore();
   g.imageSmoothingEnabled = false;
-  g.drawImage(pic, px, py);
+  g.drawImage(pic, px, py, displayWidth, displayHeight);
   g.imageSmoothingEnabled = true;
 }
 
@@ -483,7 +494,36 @@ function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number,
   g.closePath();
 }
 
+function carvePotionPlate(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'plate' }>, voice: PanelVoice, images: PanelImages, over: string[], missing: ImageId[]) {
+  if (!framedImage(g, p.image, 40, 40, 248, 300, images)) missing.push(p.image);
+  block(g, 'ingredient origin', potionGuideOrigin(voice.lang), 46, 358, 236, 5, { from: 20, to: 17 }, 1.14, 'italic', SANS, 'ink.bevel', over);
+  block(g, 'title', p.title, 320, 38, 536, 2, { from: 39, to: 31 }, 1.02, 'bold', SANS, 'ink.line', over);
+  oneLine(g, 'duration', p.subtitle, 320, 122, 536, { from: 24, to: 22 }, 'italic', SANS, 'ink.bevel', over);
+  carveRule(g, 320, 152, 536, 3);
+  block(g, 'effect', p.text, 320, 164, 536, 4, { from: 25, to: 18 }, 1.02, '', SANS, 'ink.line', over);
+  const rows = potionGuideRecipes(voice.lang, p.potion!);
+  for (const [i, row] of rows.entries()) {
+    const y = 266 + i * 87;
+    carveRule(g, 320, y, 536, 2);
+    oneLine(g, `recipe ${i + 1} label`, row.label, 320, y + 9, 350, { from: 23, to: 20 }, 'bold', SANS, 'ink.bevel', over);
+    block(g, `recipe ${i + 1} ingredients`, row.text, 320, y + 37, 536, i ? 3 : 2, { from: 23, to: 18 }, 1.09, '', SANS, 'ink.line', over);
+    g.save();
+    g.imageSmoothingEnabled = false;
+    row.icons.forEach((ingredient, j) => {
+      const icon = potionGuideIcon(ingredient);
+      const canvas = ingredient.material !== undefined ? materialCanvas(ingredient.material) : icon ? iconCanvas(icon, 2) : undefined;
+      if (!canvas) return;
+      const x = 854 - (row.icons.length - j) * 38;
+      g.fillStyle = 'rgba(255,255,255,.25)';
+      g.fillRect(x, y + 3, 32, 32);
+      g.drawImage(canvas, x + 2, y + 5, 28, 28);
+    });
+    g.restore();
+  }
+}
+
 function carvePlate(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'plate' }>, voice: PanelVoice, images: PanelImages, over: string[], missing: ImageId[]) {
+  if (p.potion) { carvePotionPlate(g, p, voice, images, over, missing); return; }
   if (!framedImage(g, p.image, 40, 40, 360, 432, images)) missing.push(p.image);
   diamond(g, 444, 74, 12);
   oneLine(g, 'title', p.title, 468, 48, 388, { from: 48, to: 32 }, 'bold', SANS, 'ink.line', over);
@@ -520,7 +560,7 @@ function carveProse(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'pr
     g.fillStyle = css('ink.line'); g.fillText(first, x, top + lh + 26);
   }
   const measureAt = measurer(g, '', SERIF);
-  const fit = fitBlock(rest, width, 8, { from: px, to: px }, measureAt, { first: indent, lines: drop ? 2 : 0 });
+  const fit = fitBlock(rest, width, 8, { from: px, to: p.text.length > 320 ? 26 : px }, measureAt, { first: indent, lines: drop ? 2 : 0 });
   if (!fit.fits) over.push('text');
   font(g, '', fit.px, SERIF);
   fit.lines.forEach((line, i) => carveText(g, line, x + (i < 2 ? indent : 0), top + i * lh, 'ink.line'));
@@ -542,7 +582,7 @@ function carveProse(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'pr
 function carveImage(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'image' }>, images: PanelImages, over: string[], missing: ImageId[]) {
   const loaded = images.image(p.image);
   const ref = resolveImage(p.image);
-  const natural: Size | undefined = loaded ? ref?.kind === 'achievement' ? { w: ref.w, h: ref.h } : { w: loaded.naturalWidth, h: loaded.naturalHeight } : undefined;
+  const natural: Size | undefined = loaded ? (ref?.kind === 'achievement' || ref?.kind === 'practice') ? { w: ref.w, h: ref.h } : { w: loaded.naturalWidth, h: loaded.naturalHeight } : undefined;
   const caption = p.caption;
   const multiline = caption?.includes('\n') ?? false;
   const range = { from: IMAGE_CAPTION.from, to: IMAGE_CAPTION.to };
@@ -729,6 +769,23 @@ export class Tablets {
         material.userData.holoOpacityGain.value = Math.min(1, material.userData.holoOpacityGain.value + 0.5);
       }
       return slot.canvas;
+    }
+    return null;
+  }
+
+  /**
+   * A shot at a tutorial projector's lamp (issue #1086): the seed of light under a shown panel, and the zone round it
+   * (`PROJECTOR_REACH` past the shot's own radius `r`). Returns the panel's canvas, or null. Any intention counts.
+   */
+  lampAt(x: number, y: number, z: number, r: number): HTMLCanvasElement | null {
+    for (const slot of this.slots.values()) {
+      if (!slot.shown || !slot.mesh.visible) continue;
+      const h = (slot.mesh.geometry as THREE.PlaneGeometry).parameters.height;
+      // the seed in the sheet's own frame (panel-holo.ts holoEmitter): under the sheet, out from the wall
+      const lx = 0, ly = -h / 2 - SEED_DROP, lz = SEED_OUT;
+      const c = Math.cos(slot.mesh.rotation.y), s = Math.sin(slot.mesh.rotation.y);
+      const sx = slot.mesh.position.x + lx * c + lz * s, sy = slot.mesh.position.y + ly, sz = slot.mesh.position.z - lx * s + lz * c;
+      if (Math.hypot(x - sx, y - sy, z - sz) <= r + PROJECTOR_REACH) return slot.canvas;
     }
     return null;
   }

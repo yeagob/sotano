@@ -2,13 +2,13 @@
 
 Up: [Practices](README.md) · Issue #52
 
-Three practices that change what the hand carries, what it can take back from a table, and who stands beside you: Furoshiki (the hand), Kinship (the allies) and Apprenticeship (the alembic and the kitchen). Each has a positive outcome, in its special cases too.
+Three practices that change what the hand carries, what it can take back from a table, and who stands beside you: Take Responsibility (the hand), Kinship (the allies) and Apprenticeship (the alembic and the kitchen). Each has a positive outcome, in its special cases too.
 
-## Furoshiki (body, blocks)
+## Take Responsibility (`furoshiki`; body, blocks)
 
-- **Meaning:** one cloth, folded with care, carries more than a bag. Inspired by the Japanese wrapping cloth.
+- **Meaning:** owning a mistake makes it possible to put right what can still be changed.
 - **Path:** body. **Quality** 2. **Pool** treasure 1.
-- **Effect:** carry 2 more things in your hand (the `carry` stat, +2 on top of the base two).
+- **Effect:** adds 3 inventory slots on the first copy and 2 per extra copy (the `carry` stat, subject to the shared nine-slot limit).
 - **Hand:** the slots past the base two are drawn dimmer (opacity 0.55), so the player reads the base hand first. The slots are the ordinary hand slots; nothing else changes about carrying (selection, drops, throws).
 - **Positive outcome:** more carried things, with no cost.
 

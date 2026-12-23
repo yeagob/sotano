@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Intents, intentFromStats, intentLook, intentPowerLevel, GHOSTS_MAX, POWER_MAX, type IntentHooks } from '../src/combat/intents';
+import { SPECTRAL_INTENT } from '../src/combat/spectral';
 import { BASE_STATS } from '../src/core/stats';
 import { DebrisSystem, DEBRIS_LIFETIME, DEBRIS_SHRINK } from '../src/physics/debris';
 
@@ -25,6 +26,27 @@ function rig(blocks: Set<string>, tier = 0) {
 }
 
 const wall = (n: number) => new Set(Array.from({ length: n }, (_, i) => `${3 + i},0,0`));
+
+describe('ordinary intentions inherit the same independent statistics', () => {
+  it('passes the intended Force, excavation and radius once to contacts', () => {
+    const spec=intentFromStats({...BASE_STATS,damage:5.5,mining:5.5,size:1.5},'negative');
+    const actorDamage:number[]=[], blockMining:number[]=[], radii:number[]=[];
+    const actor=new Intents(new THREE.Scene(), {
+      solid:()=>false,hitBlock:()=>false,tier:()=>0,debrisAt:()=>-1,hitDebris(){},
+      enemyAt:(_x,_y,_z,r)=>{radii.push(r);return 1;},hitEnemy:(_id,_v,hit)=>actorDamage.push(hit.damage),
+      splash(){},hit(){},nearestBlock:()=>null,nearestEnemy:()=>null,
+    });
+    const block=new Intents(new THREE.Scene(), {
+      solid:(x,y,z)=>x===2&&y===0&&z===0, hitBlock:(_hit,shot)=>{blockMining.push(shot.mining);return false;},
+      tier:()=>0,debrisAt:()=>-1,hitDebris(){},enemyAt:()=>-1,hitEnemy(){},splash(){},hit(){},nearestBlock:()=>null,nearestEnemy:()=>null,
+    });
+    const origin=new THREE.Vector3(.5,.5,.5), direction=new THREE.Vector3(1,0,0);
+    actor.fire(spec,origin,direction,new THREE.Vector3()); block.fire(spec,origin,direction,new THREE.Vector3());
+    for(let i=0;i<60;i++){actor.update(1/60);block.update(1/60);}
+    expect(actorDamage).toEqual([5.5]); expect(blockMining).toEqual([5.5]);
+    expect(radii).toHaveLength(1);expect(radii[0]).toBeCloseTo(.18);
+  });
+});
 
 describe('voxel collision events (#948)', () => {
   it('forwards the exact raycast cell at a corner, without changing the impact point', () => {
@@ -191,5 +213,49 @@ describe('the look of an intention grows with its power (#111)', () => {
     expect(intentPowerLevel(1)).toBe(0);
     expect(intentPowerLevel(7)).toBeCloseTo(1 / POWER_MAX);
     expect(intentPowerLevel(1e6)).toBe(1);
+  });
+});
+
+describe('spectral intentions', () => {
+  for (const polarity of ['positive','negative'] as const) {
+    it(`crosses unbroken cells once and reaches a projection in ${polarity} polarity`, () => {
+      const blocks: number[] = [];
+      const targets: string[] = [];
+      const system = new Intents(new THREE.Scene(), {
+        solid: x => [2,3,4,5].includes(x), spectralPass: x => [2,3,4,5].includes(x),
+        spectralBoundary: x => x >= 9, tier: () => 3,
+        hitBlock: hit => { blocks.push(hit.x); return false; },
+        debrisAt: () => -1, hitDebris: () => {},
+        enemyAt: x => x >= 6 && x < 7 ? 1 : -1,
+        hitEnemy: (_id, _vel, spec) => targets.push(spec.polarity),
+        splash: () => {}, hit: () => {}, nearestBlock: () => null, nearestEnemy: () => null,
+      });
+      const spec = { ...intentFromStats(BASE_STATS, polarity), speed: 20, flight: 5, tags: new Set([SPECTRAL_INTENT]) };
+      system.fire(spec, new THREE.Vector3(.5,.5,.5), new THREE.Vector3(1,0,0), new THREE.Vector3());
+      for (let n=0; n<85; n++) system.update(1/60);
+      expect(blocks).toEqual([2,3,4,5]);
+      expect(targets).toEqual([polarity]);
+    });
+  }
+
+  it.each(['protected cell', 'world boundary'])('does not cross a %s even with another practice’s phase or pierce', stop => {
+    const contacts: number[] = [];
+    let actorHits = 0;
+    const system = new Intents(new THREE.Scene(), {
+      solid: x => x === 2 || (x === 3 && stop === 'protected cell'),
+      spectralPass: x => x === 2,
+      spectralBoundary: x => x === 3 && stop === 'world boundary',
+      tier: () => 0,
+      hitBlock: hit => { contacts.push(hit.x); return true; },
+      debrisAt: () => -1, hitDebris: () => {}, enemyAt: x => x >= 4 ? 1 : -1,
+      hitEnemy: () => { actorHits++; }, splash: () => {}, hit: () => {},
+      nearestBlock: () => null, nearestEnemy: () => null,
+    });
+    const spec = { ...intentFromStats(BASE_STATS, 'negative'), speed: 20, flight: 5,
+      phase: 5, pierce: 5, tags: new Set([SPECTRAL_INTENT]) };
+    system.fire(spec, new THREE.Vector3(.5, .5, .5), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    for (let n = 0; n < 85; n++) system.update(1 / 60);
+    expect(contacts).toEqual(stop === 'protected cell' ? [2,3] : [2]);
+    expect(actorHits).toBe(0);
   });
 });

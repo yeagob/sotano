@@ -16,7 +16,7 @@ export const POTION_IDS = [
   'tender-tincture', 'tender-cordial', 'tender-elixir',
   'steadfast-tincture', 'steadfast-cordial', 'steadfast-elixir',
   'echo-draught',
-  'stride-tonic', 'folding-tincture',
+  'folding-tincture',
   'starlight-draught',
   'reconsidering-tincture',
   'shedding-draught',
@@ -31,7 +31,7 @@ export const POTION_IDS = [
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
-export interface Flask { potion: PotionId; iced?: true; extraSeconds?: number; echo?: string }
+export interface Flask { unexpectedSpent?: true; potion: PotionId; iced?: true; extraSeconds?: number; echo?: string }
 
 export type Duration =
   | { kind: 'instant' }
@@ -170,7 +170,6 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'steadfast-cordial': potion('steadfast-cordial', 'will', 'path.will.glow', ROOMS(3), 2, { stats: [mul('damage', 1.3)] }),
   'steadfast-elixir': potion('steadfast-elixir', 'will', 'path.will.dark', FLOOR, 2, { stats: [mul('damage', 1.3), mul('fireRate', 1.2)] }),
   'echo-draught': potion('echo-draught', 'mind', 'path.milagros.base', ROOMS(2), 3, { echo: true }),
-  'stride-tonic': potion('stride-tonic', 'body', 'mat.youngleaf.hi', ROOMS(3), 1, { stats: [{ stat: 'run', layer: 'add', value: 1 }] }),
   'folding-tincture': potion('folding-tincture', 'body', 'mat.dirt.hi', ROOMS(3), 1, { stats: [{ stat: 'crouch', layer: 'add', value: 1 }] }),
   'starlight-draught': potion('starlight-draught', 'will', 'light.gold', INSTANT, 2, { action: startStar }),
   'reconsidering-tincture': potion('reconsidering-tincture', 'mind', 'ore.verdigris.hi', INSTANT, 2, { action: reconsider }),
@@ -213,7 +212,8 @@ export function flaskDef(f: Flask): Pick<PartDef, 'id' | 'icon' | 'color'> {
 }
 
 export function carriedDef(c: PartDef | Flask): Pick<PartDef, 'id' | 'icon' | 'color'> {
-  return isFlask(c) ? flaskDef(c) : c;
+  if (isFlask(c)) return flaskDef(c);
+  return c.familyItem ? { id: c.familyItem.id, icon: c.familyItem.icon, color: c.color } : c;
 }
 
 /** The kitchen's meals are food, not bottles (issue #291): a chicken drumstick for the flesh meal, a bowl of soup for the hearty one. */

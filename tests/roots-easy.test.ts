@@ -67,12 +67,16 @@ const shape = (f: FloorResult) => JSON.stringify({
  *  Re-recorded at GEN_VERSION 45 (the windbreak room of floors 3 and 4, issue #451, joins the template pool): floor 0 and its band
  *  are unchanged; the world and floors 1 to 9 moved. At v49 roots remain visible where the carved shell meets them and new upper branches reach inward.
  *  At v50 (issue #579) the roots are many more, reach floor 5 and grow into the rooms of floors 1 to 5: the band and the world move.
- *  At v51 (#292), labs on even floors claim their second cell. The floor-0 shape and band stay unchanged. */
+ *  At v51 (#292), labs on even floors claim their second cell. The floor-0 shape and band stay unchanged.
+ *  Re-recorded at GEN_VERSION 63 (issue #944): older generators are gone, so the pins are the current world's; nothing in the
+ *  current world changed (the pins were generation 56's until then). Re-recorded at GEN_VERSION 64 (the deep circles' pacing,
+ *  issue #488): the world and floors 1 to 9 moved; floor 0 and its band are unchanged. Re-recorded at GEN_VERSION 65: the priority practice review changes the Roots
+ *  gentle practice reservations and thus only floor 0 shape. The band, world voxels and floors 1–9 remain byte-identical. */
 const BASELINE: Record<string, { shape: number; band: number; world: number; floors1to9: number }> = {
-  '1/0': { shape: 396167822, band: 4158144612, world: 582709306, floors1to9: 4133068087 },
-  '1/22': { shape: 625765959, band: 331525030, world: 3184626184, floors1to9: 4133068087 },
-  '48879/0': { shape: 3022145046, band: 21609910, world: 270731735, floors1to9: 1080951316 },
-  '48879/22': { shape: 3385727867, band: 739517532, world: 805830205, floors1to9: 1080951316 },
+  '1/0': { shape: 869605571, band: 4234737251, world: 790084710, floors1to9: 3198021997 },
+  '1/22': { shape: 4159861510, band: 613384929, world: 2273725300, floors1to9: 3198021997 },
+  '48879/0': { shape: 1376172859, band: 19615203, world: 3453569845, floors1to9: 2697875260 },
+  '48879/22': { shape: 3301277642, band: 2132429273, world: 3516396927, floors1to9: 2697875260 },
 };
 
 // ── the walker's routes: door middles and room centres, in the frame each room is carved in ──
@@ -192,7 +196,7 @@ describe('the option off is the teaching layout, byte for byte (EASY-LAYOUT §9.
     for (const seed of SEEDS) for (const level of [0, 22]) for (const carve of [{ mastery: level }, { mastery: level, easyRoots: false }]) {
       // the pins predate issue #902's curve: level 22 is carved on the old curve, which a resumed old run still uses,
       // so this also checks that curve regenerates floor 0 byte for byte (level 0 is the same on both curves)
-      const run = buildRun(seed, undefined, undefined, { ...carve, rootsCurve: ROOTS_CURVE_LEGACY, generation: 56 });
+      const run = buildRun(seed, undefined, undefined, { ...carve, rootsCurve: ROOTS_CURVE_LEGACY, branchMobilityOnly: false });
       const pinned = BASELINE[`${seed}/${level}`];
       const where = `seed ${seed}, level ${level}, ${JSON.stringify(carve)}`;
       expect(fnv(shape(run.floors[0])), `${where}: floor 0`).toBe(pinned.shape);

@@ -35,7 +35,7 @@ const GALLERIES = TREE_STORIES.findIndex(s => s.key === 'galleries');
 function tree(seed: number, stories: readonly number[] = TREE_STORIES.map((_, i) => i), layout = NEW_TREE_LAYOUT) {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) w.data[w.idx(x, SURFACE_Y, z)] = MAT.grass;
-  const t = new GiantTree(w, SURFACE_Y, i => new Rng(seed * 31 + i), undefined, undefined, undefined, layout);
+  const t = new GiantTree(w, SURFACE_Y, i => new Rng(seed * 31 + i), undefined, undefined, layout);
   for (const i of stories) t.grow(i);
   return { w, t };
 }
@@ -758,8 +758,8 @@ describe('the branches\' gifts and what the six open (src/game/branch-gifts.ts)'
       expect(b.course).toBe(true);
       expect([g.x, g.y, g.z]).toEqual([b.ball[0] + 0.5, b.ball[1], b.ball[2] + 0.5]);
     }
-    // the owner's six (#891): Fartlek, Double Jump, Yielding to the Wall, Wall Jump, Irimi, Ledge Grab
-    expect(gifts.map(g => g.item)).toEqual(['fartlek', 'double-jump', 'wall-slide', 'wall-jump', 'irimi', 'ledge-grab']);
+    // the owner's six (#891; Tender la mano in Fartlek's place, #1076): Lend a Hand, Double Jump, Yielding to the Wall, Wall Jump, Irimi, Ledge Grab
+    expect(gifts.map(g => g.item)).toEqual(['lend-a-hand', 'double-jump', 'wall-slide', 'wall-jump', 'irimi', 'ledge-grab']);
   });
 
   it('the moment comes only when all six are held; the "Andar despacio" hook names the walk-slow practice and the hall\'s centre', () => {

@@ -21,7 +21,7 @@ describe('authored landmark achievements', () => {
   });
   it('excludes retired rows, but requires book completion and the landmark practices for current 100%', () => {
     const active = contentIds().achievements;
-    for(const id of ['book.page.54','book.page.100','completion.full']) expect(active).not.toContain(id);
-    for(const id of ['book.page.7','book.back','book.complete','book.page.69','landmark.port','landmark.ice','landmark.mountain','landmark.desert.journey']) expect(active).toContain(id);
+    for(const id of ['book.page.54','book.page.100','book.page.7','book.page.69','projections.converted','projections.destroyed','completion.full']) expect(active).not.toContain(id);
+    for(const id of ['book.section.tutorial','book.section.achievements','book.section.practices','book.back','book.complete','meditation.kundalini','landmark.port','landmark.ice','landmark.mountain','landmark.desert.journey']) expect(active).toContain(id);
   });
 });

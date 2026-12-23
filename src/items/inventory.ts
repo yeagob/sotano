@@ -13,9 +13,9 @@
 
 import { isChakra, KUNDALINI_ITEM } from '../content/chakras';
 import { Rng } from '../core/rng';
-import { StatSheet, diffStats, type Stats } from '../core/stats';
+import { StatSheet, diffStats, type StatMod, type Stats } from '../core/stats';
 import type { GameBus, WeaponId } from '../game/events';
-import { copyMods, isStackable, type HostApi, type ItemApi, type ItemDef, type ItemInstance, type Req, type SynergyDef } from './types';
+import { copyMods, copyLimit, isStackable, type HostApi, type ItemApi, type ItemDef, type ItemInstance, type Req, type SynergyDef } from './types';
 import type { Params } from '../i18n';
 
 export interface GainResult {
@@ -42,6 +42,10 @@ export class Inventory {
     private api: () => HostApi,
     /** The RNG for one held copy of an item: `fork('item', id, copyIndex)` in the game. */
     private rngFor: (id: string, copy: number) => Rng = (id, copy) => new Rng(id.length * 7919 + copy),
+    /** Retired items (paused, #997): gained never, but a saved copy restores here, inert. Not in `catalog`. */
+    private retired: ReadonlyMap<string, ItemDef> = new Map(),
+    /** Profile-owned synergies still use the same installed source as live prerequisites. */
+    private hasProfileSynergy: (id: string) => boolean = () => false,
   ) {}
 
   /** Per-copy RNGs, kept across rebuilds so a pickup doesn't replay another item's rolls. */
@@ -97,6 +101,8 @@ export class Inventory {
   /** How the player casts now: resolved on every rebuild (docs/architecture/WEAPONS.md §1). */
   get weapon(): WeaponId { return this.activeWeapon; }
   has(id: string) { return this.held.some(i => i.def.id === id); }
+  copyCount(id: string) { return this.held.reduce((n, it) => n + Number(it.def.id === id), 0); }
+  canGainCopy(def: ItemDef) { const limit = copyLimit(def); return limit === Infinity || this.copyCount(def.id) < limit; }
   countTag(tag: string) {
     // The Serpent has a primary path in the catalogue/editor, but grants one slot in every chakra.
     if (!isChakra(tag)) return this.held.filter(i => !i.def.harmful && i.def.tags?.includes(tag)).length;
@@ -105,22 +111,43 @@ export class Inventory {
   /** Effective current sheet if all held copies of this practice were absent. This is read-only:
    * neither the live sheet, inventory nor hooks/RNGs are mutated. External runtime modifiers stay fixed. */
   statsWithoutPractice(id: string): Stats | null {
-    const omitted = this.held.filter(it => it.def.id === id);
-    if (!omitted.length) return null;
-    const remaining = this.held.filter(it => it.def.id !== id);
-    const has = (itemId: string) => remaining.some(it => it.def.id === itemId);
+    return this.has(id) ? this.statsWithCopies(id, 0) : null;
+  }
+
+  /** Effective current sheet with exactly `n` copies of a practice (the copy preview, issue #950). Held copies past
+   *  `n` are left out; missing copies are added as the next copies would be gained (their own copy modifiers, stacks at
+   *  their start). Synergies follow the counterfactual set. Read-only, like `statsWithoutPractice`. Null when the
+   *  practice is unknown or `n` is over its copy limit. */
+  statsWithCopies(id: string, n: number): Stats | null {
+    const def = this.catalog.get(id) ?? this.held.find(it => it.def.id === id)?.def;
+    if (!def || n < 0 || n > copyLimit(def)) return null;
+    const mine = this.held.filter(it => it.def.id === id);
+    const dropped = new Set(mine.slice(n));
+    const added = Math.max(0, n - mine.length);
+    const defs = [...this.held.filter(it => !dropped.has(it)).map(it => it.def), ...Array.from({ length: added }, () => def)];
+    const has = (itemId: string) => defs.some(d => d.id === itemId);
     const countTag = (tag: string) => {
-      if (!isChakra(tag)) return remaining.filter(it => !it.def.harmful && it.def.tags?.includes(tag)).length;
-      return remaining.filter(it => it.def.id !== KUNDALINI_ITEM && !it.def.harmful && it.def.tags?.includes(tag)).length + Number(has(KUNDALINI_ITEM));
+      if (!isChakra(tag)) return defs.filter(d => !d.harmful && d.tags?.includes(tag)).length;
+      return defs.filter(d => d.id !== KUNDALINI_ITEM && !d.harmful && d.tags?.includes(tag)).length + Number(has(KUNDALINI_ITEM));
     };
-    const sources = new Set<string>();
-    for (const it of omitted) { sources.add(`item:${it.uid}`); sources.add(`item:${it.uid}:stack`); }
-    for (const synergy of this.active) {
-      if (!synergy.requires.every(req => typeof req === 'string' ? has(req) : countTag(req.tag) >= (req.count ?? 1))) {
-        sources.add(`syn:${synergy.id}`);
+    const without = new Set<string>();
+    for (const it of dropped) { without.add(`item:${it.uid}`); without.add(`item:${it.uid}:stack`); }
+    const extra: StatMod[] = [];
+    for (let k = 0; k < added; k++) {
+      const index = mine.length + k, source = `preview:${id}:${index}`;
+      for (const m of copyMods(def, index)) extra.push({ ...m, source, family: id });
+      const stacks = def.stack?.initial ?? 0;
+      for (const m of stacks > 0 ? def.stack!.stats : []) {
+        extra.push({ stat: m.stat, layer: m.layer, value: m.layer === 'mul' ? 1 + (m.value - 1) * stacks : m.value * stacks, source: `${source}:stack` });
       }
     }
-    return this.stats.withoutSources(sources);
+    const activeNow = new Set(this.active.map(s => s.id));
+    for (const synergy of this.synergies) {
+      const would = this.hasProfileSynergy(synergy.id) || synergy.requires.every(req => typeof req === 'string' ? has(req) : countTag(req.tag) >= (req.count ?? 1));
+      if (activeNow.has(synergy.id) && !would) without.add(`syn:${synergy.id}`);
+      if (!activeNow.has(synergy.id) && would) for (const m of copyMods(synergy, 0)) extra.push({ ...m, source: `preview:syn:${synergy.id}` });
+    }
+    return this.stats.counterfactual(without, extra);
   }
 
   hasTag(tag: string) { return this.countTag(tag) > 0; }
@@ -130,17 +157,17 @@ export class Inventory {
   gain(id: string): GainResult | null {
     const def = this.catalog.get(id);
     if (!def) { console.warn(`[items] unknown item "${id}"`); return null; }
-    if (!isStackable(def) && this.has(id)) return null;
+    if (!this.canGainCopy(def)) return null;
     if (def.harmful && this.held.some(i => i.def.harmful)) return null;
     if (def.companion && this.escort && this.escort.quality >= def.quality) return null;
     const before: Stats = { ...this.stats.all };
     if (def.companion) this.held = this.held.filter(i => !i.def.companion);
     const wasActive = new Set(this.active.map(s => s.id));
-    const instance: ItemInstance = { uid: this.nextUid++, def, stacks: 0 };
+    const instance: ItemInstance = { uid: this.nextUid++, def, stacks: def.stack?.initial ?? 0 };
     this.held.push(instance);
     this.rebuild();
     const copy = this.held.filter(h => h.def.id === id).length - 1;
-    def.onGain?.(this.scoped(def, `item:${instance.uid}`, this.itemRng(id, copy), instance));
+    def.onGain?.(this.scoped(def, `item:${instance.uid}`, this.itemRng(id, copy), instance), before);
     return {
       instance,
       changes: diffStats(before, this.stats.all),
@@ -172,23 +199,29 @@ export class Inventory {
     return this.held.filter(i => !newRun || !i.def.harmful).map(i => (i.stacks > 0 ? { id: i.def.id, stacks: i.stacks } : i.def.id));
   }
 
-  /** Restores from saved items. Does not run `onGain` (those effects already happened). */
-  restore(saved: readonly SavedItem[]) {
+  /** Restores from saved items. Does not run `onGain` (those effects already happened). A retired item stays held. */
+  restore(saved: readonly SavedItem[], continuing = false) {
     this.held = [];
     this.rngs.clear();
     for (const s of saved) {
       const id = typeof s === 'string' ? s : s.id;
-      const def = this.catalog.get(id);
+      const def = this.catalog.get(id) ?? this.retired.get(id);
       if (!def) { console.warn(`[items] restore: unknown item "${id}" skipped`); continue; }
-      if (!isStackable(def) && this.has(id)) continue;
       if (def.harmful && this.held.some(i => i.def.harmful)) continue;
       if (def.companion) {
         if (this.held.some(i => i.def.companion && i.def.quality >= def.quality)) continue;
         this.held = this.held.filter(i => !i.def.companion);
       }
       const raw = typeof s === 'string' ? 0 : Math.floor(s.stacks);
-      const stacks = Number.isFinite(raw) ? Math.min(def.stack?.max ?? 0, Math.max(0, raw)) : 0;
-      this.held.push({ uid: this.nextUid++, def, stacks });
+      const stacks = Math.min(def.stack?.max ?? 0, Math.max(def.stack?.initial ?? 0, Number.isFinite(raw) ? raw : 0));
+      const preserveLegacy = continuing && def.preserveLegacyCopiesOnContinue === true;
+      const existing = isStackable(def) || preserveLegacy ? undefined : this.held.find(copy => copy.def.id === id);
+      if (existing) {
+        // Legacy copies of a now-unique practice may record the same drinks. Keep the highest tier, without double-counting.
+        existing.stacks = Math.max(existing.stacks, stacks);
+        continue;
+      }
+      if (preserveLegacy || this.canGainCopy(def)) this.held.push({ uid: this.nextUid++, def, stacks });
     }
     this.rebuild();
   }
@@ -202,7 +235,7 @@ export class Inventory {
     this.stats.removeSources(this.installed);
     this.installed.clear();
 
-    this.active = this.synergies.filter(s => s.requires.every(r => this.meets(r)));
+    this.active = this.synergies.filter(s => this.hasProfileSynergy(s.id) || s.requires.every(r => this.meets(r)));
     const suppressed = new Set(this.active.flatMap(s => s.suppress ?? []));
 
     const copies = new Map<string, number>();
@@ -259,7 +292,12 @@ export class Inventory {
     const source = `item:${copy.uid}:stack`;
     this.stats.removeSource(source);
     if (!copy.def.stack || copy.stacks <= 0) return;
-    for (const m of copy.def.stack.stats) this.stats.add({ stat: m.stat, layer: 'add', value: m.value * copy.stacks, source });
+    for (const m of copy.def.stack.stats) {
+      // The matching step is repeated in percentage points, not compounded per meal/potion.
+      const steps = copy.stacks + (copy.def.stack.firstDouble ? 1 : 0);
+      const value = m.layer === 'mul' ? 1 + (m.value - 1) * steps : m.value * steps;
+      this.stats.add({ stat: m.stat, layer: m.layer, value, source });
+    }
     this.installed.add(source);
   }
 
@@ -270,6 +308,7 @@ export class Inventory {
     const family = copy ? ownerId : undefined;
     for (const m of copyMods(e, index)) this.stats.add({ ...m, source, family });
     for (const h of e.hooks ?? []) {
+      if (h.oncePerPractice && copy && index > 0) continue;
       if (h.id && suppressed.has(`${ownerId}.${h.id}`)) continue;
       const only = h.target && h.target !== 'any' ? h.target : null;
       bus.on(h.event, {

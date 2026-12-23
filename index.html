@@ -88,9 +88,6 @@
     html, body { margin: 0; height: 100%; background: var(--pal-ink-void); overflow: hidden; color: var(--ui-text);
       font: 15px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; user-select: none; }
     #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-    #resume-backdrop, .resume-backdrop-source { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    #resume-backdrop { object-fit: cover; }
-    .resume-backdrop-source { border: 0; opacity: 0; }
     img { image-rendering: pixelated; }
     /* the cellar slate: ink panel, ink outline, inner bevel, chamfered corners, no radius, no blur */
     .slate { background: color-mix(in srgb, var(--ui-panel) 95%, transparent); outline: 1px solid var(--ui-line);
@@ -100,6 +97,15 @@
 
     /* crosshair: shape, not colour */
     #crosshair { position: fixed; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; pointer-events: none; }
+    #spider-sense { position: fixed; inset: 0; z-index: 8; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 20% 17% at var(--sense-x, 50%) var(--sense-y, 100%), var(--pal-attack-red-base), transparent 80%); }
+    #patience-charge { position: relative; width: 84px; height: 2px; margin: 8px 0 7px; background: rgba(38,35,29,.68); box-shadow: 0 0 0 1px rgba(18,16,12,.8); }
+    #patience-charge i { display: block; width: 100%; height: 100%; background: var(--pal-patience-charge); transform: scaleX(var(--charge, 0)); transform-origin: left center; }
+    #patience-charge.ready i { background: var(--pal-patience-ready); }
+    #patience-charge.ready::after { content: ''; position: absolute; left: calc(50% - 1.5px); top: 5px; width: 3px; height: 3px; transform: rotate(45deg); background: var(--pal-patience-ready); }
+    @media (prefers-reduced-motion: no-preference) {
+      #patience-charge.ready { animation: patience-ready 180ms ease-out; }
+      @keyframes patience-ready { from { box-shadow: 0 0 5px 2px color-mix(in srgb, var(--pal-patience-glow) 75%, transparent); } }
+    }
     #crosshair::before, #crosshair::after { content: ""; position: absolute; background: var(--ui-text); box-shadow: 0 0 0 1px var(--ui-line); }
     #crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
     #crosshair::after { top: 8px; left: 0; height: 2px; width: 18px; }
@@ -129,7 +135,7 @@
     /* invulnerable: steady at 55 % with a paper outline (the 5.5 Hz blink is gone) */
     #hearts.safe > .heart { opacity: .55; outline: 1px solid var(--ui-text); }
     /* low health: the last heart beats at 1.1 Hz */
-    #hearts.low > .heart:last-child { animation: beat .9s ease-in-out infinite; }
+    #hearts.low > .heart:last-child:not([data-heart=star]) { animation: beat .9s ease-in-out infinite; }
     .heart.layer { background-image: none; }
     .heart.full.k-blue { background-image: var(--ico-heartBlue); }
     .heart.full.k-black { background-image: var(--ico-heartBlack); }
@@ -137,6 +143,16 @@
     .heart.full.k-berserker { background-image: var(--ico-heartBerserker); }
     /* the blood heart's provisional container: the empty outline, with its fill rising from the bottom (#498) */
     .heart.full.k-blood { background-image: var(--ico-heartBlood); }
+    #hearts > .heart { --gain-glow: var(--ui-heart); transform-origin: 50% 65%; }
+    #hearts [data-heart=blue] { --gain-glow: var(--pal-heart-blue-base); }
+    #hearts [data-heart=black] { --gain-glow: var(--pal-heart-black-base); }
+    #hearts [data-heart=stone], #hearts [data-heart=star] { --gain-glow: var(--ui-gold); }
+    #hearts [data-heart=berserker] { --gain-glow: var(--pal-heart-berserker-ember); }
+    .heart.full.k-star { background-image: var(--ico-heartStar); }
+    /* Leave room for the minimap, safe-area inset and spirit number on narrow/tall screens. */
+    @media (max-width: 600px) {
+      #hearts { flex-wrap: wrap; max-width: min(calc(96 * var(--u)), 65vw); }
+    }
     #hearts.star > .heart { outline: 1px solid var(--star-glow); filter: drop-shadow(0 0 3px var(--star-glow)); }
     body.berserk #hearts > .heart.layer:has(.k-berserker) { filter: drop-shadow(0 0 4px var(--berserk-glow)); }
     @keyframes beat { 50% { transform: scale(1.12); } }
@@ -157,6 +173,35 @@
     #status[data-polarity="negative"] #bombs { color: var(--pal-ink-void);
       text-shadow: 1px 0 var(--pal-bone-dim), -1px 0 var(--pal-bone-dim), 0 1px var(--pal-bone-dim), 0 -1px var(--pal-bone-dim); }
     .ico.key { background-image: var(--ico-key); }
+    /* pickup feedback (#1083, src/game/counter-pulse.ts): when the count rises the counter grows to 1.5x from its left
+       edge (so it stays in the corner), shakes once sideways, damped, and settles in 0.6 s, with up to 8 square sparks of
+       its own colour that fly 10 to 18 px out and fade in 0.5 s. Under reduced motion only the grow stays. Art:
+       provisional until the gallery gate. */
+    .counter { transform-origin: left center; }
+    .counter.pulse { animation: counter-pulse .6s cubic-bezier(.2, .7, .3, 1); }
+    @keyframes counter-pulse {
+      0% { transform: scale(1); }
+      15% { transform: scale(1.5) translateX(0); }
+      27% { transform: scale(1.5) translateX(-3px); }
+      39% { transform: scale(1.5) translateX(2.5px); }
+      51% { transform: scale(1.46) translateX(-1.5px); }
+      63% { transform: scale(1.38) translateX(1px); }
+      75% { transform: scale(1.25) translateX(0); }
+      100% { transform: scale(1); } }
+    @keyframes counter-grow { 30% { transform: scale(1.5); } }
+    .counter .ico { position: relative; }
+    .bomb-counter { --spark: var(--ui-text); }
+    .key-counter { --spark: var(--ui-gold); }
+    #status[data-polarity="positive"] .bomb-counter { --spark: var(--pal-bone-paper); }
+    #status[data-polarity="negative"] .bomb-counter { --spark: var(--pal-ink-void); --spark-edge: var(--pal-bone-dim); }
+    .counter .spark { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px;
+      background: var(--spark); box-shadow: 0 0 0 1px var(--spark-edge, var(--ui-line)); pointer-events: none;
+      animation: counter-spark .5s ease-out forwards; }
+    @keyframes counter-spark { from { transform: translate(0, 0); opacity: 1; }
+      to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .counter.pulse { animation: counter-grow .6s ease-in-out; }
+      .counter .spark { display: none; } }
     /* the loaded intention (F): a square pixel frame in its polarity colour (gold, or ember) round a 10 × 10 miniature of the
        intention itself at 2×: a gold bead with a white core for the good one, an ash bead with an ember core for the bad one.
        The value of the bead says it (light against charred); the frame's hue only confirms it. Static, never animated. The 1 px ink outline keeps it
@@ -187,9 +232,8 @@
     #phase[hidden] { display: none; }
     #phase img { width: 24px; height: 24px; image-rendering: pixelated; }
     #phase.warn { outline: 2px solid var(--ui-warn, var(--ui-text)); }
-    #phase-tint { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; z-index: 1;
+    #phase-tint { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 1;
       background: radial-gradient(ellipse at center, transparent 40%, color-mix(in srgb, var(--phase-tint, #888) 30%, transparent) 100%); }
-    #phase-tint.on { opacity: 1; }
     #items img { width: 28px; height: 28px; }
 
     /* hand slots */
@@ -214,7 +258,12 @@
     #banner[data-book-panel="true"] { position: fixed; inset: 0; max-width: none; width: 100vw; height: 100dvh; transform: none; background: var(--pal-ink-void); display: flex; align-items: center; justify-content: center; }
     #banner[data-book-panel="true"].show { animation: none; opacity: 1; transform: none; }
     #banner[data-book-panel="true"] img { display: block; max-width: 100%; max-height: 90%; object-fit: contain; }
-    #banner[data-book-panel="true"] .dismiss { position: absolute; bottom: 1vh; right: 3vw; }
+    #banner[data-book-panel="true"] { pointer-events: auto; flex-direction: column; z-index: 51; gap: 6px; padding: 8px; box-sizing: border-box; }
+    #banner[data-book-panel="true"] img { max-height: calc(100% - 60px - env(safe-area-inset-bottom)); min-height: 0; }
+    #banner .panel-toolbar { width: min(94%, 1000px); display: flex; justify-content: flex-end; gap: 16px; align-items: center; padding-bottom: env(safe-area-inset-bottom); }
+    #banner .panel-toolbar .dismiss { position: static; margin: 0; }
+    #banner .panel-toolbar button { font: bold 18px "Pixelify Sans", system-ui, sans-serif; color: var(--ui-gold); background: var(--pal-ink-void); border: 2px solid currentColor; padding: 6px 16px; min-height: 44px; cursor: pointer; }
+    #banner .panel-toolbar button:focus-visible { outline: 3px solid var(--ui-text); outline-offset: 2px; }
     @keyframes bannerIn { 0% { opacity: 0; transform: translate(-50%, -14px) scale(.96); } 60% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
       100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
     @media (prefers-reduced-motion: reduce) { #banner.show { animation: none; opacity: 1; transform: translate(-50%, 0); } }
@@ -522,7 +571,20 @@
     #recipebook .ores { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
     #recipebook .gives { margin: 6px 0 0; font-size: 14px; line-height: 1.35; color: var(--ui-text-2); }
     #recipebook .gives em { font-style: normal; color: var(--ui-gold); }
-    /* the Recipes tab shows a gold diamond until the book is first opened: the menu says the book is new */
+    /* Unvisited books light the whole tab, not just its diamond. A slow inset glow preserves the hit area. */
+    #overlay .tabs button.new {
+      position: relative; color: var(--ui-text);
+      background: color-mix(in srgb, var(--ui-gold) 23%, var(--ui-line));
+    }
+    #overlay .tabs button.new::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 0 2px var(--ui-gold), inset 0 0 14px color-mix(in srgb, var(--ui-gold) 55%, transparent);
+      animation: recipe-book-glow 2.8s ease-in-out infinite alternate;
+    }
+    @keyframes recipe-book-glow { from { opacity: .30; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      #overlay .tabs button.new::before { animation: none; opacity: .9; }
+    }
     #overlay .tabs button.new::after { content: ' \25C6'; color: var(--ui-gold); }
     #overlay .tabs button[hidden] { display: none; }
     #overlay #inventory .card { width: auto; max-height: none; overflow: visible; padding: 0 calc(6 * var(--u)); background: none; outline: none; box-shadow: none; }
@@ -568,6 +630,11 @@
     #inventory .fx li b { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ui-text); }
     #inventory .fx li.up b { color: var(--ui-up); } #inventory .fx li.up b::before { content: '\25B2 '; }
     #inventory .fx li.down b { color: var(--ui-down); } #inventory .fx li.down b::before { content: '\25BC '; }
+    #inventory .d-stats .fx-head { margin: 0 0 6px; font-size: 14px; }
+    #inventory .fx .fx-steps { grid-column: 1 / -1; margin-top: -6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; font-variant-numeric: tabular-nums; }
+    #inventory .fx .fx-step strong { white-space: nowrap; font: 16px/1.2 "Pixelify Sans", system-ui, sans-serif; color: var(--ui-text); }
+    #inventory .fx .fx-step small { display: inline; margin: 0; font-size: 13px; color: inherit; }
+    #inventory .fx .fx-step.up { color: var(--ui-up); } #inventory .fx .fx-step.down { color: var(--ui-down); }
     .path { display: inline-block; white-space: nowrap; font-style: normal; font-size: 14px; padding: 0 5px; border: 1px solid var(--p); color: var(--p); margin-left: 4px; }
     #inventory .syns { list-style: none; margin: 0; padding: 0; }
     #inventory .syns li { padding: 6px 10px; margin: 4px 0; background: var(--ui-line); box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
@@ -585,10 +652,11 @@
     .stat-chip { display: inline-flex; gap: .16em; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
     #inventory button[data-clear-practice] { display: block; margin-top: .35rem; padding: .3rem .5rem; border: 1px solid var(--ui-line); color: var(--ui-text); background: transparent; font: inherit; cursor: pointer; }
     #inventory .stat-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: 3px; margin: 0; }
-    #inventory .stat-entry { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,auto); align-items: center; gap: .45em; min-width: 0; min-height: 32px; padding: 2px 6px; background: var(--ui-line); }
+    #inventory .stat-entry { display: grid; grid-template-columns: minmax(min-content,1fr) minmax(0,auto); align-items: center; gap: .45em; min-width: 0; min-height: 32px; padding: 2px 6px; background: var(--ui-line); }
     #inventory .stat-entry.stat-changed { grid-template-columns: minmax(0,1fr); gap: 1px; }
     #inventory .stat-entry.stat-changed dd { text-align: left; padding-left: 23px; }
-    #inventory .stat-entry dt { display: flex; gap: .3em; align-items: center; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+    #inventory .stat-entry .stat-now { color: var(--ui-gold); font-weight: inherit; }
+    #inventory .stat-entry dt { display: flex; gap: .3em; align-items: center; min-width: 0; font-size: 13px; overflow-wrap: break-word; }
     #inventory .stat-entry .stat-legend-icon { flex: 0 0 auto; }
     #inventory .stat-entry dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; min-width: 0; }
     #inventory table { width: 100%; border-collapse: collapse; }
@@ -775,6 +843,14 @@
     #sanctuary .card b { grid-area: b; font-weight: 400; font-size: 18px; line-height: 1.25; }
     #sanctuary .card span { grid-area: t; font-size: 14px; line-height: 1.35; color: var(--m-ink); }
     #sanctuary .card em { grid-area: e; font-style: normal; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: var(--m-dim); }
+    /* the secret sittings (MEDITATION-APP.md 3a): one above the six and one at each side; a ring of their own accent */
+    #sanctuary .library.secret { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr); grid-template-areas: ". top ." "left six right"; width: min(1240px, 100%); }
+    #sanctuary .library .six { grid-area: six; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    #sanctuary .card.extra { box-shadow: inset 0 0 0 1px var(--s-ring); }
+    #sanctuary .card.extra.cur { box-shadow: inset 0 0 0 2px var(--s-ring), 0 0 30px color-mix(in srgb, var(--s-ring) 30%, transparent); }
+    #sanctuary .card.extra.at-top { grid-area: top; justify-self: center; width: min(100%, 320px); }
+    #sanctuary .card.extra.at-left { grid-area: left; align-self: center; }
+    #sanctuary .card.extra.at-right { grid-area: right; align-self: center; }
     #sanctuary[data-screen="session"] .ui { justify-content: space-between; }
     #sanctuary .top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     #sanctuary .clock { font-weight: 200; font-size: clamp(34px, 9vh, 60px); line-height: 1; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
@@ -793,8 +869,9 @@
     #sanctuary.idle { cursor: none; }
     #sanctuary .sheet { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 2.2vh, 18px); }
     #sanctuary[data-screen="end"] .ui { justify-content: flex-end; padding-bottom: max(28px, 9vh); }
-    @media (max-width: 760px) { #sanctuary .library { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 460px) { #sanctuary .library { grid-template-columns: 1fr; } #sanctuary .card { min-height: 0; padding: 10px 14px; } }
+    @media (max-width: 1080px) { #sanctuary .library.secret { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "top top" "left right" "six six"; width: min(940px, 100%); } }
+    @media (max-width: 760px) { #sanctuary .library, #sanctuary .library .six { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 460px) { #sanctuary .library, #sanctuary .library .six { grid-template-columns: 1fr; } #sanctuary .library.secret { grid-template-columns: 1fr; grid-template-areas: "top" "left" "right" "six"; } #sanctuary .card.extra.at-top { width: 100%; } #sanctuary .card { min-height: 0; padding: 10px 14px; } }
     @media (max-height: 460px) {
       #sanctuary .ui { gap: 6px; padding: 8px 16px; justify-content: flex-start; }
       #sanctuary[data-screen="home"] .mark { display: none; }
@@ -887,14 +964,13 @@
   </style>
   <link rel="stylesheet" href="/src/game/interface.css" />
   <link rel="stylesheet" href="/src/game/achievements-page.css" />
+  <link rel="stylesheet" href="/src/game/news-panel.css" />
   <!-- Vercel Web Analytics: counts page views only, no game events -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script>
-    if (window === parent || !new URLSearchParams(location.search).has('resume-backdrop')) {
-      const analytics = document.createElement('script');
-      analytics.src = '/_vercel/insights/script.js';
-      document.head.append(analytics);
-    }
+    const analytics = document.createElement('script');
+    analytics.src = '/_vercel/insights/script.js';
+    document.head.append(analytics);
   </script>
 </head>
 <body>
@@ -921,8 +997,10 @@
       <div id="spirit-num" class="spirit-num" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
     </div>
     <div id="breath"></div>
-    <div class="counter"><span class="ico bomb"></span><span id="bombs">01</span></div>
-    <div class="counter"><span class="ico key"></span><span id="keys">00</span></div>
+    <div class="counter bomb-counter"><span class="ico bomb"></span><span id="bombs">01</span></div>
+    <div class="counter key-counter"><span class="ico key"></span><span id="keys">00</span></div>
+    <div id="spider-sense" aria-hidden="true"></div>
+    <div id="patience-charge" hidden aria-hidden="true"><i></i></div>
     <div id="status-effects">
       <div id="potion-effects" aria-live="off"></div>
       <div id="impairments" role="status" aria-atomic="true">
@@ -1004,6 +1082,7 @@
               <button type="button" data-page-link="journal" data-i18n="menu.journal">Run journal</button>
               <button type="button" data-page-link="credits" data-i18n="menu.credits">Credits</button>
             </div>
+            <div class="row"><label for="pickup-preview" data-i18n="menu.pickupPreview">Item pickup preview</label><button type="button" id="pickup-preview" class="switch" data-act="pickup-preview" role="switch" aria-checked="true">On</button></div>
           </section>
           <section class="menu-page" data-menu-page="restart" hidden>
             <h2 data-i18n="pause.newRun">New run</h2>
@@ -1125,6 +1204,7 @@
       <div id="photos"></div>
     </div>
   </div>
+  <div id="news" data-menu role="dialog" aria-modal="true" aria-labelledby="news-title"></div>
   <div id="rotate" data-i18n="touch.rotate">Turn your device sideways to play</div>
   <div id="loading" data-mode="boot">
     <div class="loading-card">

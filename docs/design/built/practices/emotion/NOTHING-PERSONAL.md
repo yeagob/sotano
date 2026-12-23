@@ -1,4 +1,4 @@
-# Nothing Personal
+# Don’t Take Anything Personally
 
 Up: [Emotion folder](README.md) · [all practices](../README.md) · [built design](../../README.md)
 
@@ -8,20 +8,20 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 | Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
-| Inspired by | The Four Agreements (don Miguel Ruiz) |
 | Code | `src/content/items/nothingpersonal.ts` |
 
 ## What it means
 
-What others do is about them: contact hits slide off you two times in three.
+When someone criticizes or praises you, remember that each person speaks from their own experiences, the story they have lived and how they interpret it. Let both criticism and praise pass by. At the end of the road, neither will define you, because you will already know who you are.
 
 ## What it does
 
-Two out of three contact hits from projections do nothing to you.
+25% chance to completely prevent damage from any hit. The practice is not stackable.
 
 ## Stats and events
 
-- when a projection touches you: two times in three its hit does nothing
+- The final `playerDamage` gate in `Game.damageActor` runs after invulnerability, immunity, and zero-loss armour checks. One 25% roll per damaging impact; cancellation leaves health, layers, charge, feedback and loss events untouched.
+- Applies to contact, projectiles, explosions, lava/fire, suffocation, drowning, environmental and other real damage, never voluntary payments. The toll UI uses its own explicit payment plan. Ordinary landing does not deal damage in the current game.
 
 ## Synergies and chakra
 
@@ -29,4 +29,4 @@ Two out of three contact hits from projections do nothing to you.
 
 ## Open questions
 
-- The credited book's title is a registered trademark (SOURCES: Caution). It is used only as credit, so no name question is raised. The name is an idiom from one of its agreements; the owner may confirm it.
+- Approved Astra humanoid icon: a calm person with passing intentions.

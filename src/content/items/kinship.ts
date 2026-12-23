@@ -1,3 +1,4 @@
+import { befriend } from '../../game/friend-intentions';
 import { pal } from '../palette';
 import { defineItem, hook } from '../../items/types';
 
@@ -6,39 +7,75 @@ export const KINSHIP_HEAL = 0.5;
 
 export default defineItem({
   id: 'kinship',
-  name: 'Kinship',
-  description: 'Those you turned toward you walk beside you.',
-  effect: 'Each projection you turn to your side heals you a quarter heart, once per room visit.',
-  inspiredBy: 'Kinship with all beings (many traditions)',
+  stackable: false,
+  name: "Making Friends",
+  description: "With a friend, even getting lost is fun.",
+  effect: "Each time you convert a projection to your side, you recover a quarter of a heart, up to one heart per room. Allied projections launch positive intentions instead of doing damage, so they can convert others too. Friends make more friends.",
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'allies'],
   color: pal('path.emotion.glow'),
   quality: 2,
   icon: {
     rows: [
-      '............',
-      '..ww....ll..',
-      '.wwwl..lllv.',
-      '.lwwl..vllv.',
-      '..ll....vv..',
-      '....w..w....',
-      '..wwwwwwll..',
-      '.wwl.ww.llv.',
-      '.wll....lvv.',
-      '..lv....vd..',
-      '..vd....vd..',
-      '............',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '.............abbbba.............................',
+      '...........bdhkkkjhb.........aadddda............',
+      '..........ahjkkkkjjhb.......adfjkjjhabb.........',
+      '..........ajkkkjjjjba.......ddhjkkkkbhjb........',
+      '.........ajjkkkfmuum.......dfomfhjkkjjjb........',
+      '.........ajjhhhourso.......amtuumhkkjaha........',
+      '.........ajhjobuuopo.......apmumtmbdjaa.........',
+      '..........bfpuruusto.......apououttofa..........',
+      '..........aamtuuuuqb.......aouuuuuuoa...........',
+      '...........aaarutqd.........amtuurfa............',
+      '............apusab............dfura.............',
+      '...........aamssba............aautmaa...........',
+      '..........aiiejphca..........bartohlka..........',
+      '.........agiiigcgic.........dkhmmhlnnka.........',
+      '.........aiiigeiiic........ahlljknnnnla.........',
+      '.........aiigmoeiic........ahllnnnlllla.........',
+      '.........abemurfggda.djh..fqhklnnndbbaa.........',
+      '..........ajuuusjjjjjorpmmquualnnndruj..........',
+      '..........acptuuuuuuummmpuuuoalnnlhpuj..........',
+      '..........aicouuuuutouutmmmmaalnnnkduj..........',
+      '..........aiicddddddbosrd....alnnkbduj..........',
+      '..........aiiiiiigba.aaa....ahlnnlhouj..........',
+      '..........aiiiiiiic.........ahlnnnhpuj..........',
+      '..........agggggggd.........ahhhhhdmpd..........',
+      '..........aaaaaaaaa..........aaaaaaaaa..........',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
     ],
-    palette: { d: pal('rock.f4.base'), v: pal('path.mind.base'), l: pal('path.mind.glow'), w: pal('bone.paper') },
+    palette: { 'a': 0x27122e, 'b': 0x301933, 'c': 0x363646, 'd': 0x3b2339, 'e': 0x3f4652, 'f': 0x45293d, 'g': 0x45525a, 'h': 0x4e2c48, 'i': 0x547875, 'j': 0x593849, 'k': 0x623b53, 'l': 0x6f3f62, 'm': 0x714d50, 'n': 0x724165, 'o': 0x855d59, 'p': 0x966c61, 'q': 0xb6856e, 'r': 0xc89478, 's': 0xdaa381, 't': 0xf1b48a, 'u': 0xfabb8e },
   },
   hooks: [
-    // a new visit to a room opens its one heal again
-    hook('roomEnter', (_e, api) => { api.memory().healed = 0; }, { id: 'kinship-room', priority: 200 }),
+    befriend(),
     hook('factionChange', (e, api) => {
-      if (e.targetKind !== 'projection' || e.to !== 'self') return;
-      const m = api.memory();
-      if (m.healed) return;
-      m.healed = 1;
+      if (e.targetKind !== 'projection' || e.to !== 'self' || e.friendRewardRoom === undefined) return;
+      const m = api.memory(), key = 'friendRoom:' + e.friendRewardRoom;
+      const count = m[key] ?? 0;
+      if (count >= 4) return;
+      m[key] = count + 1;
       api.heal(KINSHIP_HEAL, 'kinship');
     }, { id: 'kinship-heal', priority: 200 }),
   ],

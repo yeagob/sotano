@@ -191,7 +191,7 @@ describe('detectLocale', () => {
 
 describe('content texts', () => {
   it('fall back to the definition and never change it', () => {
-    const d = ITEMS[0];
+    const d = ITEMS.find(i => i.id === 'acceptance')!;
     const before = JSON.stringify(d);
     setLocale('es');
     expect(itemText(d).name).not.toBe(d.name);

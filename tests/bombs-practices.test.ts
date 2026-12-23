@@ -5,7 +5,13 @@
 // real Game methods (blast, loveBlast) on a stand-in, as tests/love-bomb.test.ts does.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { ITEMS } from '../src/content/items';
+import { ITEMS, ITEM_BY_ID } from '../src/content/items';
+import { DebrisSystem } from '../src/physics/debris';
+import { BOMB_FUSE } from '../src/game/bomb';
+import { carriedPlain, carriedFrom } from '../src/game/run-carried';
+import type { GameEvents } from '../src/game/events';
+import { PART_BY_ID } from '../src/content/parts';
+import { duplicateChoices } from '../src/items/pool';
 import { SYNERGIES } from '../src/content/synergies';
 import { MAT, AIR, mat } from '../src/content/materials';
 import { Rng } from '../src/core/rng';
@@ -16,8 +22,9 @@ import { Inventory } from '../src/items/inventory';
 import type { HostApi } from '../src/items/types';
 import { TouchRouter } from '../src/combat/touch-router';
 
+const { bombPickupCue, heartPickupCue, healCue } = vi.hoisted(() => ({ bombPickupCue: vi.fn(), heartPickupCue: vi.fn(), healCue: vi.fn() }));
 vi.mock('../src/audio/sfx', () => {
-  const silent = new Proxy({}, { get: () => () => {} });
+  const silent = new Proxy({}, { get: (_, key) => key === 'bombPickup' ? bombPickupCue : key === 'heartPickup' ? heartPickupCue : key === 'heal' ? healCue : () => {} });
   return { sfx: silent, sfx2: silent, sfx3: silent, easeMaster: () => {}, setMasterTarget: () => {}, spatial: () => {}, unlockAudio: () => {} };
 });
 
@@ -35,15 +42,14 @@ beforeAll(async () => {
 
 interface Proj { id: number; x: number; y: number; z: number }
 interface Calls {
-  shield: unknown[][]; igniteArea: unknown[][]; pulse: unknown[][]; arc: { to: number; d: number; src: string; pol: string }[];
+  shield: unknown[][]; igniteArea: unknown[][]; igniteFireRing: unknown[][]; pulse: unknown[][]; arc: { to: number; d: number; src: string; pol: string }[];
   spawn: unknown[][]; collect: unknown[][]; explode: unknown[][]; nearest: number[]; fan: unknown[][];
 }
 
 /** A host with the projections the test places; every call an item makes is recorded. */
-function host(projections: Proj[] = []) {
-  const bus = createBus();
+function host(projections: Proj[] = [], bus = createBus()) {
   const stats = new StatSheet();
-  const calls: Calls = { shield: [], igniteArea: [], pulse: [], arc: [], spawn: [], collect: [], explode: [], nearest: [], fan: [] };
+  const calls: Calls = { shield: [], igniteArea: [], igniteFireRing: [], pulse: [], arc: [], spawn: [], collect: [], explode: [], nearest: [], fan: [] };
   const api: HostApi = {
     get bus() { return bus; },
     stats: () => stats.all,
@@ -53,6 +59,7 @@ function host(projections: Proj[] = []) {
     rng: () => new Rng(3),
     materialAt: () => 0,
     damageBlock: () => true,
+    repairBlock: () => false,
     explode: (...a) => { calls.explode.push(a); },
     spawnDebris: () => {},
     message: () => {},
@@ -82,6 +89,7 @@ function host(projections: Proj[] = []) {
     freeze: () => {},
     frighten: () => {},
     igniteArea: (...a) => { calls.igniteArea.push(a); },
+    igniteFireRing: (...a) => { calls.igniteFireRing.push(a); },
     shieldFire: (...a) => { calls.shield.push(a); },
     launch: () => {},
     intentsHere: () => 0,
@@ -103,16 +111,19 @@ function explodeOnBus(bus: ReturnType<typeof createBus>, b: ReturnType<typeof bl
   bus.flush();
 }
 
-describe('Pressure Valve: stats and two bombs on gain', () => {
-  it('blast radius +0.8 and damage ×1.6, and two bombs once', () => {
+describe('Let It Out in Time: additive bomb potency and three bombs per copy', () => {
+  it('each of four allowed copies gives three bombs and adds the approved radius/power percentages', () => {
     const h = host();
-    h.inv.gain('pressurevalve');
-    expect(h.stats.all.bombRadius).toBeCloseTo(2.6 + 0.8, 6);
-    expect(h.stats.all.bombDamage).toBeCloseTo(40 * 1.6, 6);
-    expect(h.calls.collect).toEqual([['bomb', 2]]);
-    // a rebuild does not give the bombs again
+    for(const factor of [1.5,1.75,2,2.25]){
+      expect(h.inv.gain('pressurevalve')).not.toBeNull();
+      expect(h.stats.all.bombRadius).toBeCloseTo(2.6*factor);
+      expect(h.stats.all.bombDamage).toBeCloseTo(40*factor);
+    }
+    expect(h.calls.collect).toEqual([['bomb',3],['bomb',3],['bomb',3],['bomb',3]]);
+    expect(h.inv.gain('pressurevalve')).toBeNull();
+    expect(duplicateChoices(h.inv)).not.toContain('pressurevalve');
     h.inv.gain('serendipity');
-    expect(h.calls.collect).toEqual([['bomb', 2]]);
+    expect(h.calls.collect).toHaveLength(4);
   });
 
   it('has no hooks: it changes stats only, and its blasts are plain blasts', () => {
@@ -125,17 +136,24 @@ describe('Pressure Valve: stats and two bombs on gain', () => {
   });
 });
 
-describe('Controlled Burn: fire of your own blasts', () => {
-  it('a negative blast shields fire, ignites the flammable blocks and burns projections for +4', () => {
+describe('Gather Around the Fire: fire of your own blasts', () => {
+  it('is non-stackable even if a second copy is granted directly', () => {
+    const h = host();
+    expect(h.inv.gain('controlledburn')).not.toBeNull();
+    expect(h.inv.gain('controlledburn')).toBeNull();
+    expect(h.inv.items.filter(i => i.def.id === 'controlledburn')).toHaveLength(1);
+  });
+
+  it('a negative blast shields the player and defers one ground fire ring', () => {
     const h = host();
     h.inv.gain('controlledburn');
     const b = blast({ radius: 2.6 });
     explodeOnBus(h.bus, b);
     // shield: radius + 4 for 8 seconds, at the blast's centre
     expect(h.calls.shield).toEqual([[10.5, 2.5, 10.5, 2.6 + 4, 8]]);
-    // the blocks are whole coordinates: the centre's block, floored
     expect(h.calls.igniteArea).toEqual([[10, 2, 10, 2.6]]);
-    expect(h.calls.pulse).toEqual([[10.5, 2.5, 10.5, 2.6, 4, 0, expect.any(Number), 'controlledburn']]);
+    expect(h.calls.igniteFireRing).toEqual([[10.5, 2.5, 10.5, 2.6]]);
+    expect(h.calls.pulse).toEqual([]);
   });
 
   it('a love blast (positive) sets nothing alight and shields nothing', () => {
@@ -144,6 +162,7 @@ describe('Controlled Burn: fire of your own blasts', () => {
     explodeOnBus(h.bus, blast({ polarity: 'positive' }));
     expect(h.calls.shield).toEqual([]);
     expect(h.calls.igniteArea).toEqual([]);
+    expect(h.calls.igniteFireRing).toEqual([]);
     expect(h.calls.pulse).toEqual([]);
   });
 
@@ -151,9 +170,9 @@ describe('Controlled Burn: fire of your own blasts', () => {
     const h = host();
     h.inv.gain('controlledburn');
     h.bus.emit('bombBlast', blast());
-    expect(h.calls.igniteArea).toEqual([]);
+    expect(h.calls.igniteFireRing).toEqual([]);
     h.bus.flush();
-    expect(h.calls.igniteArea).toHaveLength(1);
+    expect(h.calls.igniteFireRing).toHaveLength(1);
   });
 });
 
@@ -215,51 +234,122 @@ describe('Bolt from the Blue: lightning to up to four projections', () => {
   });
 });
 
-describe('Serendipity: a find after your bomb blasts', () => {
-  it('luck +1 with one copy, +1 more per copy', () => {
-    const one = host();
-    one.inv.gain('serendipity');
-    expect(one.stats.all.luck).toBe(1);
-    const two = host();
-    two.inv.gain('serendipity');
-    two.inv.gain('serendipity');
-    expect(two.stats.all.luck).toBe(2);
-  });
-
-  it('the chance is 25% + 5% per luck, capped at 60%', () => {
-    // a long seeded run: the share of blasts that leave something is close to the chance
-    const share = (copies: number) => {
-      const h = host();
-      for (let i = 0; i < copies; i++) h.inv.gain('serendipity');
-      const N = 4000;
-      for (let i = 0; i < N; i++) explodeOnBus(h.bus, blast());
-      return h.calls.spawn.length / N;
-    };
-    expect(share(1)).toBeCloseTo(0.30, 1);   // luck 1
-    expect(share(2)).toBeCloseTo(0.35, 1);   // luck 2
-    expect(share(8)).toBeCloseTo(0.60, 1);   // luck 8: 25 + 40 = 65, capped at 60
-  });
-
-  it('a find is a key, a bomb or a heart, at the blast centre', () => {
+describe('Be Open to the Unexpected: genuine floor resource collections', () => {
+  const event = (kind: GameEvents['groundPickupCollected']['kind'] = 'key', spent = false): GameEvents['groundPickupCollected'] =>
+    ({ kind, spent, considered: false, duplicate: null });
+  const practice = ITEM_BY_ID.get('serendipity')!;
+  const run = (luck: number, kind: GameEvents['groundPickupCollected']['kind'], answers: boolean[], spent = false) => {
+    const chance = vi.fn((_p: number) => answers.shift() ?? false);
+    const e = event(kind, spent);
+    practice.hooks![0].fn(e as never, { stats: () => ({ luck }), rng: () => ({ chance }) } as never);
+    return { e, chance };
+  };
+  it('grants one luck and cannot be duplicated or granted a second time', () => {
     const h = host();
-    h.inv.gain('serendipity');
-    for (let i = 0; i < 300; i++) explodeOnBus(h.bus, blast());
-    expect(h.calls.spawn.length).toBeGreaterThan(0);
-    const kinds = new Set(h.calls.spawn.map(s => s[0]));
-    expect([...kinds].every(k => k === 'key' || k === 'bomb' || k === 'heart')).toBe(true);
-    expect(kinds.size).toBe(3);
-    expect(h.calls.spawn.every(s => s[1] === 10.5 && s[2] === 2.5 && s[3] === 10.5)).toBe(true);
+    expect(h.inv.gain('serendipity')).not.toBeNull();
+    expect(h.stats.all.luck).toBe(1);
+    expect(h.inv.gain('serendipity')).toBeNull();
+    expect(duplicateChoices(h.inv)).not.toContain('serendipity');
   });
-
-  it('two copies roll once per blast, not twice', () => {
-    const one = host();
-    one.inv.gain('serendipity');
-    const two = host();
-    two.inv.gain('serendipity');
-    two.inv.gain('serendipity');
-    // one copy at luck 1 (30%) and two copies at luck 2 (35%): the second copy never rolls again
-    for (let i = 0; i < 2000; i++) { explodeOnBus(one.bus, blast()); explodeOnBus(two.bus, blast()); }
-    expect(two.calls.spawn.length / 2000).toBeCloseTo(0.35, 1);
+  it.each([[0,.10], [1,.15], [4,.30], [8,.50], [30,.50]])('reads current luck %s and caps at 50%%', (luck, expected) => {
+    const {e,chance} = run(luck, 'key', [true]);
+    expect(chance).toHaveBeenCalledTimes(1);
+    expect(chance.mock.calls[0][0]).toBeCloseTo(expected);
+    expect(e.duplicate).toBe('pickup');
+  });
+  it('one extra roll only for a successful bomb duplication; generated items never roll', () => {
+    expect(run(1, 'bomb', [true, true]).e.duplicate).toBe('litBomb');
+    expect(run(1, 'bomb', [true, false]).e.duplicate).toBe('pickup');
+    expect(run(1, 'bomb', [false]).chance).toHaveBeenCalledTimes(1);
+    expect(run(1, 'heart', [true]).chance).toHaveBeenCalledTimes(1);
+    const {e,chance}=run(1,'flask',[true],true);
+    expect(chance).not.toHaveBeenCalled();
+    expect(e.duplicate).toBeNull();
+  });
+  it('no old bomb-blast rewards or direct collect hook', () => {
+    const h = host(); h.inv.gain('serendipity');
+    explodeOnBus(h.bus, blast()); h.bus.emit('pickupCollect', {kind:'key',amount:1});
+    expect(h.calls.spawn).toEqual([]);
+  });
+  function rig(outcome: 'pickup'|'litBomb', positive = false) {
+    const h=host(); h.inv.gain('serendipity');
+    h.bus.on('groundPickupCollected', { priority: 300, source:'test', fn: e => {
+      if (!e.spent) { e.considered=true; e.duplicate=outcome; }
+    }});
+    const add=vi.fn((type,x,y,z,room,item,delay,carried,heart)=>({type,x,y,z,room,item,delay,carried,heart,taken:false}));
+    const g=Object.assign(Object.create(Game.prototype), {
+      bus:h.bus, inventory:h.inv, polarity:positive?'positive':'negative', solid:()=>false, pickups:{add,take:(p:any)=>{p.taken=true}},
+      debris:new DebrisSystem(12,()=>false,()=>{}), bombCause:new Map(), bombBlast:new Map(), collect:vi.fn(()=>true), collectHeart:vi.fn(()=>true),
+      particles:{burst:()=>{}},
+    });
+    return {g,add};
+  }
+  it('sounds once per collected bomb, not on spawning the duplicate or touching a taken pickup', () => {
+    const {g,add} = rig('pickup');
+    g.collect = Game.prototype.collect;
+    g.player = {bombs: 0};
+    bombPickupCue.mockClear();
+    const p = {type:'bomb', x:1.5, y:1, z:2.5, room:7, taken:false};
+    expect(g.absorbPickup(p)).toBe(true);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(g.absorbPickup(p)).toBe(false);
+    expect(bombPickupCue).toHaveBeenCalledTimes(1);
+    expect(g.absorbPickup(add.mock.results[0].value)).toBe(true);
+    expect(bombPickupCue).toHaveBeenCalledTimes(2);
+    expect(g.player.bombs).toBe(2);
+  });
+  it('red floor hearts use the reward instead of generic healing, only when they restore health', () => {
+    const {g} = rig('pickup');
+    g.collect = Game.prototype.collect;
+    g.collectHeart = Game.prototype.collectHeart;
+    g.heartFitsNow = () => g.player.hp < 24;
+    Object.defineProperty(g, 'maxHp', {value:24});
+    g.player = {hp:16};
+    heartPickupCue.mockClear(); healCue.mockClear();
+    const p = {type:'heart', heart:'red', x:1.5, y:1, z:2.5, room:7, taken:false};
+    expect(g.absorbPickup(p)).toBe(true);
+    expect(g.player.hp).toBeGreaterThan(16);
+    expect(heartPickupCue).toHaveBeenCalledTimes(1);
+    expect(healCue).not.toHaveBeenCalled();
+    g.heal(24, 'potion');
+    expect(g.absorbPickup({...p, taken:false})).toBe(false);
+    expect(healCue).toHaveBeenCalledTimes(1);
+    expect(heartPickupCue).toHaveBeenCalledTimes(1);
+  });
+  it('actual floor collection duplicates the exact heart, not direct grants or a second collection', () => {
+    const {g,add}=rig('pickup');
+    const original={type:'heart',heart:'blue',x:1.5,y:1,z:2.5,room:7,taken:false,carried:null};
+    expect(g.absorbPickup(original)).toBe(true);
+    expect(add).toHaveBeenCalledWith('heart',2.5,1,2.5,7,null,.5,null,'blue');
+    const copy=add.mock.results[0].value;
+    expect(copy.unexpectedSpent).toBe(true);
+    expect(g.absorbPickup(copy)).toBe(true);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(g.absorbPickup(original)).toBe(false);
+  });
+  it('preserves meal/flask metadata and part identity across drop and save round-trip', () => {
+    const {g,add}=rig('pickup');
+    for (const [type,carried] of [['flask',{potion:'meal-small',iced:true,extraSeconds:3,echo:'x'}], ['part',PART_BY_ID.get('doubt.heart')!]] as const) {
+      const p={type,carried,x:1.5,y:1,z:2.5,room:7,heart:'red'};
+      g.afterGroundPickup(p);
+      const copy=add.mock.results.at(-1)!.value;
+      expect(copy.carried).toMatchObject({...carried,unexpectedSpent:true});
+      const restored=carriedFrom(carriedPlain(copy.carried))!;
+      const n=add.mock.calls.length;
+      g.afterGroundPickup({...p,carried:restored,unexpectedSpent:undefined});
+      expect(add.mock.calls.length).toBe(n);
+    }
+  });
+  it.each([false,true])('duplicates a bomb as lit with current polarity %s without spending another bomb', positive => {
+    const {g,add}=rig('litBomb',positive);
+    expect(g.absorbPickup({type:'bomb',heart:'red',x:1.5,y:1,z:2.5,room:7,taken:false,carried:null})).toBe(true);
+    expect(g.collect).toHaveBeenCalledExactlyOnceWith('bomb',1);
+    expect(add).not.toHaveBeenCalled();
+    const d=g.debris;
+    const i=Array.from({length:d.max},(_,i)=>i).find(i=>d.isAlive(i))!;
+    expect(d.isBomb(i)).toBe(true);
+    expect(d.fuse[i]).toBeCloseTo(BOMB_FUSE);
+    expect(d.love[i]).toBe(positive?1:0);
   });
 });
 
@@ -284,7 +374,8 @@ describe('the four practices only act on the player\'s own bombs and missiles', 
     explodeOnBus(h.bus, blast());
     expect(h.calls.shield.length).toBe(1);
     expect(h.calls.igniteArea.length).toBe(1);
-    expect(h.calls.pulse.length).toBe(1);
+    expect(h.calls.igniteFireRing.length).toBe(1);
+    expect(h.calls.pulse.length).toBe(0);
     expect(h.calls.arc.length).toBeLessThanOrEqual(4);
     expect(h.calls.spawn.length).toBeLessThanOrEqual(1);
   });
@@ -349,7 +440,78 @@ describe('bombBlast is emitted by the game for the player\'s own blasts', () => 
   });
 });
 
-describe('fire shields (Controlled Burn): the player is not hurt by a blast\'s fire near it', () => {
+describe('Gather Around the Fire: extended positive healing through Game.loveBlast', () => {
+  function healingRig(held = true) {
+    const { g, emitted } = gameRig();
+    const h = host([], g.bus);
+    if (held) h.inv.gain('controlledburn');
+    g.inventory = h.inv;
+    g.stats = { get: (k: string) => k === 'maxHearts' ? 3 : h.stats.get(k as keyof typeof h.stats.all) };
+    g.player.hp = 8;
+    g.player.body = { x: 0, y: 0, z: 0, h: 1 };
+    g.repairBlock = vi.fn();
+    g.loveLava = vi.fn();
+    g.router.blast = vi.fn();
+    const actor = (id: number, x: number, faction = 'self', kind = 'projection', hp = 8) => ({
+      id, faction, hp, maxHp: 20, kind, def: 'doubt', alive: true, spawning: 0, spec: { kind },
+      body: { x, y: 0, z: 0, h: 1 }, scale: 1, tags: new Set<string>(),
+    });
+    const core = actor(2, 1);
+    const paddedCore = actor(3, 2.9);
+    const ring = actor(4, 4.6);
+    const far = actor(5, 4.601);
+    const hostile = actor(6, 4, 'projection');
+    const creature = actor(7, 4, 'neutral', 'creature');
+    const healthy = actor(8, 4, 'self', 'projection', 20);
+    const spawning = { ...actor(9, 4), spawning: 1 };
+    const sky = actor(10, 4, 'self', 'sky');
+    const actors = [core, paddedCore, ring, far, hostile, creature, healthy, spawning, sky];
+    g.actors.all = () => actors;
+    g.enemies = {
+      get: (id: number) => actors.find(e => e.id === id),
+      revealBar: vi.fn(),
+      grow: vi.fn(),
+    };
+    return { g, emitted, h, actors, core, paddedCore, ring, far, hostile, creature };
+  }
+
+  it.each(['bomb', 'missile'] as const)('heals the core once and the outer band of a positive %s, without widening other effects', source => {
+    const { g, emitted, h, actors, core, paddedCore, ring, far, hostile, creature } = healingRig();
+    g.player.body.x = 4.6;
+    g.loveBlast(0, 0.5, 0, source, 2.6, 40, 10);
+    g.bus.flush();
+    expect(g.player.hp).toBe(16);
+    expect(actors.map(a => a.hp)).toEqual([13, 13, 13, 8, 8, 13, 20, 8, 8]);
+    expect(g.enemies.revealBar.mock.calls).toEqual([[core], [paddedCore], [ring], [creature]]);
+    expect(g.enemies.grow).not.toHaveBeenCalled();
+    expect([far.hp, hostile.hp]).toEqual([8, 8]);
+    expect(g.router.blast).toHaveBeenCalledExactlyOnceWith({ x: 0, y: 0.5, z: 0 }, 2.6, 'positive', true, 'explosion');
+    expect(emitted).toMatchObject([{ radius: 2.6, polarity: 'positive', source }]);
+    for (const calls of [g.repairBlock.mock.calls, g.loveLava.mock.calls]) {
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls.every(([x, y, z]: [number, number, number]) => Math.hypot(x + 0.5, y, z + 0.5) <= 2.6)).toBe(true);
+    }
+    expect(h.calls.shield).toEqual([]);
+    expect(h.calls.igniteArea).toEqual([]);
+    expect(h.calls.igniteFireRing).toEqual([]);
+  });
+
+  it.each([[true, 0, 16], [true, 4.601, 8], [false, 0, 16], [false, 4, 8]] as const)(
+    'held=%s, player distance %s: uses the normal heal once within the applicable radius',
+    (held, distance, expected) => {
+      const { g, ring, core } = healingRig(held);
+      g.player.body.x = distance;
+      const heal = vi.spyOn(g, 'heal');
+      g.loveBlast(0, 0.5, 0, 'bomb');
+      expect(g.player.hp).toBe(expected);
+      expect(heal).toHaveBeenCalledTimes(expected === 16 ? 1 : 0);
+      expect(core.hp).toBe(12);
+      expect(ring.hp).toBe(held ? 12 : 8);
+    },
+  );
+});
+
+describe('fire shields (Gather Around the Fire): the player is not hurt by a blast\'s fire near it', () => {
   it('a shield covers its radius for its seconds and then ends', () => {
     const { g } = gameRig();
     g.shieldFire(10, 2, 10, 6, 8);

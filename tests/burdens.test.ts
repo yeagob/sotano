@@ -39,6 +39,7 @@ describe('Optional burdens', () => {
     const { inv, stats } = rig();
     let saves = 0;
     const game = Object.assign(Object.create(Game.prototype), {
+    runItemById: new Map(ITEM_BY_ID),
       inventory: inv, stats, depth: 0, maxDepth: 0, hud: { setItems: () => {} }, clampHealth: () => {},
       runSave: { request: () => { saves++; } },
     }) as Game;
@@ -64,7 +65,7 @@ describe('Optional burdens', () => {
   it('#801 Consumerism changes only its stated stats', () => {
     const { inv, stats } = rig();
     inv.gain('consumerism');
-    expect(stats.all).toEqual({ ...BASE_STATS, reach: BASE_STATS.reach * 0.85, throw: BASE_STATS.throw * 0.85 });
+    expect(stats.all).toEqual({ ...BASE_STATS, carry: BASE_STATS.carry - 1, reach: BASE_STATS.reach * 0.85, throw: BASE_STATS.throw * 0.85 });
   });
   it('#807 Smoking changes only its stated stats', () => {
     const { inv, stats } = rig();
@@ -74,7 +75,7 @@ describe('Optional burdens', () => {
   it('#808 Drinking changes only its stated stats', () => {
     const { inv, stats } = rig();
     inv.gain('drinking');
-    expect(stats.all).toEqual({ ...BASE_STATS, range: BASE_STATS.range * 0.85 });
+    expect(stats.all).toEqual({ ...BASE_STATS, range: BASE_STATS.range * 0.70 });
   });
   it('#810 Anxious Eating changes only its stated stats', () => {
     const { inv, stats } = rig();
@@ -97,6 +98,7 @@ it('grants companions from authentic alliance events, once, in either order; not
     const bus = createBus();
     const gained: string[] = [];
     const g = Object.assign(Object.create(Game.prototype), {
+    runItemById: new Map(ITEM_BY_ID),
       bus, inventory: inv, keeper: { live: true }, realm: 'dungeon', listenEgoJournal: () => {},
       journalAuthentic: () => false, achieved: () => {}, showGain: (id: string) => gained.push(id),
       bossRooms: new Map([[1, {}]]), floors: new Map([[1, { boss: 'boss' }]]),

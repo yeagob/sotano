@@ -29,6 +29,6 @@ describe('what the deep desert\'s worm gives, by the way it was met (#354, owner
     const knife = ITEM_BY_ID.get(WORM_KILL_PRACTICE)!;
     expect(knife.weapon).toEqual({ id: 'blade', priority: 10 });
     expect(knife.pools).toEqual({ secret: 1 });
-    expect(knife.icon.rows).toHaveLength(12);
+    expect(knife.icon.rows).toHaveLength(48);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ACHIEVEMENTS } from '../src/content/achievements';
-import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, CHAKRAS_ALL_IN_RUN_ACHIEVEMENT, KUNDALINI_ITEM, chakraAchievementId, chakraOf, chakrasActiveComplete, chakrasComplete, chakrasOf, chakrasRevealed, chakraSynergyId } from '../src/content/chakras';
+import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakraAchievementId, chakraOf, chakrasActiveComplete, chakrasComplete, chakrasOf, chakrasRevealed, chakraSynergyId } from '../src/content/chakras';
 import { ITEM_BY_ID, ITEMS } from '../src/content/items';
 import { PALETTE } from '../src/content/palette';
 import { SYNERGIES } from '../src/content/synergies';
@@ -19,6 +19,7 @@ vi.hoisted(() => {
 
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
+import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { mastery } from '../src/game/achievements';
 import { loadMeta } from '../src/game/meta';
 import { Inventory } from '../src/items/inventory';
@@ -28,18 +29,40 @@ import { validateCatalogue, validateItem } from '../src/items/validate';
 import { CHAKRA_FIGURE, CHAKRA_WALL, chakraMarks, chakraWallBlocks, chakraWallMount, chakraWallPx } from '../src/render/chakra-wall';
 import { pageStoneMount, panelMount } from '../src/render/panel-layout';
 
-function inventory() {
+function inventory(hasProfileSynergy?: (id: string) => boolean) {
   const bus: GameBus = createBus();
   const stats = new StatSheet();
   const api = {
     bus, stats: () => stats.all, defer: (fn: () => void) => bus.defer(fn), heal: () => {}, collect: () => true,
     damagePlayer: () => {}, rng: () => new Rng(1), message: () => {}, has: (id: string) => inv.has(id), toast: () => {},
   } as unknown as HostApi;
-  const inv = new Inventory(ITEM_BY_ID, SYNERGIES, stats, () => bus, () => api);
-  return { inv, stats };
+  const inv = new Inventory(ITEM_BY_ID, SYNERGIES, stats, () => bus, () => api, undefined, undefined, hasProfileSynergy);
+  return { inv, stats, bus };
 }
 
 const quiet = (c: string) => ITEMS.filter(d => chakraOf(d) === c && !d.onGain && !d.weapon && d.id !== KUNDALINI_ITEM);
+
+function persistedInventory(initial: Record<string, number> = {}) {
+  let profile = JSON.stringify({ v: 3, achievements: initial, counts: {} });
+  const store = { read: () => profile, write: (raw: string) => { profile = raw; } };
+  const meta = loadMeta(store);
+  const keeper = new AchievementKeeper(meta, store);
+  const g = Object.assign(Object.create(Game.prototype), { keeper, meta, showCompletion() {} }) as Game;
+  const { inv, stats, bus } = inventory(id => (g as unknown as { hasProfileChakraPower(id: string): boolean }).hasProfileChakraPower(id));
+  Object.assign(g, { inventory: inv, bus });
+  inv.restore([]);
+  return { g, inv, stats, bus, keeper, store };
+}
+
+
+describe('optional practice credit', () => {
+  it('accepts absent and empty credit without weakening other validation', () => {
+    const example = ITEMS[0]!;
+    expect(validateItem({ ...example, inspiredBy: undefined })).toEqual([]);
+    expect(validateItem({ ...example, inspiredBy: '' })).toEqual([]);
+    expect(validateItem({ ...example, name: '', inspiredBy: undefined })).toEqual(expect.arrayContaining([expect.stringContaining('missing name')]));
+  });
+});
 
 describe('the seven chakras (#362)', () => {
   it('are seven, in order from root to crown, each with its own glyph and colour token', () => {
@@ -68,10 +91,10 @@ describe('the seven chakras (#362)', () => {
     }
   });
 
-  it('puts every Miracles practice in the crown', () => {
+  it('keeps the Crown miracles, including Channel Creativity, and the passive wall climb in Root', () => {
     const miracles = ITEMS.filter(d => d.tags?.includes('milagros')).map(d => d.id);
-    expect(miracles.sort()).toEqual(['drlauncher', 'kairos', 'luciddream', 'solvecoagula']);
-    for (const id of miracles) expect(chakraOf(ITEM_BY_ID.get(id)!), id).toBe('crown');
+    expect(miracles.sort()).toEqual(['drlauncher', 'kairos', 'like-water', 'luciddream', 'solvecoagula', 'wall-slide']);
+    for (const id of miracles) expect(chakraOf(ITEM_BY_ID.get(id)!), id).toBe(id === 'wall-slide' ? 'root' : 'crown');
   });
 
   it('has one synergy per chakra that needs four practices of it, and no state of being is left', () => {
@@ -131,7 +154,8 @@ describe('the Kundalini Serpent (#362)', () => {
     inv.gain(KUNDALINI_ITEM);
     for (const m of def.stats!) {
       expect(m.layer === 'mul' ? m.value > 1 : m.value > 0, m.stat).toBe(true);
-      expect(stats.all[m.stat], m.stat).toBeGreaterThan(BASE_STATS[m.stat]);
+      if (m.layer === 'mul' && BASE_STATS[m.stat] === 0) expect(stats.all[m.stat], m.stat).toBe(0);
+      else expect(stats.all[m.stat], m.stat).toBeGreaterThan(BASE_STATS[m.stat]);
     }
     const touched = new Set(def.stats!.map(m => m.stat));
     for (const s of ['damage', 'fireRate', 'shotSpeed', 'range', 'mining', 'moveSpeed', 'jump', 'luck', 'maxHearts'] as const) expect(touched.has(s), s).toBe(true);
@@ -175,65 +199,70 @@ describe('Platinum chakra progress (#881)', () => {
     expect(restored.stats.all).toEqual(BASE_STATS);
   });
 
-  it('emits the single-run event from a live inventory only, without requiring the profile-wide achievement', () => {
-    const bus = createBus();
-    const meta = { readOnly: false };
-    const seen = new Set<string>();
-    const keeper = { live: true, debugRun: false, unlocked: (id: string) => seen.has(id) };
-    const { inv } = inventory();
-    const game = Object.assign(Object.create(Game.prototype), { bus, inventory: inv, meta, keeper }) as Game;
-    const runCheck = () => (game as unknown as { checkRunChakras(): void }).checkRunChakras();
-    const emitted: number[] = [];
-    bus.on('chakrasAllInRun', { source: 'test', priority: 1, fn: p => {
-      emitted.push(p.chakras);
-      seen.add(CHAKRAS_ALL_IN_RUN_ACHIEVEMENT);
-    } });
-    for (const c of CHAKRAS) seen.add(chakraAchievementId(c));
-    runCheck();
-    expect(emitted).toEqual([]); // all previously discovered, no buffs
-    seen.clear();
-    inv.restore(loadout);
-    keeper.live = false;
-    runCheck();
-    keeper.live = true;
-    keeper.debugRun = true;
-    runCheck();
-    keeper.debugRun = false;
-    meta.readOnly = true;
-    runCheck();
-    expect(emitted).toEqual([]);
-    meta.readOnly = false;
-    runCheck();
-    runCheck();
-    expect(emitted).toEqual([7]);
-    expect(seen).toEqual(new Set([CHAKRAS_ALL_IN_RUN_ACHIEVEMENT]));
-  });
-
-  it('renders saved discoveries in the panel without labeling them active or granting their effects', () => {
-    const { inv, stats } = inventory();
-    const profile = JSON.stringify({ v: 3, achievements: { 'chakra.root': 1234 }, counts: {} });
-    const saved = loadMeta({ read: () => profile, write: () => { throw Error('view must not write'); } });
-    const keeper = { live: true, unlocked: (id: string) => id in saved.achievements };
-    const g = Object.assign(Object.create(Game.prototype), { inventory: inv, keeper }) as Game;
+  it('renders saved discoveries as active and keeps just those powers after an inventory reset', () => {
+    const { g, inv, stats } = persistedInventory({ 'chakra.root': 1234, 'chakra.heart': 1234 });
     const inventoryPanels = new InventoryPanels();
     const hud = Object.assign(Object.create(Hud.prototype), { inventoryPanels }) as {
       chakraTree(g: Game, active: ReadonlySet<string>, discovered: Game['discoveredChakras']): string;
     };
     const tree = () => hud.chakraTree(g, new Set(inv.synergiesActive.map(s => s.id)), g.discoveredChakras);
     inventoryPanels.observeChakras(g.discoveredChakras.size > 0);
-    expect(g.discoveredChakras.has('root')).toBe(true);
-    expect(stats.all.moveSpeed).toBe(BASE_STATS.moveSpeed);
+    expect(g.discoveredChakras).toEqual(new Set(['root', 'heart']));
+    expect(stats.all.moveSpeed).toBeCloseTo(BASE_STATS.moveSpeed * 1.15);
+    expect(stats.all.kick).toBeCloseTo(BASE_STATS.kick * 1.3);
+    expect(stats.all.luck).toBeCloseTo(BASE_STATS.luck + 2);
+    expect(stats.all.jump).toBe(BASE_STATS.jump);
     setLocale('es');
     try {
       expect(tree()).toContain('<details open>');
-      expect(tree()).toContain('class="known"');
-      expect(tree()).toContain('Descubierto · 0 de 4 en esta partida');
-      expect(tree()).not.toContain('class="on"');
-      inv.restore(quiet('root').slice(0, 4).map(d => d.id));
-      expect(tree()).toContain('class="on"');
+      expect(tree().match(/class="on"/g)).toHaveLength(2);
       expect(tree()).not.toContain('Descubierto');
-      expect(stats.all.moveSpeed).toBeGreaterThan(BASE_STATS.moveSpeed);
     } finally { setLocale('en'); }
+    const ids = quiet('root').slice(0, 4).map(d => d.id);
+    inv.restore(ids);
+    expect(inv.synergiesActive.map(s => s.id)).toEqual(['chakra_root', 'chakra_heart']);
+    const justThree = persistedInventory({ 'chakra.root': 1234, 'chakra.heart': 1234 });
+    justThree.inv.restore(ids.slice(0, 3));
+    expect(inv.statsWithoutPractice(ids[3])).toEqual(justThree.stats.all);
+    inv.lose(ids[3]);
+    expect(stats.all).toEqual(justThree.stats.all);
+    inv.restore([]);
+    expect(stats.all.moveSpeed).toBeCloseTo(BASE_STATS.moveSpeed * 1.15);
+    expect(inv.serialize()).toEqual([]);
+  });
+
+  it('keeps new powers after losing their fourth practice and writes only the existing achievement', () => {
+    const { inv, stats, keeper, store } = persistedInventory();
+    const ids = quiet('sacral').slice(0, 4).map(d => d.id);
+    for (const id of ids.slice(0, 3)) inv.gain(id);
+    expect(inv.synergiesActive).toEqual([]);
+    const gain = inv.gain(ids[3])!;
+    for (const s of gain.newSynergies) keeper.track('synergyOn', { synergy: s.id }, 5678);
+    expect(keeper.unlocked('chakra.sacral')).toBe(true);
+    expect(inv.synergiesActive.map(s => s.id)).toContain('chakra_sacral');
+    inv.lose(ids[3]);
+    expect(inv.synergiesActive.map(s => s.id)).toContain('chakra_sacral');
+    inv.restore([]);
+    expect(stats.all.jump).toBeCloseTo(BASE_STATS.jump * 1.15);
+    expect(stats.all.fireRate).toBeCloseTo(BASE_STATS.fireRate * 1.15);
+    const reloaded = loadMeta(store);
+    expect(reloaded.achievements['chakra.sacral']).toBe(5678);
+  });
+
+  it('does not lend the profile powers to a sandbox, another profile, or a reset profile', () => {
+    const { g, inv, keeper, stats } = persistedInventory({ 'chakra.root': 1234, 'chakra.heart': 1234, 'synergy.hearth': 1234, 'state.embodied': 1234 });
+    expect(inv.synergiesActive.map(s => s.id)).toEqual(['chakra_root', 'chakra_heart']);
+    expect(persistedInventory().inv.synergiesActive).toEqual([]);
+    keeper.live = false;
+    inv.restore([]);
+    expect(inv.synergiesActive).toEqual([]);
+    expect(stats.all).toEqual(BASE_STATS);
+    keeper.live = true;
+    inv.restore([]);
+    expect(inv.synergiesActive).toHaveLength(2);
+    expect(g.forgetRoots()).toBe(true);
+    expect(inv.synergiesActive).toEqual([]);
+    expect(stats.all).toEqual(BASE_STATS);
   });
 });
 

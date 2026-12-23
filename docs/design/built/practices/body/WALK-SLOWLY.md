@@ -18,6 +18,8 @@ Status: built in code, waits for the owner's acceptance (issue #364; umbrella #3
 
 Slowness is not falling behind: it is refusing the hurry. Bent low, close to the ground, the Roots stops running with the world, and the world's rush loosens until every moving thing can be seen.
 
+The owner’s approved teaching ends with «Cuando vas con prisas es cuando más tropiezas» (EN: “When you rush, you stumble the most”).
+
 ## What it does
 
 While the player holds the practice, is **crouched** and has the **feet on the ground**, the whole world runs at **50 %**: almost a stop of time, everything in slow motion.

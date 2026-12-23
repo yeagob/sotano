@@ -18,7 +18,7 @@ Part of [the player](../README.md). Health itself (points, quarters, invulnerabi
 
 - **The unit.** The design counts a heart as 100 health and a quarter as 25. The game counts a heart as 8 points (a quarter is 2), so 100 design health is one heart, and every number below is in design health.
 - **Order of loss.** Extra hearts (blue, stone, berserker) are drawn after the containers, in the order they were picked up. A hit always takes the most recently picked up extra heart first, then the one before it, and only then the red health in the containers.
-- **Room for hearts.** Containers and extra hearts together are at most 12; a blood charge in progress counts as one. A heart that has no room stays on the floor.
+- **Room for hearts.** Containers and extra hearts together are at most 15; a blood charge in progress counts as one. A heart that has no room stays on the floor.
 - **Where they come from.** Every heart the game drops (projections, cleared rooms, crates, the Listener) is one kind or another. Each rare kind has a chance range; each floor of each run draws its exact chance inside that range from the seed, and each drop rolls its kind from those chances. Red is what is left.
 
 | Kind | Chance range per heart drop |
@@ -35,3 +35,7 @@ Part of [the player](../README.md). Health itself (points, quarters, invulnerabi
 - **Feedback.** Every kind has its own pickup sound, a burst in its colour and a toast that says what it does; losing an extra heart bursts and toasts too.
 
 Code: `src/entities/hearts.ts` (the rules and numbers), `src/content/tables/hearts.ts` (the chance ranges and the roll), `src/content/heart-art.ts` (the look), `src/game/game.ts` (`collectHeart`, `updateHearts`, the damage pipeline), `src/game/hud.ts` (the drawn hearts, the star glow and the berserker frame), `src/audio/sfx.ts` (`sfxHeart`, `starTheme`, `setEcho`).
+
+### HUD feedback
+
+Only the container gaining health pulses and smoothly reveals its new red quarters. An empty container gained raises its own outline; existing layers keep their place and do not replay. Each extra heart settles with its own weight: blue lifts, stone lands, black blooms slowly and berserker strikes quickly. Picking up a blood heart raises the charging outline; completing it reveals a permanent container, not bonus health. The star has a separate temporary glyph after all real slots: its fill shows the remaining game-time share of the 30 seconds, including refresh, pause and expiry. It never uses health capacity. Loading, damage, overhealing and ordinary hit immunity do not trigger acquisition feedback. Reduced motion keeps a brief color cue without movement.

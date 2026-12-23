@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAT, AIR } from '../src/content/materials';
 import { Rng } from '../src/core/rng';
-import { canReplayGeneration, TREE_LABS_GENERATION, usesWestSea } from '../src/core/seed';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { GiantTree } from '../src/world/tree';
 import { VoxelWorld } from '../src/world/world';
@@ -22,13 +21,11 @@ function reachable(w: VoxelWorld, from: [number, number], to: [number, number], 
 }
 
 describe('tree laboratories', () => {
-  it('pins exactly two accessible stations in current generation without changing legacy layout', () => {
-    expect([50,51,52,53,54].every(v => canReplayGeneration(v, TREE_LABS_GENERATION))).toBe(true);
-    expect(usesWestSea(TREE_LABS_GENERATION)).toBe(true);
+  it('pins exactly two accessible stations in the trunk hall and the Leaves room', () => {
     for (const seed of [1,42,12345]) {
       const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
       for (let z=0;z<w.sz;z++) for(let x=0;x<w.sx;x++) w.data[w.idx(x,SURFACE_Y,z)] = MAT.grass;
-      const tree = new GiantTree(w, SURFACE_Y, i => new Rng(seed * 31 + i), () => false, TREE_LABS_GENERATION);
+      const tree = new GiantTree(w, SURFACE_Y, i => new Rng(seed * 31 + i), () => false);
       for (const i of [0,5]) {
         tree.grow(i);
         const lab = tree.laboratory(i)!;
@@ -42,10 +39,6 @@ describe('tree laboratories', () => {
         expect(reachable(w,from,[lab.x,lab.z+1],lab.y)).toBe(true);
       }
       expect(tree.laboratory(1)).toBeNull();
-      const candidate = new GiantTree(w,SURFACE_Y,i=>new Rng(seed+i),()=>false,56);
-      expect(candidate.laboratory(0)).not.toBeNull(); expect(candidate.laboratory(5)).not.toBeNull();
-      const legacy = new GiantTree(w,SURFACE_Y,i=>new Rng(seed+i),()=>false,54);
-      expect(legacy.laboratory(0)).toBeNull(); expect(legacy.laboratory(5)).toBeNull();
     }
   });
 });

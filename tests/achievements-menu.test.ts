@@ -52,10 +52,10 @@ describe('the Achievements section of the menu (#503)', () => {
   });
 
   it('shows historically earned dates outside the numbered board, not in the counter', () => {
-    const achievements = { 'book.page.54': T1, 'boss.shadow.max-difficulty': T1, 'book.page.7': T2 };
+    const achievements = { 'book.page.54': T1, 'boss.shadow.max-difficulty': T1, 'book.page.7': T1, 'book.section.tutorial': T2 };
     const m = achievementsModel({ achievements });
-    expect(m.earned).toEqual([{ id: 'book.page.7', position: 1, time: T2 }]);
-    expect(m.history.map(e => e.id)).toEqual(['book.page.54', 'boss.shadow.max-difficulty']);
+    expect(m.earned).toEqual([{ id: 'book.section.tutorial', position: 1, time: T2 }]);
+    expect(m.history.map(e => e.id)).toEqual(['book.page.54', 'book.page.7', 'boss.shadow.max-difficulty']);
     const html = achievementsHtml({ achievements }, TZ);
     expect(html).toContain('Lucky Number · Retired');
     expect(html).toContain('<b>1 / 100</b>');

@@ -2,7 +2,7 @@ export type Device = 'keyboard' | 'gamepad' | 'touch';
 export const DEVICES: readonly Device[] = ['keyboard', 'gamepad', 'touch'];
 
 /** `photo` is the camera out (the Instant Camera, #499): a sub-state of play, read by the game, and its own context for the table. */
-export type Context = 'play' | 'prompt' | 'paused' | 'dead' | 'inventory' | 'toll' | 'meditation' | 'photo';
+export type Context = 'play' | 'prompt' | 'paused' | 'dead' | 'inventory' | 'toll' | 'meditation' | 'photo' | 'news';
 
 export type Action =
   | 'move' | 'look' | 'jump' | 'cast' | 'place' | 'throw' | 'drink' | 'bomb' | 'polarity' | 'dash' | 'run' | 'crouch' | 'miracle'
@@ -209,23 +209,23 @@ export const BINDINGS: readonly Binding[] = [
     refs: { minecraft: 'the menu opens its own pages with a button of the screen', noita: 'the notes are a window of the pause menu', isaac: 'the map and the items each have their own button in the pause' },
   },
   {
-    action: 'confirm', kind: 'press', when: ['prompt', 'paused', 'dead', 'toll', 'meditation'],
+    action: 'confirm', kind: 'press', when: ['prompt', 'paused', 'dead', 'toll', 'meditation', 'news'],
     keyboard: { keys: ['Enter'], mouse: [0, 1, 2] },
     gamepad: { buttons: [PAD.A] },
     touch: { control: 'tap' },
     refs: { minecraft: 'click / A accepts', noita: 'click / A continues', isaac: 'any shot key / A dismisses and continues' },
   },
   {
-    action: 'navigate', kind: 'axis', when: ['inventory', 'toll', 'paused', 'meditation', 'prompt'],
+    action: 'navigate', kind: 'axis', when: ['inventory', 'toll', 'paused', 'meditation', 'prompt', 'news'],
     keyboard: { keys: Object.values(NAV_KEYS).flat() },
     gamepad: { buttons: Object.values(NAV_PAD) },
     touch: { control: 'tap' },
     refs: { minecraft: 'the d-pad moves between slots; left and right move an options slider', noita: 'the d-pad moves between slots and options', isaac: 'the d-pad moves the selection; left and right change an option' },
   },
   {
-    action: 'back', kind: 'press', when: ['inventory', 'toll', 'meditation'],
-    keyboard: { keys: ['Escape'], when: ['inventory', 'toll', 'meditation', 'prompt'] },
-    gamepad: { buttons: [PAD.B], when: ['inventory', 'toll', 'meditation', 'prompt'] },
+    action: 'back', kind: 'press', when: ['inventory', 'toll', 'meditation', 'news'],
+    keyboard: { keys: ['Escape'], when: ['inventory', 'toll', 'meditation', 'prompt', 'news'] },
+    gamepad: { buttons: [PAD.B], when: ['inventory', 'toll', 'meditation', 'prompt', 'news'] },
     touch: { control: 'menuButton' },
     refs: { minecraft: 'Esc / B closes a screen', noita: 'Esc / B closes a screen', isaac: 'Esc / B closes a screen' },
   },
@@ -355,7 +355,7 @@ export type ControlGate = { stat: ControlStat } | { item: string } | { starMapSe
 
 export const CONTROL_GATES: Partial<Record<ControlRow, ControlGate>> = {
   dash: { stat: 'dash' },        // Irimi
-  run: { stat: 'run' },          // Fartlek, a Stride Tonic
+  run: { stat: 'run' },          // Walk at Your Own Pace
   crouch: { stat: 'crouch' },    // Child's Pose, a Folding Tincture, Walk Slowly
   recipes: { stat: 'recipes' },  // the Book of Secrets (the book row)
   miracle: { item: 'kairos' },   // Kairos, the miracle

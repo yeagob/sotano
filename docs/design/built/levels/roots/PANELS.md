@@ -99,17 +99,17 @@ The rule is pure maths in `src/render/panel-layout.ts` (`imageFrame`, `fitRect`,
 
 ## 5. Character budgets
 
-Every text in both languages must fit its budget. A budget counts characters after each `{placeholder}` is replaced by the **longest** label that control has on any device in that language. The book test enforces the budgets ([BOOK-DATA](BOOK-DATA.md#6-validation)); the gallery check in the browser enforces the real fit (no text past its last line).
+Budgeted fields in both languages must fit their budgets. Prose has no fixed character cap; check it in the visual preview. A budget counts characters after each `{placeholder}` is replaced by the **longest** label that control has on any device in that language. The book test enforces the budgets ([BOOK-DATA](BOOK-DATA.md#6-validation)); the gallery check in the browser enforces the real fit (no text past its last line).
 
 | Layout | Field | Budget | Lines |
 |---|---|---|---|
 | lesson | `title` | 26 | 1 |
 | lesson | `text` | 120 | ≤ 5 |
-| plate | `title` | 22 | 1 |
+| plate | `title` | 25 | 1 |
 | plate | `subtitle` | 30 | 1 |
 | plate | `text` | 150 | ≤ 6 |
 | plate | `note` | 30 | 1 |
-| prose | `text` | 320 | ≤ 8 |
+| prose | `text` | none | ≤ 8 |
 | quote | `text` | 440 | ≤ 9 |
 | quote | `author` | 40 | 1 |
 | quote | `work` | 48 | 1 |
@@ -171,7 +171,7 @@ Every panel carries its id (`1-hall-n`, `3-pit-s`, `7-gift-n`; [BOOK-DATA §2](B
 
 ## Intentions and reading
 
-A positive intention on the front of a projected book panel opens its current page on a full-screen opaque backdrop. Confirm dismisses it. A negative intention increases that individual panel's opacity, making its text easier to read without darkening the ink. Repeated negative shots increase the effect to a cap; it lasts until the displayed page changes or the panel is remounted. Hits are intercepted before the supporting wall is damaged.
+A positive intention on the front of a projected book panel opens its current page on a full-screen opaque backdrop. Confirm dismisses it. A projector (the seed of light under a panel) is shot the same way: any intention that reaches its lamp or its zone opens that tutorial full screen, once; a shot while it is open does nothing more, and the panel does not move (issue #1086). A negative intention on the front does not open it (`shotPanelFace`); it only increases that individual panel's opacity, making its text easier to read without darkening the ink. Repeated negative shots increase the effect to a cap; it lasts until the displayed page changes or the panel is remounted. Hits are intercepted before the supporting wall is damaged.
 This is an interaction with thrown intentions (including formation strands), not the separate beam, melee or bomb systems.
 
 
@@ -179,3 +179,7 @@ This is an interaction with thrown intentions (including formation strands), not
 
 The page 3 illustrations come from the actual Practices HUD. The `training/<lang>/<topic>` namespace is localized independently of the wall copy; both languages must reference the same topic. The image is framed on the left. A stat panel lists two or three short explanations on the right, with a matching row for each stat shown in the capture. The prose conclusion does not use a capture.
 Run `node scripts/tutorial-practices-captures.mjs` to recreate the captures with Playwright Chromium and ImageMagick. The browser boots the game in isolated profiles, loads sample practices, opens the real menu, and reframes its existing elements. Captures preserve the displayed names, icons and example values.
+
+### Sharing a wall panel
+
+Opening a projected panel frees the pointer. Click or tap anywhere outside **Share** to dismiss it. Move right to select Share with keyboard or gamepad, then confirm; move left to return to dismissal. Share keeps the reader open. The share image preserves the entire localized sheet, with the official The Roots banner, frame and playable address. Browsers without native file sharing download a PNG; cancellation does not download or publish anything.

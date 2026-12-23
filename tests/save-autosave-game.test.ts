@@ -60,10 +60,12 @@ vi.mock('../src/game/illumination-finale', async () => (await S())());
 
 import type { Game as GameT } from '../src/game/game';
 import { ACHIEVEMENTS } from '../src/content/achievements';
+import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, chakraAchievementId, chakraSynergyId } from '../src/content/chakras';
+import { BASE_STATS } from '../src/core/stats';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
-import { CENTRAL_TEMPLE_GENERATION, encodeSeed, GEN_VERSION, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
+import { encodeSeed, GEN_VERSION } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
@@ -73,8 +75,12 @@ import { applyImport, prepareImport, resumeSaved } from '../src/game/save-flow';
 import { emptyCache } from '../src/game/polaroid';
 import { PART_BY_ID } from '../src/content/parts';
 import { dwellerFloorOf } from '../src/content/presences';
-import { ITEM_BY_ID } from '../src/content/items';
+import { ITEMS, ITEM_BY_ID } from '../src/content/items';
 import { DEITIES } from '../src/sky/creatures/deities';
+import { Rng } from '../src/core/rng';
+import { AIR, MAT } from '../src/content/materials';
+import { POTIONS, type PotionId } from '../src/content/potions';
+import { ROOM_ID_STRIDE, inRoomSpace, type RoomInfo } from '../src/world/floor';
 
 type Any = any; // the tests reach the Game's private parts, as the other game tests do
 
@@ -116,6 +122,233 @@ function kept(store: MetaStore) {
 }
 
 describe('the autosave in a whole Game (#497)', () => {
+  it('preserves the unbounded saved G65 map and starts new runs with straight world edges', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g } = await game(encodeSeed(42), store, runs);
+    const live = g as Any;
+    expect(settle(g)).toBeNull();
+    const fresh = g.snapshot(7000)!;
+    expect(fresh.inputs.finiteExterior).toBe(true);
+    const edge = live.dw.terrain.worldEdge;
+    expect(edge).toBeDefined();
+    expect(g.resume(fresh)).toEqual({ok:true});
+    expect(live.dw.terrain.worldEdge).toEqual(edge);
+    const input = {...fresh.inputs}; delete input.finiteExterior;
+    live.resumeInputs = input; live.begin(input.seed, null, GEN_VERSION);
+    expect(live.dw.terrain.worldEdge).toBeUndefined();
+    // A previous player who walked beyond today's edge must not fall on Continue.
+    const x = edge.maxX + 100, z = live.dw.terrain.cz;
+    const y = live.dw.terrain.height(x,z) + live.dw.terrain.surfaceY + 1;
+    g.player.spawnAt(x + .5, y, z + .5);
+    expect(settle(g)).toBeNull();
+    const previous = g.snapshot(7000)!;
+    expect(previous.inputs).not.toHaveProperty('finiteExterior');
+    expect(g.resume(previous)).toEqual({ok:true});
+    expect(g.player.body.x).toBeCloseTo(x+.5); expect(g.player.body.y).toBeCloseTo(y);
+    expect(live.dw.terrain.worldEdge).toBeUndefined();
+    expect(g.snapshot(7000)?.world.fingerprints).toEqual(previous.world.fingerprints);
+    g.newRun(42); expect(live.dw.terrain.worldEdge).toEqual(edge);
+  });
+
+  it('continues a pre-unique Acceptance run with all earned containers, while Rebirth carries only one', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g } = await game(encodeSeed(42), store, runs);
+    expect(settle(g)).toBeNull();
+    const legacy = g.snapshot(7000)!;
+    legacy.practices.items.push('acceptance', 'acceptance');
+    legacy.player.hp = 28; // five earned containers, some health missing
+    expect(g.resume(legacy)).toEqual({ ok: true });
+    expect(g.inventory.copyCount('acceptance')).toBe(2);
+    expect(g.maxHp).toBe(40);
+    expect(g.player.hp).toBe(28); // pickup healing never runs on Continue
+    expect(g.grant('acceptance')).toBe(false);
+    expect(g.player.hp).toBe(28);
+    expect((g as Any).pools.isTaken('acceptance')).toBe(true);
+    expect(settle(g)).toBeNull();
+    const again = g.snapshot(8000)!;
+    expect(again.practices.items.filter(i => i === 'acceptance')).toHaveLength(2);
+    expect(g.resume(again)).toEqual({ ok: true });
+    expect(g.player.hp).toBe(28);
+    g.newRun(42, g.inventory.serialize(true));
+    expect(g.inventory.copyCount('acceptance')).toBe(1);
+    expect(g.maxHp).toBe(32);
+    expect(g.grant('acceptance')).toBe(false);
+  });
+
+  it('keeps the legacy branch lottery, copies and Continue; new branch gifts are unique and Rebirth retains only legitimate gifts', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    const live = g as Any, ids = ['ledge-grab', 'wall-jump', 'wall-slide'];
+    expect(settle(g)).toBeNull();
+    const initial = g.snapshot(7000)!;
+    expect(initial.inputs.branchMobilityOnly).toBe(true);
+    expect(initial.inputs.wallSlideBranchOnly).toBe(true);
+    expect(initial.practices.pools.reservedIds.filter(id => ids.includes(id))).toEqual([]);
+    const branchGifts = () => live.branchGifts.filter((p: Any) => ids.includes(p.item?.id));
+    const places = branchGifts().map((p: Any) => [p.item.id, p.x, p.y, p.z]);
+    expect(places).toHaveLength(3);
+    for (const p of branchGifts()) {
+      g.player.spawnAt(p.x, p.y, p.z);
+      live.touchPickups();
+      expect(p.taken).toBe(true);
+      expect(g.inventory.copyCount(p.item.id)).toBe(1);
+      expect(g.inventory.gain(p.item.id)).toBeNull();
+    }
+    const carry = g.inventory.serialize(true);
+    g.newRun(42, carry);
+    for (const id of ids) expect(g.inventory.copyCount(id)).toBe(1);
+    expect(settle(g)).toBeNull();
+    const newSave = g.snapshot(7000)!;
+    expect(g.resume(newSave)).toEqual({ ok: true });
+    expect(g.inventory.copyCount('wall-jump')).toBe(1);
+
+    // Rebuild the exact predecessor inputs (no flag), as Continue does.
+    const input = { ...initial.inputs };
+    delete input.wallSlideBranchOnly;
+    live.resumeInputs = input;
+    live.begin(input.seed, null, GEN_VERSION);
+    expect(live.runItemById.get('wall-slide').pools).toEqual({ treasure: 1 });
+    expect(live.runItemById.get('wall-jump').pools).toEqual({ unlock: 1 });
+    for (const id of ids) g.give(id);
+    expect(settle(g)).toBeNull();
+    const middle = g.snapshot(7000)!;
+    expect(middle.inputs).not.toHaveProperty('wallSlideBranchOnly');
+    expect(g.resume(middle)).toEqual({ ok: true });
+    expect(g.snapshot(7000)?.practices.pools).toEqual(middle.practices.pools);
+    g.newRun(42, g.inventory.serialize(true));
+    expect(g.inventory.copyCount('wall-slide')).toBe(0);
+    expect(g.inventory.copyCount('wall-jump')).toBe(1);
+    delete input.branchMobilityOnly;
+    live.resumeInputs = input;
+    live.begin(input.seed, null, GEN_VERSION);
+    expect(branchGifts().map((p: Any) => [p.item.id, p.x, p.y, p.z])).toEqual(places);
+    expect(live.runItemById.get('wall-jump').pools).toEqual({ treasure: 1 });
+    for (const id of ids) { g.give(id); g.give(id); }
+    g.give('fartlek');
+    expect(settle(g)).toBeNull();
+    const legacy = g.snapshot(7000)!;
+    expect(legacy.inputs).not.toHaveProperty('branchMobilityOnly');
+    expect(autosave.saveNow(g)).toBe(true);
+    await autosave.flush();
+    const savedId = (await runs.readHeader())!.runId;
+    expect(await resumeSaved(legacy, { game: g, autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    expect((await runs.readHeader())!.runId).toBe(savedId);
+    for (const id of ids) expect(g.inventory.copyCount(id)).toBe(id === 'wall-slide' ? 1 : 2);
+    expect(g.snapshot(7000)?.practices.pools).toEqual(legacy.practices.pools);
+    g.newRun(42, g.inventory.serialize(true));
+    for (const id of ids) expect(g.inventory.copyCount(id)).toBe(0);
+    expect(g.inventory.copyCount('fartlek')).toBe(1);
+    expect(branchGifts().map((p: Any) => [p.item.id, p.x, p.y, p.z])).toEqual(places);
+    expect(settle(g)).toBeNull();
+    expect(g.snapshot(7000)?.inputs.branchMobilityOnly).toBe(true);
+    expect(g.snapshot(7000)?.inputs.wallSlideBranchOnly).toBe(true);
+  });
+
+  it('Continues a pre-tier-three Rapport run without changing reservations', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g } = await game(encodeSeed(42), store, runs);
+    const live = g as Any;
+    expect(settle(g)).toBeNull();
+    const initial = g.snapshot(7000)!;
+    expect(initial.inputs.rapportTierThree).toBe(true);
+    expect(live.runItemById.get('rapport').quality).toBe(3);
+    const inputs = { ...initial.inputs };
+    delete inputs.rapportTierThree;
+    live.resumeInputs = inputs;
+    live.begin(inputs.seed, null, GEN_VERSION);
+    expect(live.runItemById.get('rapport').quality).toBe(2);
+    expect(settle(g)).toBeNull();
+    const legacy = g.snapshot(7000)!;
+    expect(legacy.inputs).not.toHaveProperty('rapportTierThree');
+    expect(g.resume(legacy)).toEqual({ ok: true });
+    expect(live.runItemById.get('rapport').quality).toBe(2);
+    expect(g.snapshot(7000)?.practices.pools).toEqual(legacy.practices.pools);
+    g.newRun(42);
+    expect(settle(g)).toBeNull();
+    expect(g.snapshot(7000)?.inputs.rapportTierThree).toBe(true);
+    expect(live.runItemById.get('rapport').quality).toBe(3);
+  });
+
+  it('Continues the old Roots exit with its original pedestal and saves the new layout per run', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    const gameInternals = g as Any;
+    const site = () => {
+      const f = gameInternals.floors.get(0);
+      const p = f.pedestals.find((p: Any) => p.room === f.hole.room);
+      return { p, hole: f.hole };
+    };
+    expect(settle(g)).toBeNull();
+    const fresh = g.snapshot(7000)!;
+    expect(fresh.inputs.rootsExitAltarBehind).toBe(true);
+    const newSite = site();
+    expect(newSite.p.z).toBeGreaterThan(newSite.hole.z);
+    const legacy = { ...fresh.inputs };
+    delete legacy.rootsExitAltarBehind;
+    // Build the old layout from the same saved inputs, the same path a real old Continue uses.
+    gameInternals.resumeInputs = legacy;
+    gameInternals.begin(legacy.seed, null, GEN_VERSION);
+    expect(settle(g)).toBeNull();
+    const old = g.snapshot(7000)!;
+    expect(old.inputs).not.toHaveProperty('rootsExitAltarBehind');
+    const oldSite = site();
+    expect(oldSite.hole.size).toBe(2);
+    expect(newSite.hole).toEqual({ ...oldSite.hole, x: oldSite.hole.x - 1, z: oldSite.hole.z - 1, size: 3 });
+    expect(oldSite.p.z).toBeLessThan(oldSite.hole.z);
+    expect(autosave.saveNow(g)).toBe(true);
+    await autosave.flush();
+    const original = (await runs.readHeader())!.runId;
+    expect(await resumeSaved(old, { game: g, autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    expect(site()).toEqual(oldSite);
+    expect((await runs.readHeader())!.runId).toBe(original);
+    g.newRun(legacy.seed);
+    expect(settle(g)).toBeNull();
+    expect(g.snapshot(7000)?.inputs.rootsExitAltarBehind).toBe(true);
+    expect(site()).toEqual(newSite);
+    expect(g.resume(fresh)).toEqual({ ok: true });
+    expect(site()).toEqual(newSite);
+  });
+
+  it('keeps six profiled powers on New game, earns the seventh, and Continues an earlier inventory with the seven (#1136)', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const profile = loadMeta(store);
+    for (const c of CHAKRAS.slice(0, -1)) profile.achievements[chakraAchievementId(c)] = 1000;
+    profile.achievements['chakra.all-in-run'] = 999;
+    store.write(JSON.stringify(profile));
+    const first = await game(encodeSeed(42), store, runs);
+    const active = (g: GameT) => g.inventory.synergiesActive.map(s => s.id).filter(id => id.startsWith('chakra_'));
+    expect(active(first.g)).toEqual(CHAKRAS.slice(0, -1).map(chakraSynergyId));
+    expect(first.g.inventory.serialize()).toEqual([]);
+    expect(first.g.stats.get('moveSpeed')).toBeCloseTo(BASE_STATS.moveSpeed * 1.15);
+    expect(first.g.stats.get('luck')).toBeCloseTo(BASE_STATS.luck + 2);
+    expect(first.g.stats.get('invuln')).toBe(BASE_STATS.invuln);
+
+    expect(settle(first.g)).toBeNull();
+    expect(first.autosave.saveNow(first.g)).toBe(true);
+    await first.autosave.flush();
+    const crown = ITEMS.filter(d => d.tags?.includes('crown') && !d.harmful && !d.onGain && !d.weapon && !d.stats?.some(m => m.stat === 'invuln')).slice(0, 4);
+    expect(crown).toHaveLength(4);
+    for (const d of crown) first.g.give(d.id);
+    expect(active(first.g)).toEqual(CHAKRAS.map(chakraSynergyId));
+    expect(first.g.stats.get('invuln')).toBeCloseTo(BASE_STATS.invuln * 1.5);
+    const earned = loadMeta(store).achievements[CHAKRAS_ALL_ACHIEVEMENT];
+    expect(earned).toBeGreaterThan(0);
+    expect(loadMeta(store).achievements['climb.boss-current']).toBeUndefined();
+    expect(loadMeta(store).achievements['chakra.all-in-run']).toBe(999);
+
+    const next = await game(encodeSeed(44), store, runs);
+    if (next.saved.kind !== 'resumable') throw Error('earlier pre-Crown snapshot should be offered as Continue');
+    expect(next.saved.snapshot.practices.items).toEqual([]);
+    expect(await resumeSaved(next.saved.snapshot, { ...next, game: next.g, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    expect(next.g.inventory.serialize()).toEqual([]);
+    expect(active(next.g)).toEqual(CHAKRAS.map(chakraSynergyId));
+    expect(next.g.stats.get('invuln')).toBeCloseTo(BASE_STATS.invuln * 1.5);
+    next.g.newRun(encodeSeed(9));
+    expect(next.g.inventory.serialize()).toEqual([]);
+    expect(active(next.g)).toEqual(CHAKRAS.map(chakraSynergyId));
+    expect(loadMeta(store).achievements[CHAKRAS_ALL_ACHIEVEMENT]).toBe(earned);
+  });
+
   it('calls the real run’s worm in ordinary dunes, not in the Void-facing margin (#895)', T, async () => {
     const { store } = memoryRecord();
     const { g } = await game(encodeSeed(9), store, new MemoryRunStore());
@@ -137,82 +370,26 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(Math.hypot(w.emerge[0] - b.x, w.emerge[1] - b.z)).toBeCloseTo(24);
   });
 
-  it('imports a real v50 save, continues it again, carves future floors with v50, and only starts the current generation on New game', T, async () => {
+  it('imports an obsolete v50 file: its progress merges, its run is discarded, and play stays on the current generation (issue #944)', T, async () => {
     const { readFileSync } = await import('node:fs');
     const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v50.rootsave'));
     if (!decoded.ok) throw Error('historical fixture must decode');
-    const orig = runFromPart(decoded.run)!;
-    expect(orig.header.genVersion).toBe(50);
+    expect(runFromPart(decoded.run)!.header.genVersion).toBe(50);
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(9), store, runs);
     const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
-    if (step.kind !== 'ready' || !step.run) throw Error('v50 file must have a playable run');
-    const applied = applyImport(step, { game: first.g, metaStore: store, autosave: first.autosave, runUnderWay: false });
-    if (!('run' in applied)) throw Error('v50 run was dropped');
-    expect(await resumeSaved(applied.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
-    const check = (g: GameT) => {
-      const meter = g as Any, l = meter.floors.get(2).laboratory, k = meter.floors.get(1).kitchen;
-      expect(meter.labs.get(g.dw.idx(l.x,l.y,l.z))).toMatchObject({ brews: 2, bulb: [1] });
-      expect(meter.kitchens.get(g.dw.idx(k.x,k.y,k.z)).cooks).toBe(1);
-      expect(g.seedLabel).toMatch(/v50$/);
-      expect(settle(g)).toBeNull();
-      const saved = g.snapshot(9000)!;
-      expect(saved.header.genVersion).toBe(50);
-      expect(saved.world.fingerprints).toEqual(orig.world.fingerprints);
-    };
-    check(first.g); kept(store);
-    expect(first.autosave.saveNow(first.g)).toBe(true); await first.autosave.flush();
-    const second = await game(encodeSeed(9), store, runs);
-    if (second.saved.kind !== 'resumable') throw Error('v50 indexed slot must be offered as Continue');
-    expect(second.g.resume(second.saved.snapshot)).toEqual({ ok: true });
-    check(second.g);
-    const g = second.g as Any; g.carve(3); g.carve(4);
-    const l4 = g.floors.get(4).laboratory;
-    expect(g.world.get(l4.x+1,l4.y,l4.z)).not.toBe(g.world.get(l4.x,l4.y,l4.z));
-    const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
-    expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
-    second.g.newRun(encodeSeed(42));
-    expect(second.g.seedLabel).toMatch(new RegExp(`v${GEN_VERSION}$`));
-    expect(settle(second.g)).toBeNull();
-    expect(second.g.snapshot(9200)?.header.genVersion).toBe(GEN_VERSION);
-    kept(store);
-  });
-
-  it('imports and re-exports a genuine two-cell v51 save without enabling the outer landmarks', T, async () => {
-    const { readFileSync } = await import('node:fs');
-    const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v51.rootsave'));
-    if (!decoded.ok) throw Error('historical fixture must decode');
-    const orig = runFromPart(decoded.run)!;
-    expect(orig.header.genVersion).toBe(51);
-    const { store } = memoryRecord(), runs = new MemoryRunStore();
-    const first = await game(encodeSeed(9), store, runs);
+    if (step.kind !== 'ready') throw Error('the v50 file must still merge its progress');
+    expect(step.run).toBeNull();
+    expect(step.plan.run).toBe('runDiscarded');
+    expect(step.ask).toBe(false);
+    expect(applyImport(step, { game: first.g, metaStore: store, autosave: first.autosave, runUnderWay: false })).toEqual({ key: 'save.runDiscarded' });
     expect(first.g.seedLabel).toMatch(new RegExp(`v${GEN_VERSION}$`));
-    const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
-    if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
-    expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
-    const check = (g: GameT) => {
-      const meter = g as Any, l = meter.floors.get(2).laboratory;
-      expect(meter.labs.get(g.dw.idx(l.x,l.y,l.z))).toMatchObject({ brews: 1, bulb: [1,2] });
-      expect(g.dw.get(l.x,l.y,l.z)).toBe(g.dw.get(l.x+1,l.y,l.z));
-      expect(g.dw.terrain!.biomes.outerLandmarks).toBeUndefined();
-      expect(g.player.keys).toBe(5);
-      expect(g.snapshot(9000)?.header.genVersion).toBe(51);
-      expect(g.snapshot(9000)?.things.openedOuterChests).toBeUndefined();
-      expect(g.snapshot(9000)?.things.pickups.some(p => p.outerRewardId)).toBe(false);
-    };
-    check(first.g); kept(store);
-    expect(first.autosave.saveNow(first.g)).toBe(true); await first.autosave.flush();
-    const second = await game(encodeSeed(9), store, runs);
-    if (second.saved.kind !== 'resumable') throw Error('v51 indexed slot is not offered');
-    expect(second.g.resume(second.saved.snapshot)).toEqual({ ok: true });
-    check(second.g);
-    const exported = await decodeSave(await encodeSave({ meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!) }));
-    expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(51);
+    expect(await runs.read()).toBeNull();
   });
 
-  it.each([52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION])('checkpoints a v%i tame ride only after dismount and safe exit, keeping tame state on Continue', T, async (generation) => {
+  it('checkpoints a tame ride only after dismount and safe exit, keeping tame state on Continue', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
-    const { g, autosave } = await game(encodeSeed(42), store, runs, generation);
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
     expect(settle(g)).toBeNull();
     const x = g as Any, w = x.worm;
     w.state = 'cruise'; w.tamed = true; w.warmth = 5; w.rodeTame = true;
@@ -228,7 +405,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(w.state).toBe('cruise'); // do not despawn it in the current world
     await autosave.flush();
     const saved = await autosave.savedRun();
-    expect(saved?.header.genVersion).toBe(generation);
+    expect(saved?.header.genVersion).toBe(GEN_VERSION);
     expect(saved?.extra.worm).toMatchObject({ state: 'hidden', tamed: true, warmth: 5, rodeTame: true });
     const h = await game(encodeSeed(9), store, runs);
     if (!saved) throw Error('tame checkpoint was lost');
@@ -250,10 +427,6 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(resumed.rewarded).toBe(rewarded);
     expect(h.g.player.hp).toBe(before);
     expect(resumed.hits).toEqual([]); // no blow from a tame worm (#648: the old leap's strike is gone)
-    h.g.newRun(encodeSeed(42), undefined, { genVersion: 51 });
-    const legacy = (h.g as Any).worm;
-    legacy.state = 'cruise'; legacy.tamed = true;
-    expect(h.g.calmView().boss).toBe(true);
   });
 
   it('no save, no Continue; a checkpoint saves; a fresh Game continues the saved run; progress is untouched', T, async () => {
@@ -290,58 +463,61 @@ describe('the autosave in a whole Game (#497)', () => {
     kept(store);
   });
 
-  it('lays one Lucid Dream in later Roots after a real Sun ending, without duplicates on Continue or Rebirth', T, async () => {
+  it('unlocks Lucid Dream from the next run after the real Sun ending, without a starting gift', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const seed = encodeSeed(77), { g } = await game(seed, store, runs);
     const live = g as Any;
-    const lucid = (game: GameT) => (game as Any).pickups.list.filter((p: Any) => p.item?.id === 'luciddream' && !p.taken);
-    expect(lucid(g)).toHaveLength(0);
-
+    const rootsGift = () => live.pickups.list.some((p: Any) => p.item?.id === 'luciddream' && !p.taken && p.room === live.startRoom().id);
+    expect(live.startInputs.lucidUnlocked).toBe(false);
+    expect(rootsGift()).toBe(false);
     live.keeper.debugRun = true;
     live.illuminate(30);
     expect(loadMeta(store).achievements['sun.illumination']).toBeUndefined();
     g.newRun(seed);
-    expect(lucid(g)).toHaveLength(0);
 
-    // Both routes end in this same authentic, terminal game method.
+    expect(settle(g)).toBeNull();
+    const preSunRun = g.snapshot(7000);
+    if (!preSunRun) throw new Error('Pre-Sun run did not save');
     live.illuminate(30);
     expect(loadMeta(store).achievements['sun.illumination']).toBeGreaterThan(0);
-    expect(lucid(g)).toHaveLength(0); // not inserted into the finished run
-    g.newRun(seed);
-    expect(lucid(g)).toHaveLength(1);
-    const pickup = lucid(g)[0];
-    const start = live.floors.get(0).rooms.find((r: Any) => r.type === 'start');
-    expect(pickup.room).toBe(start.id);
-    expect(Math.hypot(pickup.x - g.player.body.x, pickup.z - g.player.body.z)).toBeGreaterThan(1.1);
-    expect(settle(g)).toBeNull();
-
-    const unclaimed = g.snapshot(7000);
-    if (!unclaimed) throw new Error('Unclaimed Lucid Dream did not save');
+    expect(live.startInputs.lucidUnlocked).toBe(false);
     const next = await game(encodeSeed(42), store, new MemoryRunStore());
-    expect(next.g.resume(unclaimed)).toEqual({ ok: true });
-    expect(lucid(next.g)).toHaveLength(1);
-    const recovered = lucid(next.g)[0];
-    next.g.player.spawnAt(recovered.x, recovered.y, recovered.z);
-    (next.g as Any).touchPickups();
-    expect((next.g as Any).inventory.items.filter((i: Any) => i.def.id === 'luciddream')).toHaveLength(1);
-    expect(lucid(next.g)).toHaveLength(0);
-    expect(settle(next.g)).toBeNull();
-    const claimed = next.g.snapshot(7000);
-    if (!claimed) throw new Error('Claimed Lucid Dream did not save');
-    expect(next.g.resume(claimed)).toEqual({ ok: true });
-    expect(lucid(next.g)).toHaveLength(0);
-    next.g.newRun(seed, ['luciddream']);
-    expect((next.g as Any).inventory.items.filter((i: Any) => i.def.id === 'luciddream')).toHaveLength(1);
-    expect(lucid(next.g)).toHaveLength(0);
+    expect(next.g.resume(preSunRun)).toEqual({ ok: true });
+    expect((next.g as Any).startInputs.lucidUnlocked).toBe(false);
+    g.newRun(seed);
+    expect(live.startInputs.lucidUnlocked).toBe(true);
+    expect(rootsGift()).toBe(false);
+  });
 
-    const legacy = await game(seed, store, new MemoryRunStore(), CENTRAL_TEMPLE_GENERATION);
-    expect(settle(legacy.g)).toBeNull();
-    const old = legacy.g.snapshot(7000);
-    if (!old) throw new Error('G59 did not save');
-    expect(old.header.genVersion).toBe(CENTRAL_TEMPLE_GENERATION);
-    expect(legacy.g.resume(old)).toEqual({ ok: true });
-    legacy.g.newRun(seed);
-    expect(lucid(legacy.g)).toHaveLength(1);
+  it('Lucid Dream reacts only to a successful key pickup, chains +2 and starts fresh at expiry', T, async () => {
+    const { store } = memoryRecord();
+    const { g } = await game(encodeSeed(77), store, new MemoryRunStore());
+    const live = g as Any;
+    g.grant('luciddream');
+    g.collect('bomb', 1);
+    g.collect('heart', 1);
+    g.collect('key', 0);
+    expect(g.phaseLeft).toBe(0);
+    live.bus.on('pickupCollect', { source: 'cancel-key', priority: 100, fn: (e: Any) => { if (e.kind === 'key') e.cancelled = true; } });
+    expect(g.collect('key', 1)).toBe(false);
+    expect(g.phaseLeft).toBe(0);
+    live.bus.offSources(new Set(['cancel-key']));
+    expect(g.collect('key', 1)).toBe(true);
+    expect(g.phaseLeft).toBe(3);
+    live.tickStatuses(1);
+    g.collect('key', 1);
+    expect(g.phaseLeft).toBe(7);
+    g.collect('key', 1);
+    expect(g.phaseLeft).toBe(14);
+    expect(live.phasePeak).toBe(14);
+    live.tickStatuses(15);
+    expect(g.phaseLeft).toBe(0);
+    g.grant('luciddream');
+    g.collect('key', 1);
+    expect(g.phaseLeft).toBe(5);
+    g.collect('key', 1);
+    g.collect('key', 1);
+    expect(g.phaseLeft).toBe(21);
   });
 
   it('continues a Panda victory without duplicating an intervening dungeon pickup or replaying its claimed gift', T, async () => {
@@ -484,6 +660,160 @@ describe('the autosave in a whole Game (#497)', () => {
     kept(store);
   });
 
+  it('rolls one eligible drink during a normal clear, including with Follow the Omens', T, async () => {
+    const { store } = memoryRecord();
+    const { g } = await game(encodeSeed(42), store, new MemoryRunStore());
+    const live = g as Any;
+    live.activate(1);
+    const room = [...live.rooms.values()].find((r: RoomInfo) => r.floor === 1 && r.type === 'normal' && r.enemies.length)! as RoomInfo;
+    g.inventory.gain('omens');
+    const fork = live.rng.fork.bind(live.rng);
+    vi.spyOn(live.rng, 'fork').mockImplementation((...path: unknown[]) => {
+      const r: Rng = fork(...path);
+      if (path[0] === 'floor' && path[3] === room.id % ROOM_ID_STRIDE && path[4] === 'clear') {
+        if (path[5] === 'potion') vi.spyOn(r, 'chance').mockReturnValue(true);
+        else vi.spyOn(r, 'next').mockReturnValue(0);
+      }
+      return r;
+    });
+    const former = new Set(g.pickups.list);
+    const clear = vi.fn();
+    g.bus.on('roomClear', { priority: 300, source: 'test', fn: clear });
+    const st = live.roomState.get(room.id);
+    st.started = true; st.wave = st.waves.length - 1;
+    live.updateCombat(0);
+    const drops = g.pickups.list.filter(p => !former.has(p) && !p.taken);
+    expect(drops).toHaveLength(1);
+    expect(drops[0]).toMatchObject({ type: 'flask', room: room.id });
+    const potion = (drops[0].carried as { potion: PotionId }).potion;
+    expect(POTIONS[potion].tier).toBeLessThan(3);
+    expect(POTIONS[potion].meal).toBeFalsy();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(clear.mock.calls[0][0]).toMatchObject({ drops: [], potion });
+  });
+
+  it('repairs and rerolls only the first owned return to each cleared room, even through Continue', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    const live = g as Any;
+    live.activate(1);
+    const candidates = [...g.rooms.values()].filter(r => r.floor === 1 && r.type === 'normal' && r.enemies.length);
+    expect(candidates.length).toBeGreaterThanOrEqual(2);
+    const [a, b] = candidates;
+    const go = (game: GameT, r: RoomInfo) => {
+      const runtime = game as Any, spot = runtime.spawnCells(r).cells.find(({ x, z }: { x: number; z: number }) => inRoomSpace(r, x, z));
+      expect(spot).toBeDefined();
+      game.player.spawnAt(spot.x, r.y0, spot.z);
+      game.player.body.onGround = true;
+      runtime.trackPlace(0);
+      expect(game.room).toBe(r.id);
+    };
+    const clear = vi.fn();
+    g.bus.on('roomClear', { priority: 300, source: 'test', fn: clear });
+    const marked = (runtime: Any, room: RoomInfo) => runtime.roomState.get(room.id).revisited;
+    const originalFork = live.rng.fork.bind(live.rng);
+    vi.spyOn(live.rng, 'fork').mockImplementation((...path: unknown[]) => {
+      const r: Rng = originalFork(...path);
+      if (path[0] === 'floor' && (path[4] === 'clear' || path[4] === 'revisit')) {
+        const empty = path[4] === 'clear' ? path[3] === a.id % ROOM_ID_STRIDE : path[3] === b.id % ROOM_ID_STRIDE;
+        if (path[5] === 'potion') vi.spyOn(r, 'chance').mockReturnValue(path[4] === 'revisit');
+        else vi.spyOn(r, 'next').mockReturnValue(empty ? .95 : 0);
+      }
+      return r;
+    });
+    const originalDrop = new Set(g.pickups.list);
+    const got = () => g.pickups.list.filter(p => !originalDrop.has(p) && !p.taken);
+    const finish = (r: RoomInfo) => {
+      const st = live.roomState.get(r.id);
+      st.started = true; st.wave = st.waves.length - 1;
+      live.updateCombat(0);
+      expect(st.cleared).toBe(true);
+    };
+    go(g, a);
+    const luck = live.stats.get('luck');
+    g.inventory.gain('gratitude');
+    expect(live.stats.get('luck')).toBe(luck);
+    expect(ITEM_BY_ID.get('gratitude')).toMatchObject({ quality: 3, stackable: false });
+    g.inventory.gain('gratitude');
+    expect(g.inventory.items.filter(it => it.def.id === 'gratitude')).toHaveLength(1);
+    go(g, b);
+    go(g, a);
+    expect(marked(live, a)).toBeUndefined(); // a first visit or an uncleared return cannot spend it
+    finish(a);
+    expect(got()).toHaveLength(0); // the original roll failed
+    go(g, b);
+    finish(b);
+    expect(got()).toHaveLength(1); // the original roll succeeded
+    const safeCells = (r: RoomInfo) => live.spawnCells(r).cells.filter(({ x, z }: { x: number; z: number }) =>
+      inRoomSpace(r, x, z) && !g.doors.inDoorway(Math.floor(x), r.y0, Math.floor(z)) &&
+      !g.pickups.list.some(p => Math.floor(p.x) === Math.floor(x) && Math.floor(p.z) === Math.floor(z)));
+    const chosen = safeCells(a).slice(0, 4);
+    expect(chosen).toHaveLength(4);
+    const [entry, breakHere, looseHere, pickupHere] = chosen;
+    const cell = (spot: { x: number; z: number }, room: RoomInfo) => [Math.floor(spot.x), room.y0, Math.floor(spot.z)] as const;
+    const origin = cell(breakHere, a);
+    g.dw.set(...origin, MAT.stone);
+    expect(g.breakBlock(...origin, 'intent', 'test')).toBe(true);
+    const rubble = [...g.debris.dislodgedFrom.keys()].at(-1)!;
+    expect(g.debris.dislodgedFrom.get(rubble)).toEqual(origin);
+    g.debris.pos.set([looseHere.x, a.y0 + .5, looseHere.z], rubble * 3);
+    const other = safeCells(b)[1];
+    const outside = g.debris.spawn(MAT.stone, other.x, b.y0 + .5, other.z);
+    const guarded = g.debris.spawn(MAT.stone, pickupHere.x, a.y0 + .5, pickupHere.z);
+    const oldPickup = g.pickups.add('key', pickupHere.x, a.y0 + .15, pickupHere.z, a.id, null);
+    const occupied = g.debris.spawn(MAT.crate, entry.x, a.y0 + .5, entry.z);
+    // Fix the feet position at the occupied test cell while using the real room-entry hook.
+    g.player.spawnAt(entry.x, a.y0, entry.z);
+    g.player.body.onGround = true;
+    live.trackPlace(0);
+    expect(g.room).toBe(a.id);
+    expect(marked(live, a)).toBe(true);
+    expect(g.dw.get(...origin)).toBe(MAT.stone);
+    expect(g.debris.isAlive(rubble)).toBe(false);
+    expect(g.debris.isAlive(outside)).toBe(true);
+    expect(g.debris.isAlive(guarded)).toBe(true);
+    expect(g.debris.isAlive(occupied)).toBe(true);
+    expect(g.dw.get(...cell(pickupHere, a))).toBe(AIR);
+    expect(g.dw.get(...cell(entry, a))).toBe(AIR);
+    expect(oldPickup.x).toBe(pickupHere.x);
+    expect(got().filter(p => p.type === 'flask')).toHaveLength(1);
+    expect(clear).toHaveBeenCalledTimes(2);
+    go(g, b);
+    expect(marked(live, b)).toBe(true); // the failed reroll is also spent
+    expect(got().filter(p => p.type === 'flask')).toHaveLength(1);
+    const n = got().length;
+    go(g, a); go(g, b);
+    expect(got()).toHaveLength(n);
+    expect(clear).toHaveBeenCalledTimes(2);
+    expect(calmRefusal(g.calmView())).toBeNull();
+    expect(autosave.saveNow(g)).toBe(true);
+    await autosave.flush();
+    const written = await autosave.savedRun();
+    expect(written?.rooms.rooms).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: a.id, revisited: true }),
+      expect.objectContaining({ id: b.id, revisited: true }),
+    ]));
+    const reloaded = await game('ZZZZ-ZZZZ', store, runs);
+    expect(reloaded.saved.kind).toBe('resumable');
+    if (reloaded.saved.kind !== 'resumable') throw new Error('the written run should be loadable');
+    expect(reloaded.g.resume(reloaded.saved.snapshot)).toEqual({ ok: true });
+    const restored = reloaded.g as Any;
+    expect(reloaded.g.dw.get(...origin)).toBe(MAT.stone);
+    expect(marked(restored, a)).toBe(true);
+    expect(marked(restored, b)).toBe(true);
+    const noReuse = vi.spyOn(restored, 'rollCombatReward');
+    go(reloaded.g, restored.rooms.get(a.id));
+    expect(noReuse).not.toHaveBeenCalled();
+    const legacy = structuredClone(reloaded.saved.snapshot);
+    for (const room of legacy.rooms.rooms) delete room.revisited;
+    legacy.practices.items.push('gratitude'); // formerly stackable copies should collapse harmlessly
+    const parsedLegacy = runFromPart(runPart(legacy));
+    expect(parsedLegacy).not.toBeNull();
+    expect(reloaded.g.resume(parsedLegacy!)).toEqual({ ok: true });
+    expect(marked(restored, a)).toBeUndefined();
+    expect(reloaded.g.inventory.items.filter(it => it.def.id === 'gratitude')).toHaveLength(1);
+  });
+
   it('requests a challenge checkpoint only when the final wave and its reward are complete', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();
@@ -578,7 +908,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(await runs.read()).toBeNull();
   });
 
-  it('a generation 57 run stays behind the replace question because it cannot be validated after #379', T, async () => {
+  it('an obsolete-generation run is not offered as Continue and stays behind the replace question (issue #944)', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();
     const { g, autosave } = await game('ABCD-EFGH', store, runs);
@@ -586,7 +916,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(autosave.saveNow(g)).toBe(true);
     await autosave.flush();
     const stored = (await runs.read())!;
-    await runs.write({ header: { ...stored.header, genVersion: 57 }, bytes: stored.bytes });
+    await runs.write({ header: { ...stored.header, genVersion: GEN_VERSION - 1 }, bytes: stored.bytes });
     expect((await new RunAutosave(runs).open()).kind).toBe('unsupported');
     expect(await runs.read()).not.toBeNull();
   });
@@ -933,10 +1263,9 @@ it('does not wake Resistance in a dug pocket above the arena, but does on a real
 
 
 describe('tree labs save round trip', () => {
-  // Generation 57 is no longer replayable (the top alembic, issue #379), so only 55 and 56 remain here.
-  it.each([55, 56])('keeps both unlimited laboratories, including on Continue (G%s)', T, async generation => {
+  it('keeps both unlimited laboratories, including on Continue', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
-    const first = await game(encodeSeed(42), store, runs, generation);
+    const first = await game(encodeSeed(42), store, runs);
     const a = first.g as Any;
     a.growStory(0); a.growStory(5);
     const coords = [a.tree.laboratory(0), a.tree.laboratory(5)];
@@ -948,7 +1277,7 @@ describe('tree labs save round trip', () => {
     }
     expect(settle(first.g)).toBeNull();
     const snapshot = first.g.snapshot(4444)!;
-    expect(snapshot.header.genVersion).toBe(generation);
+    expect(snapshot.header.genVersion).toBe(GEN_VERSION);
     const second = await game(encodeSeed(42), store, new MemoryRunStore());
     expect(second.g.resume(snapshot)).toEqual({ ok: true });
     const b = second.g as Any;
@@ -956,6 +1285,93 @@ describe('tree labs save round trip', () => {
     const encoded = await encodeSave({ meta: second.g.saveRecord, run: runPart(second.g.snapshot(5555)!) });
     const decoded = await decodeSave(encoded);
     expect(decoded.ok).toBe(true);
-    if (decoded.ok) expect(runFromPart(decoded.run)?.header.genVersion).toBe(generation);
+    if (decoded.ok) expect(runFromPart(decoded.run)?.header.genVersion).toBe(GEN_VERSION);
+  });
+});
+
+describe('opening the pause card saves the run (#996)', () => {
+  it('a pause opened from play saves the active run; resume works; each new pause saves again', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    g.autosave(0.1, 'play'); // the entry checkpoint of the new run is saved here
+    await first.autosave.flush();
+    const write = vi.spyOn(runs, 'write');
+    g.autosave(0.1, 'play'); // play alone does not save
+    await first.autosave.flush();
+    expect(write).not.toHaveBeenCalled();
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(await runs.readHeader()).not.toBeNull();
+    // resume: the frame goes back to play, the world and the record are untouched
+    g.autosave(0.1, 'play');
+    expect(g.autosaveCtx).toBe('play');
+    expect(write).toHaveBeenCalledTimes(1);
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).toHaveBeenCalledTimes(2);
+    kept(store);
+  });
+
+  it('entering pause from a prompt or the inventory does not save; entering it from play does', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    g.autosave(0.1, 'play'); // the entry checkpoint of the new run is saved here
+    await first.autosave.flush();
+    const write = vi.spyOn(runs, 'write');
+    for (const from of ['prompt', 'inventory'] as const) {
+      g.autosave(0.1, 'play');
+      g.autosave(0.1, from);
+      g.autosave(0.1, 'paused');
+      await first.autosave.flush();
+      expect(write).not.toHaveBeenCalled();
+    }
+    g.autosave(0.1, 'play');
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).toHaveBeenCalledTimes(1);
+    kept(store);
+  });
+
+  it('a failing save never blocks the pause card', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    const write = vi.spyOn(runs, 'write').mockRejectedValue(new Error('quota'));
+    g.autosave(0.1, 'play');
+    expect(() => g.autosave(0.1, 'paused')).not.toThrow();
+    await expect(first.autosave.flush()).resolves.toBeUndefined();
+    expect(write).toHaveBeenCalled();
+    expect(g.autosaveCtx).toBe('paused');
+  });
+
+  it('a death never saves, even when the pause card opens from the death screen', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs);
+    const g = first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    g.autosave(0.1, 'play'); // the entry checkpoint of the new run is saved here
+    await first.autosave.flush();
+    await runs.remove();
+    const write = vi.spyOn(runs, 'write');
+    g.autosave(0.1, 'dead');
+    g.autosave(0.1, 'paused');
+    await first.autosave.flush();
+    expect(write).not.toHaveBeenCalled();
+    expect(await runs.readHeader()).toBeNull();
+  });
+
+  it('no run attached means no save and no error on pause', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { Game } = await import('../src/game/game');
+    const g = new Game({} as HTMLCanvasElement, encodeSeed(42), { meta: loadMeta(store), store }, false) as Any;
+    expect(settle(g)).toBeNull();
+    expect(() => { g.autosave(0.1, 'play'); g.autosave(0.1, 'paused'); }).not.toThrow();
+    expect(await runs.readHeader()).toBeNull();
   });
 });

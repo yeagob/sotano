@@ -1,3 +1,4 @@
+import type { CubeCharge } from '../physics/rapport-charge';
 import { validateEgoCaveEdits } from '../ego/cave-world';
 import { cleanEgoJournalSummary, decodeEgoJournalHandle } from '../ego/dialogue/journal';
 import { decodeEgoScript } from '../ego/dialogue/protocol';
@@ -71,6 +72,12 @@ function inputs(x: unknown): GenInputs {
     // the mastery curve (issue #902) is optional: a snapshot written before it has none
     ...(o.rootsCurve === undefined ? {} : { rootsCurve: int(o.rootsCurve, 'rootsCurve') }),
   };
+  if (o.branchMobilityOnly !== undefined) out.branchMobilityOnly = bool(o.branchMobilityOnly, 'branchMobilityOnly');
+  if (o.rapportTierThree !== undefined) out.rapportTierThree = bool(o.rapportTierThree, 'rapportTierThree');
+  if (o.wallSlideBranchOnly !== undefined) out.wallSlideBranchOnly = bool(o.wallSlideBranchOnly, 'wallSlideBranchOnly');
+  if (o.finiteExterior !== undefined) out.finiteExterior = bool(o.finiteExterior, 'finiteExterior');
+  if (o.rootsExitAltarBehind !== undefined) out.rootsExitAltarBehind = bool(o.rootsExitAltarBehind, 'rootsExitAltarBehind');
+  if (o.lucidUnlocked !== undefined) out.lucidUnlocked = bool(o.lucidUnlocked, 'lucidUnlocked');
   if (o.treeLayout !== undefined) {
     const layout = obj(o.treeLayout, 'treeLayout');
     out.treeLayout = {
@@ -101,7 +108,11 @@ function world(x: unknown): WorldPart {
 
 function rooms(x: unknown): RoomsPart {
   const o = obj(x, 'rooms');
-  const room = (v: unknown, w: string): RoomFlags => { const r = obj(v, w); return { id: int(r.id, w), cleared: bool(r.cleared, w), started: bool(r.started, w) }; };
+  const room = (v: unknown, w: string): RoomFlags => {
+    const r = obj(v, w);
+    const revisited = r.revisited === undefined ? false : bool(r.revisited, w);
+    return { id: int(r.id, w), cleared: bool(r.cleared, w), started: bool(r.started, w), ...(revisited ? { revisited: true } : {}) };
+  };
   const challenge = (v: unknown, w: string): ChallengeFlags => { const r = obj(v, w); return { room: int(r.room, w), entries: int(r.entries, w), done: bool(r.done, w) }; };
   const boss = (v: unknown, w: string): BossFlags => {
     const r = obj(v, w);
@@ -120,8 +131,9 @@ function rooms(x: unknown): RoomsPart {
 function carried(x: unknown, w: string): CarriedPlain {
   if (typeof x === 'number') { const m = int(x, w); return m > 0 && m < 256 ? m : bad(w); }
   const o = obj(x, w);
-  if ('part' in o) return { part: str(o.part, w) };
-  const f: CarriedPlain = { potion: str(o.potion, w) };
+  if (o.unexpectedSpent !== undefined && o.unexpectedSpent !== true) bad(w);
+  if ('part' in o) return { part: str(o.part, w), ...(o.unexpectedSpent ? { unexpectedSpent: true as const } : {}) };
+  const f: CarriedPlain = { potion: str(o.potion, w), ...(o.unexpectedSpent ? { unexpectedSpent: true as const } : {}) };
   if (o.iced !== undefined) { if (o.iced !== true) bad(w); f.iced = true; }
   if (o.extraSeconds !== undefined) {
     const seconds = int(o.extraSeconds, w);
@@ -142,7 +154,9 @@ function things(x: unknown): ThingsPart {
       if (!isOuterAnchorId(outerRewardId) || rewardIds.has(outerRewardId) || p.type !== 'item' || typeof p.item !== 'string') bad(w);
       rewardIds.add(outerRewardId);
     }
+    if (p.unexpectedSpent !== undefined && p.unexpectedSpent !== true) bad(w);
     return {
+      ...(p.unexpectedSpent ? { unexpectedSpent: true as const } : {}),
       ...(outerRewardId !== undefined ? { outerRewardId } : {}),
       type: str(p.type, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), room: int(p.room, w),
       item: nullable(p.item, w, str), carried: nullable(p.carried, w, carried), heart: str(p.heart, w),
@@ -211,11 +225,11 @@ function projections(x: unknown): ProjectionsPart {
 function player(x: unknown): PlayerPart {
   const o = obj(x, 'player');
   const hand = arr(o.hand, 'hand', carried);
-  const handCharges = o.handCharges === undefined ? undefined : arr(o.handCharges, 'handCharges', (v, w): 0 | 1 | 2 => {
-    if (v !== 0 && v !== 1 && v !== 2) return bad(w);
+  const handCharges = o.handCharges === undefined ? undefined : arr(o.handCharges, 'handCharges', (v, w): CubeCharge => {
+    if (v !== 0 && v !== 1 && v !== 2 && v !== -1 && v !== -2) return bad(w);
     return v;
   });
-  if (handCharges && (handCharges.length !== hand.length || handCharges.some((n, i) => n > 0 && typeof hand[i] !== 'number'))) bad('handCharges');
+  if (handCharges && (handCharges.length !== hand.length || handCharges.some((n, i) => n !== 0 && typeof hand[i] !== 'number'))) bad('handCharges');
   return {
     x: num(o.x, 'x'), y: num(o.y, 'y'), z: num(o.z, 'z'), yaw: num(o.yaw, 'yaw'), pitch: num(o.pitch, 'pitch'),
     hp: num(o.hp, 'hp'),
@@ -387,11 +401,12 @@ function extra(x: unknown): ExtraPart {
     }),
     book: nullable(o.book, 'book', (v, w) => {
       const b = obj(v, w);
-      if (b.guideVersion !== undefined && b.guideVersion !== 1) throw new Error('unknown achievement guide cursor version');
+      if (b.guideVersion !== undefined && b.guideVersion !== 1 && b.guideVersion !== 2) throw new Error('unknown book guide cursor version');
       return {
         visited: arr(b.visited, w, str), shown: int(b.shown, w), last: nullable(b.last, w, str), steps: int(b.steps, w),
         painted: arr(b.painted, w, (e, ew) => pair(e, ew, str, int)), here: nullable(b.here, w, str), ended: bool(b.ended, w),
-        ...(b.guideVersion === 1 ? { guideVersion: 1 as const } : {}),
+        ...(b.guideVersion === 1 || b.guideVersion === 2 ? { guideVersion: b.guideVersion } : {}),
+        ...(b.guideVersion === 2 && b.guidePages !== undefined ? { guidePages: int(b.guidePages, w + '.guidePages') } : {}),
       };
     }),
   };

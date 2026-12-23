@@ -68,6 +68,9 @@ export class Input {
   readonly touchMove = { x: 0, y: 0 };
   /** Where the last tap on the world landed (screen pixels); `place` aims at it. */
   readonly touchTap = { x: 0, y: 0 };
+  /** The touch use button in its hook state (Tender la mano, #1076, TOUCH.md §1.1): the `place` verb's hook on touch,
+   *  kept apart from the tap on the world (which always places). `hit` is this frame's press, `held` the finger on it. */
+  readonly hookTouch = { held: false, hit: false };
   /** The camera is out (the Instant Camera's photo mode, #499): two fingers on the look side pinch the zoom, and do not turn the view. */
   cameraMode = false;
   private pinchRatio = 1;
@@ -123,8 +126,20 @@ export class Input {
   sensitivity = 0.0022;
   onPadChange: ((connected: boolean) => void) | null = null;
 
-  constructor(private el: HTMLElement) {
+  constructor(private el: HTMLElement, isWorldInteractive: () => boolean = () => false) {
     addEventListener('keydown', e => {
+      // Chrome and other browsers may reserve Ctrl+W without dispatching anything. Only cancel a
+      // delivered plain Ctrl+W over this game's playing surface; no keyboard lock or navigation trap.
+      if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && !e.isComposing
+        && e.key?.toLowerCase() === 'w' && e.cancelable && !e.defaultPrevented
+        && this.playing && !this.modal && !this.practiceCardOpen && isWorldInteractive()
+        && !document.hidden && document.hasFocus()) {
+        const surface = (target: EventTarget | null) => target === this.el || target === document.body || target === document.documentElement;
+        if ((surface(e.target) || e.target === document || e.target === window) && surface(document.activeElement)) {
+          e.preventDefault();
+          return; // the cancelled chord is not a W movement/double-tap either
+        }
+      }
       this.use('keyboard');
       const inFullscreen = typeof document !== 'undefined' && !!document.fullscreenElement;
       if (this.fullscreenEscape.takes(e.code, inFullscreen, performance.now())) return;
@@ -273,11 +288,11 @@ export class Input {
     }
   }
 
-  /** Three distinct movement presses dismiss the card; Enter/Escape and pad buttons remain explicit controls.
+  /** Three distinct movement presses dismiss the card; jump/Escape and pad buttons remain explicit controls.
    * Presses begun before opening and keyboard repeats do not count. Pointer dismissal is handled on release. */
   get closesPractice(): boolean {
     if (!this.practiceCardOpen) return false;
-    if (this.closingKeys.has('Enter') || this.closingKeys.has('Escape')) return true;
+    if (BINDING.jump.keyboard.keys?.some(k => this.closingKeys.has(k)) || this.closingKeys.has('Escape')) return true;
     if (this.practiceMovePresses >= 3 && [...this.closingKeys].some(k => KEY_DIR[k])) return true;
     if (this.practiceMovePresses >= 3 && this.practicePadMovement) return true;
     return [PAD.A, PAD.B].some(i => this.padHeld.has(i) && !this.padPrev.has(i));
@@ -338,6 +353,18 @@ export class Input {
   held(a: Action) { return !this.suppressed.has(a) && this.raw(a); }
 
   hit(a: Action) { return !this.suppressed.has(a) && this.rawHit(a); }
+
+  /** The right button pressed for the hook this frame, and held now, on any device (#1076): right click or LT (the `place`
+   *  action's mouse and pad inputs; never the tap on the world), or the touch use button in its hook state. A suppressed
+   *  `place` (a card open, a prompt) suppresses the hook too. */
+  hookHit(): boolean {
+    if (this.suppressed.has('place')) return false;
+    return this.hookTouch.hit || (this.rawHit('place') && !this.touchPressed.has('place'));
+  }
+  hookHeld(): boolean {
+    if (this.suppressed.has('place')) return false;
+    return this.hookTouch.held || this.raw('place');
+  }
 
   hitBy(a: Action): Device | null {
     if (this.suppressed.has(a)) return null;
@@ -430,6 +457,7 @@ export class Input {
 
   endFrame() {
     this.pressed.clear(); this.closingKeys.clear(); this.mousePressed.clear(); this.touchPressed.clear(); this.wheelHit.clear();
+    this.hookTouch.hit = false;
     this.gestureNow = null;
     this.lookDX = 0; this.lookDY = 0;
   }

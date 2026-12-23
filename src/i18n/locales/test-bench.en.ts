@@ -13,6 +13,7 @@ export const TEST_BENCH_EN = {
   'test.where.sky': 'Now: the sky, spirit {n} of {max}',
   'test.where.busy': 'A passage is under way: wait for the fade.',
   'test.fps': 'FPS {n}',
+  'test.fps.worst': 'worst {ms} ms',
   'test.god': 'God mode',
   'test.god.on': 'God mode: on',
   'test.god.off': 'God mode: off',

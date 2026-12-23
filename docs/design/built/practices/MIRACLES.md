@@ -18,25 +18,22 @@ Both are practices of the Miracles path (`milagros`, the path the owner opened f
 
 | Miracle | Issue | Quality | Found in | Status |
 |---|---|---|---|---|
-| [Lucid Dream](#lucid-dream) | #122 | 4 | Roots gift after the first Sun ending | built |
+| [Lucid Dream](#lucid-dream) | #122 | 3 | Ordinary practice draw after the first Sun ending | built |
 | [Kairos](#kairos) | #123 | 4 | vault rooms, boss rewards | built |
 
 ## Lucid Dream
 
-`luciddream` · Miracles path (`milagros`) · tags `milagros`, `miracle`, `movement` · quality 4 · pool unlock · inspired by *Lucid dreaming* (Frederik van Eeden, 1913).
+`luciddream` · Miracles path (`milagros`) · tags `milagros`, `miracle`, `movement` · quality 3 · ordinary treasure draw after unlock · inspired by *Lucid dreaming* (Frederik van Eeden, 1913).
 
-In a lucid dream you know the walls are made of you.
+Walls are made of dreams. And dreams are made of you.
 
-**Obtaining it (#881).** After the first authentic Sun ending, by either route, a fresh run on the current generation has a single Lucid Dream pickup in the Roots' starting hall. Previous legitimate Sun achievements qualify. It is not in random practice pools; older seeded runs retain their originally generated practice placements, and Continue keeps the held or unclaimed state without adding another. Rebirth carrying Lucid Dream does not lay a duplicate.
-
-**Effect (as the player reads it):** "Picking up a bomb, key or heart lets you fly for 5 seconds: no gravity, and you pass through every block, bedrock included (more pickups add time, up to 10). Doors stay solid. You always come out in free space."
+**Obtaining it (#1166).** The first authentic Sun ending unlocks Lucid Dream permanently. It can appear in the ordinary treasure pool starting the next run; no gift or guaranteed placement. The run's eligibility is saved at its start, so Continue cannot change it.
 
 ### What starts it
 
-- A pickup that is actually collected: a bomb, a key, or a heart of any kind (red, blue, stone, berserker, blood and the others). A refused pickup (a full red heart, no room for a heart layer) starts nothing.
-- Each collected pickup during a phase adds 5 s. The time left is capped at 10 s.
-- No other action starts a phase.
-- The item's hook runs after every hook that can cancel the pickup (priority 200), so a cancelled pickup grants nothing.
+- Only a successful key pickup activates the phase. Bombs, hearts and key pickups that do not increase the key count do nothing.
+- The first key gives 3 seconds, plus 2 seconds per extra copy. Before the phase expires, each linked key adds 2 more seconds than the previous one, with no cap.
+- The halo brightens with every successful key and fades in proportion to the time remaining. Expiry resets the chain.
 
 ### What the phase does
 
@@ -94,25 +91,22 @@ The issue left these open; the defaults below are built. The owner can change an
 - `tests/lucid-dream-flight.test.ts`: the flight has no gravity, rises with jump, sinks with crouch and moves in a straight line along the look; without the phase the walk and its gravity are as before; a phase that ends in the air falls from rest.
 - `tests/lucid-dream-chest.test.ts`: in a whole Game, a chest opened in a phase drops its contents, which stay in the air two seconds into the phase and rest on the floor after it ends (a plain chest is the control).
 - `tests/lucid-dream-game.test.ts`: in the game's own methods: the solid test of a phased body (blocks and bedrock pass; doors and the space outside the world are solid); a phase starts with 5 s, caps at 10 s and ends when its timer runs out; a body left in a block is moved out, and a free body stays where it is.
-- Scenarios in `src/sandbox/scenarios/`: `luciddream-phase` (the body flies east through a column of crates and comes out in free space), `luciddream-bedrock` (the body flies into bedrock and is moved out when the phase ends), `luciddream-stack` (four pickups: the time is capped at 10 s), `luciddream-fall` (a body that rises during the flight falls to the floor without losing health, and a hit during the flight still hurts).
+- Scenarios in `src/sandbox/scenarios/`: `luciddream-phase` (the body flies east through a column of crates and comes out in free space), `luciddream-bedrock` (the body flies into bedrock and is moved out when the phase ends), `luciddream-stack` (linked pickups exercise the growing timer), `luciddream-fall` (a body that rises during the flight falls to the floor without losing health, and a hit during the flight still hurts).
 
 ## Kairos
 
-Status: built. Kairos is the right moment, the time that is not counted on the clock. Its practice (Miracles path, `milagros`; quality 4, pools: vault 1, boss 0.5) stops time for a moment when you choose. It is triggered by the `miracle` action (keyboard V, pad D-pad Up, a touch button that appears only while the practice is held).
+Status: built. Seize the Opportunity (Spanish: Aprovechar la oportunidad) is the displayed name; Kairos remains the stable ID. Its practice (Miracles path, `milagros`; quality 4, pools: vault 1, boss 0.5) stops time for a moment when you choose. It is triggered by the `miracle` action (keyboard V, pad D-pad Up, a touch button that appears only while the practice is held).
 
 - **Charge.** Three pips. Starts full on pickup. One pip fills per cleared room (`roomClear`); a boss room fills it at once (`bossOvercome`). The charge is kept in the practice's scratch memory: it survives inventory rebuilds and is not saved with the run. It is shown as three pips on the HUD (a persistent status beside the polarity mark) and as a ring on the touch button.
 - **Trigger.** The `miracle` action with the charge full. A press with the charge short says how much is charged (a toast from the practice's messages) and does nothing else.
 - **The stop.** Time stops for everything: the player cannot move, the projections, their projectiles, the intentions in flight, the elements (fire, water, lava), the doors, the timers and the potions' clocks do not advance. The player's look still turns. The screen is desaturated and a slow heartbeat sounds. Pausing the game during a stop keeps it; a death, a room change or a screen opened ends it without firing, and the charge stays.
-- **Marks.** While stopped, the cast press (mouse, keyboard or touch) marks the point under the crosshair: the projection the ray meets first (the mark sticks to it), else the block (up to 40 blocks), else the far end of the ray. Up to five marks; a sixth is refused with a toast. Each mark is a numbered ring on the world and the HUD reads `marks n/5`.
-- **Release.** The `miracle` action again, or six seconds of running game (a pause does not spend them). Five intentions fire at the same moment from the eye, one for each mark, dealt round robin when there are fewer marks (two marks: 1, 2, 1, 2, 1). With no marks all five go to the crosshair point. Each intention is built through the normal `fire` event (the items apply), with pierce +1; an intention marked on a projection homes toward projections (`homingTarget: 'projection'`, homing at least 6 per second). The charge then empties.
-- **Walk Slowly.** The half-speed world of [Walk Slowly](body/WALK-SLOWLY.md) never touches the stop: the stop is decided first, and its six seconds are counted in real time, crouched or not (`src/game/time-scale.ts`).
+- **Marks.** While stopped, the cast press (mouse, keyboard or touch) marks the point under the crosshair: the projection the ray meets first (the mark sticks to it), else the block (up to 40 blocks), else the far end of the ray. The fifth mark releases the intentions. Each mark is a numbered ring on the world and the HUD reads `marks n/5`.
+- **Release.** There is no timer. The fifth mark or another press of the `miracle` action automatically resumes time. Each mark gets one piercing intention at twice the normal size and damage, using the normal fire modifiers but not duplicating through volley or formation. With no marks, nothing fires; exiting still spends the charge as before. Projection marks retain their homing.
+- **Walk Slowly.** The half-speed world of [Walk Slowly](body/WALK-SLOWLY.md) never touches the stop: the stop is decided first, crouched or not.
 - **Code.** The rules without a renderer are in `src/game/kairos.ts`; the stop is one branch at the top of `Game.simulate`, and the frame cancels it on any screen that is not the game. The practice is `src/content/items/kairos.ts`.
 
-Effect (as shown in the game): "Clear 3 rooms to charge (starts charged). Press it to stop time; mark up to five places; release to fire five intentions at once, one at each mark, piercing."
+### Notes
 
-### Open for the owner
-
-- The stop counts six seconds of running game, not wall-clock time, so a pause does not spend it. The brief said real time; this keeps a pause from firing the marks behind the menu.
 - A stop is cancelled, not fired, when the player dies or a room changes. The charge is kept, so the practice is never lost to a bad moment.
 - The touch icon is a placeholder drawn for the build; the art gate (sotano-art) has not passed it yet.
 - The homing strength of a projection mark (6 per second) is a first value to play with.

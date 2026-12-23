@@ -56,6 +56,8 @@ export class ItemPools {
   private reserved = new Map<string, string>();   // key (e.g. room id) → item id
   private reservedIds = new Set<string>();
   private taken = new Set<string>();
+  /** Derived from held items, reconstructed after a save. Independent of laid pickups and reservations. */
+  private atCopyLimit = new Set<string>();
   private all: string[];
   private seeded: string[];
   private runtimeLootOnly: ReadonlySet<string>;
@@ -87,9 +89,10 @@ export class ItemPools {
     if (!this.seeded.length) return;
     for (const s of slots) {
       const cap = s.maxQuality ?? Infinity;
-      const free = (id: string) => !this.runtimeLootOnly.has(id) && !this.reservedIds.has(id);
+      const free = (id: string) => !this.runtimeLootOnly.has(id) && !this.reservedIds.has(id) && !this.atCopyLimit.has(id);
       const gentle = (id: string) => free(id) && (this.quality.get(id) ?? 0) <= cap;
       const id = this.pick(s.pool, rng, this.seeded.some(gentle) ? gentle : free, this.seeded);
+      if (!id) continue;
       this.reserved.set(s.key, id);
       this.reservedIds.add(id);
     }
@@ -101,8 +104,8 @@ export class ItemPools {
   /** A runtime draw: never a reserved or taken item; marks it taken. `band` keeps it to those qualities. */
   drawRuntime(pool: PoolName, rng: Rng, band?: readonly [number, number]): string {
     const inBand = (id: string) => !band || ((this.quality.get(id) ?? 0) >= band[0] && (this.quality.get(id) ?? 0) <= band[1]);
-    const id = this.pick(pool, rng, id => !this.reservedIds.has(id) && !this.taken.has(id) && inBand(id));
-    this.taken.add(id);
+    const id = this.pick(pool, rng, id => !this.reservedIds.has(id) && !this.isTaken(id) && inBand(id));
+    if (id) this.taken.add(id);
     return id;
   }
 
@@ -111,7 +114,7 @@ export class ItemPools {
    * taken or rare item. Marks it taken, as `drawRuntime` does. Undefined when none qualifies, and then no draw is made.
    */
   drawAmong(ids: readonly string[], rng: Rng): string | undefined {
-    const free = ids.filter(id => !this.reservedIds.has(id) && !this.taken.has(id) && !this.rare.has(id));
+    const free = ids.filter(id => this.all.includes(id) && !this.reservedIds.has(id) && !this.isTaken(id) && !this.rare.has(id));
     if (!free.length) return undefined;
     const id = free[Math.min(free.length - 1, Math.floor(rng.next() * free.length))];
     this.taken.add(id);
@@ -121,7 +124,7 @@ export class ItemPools {
   /** The items one named pool can give a reroll: weighted, not reserved, taken, rare or in `avoid`. No other pool. */
   private rerollable(pool: PoolName, avoid: ReadonlySet<string>): [string, number][] {
     return [...(this.weights.get(pool) ?? new Map()).entries()].filter(([id, w]) =>
-      w > 0 && !this.reservedIds.has(id) && !this.taken.has(id) && !this.rare.has(id) && !avoid.has(id));
+      w > 0 && !this.reservedIds.has(id) && !this.isTaken(id) && !this.rare.has(id) && !avoid.has(id));
   }
 
   /** Whether `drawFrom(pool, …, avoid)` would find an item (no draw is made). */
@@ -153,7 +156,7 @@ export class ItemPools {
    */
   drawRoots(rng: Rng, band: readonly [number, number] | undefined, avoid: ReadonlySet<string>): string {
     const inBand = (id: string) => !band || ((this.quality.get(id) ?? 0) >= band[0] && (this.quality.get(id) ?? 0) <= band[1]);
-    return this.pick('treasure', rng, id => !this.runtimeLootOnly.has(id) && !this.reservedIds.has(id) && !this.taken.has(id) && !avoid.has(id) && inBand(id), this.seeded);
+    return this.pick('treasure', rng, id => !this.runtimeLootOnly.has(id) && !this.reservedIds.has(id) && !this.isTaken(id) && !avoid.has(id) && inBand(id), this.seeded);
   }
 
   /**
@@ -162,7 +165,7 @@ export class ItemPools {
    * a rarity. It does not mark the new item taken: the caller places it with `replaceLaid`. Null when nothing else is left.
    */
   drawAgain(pool: PoolName, rng: Rng, from: string): string | null {
-    const ok = (id: string) => id !== from && !this.reservedIds.has(id) && !this.taken.has(id) && !this.rare.has(id);
+    const ok = (id: string) => id !== from && !this.reservedIds.has(id) && !this.isTaken(id) && !this.rare.has(id);
     const u = rng.next();
     for (const p of [pool, 'treasure'] as PoolName[]) {
       const entries = [...(this.weights.get(p) ?? new Map()).entries()].filter(([id]) => ok(id));
@@ -195,17 +198,25 @@ export class ItemPools {
   /** The player got this item (from anywhere): it won't be drawn again at runtime. */
   remove(id: string) { this.taken.add(id); }
 
-  /** The player picked this practice up. A single practice leaves the pools (`remove`). A stackable one stays in them
-   *  (STACKING-DEFAULT, the pool rule): it is no longer out in the world, so a chest, or a pedestal's fallback, may give
-   *  it again. */
-  gained(item: ItemDef) {
+  /** Update the pickup pool state: a unique practice leaves; a stackable one stays unless at its explicit copy limit. */
+  gained(item: ItemDef, copies = 1) {
     if (isStackable(item)) this.taken.delete(item.id);
     else this.remove(item.id);
+    this.syncCopyCapacity(item, copies);
   }
 
-  /** On restore, apply the same pool rule as a normal gain to each held practice. */
+  syncCopyCapacity(item: ItemDef, copies: number) {
+    if (item.maxCopies === undefined) return;
+    if (copies >= item.maxCopies) this.atCopyLimit.add(item.id);
+    else this.atCopyLimit.delete(item.id);
+  }
+
+  /** On restore, apply the same pool rule as a normal gain for the number of copies actually held. */
   reconcileHeld(held: readonly ItemDef[]) {
-    for (const item of held) if (!item.harmful) this.gained(item);
+    this.atCopyLimit.clear();
+    const counts = new Map<string, { item: ItemDef; copies: number }>();
+    for (const item of held) if (!item.harmful) counts.set(item.id, { item, copies: (counts.get(item.id)?.copies ?? 0) + 1 });
+    for (const { item, copies } of counts.values()) this.gained(item, copies);
   }
 
   giveBack(id: string) {
@@ -214,10 +225,10 @@ export class ItemPools {
     for (const [key, item] of this.reserved) if (item === id) this.reserved.delete(key);
   }
 
-  isTaken(id: string) { return this.taken.has(id); }
+  isTaken(id: string) { return this.taken.has(id) || this.atCopyLimit.has(id); }
 
   /** Whether a copy of this practice lies out in the world: a reservation (a pedestal's) or a taken one (issue #347). */
-  isOut(id: string) { return this.taken.has(id) || this.reservedIds.has(id); }
+  isOut(id: string) { return this.isTaken(id) || this.reservedIds.has(id); }
 
   /** What play changed in the pools (RUN-SAVE §6.2): the items taken and the reservations still standing. */
   exportState(): PoolState {
@@ -232,7 +243,7 @@ export class ItemPools {
   }
 
   size(pool: PoolName) {
-    return [...(this.weights.get(pool)?.keys() ?? [])].filter(id => !this.reservedIds.has(id) && !this.taken.has(id)).length;
+    return [...(this.weights.get(pool)?.keys() ?? [])].filter(id => !this.reservedIds.has(id) && !this.isTaken(id)).length;
   }
 
   /** Weighted pick (one uniform draw) from a pool, falling back to treasure, then any unused item, then anything. */
@@ -247,7 +258,9 @@ export class ItemPools {
       return entries[entries.length - 1][0];
     }
     const unused = all.filter(ok);
-    return unused.length ? unused[Math.floor(u * unused.length)] : all[Math.floor(u * all.length)];
+    if (unused.length) return unused[Math.floor(u * unused.length)];
+    const fallback = all.filter(id => !this.atCopyLimit.has(id));
+    return fallback[Math.floor(u * fallback.length)];
   }
 }
 
@@ -272,10 +285,11 @@ export function rerollHeld(inventory: Inventory, pools: ItemPools, choice: Rerol
   if (added === undefined) return null;
   inventory.loseCopy(copy.uid);
   pools.giveBack(copy.def.id);
+  if (copy.def.maxCopies !== undefined) pools.syncCopyCapacity(copy.def, inventory.copyCount(copy.def.id));
   const gain = inventory.gain(added);
   if (!gain) return null;
   // the pool rule of a pickup (STACKING-DEFAULT): a stackable practice stays in the pools, any other leaves them
-  pools.gained(gain.instance.def);
+  pools.gained(gain.instance.def, gain.instance.def.maxCopies === undefined ? undefined : inventory.copyCount(gain.instance.def.id));
   return { removed: copy.def.id, added, gain };
 }
 
@@ -357,7 +371,7 @@ export function choiceOffers(items: readonly ItemDef[], inventory: Inventory, po
   const held = new Set(inventory.items.map(c => c.def.id));
   return items
     .filter(item => isRerollable(item) && (item.pools.treasure ?? 0) > 0 && item.quality <= maxQuality
-      && (isStackable(item) || (!held.has(item.id) && !pools.isOut(item.id))))
+      && (item.maxCopies === undefined || inventory.canGainCopy(item)) && (isStackable(item) || (!held.has(item.id) && !pools.isOut(item.id))))
     .sort((a, b) => a.quality - b.quality)
     .map(item => item.id);
 }
@@ -370,7 +384,7 @@ export function choiceOffers(items: readonly ItemDef[], inventory: Inventory, po
 export function gainChosen(inventory: Inventory, pools: ItemPools, id: string): GainResult | null {
   const gain = inventory.gain(id);
   if (!gain) return null;
-  pools.gained(gain.instance.def);
+  pools.gained(gain.instance.def, gain.instance.def.maxCopies === undefined ? undefined : inventory.copyCount(gain.instance.def.id));
   return gain;
 }
 
@@ -382,6 +396,11 @@ export function gainChosen(inventory: Inventory, pools: ItemPools, id: string): 
 export const isDuplicable = (item: ItemDef) =>
   isStackable(item) && !item.rarity && !isHandedOut(item) && Object.values(item.pools).some(w => (w ?? 0) > 0);
 
+/** The Mender's promised Thread may only be copied by Twinning after it is already held (owner, Dec 2026).
+ * Reflecting and all draws continue to use isDuplicable and cannot copy an uncollected promise. */
+const canTwinHeld = (item: ItemDef) => isDuplicable(item) ||
+  (item.id === 'menders-thread' && isStackable(item) && isPromised(item));
+
 /**
  * The practice ids the Twinning Draught's chooser may offer (issue #311): each held practice that can be duplicated, once, the
  * most recently gained copy first (so the last practice taken is first). Empty when none qualifies.
@@ -390,7 +409,7 @@ export function duplicateChoices(inventory: Inventory): string[] {
   const ids: string[] = [];
   for (let i = inventory.items.length - 1; i >= 0; i--) {
     const { def } = inventory.items[i];
-    if (!ids.includes(def.id) && isDuplicable(def)) ids.push(def.id);
+    if (!ids.includes(def.id) && canTwinHeld(def) && (def.maxCopies === undefined || inventory.canGainCopy(def))) ids.push(def.id);
   }
   return ids;
 }
@@ -401,6 +420,6 @@ export function duplicateChoices(inventory: Inventory): string[] {
  */
 export function duplicatePractice(inventory: Inventory, id: string): GainResult | null {
   const held = inventory.items.find(c => c.def.id === id);
-  if (!held || !isDuplicable(held.def)) return null;
+  if (!held || !canTwinHeld(held.def) || (held.def.maxCopies !== undefined && !inventory.canGainCopy(held.def))) return null;
   return inventory.gain(id);
 }

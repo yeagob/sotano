@@ -6,6 +6,16 @@
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { Player, type PlayerMedium } from '../src/entities/player';
+import { StatSheet } from '../src/core/stats';
+import { Inventory } from '../src/items/inventory';
+import { ITEM_BY_ID } from '../src/content/items';
+import { CREATURE_BY_ID } from '../src/content/creatures';
+import { PRESENCE_BY_ID } from '../src/content/presences';
+import { ContactGate } from '../src/entities/actors';
+import { FreezeCrystals } from '../src/combat/freeze-crystals';
+import { FreezeCrystalView } from '../src/render/freeze-crystal-view';
+import type { Input } from '../src/input/input';
 import { BlastQueue } from '../src/combat/blasts';
 import { TouchRouter } from '../src/combat/touch-router';
 import { seedFx } from '../src/core/fx';
@@ -152,5 +162,136 @@ describe('a thrown block that hits a projection (issue #534)', () => {
     settle(g, e);
     expect(e.body.x + e.body.hw).toBeLessThanOrEqual(wallX + 1e-6);
     expect(e.body.x).toBeGreaterThan(BX - 0.5);
+  });
+});
+
+
+function practiceRig(id?: string) {
+  const w = world();
+  const g = rig(Object.assign(w, { elemAt: () => 0 }));
+  g.realm = 'dungeon';
+  g.doors = { solidAt: () => false };
+  g.hud.hurt = () => {};
+  g.hands = { placed() {} };
+  g.stats = new StatSheet();
+  g.inventory = new Inventory(ITEM_BY_ID, [], g.stats, () => g.bus, () => g.makeApi());
+  if (id) expect(g.inventory.gain(id)).not.toBeNull();
+  const p = new Player(() => g.inventory.has('grounding') ? 0.5 : 1);
+  p.spawnAt(BX - 0.45, 0, BZ);
+  p.body.onGround = true;
+  p.yaw = -Math.PI / 2;
+  p.hp = 24;
+  g.player = p;
+  g.contacts = new ContactGate();
+  g.time = 1;
+  return { g, p, w };
+}
+
+describe('Grounding in the real Game contact and block launch paths', () => {
+  function collide(held: boolean, standing = true, wall = false) {
+    const { g, p, w } = practiceRig(held ? 'grounding' : undefined);
+    const e = projection(g);
+    e.contactDamage = 2;
+    p.body.onGround = standing;
+    if (wall) {
+      w.set(11, 0, 10, STONE);
+      w.set(11, 1, 10, STONE);
+    }
+    g.contact(e, p);
+    const vx = p.body.vx;
+    expect(p.hp).toBe(22);
+    expect(e.hp).toBe(HP);
+    return { vx, moved: e.body.x - BX, e };
+  }
+
+  it('halves grounded push without modifying either health, repels 2 blocks, and preserves airborne knockback', () => {
+    const standing = collide(false);
+    expect(Math.abs(standing.vx)).toBeGreaterThan(0);
+    const rooted = collide(true);
+    expect(rooted.vx).toBeCloseTo(standing.vx * 0.5);
+    expect(rooted.moved).toBeGreaterThanOrEqual(2);
+    const airNormal = collide(false, false);
+    const airHeld = collide(true, false);
+    expect(airNormal.vx).toBeCloseTo(airHeld.vx);
+    expect(airHeld.moved).toBe(0);
+    const blocked = collide(true, true, true);
+    expect(blocked.moved).toBeGreaterThan(0);
+    expect(blocked.e.body.x + blocked.e.body.hw).toBeLessThan(11.001);
+  });
+
+  function launch(held: boolean, kick: boolean) {
+    const { g, p } = practiceRig(held ? 'grounding' : undefined);
+    const d = g.debris;
+    let c = 0;
+    if (kick) {
+      for (let i = 0; i < g.stats.get('carry'); i++) p.gain(STONE);
+      c = d.spawn(STONE, p.body.x + 0.65, 0.60, BZ);
+      d.cooldown[c] = 0;
+      g.touchDebris();
+    } else {
+      p.gain(STONE);
+      g.throwTop();
+    }
+    const active: Uint8Array = kick ? d.kicked : d.thrown;
+    expect(active[c]).toBe(1);
+    const x = d.pos[c * 3], speed = d.vel[c * 3];
+    for (let i = 0; active[c] && i < 360; i++) d.update(1 / 120);
+    expect(active[c]).toBe(0);
+    return { speed, range: d.pos[c * 3] - x };
+  }
+
+  it.each([[true, 2], [false, 1.5]])('changes actual impulse and traveled range, kick=%s', (kick, factor) => {
+    const control = launch(false, kick);
+    const rooted = launch(true, kick);
+    expect(rooted.speed).toBeCloseTo(control.speed * factor);
+    expect(rooted.range).toBeGreaterThan(control.range * 1.2);
+  });
+
+  it('leaves normal movement, jumping, dash and self-generated lift unchanged', () => {
+    const base = practiceRig(), rooted = practiceRig('grounding');
+    const dry: PlayerMedium = { feet: null, head: null };
+    expect(rooted.g.inventory.gain('grounding')).toBeNull();
+    for (const { p, w, g } of [base, rooted]) {
+      p.push(1, 0.5, 0, 'self');
+      expect(p.body.vx).toBe(1);
+      expect(p.body.vy).toBe(0.5);
+      const tick = (jump: boolean) => p.update(DT, {
+        hit: (a: string) => jump && a === 'jump', held: () => false,
+        move: { x: 0, y: 1 }, lookDX: 0, lookDY: 0, sensitivity: 1,
+      } as unknown as Input, g.stats.all, w.solid, { jump: v => v, land() {}, bump: () => 0 }, dry);
+      for (let i = 0; i < 20; i++) tick(false);
+      expect(p.body.x).toBeGreaterThan(BX - 0.45);
+      tick(true);
+      expect(p.body.y).toBeGreaterThan(0);
+      expect(p.startDash('forward', 1, dry)).toBe(true);
+      for (let i = 0; i < 20; i++) tick(false);
+    }
+    expect(rooted.p.body).toEqual(base.p.body);
+  });
+});
+
+describe('Slow Down through the live Game freeze path', () => {
+  it('ignores a closer presence and freezes a dungeon creature only once a crystal has hit it', () => {
+    const { g, p } = practiceRig('guarding-the-centre');
+    p.spawnAt(BX - 3, 0, BZ);
+    g.freezeCrystals = new FreezeCrystals();
+    g.freezeCrystalView = new FreezeCrystalView(new THREE.Scene());
+    const def = CREATURE_BY_ID.get('mossling')!;
+    const creature: Enemy = g.enemies.spawn(def, 8, 0, BX, 0, BZ, 20, 1, 0, new Set());
+    creature.faction = 'neutral';
+    creature.spawning = 0;
+    creature.body.vx = 0.6;
+    const gardener: Enemy = g.enemies.spawn(PRESENCE_BY_ID.get('gardener')!, 9, -1, BX - 1.5, 0, BZ, 20, 0, 0, new Set());
+    gardener.spawning = 0;
+    g.updateFreezeCrystals(3);
+    expect(g.freezeCrystals.flight?.target).toBe(creature.id);
+    expect(creature.frozen).toBe(0);
+    expect(creature.body.vx).toBe(0.6);
+    for (let i = 0; i < 35 && creature.frozen === 0; i++) g.updateFreezeCrystals(DT);
+    expect(creature.frozen).toBe(3);
+    expect(creature.body.vx).toBe(0);
+    expect(gardener.frozen).toBe(0);
+    expect(p.ice.left).toBe(0);
+    expect(g.inventory.gain('guarding-the-centre')).toBeNull();
   });
 });

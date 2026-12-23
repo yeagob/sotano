@@ -160,18 +160,21 @@ describe('the Shadow: the mirror', () => {
   it('no cap beyond your own power: a strong build gives its damage, converted, and its speed', () => {
     const m = mirrorOf(['meditations', 'breakingbread', 'kairos']);
     expect(m.practices).toEqual(['meditations']);
-    const yours = computeStats(ITEM_BY_ID.get('meditations')!.stats!.map(s => ({ ...s, source: 'meditations' }) as StatMod));
-    expect(yours.damage).toBeCloseTo((3.5 + 2) * 3, 9);
+    const yours = computeStats(ITEM_BY_ID.get('meditations')!.copyStats![0].map(s => ({ ...s, source: 'meditations', family: 'meditations' }) as StatMod));
+    expect(yours.damage).toBeCloseTo(3.5 * 2.5, 9);
+    expect(mirrorOf(['meditations', 'meditations']).shot.damage).toBeCloseTo(3.5 * 5 * POINTS_PER_DAMAGE, 9);
     expect(m.shot.damage).toBeCloseTo(yours.damage * POINTS_PER_DAMAGE, 9);
     const fast = mirrorOf(['selfreliance', 'triangulation', 'stoic', 'flow']);
     expect(fast.shot.strands).toEqual([1, 0.6, 0.6]);
-    expect(fast.shot.radius).toBeCloseTo(0.12 * 1.4, 9);
+    expect(fast.shot.radius).toBeCloseTo(0.12 * 1.5, 9);
     expect(fast.move).toBeCloseTo(1.3, 9);
-    expect(fast.shot.interval).toBeLessThan(FALLBACK.shot.interval / 2);
+    expect(fast.shot.interval).toBeCloseTo(FALLBACK.shot.interval / 2, 9);
+    expect(fast.jump / FALLBACK.jump).toBeCloseTo(Math.sqrt(1.15), 9);
   });
 
-  it('carries your burdens: Deep Focus lowers its damage as it lowers yours', () => {
-    expect(mirrorOf(['deepfocus']).shot.damage).toBeCloseTo(FALLBACK.shot.damage * 0.8, 9);
+  it('copies the diminishing Force bonus of Mindful Focus', () => {
+    expect(mirrorOf(['deepfocus']).shot.damage).toBeCloseTo(FALLBACK.shot.damage * 1.2, 9);
+    expect(mirrorOf(['deepfocus', 'deepfocus', 'deepfocus']).shot.damage).toBeCloseTo(FALLBACK.shot.damage * 1.35, 9);
   });
 
   it('weapons, missiles, dash and jumps', () => {
@@ -182,8 +185,11 @@ describe('the Shadow: the mirror', () => {
     expect(mirrorOf(['irimi']).dash).toBe(true);
     expect(mirrorOf(['triple-jump']).airJumps).toBe(2);
     expect(mirrorOf(['mindset']).jump).toBeGreaterThan(FALLBACK.jump);
-    expect(mirrorOf(['pressurevalve']).bomb.radius).toBeCloseTo(BASE_STATS.bombRadius + 0.8, 9);
-    expect(mirrorOf(['fartlek']).move).toBeCloseTo(1.45, 9);
+    expect(mirrorOf(['pressurevalve']).bomb.radius).toBeCloseTo(BASE_STATS.bombRadius * 1.5, 9);
+    // Four body copies also activate the existing Root movement bonus.
+    for (const [i, expected] of [1.4, 1.6, 1.8, 2 * 1.15].entries()) {
+      expect(mirrorOf(Array(i + 1).fill('fartlek')).move).toBeCloseTo(expected, 9);
+    }
   });
 });
 
@@ -294,8 +300,10 @@ describe('the Shadow: its bombs are yours', () => {
     f.run(4);
     expect(f.bombs().length).toBeGreaterThan(0);
     expect(f.bombs()[0].blast).toEqual({ radius: BASE_STATS.bombRadius, blocks: BASE_STATS.bombDamage, damage: BLAST_ACTOR_DAMAGE });
-    expect(mirrorOf(['controlledburn']).bomb.damage).toBe(BLAST_ACTOR_DAMAGE + 4);
-    expect(mirrorOf(['pressurevalve']).bomb.blocks).toBeCloseTo(BASE_STATS.bombDamage * 1.6, 9);
+    expect(mirrorOf(['controlledburn']).bomb.damage).toBe(BLAST_ACTOR_DAMAGE);
+    expect(mirrorOf(['pressurevalve']).bomb.blocks).toBeCloseTo(BASE_STATS.bombDamage * 1.5, 9);
+    expect(mirrorOf(Array(4).fill('pressurevalve')).bomb.blocks).toBeCloseTo(BASE_STATS.bombDamage * 2.25, 9);
+    expect(mirrorOf(Array(4).fill('pressurevalve')).bomb.radius).toBeCloseTo(BASE_STATS.bombRadius * 2.25, 9);
   });
 });
 

@@ -5,7 +5,8 @@
 import type { Rng } from '../core/rng';
 import type { ItemIcon } from '../items/types';
 import { pal } from './palette';
-import { bestiaryPartIcon, PART_ICONS } from './part-icons';
+import { bestiaryPartIcon, familyPartIcon, hasSpecialPartArt, PART_ICONS } from './part-icons';
+import { partFamilyOf, type PartFamily } from './patterns';
 
 export const PART_KINDS = ['flesh', 'heart', 'mind', 'essence'] as const;
 export type PartKind = (typeof PART_KINDS)[number];
@@ -13,8 +14,32 @@ export type PartKind = (typeof PART_KINDS)[number];
 /** Chance per release, per kind (docs/design/built/projections/PARTS.md). Rolled in this order, so the order is part of the seed's meaning. */
 export const PART_CHANCE: Record<PartKind, number> = { flesh: 0.3, mind: 0.12, heart: 0.05, essence: 0.02 };
 
-export interface PartDef {
+/** The same ordinary item is shared across every source in one family. */
+export interface FamilyPart {
   id: string;
+  family: PartFamily;
+  kind: PartKind;
+  icon: ItemIcon;
+}
+
+const familyParts = new Map<string, FamilyPart>();
+export function familyPart(family: PartFamily, kind: PartKind): FamilyPart {
+  const id = `family-part.${family}.${kind}`;
+  let item = familyParts.get(id);
+  if (!item) {
+    item = { id, family, kind, icon: familyPartIcon(family, kind) };
+    familyParts.set(id, item);
+  }
+  return item;
+}
+
+export interface PartDef {
+  /** Per-instance carried marker; catalogue definitions never set it. */
+  unexpectedSpent?: true;
+  /** Stable source-specific key: also preserves provenance in old run saves. */
+  id: string;
+  /** Public identity shared within the kind and family, unless this is a named special. */
+  familyItem?: FamilyPart;
   source: string;
   kind: PartKind;
   name: string;
@@ -25,7 +50,10 @@ export interface PartDef {
 
 const part = (source: string, kind: PartKind, name: string, description: string): PartDef => {
   const id = `${source}.${kind}`;
-  return { id, source, kind, name, description, color: pal('bone.dim'), icon: PART_ICONS[id] ?? bestiaryPartIcon(source, kind) };
+  const family = partFamilyOf(source);
+  const familyItem = family && !hasSpecialPartArt(id) ? familyPart(family, kind) : undefined;
+  const icon = familyItem?.icon ?? PART_ICONS[id] ?? bestiaryPartIcon(source, kind);
+  return { id, source, kind, name, description, color: pal('bone.dim'), icon, ...(familyItem ? { familyItem } : {}) };
 };
 
 /** Peaceful Roots/Tree beings can offer a trace without being harmed. */
@@ -35,10 +63,8 @@ export const IMAGINATION_NAMES: Readonly<Record<string, string>> = {
   cinderwalker: 'Cinderwalker', huddler: 'Huddler', leafling: 'Leafling', 'star-mite': 'Star-mite',
 };
 const IMAGINATION_PARTS: readonly PartDef[] = Object.entries(IMAGINATION_NAMES).flatMap(([source, name]) =>
-  (['flesh', 'mind', 'heart', 'essence'] as const).map(kind => ({
-    ...part(source, kind, `${kind === 'flesh' ? 'Body' : kind[0].toUpperCase() + kind.slice(1)} of ${name}`, 'A gift from a being of imagination.'),
-    icon: PART_ICONS[`doubt.${kind}`],
-  })));
+  (['flesh', 'mind', 'heart', 'essence'] as const).map(kind =>
+    part(source, kind, `${kind === 'flesh' ? 'Body' : kind[0].toUpperCase() + kind.slice(1)} of ${name}`, 'A gift from a being of imagination.')));
 
 export const PARTS: readonly PartDef[] = [
   ...IMAGINATION_PARTS,

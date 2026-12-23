@@ -141,9 +141,11 @@ export class CrackView {
     this.layers=[];
   }
 
-  update(world: VoxelSpace) {
+  /** `hidden` names the damaged blocks that show no crack (the central temple's seal, issue #1000); their damage stays. */
+  update(world: VoxelSpace, hidden?: (i: number) => boolean) {
     const counts = new Array(CRACK_STAGES).fill(0);
     for (const [i, hp] of world.damaged) {
+      if (hidden?.(i)) continue;
       const max = mat(world.getAt(i)).hp;
       const stage = Math.min(CRACK_STAGES - 1, Math.floor((1 - hp / max) * CRACK_STAGES));
       if (counts[stage] >= this.max) continue;
@@ -155,8 +157,21 @@ export class CrackView {
   }
 }
 
+/** The boss-hole marks (issue #1000): the cracks the boss's fall makes on a circular hole's floor (the central temple's
+ *  seal). Only those are hidden; a player's hit on a block writes its crack and takes the mark away. Damage is unchanged. */
+export class HoleMarks {
+  private readonly marked = new Set<number>();
+  /** The boss's stage lowers block `i` from `before` to `after` HP. Only a circular seal gets a mark. */
+  stage(i: number, before: number, after: number, circular: boolean) {
+    if (circular && after < before) this.marked.add(i);
+  }
+  /** The player's hit or mend writes block `i`: its crack is the player's, and it shows. */
+  playerWrote(i: number) { this.marked.delete(i); }
+  has(i: number): boolean { return this.marked.has(i); }
+}
+
 /** Seconds a sliced half flies apart before it has shrunk away. */
-const HALF_LIFE = 0.7;
+export const HALF_LIFE = 0.7;
 const HALF_GRAVITY = 12;
 
 /**

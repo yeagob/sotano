@@ -142,8 +142,8 @@ export class HarbourReef {
 /** One resident per reef; append new pairs without changing prior saved home numbers. */
 export class HarbourReefs {
   private readonly reefs: HarbourReef[];
-  constructor(vx: number, vz: number, surface: number, host: ReefHost, coastAxis: 1 | -1 = 1, expanded = false) {
-    this.reefs = RAY_REEFS.slice(0, expanded ? RAY_REEFS.length : 2).map((reef,i) =>
+  constructor(vx: number, vz: number, surface: number, host: ReefHost, coastAxis: 1 | -1 = 1) {
+    this.reefs = RAY_REEFS.map((reef,i) =>
       new HarbourReef(vx,vz,surface,host,coastAxis,reef.along,reef.offshore,i*2));
   }
   clear() { for (const reef of this.reefs) reef.clear(); }

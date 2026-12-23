@@ -21,6 +21,19 @@ export const MAP_PAD: readonly [number, number] = [
   Math.ceil((MARGIN + 1) * (MAP_CELL.h + MAP_CELL.gap) / PITCH_Z),
 ];
 
+/**
+ * The map's canvas is drawn at a whole multiple of its logical size, so it stays sharp when the page shows it larger
+ * (issue #872). The factor is the shown width in CSS pixels times the screen's pixel ratio, over the logical width,
+ * rounded up (so the browser only ever shrinks the canvas a little), at least 1 and at most MAP_MAX_SCALE. A map not
+ * shown (width 0) gets 1.
+ */
+export const MAP_MAX_SCALE = 4;
+export function mapBackingScale(shownPx: number, logicalPx: number, dpr: number, max = MAP_MAX_SCALE): number {
+  if (!(shownPx > 0) || !(logicalPx > 0)) return 1;
+  const want = Math.ceil(shownPx * dpr / logicalPx - 1e-6);
+  return Math.max(1, Math.min(max, want));
+}
+
 /** A dug hole is drawn on the map once it is more than 2 blocks tall (owner, issue #302). */
 export const TUNNEL_MIN_HEIGHT = 3;
 
@@ -229,6 +242,11 @@ export function knownRooms(floor: PrescientFloor, visited: ReadonlySet<number>, 
     for (const i of links(r.id)) known.add(i);
   }
   return known;
+}
+
+/** Kali reveals room outlines only. Special-room glyphs remain hidden until visited, unless Prescience is active. */
+export function mapSpecialMarkVisible(prescient: boolean, kali: boolean, visited: boolean): boolean {
+  return !kali || prescient || visited;
 }
 
 /** With Prescience, the rooms that hold a practice: on a pedestal (a boss's too), shut in a chest, or laid by the Roots. */

@@ -10,7 +10,7 @@ import type { Polarity } from '../combat/polarity';
 import { intentPowerLevel } from '../combat/intents';
 import { swipeDir } from './gestures';
 import { sizePx, slotFor, slotStyle, SLOT, TouchPresence, touchLayerShown, type TouchSlot } from './touch-layout';
-import { bodyChoice, bodyDashDir, bodyShown, type BodyChoice } from './context-button';
+import { bodyChoice, bodyDashDir, bodyShown, useButtonHooks, type BodyChoice } from './context-button';
 import { ITEM_BY_ID } from '../content/items';
 import { intentGlyph } from '../content/hud-icons';
 
@@ -128,11 +128,15 @@ export class PaintCache {
 }
 
 /** The inputs of the contextual set's paint: any change of one of them repaints the set (polarity included). */
-export function paintKey(p: { hand: number; bombs: number; items: number; polarity: Polarity; drink: string; power: string }): string {
-  return `${p.hand}:${p.bombs}:${p.items}:${p.polarity}:${p.drink}:${p.power}`;
+export function paintKey(p: { hand: number; bombs: number; items: number; polarity: Polarity; drink: string; power: string; hook?: UseHook }): string {
+  return `${p.hand}:${p.bombs}:${p.items}:${p.polarity}:${p.drink}:${p.power}:${p.hook ?? 'off'}`;
 }
 
-interface Track { kind: 'stick' | 'look' | 'button' | 'slot' | 'body'; action?: Action; slot?: number; x: number; y: number; ox: number; oy: number; t: number; swipe?: boolean; crouch?: boolean }
+/** The touch use button's hook state (Tender la mano, #1076): off (throw or drink as before), the hook ready to fire, or a
+ *  rope out (a tap cuts, a hold reels in). */
+export type UseHook = 'off' | 'hook' | 'cut';
+
+interface Track { kind: 'stick' | 'look' | 'button' | 'slot' | 'body' | 'hook'; action?: Action; slot?: number; x: number; y: number; ox: number; oy: number; t: number; swipe?: boolean; crouch?: boolean }
 
 import { KAIROS_CHARGES } from '../game/kairos';
 const PAD_ACTIONS = BINDINGS.filter(b => (b.touch.control === 'button' || b.touch.control === 'systemButton') && !b.touch.shared);
@@ -233,6 +237,13 @@ export class TouchControls {
       if (!btn && (tc.target as HTMLElement | null)?.closest?.('[data-body]')) {
         this.pressBody();
         this.tracks.set(tc.identifier, { kind: 'body', x, y, ox: x, oy: y, t });
+        continue;
+      }
+      if (btn && btn.dataset.hook) {
+        // the use button in its hook state (#1076): the right button's hook, apart from the tap on the world
+        inp.hookTouch.held = true; inp.hookTouch.hit = true;
+        btn.classList.add('on');
+        this.tracks.set(tc.identifier, { kind: 'hook', x, y, ox: x, oy: y, t });
         continue;
       }
       const slot = btn ? -1 : this.slotAt(x, y);
@@ -349,6 +360,10 @@ export class TouchControls {
         if (![...this.tracks.values()].some(o => o.kind === 'body')) this.body.classList.remove('on');
         continue;
       }
+      if (tr.kind === 'hook') {
+        if (![...this.tracks.values()].some(o => o.kind === 'hook')) { this.input.hookTouch.held = false; this.use.classList.remove('on'); }
+        continue;
+      }
       if (tr.kind === 'slot') {
         if (performance.now() - tr.t < TAP_MS && Math.hypot(tr.x - tr.ox, tr.y - tr.oy) < TAP_SLOP) {
           this.input.touchSlot = tr.slot ?? -1;
@@ -443,6 +458,7 @@ export class TouchControls {
   clear() {
     this.tracks.clear();
     this.input.touchHeld.clear();
+    this.input.hookTouch.held = false;
     this.releaseStick();
     for (const el of this.buttons.values()) el.classList.remove('on');
     this.body.classList.remove('on');
@@ -454,8 +470,26 @@ export class TouchControls {
    * pixel icon framed in its liquid colour; with anything else it throws, drawn as the flying block. A change
    * of verb, or hiding it, lets go of the press of the other verb, so no hidden control stays pressed.
    */
-  private updateUse(holding: boolean, v: DrinkView) {
+  private updateUse(holding: boolean, v: DrinkView, hook: UseHook = 'off') {
     const el = this.use;
+    // the hook state (#1076, TOUCH.md §1.1): the same button, the same place; a press is the hook, never throw or drink
+    if (hook !== 'off') {
+      el.hidden = false;
+      this.noteContext('throw', true);
+      for (const a of ['throw', 'drink'] as const) forgetButtonPress(this.tracks, this.input.touchHeld, a);
+      if (!el.dataset.hook) el.classList.remove('on');
+      el.dataset.hook = hook;
+      el.classList.remove('flask');
+      el.style.setProperty('--glyph', `var(--ico-${hook === 'cut' ? 'touchHookCut' : 'touchHook'})`);
+      el.setAttribute('aria-label', t(hook === 'cut' ? 'controls.hook.cut' : 'controls.hook'));
+      return;
+    }
+    if (el.dataset.hook) {
+      delete el.dataset.hook;
+      for (const [id, tr] of this.tracks) if (tr.kind === 'hook') this.tracks.delete(id);
+      this.input.hookTouch.held = false;
+      el.classList.remove('on');
+    }
     el.hidden = !holding;
     this.noteContext('throw', holding);
     const drink = holding && v.show && !!v.flask && !!v.liquid;
@@ -471,6 +505,17 @@ export class TouchControls {
     } else {
       el.style.setProperty('--glyph', 'var(--ico-touchThrow)');
     }
+  }
+
+  /** The use button's hook state now (#1076): the rule is `useButtonHooks` (context-button.ts), read from the game. */
+  private hookState(g: Game, drink: DrinkView): UseHook {
+    const hook = g.stats.get('grapple') >= 1;
+    if (!hook) return 'off';
+    const roped = !!g.player.grapple.rope;
+    const on = useButtonHooks({
+      hook, roped, holding: g.player.hand.length > 0, placeZone: g.inPlaceZone(), target: !roped && g.hookTarget(), flask: drink.show && !!drink.flask,
+    });
+    return on ? (roped ? 'cut' : 'hook') : 'off';
   }
 
   /** Show or hide a contextual button; hiding it lets go of its press, showing it wakes the set. */
@@ -511,11 +556,12 @@ export class TouchControls {
     const drink = drinkView(p.active);
     // the loaded intention's power (#111): the ring thickens and glows with every step of damage
     const power = intentPowerLevel(g.stats.get('damage')).toFixed(3);
-    const key = paintKey({ hand: p.hand.length, bombs: p.bombs, items: g.inventory.items.length, polarity: g.polarityNow, drink: drink.key, power });
+    const hook = this.hookState(g, drink);
+    const key = paintKey({ hand: p.hand.length, bombs: p.bombs, items: g.inventory.items.length, polarity: g.polarityNow, drink: drink.key, power, hook });
     if (!this.paint.changed(key)) return;
     const bomb = this.buttons.get('bomb')!;
     // a contextual button is there only while it can act (issue #376): nothing in hand, no use button; no seed, no bomb
-    this.updateUse(p.hand.length > 0, drink);
+    this.updateUse(p.hand.length > 0, drink, hook);
     this.showContext('bomb', p.bombs > 0);
     bomb.querySelector('span')!.textContent = String(p.bombs);
     // the bomb has its own palette: the white seed in a light frame when positive, the black seed in a black frame when negative

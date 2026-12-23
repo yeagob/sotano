@@ -7,46 +7,80 @@ const handledImpacts = new WeakSet<object>();
 
 /** Cube tag: explodes on its next hard impact. */
 export const VOLATILE = 'volatile';
-/** Polarity is captured when the block is thrown (or kicked by Somatic Release). */
+/** Polarity is captured when the block is thrown from the hand. */
 export const VOLATILE_POSITIVE = 'volatile-positive';
 
 export default defineItem({
   id: 'catharsis',
   name: 'Symbolic Act',
   description: 'A symbolic act reaches where words cannot.',
-  effect: 'Blocks you throw explode on impact with the same effects as your bombs. Each copy lets you throw blocks farther and adds 10% to the blast\'s force and radius.',
-  inspiredBy: 'Psychomagic (Alejandro Jodorowsky); catharsis in psychodrama (J. L. Moreno)',
+  effect: 'Blocks you throw explode on impact with the same effects as your bombs. Lets you throw blocks farther and adds 10% to the blast\'s force and radius.',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'blocks', 'explosive'],
   color: pal('path.emotion.glow'),
   quality: 3,
   icon: {
     rows: [
-      '............',
-      '.....a...w..',
-      '..w..a..wa..',
-      '..wa....aa..',
-      '....wwww....',
-      '....wvvv.aa.',
-      '.aa.vvvd....',
-      '....vvdd....',
-      '..aa....aa..',
-      '..wa..a..ww.',
-      '..w...a.....',
-      '............',
+      '................................................',
+      '................................................',
+      '......................gmg.......................',
+      '......................gmg.......................',
+      '......................gmg.......................',
+      '......................gmg.................g.....',
+      '......g...............gmg................ggm....',
+      '.....mgg..............gmg...............ggmgg...',
+      '....ggmgg..............................ggmgg....',
+      '.....ggmmgg..........................ggmmgg.....',
+      '......gggmgg..........aaa...........ggmgg.......',
+      '........ggmgg.......aalllaa........ggmgg........',
+      '.........ggm......aalllllllaa.......mgg.........',
+      '..........g.....aannaalllaanna.......g..........',
+      '..............aannnnnnaaannnnnaa................',
+      '............aaaannnnnaamaannnnnaaa..............',
+      '..........aaammmaannammmmaannaammmaa............',
+      '.........aammmmmmmaammmmmmmaammmmmmmaa..........',
+      '.........aiaammmaajjaammmaajjaammmaafa.......g..',
+      '..g......aiiiaaajjjjjaamajjjjjjaaafffa.....gmm..',
+      '..mmmggg.aiiiiaaajjjjjaaajjjjjaaaffffa..ggmmgg..',
+      '..gggmmm.aiiiiakaajjaalllaajjabbaffffa..mmg.....',
+      '.......g.aaiiiakkkaalllllllaabbbafffaa..g.......',
+      '.........ahaaiakkkahaalllaaeabbbafaaea..........',
+      '.........ahhhaakkkahhhaaaeeeabbbaaeeea..........',
+      '.........ahhhhaaakahhhhaeeeeabaaaeeeea..........',
+      '.........aahhhalaaahhhhaeeeeaaffaeeeaa..........',
+      '.........akaahalllaahhhaeeeaafffaeaada..........',
+      '.........akkkaalllaiaahaeaacafffaaddda..........',
+      '.........akkkkaaalaiiiaaacccafaaadddda..........',
+      '.........akkkkahaaaiiiiaccccaaccadddda..........',
+      '.........aakkkahhhaaiiiacccaacccadddaa..........',
+      '...........aakahhhaiaaiacaabacccadaaa...........',
+      '.........g...aahhhaiiiaaabbbacccaaa...g.........',
+      '........ggm....aahaiiiiabbbbaccaa....mgg........',
+      '.......ggmgg.....aaiiiiabbbbaaa.....ggmgg.......',
+      '.......gmgg.......aaiiiabbbaa........ggmgg......',
+      '......gmgg..........aaiabaa...........ggmgg.....',
+      '.....ggmg.............aaa..............ggmgg....',
+      '....ggmgg...............................ggm.....',
+      '.....mgg...............gmg...............g......',
+      '......g................gmg......................',
+      '.......................gmg......................',
+      '.......................gmg......................',
+      '.......................gmg......................',
+      '.......................gmg......................',
+      '................................................',
+      '................................................',
     ],
-    palette: { d: pal('rock.f4.base'), v: pal('path.mind.base'), w: pal('bone.paper'), a: pal('path.will.glow') },
+    palette: { 'a': 0x211d32, 'b': 0x40baab, 'c': 0x458b88, 'd': 0x52759c, 'e': 0x84d9b0, 'f': 0x8fcbee, 'g': 0xa35f38, 'h': 0xbc4860, 'i': 0xe16d3e, 'j': 0xecaa43, 'k': 0xff7979, 'l': 0xff9652, 'm': 0xffdb70, 'n': 0xffefc7 },
   },
   causes: ['volatile'],
   stats: [{ stat: 'throw', layer: 'mul', value: 1.3 }],
   hooks: [
     // mark the cube; the explosion is a separate hook so synergies can reuse the tag
     hook('throw', e => { e.tags.add(VOLATILE); if (e.polarity === 'positive') e.tags.add(VOLATILE_POSITIVE); else e.tags.delete(VOLATILE_POSITIVE); }, { id: 'arm' }),
-    // a kicked block (or one that falls on you and is kicked) keeps no throw charge. It runs before
-    // the synergies' kick hooks, so Somatic Release can still arm kicks at the default priority.
+    // A kicked block (including one that falls on full hands) keeps no throw charge.
     hook('kick', e => { e.tags.delete(VOLATILE); e.tags.delete(VOLATILE_POSITIVE); }, { id: 'disarm-kicks', priority: 10 }),
     hook('debrisImpact', (e, api) => {
-      if (e.tags.has(VOLATILE) && !handledImpacts.has(e)) {
+      if (e.handThrown === true && e.tags.has(VOLATILE) && !handledImpacts.has(e)) {
         handledImpacts.add(e);
         // Dirt keeps the familiar baseline. Harder cubes carry more force, with a bounded radius.
         const hp = mat(e.material).hp;

@@ -131,3 +131,14 @@ Ten WebP sheets store the English and Spanish captures. A sheet is resolved by s
 loaded on demand, and shared across the walls; no more than three decoded guide sheets are retained. The art test enforces 140 KiB per sheet and 1,150 KiB total; ordinary images keep the existing 60 KiB cap.
 The frozen screenshot order is checked against the live catalogue, and bilingual text fixtures fail the
 test if labels change without recapturing. Artwork is not generated at run time.
+
+### Practice catalogue (issue #1120)
+
+The bilingual wall practice catalogue comes after the tutorial, then the achievement guide, then the book title. The original achievement-first save coordinates still restore the same section and spread.
+The same ordinary page slots are filled in practice catalogue number order, excluding inactive definitions.
+Screenshots come from the production pause detail and the canonical item and teaching entries, with no assumed run
+inventory or copy counts. Regenerate with `node scripts/capture-practice-guide.mjs` (Playwright Chromium and Python/Pillow)
+when canonical practice content changes; a test checks that each screenshot still matches the card source.
+The chapter is browsable in the wall flow and read-only in the book editor; edit the canonical text in Practices.
+Only the shown spread's localized atlas is requested. The authored book (including page 69) keeps its
+original numbering. Save/Continue maps cursors from older editions to the same authored book page.

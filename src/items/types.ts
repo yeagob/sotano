@@ -29,14 +29,23 @@ export interface ItemApi {
   rng(): Rng;
   /** Game time in seconds (advances only while the game runs; the sandbox steps it too). */
   time(): number;
+  /** Elapsed run time, continuous across Continue; optional for legacy hosts. */
+  runTime?(): number;
+  /** Stable room key of a real projection or boss; creatures, players and missing actors return null. */
+  projectionRoom?(id: ActorId): string | null;
   /** Scratch numbers kept per practice (or synergy) for the whole run: shared by its copies, dropped
    *  when the last copy is lost. For timers and per-room caps. Never saved. */
   memory(): Record<string, number>;
   materialAt(x: number, y: number, z: number): number;
   damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string): boolean;
+  /** Mend a damaged block by `amount` HP through the game's repair path (fires `blockRepair`). False when nothing was
+   *  damaged there, so a hook can aim at every neighbour and only the damaged ones answer. */
+  repairBlock(x: number, y: number, z: number, amount: number, source: string): boolean;
   explode(x: number, y: number, z: number, radius: number, damage: number, source: string, actorDamageMultiplier?: number): void;
   /** Detonate a symbolic cube through the player's bomb path, without consuming ammunition. */
   symbolicBomb?(x: number, y: number, z: number, radius: number, damage: number, actorDamageMultiplier: number, polarity: Polarity): void;
+  /** Beings-only blast at the location and polarity of a landed player hit. */
+  furyBlast?(x: number, y: number, z: number, polarity: Polarity): void;
   spawnDebris(material: number, x: number, y: number, z: number, vx: number, vy: number, vz: number): void;
   /** Show one of this item's `messages` (by id, in the player's language) as a toast. */
   toast(messageId: string, params?: Params): void;
@@ -63,6 +72,8 @@ export interface ItemApi {
   counts(): { keys: number; bombs: number; hp: number; maxHp: number };
   /** Drop a key, bomb or heart in the world. */
   spawnPickup(kind: PickupKind, x: number, y: number, z: number): void;
+  /** Once per cleared room in the run, put live loose blocks back and retry its normal reward roll. */
+  revisitClearedRoom?(room: number): void;
   /** A burst that hits every projection in a sphere. `wave` draws it as a ring that expands to the full radius
    *  (and shakes the view lightly): Discharge's landing. Without it, the burst is a flash at the point. */
   pulse(x: number, y: number, z: number, radius: number, damage: number, knock: number, color: number, source: string, wave?: boolean): void;
@@ -75,6 +86,8 @@ export interface ItemApi {
   freeze(id: ActorId, seconds: number): void;
   frighten(id: ActorId): void;
   igniteArea(x: number, y: number, z: number, radius: number): void;
+  /** Place temporary fire on supported ground just outside a bomb blast. */
+  igniteFireRing?(x: number, y: number, z: number, radius: number): void;
   /** For `seconds`, fire never hurts you within `radius` of (x, y, z): the fire of a blast of yours (Controlled Burn). */
   shieldFire(x: number, y: number, z: number, radius: number, seconds: number): void;
   /** Turn the connected cells of one fluid (`from`) into another (`to`), breadth-first in the room of (x, y, z), nearest
@@ -129,6 +142,8 @@ export interface HookSpec<K extends keyof GameEvents = keyof GameEvents> {
   event: K;
   id?: string;
   priority?: number;
+  /** Install only the first copy; its API can query the total number of copies. */
+  oncePerPractice?: boolean;
   /** Actor events (`actorDamage`, `contact`, `actorDeath`) cover every actor: say which ones this
    *  hook is for. The installer skips the others before calling `fn`. Required on those events. */
   target?: ActorKind | 'any';
@@ -139,15 +154,17 @@ export interface HookSpec<K extends keyof GameEvents = keyof GameEvents> {
 export function hook<K extends keyof GameEvents>(
   event: K,
   fn: HookSpec<K>['fn'],
-  opts: { id?: string; priority?: number; target?: ActorKind | 'any' } = {},
+  opts: { id?: string; priority?: number; target?: ActorKind | 'any'; oncePerPractice?: boolean } = {},
 ): HookSpec<K> {
   return { event, fn, ...opts };
 }
 
-/** The stat modifiers one held copy of an effect adds: its `copyStats` entry when it has them, else its `stats` for every copy.
- *  `index` is the copy's place in the order it was gained (0 is the first copy). */
-export function copyMods(e: { stats?: StatModSpec[]; copyStats?: StatModSpec[][] }, index = 0): StatModSpec[] {
-  return e.copyStats ? e.copyStats[index] ?? [] : e.stats ?? [];
+/** The modifiers a held copy contributes. The zero-based index follows acquisition order after a restore or loss. */
+export function copyMods(e: Effect & { copyStatFalloff?: number }, index = 0): StatModSpec[] {
+  if (e.copyStats) return e.copyStats[index] ?? (e.copyStatsRepeatLast ? e.copyStats.at(-1) : undefined) ?? [];
+  if (e.copyStatFalloff === undefined || index === 0) return e.stats ?? [];
+  const share = e.copyStatFalloff ** index;
+  return (e.stats ?? []).map(m => m.layer === 'mul' ? ({ ...m, value: 1 + (m.value - 1) * share }) : m);
 }
 
 /** The part shared by items and synergies. */
@@ -156,6 +173,8 @@ export interface Effect {
   /** Stat modifiers per held copy, by the order the copies were gained: copy k adds `copyStats[k]`, and a copy past the
    *  list adds nothing. When set it replaces `stats` (the Triple Jump: the second copy adds one air jump, a third adds none). */
   copyStats?: StatModSpec[][];
+  /** Keep granting the final entry beyond the explicit list (e.g. first copy +14%, all the others +7%). */
+  copyStatsRepeatLast?: boolean;
   hooks?: HookSpec<any>[];
   /** Hooks to switch off while this is active, as "itemId.hookId". This is where exceptions live. */
   suppress?: string[];
@@ -185,7 +204,7 @@ export interface ItemDef extends Effect {
   /** A life lesson or quote that carries the practice into everyday life (2–3 lines).
    *  Shown as the first block in the inventory detail. Falls back to `description` if absent. */
   teaching?: string;
-  /** The book, course, technique or therapy that inspired it (credited, never used as the name). */
+  /** Optional player-facing attribution, retained only when intentionally cited. */
   inspiredBy?: string;
   /** Keep the source in the catalogue, but omit it from the in-game practice cards. */
   hideVisibleCredit?: true;
@@ -216,14 +235,25 @@ export interface ItemDef extends Effect {
    *  hooks and `onGain` install again for every copy, and the practice stays in the pools once taken. `false` marks a
    *  practice held at most once; use `isStackable` to read it (absent is stackable). */
   stackable?: boolean;
-  /** 12×12 pixel-art icon: rows of palette keys ('.' = transparent). */
+  /** Explicit pool/placement cap: 1 for a unique practice or >=2 for a stackable one. Drink progression is separate. */
+  maxCopies?: number;
+  /** Formerly stackable: Continue retains legitimately saved copies, but gains and new runs still enforce the cap. */
+  preserveLegacyCopiesOnContinue?: boolean;
+  /** Scale the bonus above ×1 for the nth extra copy by this factor to the nth power.
+   *  Positive multiplicative bonuses decay; flat additive stats stay constant per copy. Same-practice increments add. */
+  copyStatFalloff?: number;
+  /** 12×12 legacy or 48×48 detailed pixel-art icon: rows of palette keys ('.' = transparent). */
   icon: ItemIcon;
   /** Stacks (docs/design/built/practices/STACKING.md): each held copy counts its own stacks; every
-   *  stack adds `stats` once more (an `add` layer, times the stacks). Installed by the inventory. */
-  stack?: { max: number; stats: StatModSpec[] };
+   *  stack adds the listed `add` value, or the percentage above 1 of a `mul` factor. Installed by the inventory. */
+  stack?: { max: number; stats: StatModSpec[]; initial?: number; firstDouble?: boolean };
   /** One-shot effect when picked up (heal, spawn something…). Never re-run by rebuilds or restores. */
-  onGain?(api: ItemApi): void;
+  /** `before` is the stat snapshot before the new copy; `api.stats()` is after its effects. */
+  onGain?(api: ItemApi, before: Readonly<Stats>): void;
 }
+
+export const LEGACY_ITEM_ICON_SIZE = 12;
+export const DETAILED_ITEM_ICON_SIZE = 48;
 
 export interface ItemIcon {
   rows: string[];
@@ -232,6 +262,7 @@ export interface ItemIcon {
 
 /** Whether a practice may be held as several copies (the engine default is yes: only `stackable: false` says no). */
 export const isStackable = (d: Pick<ItemDef, 'stackable'>): boolean => d.stackable !== false;
+export const copyLimit = (d: Pick<ItemDef, 'stackable' | 'maxCopies'>): number => isStackable(d) ? d.maxCopies ?? Infinity : 1;
 
 /** A synergy requirement: an item id, or "at least `count` (default 1) items tagged `tag`". */
 export type Req = string | { tag: string; count?: number };

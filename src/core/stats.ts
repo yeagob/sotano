@@ -1,3 +1,4 @@
+import { MAX_DASH_COPIES } from '../entities/dash';
 // Layered stats, recomputed from scratch (see docs/TECHNICAL.md §4.3).
 // value = clamp((base + Σ adds) × Π multipliers, min, max) → final overrides
 //
@@ -9,7 +10,7 @@ import { fmtNum, t } from '../i18n';
 
 export type StatName =
   | 'damage' | 'fireRate' | 'shotSpeed' | 'range' | 'gravity' | 'size' | 'luck' | 'mining'
-  | 'moveSpeed' | 'jump' | 'airJumps' | 'wallSlide' | 'wallJumps' | 'ledgeGrab' | 'reach'
+  | 'moveSpeed' | 'jump' | 'airJumps' | 'wallSlide' | 'wallJumps' | 'ledgeGrab' | 'grapple' | 'reach'
   | 'carry' | 'kick' | 'throw' | 'crush' | 'headbutt'
   | 'maxHearts' | 'invuln' | 'bombRadius' | 'bombDamage' | 'breath' | 'missile' | 'dash' | 'run' | 'crouch' | 'lavaWalk'
   | 'twinCast' | 'triad' | 'spiral' | 'recipes' | 'walkSlow' | 'magnet' | 'flightDamage' | 'freezeSphere' | 'airShield'
@@ -43,8 +44,9 @@ export const BASE_STATS: Stats = {
   jump: 1,         // relative jump height (1 ≈ 1.25 blocks)
   airJumps: 0,     // jumps you may make in the air before landing (floored; at most 3: two Triple Jump copies, SKY.md §9)
   ledgeGrab: 0,    // catch a reachable edge; forward climbs, back releases
+  grapple: 0,      // Tender la mano (#1076): the right button throws a grappling hook when it is not placing
   wallSlide: 0,
-  wallJumps: 0,    // the last of the airJumps that need a solid block touching your side (floored; Wall Jump, WALL-JUMP.md; 0 = none)
+  wallJumps: 0,    // additional jumps that need a solid block touching your side (floored; Wall Jump, WALL-JUMP.md; 0 = none)
   reach: 4,        // reach for placing blocks, in blocks (4 = 20% less than the old 5; issue #162)
   carry: 2,        // how many blocks you can hold (floored): one per hand
   kick: 1,         // kick strength multiplier
@@ -58,7 +60,7 @@ export const BASE_STATS: Stats = {
   breath: 8,       // seconds you can stay with your head under water before you start drowning
   missile: 0,      // 1 = a quick double tap of the fire control launches a bomb as a missile (0 = it does not)
   dash: 0,         // 1 = a double tap of a direction dashes 4.5 blocks that way (Irimi, DASH.md; 0 = no dash)
-  run: 0,          // 1 = holding the run control moves 45% faster (Fartlek; 0 = no running)
+  run: 0,          // 0 = no running, 1 = default pace, >1 = explicit pace multiplier
   crouch: 0,       // 1 = holding the crouch control makes the body a block shorter and slower (Child's Pose; 0 = no crouch)
   lavaWalk: 0,     // seconds you may walk on lava before it burns you (Post-Traumatic Growth: 2 per copy); 0 = none
   twinCast: 0,     // 1 = your two hands take turns casting; each shot leaves from the other hand (Bilateral Stimulation)
@@ -92,22 +94,23 @@ export const STAT_LIMITS: Record<StatName, [number, number]> = {
   wallSlide: [0, 1],
   wallJumps: [0, 3],
   ledgeGrab: [0, 1],
+  grapple: [0, 1],
   carry: [1, 9],
   kick: [0.2, 6],
   throw: [0.2, 6],
-  crush: [0, 200],
+  crush: [0, Infinity], // Exposure adds 20 per copy without a cumulative cap.
   headbutt: [-1, 3],
-  maxHearts: [1, 12],
+  maxHearts: [1, 15],
   invuln: [0.2, 5],
   bombRadius: [1, 8],
   magnet: [0, 8],
   bombDamage: [5, 500],
   breath: [1, 120],
   missile: [0, 1],
-  dash: [0, 1],
-  run: [0, 1],
+  dash: [0, MAX_DASH_COPIES],
+  run: [0, 2],
   crouch: [0, 1],
-  lavaWalk: [0, 6],
+  lavaWalk: [0, 4],
   twinCast: [0, 1],
   triad: [0, 1],
   spiral: [0, 1],
@@ -139,6 +142,7 @@ const STAT_FMT: Record<StatName, (v: number) => string> = {
   wallSlide: v => fmtNum(v, 0),
   wallJumps: v => fmtNum(Math.floor(v), 0),
   ledgeGrab: v => t(v < 1 ? 'unit.off' : 'unit.on'),
+  grapple: v => t(v < 1 ? 'unit.off' : 'unit.on'),
   reach: v => blocks(v, 1),
   carry: v => blocks(Math.floor(v), 0),
   kick: times,
@@ -153,7 +157,7 @@ const STAT_FMT: Record<StatName, (v: number) => string> = {
   breath: v => t('unit.seconds', { n: fmtNum(v, 1) }),
   missile: v => (v < 1 ? t('unit.crushNone') : t('unit.missileOn')),
   dash: v => (v < 1 ? t('unit.crushNone') : t('unit.dashOn')),
-  run: v => (v < 1 ? t('unit.crushNone') : t('unit.runOn')),
+  run: v => (v < 1 ? t('unit.crushNone') : v > 1 ? `${t('unit.runOn')} ${times(v)}` : t('unit.runOn')),
   crouch: v => (v < 1 ? t('unit.crushNone') : t('unit.crouchOn')),
   lavaWalk: v => (v < 1 ? t('unit.crushNone') : t('unit.seconds', { n: fmtNum(v, 1) })),
   twinCast: v => (v < 1 ? t('unit.off') : t('unit.alternate')),
@@ -250,6 +254,10 @@ export class StatSheet {
   /** Read-only counterfactual, computed by the same layers and limits as the live sheet. */
   withoutSources(sources: ReadonlySet<string>): Stats {
     return computeStats(this.mods.filter(m => !sources.has(m.source)));
+  }
+  /** Read-only counterfactual with some sources left out and some modifiers added (the copy preview, #950). */
+  counterfactual(without: ReadonlySet<string>, extra: readonly StatMod[]): Stats {
+    return computeStats([...this.mods.filter(m => !without.has(m.source)), ...extra]);
   }
   get all(): Stats { return (this.cache ??= computeStats(this.mods)); }
   get<K extends StatName>(k: K) { return this.all[k]; }

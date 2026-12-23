@@ -229,15 +229,15 @@ describe('the touch and the magnet of a red heart (Game, on a stub of the game)'
   });
 
   it('a layer heart is attracted only when there is room for it in the containers (issue #555)', () => {
-    // twelve slots are all taken by containers: the touch refuses a blue heart, so the magnet must not drag it
-    const full = stub(HEART * 4, Y0, 12);
+    // fifteen slots are all taken by containers: the touch refuses a blue heart, so the magnet must not drag it
+    const full = stub(HEART * 4, Y0, 15);
     full.p.heart = 'blue';
     full.p.age = 1;
     const x0 = full.p.x;
     methods.pullPickups.call(full.game, DT);
     expect(full.p.x).toBe(x0);
 
-    const room = stub(HEART * 4, Y0, 11);
+    const room = stub(HEART * 4, Y0, 14);
     room.p.heart = 'blue';
     room.p.age = 1;
     const rx0 = room.p.x;

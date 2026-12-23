@@ -77,6 +77,40 @@ interface Catch { x: number; y: number; z: number; m: number; by: 'fire' | 'lava
 /** A flammable block that is burning: it keeps its material until it burns out or is broken. */
 interface Burn { x: number; y: number; z: number; m: number; by: 'fire' | 'lava'; left: number; next: number }
 
+export const BOMB_FIRE_RING_WIDTH = 2;
+
+/**
+ * Lay a two-block annulus of ordinary, decaying fire over solid ground just outside a blast.
+ * Search a small vertical band for steps and avoid replacing fluids or closed doors. Only the
+ * stored VoxelSpace accepts element writes; outer streamed terrain currently cannot store fire.
+ */
+export function igniteFireRing(
+  w: VoxelSpace, blocked: (x: number, y: number, z: number) => boolean,
+  x: number, y: number, z: number, radius: number,
+): number {
+  if (![x, y, z, radius].every(Number.isFinite) || radius < 0 || radius > 16) return 0;
+  const outer = radius + BOMB_FIRE_RING_WIDTH, bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z);
+  const reach = Math.ceil(outer) + 1;
+  let lit = 0;
+  for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
+    const cx = bx + dx, cz = bz + dz;
+    const dist = Math.hypot(cx + 0.5 - x, cz + 0.5 - z);
+    if (dist <= radius || dist > outer) continue;
+    // Prefer the nearest supporting surface, rather than a nearby ceiling above the blast.
+    for (const dy of [0, -1, 1, -2, 2, -3, 3]) {
+      const cy = by + dy;
+      if (!w.inside(cx, cy, cz) || !w.inside(cx, cy - 1, cz)) continue;
+      if (w.get(cx, cy, cz) !== AIR || blocked(cx, cy, cz) || !blocked(cx, cy - 1, cz)) continue;
+      // Do not extinguish or displace existing fire, water, or lava.
+      if (w.elemAt(cx, cy, cz)) break;
+      w.setElem(cx, cy, cz, EL_FIRE, CATCH_LEVEL);
+      if (elemKind(w.elemAt(cx, cy, cz)) === EL_FIRE) lit++;
+      break;
+    }
+  }
+  return lit;
+}
+
 export class ElementSim {
   private active = new Set<number>();
   /** Burning blocks by cell index. They are solid, so they are not in `active`; every tick looks at them. */

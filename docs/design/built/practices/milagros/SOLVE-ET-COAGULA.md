@@ -1,4 +1,4 @@
-# Solve et Coagula
+# Change Your Beliefs
 
 Up: [Miracles folder](README.md) · [all practices](../README.md) · [built design](../../README.md)
 
@@ -6,14 +6,15 @@ Up: [Miracles folder](README.md) · [all practices](../README.md) · [built desi
 |---|---|
 | Old path tags | Miracles; also the intention and the elements (tags `intent`, `element`) |
 | Path (chakra) | [Crown](../chakras/CROWN.md) |
-| Quality | 3 of 4 |
+| Quality | 4 of 4 |
 | Found in | treasure rooms, vault rooms |
-| Inspired by | The alchemical formula *solve et coagula* (dissolve and coagulate), an old image of transformation |
 | Code | `src/content/items/solvecoagula.ts`; the `intentElement` event, `Intents` (`entered`), `Game.convertFluid` and `ItemApi.convertFluid` |
+
+The practice is a non-stackable miracle.
 
 ## What it means
 
-The alchemists loosened what had hardened and hardened what had loosened: one work, run in both directions. Change is that same motion. An intention is the player's own act of light; where it meets water or lava, the work can run.
+What you believe today need not be what you believe tomorrow. Question certainty, listen to other perspectives, and let your own experience guide your growth.
 
 ## What it does
 
@@ -24,7 +25,7 @@ The practice works on the first cell of a fluid that an intention enters (once p
 - **The section.** The cells of the same fluid that are face-connected to the touched one, in the same room, nearest first, up to **24 cells** (owner, 2026-11-30; issue #370). Each cell keeps its level and its falling bit; a source stays a source. The touched cell is the first one converted.
 - **Once per frame.** At most one conversion happens in a frame; an entry that comes after it in the same frame is not converted.
 - **The intention keeps flying.** Water still slows it and lava still puts it out. The element is read again after the conversion, so a conversion that makes the intention's own cell lava puts that intention out in the same frame, and a conversion to water lets it fly on.
-- **Safety.** A negative conversion into lava is refused, with the toast "Not here: the lava would reach you.", if the player's body touches any cell of the section and no `lavaWalk` time is left (see [Post-Traumatic Growth](../emotion/POST-TRAUMATIC-GROWTH.md)). A positive conversion into water never hurts anyone.
+- **Safety.** A negative conversion into lava is refused, with the toast "Not here: the lava would reach you.", if the player's body touches any cell of the section and no `lavaWalk` time is left (see [Growing from the Wound](../emotion/POST-TRAUMATIC-GROWTH.md)). A positive conversion into water never hurts anyone.
 
 ## Pool sizes
 

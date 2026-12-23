@@ -1,4 +1,4 @@
-# Comparison · Comparación (#803)
+# Comparing Yourself · Compararte (#803)
 
 Optional burden in Practices before first descent. Only one per run. Kept on Continue, not across runs; no gifts, progress, chakra or synergy credit. Quality 1.
 

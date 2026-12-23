@@ -9,6 +9,7 @@
 // prologue's page 5 was added) are migrated on read and written back as version 3 at the next save. A record from a newer build reads as the default in read-only
 // mode, and is never written over.
 
+import { isRecipeTab, type RecipeTab } from './recipe-navigation';
 import type { EchoKept } from '../content/presences/echo';
 
 export const META_VERSION = 3;
@@ -37,6 +38,9 @@ export interface MetaState {
   counts: Record<string, number>;
   /** The player has made the Listener's pact at least once (the first pact, ACHIEVEMENTS "Mind Crafter"). Optional: absent means not yet. */
   pact?: true;
+  /** The dimension's post-it of marks is complete (DIMENSION §3): once true, finding the secret room gives Remember Breathing
+   *  in front of its portal (issue #595). Kept across runs. Optional: absent means not yet. */
+  postit?: true;
   /** The depth the last run faded on (its death) and what it kept, for the Echo (ECHO.md): it waits on that floor in the
    *  next run that reaches it, once, and the record forgets it when the Echo is met. Optional: absent means no Echo waits. */
   fade?: FadeRecord;
@@ -50,6 +54,8 @@ export interface MetaState {
    *  entry is hostile (the default). Optional: absent means none. */
   /** Reconciled encounters, keyed by Tree floor and home cell in its fixed plan. */
   alliedRooms?: string[];
+  /** A recipe tab has actually been opened on this profile. Not a recipe discovery or a run unlock. */
+  openedRecipeBooks?: RecipeTab[];
   bosses?: Record<string, BossStance>;
 }
 
@@ -116,6 +122,7 @@ function clean(input: unknown): MetaState {
   s.staircase = o.staircase === true;
   if (typeof o.metAt === 'number' && Number.isFinite(o.metAt)) s.metAt = o.metAt;
   if (o.pact === true) s.pact = true;
+  if (o.postit === true) s.postit = true;
   if (typeof o.requests === 'number' && Number.isInteger(o.requests) && o.requests > 0) s.requests = o.requests;
   const fade = cleanFade(o.fade);
   if (fade) s.fade = fade;
@@ -131,6 +138,10 @@ function clean(input: unknown): MetaState {
     for (const [id, n] of Object.entries(o.counts)) {
       if (typeof n === 'number' && Number.isInteger(n) && n >= 0) s.counts[id] = n;
     }
+  }
+  if (Array.isArray(o.openedRecipeBooks)) {
+    const books = [...new Set(o.openedRecipeBooks.filter((tab): tab is RecipeTab => typeof tab === 'string' && isRecipeTab(tab)))];
+    if (books.length) s.openedRecipeBooks = books;
   }
   if (Array.isArray(o.alliedRooms)) {
     const rooms = [...new Set(o.alliedRooms.filter((k): k is string => typeof k === 'string' && /^[1-5]\/[0-6]\/[0-6]$/.test(k)))];
@@ -219,7 +230,11 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
   for (const source of [stored.counts, mine.counts]) {
     for (const [id, n] of Object.entries(source)) counts[id] = Math.max(counts[id] ?? 0, n);
   }
-  for (const id of Object.keys(achievements)) delete counts[id];
+  for (const key of Object.keys(counts)) {
+    // Distinct per-value counters use a colon, which achievement IDs cannot contain.
+    const id = key.split(':', 1)[0];
+    if (Object.prototype.hasOwnProperty.call(achievements, id)) delete counts[key];
+  }
   const out: MetaState = {
     v: META_VERSION,
     staircase: stored.staircase || mine.staircase,
@@ -228,12 +243,15 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
     counts,
   };
   if (stored.pact || mine.pact) out.pact = true;
+  if (stored.postit || mine.postit) out.postit = true;
   const requests = Math.max(stored.requests ?? 0, mine.requests ?? 0);
   if (requests > 0) out.requests = requests;
   // the Echo's place is the tab's own latest word: a death writes it, meeting the Echo forgets it (ECHO.md)
   if (mine.fade) out.fade = copyFade(mine.fade);
   const rooms = [...new Set([...(stored.alliedRooms ?? []), ...(mine.alliedRooms ?? [])])];
   if (rooms.length) out.alliedRooms = rooms;
+  const books = [...new Set([...(stored.openedRecipeBooks ?? []), ...(mine.openedRecipeBooks ?? [])])];
+  if (books.length) out.openedRecipeBooks = books;
   const firsts = unionFirsts(stored.firsts, mine.firsts);
   if (firsts) out.firsts = firsts;
   // a boss's disposition is the later word about it, from either tab (issue #537)
@@ -274,9 +292,11 @@ export function adoptMeta(target: LoadedMeta, from: MetaState): void {
   target.achievements = { ...from.achievements };
   target.counts = { ...from.counts };
   if (from.pact) target.pact = true; else delete target.pact;
+  if (from.postit) target.postit = true; else delete target.postit;
   if (from.requests) target.requests = from.requests; else delete target.requests;
   if (from.fade) target.fade = copyFade(from.fade); else delete target.fade;
   if (from.firsts) target.firsts = unionFirsts(from.firsts, undefined); else delete target.firsts;
+  if (from.openedRecipeBooks) target.openedRecipeBooks = [...from.openedRecipeBooks]; else delete target.openedRecipeBooks;
   if (from.alliedRooms) target.alliedRooms = [...from.alliedRooms]; else delete target.alliedRooms;
   if (from.bosses) target.bosses = copyBosses(from.bosses); else delete target.bosses;
 }
@@ -293,6 +313,7 @@ export function resetMeta(s: LoadedMeta, store: MetaStore = browserStore): Loade
   // the Echo's place is a dweller's memory, not the Roots: it is kept (ECHO.md)
   if (s.fade) out.fade = copyFade(s.fade);
   // the bosses the player left on their side are the world's memory too, not the Roots' (issue #537): they are kept
+  if (s.openedRecipeBooks) out.openedRecipeBooks = [...s.openedRecipeBooks];
   if (s.alliedRooms) out.alliedRooms = [...s.alliedRooms];
   if (s.bosses) out.bosses = copyBosses(s.bosses);
   if (s.readOnly || loadMeta(store).readOnly) { out.readOnly = true; return out; }

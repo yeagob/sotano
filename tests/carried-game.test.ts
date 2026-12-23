@@ -196,7 +196,8 @@ describe('the game chooses and uses the active carried item', () => {
     const lab = newAlembic();
     lab.bulb = [part];
     const g = rig([MAT.stone], null, { labs: new Map([[7, lab]]) });
-    g.hitLab(1, 1, 1, 'positive');
+    g.hitLab(1, 1, 1, 'negative');
+    expect(lab.bulb).toEqual([]);
     expect(g.hands.holdUp).not.toHaveBeenCalled();
   });
 });

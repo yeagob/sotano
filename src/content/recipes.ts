@@ -3,7 +3,7 @@ import { MAT, ORES } from './materials';
 import type { PathName } from './palette';
 import type { PartDef, PartKind } from './parts';
 import { echoPick } from './echo';
-import { lineageOf, pathOf } from './patterns';
+import { lineageOf, partFamilyOf } from './patterns';
 import { isFlask, POTIONS, type Flask, type PotionId } from './potions';
 
 export interface PartSlot { part: PartKind; pattern?: string; lineage?: string; path?: PathName }
@@ -43,7 +43,6 @@ export const RECIPES: readonly Recipe[] = [
   { potion: 'ember-tonic', slots: [{ part: 'heart', path: 'will' }] },
   { potion: 'berserker-draught', slots: [{ part: 'heart', path: 'will' }, { part: 'heart', path: 'will' }, { materials: [MAT.obsidian] }] },
   { potion: 'patient-draught', slots: [{ part: 'heart', path: 'will' }, { part: 'mind', path: 'will' }], patterns: 'same' },
-  { potion: 'stride-tonic', slots: [{ part: 'mind', path: 'body' }] },
   { potion: 'folding-tincture', slots: [{ part: 'mind', path: 'body' }, { materials: [MAT.dirt] }] },
   { potion: 'rebirth-draught', slots: [{ part: 'heart', path: 'will' }, { part: 'mind', path: 'mind' }, { part: 'flesh', path: 'body' }] },
   { potion: 'starlight-draught', slots: [{ part: 'heart', pattern: 'golden-eagle' }, { materials: [MAT.meteorglass] }] },
@@ -100,7 +99,6 @@ export const VEGAN_RECIPES: readonly Recipe[] = [
   { potion: 'steadfast-cordial', slots: [{ materials: [MAT.rootbark] }, { materials: [MAT.leadore] }] },
   { potion: 'steadfast-elixir', slots: [{ materials: [MAT.rootbark] }, { materials: [MAT.diamond] }] },
   { potion: 'echo-draught', slots: [{ materials: [MAT.leaves] }, { materials: [MAT.cloud] }] },
-  { potion: 'stride-tonic', slots: [{ materials: [MAT.bough] }, { materials: [MAT.sand] }] },
   { potion: 'folding-tincture', slots: [{ materials: [MAT.bough] }, { materials: [MAT.dirt] }] },
   { potion: 'starlight-draught', slots: [{ materials: [MAT.meteorglass] }, { materials: [MAT.diamond] }] },
   { potion: 'reconsidering-tincture', slots: [{ materials: [MAT.dirt] }, { materials: [MAT.quicksilverore] }] },
@@ -129,14 +127,7 @@ export function specificity(r: Recipe): readonly [number, number] {
 const moreSpecific = (a: readonly [number, number], b: readonly [number, number]) => a[0] - b[0] || a[1] - b[1];
 
 /** Potion affinities do not change projection paths or the bestiary. */
-const EXTERIOR_POTION_PATH: Readonly<Record<string, string>> = {
-  'ice-giant': 'will', 'mountain-goat': 'body', 'golden-eagle': 'body',
-  'harbour-ray': 'emotion', 'harbour-shark': 'mind',
-  wonder: 'mind', rootling: 'body', mossling: 'emotion', chirper: 'mind', delver: 'body',
-  bubbler: 'body', ferryback: 'will', drifter: 'mind', inkmite: 'mind', cinderwalker: 'will',
-  huddler: 'emotion', leafling: 'emotion', 'star-mite': 'emotion',
-};
-export const potionPath = (source: string): string | null => EXTERIOR_POTION_PATH[source] ?? pathOf(source);
+export const potionPath = partFamilyOf;
 
 export function fits(s: Slot, c: Carried): boolean {
   if ('materials' in s) return typeof c === 'number' && s.materials.includes(c);

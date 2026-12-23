@@ -7,6 +7,8 @@ import { POTION_IDS, POTIONS, flaskRooms } from '../src/content/potions';
 import { ECHO, FALLBACK, ICE, RECIPES, brewOf, partsOf, resolve, topMatches } from '../src/content/recipes';
 import { ECHO_ITEMS } from '../src/content/echo';
 import { ENEMIES } from '../src/content/enemies';
+import { brew, feed, newAlembic } from '../src/game/alembic';
+import { createBus } from '../src/game/events';
 
 const part = (source: string, kind: PartKind) => {
   const p = PARTS.find(x => x.source === source && x.kind === kind);
@@ -32,8 +34,6 @@ const SAMPLES: [string, Carried[]][] = [
   ['patient-draught', [part('autopilot', 'heart'), part('autopilot', 'mind')]],
   ['berserker-draught', [part('panic', 'heart'), part('autopilot', 'heart'), MAT.obsidian]],
   ['rebirth-draught', [part('doubt', 'mind'), part('panic', 'heart'), part('impulse', 'flesh')]],
-  ['stride-tonic', [part('impulse', 'mind')]],
-  ['stride-tonic', [part('craving', 'mind')]],
   ['folding-tincture', [part('impulse', 'mind'), MAT.dirt]],
   ['folding-tincture', [MAT.dirt, part('craving', 'mind')]],
   ['rebirth-draught', [part('impulse', 'flesh'), part('panic', 'heart'), part('doubt', 'mind')]],
@@ -67,6 +67,17 @@ describe('the paths and lineages of the patterns', () => {
   it('follows the bestiary: Impulse is body, Panic is will, Doubt is mind, Comparison is emotion', () => {
     expect([PATTERN_PATH.impulse, PATTERN_PATH.panic, PATTERN_PATH.doubt, PATTERN_PATH.comparison]).toEqual(['body', 'will', 'mind', 'emotion']);
     expect(['doubt', 'second-guessing', 'paralysis'].map(id => LINEAGE[id])).toEqual(['doubt', 'doubt', 'doubt']);
+  });
+});
+
+describe('polarity for named being-part recipes', () => {
+  it.each(SAMPLES)('brews %s from parts only with a negative intention', (potion, bulb) => {
+    const lab = newAlembic();
+    bulb.forEach(item => expect(feed(lab, item)).toBe('fed'));
+    expect(brew(lab, 'positive', createBus(), 0, 0, 0).result).toBe('needs-negative');
+    expect(lab.bulb).toEqual(bulb);
+    lab.cool = 0;
+    expect(brew(lab, 'negative', createBus(), 0, 0, 0).flask?.potion).toBe(potion);
   });
 });
 

@@ -115,14 +115,14 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 | Firewalking | `firewalking` | skipped | World: fire underfoot |
 | Flow | `flow` | copied | Move speed +30%, fire rate +0.5 |
 | Forgiveness | `forgiveness` | skipped | Defence: answers contact; its heart is in your health |
-| Furoshiki | `furoshiki` | skipped | World: carrying |
-| Grace Before Meals | `grace` | skipped | Meals |
-| Gratitude Journal | `gratitude` | skipped | Luck |
+| Take Responsibility | `furoshiki` | skipped | World: carrying |
+| Give Thanks for Your Food | `grace` | skipped | Meals |
+| Write About What You’re Going Through | `gratitude` | skipped | Room revisit |
 | Grounding | `grounding` | skipped | World: kicks and reach |
 | Habit Stacking | `habitstack` | skipped | World: blocks |
-| Hara Hachi Bu | `harahachibu` | skipped | Meals |
-| Herbal Lore | `herbalism` | skipped | Potions |
-| Instant Camera | `instant-camera` | skipped | Loot: photos for the Roots' wall; the Shadow keeps none |
+| Eat Without Filling Up | `harahachibu` | skipped | Meals |
+| Stay Hydrated | `herbalism` | skipped | Potions |
+| Keep Memories | `instant-camera` | skipped | Loot: photos for the Roots' wall; the Shadow keeps none |
 | Irimi | `irimi` | copied | Your dash: 4.5 blocks, 1.2 s cooldown; its dodge becomes the dash too |
 | Journey | `journey` | skipped | World: travel on dry desert sand or permanent Sky clouds, not generic combat speed |
 | Kairos | `kairos` | skipped | Miracle: stopped time |
@@ -131,10 +131,11 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 | Kindling | `kindling` | adapted | Hurt, it sends a ring of 2.5 blocks, 4 points (converted), at most every 2 s |
 | Kinship | `kinship` | skipped | Life: heals from allies |
 | Kundalini Serpent | `kundalini` | copied | Damage, fire rate, shot speed, range and speed ×1.1, luck +1 (every stat it raises); its aura is not copied (the mirror reads stats only) |
+| Lend a Hand | `lend-a-hand` | skipped | World: it needs a block to hook |
 | Lion's Mane | `lionsmane` | copied | Jump ×2 (headbutts break blocks: no meaning for it) |
 | Lucid Dream | `luciddream` | skipped | Miracle: through walls |
-| As a Man Thinketh | `manthinketh` | copied | Damage ×1.5, shot speed +50% |
-| Daily Meditation | `meditations` | copied | Damage ×3 +2 |
+| Manifest | `manthinketh` | copied | Damage ×1.5, shot speed +50% |
+| Daily Meditation | `meditations` | copied | Force ×2.5 (×5 with two copies); +1 slot |
 | Mender's Thread | `menders-thread` | skipped | Defence |
 | Mindful Eating | `mindfuleating` | skipped | Meals |
 | Growth Mindset | `mindset` | copied | Jump ×1.7 |

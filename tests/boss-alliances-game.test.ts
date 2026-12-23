@@ -67,6 +67,7 @@ import { RunAutosave } from '../src/save/run-autosave';
 import { calmRefusal } from '../src/save/run-calm';
 import { encodeRunSnapshot } from '../src/save/run-snapshot';
 import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
+import { bandOf, floorY } from '../src/world/floor';
 
 const T = { timeout: 120000 };
 const SEED = encodeSeed(42);
@@ -145,6 +146,66 @@ function settle(g: Any, max = 600): string | null {
 function recordOf(store: MetaStore) {
   return loadMeta(store);
 }
+
+describe('Beginning the Ascent (#1136)', () => {
+  it('tracks a physical completed ride but not conversion, entering the current, or arriving without riding', T, async () => {
+    const store = memoryStore();
+    const { live, g, room } = await world(store);
+    const { st, e } = summonBoss(live, room);
+    const roots = live.floors.get(0);
+    const hole = roots.hole;
+    expect(hole).toBeTruthy();
+    expect(hole.size).toBe(3);
+    live.enterBossRoom(roots.rooms.find((r: Any) => r.id === hole.room));
+    g.player.bombs = 1;
+    expect(g.payToll(0, ['bomb:0'])).toBe(true);
+    const x = hole.x + hole.size / 2, z = hole.z + hole.size / 2, top = hole.yTop + 1;
+    const setBody = (atX: number, y: number, onGround: boolean, vy = 0) => {
+      Object.assign(g.player.body, { x: atX, y, z, vy, vx: 0, vz: 0, onGround });
+    };
+    const ascents = vi.fn();
+    live.bus.on('bossCurrentAscent', { priority: 1, source: 'test', fn: ascents });
+    expect(st.lift).toBeFalsy();
+    // Pay the normal toll, then let the actual player fall from the 3×3 centre to the landing below.
+    const hp = g.player.hp;
+    setBody(x, top + .01, false);
+    for (let i = 0; i < 250 && (!g.player.body.onGround || bandOf(g.player.body.y) !== 1); i++) g.step();
+    expect(bandOf(g.player.body.y)).toBe(1);
+    expect(g.player.body.onGround).toBe(true);
+    expect(g.player.hp).toBe(hp);
+    expect(g.player.body.y).toBeCloseTo(floorY(1), 1);
+    persuade(live, e);
+    expect(st.lift).toBe(true);
+    expect(recordOf(store).achievements['climb.boss-current']).toBeUndefined();
+    setBody(x + hole.size + 1, top, false);
+    live.noteBossCurrentArrival(top - .1);
+    expect(ascents).not.toHaveBeenCalled();
+
+    const bottom = floorY(1);
+    setBody(x, bottom, true);
+    live.liftWind();
+    expect(live.ridingLift).toBe(1);
+    expect(g.player.body.vy).toBe(7);
+    expect(recordOf(store).achievements['climb.boss-current']).toBeUndefined();
+    setBody(x + hole.size + 1, bottom + 1, false);
+    live.liftWind();
+    expect(live.ridingLift).toBeNull();
+    expect(ascents).not.toHaveBeenCalled();
+
+    // Enter the real dug shaft from its foot. No direct teleport to the upper landing for the positive case.
+    setBody(x, bottom, true);
+    for (let i = 0; i < 250 && g.player.body.y < top; i++) g.step();
+    expect(bandOf(g.player.body.y)).toBe(0);
+    expect(g.player.body.y).toBeGreaterThanOrEqual(top);
+    expect(ascents).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ from: 1, to: 0 }));
+    const earned = recordOf(store).achievements['climb.boss-current'];
+    expect(earned).toBeGreaterThan(0);
+    expect(recordOf(store).achievements['climb.surface']).toBeUndefined();
+    g.step();
+    expect(ascents).toHaveBeenCalledTimes(1);
+    expect(recordOf(store).achievements['climb.boss-current']).toBe(earned);
+  });
+});
 
 describe('a persuaded boss stays on the player\'s side (issue #537)', () => {
   it('persuasion is saved at once, and a new run meets the boss friendly: no omen, no fight, no reward', T, async () => {

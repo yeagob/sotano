@@ -15,11 +15,12 @@ export const amt = (n: number, perStack: number) => Math.round(n * perStack * 10
 
 /** The drink hook: a drink of `kind` adds one stack to this copy and toasts `stack`. `params`
  *  gives the message's numbers from the new count (the count itself is always `n`). */
-export function stackOnDrink(kind: DrinkKind, params: (n: number) => Params): HookSpec<'drink'> {
+export function stackOnDrink(kind: DrinkKind, params: (n: number) => Params, notifyOnlyWhenGrowing = false): HookSpec<'drink'> {
   return hook('drink', (e, api) => {
     if (!isDrinkOf(kind, e.potion)) return;
+    const previous = notifyOnlyWhenGrowing ? api.stackCount() : 0;
     const n = api.addStack(1);
-    if (n > 0) api.toast('stack', { n, ...params(n) });
+    if (n > previous) api.toast('stack', { n, ...params(n) });
   }, { id: 'stack', priority: 60 });
 }
 

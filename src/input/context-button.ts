@@ -52,3 +52,48 @@ export function bodyDashDir(stickX: number, stickY: number): DashDir {
   // stickDir reads a pad's y, negative when pushed up; the touch stick's y is positive up
   return stickDir(stickX, -stickY);
 }
+
+// ── The right button: place or the hook (Tender la mano, #1076, docs/architecture/input/README.md) ─────────────────────
+
+/** What the right button (the `place` action: right click, LT, and on touch the use button in its hook state) needs to
+ *  know at a press. */
+export interface RightButtonState {
+  /** Tender la mano is held (the `grapple` stat). */
+  hook: boolean;
+  /** Already attached: the same hook action must release or reel before placing. */
+  roped?: boolean;
+  /** The hand holds something to place (a block, a part or a flask: what `place` sets down). */
+  holding: boolean;
+  /** The aim meets a block within the placing reach (the `reach` stat): the placement zone. */
+  placeZone: boolean;
+}
+
+/**
+ * The one rule of the right button (owner's decisions, 2026-12-19): a block in hand in the placement zone places, exactly
+ * as without the practice, and the hook never fires then; anything else, with the practice, is the hook (fire with no rope;
+ * with a rope out, hold reels, release swings, a tap cuts). Without the practice the button always places (or throws, as
+ * before, when nothing is in reach).
+ */
+export function rightButtonVerb(s: RightButtonState): 'place' | 'hook' {
+  if (s.hook && s.roped) return 'hook';
+  if (s.holding && s.placeZone) return 'place';
+  return s.hook ? 'hook' : 'place';
+}
+
+/** What the touch use button shows (TOUCH.md §1.1): the hook while a rope is out, or while the hook can bite and the hand
+ *  has no flask on top (drinking keeps its button); otherwise throw or drink as before. Placement on touch is the tap on
+ *  the world, so the hook takes the use button's place and never a new one. */
+export interface UseButtonState extends RightButtonState {
+  /** A rope is out. */
+  roped: boolean;
+  /** A hookable block lies along the aim within HOOK_RANGE. */
+  target: boolean;
+  /** The active carried item is a flask (the use button drinks it). */
+  flask: boolean;
+}
+
+export function useButtonHooks(s: UseButtonState): boolean {
+  if (!s.hook) return false;
+  if (s.roped) return true;
+  return (s.target || !s.holding) && !s.flask && rightButtonVerb(s) === 'hook';
+}

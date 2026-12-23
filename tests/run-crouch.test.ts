@@ -1,6 +1,10 @@
 // Fartlek (run) and Child's Pose (crouch): the stance rules and the player's pace (RUN-AND-CROUCH.md).
 import { describe, expect, it } from 'vitest';
-import { BASE_STATS, type Stats } from '../src/core/stats';
+import { BASE_STATS, StatSheet, type Stats } from '../src/core/stats';
+import { ITEM_BY_ID } from '../src/content/items';
+import { createBus } from '../src/game/events';
+import { Inventory } from '../src/items/inventory';
+import type { HostApi } from '../src/items/types';
 import { Player } from '../src/entities/player';
 import { CROUCH_H, CROUCH_SPEED, EYE_CROUCH, RUN_SPEED, STAND_H, crouchedContact, roomToStand, supportedAt } from '../src/entities/stance';
 import type { Input } from '../src/input/input';
@@ -90,6 +94,25 @@ describe('the player: run and crouch', () => {
     // without the stat, holding the key changes nothing
     const none = eastDistance(standing(stats()), stats(), floor, ['run'], 0.5);
     expect(none).toBeCloseTo(plain, 3);
+  });
+
+  it('Walk at Your Own Pace has four real running tiers without changing walking', () => {
+    const sheet = new StatSheet(), bus = createBus();
+    const inv = new Inventory(ITEM_BY_ID, [], sheet, () => bus, () => ({}) as HostApi);
+    const plain = eastDistance(standing(stats()), stats(), floor, [], 0.5);
+    for (const expected of [1.4, 1.6, 1.8, 2]) {
+      expect(inv.gain('fartlek')).not.toBeNull();
+      const s = sheet.all;
+      expect(eastDistance(standing(s), s, floor, [], 0.5) / plain).toBeCloseTo(1, 3);
+      expect(eastDistance(standing(s), s, floor, ['run'], 0.5) / plain).toBeCloseTo(expected, 3);
+    }
+    expect(inv.gain('fartlek')).toBeNull();
+    expect(sheet.get('run')).toBe(2);
+    inv.restore(Array(6).fill('fartlek'));
+    expect(inv.copyCount('fartlek')).toBe(4);
+    expect(sheet.get('run')).toBe(2);
+    inv.lose('fartlek');
+    expect(sheet.get('run')).toBe(1.8);
   });
 
   it('crouching lowers the body and the eye, and slows the walk to 45%', () => {

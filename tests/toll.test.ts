@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { LAST_FLOOR, tollOf } from '../src/content/levels';
 import { PART_KINDS, PARTS } from '../src/content/parts';
-import { handTollIds, rememberTollScroll, restoreTollScroll, TOLL_SCROLLERS, tollIndex, type TollRoot } from '../src/game/toll';
+import { ITEM_BY_ID } from '../src/content/items';
+import { isBoundToRun } from '../src/items/pool';
+import { handTollIds, practiceTollEntries, rememberTollScroll, restoreTollScroll, TOLL_SCROLLERS, tollIndex, type TollRoot } from '../src/game/toll';
 
 describe('the way down asks a toll', () => {
   it('reads only a plain, non-negative whole index: no sign, no fraction, no spare zeros', () => {
@@ -78,5 +80,19 @@ describe('stacked practices in the toll window', () => {
       { id: 'item:0', ordinal: 1, total: 2 }, { id: 'item:1', ordinal: 2, total: 2 },
       { id: 'item:2', ordinal: 1, total: 1 },
     ]);
+  });
+
+  it('offers only the copies the way down may take: promised, harmful and companion copies are left out of the count too', () => {
+    const held = ['teaceremony', 'teaceremony', 'menders-thread', 'anxious-eating', 'teaceremony'].map(id => ({ def: ITEM_BY_ID.get(id)! }));
+    const entries = practiceTollEntries(held, it => !isBoundToRun(it.def));
+    // the ids stay the copies' indexes in the inventory, which is what the payment reads
+    expect(entries.map(({ id, ordinal, total }) => ({ id, ordinal, total }))).toEqual([
+      { id: 'item:0', ordinal: 1, total: 3 }, { id: 'item:1', ordinal: 2, total: 3 }, { id: 'item:4', ordinal: 3, total: 3 },
+    ]);
+  });
+
+  it('a practice that does not stack is offered once, with no ordinal', () => {
+    const held = [{ def: ITEM_BY_ID.get('affirmation')! }];
+    expect(practiceTollEntries(held, it => !isBoundToRun(it.def)).map(({ id, total }) => ({ id, total }))).toEqual([{ id: 'item:0', total: 1 }]);
   });
 });

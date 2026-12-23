@@ -2,7 +2,6 @@
 // The semantic biome weights (including the neutral Void) are supplied by the run's geography.
 import { BIOME, type BiomeKind } from '../world/biomes';
 
-export const OUTDOOR_ATMOSPHERE_FROM = 53;
 export const CLIMATES = [BIOME.desert, BIOME.ice, BIOME.mountains, BIOME.sea] as const;
 export type ClimateWeights = Readonly<Record<BiomeKind, number>>;
 export interface Bearing { x: number; z: number }
@@ -53,7 +52,6 @@ export function holdCoastalSun(frame: ClimateFrame, coast: Bearing, along: numbe
 }
 
 export interface ExteriorContext {
-  generation: number;
   /** False in the actual Sky realm, sandbox, Sanctuary and any other non-world render. */
   surfaceWorld: boolean;
   cavern: boolean;
@@ -62,9 +60,9 @@ export interface ExteriorContext {
   elevation: number;
 }
 
-/** Never spill over the old worlds, under water or into a cavern when its near fog should win. */
+/** Never spill under water or into a cavern when its near fog should win. */
 export function exteriorWeight(c: ExteriorContext): number {
-  return c.generation >= OUTDOOR_ATMOSPHERE_FROM && c.surfaceWorld && !c.cavern && !c.submerged
+  return c.surfaceWorld && !c.cavern && !c.submerged
     ? smoothBand(-0.4, 1.15, c.elevation) : 0;
 }
 
@@ -72,7 +70,7 @@ export function exteriorWeight(c: ExteriorContext): number {
  * The one dome sun moves from a logical zenith to the brighter local sky, without cross-fading multiple disks.
  * All directions have a positive Y, so even an equal east/west blend cannot hit a zero vector or flip 180º.
  */
-export function sampleClimate(w: ClimateWeights, bearings: ClimateDirections, exterior: number, height: number, out = calmClimate(), harbourSunset = false): ClimateFrame {
+export function sampleClimate(w: ClimateWeights, bearings: ClimateDirections, exterior: number, height: number, out = calmClimate()): ClimateFrame {
   const a = clamp01(w[BIOME.desert]), i = clamp01(w[BIOME.ice]), m = clamp01(w[BIOME.mountains]), c = clamp01(w[BIOME.sea]);
   const den = Math.max(1, a + i + m + c), gate = clamp01(exterior) / den;
   const desert = a * gate, ice = i * gate, mountains = m * gate, coast = c * gate;
@@ -81,7 +79,7 @@ export function sampleClimate(w: ClimateWeights, bearings: ClimateDirections, ex
     + (bearings.sea?.x ?? 0) * coast * 0.996;
   const dz = (bearings.desert?.z ?? 0) * desert * 0.20 + (bearings.mountains?.z ?? 0) * mountains * 0.89
     + (bearings.sea?.z ?? 0) * coast * 0.996;
-  const dy = 1 - share + ice + desert * 0.98 + mountains * 0.455 + coast * (harbourSunset ? 0.002 : 0.09);
+  const dy = 1 - share + ice + desert * 0.98 + mountains * 0.455 + coast * 0.002;
   const len = Math.hypot(dx, dy, dz);
   const shore = smoothBand(0.06, 0.95, coast), dune = smoothBand(0.055, 0.93, desert), ridge = smoothBand(0.11, 0.91, mountains);
   out.share = share; out.desert = desert; out.ice = ice; out.mountains = mountains; out.coast = coast;

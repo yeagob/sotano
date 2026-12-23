@@ -14,7 +14,7 @@ The Solar plexus chakra is one of the seven paths, and its state of being (#362)
 | Synergy id | `chakra_solar` (`src/content/synergies.ts`) |
 | Achievement | A Steady Flame (`chakra.solar`), which also reveals this path on the map of the Roots' back wall |
 | Replaces | Resolute (the old will path) |
-| Practices (7) | Controlled Burn (`controlledburn`), Distillation (`distillation`), Firewalking (`firewalking`), Inner Fire (`tummo`), [Kindling](../will/KINDLING.md), Spagyric Art (`spagyric`), Waymark (`waymark`) |
+| Practices (7) | Controlled Burn (`controlledburn`), Macerate (`distillation`), Firewalking (`firewalking`), Inner Fire (`tummo`), [Kindling](../will/KINDLING.md), Spagyric Art (`spagyric`), Waymark (`waymark`) |
 
 ## Effect as built
 

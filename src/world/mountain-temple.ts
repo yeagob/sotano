@@ -70,7 +70,7 @@ export function mountainTempleStations(tx: number, tz: number, floor: number) {
   ] as const;
 }
 
-/** Standalone formula for new worlds. Do not select this builder when reconstructing the legacy summit shrine. */
+/** The summit temple's standalone formula, reflected onto the east coast by the landmark factory. */
 export function mountainTempleStructure(tx: number, tz: number, floor: number): Structure {
   const links = galleries(tx, tz);
   return {

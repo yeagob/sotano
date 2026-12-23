@@ -57,6 +57,19 @@ describe('practices editor', () => {
     expect(ITEMS.filter(d => read.has(d.id)).length).toBeGreaterThan(80);
   });
 
+  it('allows clearing and restoring optional credits in both languages', () => {
+    const dir = copy(); made.push(dir);
+    savePractices(dir, [{ id: 'gratitude', en: { inspiredBy: 'A source' }, es: { inspiredBy: 'Una fuente' } }]);
+    savePractices(dir, [{ id: 'gratitude', en: { inspiredBy: '' }, es: { inspiredBy: '' } }]);
+    let p = byId((readPractices(dir) as { items: Practice[] }).items).get('gratitude')!;
+    expect(p.en.inspiredBy).toBe('');
+    expect(p.es.inspiredBy).toBe('');
+    savePractices(dir, [{ id: 'gratitude', en: { inspiredBy: 'A source' }, es: { inspiredBy: 'Una fuente' } }]);
+    p = byId((readPractices(dir) as { items: Practice[] }).items).get('gratitude')!;
+    expect(p.en.inspiredBy).toBe('A source');
+    expect(p.es.inspiredBy).toBe('Una fuente');
+  });
+
   it('saves chakra and multiple or no bodies, preserving unrelated tags', () => {
     const dir = copy(); made.push(dir);
     savePractices(dir, [{ id: 'bilateral', path: 'sacral', bodies: ['body', 'mind'] }]);
@@ -75,20 +88,20 @@ describe('practices editor', () => {
   it('saves only the literals that changed, in the item file and in both catalogs', () => {
     const dir = copy();
     made.push(dir);
-    const g = read.get('gratitude')!;
-    const before = Object.fromEntries(['src/content/items/gratitude.ts', 'src/i18n/locales/en.ts', 'src/i18n/locales/es.ts'].map(f => [f, readFileSync(join(dir, f), 'utf8')]));
+    const g = read.get('omens')!;
+    const before = Object.fromEntries(['src/content/items/omens.ts', 'src/i18n/locales/en.ts', 'src/i18n/locales/es.ts'].map(f => [f, readFileSync(join(dir, f), 'utf8')]));
     const { written } = savePractices(dir, [{
-      id: 'gratitude',
+      id: 'omens',
       en: { effect: 'Luck +2: cleared rooms leave a reward more often.', quote: 'What you notice, grows. It’s true.' },
       es: { effect: 'Suerte +2: las salas despejadas dejan una recompensa más a menudo.' },
       stats: [{ ...g.stats![0], value: 2 }],
     }]);
     expect(written.sort()).toEqual(Object.keys(before).sort());
     const after = (f: string) => readFileSync(join(dir, f), 'utf8');
-    expect(changedLines(before['src/content/items/gratitude.ts'], after('src/content/items/gratitude.ts'))).toBe(2);
+    expect(changedLines(before['src/content/items/omens.ts'], after('src/content/items/omens.ts'))).toBe(2);
     expect(changedLines(before['src/i18n/locales/en.ts'], after('src/i18n/locales/en.ts'))).toBe(1);
     expect(changedLines(before['src/i18n/locales/es.ts'], after('src/i18n/locales/es.ts'))).toBe(1);
-    const back = byId((readPractices(dir) as { items: Practice[] }).items).get('gratitude')!;
+    const back = byId((readPractices(dir) as { items: Practice[] }).items).get('omens')!;
     expect(back.stats).toEqual([{ stat: 'luck', layer: 'add', value: 2 }]);
     expect(back.en.quote).toBe('What you notice, grows. It’s true.');
     expect(back.es.effect).toBe('Suerte +2: las salas despejadas dejan una recompensa más a menudo.');
@@ -97,9 +110,9 @@ describe('practices editor', () => {
   it('writes a new modifier list the way the file wrote it, and a stack written as stackOf()', () => {
     const dir = copy();
     made.push(dir);
-    const g = read.get('gratitude')!;
-    savePractices(dir, [{ id: 'gratitude', stats: [...g.stats!, { stat: 'reach', layer: 'add', value: 0.5 }] }]);
-    expect(readFileSync(join(dir, 'src/content/items/gratitude.ts'), 'utf8')).toContain("stats: [{ stat: 'luck', layer: 'add', value: 1.5 }, { stat: 'reach', layer: 'add', value: 0.5 }],");
+    const g = read.get('omens')!;
+    savePractices(dir, [{ id: 'omens', stats: [...g.stats!, { stat: 'reach', layer: 'add', value: 0.5 }] }]);
+    expect(readFileSync(join(dir, 'src/content/items/omens.ts'), 'utf8')).toContain("stats: [{ stat: 'luck', layer: 'add', value: 1 }, { stat: 'reach', layer: 'add', value: 0.5 }],");
     const tea = read.get('teaceremony')!;
     savePractices(dir, [{ id: 'teaceremony', stack: { max: 5, stats: [{ ...tea.stack!.stats[0], value: 0.06 }] } }]);
     const back = byId((readPractices(dir) as { items: Practice[] }).items).get('teaceremony')!;
@@ -109,10 +122,10 @@ describe('practices editor', () => {
   it('writes nothing when nothing changed, and refuses what the code computes or does not exist', () => {
     const dir = copy();
     made.push(dir);
-    const g = read.get('gratitude')!;
-    expect(savePractices(dir, [{ id: 'gratitude', en: { name: g.en.name }, stats: g.stats }]).written).toEqual([]);
+    const g = read.get('omens')!;
+    expect(savePractices(dir, [{ id: 'omens', en: { name: g.en.name }, stats: g.stats }]).written).toEqual([]);
     expect(() => savePractices(dir, [{ id: 'nope', en: { name: 'x' } }])).toThrow(/no practice/);
-    expect(() => savePractices(dir, [{ id: 'gratitude', stats: [{ stat: 'luck', layer: 'pow', value: 1 }] }])).toThrow(/layer/);
+    expect(() => savePractices(dir, [{ id: 'omens', stats: [{ stat: 'luck', layer: 'pow', value: 1 }] }])).toThrow(/layer/);
   });
 
   it('offers the seven paths and reads every practice on exactly the path of its chakra tag', () => {

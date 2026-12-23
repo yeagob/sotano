@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakeContext, measure, renderInto, type FakeNode } from './helpers/offline-audio';
 import { seedFx } from '../src/core/fx';
+import { setMuted } from '../src/audio/mix';
 import * as audio from '../src/audio/sfx';
 import { SHOT_SPREAD, SHOT_VOICE } from '../src/audio/sfx';
 import { CUE_FAMILY, chakraPitch, GAIN_SPREAD_DB, RETRIGGER, VOICE_BUDGET, retriggerGain, splashSize, variedGain } from '../src/audio/cues';
@@ -37,7 +38,7 @@ const CUES: [string, () => void][] = [
   ['sfx.headbutt', () => audio.sfx.headbutt()],
   ['sfx.footstep', () => audio.sfx.footstep('stone')],
   ...Object.keys(audio.sfx2).map(k => [`sfx2.${k}`, () => (audio.sfx2 as Record<string, () => void>)[k]()] as [string, () => void]),
-  ['sfx3.bell', () => audio.sfx3.bell('rest')], ['sfx3.hurt', () => audio.sfx3.hurt(0)], ['sfx3.heal', () => audio.sfx3.heal()],
+  ['sfx3.bell', () => audio.sfx3.bell('rest')], ['sfx3.hurt', () => audio.sfx3.hurt(0)], ['sfx3.heal', () => audio.sfx3.heal()], ['sfx3.heartPickup', () => audio.sfx3.heartPickup()],
   ['sfx3.bombPickup', () => audio.sfx3.bombPickup()], ['sfx3.phaseStart', () => audio.sfx3.phaseStart()], ['sfx3.phaseTick', () => audio.sfx3.phaseTick()],
   ['sfx3.fuse', () => audio.sfx3.fuse()], ['sfx3.spawn', () => audio.sfx3.spawn()], ['sfx3.dissolve', () => audio.sfx3.dissolve()],
   ['sfx3.seal', () => audio.sfx3.seal()], ['sfx3.clear', () => audio.sfx3.clear()], ['sfx3.rumble', () => audio.sfx3.rumble()],
@@ -136,7 +137,7 @@ function brightness(buf: Float32Array) {
 describe('the shot, the practice, the bomb and the key (redesigned)', () => {
   const LIMITS: [string, () => void, number][] = [
     ['shot, positive', () => audio.sfx.shoot('positive'), 0.3], ['shot, negative', () => audio.sfx.shoot('negative'), 0.3],
-    ['practice', () => audio.sfx2.item(), 1.2], ['bomb', () => audio.sfx3.bombPickup(), 0.5], ['key', () => audio.sfx2.key(), 0.8],
+    ['practice', () => audio.sfx2.item(), 1.2], ['bomb', () => audio.sfx3.bombPickup(), 0.5], ['heart', () => audio.sfx3.heartPickup(), 0.65], ['key', () => audio.sfx2.key(), 0.8],
   ];
 
   it('each is layered within the voice budget, peaks under -6 dB before the master and keeps to its length', () => {
@@ -146,11 +147,42 @@ describe('the shot, the practice, the bomb and the key (redesigned)', () => {
         expect(t.m.peak, name).toBeLessThan(-6);
         expect(t.m.peak, name).toBeGreaterThan(-24);
         expect(t.m.length, name).toBeLessThan(max);
-        expect(t.oscs.length, name).toBeGreaterThanOrEqual(3);
+        expect(t.oscs.length, name).toBeGreaterThanOrEqual(name === 'bomb' ? 2 : 3);
         expect(t.oscs.length, name).toBeLessThanOrEqual(VOICE_BUDGET.oscillators);
-        expect(t.noises.length, name).toBeGreaterThanOrEqual(1);
+        expect(t.noises.length, name).toBeGreaterThanOrEqual(name === 'bomb' ? 0 : 1);
         expect(t.noises.length, name).toBeLessThanOrEqual(VOICE_BUDGET.noises);
       }
+    }
+  });
+
+  it('the approved bomb cue is the previous healing sound, sample for sample', () => {
+    const formerHeart = take(audio.sfx3.heal, 0.6);
+    const bomb = take(audio.sfx3.bombPickup, 0.6);
+    expect(bomb.oscs).toHaveLength(2);
+    expect(bomb.noises).toHaveLength(0);
+    // The sample clocks differ, hence the tiny floating-point tolerance.
+    for (let i = 0; i < bomb.buf.length; i++) expect(Math.abs(bomb.buf[i] - formerHeart.buf[i])).toBeLessThan(1e-5);
+  });
+
+  it('suppresses rapid repeats and creates no pickup voice when effects are muted', () => {
+    const pickups = [audio.sfx3.bombPickup, audio.sfx3.heartPickup];
+    for (const play of pickups) {
+      take(play, 0.7);
+      const mark = ctx.nodes.length;
+      play();
+      expect(ctx.nodes.length).toBe(mark);
+    }
+    try {
+      setMuted('sfx', true);
+      audio.easeMaster(10);
+      for (const play of pickups) {
+        const t = take(play, 0.7);
+        expect(t.oscs).toHaveLength(0);
+        expect(t.noises).toHaveLength(0);
+      }
+    } finally {
+      setMuted('sfx', false);
+      audio.easeMaster(10);
     }
   });
 

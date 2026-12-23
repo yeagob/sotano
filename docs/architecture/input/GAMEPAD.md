@@ -11,7 +11,7 @@ Any controller the browser exposes with the **standard mapping** (Xbox, PlayStat
 | jump (hold to swim up; with air jumps, again in the air) | A |
 | cast (hold) | RT |
 | launch a missile (with Dr. Launcher) | a quick double press of RT (within 0.3 s) |
-| place | LT |
+| place | LT (with Tender la mano, the grappling hook when not placing: README §3.1) |
 | throw | B |
 | drink | X |
 | miracle (Kairos) | D-pad Up |
@@ -61,3 +61,5 @@ Every screen shake (hurt, blasts, slams) plays a `dual-rumble` scaled to its str
 ## The Sanctuary (context `meditation`)
 
 The Boundary's meditation app takes the d-pad (move between the choices), A (choose; in a sitting, pause and resume), RB (next part), X (sound on or off), Y (calm visuals on or off), LB (the spoken guidance on or off) and B (one screen back; not now on the first screen; the leave sheet in a sitting). Y is the inventory everywhere else; the inventory cannot open while the app is.
+
+The news panel ([NEWS](../../design/built/feel/NEWS.md)) takes B (close), the left stick and D-pad up and down (scroll), D-pad left and right (move between its links and buttons), and A (press the focused one).

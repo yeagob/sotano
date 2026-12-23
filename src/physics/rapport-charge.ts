@@ -1,12 +1,22 @@
+import type { Polarity } from '../combat/polarity';
 import { cubeDamage } from '../core/damage';
 
-/** A loose cube can hold two stages; the next negative touch discharges it. */
-export type CubeCharge = 0 | 1 | 2;
+/** A carried charge uses the legacy 1/2 for negative and -1/-2 for positive; zero means uncharged. */
+export type CubeCharge = -2 | -1 | 0 | 1 | 2;
+export type ChargeLevel = 1 | 2;
+export function carryCharge(level: ChargeLevel, polarity: Polarity): Exclude<CubeCharge, 0> {
+  return polarity === 'negative' ? level : level === 1 ? -1 : -2;
+}
+export function unpackCharge(value: Exclude<CubeCharge, 0>): { level: ChargeLevel; polarity: Polarity } {
+  return { level: value === 1 || value === -1 ? 1 : 2, polarity: value < 0 ? 'positive' : 'negative' };
+}
+export const rapportSparkColor = (polarity: Polarity) => polarity === 'positive' ? 'outer.hint.port' : 'light.core';
 export const RAPPORT_MIN_SPEED = 3;
 export const RAPPORT_PULSE_PERIOD = 0.28;
 
 export interface ChargedCube {
-  level: 1 | 2;
+  level: ChargeLevel;
+  polarity: Polarity;
   /** Only a player's kick or throw arms continuous damage. */
   flying: boolean;
   nextPulse: number;
@@ -21,6 +31,6 @@ export function rapportFlight(level: 1 | 2, material: number, speed: number) {
   };
 }
 
-export function chargedCube(level: 1 | 2): ChargedCube {
-  return { level, flying: false, nextPulse: 0, nextSpark: 0 };
+export function chargedCube(level: ChargeLevel, polarity: Polarity): ChargedCube {
+  return { level, polarity, flying: false, nextPulse: 0, nextSpark: 0 };
 }

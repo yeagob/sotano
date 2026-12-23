@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Intents, intentFromStats, type IntentHooks } from '../src/combat/intents';
-import { ITEM_BY_ID } from '../src/content/items';
-import dowsing from '../src/content/items/dowsing';
+import { ITEM_BY_ID, RETIRED_ITEM_BY_ID } from '../src/content/items';
+import dowsing, { DOWSING_PAUSED } from '../src/content/items/dowsing';
 import affirmation, { COPIED } from '../src/content/items/affirmation';
 import { AIR, MAT, isPlaceable } from '../src/content/materials';
 import { BASE_STATS, StatSheet } from '../src/core/stats';
@@ -13,10 +13,13 @@ import { Inventory } from '../src/items/inventory';
 import { createBus } from '../src/game/events';
 import type { GameBus, IntentSpec } from '../src/game/events';
 
-const AIM = ['affirmation', 'dowsing', 'eyecontact'] as const;
+const AIM = ['affirmation', 'dowsing', 'eyecontact', 'dualprocess', 'triangulation', 'exposure'] as const;
 
-/** An inventory over the three practices, with the game's pieces faked: placements and toasts are recorded. */
-function rig(ids: readonly string[] = [], material: number = MAT.stone) {
+/**
+ * An inventory over the three practices, with the game's pieces faked: placements and toasts are recorded.
+ * `game` uses the game's own catalogue, where Dowsing is retired (#997); otherwise Dowsing is the live definition.
+ */
+function rig(ids: readonly string[] = [], material: number = MAT.stone, game = false) {
   const bus: GameBus = createBus();
   const stats = new StatSheet();
   const toasts: string[] = [];
@@ -30,10 +33,10 @@ function rig(ids: readonly string[] = [], material: number = MAT.stone) {
     placeBlock: (x: number, y: number, z: number, m: number, src: string) => { placed.push([x, y, z, m, src]); return state.accept; },
     message: (owner: ItemDef, id: string) => toasts.push(`${owner.id}:${id}`),
   } as unknown as HostApi;
-  const catalog = new Map(AIM.map(id => [id, id === dowsing.id ? dowsing : ITEM_BY_ID.get(id)!] as const));
-  const inv = new Inventory(catalog, [], stats, () => bus, () => api);
+  const catalog = game ? ITEM_BY_ID : new Map(AIM.map(id => [id, id === dowsing.id ? dowsing : ITEM_BY_ID.get(id)!] as const));
+  const inv = new Inventory(catalog, [], stats, () => bus, () => api, undefined, RETIRED_ITEM_BY_ID);
   for (const id of ids) inv.gain(id);
-  return { bus, inv, toasts, placed, api, state };
+  return { bus, inv, stats, toasts, placed, api, state };
 }
 
 /** A fresh shot, before any item has aimed it. */
@@ -44,6 +47,19 @@ function fire(bus: GameBus, spec: IntentSpec = shot()) {
   bus.emit('fire', { intent: spec });
   return spec;
 }
+
+describe('Manifest', () => {
+  it.each(['positive', 'negative'] as const)('reduces %s projectile drop by 25% without changing straight-flight duration', polarity => {
+    const { stats } = rig(['manthinketh'], MAT.stone, true);
+    const base = intentFromStats(BASE_STATS, polarity);
+    const boosted = intentFromStats(stats.all, polarity);
+    expect(boosted.gravity).toBeCloseTo(base.gravity * 0.75);
+    expect(boosted.flight).toBe(base.flight);
+    expect(boosted.speed).toBeCloseTo(base.speed * 1.5);
+    expect(stats.all.mining).toBeCloseTo(BASE_STATS.mining * 4);
+    expect(stats.all.damage).toBeCloseTo(BASE_STATS.damage * 1.5);
+  });
+});
 
 describe('placeable materials (Affirmation copies only ordinary blocks)', () => {
   it('copies ordinary blocks', () => {
@@ -231,7 +247,7 @@ describe('aim: Dowsing aims at blocks, Eye Contact at projections', () => {
     return { intents: new Intents(new THREE.Scene(), hooks), calls };
   }
 
-  it('Dowsing asks for blocks within 6, never for projections', () => {
+  it.skipIf(DOWSING_PAUSED)('Dowsing asks for blocks within 6, never for projections (live again with the redesign, #997)', () => {
     const { bus } = rig(['dowsing']);
     const spec = fire(bus);
     expect(spec.homing).toBe(3);
@@ -243,7 +259,7 @@ describe('aim: Dowsing aims at blocks, Eye Contact at projections', () => {
     expect(calls.enemy).toEqual([]);
   });
 
-  it('Eye Contact asks for projections within 8, never for blocks', () => {
+  it('Eye Contact asks for projections without a distance limit, never for blocks', () => {
     const { bus } = rig(['eyecontact']);
     const spec = fire(bus);
     expect(spec.homing).toBe(10);
@@ -251,8 +267,47 @@ describe('aim: Dowsing aims at blocks, Eye Contact at projections', () => {
     const { intents, calls } = steering();
     intents.fire(spec, new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
     intents.update(1 / 60);
-    expect(calls.enemy).toEqual([{ r: 8, pol: 'positive' }]);
+    expect(calls.enemy).toEqual([{ r: Infinity, pol: 'positive' }]);
     expect(calls.block).toEqual([]);
+  });
+
+  it('a distant projection bends an ordinary intention without increasing its straight flight', () => {
+    const { bus, inv } = rig(['eyecontact']);
+    expect(inv.gain('eyecontact')).toBeNull();
+    const spec = fire(bus);
+    expect(spec.flight).toBe(shot().flight);
+    expect(spec.gravity).toBe(shot().gravity);
+    const far = new THREE.Vector3(14, 0, 8);
+    const { intents } = steering({ nearestEnemy: (p, r) => p.distanceTo(far) <= r ? far : null });
+    intents.fire(spec, new THREE.Vector3(), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    intents.update(1 / 60);
+    const records = (intents as unknown as { list: { vel: THREE.Vector3 }[] }).list;
+    expect(records[0].vel.z).toBeGreaterThan(0);
+  });
+
+  it.each([
+    [['dualprocess'], [0.6, 0.6]],
+    [['triangulation'], [1, 0.6, 0.6]],
+    [['dualprocess', 'triangulation'], [0.6, 0.6, 0.6, 0.6]],
+  ] as const)('scales both projectile Force and mining correctly for %j', (ids, expected) => {
+    const { bus, inv } = rig(ids);
+    if (ids.some(id => id === 'dualprocess')) expect(inv.gain('dualprocess')).toBeNull();
+    const spec = fire(bus);
+    const { intents } = steering();
+    intents.fire(spec, new THREE.Vector3(), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    const records = (intents as unknown as { list: { spec: IntentSpec }[] }).list;
+    expect(records.map(r => r.spec.damage / spec.damage)).toEqual(expected);
+    expect(records.map(r => r.spec.mining / spec.mining)).toEqual(expected);
+  });
+
+  it('Exposure adds 20 block wear per copy past the old 200 limit', () => {
+    const { inv, stats } = rig();
+    for (let i = 1; i <= 16; i++) {
+      expect(inv.gain('exposure')).not.toBeNull();
+      expect(stats.get('crush')).toBe(20 * i);
+    }
+    inv.restore(inv.serialize());
+    expect(stats.get('crush')).toBe(320);
   });
 
   it('a projection in reach bends the shot toward it, a block elsewhere does not', () => {
@@ -265,7 +320,7 @@ describe('aim: Dowsing aims at blocks, Eye Contact at projections', () => {
     expect(shotNow.vel.z).toBeGreaterThan(0);
   });
 
-  it('a block in reach bends a Dowsing shot toward the block, not a projection', () => {
+  it.skipIf(DOWSING_PAUSED)('a block in reach bends a Dowsing shot toward the block, not a projection', () => {
     const { bus } = rig(['dowsing']);
     const spec = fire(bus);
     const { intents } = steering({ nearestEnemy: () => new THREE.Vector3(0, 0, 4), nearestBlock: () => new THREE.Vector3(0, 0, -4) });
@@ -281,7 +336,7 @@ describe('aim: Dowsing aims at blocks, Eye Contact at projections', () => {
     const { intents, calls } = steering();
     intents.fire(spec, new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
     intents.update(1 / 60);
-    expect(calls.enemy).toEqual([{ r: 8, pol: 'negative' }]);
+    expect(calls.enemy).toEqual([{ r: Infinity, pol: 'negative' }]);
   });
 });
 
@@ -292,32 +347,35 @@ describe('the one gained last guides', () => {
     return fire(bus).homingTarget;
   };
 
-  it('Dowsing then Eye Contact: projection', () => {
+  it.skipIf(DOWSING_PAUSED)('Dowsing then Eye Contact: projection', () => {
     expect(guide(['dowsing', 'eyecontact'])).toBe('projection');
   });
 
-  it('Eye Contact then Dowsing: block', () => {
+  it.skipIf(DOWSING_PAUSED)('Eye Contact then Dowsing: block', () => {
     expect(guide(['eyecontact', 'dowsing'])).toBe('block');
   });
 
-  it('Dowsing, Eye Contact, Dowsing again: block', () => {
+  it.skipIf(DOWSING_PAUSED)('Dowsing, Eye Contact, Dowsing again: block', () => {
     expect(guide(['dowsing', 'eyecontact', 'dowsing'])).toBe('block');
   });
 
-  it('a single one guides by itself, and with neither the shot aims at blocks', () => {
+  it.skipIf(DOWSING_PAUSED)('Dowsing alone guides at blocks', () => {
     expect(guide(['dowsing'])).toBe('block');
+  });
+
+  it('Eye Contact alone guides at projections, and with neither the shot aims at blocks', () => {
     expect(guide(['eyecontact'])).toBe('projection');
     expect(guide([])).toBe('block');
   });
 
-  it('losing the later one gives the guidance back to the earlier one', () => {
+  it.skipIf(DOWSING_PAUSED)('losing the later one gives the guidance back to the earlier one', () => {
     const { bus, inv } = rig(['dowsing', 'eyecontact']);
     expect(fire(bus).homingTarget).toBe('projection');
     inv.lose('eyecontact');
     expect(fire(bus).homingTarget).toBe('block');
   });
 
-  it('restoring a run keeps the acquisition order', () => {
+  it.skipIf(DOWSING_PAUSED)('restoring a run keeps the acquisition order', () => {
     const { bus, inv } = rig();
     inv.restore(['eyecontact', 'dowsing']);
     expect(fire(bus).homingTarget).toBe('block');
@@ -325,7 +383,7 @@ describe('the one gained last guides', () => {
     expect(fire(bus).homingTarget).toBe('projection');
   });
 
-  it('the one gained last sets the strength too, and neither lowers damage', () => {
+  it.skipIf(DOWSING_PAUSED)('the one gained last sets the strength too, and neither lowers damage', () => {
     const a = fire(rig(['dowsing', 'eyecontact']).bus);
     expect(a.homing).toBe(10);
     expect(a.damage).toBe(BASE_STATS.damage);
@@ -334,7 +392,7 @@ describe('the one gained last guides', () => {
     expect(b.damage).toBe(BASE_STATS.damage);
   });
 
-  it('the toast comes from the practice gained last, when the other is held (both orders)', () => {
+  it.skipIf(DOWSING_PAUSED)('the toast comes from the practice gained last, when the other is held (both orders)', () => {
     const a = rig(['dowsing']);
     a.inv.gain('eyecontact');
     expect(a.toasts).toEqual(['eyecontact:takesOver']);
@@ -346,16 +404,38 @@ describe('the one gained last guides', () => {
   });
 });
 
-describe('Dowsing production hotfix (#997)', () => {
-  it('cannot be acquired or steer shots, and old saves keep adjacent practices', () => {
-    const { api, bus } = rig();
-    const inv = new Inventory(ITEM_BY_ID, [], new StatSheet(), () => bus, () => api);
+describe.skipIf(!DOWSING_PAUSED)('Dowsing is paused until its redesign (#997)', () => {
+  it('while paused, it is in no catalogue a gain can use, and only the restore catalogue knows it', () => {
+    expect(ITEM_BY_ID.has(dowsing.id)).toBe(!DOWSING_PAUSED);
+    expect(RETIRED_ITEM_BY_ID.has(dowsing.id)).toBe(DOWSING_PAUSED);
+  });
+
+  it('is never gained, but a saved copy is restored and stays held with no effect', () => {
+    const { bus, inv } = rig([], MAT.stone, true);
     expect(inv.gain('dowsing')).toBeNull();
-    inv.restore(['dowsing', { id: 'dowsing', stacks: 2 }]);
-    expect(inv.serialize()).toEqual([]);
-    expect(fire(bus).homing).toBe(0);
+    // the saved copies are kept as they were saved (no copy is dropped on load)
+    inv.restore(['dowsing', 'dowsing', 'affirmation']);
+    expect(inv.serialize()).toEqual(['dowsing', 'dowsing', 'affirmation']);
+    expect(inv.countTag('brow')).toBe(0);
+    expect(inv.countTag('mind')).toBe(0);
+    const spec = fire(bus);
+    expect(spec.homing).toBe(0);
+    expect(spec.homingTarget).toBe('block');
+  });
+
+  it('a saved copy steers nothing even beside Eye Contact, and Eye Contact takes no toast from it', () => {
+    const { bus, inv, toasts } = rig([], MAT.stone, true);
+    inv.restore(['dowsing', 'affirmation']);
+    inv.gain('eyecontact');
+    expect(toasts).toEqual([]);
+    expect(fire(bus).homingTarget).toBe('projection');
+    expect(fire(bus).homing).toBe(10);
+  });
+
+  it('old saves keep their adjacent practices in order', () => {
+    const { bus, inv } = rig([], MAT.stone, true);
     inv.restore(['affirmation', 'dowsing', 'eyecontact']);
-    expect(inv.serialize()).toEqual(['affirmation', 'eyecontact']);
+    expect(inv.serialize()).toEqual(['affirmation', 'dowsing', 'eyecontact']);
     expect(fire(bus).homingTarget).toBe('projection');
   });
 });

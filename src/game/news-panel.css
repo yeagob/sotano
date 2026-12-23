@@ -1,0 +1,57 @@
+/* The news panel (docs/design/built/feel/NEWS.md). The panel's ground is fixed, always --ui-panel; a news file only
+   colours what lies on it. Display sizes 20 / 28 / 40 (docs/art/DECISIONS.md 10.2). */
+#news { position: fixed; inset: 0; z-index: 48; display: none; align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--pal-ink-void) 70%, transparent); }
+#news.show { display: flex; }
+#news > .card { position: relative; display: flex; flex-direction: column; width: min(760px, 100%); max-height: 100%; background: var(--ui-panel); box-shadow: none; }
+/* the bevel is drawn over the whole card, banner included: an inset shadow under the banner would be hidden by it */
+#news > .card::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 2px 2px 0 var(--ui-bevel-hi), inset -2px -2px 0 var(--ui-line); }
+#news.show > .card { animation: news-in .22s ease-out; }
+@keyframes news-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { #news.show > .card { animation: none; } }
+#news .news-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-color: var(--ui-edge) var(--ui-line); }
+#news img { display: block; max-width: 100%; height: auto; image-rendering: auto; }
+/* whole, never cropped: a banner carries its title in the picture */
+#news .news-banner { background: var(--ui-line); }
+#news .news-banner img { width: 100%; max-height: 62vh; object-fit: contain; }
+#news .news-banner.missing { display: none; }
+#news .news-banner.missing[data-preview] { display: grid; place-items: center; aspect-ratio: 3 / 1; max-height: 42vh; margin: 14px 14px 0; border: 2px dashed var(--ui-faded); background: var(--ui-line); }
+#news .news-banner.missing img { display: none; }
+#news .news-banner.missing::after { content: attr(data-pending); padding: 0 56px; text-align: center; color: var(--ui-text-2); font: 20px/1.2 var(--ui-display); }
+#news .news-text { padding: 22px var(--ui-gutter) 26px; user-select: text; }
+#news header { padding: 0 0 16px; margin: 0 0 18px; border-bottom: 1px solid var(--ui-edge); }
+#news h2 { margin: 0; font: 400 40px/1.05 var(--ui-display); color: var(--ui-text); text-wrap: balance; }
+#news .news-subtitle { margin: 8px 0 0; font: italic 18px/1.4 Georgia, serif; color: var(--ui-text-2); }
+#news time { display: block; margin-top: 8px; font-size: 14px; color: var(--ui-faded); }
+#news .news-body { font-size: 16px; line-height: 1.55; color: var(--ui-text); }
+#news .news-body > :first-child { margin-top: 0; }
+#news .news-body > :last-child { margin-bottom: 0; }
+#news .news-body p { margin: 0 0 12px; }
+#news .news-body h3 { margin: 26px 0 8px; font: 400 28px/1.15 var(--ui-display); color: var(--ui-text); }
+#news .news-body :is(h4, h5) { margin: 18px 0 6px; font: 400 20px/1.2 var(--ui-display); color: var(--ui-text-2); }
+#news .news-body :is(ul, ol) { margin: 0 0 12px; padding-left: 22px; }
+#news .news-body li { margin: 6px 0; }
+#news .news-body li::marker { color: var(--ui-faded); }
+#news .news-body a { color: var(--ui-text); text-decoration: underline; text-underline-offset: 3px; }
+#news .news-body blockquote { margin: 0 0 12px; padding: 8px 14px; border-left: 3px solid var(--ui-edge); color: var(--ui-text-2); }
+#news .news-body blockquote > :last-child { margin-bottom: 0; }
+#news .news-body code { padding: 1px 5px; background: var(--ui-line); font-size: 14px; }
+#news .news-body hr { margin: 22px 0; border: 0; border-top: 1px solid var(--ui-edge); }
+#news .news-body figure { margin: 16px 0; }
+#news .news-body figure img { margin: 0 auto; }
+#news .news-body figcaption { margin-top: 6px; text-align: center; font-size: 14px; color: var(--ui-faded); }
+#news footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 10px var(--ui-gutter) 12px; border-top: 1px solid var(--ui-edge); }
+#news label { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ui-text-2); cursor: pointer; }
+#news input { width: 20px; height: 20px; margin: 0; accent-color: var(--ui-text); color-scheme: dark; cursor: pointer; }
+#news button { min-height: 44px; border: 1px solid var(--ui-edge); border-radius: 0; background: var(--ui-raised); color: var(--ui-text); clip-path: var(--cut); cursor: pointer; }
+#news .news-close { min-width: 120px; padding: 8px 22px; font: 20px/1.1 var(--ui-display); }
+#news button:hover, #news button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+#news :is(input, a):focus-visible { outline: 2px solid var(--ui-text); outline-offset: 3px; }
+@media (max-width: 560px), (max-height: 480px) {
+  #news { padding: 8px; }
+  #news .news-text { padding-block: 16px 18px; }
+  #news h2 { font-size: 28px; }
+  #news .news-body h3 { font-size: 20px; }
+  #news footer { padding-block: 4px 6px; }
+}

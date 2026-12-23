@@ -53,6 +53,7 @@ Players and testers report through the [issue templates](../../.github/ISSUE_TEM
 A release is cut when `develop` has enough for a version, or on a steady rhythm, whichever comes first.
 
 1. Create `release/<version>` from `develop`. Set `package.json` to the release version without the dev suffix (`npm version 0.2.0 --no-git-tag-version`). An alpha keeps its label (`npm version 0.2.6-alpha --no-git-tag-version`). Fix only what the release needs.
+   If the release carries a news item, switch it on here, with the owner's yes ([`sotano-news`](../../.claude/skills/sotano-news/SKILL.md) §5).
    Then build the changelog section from the fragments, in this order:
    1. `npm run changelog:check`
    2. `npm run changelog:release -- <version>` (for example `npm run changelog:release -- 0.2.6-alpha`)
@@ -61,7 +62,7 @@ A release is cut when `develop` has enough for a version, or on a steady rhythm,
 3. Tag the merge commit on `main`: `git tag -a v0.2.0 -m "THE ROOTS 0.2.0"`, then push the tag. Publish the changelog section of the version as the GitHub release notes.
 4. Merge `main` back into `develop` (a `chore/back-merge-<version>` branch from `develop`, merged into `develop` by PR), and set `develop` to the next patch with the suffix (`0.2.1-dev` after 0.2.0). The owner decides when a MINOR comes next, not the release itself.
 5. Keep the release branch. `release/<version>` stays on the remote and locally as the history of that version.
-6. Vercel deploys `main` to production and `develop` to a preview. The release is live when the production deployment for the tag is ready.
+6. Vercel automatically deploys only `main` to production. The release is live when the production deployment for the tag is ready. `develop` and every other branch require an explicitly requested manual preview.
 
 ## Changelog
 
@@ -100,5 +101,6 @@ These are settings, not files in the repository. The owner applies them once:
 - **Default branch:** `develop`, so new pull requests target it without a choice.
 - **Branch protection on `main`:** require a pull request, require the `CI` status checks, block force pushes and deletion.
 - **Branch protection on `develop`:** require a pull request and the `CI` status checks; block force pushes and deletion.
-- **Vercel:** production branch `main`; every other branch gets a preview.
+- **Vercel:** production branch `main`. The versioned [`vercel.json`](../../vercel.json) permits automatic Git deployments only for `main` (all other branch names, including names with slashes, are disabled). GitHub Actions CI still runs normally. See the [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration).
+- **Manual previews:** only on the owner’s request, with quota available. From a clean checkout of the exact approved commit, confirm the SHA (`git rev-parse HEAD`) and that the Vercel CLI is linked to the existing `sotano` project, then run `vercel deploy` without `--prod` to create a preview. Verify its URL and commit before reporting it. Never promote a preview or deploy `main` manually without the owner’s release authorization.
 - **Tags:** protect `v*` so a released tag cannot be moved.

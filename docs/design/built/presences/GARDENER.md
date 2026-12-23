@@ -24,7 +24,7 @@ Built. A dweller of care: it waits once per run in one quiet spot of a forest of
 - **All three.** When the last of the three is given, the Gardener's two lines show on the card: *Walk slowly. The roots remember where you have been.* and *Nothing here has to be finished today.* It leaves in that frame (owner, #640). A Continue after that does not place it again: the materials it was given are kept in the save, and a resumed run with all three given has no Gardener. A Continue in the middle of the agreement places it again, with the materials it already holds.
 - **Keep.** Keep takes nothing. The card is asked again only after the player steps away and comes back.
 - **Nothing it wants in hand.** Without any of the three still asked for, no card is shown. The Gardener gives its hint the first time (*Bring me leaves, living wood and grass, whatever you hold of them. When I have all three, I will plant something where you were.*), then answers each approach with the name of what the player holds, once every four seconds.
-- **Carrying.** The hand holds two blocks by default (the `carry` stat). Three at once needs a practice that raises it, such as the Furoshiki; with two, the Gardener takes two in one visit and one on a later one.
+- **Carrying.** The hand holds two blocks by default (the `carry` stat). Three at once needs a practice that raises it, such as Take Responsibility; with two, the Gardener takes two in one visit and one on a later one.
 
 ## Checked
 

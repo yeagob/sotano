@@ -11,8 +11,8 @@ import { TestBench, bossesOf, dungeonGuide, findPractices, isolatedEgoOn, skyGui
 import { SPIRIT_MAX } from '../src/sky/types';
 import { TREE_STORIES } from '../src/world/tree';
 import { walkSlowSpot } from '../src/game/branch-gifts';
-import { CLOUD_SANCTUARIES_GENERATION } from '../src/core/seed';
 import { BASE_STATS } from '../src/core/stats';
+import { MAX_TOTAL_HEARTS } from '../src/entities/hearts';
 import { Player } from '../src/entities/player';
 import type { Input } from '../src/input/input';
 
@@ -134,12 +134,15 @@ describe('the late-game loadout', () => {
     g.player.bombs = 99;
     g.player.layers = [{ kind: 'blue', hp: 2 }];
     g.player.blood = { t: 15 };
-    let containers = 9;
+    // Leave one free slot after counting the existing blue layer and blood charge.
+    let containers = MAX_TOTAL_HEARTS - 3;
     const add = vi.fn(() => { containers++; });
     g.stats = { get: () => containers, add };
     const result = bench.giveLateGame();
     expect(result).toMatchObject({ keys: 1, bombs: 0, blood: 1, stone: 0, blue: 0 });
+    expect(add).toHaveBeenCalledTimes(1);
     expect(add).toHaveBeenCalledWith({ stat: 'maxHearts', layer: 'add', value: 1, source: 'bloodHeart' });
+    expect(containers + g.player.layers.length + Number(g.player.blood !== null)).toBe(MAX_TOTAL_HEARTS);
     expect(g.player.layers).toEqual([{ kind: 'blue', hp: 2 }]);
     expect(g.player.blood).toEqual({ t: 15 });
   });
@@ -261,8 +264,8 @@ describe('the sky floors', () => {
     const plans = skyPlans();
     const cell = (p: { x: number; y: number; z: number }) => [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)];
     const g = rig('dungeon');
-    g.rng = { genVersion: CLOUD_SANCTUARIES_GENERATION - 1 };
-    g.skyRealm = () => ({ plans });
+    g.sky = { plans, fiveWon: true };
+    g.skyRealm = () => g.sky;
     const bench = new TestBench(g, helpers(g));
     for (let k = 1; k <= 5; k++) {
       expect(bench.skyFloor(k)).toBe(true);
@@ -276,10 +279,9 @@ describe('the sky floors', () => {
     expect(bench.skyFloor(1)).toBe(false);
   });
 
-  it('does not jump to unbuilt sanctuaries or Totality in generation 57', () => {
+  it('does not jump to unbuilt sanctuaries, or to Totality before the fifth guardian is won', () => {
     const plans = skyPlans(), g = rig('dungeon');
     const first = plans.floors.splice(1), sky = { plans, fiveWon: false };
-    g.rng = { genVersion: CLOUD_SANCTUARIES_GENERATION };
     g.sky = sky;
     g.skyRealm = () => sky;
     const bench = new TestBench(g, helpers(g));
@@ -296,7 +298,6 @@ describe('the sky floors', () => {
   it('places the player directly when already in the sky', () => {
     const plans = skyPlans();
     const g = rig('sky');
-    g.rng = { genVersion: CLOUD_SANCTUARIES_GENERATION - 1 };
     g.skyRealm = () => ({ plans });
     const bench = new TestBench(g, helpers(g));
     expect(bench.skyFloor(3)).toBe(true);

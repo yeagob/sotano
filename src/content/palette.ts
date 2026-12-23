@@ -18,6 +18,14 @@ import { OUTER_ATMOSPHERE_PALETTE } from './palette/outer-atmosphere';
 import { MOUNTAIN_WILDLIFE_PALETTE } from './palette/mountain-wildlife';
 
 export const PALETTE = {
+  // Approved The Roots quote-card palette, shared by exported wall panels.
+  'shareCard.rim': '#A67D4F',
+  'shareCard.inner': '#466569',
+  'shareCard.corner': '#E8A65A',
+  'shareCard.edge': '#88764F',
+  'shareCard.link': '#EDC68D',
+  'shareCard.back': '#040C15',
+
   // Ink, bone and ash: shared darks and paper.
   'ink.void': '#0E0B10',
   'ink.line': '#14111C',
@@ -28,6 +36,10 @@ export const PALETTE = {
   'bone.paper': '#EDE4D0',
   'bone.dim': '#C4B8A3',
   'bone.faded': '#9A8F84',
+
+  // Patience: a warm bow and quiet charge indicator, shared by its icon and its HUD.
+  'patience.bow': '#D8AD67', 'patience.string': '#AE9B7C', 'patience.arrow': '#FFF1C7', 'patience.ray': '#F3D982',
+  'patience.charge': '#D8C797', 'patience.ready': '#FFF1BD', 'patience.glow': '#FFEBA6',
 
   // World neutrals: floor rock ramps (outline, dark, base, hi).
   'rock.f1.outline': '#2A211A', 'rock.f1.dark': '#45372B', 'rock.f1.base': '#6B5442', 'rock.f1.hi': '#866A52',
@@ -42,6 +54,11 @@ export const PALETTE = {
   'light.gold': '#F2C14E',
   'light.ember': '#EAA640',
   'light.dusk': '#B8502A',
+
+  // Helix of Life: the approved complementary strands and luminous tips, by intention polarity.
+  'helix.positive.first': '#40B8D5', 'helix.positive.second': '#9664C7',
+  'helix.negative.first': '#D17C45', 'helix.negative.second': '#9A4F82',
+  'helix.positive.tip': '#FFE6A0', 'helix.negative.tip': '#FF9B58',
 
   // Life: red is reserved for it.
   'life.heart': '#D9434F',
@@ -149,6 +166,18 @@ export const PALETTE = {
   'mat.bough.outline': '#3A2B1C', 'mat.bough.dark': '#6B5136', 'mat.bough.base': '#94744F', 'mat.bough.hi': '#B4946A',
   'mat.leaf.outline': '#182A1C', 'mat.leaf.dark': '#2B4A2F', 'mat.leaf.base': '#3F6A40', 'mat.leaf.hi': '#5E8F55',
   'mat.youngleaf.outline': '#2E4219', 'mat.youngleaf.dark': '#4D6E2A', 'mat.youngleaf.base': '#6E963A', 'mat.youngleaf.hi': '#95BC55',
+
+  // Controlled Fury’s approved heart and zigzag ray sprite.
+  'item.fury.ray.tip': '#FFE19A',
+  'item.fury.heart.shade': '#B73546',
+  'item.fury.heart.glint': '#FF9B80',
+  'item.fury.heart.edge': '#582730',
+  'item.fury.ray.base': '#F29A50',
+  'item.fury.heart.fill': '#E85255',
+  'item.fury.ray.glow': '#FFC571',
+
+  // The approved transparent bottle sprite (not the world water material).
+  'item.hydration.glass': '#B6DCE5', 'item.hydration.waterline': '#73CCEF', 'item.hydration.water': '#347FBA',
 
   // Elements (DECISIONS §3.8): owned by the world. Fire and lava are the only warm emitters that
   // are not the player's, and they hurt: warmth that isn't yours burns. Water never glows.
