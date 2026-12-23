@@ -1646,6 +1646,8 @@ const messages = {
   'achievement.synergy.spider-sense.desc': 'Hold Defy Gravity and Lend a Hand together to activate Spider Sense.',
   'achievement.synergy.one-clear-cut.name': 'One Clean Cut',
   'achievement.synergy.one-clear-cut.desc': 'Hold Cut Ties with Toxic Relationships and Remember Breathing together: the synergy One Clear Cut turns on.',
+  'achievement.synergy.kali.name': 'Kali',
+  'achievement.synergy.kali.desc': 'The goddess who destroys ignorance. Hold two copies of Daily Meditation.',
   'achievement.synergy.somatic-release.name': 'The Body Lets Go',
   'achievement.synergy.somatic-release.desc': 'Hold Symbolic Act and Grounding together: the synergy Somatic Release turns on.',
   'achievement.synergy.compound-effect.name': 'Don’t Let Anything Distract You',

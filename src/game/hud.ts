@@ -35,7 +35,7 @@ import { bandOf, ROOM_ID_STRIDE, SURFACE, type FloorResult } from '../world/floo
 import { AIR } from '../content/materials';
 import {
   ARROW_BORDER, ARROW_BORDER_PX, arrowFill, arrowPoints, bandRange, COMPASS_FONT_PX, COMPASS_PX, COMPASS_TONE, FOLLOW_MARGIN, followView, gridPx,
-  knownRooms, MAP_CELL, MAP_PAD, mapBackingScale, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
+  knownRooms, mapSpecialMarkVisible, MAP_CELL, MAP_PAD, mapBackingScale, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
 } from './minimap';
 import { level, tollOf } from '../content/levels';
 import { carriedDef, flaskIcon, flaskSeconds, isFlask, POTIONS, type Flask } from '../content/potions';
@@ -312,6 +312,7 @@ export class Hud {
   private mapYaw = 0;
   /** The player holds Prescience: the map shows every room and where the practices lie (issue #354). */
   private prescient = false;
+  private kaliPlan = false;
   /** The rooms the Cartographer charted (its mind part, CARTOGRAPHER.md): on the minimap they are known as if walked. */
   private charted: ReadonlySet<number> = new Set();
   /** Where the arrow is (updateMap), and what the map was last drawn from: it redraws only when that changes. */
@@ -1264,10 +1265,11 @@ export class Hud {
     }
     // Prescience (issue #354): every room of the floor and where its practices lie
     this.prescient = g.stats.get('prescience') >= 1;
+    this.kaliPlan = g.inventory.copyCount('meditations') >= 2;
     this.secretShown = g.secretRevealed;
     const win = this.mapView ? `${Math.round(this.mapView.x)}:${Math.round(this.mapView.y)}` : '';
     const key = `${this.secretShown}:${g.depth}:${this.mapState.room}:${Math.round(px)}:${Math.round(pz)}:${Math.round(this.mapYaw * 64)}:` +
-      `${g.visited.size}:${this.charted.size}:${this.lastCleared.size}:${this.tunnelStamp}:${win}:${this.prescient}`;
+      `${g.visited.size}:${this.charted.size}:${this.lastCleared.size}:${this.tunnelStamp}:${win}:${this.prescient}:${this.kaliPlan}`;
     if (key === this.mapDrawn) return;
     this.mapDrawn = key;
     this.drawMap(floor, this.mapState.room, g.visited);
@@ -1302,7 +1304,7 @@ export class Hud {
     const [vx, vy] = view ? [Math.round(view.x), Math.round(view.y)] : [0, 0];
     g.translate(padX - vx, padZ - vy);
     if (view) { g.save(); g.beginPath(); g.rect(vx, vy, gridW, gridH); g.clip(); }
-    const known = knownRooms(floor, visited, this.prescient, id => Object.values(floor.plan.rooms[id % ROOM_ID_STRIDE].links).map(i => floor.rooms[i as number].id));
+    const known = knownRooms(floor, visited, this.prescient || this.kaliPlan, id => Object.values(floor.plan.rooms[id % ROOM_ID_STRIDE].links).map(i => floor.rooms[i as number].id));
     for (const r of floor.rooms) if (this.charted.has(r.id)) known.add(r.id);
     const holds = this.prescient ? practiceRooms(floor) : null;
     const marks: [string, number, number][] = [];
@@ -1341,7 +1343,7 @@ export class Hud {
         continue;
       }
       paint(x, y, rw, rh);
-      if (r.type !== 'normal') marks.push([r.type, x + cw / 2, y + ch / 2]);
+      if (r.type !== 'normal' && mapSpecialMarkVisible(this.prescient, this.kaliPlan, visitedHere)) marks.push([r.type, x + cw / 2, y + ch / 2]);
       if (holds?.has(r.id)) { g.fillStyle = palCss(PRACTICE_MARK); g.fillRect(x + cw - 3, y + 1, 2, 2); }
     }
     // the secret room, once the Cartographer has revealed it (issue #414): its cell framed by four brass corners, as on the star map

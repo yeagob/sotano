@@ -1638,6 +1638,8 @@ export const ES: Catalog = {
     'achievement.synergy.spider-sense.desc': 'Lleva Desafiar la gravedad y Tender la mano a la vez para activar Sentido arácnido.',
     'achievement.synergy.one-clear-cut.name': 'Un corte limpio',
     'achievement.synergy.one-clear-cut.desc': 'Lleva a la vez Corta con las relaciones tóxicas y Recuerda respirar: se activa la sinergia Un corte claro.',
+    'achievement.synergy.kali.name': 'Kali',
+    'achievement.synergy.kali.desc': 'La diosa que destruye la ignorancia. Consigue dos copias de Meditar cada día.',
     'achievement.synergy.somatic-release.name': 'El cuerpo suelta',
     'achievement.synergy.somatic-release.desc': 'Lleva a la vez Acto simbólico y Enraizamiento: se activa la sinergia Liberación somática.',
     'achievement.synergy.compound-effect.name': 'Que nada te distraiga',
@@ -2203,7 +2205,7 @@ export const ES: Catalog = {
       meditations: {
         name: 'Meditar cada día',
         description: 'Sentarte contigo cada día. Cada intención cae con un peso enorme.',
-        effect: 'Fuerza ×3, y luego +2. El mayor aumento de fuerza del juego.',
+        effect: 'Aumenta la fuerza un 150 % y añade un hueco al inventario.',
         inspiredBy: 'Santiago Dopazo, sobre la meditación diaria; las tradiciones orientales de meditación',
       },
       mindset: {
@@ -2479,7 +2481,7 @@ export const ES: Catalog = {
       spider_sense: { name: 'Sentido arácnido', description: 'Un halo rojo avisa de un disparo que va a alcanzarte desde fuera de tu vista. El tiempo se ralentiza: pulsa izquierda o derecha para esquivar.' },
       one_clear_cut: { name: 'Un corte claro', description: 'La claridad y la respiración se vuelven un solo gesto: carga, suelta, y una hoja de luz gigante barre todo lo que te drena.' },
       doublehelix: { name: 'Hélice de vida', description: 'Tus intenciones salen de un mismo punto y trazan dos hebras. Cada hebra afecta a las proyecciones que toca.' },
-      somatic_release: { name: 'Liberación somática', description: 'Los bloques pateados también estallan.' },
+      kali: { name: 'Kali', description: 'La diosa que destruye la ignorancia. Revela el plano del piso actual.' },
       compound_effect: { name: 'Intenciones espectrales', description: 'Tus intenciones atraviesan los bloques destructibles y afectan a todo lo que tocan según su polaridad.' },
       flooding: { name: 'Expansión total', description: 'Cuando rompes o sanas un bloque, el efecto alcanza a los bloques contiguos del mismo material. No se encadena.' },
       hearth: { name: 'Hogar', description: 'El fuego no te hace daño, pero la lava sí. En contacto con el fuego, tus intenciones ganan un 75 % de fuerza y disparas un 25 % más rápido.' },
