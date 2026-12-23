@@ -508,9 +508,9 @@
     {
       "number": 73,
       "id": "pressurevalve",
-      "source": "release-tension-proposal-pending-approval",
-      "png_sha256": "692e8169d26c83010489361d46ed4a682411b8d7bf623ae44a69e2b032a0c4c0",
-      "rgba_sha256": "8b57aaf9d4fd308d2a4d64f4266ac6f32902282c80e0dae25954856f1289cc76"
+      "source": "astra-v2-approved",
+      "png_sha256": "2b82c3317e07a1d540f98e5d9571a30e7492170abbc325799c1eb78ee15fc445",
+      "rgba_sha256": "eb9e3917b4e1957a690d6cd0e8f141780717884060a22524f2ffa5d667249a3f"
     },
     {
       "number": 74,
