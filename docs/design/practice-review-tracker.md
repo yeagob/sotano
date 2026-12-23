@@ -92,6 +92,7 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `pressurevalve` | Explotar a tiempo | Diseño e icono Astra V2 aprobados |
 | `posttraumatic` | Florecer desde la herida | Diseño e icono V4 de cubo de lava aprobados |
 | `nothingpersonal` | No te tomes nada personalmente | Diseño e icono humanoide Astra aprobados |
+| `rapport` | Transmitir tu energía; tier 3, polaridad positiva/negativa, icono y efecto textual conservados | Aprobada; #1253 |
 
 Catorce diseños cerrados y revisión visual final aprobada. Ceremonia del té conserva su diseño; no forma parte de estas catorce. La rama conjunta se integrará únicamente cuando se cierren las revisiones restantes.
 

@@ -332,6 +332,15 @@ describe('Remember Breathing and the loose cubes in its path (issue #641)', () =
     expect(g.debris.vel[b * 3 + 2]).toBeGreaterThan(0);
   });
 
+  it.each(['positive', 'negative'] as const)('one entire %s breath adds one stage, not one per ray or tick', polarity => {
+    const { g, runBreath } = breath(polarity);
+    g.inventory = { has: (id: string) => id === 'rapport' };
+    g.bus.on('looseCubeHit', { source: 'rapport', priority: 0, fn: (e: any) => { e.chargeInstead = true; } });
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    runBreath();
+    expect(g.debris.carriedCharge(c)).toBe(polarity === 'positive' ? -1 : 1);
+  });
+
   it('a negative breath still destroys a loose cube in its path', () => {
     const { g, w, runBreath } = breath('negative');
     const set = vi.spyOn(w, 'set');

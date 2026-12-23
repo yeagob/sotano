@@ -31,7 +31,7 @@ function rig(held = true) {
   const player = new Player();
   const debris = new DebrisSystem(12, (_x, y) => y < 0, () => {});
   const g: Record<string, any> = Object.assign(Object.create(Game.prototype), {
-    player, debris, bus, blasts: new BlastQueue(),
+    player, debris, bus, inventory: { has: (id: string) => held && id === 'rapport' }, blasts: new BlastQueue(),
     stats: { get: (name: string) => name === 'bombRadius' ? 3.25 : name === 'bombDamage' ? 75 : 1 },
     particles: { burst: vi.fn() }, world: { get: () => AIR },
     actors: { all: () => [] }, bombCause: new Map(), hud: { shake: vi.fn() },
@@ -42,6 +42,7 @@ function rig(held = true) {
 }
 
 const neg = (g: Record<string, any>, i: number) => g.hitCube(i, 2, 1, 0, 'negative');
+const pos = (g: Record<string, any>, i: number) => g.hitCube(i, 2, 1, 0, 'positive');
 const actor = (x: number, faction = 'projection') => ({
   kind: 'projection', faction, alive: true, spawning: 0, tags: new Set<string>(),
   body: { x, y: 1, z: 0, h: 2 },
@@ -64,13 +65,93 @@ describe('Rapport loose-cube electrical charge', () => {
     neg(g, special);
     expect(g.debris.isAlive(special)).toBe(false);
 
-    const charged = g.debris.spawn(MAT.stone, 2, 2, 2);
-    neg(g, charged);
+    const ordinary = no.debris.spawn(MAT.stone, 2, 2, 2);
+    no.mendCube = vi.fn();
+    no.hitCube(ordinary, 0, 0, 0, 'positive');
+    expect(no.mendCube).toHaveBeenCalledExactlyOnceWith(ordinary, 0, 0, 0);
+    const tagged = g.debris.spawn(MAT.stone, 2, 2, 2);
+    g.debris.tags[tagged] = new Set(['volatile']);
     g.mendCube = vi.fn();
-    g.hitCube(charged, 0, 0, 0, 'positive');
-    expect(g.mendCube).toHaveBeenCalledExactlyOnceWith(charged, 0, 0, 0);
-    expect(g.debris.rapportLevel(charged)).toBe(1);
+    pos(g, tagged);
+    expect(g.mendCube).toHaveBeenCalledOnce();
+    expect(g.debris.rapportLevel(tagged)).toBe(0);
+  });
+
+  it('switches to stage one on opposite hits, preserving separate colours and requiring three matching hits', () => {
+    const g = rig(), i = g.debris.spawn(MAT.stone, 0, 2, 0);
+    g.loveBlast = vi.fn();
+    neg(g, i); neg(g, i);
+    const dark = g.particles.burst.mock.calls[0][3];
+    pos(g, i);
+    expect(g.debris.carriedCharge(i)).toBe(-1);
+    expect(g.particles.burst.mock.calls.at(-1)[3]).not.toBe(dark);
     expect(g.blasts.pending).toBe(0);
+    neg(g, i);
+    expect(g.debris.carriedCharge(i)).toBe(1);
+    pos(g, i); pos(g, i);
+    g.egoBlocks = {};
+    pos(g, i);
+    expect(g.debris.carriedCharge(i)).toBe(-2);
+    expect(g.loveBlast).not.toHaveBeenCalled();
+    g.egoBlocks = null;
+    const ammo = g.player.bombs;
+    pos(g, i); pos(g, i);
+    expect(g.debris.isAlive(i)).toBe(false);
+    expect(g.player.bombs).toBe(ammo);
+    expect(g.loveBlast).toHaveBeenCalledExactlyOnceWith(0, 2, 0, 'bomb');
+    expect(g.blasts.pending).toBe(0);
+  });
+
+  it('pulses at identical strength towards hostiles and hurt allies, never towards healthy/hidden/out-of-range targets or loose cubes', () => {
+    const g = rig(), d = g.debris, i = d.spawn(MAT.stone, 0, 2, 0);
+    const make = (id: number, x: number, faction: string, hp: number) => ({
+      ...actor(x, faction), id, hp, maxHp: 10, spec: { kind: 'projection' }, scale: 1,
+    });
+    const hostile = make(1, 3.9, 'projection', 10), hurt = make(2, 1, 'self', 2);
+    const healthy = make(3, 1, 'self', 10), far = make(4, 4.01, 'projection', 10);
+    const hidden = { ...make(5, 1, 'projection', 10), hidden: true };
+    const targets = [hostile, hurt, healthy, far, hidden];
+    g.actors.all = () => targets;
+    g.enemies = { get: (id: number) => targets.find(e => e.id === id), revealBar: vi.fn() };
+    g.router.owns = () => false;
+    g.bolt = vi.fn();
+    const neighbor = d.spawn(MAT.stone, 1, 2, 0);
+    pos(g, i); pos(g, i);
+    g.polarity = 'negative';
+    d.launch(i, 9, 0, 0);
+    d.armRapport(i);
+    g.tickRapportCubes(0.016);
+    const dose = 2 * cubeDamage(MAT.stone, 9);
+    expect(g.damageActor).toHaveBeenCalledExactlyOnceWith(hostile, dose, 'item', 'rapport', g.player.id, 1, 0,
+      { polarity: 'positive', warm: false, fromAlly: undefined });
+    expect(hurt.hp).toBe(Math.min(10, 2 + dose / 2));
+    expect(healthy.hp).toBe(10);
+    expect(g.bolt).toHaveBeenCalledTimes(2);
+    expect(d.rapportLevel(neighbor)).toBe(0);
+    g.tickRapportCubes(0.01);
+    expect(g.bolt).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps positive polarity through a real pickup, save/continue and hand throw after changing the player polarity', () => {
+    const g = rig(), p = g.player, d = g.debris;
+    const i = d.spawn(MAT.stone, p.body.x, p.body.y + 0.5, p.body.z);
+    pos(g, i); pos(g, i);
+    d.cooldown[i] = 0;
+    g.touchDebris();
+    const snapshot = sampleSnapshot();
+    snapshot.player.hand = [...p.hand];
+    Object.assign(snapshot.player, p.storeHandCharges());
+    const loaded = parseRunSnapshot(snapshot);
+    expect(loaded?.player.handCharges).toEqual([-2]);
+    g.player = new Player();
+    g.player.hand = [...loaded!.player.hand];
+    g.player.restoreHandCharges(loaded!.player.handCharges);
+    g.polarity = 'negative'; g.solid = () => false; g.hands = { placed: vi.fn() };
+    g.throwTop();
+    const [[slot, charge]] = d.rapport.entries();
+    expect(charge).toMatchObject({ level: 2, polarity: 'positive', flying: true });
+    expect(d.handThrown[slot]).toBe(1);
+    expect(g.player.hand).toHaveLength(0);
   });
 
   it('has brighter second-stage feedback and a single full bomb, including block damage, chain and bomb event', () => {

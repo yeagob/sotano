@@ -1,3 +1,4 @@
+import type { CubeCharge } from '../physics/rapport-charge';
 import { MAT } from '../content/materials';
 // The run snapshot (docs/design/not-built/progression/RUN-SAVE.md §6): what a calm moment of a run holds that the seed
 // and the generation inputs cannot rebuild. Pure: no DOM, no three.js. Every field is plain JSON; the voxel log rides
@@ -28,6 +29,8 @@ export interface GenInputs {
   wallSlideBranchOnly?: boolean;
   /** New runs have a finite exterior; missing preserves the original endless landscape of earlier G65 saves. */
   finiteExterior?: boolean;
+  /** New runs draw Rapport at tier three; missing retains the original tier two lottery. */
+  rapportTierThree?: boolean;
   /** New runs have a centred 3×3 Roots shaft and the pedestal behind it. Absent on earlier saves. */
   rootsExitAltarBehind?: boolean;
   /** The Roots' page the run started on (it decides floor 0's layout). */
@@ -148,7 +151,7 @@ export interface PlayerPart {
   keys: number; bombs: number;
   hand: CarriedPlain[];
   /** Optional slot-aligned Sintonía charges; old saves have ordinary uncharged blocks. */
-  handCharges?: (0 | 1 | 2)[];
+  handCharges?: CubeCharge[];
   activeSlot: number;
   polarity: 'positive' | 'negative';
   berserk: boolean;

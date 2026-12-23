@@ -1192,8 +1192,8 @@ export const ES: Catalog = {
     'teach.occamsrazor.lesson': 'Mira las personas, hábitos, comidas y pantallas de tus días, y pregunta de cada una: ¿me siento mejor o peor después? Reduce lo que te agota, un lazo cada vez. Pide apoyo cuando cueste.',
     'teach.omens.quote': 'El mundo habla a quien sigue escuchando.',
     'teach.omens.lesson': 'Presta atención a las pequeñas señales: un encuentro casual, una idea que vuelve, una puerta que se abre fácil. Apúntalas. Atender no crea la suerte, pero te deja ver la que tienes.',
-    'teach.rapport.quote': 'Cuando escuchas de verdad, algo pasa entre los dos.',
-    'teach.rapport.lesson': 'En tu próxima conversación, escucha para entender, no para responder. Repite con tus palabras lo que has oído. La gente se abre cuando se siente comprendida.',
+    'teach.rapport.quote': 'Que tu energía nutra a las personas y los lugares que habitas',
+    'teach.rapport.lesson': 'Tu energía deja huella en las personas con las que te relacionas y en los espacios que habitas. Puedes transmitirla a través de tus palabras, tus gestos y tu manera de ser. Procura que tu paso por el mundo ayude a otros a crecer',
     'teach.teaceremony.quote': 'Sirve despacio, y el té te regala un momento.',
     'teach.teaceremony.lesson': 'Prepara una taza de té sin hacer nada más. Siente el calor en las manos, mira el vapor, prueba el primer sorbo. La atención puesta en lo pequeño calma el día entero.',
     'teach.herbalism.quote': "En gran parte, somos agua. Si no nos hidratamos, nos debilitamos.",
@@ -1906,8 +1906,8 @@ export const ES: Catalog = {
         effect: 'Las intenciones que impactan una proyección saltan en arco a la proyección más cercana a menos de 4 bloques, con la mitad de su fuerza, hasta 2 veces.',
       },
       rapport: {
-        name: 'Sintonía',
-        description: 'Dos cosas que se entienden se pasan la corriente.',
+        name: 'Transmitir tu energía',
+        description: 'Que tu energía nutra a las personas y los lugares que habitas',
         effect: 'Las intenciones negativas cargan los cubos sueltos. El tercer impacto detona el cubo como una bomba, donde las bombas funcionan. Al patear o lanzar un cubo cargado, electrocuta a las proyecciones hostiles mientras se mueve.',
       },
       teaceremony: {

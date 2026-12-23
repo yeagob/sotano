@@ -62,14 +62,14 @@ export interface WeaponHost {
   clearProjectiles(inside: (x: number, y: number, z: number) => boolean): void;
   /** Destroys the loose cubes for which `inside` is true (bombs in reach go off): a strike never
    *  leaves the rubble it made standing in the way. */
-  clearCubes(inside: (x: number, y: number, z: number) => boolean): void;
+  clearCubes(inside: (x: number, y: number, z: number) => boolean, chargedThisBreath?: Set<number>): void;
   /** Like `clearCubes`, but each cube is shown cut in two along the stroke (`along` runs down the
    *  blade's path, `across` is the normal of the cut plane). */
   sliceCubes(inside: (x: number, y: number, z: number) => boolean, along: THREE.Vector3, across: THREE.Vector3): void;
   /** A positive stroke's loose cubes (issue #641): each cube `reach` returns a push direction for gets the rule a
    *  positive intention gives it (placed back into a solid neighbour's cell, else pushed with `knock`). `index` is the
    *  cube's slot, so a caller can count a cube once. Nothing is destroyed here, bombs included: they are only pushed. */
-  touchCubes(reach: (x: number, y: number, z: number, index: number) => THREE.Vector3 | null, knock: number): void;
+  touchCubes(reach: (x: number, y: number, z: number, index: number) => THREE.Vector3 | null, knock: number, chargedThisBreath?: Set<number>): void;
   particles(x: number, y: number, z: number, color: number, n: number, speed: number, size: number): void;
   shake(seconds: number): void;
   /** Hands: a casting push, and the glow of a charge (0 → 1). */
@@ -493,6 +493,7 @@ export class Beam implements Weapon {
   private duration = BEAM_TIME;
   private shotSpec: IntentSpec | null = null;
   private touchedBlocks = new Set<string>();
+  private chargedCubes = new Set<number>(); // shared by all rays and ticks of one breath
   private auraBonus = new Map<number, number>();
   private auraWarm = new Map<string, number>();
   private spec = { damage: 0, mining: 0, reach: BEAM_REACH };
@@ -608,6 +609,7 @@ export class Beam implements Weapon {
     this.shotSpec = { ...shot, damage: ev.damage, mining: ev.mining, tags: new Set([...shot.tags, ...ev.tags]) };
     if (shot.formation?.spiral) this.prepareHelixSize(shot.radius / BASE_RADIUS);
     this.touchedBlocks.clear();
+    this.chargedCubes.clear();
     this.auraBonus.clear();
     this.auraWarm.clear();
     this.affirmed = false;
@@ -725,8 +727,8 @@ export class Beam implements Weapon {
           if (near.dist >= 0.6 * sizeScale) return null;
           const along = pts[near.piece + 1].clone().sub(pts[near.piece]);
           return along.lengthSq() > 1e-12 ? along.normalize() : current.dir;
-        }, this.knock);
-      } else this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6 * sizeScale);
+        }, this.knock, this.chargedCubes);
+      } else this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6 * sizeScale, this.chargedCubes);
       if (!hit || (spectralCast && this.host.spectralBoundary?.(hit.x, hit.y, hit.z))) continue;
       const key = `${hit.x},${hit.y},${hit.z}`;
       if (!this.touchedBlocks.has(key)) {

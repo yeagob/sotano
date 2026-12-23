@@ -172,6 +172,11 @@ export function branchMobilityItems(items: readonly ItemDef[], branchOnly: boole
     ? { ...item, pools: { treasure: 1 }, stackable: true }
     : !wallSlideOnly && item.id === 'wall-slide' ? { ...item, pools: { treasure: 1 } } : item);
 }
+/** Whether Rapport participates at tier three, frozen at run creation like the branch lottery.
+ *  Older G65 saves omitted this choice and must keep the original tier-two reservation/draw caps. */
+export function rapportTierItems(items: readonly ItemDef[], tierThree: boolean): readonly ItemDef[] {
+  return tierThree ? items : items.map(item => item.id === 'rapport' ? { ...item, quality: 2 } : item);
+}
 // Retired items (paused until their redesign, #997): never gained, since no pool and no grant path can name them,
 // but a saved run that still holds one restores it, inert (the Inventory restores from here, not from ITEM_BY_ID).
 export const RETIRED_ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(

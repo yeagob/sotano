@@ -67,6 +67,18 @@ describe('the run snapshot (RUN-SAVE §6, §8)', () => {
     expect(parseRunSnapshot(invalid)).toBeNull();
   });
 
+  it('keeps the Rapport tier lottery local to each run', () => {
+    const s = sampleSnapshot();
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('rapportTierThree');
+    for (const value of [true, false]) {
+      s.inputs.rapportTierThree = value;
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.rapportTierThree).toBe(value);
+    }
+    const invalid = JSON.parse(encodeRunSnapshot(s));
+    invalid.inputs.rapportTierThree = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+  });
+
   it('keeps the Roots exit layout choice per run and rejects invalid flags', () => {
     const s = sampleSnapshot();
     expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('rootsExitAltarBehind');

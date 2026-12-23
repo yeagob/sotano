@@ -8,7 +8,8 @@
 
 import { fx } from '../core/fx';
 import { mat } from '../content/materials';
-import { chargedCube, type ChargedCube, type CubeCharge } from './rapport-charge';
+import type { Polarity } from '../combat/polarity';
+import { carryCharge, chargedCube, type ChargedCube, type CubeCharge } from './rapport-charge';
 
 export const DEBRIS_SIZE = 0.72;     // loose cube edge length
 /** A loose cube must fly at least this fast (blocks/s) to hurt what it hits: an actor (Game.cubeStrikes) or another cube
@@ -67,12 +68,16 @@ export class DebrisSystem {
   readonly dislodgedFrom = new Map<number, readonly [number, number, number]>();
   /** Sparse electrical charge is independent of impact hooks and never leaks through a recycled slot. */
   readonly rapport = new Map<number, ChargedCube>();
-  rapportLevel(i: number): CubeCharge { return this.rapport.get(i)?.level ?? 0; }
-  setRapportCharge(i: number, level: 1 | 2) {
+  rapportLevel(i: number): 0 | 1 | 2 { return this.rapport.get(i)?.level ?? 0; }
+  carriedCharge(i: number): CubeCharge {
+    const charge = this.rapport.get(i);
+    return charge ? carryCharge(charge.level, charge.polarity) : 0;
+  }
+  setRapportCharge(i: number, level: 1 | 2, polarity: Polarity = 'negative') {
     if (!this.isAlive(i) || this.isBomb(i)) return;
     const charge = this.rapport.get(i);
-    if (charge) charge.level = level;
-    else this.rapport.set(i, chargedCube(level));
+    if (charge) { charge.level = level; charge.polarity = polarity; }
+    else this.rapport.set(i, chargedCube(level, polarity));
   }
   armRapport(i: number) {
     const charge = this.rapport.get(i);

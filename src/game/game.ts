@@ -38,7 +38,7 @@ import { FriendshipFrame } from './friendship-frame';
 import { CompanionFlight } from './companion-flight';
 import { FlyingCompanionView } from '../render/flying-companion';
 import { updateComparison } from './comparison-burden';
-import { GENERATION_ITEMS, ITEM_BY_ID, ITEMS, RETIRED_ITEM_BY_ID, branchMobilityItems, isBranchMobilityId } from '../content/items';
+import { GENERATION_ITEMS, ITEM_BY_ID, ITEMS, RETIRED_ITEM_BY_ID, branchMobilityItems, isBranchMobilityId, rapportTierItems } from '../content/items';
 import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
 import { SECRETS_ITEM } from '../content/items/bookofsecrets';
 import type { RecipeAccess, RecipeTab } from './recipe-navigation';
@@ -122,7 +122,7 @@ import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { CUBE_HIT_SPEED, DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
-import { RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight } from '../physics/rapport-charge';
+import { RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight, rapportSparkColor, unpackCharge } from '../physics/rapport-charge';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { castHook, HOOK_RANGE, hookMiss, missPoint, ropeHolds, TIE_Y } from '../physics/grapple';
 import { rightButtonVerb } from '../input/context-button';
@@ -1271,7 +1271,8 @@ export class Game {
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
     const branchOnly = resume ? resume.branchMobilityOnly === true : true;
     const wallSlideOnly = resume ? resume.wallSlideBranchOnly === true : true;
-    const runCatalogue = branchMobilityItems(GENERATION_ITEMS, branchOnly, wallSlideOnly);
+    const rapportTierThree = resume ? resume.rapportTierThree === true : true;
+    const runCatalogue = rapportTierItems(branchMobilityItems(GENERATION_ITEMS, branchOnly, wallSlideOnly), rapportTierThree);
     this.runItemById.clear();
     for (const item of runCatalogue) if (ITEM_BY_ID.has(item.id)) this.runItemById.set(item.id, item);
     const generated = lucidDreamPoolItems(outerDrawableItems(runCatalogue.filter(i => validateItem(i).length === 0), outerFactory !== undefined), lucidUnlocked);
@@ -1339,6 +1340,7 @@ export class Game {
       ...(resume ? (resume.branchMobilityOnly === undefined ? {} : { branchMobilityOnly: resume.branchMobilityOnly }) : { branchMobilityOnly: true }),
       ...(resume ? (resume.wallSlideBranchOnly === undefined ? {} : { wallSlideBranchOnly: resume.wallSlideBranchOnly }) : { wallSlideBranchOnly: true }),
       ...(resume ? (resume.finiteExterior === undefined ? {} : { finiteExterior: resume.finiteExterior }) : { finiteExterior: true }),
+      ...(resume ? (resume.rapportTierThree === undefined ? {} : { rapportTierThree: resume.rapportTierThree }) : { rapportTierThree: true }),
       // Earlier saved runs keep the exact generated pedestal and pickup location.
       ...(resume ? (resume.rootsExitAltarBehind === undefined ? {} : { rootsExitAltarBehind: resume.rootsExitAltarBehind }) : { rootsExitAltarBehind: true }),
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
@@ -3786,8 +3788,8 @@ export class Game {
       },
       clearProjectiles: inside => { this.enemies.clearProjectiles(p.faction, inside); },
       sweep: (points, damage) => this.wormBreath(points, damage),
-      clearCubes: inside => this.clearCubesIn(inside),
-      touchCubes: (reach, knock) => this.touchCubesIn(reach, knock),
+      clearCubes: (inside, seen) => this.clearCubesIn(inside, undefined, seen),
+      touchCubes: (reach, knock, seen) => this.touchCubesIn(reach, knock, seen),
       sliceCubes: (inside, along, across) => this.clearCubesIn(inside, { along, across }),
       particles: (x, y, z, c, n, s, size) => this.particles.burst(x, y, z, c, n, s, size),
       shake: s => this.hud.shake(s),
@@ -3802,7 +3804,7 @@ export class Game {
    * Destroys the loose cubes for which `inside` is true (bombs in reach go off). With a `slash`, the
    * first few are shown cut in two along it, Beat Saber style; the rest turn to dust.
    */
-  private clearCubesIn(inside: (x: number, y: number, z: number) => boolean, slash?: { along: THREE.Vector3; across: THREE.Vector3 }) {
+  private clearCubesIn(inside: (x: number, y: number, z: number) => boolean, slash?: { along: THREE.Vector3; across: THREE.Vector3 }, chargedThisBreath?: Set<number>) {
     const d = this.debris;
     let fxLeft = 6, slices = SLICED_CUBES_PER_STRIKE;
     for (let i = 0; i < d.max; i++) {
@@ -3810,6 +3812,7 @@ export class Game {
       const i3 = i * 3, x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2];
       if (!inside(x, y, z)) continue;
       if (d.isBomb(i)) { d.fuse[i] = Math.min(d.fuse[i], 0.05); continue; }
+      if (chargedThisBreath && this.inventory?.has('rapport') && this.tryChargeCube(i, 'negative', chargedThisBreath)) continue;
       if (slash && slices-- > 0) {
         this.cutHalves.cut(d.material[i], new THREE.Vector3(x, y, z), slash.along, slash.across, this.player.forward, 3.2 + fx.range(0, 1.2));
         this.noteBreakFx(CUT_HALF_LIFE);
@@ -6621,16 +6624,16 @@ export class Game {
       const b = t.body;
       insightRay(this.particles, x, y, z, b.x, b.y + b.h / 2, b.z, polarity);
       spatial.cue('bolt', b.x, b.y + b.h / 2, b.z);
-    } else this.bolt(x, y, z, t.body);
+    } else this.bolt(x, y, z, t.body, source === 'rapport' && polarity === 'positive' ? pal('outer.hint.port') : pal('light.core'));
     const dx = t.body.x - x, dz = t.body.z - z, l = Math.hypot(dx, dz) || 1;
     this.intentTouch(to, damage, dx / l, dz / l, 'item', source, polarity, false);
   }
 
-  private bolt(ax: number, ay: number, az: number, b: Body) {
+  private bolt(ax: number, ay: number, az: number, b: Body, color = pal('light.core')) {
     const bx = b.x, by = b.y + b.h / 2, bz = b.z;
     for (let k = 1; k < 6; k++) {
       const t = k / 6, j = () => (fx.random() - 0.5) * 0.4;
-      this.particles.burst(ax + (bx - ax) * t + j(), ay + (by - ay) * t + j(), az + (bz - az) * t + j(), pal('light.core'), 2, 0.6, 0.06);
+      this.particles.burst(ax + (bx - ax) * t + j(), ay + (by - ay) * t + j(), az + (bz - az) * t + j(), color, 2, 0.6, 0.06);
     }
     spatial.cue('bolt', bx, by, bz);
   }
@@ -6796,18 +6799,14 @@ export class Game {
   /**
    * An intention hits a loose block. A negative one shatters it (`DebrisSystem.hit`). A positive one never breaks
    * it: a loose cube touched next to a solid block is placed back into its cell (`mendCube`), any other is pushed.
-   * A practice can intercept an ordinary negative hit to charge the cube instead.
+   * A practice can intercept either polarity's ordinary hit to charge the cube instead.
    * A bomb is only pushed, whatever the polarity (`DebrisSystem.hit`).
    */
-  private hitCube(i: number, vx: number, vy: number, vz: number, polarity: Polarity) {
+  private hitCube(i: number, vx: number, vy: number, vz: number, polarity: Polarity, seen?: Set<number>) {
     const d = this.debris, i3 = i * 3;
     if (!d.isAlive(i)) return;
+    if ((polarity === 'negative' || this.inventory?.has('rapport')) && this.tryChargeCube(i, polarity, seen)) return;
     if (polarity === 'positive' && !d.isBomb(i)) { this.mendCube(i, vx, vy, vz); return; }
-    if (polarity === 'negative' && !d.isBomb(i) && isPlaceable(d.material[i])
-        && !d.tags[i]?.size && this.bus.emit('looseCubeHit', { cube: i, material: d.material[i], chargeInstead: false }).chargeInstead) {
-      this.chargeRapportCube(i);
-      return;
-    }
     if (!d.hit(i, vx, vy, vz)) return;
     const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], m = d.material[i];
     d.remove(i);
@@ -6817,22 +6816,22 @@ export class Game {
 
   /** A stroke's touch of a loose cube: its direction scaled by the intention's knock, with a small lift. The one
    *  conversion every intention and the breath share (`hitCube` decides what happens). */
-  private knockCube(i: number, v: THREE.Vector3, knock: number, polarity: Polarity) {
+  private knockCube(i: number, v: THREE.Vector3, knock: number, polarity: Polarity, seen?: Set<number>) {
     const k = knock * 6 / Math.max(1, v.length());
-    this.hitCube(i, v.x * k, v.y * k + 1, v.z * k, polarity);
+    this.hitCube(i, v.x * k, v.y * k + 1, v.z * k, polarity, seen);
   }
 
   /**
    * The positive breath's loose cubes (issue #641): every cube `reach` gives a push direction gets the positive rule
    * through `knockCube`, so it is mended or pushed exactly as a positive intention leaves it, and none is destroyed.
    */
-  private touchCubesIn(reach: (x: number, y: number, z: number, index: number) => THREE.Vector3 | null, knock: number) {
+  private touchCubesIn(reach: (x: number, y: number, z: number, index: number) => THREE.Vector3 | null, knock: number, seen?: Set<number>) {
     const d = this.debris;
     for (let i = 0; i < d.max; i++) {
       if (!d.isAlive(i)) continue;
       const i3 = i * 3;
       const dir = reach(d.pos[i3], d.pos[i3 + 1], d.pos[i3 + 2], i);
-      if (dir) this.knockCube(i, dir, knock, 'positive');
+      if (dir) this.knockCube(i, dir, knock, 'positive', seen);
     }
   }
 
@@ -6898,24 +6897,38 @@ export class Game {
     if (repaired > 0) sfx.place();
   }
 
-  private chargeRapportCube(i: number) {
+  private tryChargeCube(i: number, polarity: Polarity, seen?: Set<number>): boolean {
+    const d = this.debris;
+    if (d.isBomb(i) || !isPlaceable(d.material[i]) || d.tags[i]?.size) return false;
+    if (seen?.has(i)) return true;
+    if (!this.bus.emit('looseCubeHit', { cube: i, material: d.material[i], chargeInstead: false }).chargeInstead) return false;
+    seen?.add(i);
+    this.chargeRapportCube(i, polarity);
+    return true;
+  }
+
+  private chargeRapportCube(i: number, polarity: Polarity) {
     const d = this.debris, i3 = i * 3;
-    const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], level = d.rapportLevel(i);
+    const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2];
+    const previous = d.rapport.get(i);
+    // Opposite hits start their own charge at stage one: no mixed shortcut to either blast.
+    const level = previous?.polarity === polarity ? previous.level : 0;
     if (level === 2) {
       // The Ego realm prohibits normal bombs. Keep the twice-charged block instead of consuming it.
-      if (this.egoBlocks) { this.rapportSparks(x, y, z, 2); return; }
+      if (this.egoBlocks) { this.rapportSparks(x, y, z, 2, polarity); return; }
       // Remove before queuing the blast so the cube cannot charge itself or be detonated twice.
       d.remove(i);
-      this.detonatePlayerBomb(x, y, z);
+      if (polarity === 'positive') this.loveBlast(x, y, z, 'bomb');
+      else this.detonatePlayerBomb(x, y, z);
     } else {
-      d.setRapportCharge(i, level === 0 ? 1 : 2);
-      this.rapportSparks(x, y, z, level === 0 ? 1 : 2);
+      d.setRapportCharge(i, level === 0 ? 1 : 2, polarity);
+      this.rapportSparks(x, y, z, level === 0 ? 1 : 2, polarity);
     }
   }
 
-  private rapportSparks(x: number, y: number, z: number, level: 1 | 2) {
-    this.particles.burst(x, y, z, pal('light.core'), level === 1 ? 5 : 11, level === 1 ? 1.9 : 3.2, level === 1 ? 0.06 : 0.075);
-    if (level === 2) this.particles.burst(x, y, z, pal('light.gold'), 4, 2.2, 0.06);
+  private rapportSparks(x: number, y: number, z: number, level: 1 | 2, polarity: Polarity) {
+    this.particles.burst(x, y, z, pal(rapportSparkColor(polarity)), level === 1 ? 5 : 11, level === 1 ? 1.9 : 3.2, level === 1 ? 0.06 : 0.075);
+    if (level === 2) this.particles.burst(x, y, z, pal(polarity === 'positive' ? 'outer.hint.highlight' : 'light.gold'), 4, 2.2, 0.06);
   }
 
   private tickRapportCubes(dt: number) {
@@ -6924,7 +6937,7 @@ export class Game {
       if (charge.flying && d.isResting(i)) { d.rapport.delete(i); continue; }
       const i3 = i * 3, x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2];
       if ((charge.nextSpark -= dt) <= 0) {
-        this.rapportSparks(x, y, z, charge.level);
+        this.rapportSparks(x, y, z, charge.level, charge.polarity);
         charge.nextSpark = charge.level === 1 ? 0.30 : 0.18;
       }
       if (!charge.flying) continue;
@@ -6933,7 +6946,19 @@ export class Game {
       if (speed < RAPPORT_MIN_SPEED || charge.nextPulse > 0) continue;
       charge.nextPulse = RAPPORT_PULSE_PERIOD;
       const { radius, damage, knock } = rapportFlight(charge.level, d.material[i], speed);
-      this.hitProjections(x, y, z, radius, damage, knock, 'rapport', true);
+      if (charge.polarity === 'negative') {
+        this.hitProjections(x, y, z, radius, damage, knock, 'rapport', true);
+      } else if (!this.egoEnemies) {
+        // The Ego realm has no positive intentions. Never apply a light pulse to the dungeon behind it.
+        for (const a of this.actors.all()) {
+          if (a.kind !== 'projection' || !a.alive || a.spawning > 0 || ('hidden' in a && a.hidden) || a.tags.has('shut')) continue;
+          const enemy = this.enemies.get(a.id);
+          if (!enemy || !this.meets(enemy, 'positive') || (a.faction !== 'projection' && !(a.faction === 'self' && a.hp < enemy.maxHp))) continue;
+          const b = a.body;
+          if (Math.hypot(b.x - x, b.y + b.h / 2 - y, b.z - z) > radius) continue;
+          this.arc(x, y, z, a.id, damage, 'rapport', 'positive');
+        }
+      }
     }
   }
 
@@ -7080,7 +7105,7 @@ export class Game {
       });
       if (ev.cancelled || ev.action === 'ignore') continue;
       if (ev.action === 'pickup' && !bomb) {
-        p.gain(d.material[i], d.rapportLevel(i));
+        p.gain(d.material[i], d.carriedCharge(i));
         d.remove(i);
         sfx.pickup();
         continue;
@@ -8111,7 +8136,10 @@ export class Game {
       // Do not recycle an existing loose cube to make room: retry on a subsequent frame instead.
       if (this.debris.count >= this.debris.max) return false;
       const cube = this.debris.spawn(item, x, y, z);
-      if (charge) this.debris.setRapportCharge(cube, charge);
+      if (charge) {
+        const { level, polarity } = unpackCharge(charge);
+        this.debris.setRapportCharge(cube, level, polarity);
+      }
       this.debris.cooldown[cube] = 0.6;
       return true;
     });
@@ -8288,7 +8316,8 @@ export class Game {
     this.debris.handThrown[cube] = 1;
     const charge = p.chargeAt(p.activeIndex);
     if (charge) {
-      this.debris.setRapportCharge(cube, charge);
+      const { level, polarity } = unpackCharge(charge);
+      this.debris.setRapportCharge(cube, level, polarity);
       this.debris.armRapport(cube);
     }
     this.debris.tags[cube] = ev.tags.size ? ev.tags : null;
