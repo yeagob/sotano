@@ -30,7 +30,7 @@ import { LAVA_FLOOR, LAVA_TOP, SEA } from '../world/void';
 import { BIOME_R } from '../world/biomes';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
-import { chakraNames, enemyText, itemText, materialName, partText } from '../i18n/content';
+import { chakraEffect, chakraNames, enemyText, itemText, materialName, partText } from '../i18n/content';
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
 import { fireCompanion } from './companion';
@@ -2465,7 +2465,7 @@ export class Game {
         case 'atMap': this.chunks.setLoadedRange(this.storyRange(FIRST_FLOOR + 1)[0], this.storyRange(FIRST_FLOOR - 1)[1]); break;
         case 'fadeIn': this.hud.fadeIn(); break;
         case 'draw': if (c) sfx3.chakraLine(CHAKRAS.indexOf(c)); this.showChakraWall(); break;
-        case 'card': if (c) this.hud.presenceCard(`chakra.${c}`, [`chakra.${c}.meaning`], undefined, 'chakra.rite.kicker'); this.showChakraWall(); break;
+        case 'card': if (c) this.hud.presenceCard(`chakra.${c}`, [() => chakraEffect(c), 'chakra.rite.permanent'], undefined, 'chakra.rite.kicker'); this.showChakraWall(); break;
         case 'drop': this.dropSerpent(); break;
         case 'atPlayer': this.story = NaN; break;
         case 'end': this.endRite(); break;

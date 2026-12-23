@@ -1362,6 +1362,7 @@ const messages = {
   'chakra.brow.meaning': 'The mind. A clear sight sees further.',
   'chakra.crown.meaning': 'The spirit. Held more lightly, the self is hurt less often.',
   'chakra.rite.kicker': 'A chakra opens',
+  'chakra.rite.permanent': 'This power remains active in all your future runs.',
 
   // ── stats: labels (`stat.<name>`) and units ──
   'stat.damage': 'Force',

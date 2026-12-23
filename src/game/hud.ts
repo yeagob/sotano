@@ -18,7 +18,7 @@ import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
 import { BASE_STATS, type StatName } from '../core/stats';
 import { fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
-import { chakraName, effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
+import { chakraEffect, chakraName, effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
 import { chooseLocale } from '../i18n/dom';
 import { type ItemDef, type Req, type SynergyDef } from '../items/types';
 import { isBoundToRun } from '../items/pool';
@@ -2559,11 +2559,10 @@ export class Hud {
     const rows = [...CHAKRAS].reverse().map(c => {
       const look = CHAKRA_LOOK[c], open = active.has(chakraSynergyId(c));
       const have = Math.min(g.inventory.countTag(c), CHAKRA_THRESHOLD);
-      const sy = SYNERGIES.find(x => x.id === chakraSynergyId(c));
       const known = discovered.has(c);
       const status = open ? th('inv.chakraOpen') : th(known ? 'inv.chakraDiscovered' : 'inv.chakraCount', { n: have, need: CHAKRA_THRESHOLD });
       return `<li class="${open ? 'on' : known ? 'known' : 'off'}"><b><em class="path" style="--p:${palCss(look.base)}">${look.glyph} ${esc(chakraName(c))}</em></b>` +
-        `${open && sy ? `<span>${esc(synergyText(sy).description)}</span>` : ''}<small>${status}</small></li>`;
+        `${open ? `<span>${esc(chakraEffect(c))}</span>` : ''}<small>${status}</small></li>`;
     }).join('');
     return `<details${this.inventoryPanels.chakras ? ' open' : ''}><summary data-id="chakras">${th('inv.chakras')}</summary><ul class="syns chakras">${rows}</ul></details>`;
   }
