@@ -5,12 +5,15 @@ export default defineItem({
   id: 'acceptance',
   name: 'Acceptance',
   description: 'When you learn to want what you already have, happiness is no longer somewhere else.',
-  effect: 'Your own bomb explosions no longer damage you. +1 heart container.',
+  effect: 'Your own bomb explosions no longer damage you. +1 filled heart container, and heals two additional hearts.',
   hideVisibleCredit: true,
   pools: { treasure: 1 },
   tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),
   quality: 2,
+  stackable: false,
+  maxCopies: 1,
+  preserveLegacyCopiesOnContinue: true,
   icon: {
     rows: [
       '................................................',
@@ -65,6 +68,10 @@ export default defineItem({
     palette: { 'a': 0x211d32, 'b': 0x291f3f, 'c': 0x458b88, 'd': 0x6b4496, 'e': 0x8b50c6, 'f': 0xa86cf2, 'g': 0xd2a3ff, 'h': 0xd58c69, 'i': 0xf4ddff, 'j': 0xffc49a, 'k': 0xffcf70 },
   },
   stats: [{ stat: 'maxHearts', layer: 'add', value: 1 }],
+  onGain(api, before) {
+    const containersAdded = Math.max(0, Math.floor(api.stats().maxHearts) - Math.floor(before.maxHearts));
+    api.heal(4 + 2 * containersAdded, 'acceptance');
+  },
   hooks: [
     hook('actorDamage', (e, api) => {
       if (api.isPlayer(e.owner) && e.kind === 'explosion') e.cancel();

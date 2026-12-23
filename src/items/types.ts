@@ -235,8 +235,10 @@ export interface ItemDef extends Effect {
    *  hooks and `onGain` install again for every copy, and the practice stays in the pools once taken. `false` marks a
    *  practice held at most once; use `isStackable` to read it (absent is stackable). */
   stackable?: boolean;
-  /** Optional finite ownership cap for a stackable practice; drink progression is separate. */
+  /** Explicit pool/placement cap: 1 for a unique practice or >=2 for a stackable one. Drink progression is separate. */
   maxCopies?: number;
+  /** Formerly stackable: Continue retains legitimately saved copies, but gains and new runs still enforce the cap. */
+  preserveLegacyCopiesOnContinue?: boolean;
   /** Scale the bonus above ×1 for the nth extra copy by this factor to the nth power.
    *  Positive multiplicative bonuses decay; flat additive stats stay constant per copy. Same-practice increments add. */
   copyStatFalloff?: number;

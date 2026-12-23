@@ -22,8 +22,9 @@ import { Inventory } from '../src/items/inventory';
 import type { HostApi } from '../src/items/types';
 import { TouchRouter } from '../src/combat/touch-router';
 
+const { bombPickupCue, heartPickupCue, healCue } = vi.hoisted(() => ({ bombPickupCue: vi.fn(), heartPickupCue: vi.fn(), healCue: vi.fn() }));
 vi.mock('../src/audio/sfx', () => {
-  const silent = new Proxy({}, { get: () => () => {} });
+  const silent = new Proxy({}, { get: (_, key) => key === 'bombPickup' ? bombPickupCue : key === 'heartPickup' ? heartPickupCue : key === 'heal' ? healCue : () => {} });
   return { sfx: silent, sfx2: silent, sfx3: silent, easeMaster: () => {}, setMasterTarget: () => {}, spatial: () => {}, unlockAudio: () => {} };
 });
 
@@ -283,6 +284,38 @@ describe('Be Open to the Unexpected: genuine floor resource collections', () => 
     });
     return {g,add};
   }
+  it('sounds once per collected bomb, not on spawning the duplicate or touching a taken pickup', () => {
+    const {g,add} = rig('pickup');
+    g.collect = Game.prototype.collect;
+    g.player = {bombs: 0};
+    bombPickupCue.mockClear();
+    const p = {type:'bomb', x:1.5, y:1, z:2.5, room:7, taken:false};
+    expect(g.absorbPickup(p)).toBe(true);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(g.absorbPickup(p)).toBe(false);
+    expect(bombPickupCue).toHaveBeenCalledTimes(1);
+    expect(g.absorbPickup(add.mock.results[0].value)).toBe(true);
+    expect(bombPickupCue).toHaveBeenCalledTimes(2);
+    expect(g.player.bombs).toBe(2);
+  });
+  it('red floor hearts use the reward instead of generic healing, only when they restore health', () => {
+    const {g} = rig('pickup');
+    g.collect = Game.prototype.collect;
+    g.collectHeart = Game.prototype.collectHeart;
+    g.heartFitsNow = () => g.player.hp < 24;
+    Object.defineProperty(g, 'maxHp', {value:24});
+    g.player = {hp:16};
+    heartPickupCue.mockClear(); healCue.mockClear();
+    const p = {type:'heart', heart:'red', x:1.5, y:1, z:2.5, room:7, taken:false};
+    expect(g.absorbPickup(p)).toBe(true);
+    expect(g.player.hp).toBeGreaterThan(16);
+    expect(heartPickupCue).toHaveBeenCalledTimes(1);
+    expect(healCue).not.toHaveBeenCalled();
+    g.heal(24, 'potion');
+    expect(g.absorbPickup({...p, taken:false})).toBe(false);
+    expect(healCue).toHaveBeenCalledTimes(1);
+    expect(heartPickupCue).toHaveBeenCalledTimes(1);
+  });
   it('actual floor collection duplicates the exact heart, not direct grants or a second collection', () => {
     const {g,add}=rig('pickup');
     const original={type:'heart',heart:'blue',x:1.5,y:1,z:2.5,room:7,taken:false,carried:null};
