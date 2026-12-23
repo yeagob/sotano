@@ -39,6 +39,21 @@ describe('Friendship in the player camera', () => {
     expect(recovered).toBe(true); expect(f.opacity).toBe(1);
   });
 
+  it('enters from above when the left entrance is blocked and waits hidden when both are blocked', () => {
+    const { f, tick } = rig(16/9);
+    const boxed = (x: number, y: number) => x <= -3 || y >= 3;
+    for (let i=0; i<70; i++) {
+      tick(0,0,boxed,.5);
+      expect(f.opacity).toBe(0);
+    }
+    let fromTop = false;
+    for (let i=0;i<180;i++) {
+      const p = tick(0,0,(x:number)=>x<=-3,.5);
+      if (p.y>1 && f.opacity===0 && p.z<1 && p.z>-1) fromTop=true;
+    }
+    expect(fromTop).toBe(true); expect(f.opacity).toBe(1);
+  });
+
   it('does not appear inside walls while following a single-file corridor', () => {
     const { f, tick } = rig(16/9);
     const corridor = (x:number,y:number) => x !== 0 || y<0 || y>=2;

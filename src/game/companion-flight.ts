@@ -57,6 +57,7 @@ export class CompanionFlight {
   private obscured = false;
   private stalled = 0;
   private exposure = 1;
+  private waitingForEdge = false;
   opacity = 1;
   private clock = 0;
   private chooseIn = 0;
@@ -76,7 +77,7 @@ export class CompanionFlight {
   get ready() { return this.placed; }
 
   /** Forget the place: the next update sets it at its spot (a new companion, a new run, a new realm). */
-  reset() { this.exposure = this.opacity = 1; this.stalled = 0; this.placed = false; this.pvx = this.pvy = this.pvz = 0; this.crumbCount = 0; this.crumbHead = 0; this.waypoint = -1; this.routing = false; }
+  reset() { this.waitingForEdge = false; this.exposure = this.opacity = 1; this.stalled = 0; this.placed = false; this.pvx = this.pvy = this.pvz = 0; this.crumbCount = 0; this.crumbHead = 0; this.waypoint = -1; this.routing = false; }
 
   /**
    * One frame. `ex, ey, ez` is the eye; `fx, fz` where the player faces on the ground (need not be unit length).
@@ -84,14 +85,20 @@ export class CompanionFlight {
    */
   update(dt: number, ex: number, ey: number, ez: number, fx: number, fz: number, solid: SolidAt, frame?: FriendshipFrame) {
     this.frame = frame;
+    if (!frame) this.waitingForEdge = false;
     const fl = Math.hypot(fx, fz);
     const ux = fl > 1e-6 ? fx / fl : 0, uz = fl > 1e-6 ? fz / fl : -1;
     this.clock += dt;
     this.pace(dt, ex, ey, ez);
     this.dropCrumb(ex, ey, ez);
     this.chooseIn -= dt;
-    if (!this.placed || this.chooseIn <= 0) { this.chooseIn = CHOOSE_EVERY; this.choose(ex, ey, ez, ux, uz, solid); }
-    if (!this.placed && frame) { this.enter(ex, ey, ez, ux, uz, solid); this.placed = true; return; }
+    const chooseNow = !this.placed || this.chooseIn <= 0;
+    const wasSheltered = this.spot < 0 || this.spot >= 4;
+    if (chooseNow) { this.chooseIn = CHOOSE_EVERY; this.choose(ex, ey, ez, ux, uz, solid); }
+    if (frame && this.placed && this.waitingForEdge && !chooseNow) {
+      this.x = ex; this.y = ey; this.z = ez; return;
+    }
+    if (frame && (!this.placed || this.waitingForEdge || (wasSheltered && this.spot >= 0 && this.spot < 3))) { this.enter(ex, ey, ez, ux, uz, solid); this.placed = true; return; }
     if (!this.placed) { this.aim(ex, ey, ez, ux, uz, false); this.snap(); this.placed = true; return; }
     this.aim(ex, ey, ez, ux, uz);
     const dx = this.tx - this.x, dy = this.ty - this.y, dz = this.tz - this.z;
@@ -107,7 +114,7 @@ export class CompanionFlight {
       // fade at the periphery if stuck in plain view. Keep normal turns and walking spring-driven.
       const recover = lost || (this.spot >= 0 && this.spot < 3 && this.stalled > .24);
       this.exposure = Math.max(0, Math.min(1, this.exposure + (recover ? -8 : 5) * dt));
-      if (recover && (current === 0 || this.obscured || this.exposure === 0)) {
+      if (recover && (current === 0 || this.exposure === 0 || (this.obscured && !CompanionFlight.lineClear(ex, ey, ez, this.x, this.y, this.z, solid)))) {
         this.enter(ex, ey, ez, ux, uz, solid);
         return;
       }
@@ -248,7 +255,7 @@ export class CompanionFlight {
 
   private enter(ex: number, ey: number, ez: number, ux: number, uz: number, solid: SolidAt) {
     this.routing = false; this.waypoint = -1; this.stalled = 0; this.obscured = false;
-    this.exposure = this.opacity = 0;
+    this.exposure = this.opacity = 0; this.waitingForEdge = false;
     this.aim(ex, ey, ez, ux, uz, false);
     if (this.spot >= 0 && this.spot < 3) {
       for (let edge = 0; edge < 2; edge++) {
@@ -260,6 +267,7 @@ export class CompanionFlight {
         this.tx = x; this.ty = y; this.tz = z; this.snap(); return;
       }
       // Both edge entrances are blocked. Remain with the eye, unseen; never pop through scenery.
+      this.waitingForEdge = true;
       this.tx = ex; this.ty = ey; this.tz = ez;
     }
     this.snap();
