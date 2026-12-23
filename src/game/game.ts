@@ -4460,11 +4460,14 @@ export class Game {
   }
 
   /** Heals the player by `amount` damage points (HALF_HEART = half a heart) through `heal`. */
-  heal(amount: number, source: string) {
+  heal(amount: number, source: string, sound: 'default' | 'redHeart' = 'default') {
     const ev = this.bus.emit('heal', { amount, source });
     if (ev.cancelled || ev.amount <= 0) return;
-    this.player.hp = Math.min(this.maxHp, this.player.hp + ev.amount);
-    sfx3.heal();
+    const before = this.player.hp;
+    this.player.hp = Math.min(this.maxHp, before + ev.amount);
+    if (sound === 'redHeart') {
+      if (this.player.hp > before) sfx3.heartPickup();
+    } else sfx3.heal();
   }
 
   /** Whether the touch would take a heart of this kind now: the magnet only pulls the hearts it would take (issue #555). */
@@ -4849,7 +4852,7 @@ export class Game {
       }
     }
     else if (kind === 'bomb') { p.bombs = Math.min(COUNTER_CAP, p.bombs + ev.amount); sfx3.bombPickup(); }
-    else this.heal(ev.amount * HALF_HEART, 'pickup'); // hearts are counted in half-hearts
+    else this.heal(ev.amount * HALF_HEART, 'pickup', 'redHeart'); // hearts are counted in half-hearts
     return true;
   }
 
