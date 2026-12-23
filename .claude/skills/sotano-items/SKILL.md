@@ -90,3 +90,7 @@ When you add an **event**, add a sample payload to `SAMPLES` in the synergy matr
 - [ ] Pool change noted for the iteration's single pin re-record (rule 19).
 - [ ] Exactly one chakra tag, first in `tags` (rule 18).
 - [ ] Classified for the Shadow's mirror: a rule in `MIRROR_RULES` (`src/content/bosses/mirror.ts`, copied, adapted or skipped with its reason) and a row in the table of `docs/design/built/bosses/SHADOW.md` (`tests/shadow-mirror.test.ts`).
+
+### Food and potion consumption growth (0.6)
+
+For consumption-boost practices use one owned copy, initial +14% to its specified statistics and +7 percentage points for each of the first six eligible meals or potions, for seven tiers and maximum +56%. Use `stack.firstDouble` with `initial: 1`, `max: 7`; do not compound per tier. Preserve each practice's food/potion eligibility and compare tests and book/editor text in both languages. Existing legacy Share Your Food behavior is pending its separate approved redesign and is not standardized as part of issue #1195.

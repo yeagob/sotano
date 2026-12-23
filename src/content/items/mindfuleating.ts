@@ -1,12 +1,12 @@
 import { pal } from '../palette';
 import { defineItem } from '../../items/types';
-import { pct, stackOf, stackOnDrink } from './stacking';
+import { stackOnDrink } from './stacking';
 
 export default defineItem({
   id: 'mindfuleating',
   name: 'Mindful Eating',
   description: 'Taste every bite, notice when you are full, and let the meal settle the body.',
-  effect: 'Every meal you eat: move speed +5%, up to 6 times (starts at 1).',
+  effect: 'Increases your movement speed by 14%. Each of the first six meals adds 7 percentage points, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'meal', 'nourish'],
   color: pal('path.body.glow'),
@@ -64,8 +64,8 @@ export default defineItem({
     ],
     palette: { 'a': 0x282335, 'b': 0x287e69, 'c': 0x4bcf93, 'd': 0x6da57a, 'e': 0x754650, 'f': 0x75b278, 'g': 0xa4ecc5, 'h': 0xffd67a, 'i': 0xfff1cc },
   },
-  stack: stackOf(6, [{ stat: 'moveSpeed', layer: 'add', value: 0.05 }]),
-  hooks: [stackOnDrink('meal', n => ({ value: pct(n, 0.05) }))],
-  messages: { stack: 'Mindful Eating ×{n}: move speed +{value}%' },
-  onGain: api => { api.addStack(1); },
+  stackable: false,
+  stack: { max: 7, initial: 1, firstDouble: true, stats: [{ stat: 'moveSpeed', layer: 'mul', value: 1.07 }] },
+  hooks: [stackOnDrink('meal', n => ({ value: Math.round((n + 1) * 7) }), true)],
+  messages: { stack: 'Mindful Eating ({n}/7): movement speed +{value}%' },
 });
