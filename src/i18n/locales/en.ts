@@ -429,7 +429,7 @@ const messages = {
   'toll.costNone': 'Nothing chosen yet. Staying spends nothing.',
   'toll.costBonus': 'Bonus hearts disappear whole.',
   'toll.costBonusNoBase': 'Base health stays the same.',
-  'toll.costBase': 'Containers stay intact.',
+  'toll.costBase': 'Each red heart costs one full heart of health. Containers stay intact.',
   'toll.costNow': 'It hurts: health {hpFrom} → {hpTo} hearts.',
   'toll.cannot': 'That choice cannot be paid: a base heart cannot be the last one, and some health must stay.',
   'toll.sec.item': 'Practices',

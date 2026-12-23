@@ -2293,7 +2293,7 @@ export class Hud {
       return `<button type="button" class="tile${picked ? ' on' : ''}${id === cur ? ' cur' : ''}" data-id="${id}" aria-pressed="${picked}">${image}<span class="lbl">${esc(label)}</span></button>`;
     };
     const section = (key: MessageKey, body: string) => (body ? `<h3>${th(key)}</h3>${body}` : '');
-    // each heart is its own tile: base hearts with the health they hold, bonus hearts by their type
+    // each heart is its own tile, with its current fill; the cost preview states the full red-heart charge
     const hearts = heartTollIds(p.hp, p.layers).map(id => {
       const [kind, at] = id.split(':'), i = Number(at);
       if (kind === 'heart') return tile(id, hudIconUrl(HUD_ICONS.heart), tollHeartLabel(t('toll.heart'), heartQuarters(p.hp, i)));

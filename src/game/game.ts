@@ -10672,7 +10672,7 @@ export class Game {
     p.keys -= keys;
     p.bombs -= bombs;
     for (const uid of items) this.loseItemCopy(uid);
-    // a base heart gives the health it holds, never its container; a bonus heart goes whole and leaves base health alone
+    // each selected base heart costs one whole heart of red health, never its container; bonus hearts go whole
     p.hp = plan.hp;
     this.clampHealth();
     for (const j of [...plan.layers].sort((a, b) => b - a)) this.heartLost(p.layers.splice(j, 1)[0].kind);

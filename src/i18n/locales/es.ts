@@ -1070,7 +1070,7 @@ export const ES: Catalog = {
     'toll.costNone': 'Aún no has elegido nada. Quedarte no gasta nada.',
     'toll.costBonus': 'Los corazones extra desaparecen enteros.',
     'toll.costBonusNoBase': 'Tu salud base no cambia.',
-    'toll.costBase': 'Contenedores intactos.',
+    'toll.costBase': 'Cada corazón rojo cuesta un corazón entero de vida. Contenedores intactos.',
     'toll.costNow': 'Te hace daño: salud {hpFrom} → {hpTo} corazones.',
     'toll.cannot': 'Esa elección no se puede pagar: un corazón base no puede ser el último, y debe quedar algo de vida.',
     'toll.sec.item': 'Prácticas',

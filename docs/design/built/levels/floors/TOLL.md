@@ -25,7 +25,7 @@ The hearts are listed one by one, each with its own tile: every base heart that 
 
 ## What a heart costs
 
-- **A base heart** gives the health it holds, and only that: it never takes a heart container, so the capacity stays the same. A part-filled base heart gives its own part, never a whole heart and never rounded. Some health must stay: a payment that would leave you with none is refused.
+- **A base heart** costs one whole heart (8 damage points) of red health, even if the selected tile is partly filled. It never takes a heart container, so the capacity stays the same, and cannot use bonus-heart health for the difference. Some health must stay: a payment that would leave you with none is refused.
 - **A bonus heart** (blue, stone, berserker) goes whole, with whatever it still holds. It never takes base health.
 - The toll never lowers the capacity (`maxHearts`): no stat change, and nothing to restore at a new run (fixed in the 0.3.1-alpha.f3 hotfix; before it a base heart also took a container).
 

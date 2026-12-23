@@ -1,4 +1,4 @@
-// The toll takes the exact hearts chosen (issue #155): each base heart with the health it holds, each bonus heart
+// The toll takes the exact hearts chosen (issue #155): each base heart for one full heart of red health, each bonus heart
 // whole, and nothing else. A base heart never costs a container: the capacity stays. The rules are pure
 // (src/game/toll.ts); payToll runs on the real Game method over a stand-in that holds only what it reads, as in
 // game-realm-passage.test.ts.
@@ -39,16 +39,16 @@ describe('the toll lists each heart on its own', () => {
     expect(heartTollIds(8, [])).toEqual(['heart:0']);
   });
 
-  it('charges a partly filled base heart with the health it holds, never rounded to a whole one', () => {
+  it('reports the visible amount of health in each base heart, including a partial one', () => {
     expect([0, 1, 2].map(i => baseFill(20, i))).toEqual([8, 8, 4]);
     expect(baseFill(20, 3)).toBe(0);
   });
 });
 
 describe('the toll plan: exactly the hearts chosen', () => {
-  it('mixed types: a base heart gives its health, a bonus heart goes whole', () => {
+  it('mixed types: each selected base heart costs one whole heart, a bonus heart goes whole', () => {
     const plan = heartTollPlan(20, [blue(), stone()], [2], [1]);
-    expect(plan).toEqual({ hp: 16, layers: [1], lost: 4 });
+    expect(plan).toEqual({ hp: 12, layers: [1], lost: 8 });
   });
 
   it('a bonus heart alone leaves base health as it is', () => {
@@ -81,8 +81,21 @@ describe('the toll plan: exactly the hearts chosen', () => {
     expect(heartTollPlan(4, [blue()], [], [0])).toEqual({ hp: 4, layers: [0], lost: 0 });
   });
 
-  it('a partly filled base heart at the top leaves the full ones beneath it', () => {
-    expect(heartTollPlan(20, [], [2], [])).toEqual({ hp: 16, layers: [], lost: 4 });
+  it('a partly filled base heart costs the same as a full one', () => {
+    expect(heartTollPlan(20, [], [2], [])).toEqual({ hp: 12, layers: [], lost: 8 });
+  });
+
+  it('multiple red hearts each cost one full heart, including the partial tile', () => {
+    expect(heartTollPlan(20, [blue()], [0, 2], [])).toEqual({ hp: 4, layers: [], lost: 16 });
+    expect(heartTollPlan(20, [blue()], [0, 1, 2], [])).toBeNull();
+    expect(heartTollPlan(4, [blue()], [0], [])).toBeNull();
+  });
+
+  it('does not accept an invalid red or bonus index, even outside the UI', () => {
+    for (const index of [-1, 0.5, NaN, Infinity]) {
+      expect(heartTollPlan(20, [blue()], [index], [])).toBeNull();
+      expect(heartTollPlan(20, [blue()], [], [index])).toBeNull();
+    }
   });
 
   it('no choice spends nothing: the plan keeps every point and heart', () => {
@@ -136,10 +149,10 @@ describe('paying the toll on the game', () => {
     expect(g.stats.get('maxHearts')).toBe(3);
   });
 
-  it('a base heart gives the health it holds and keeps its container', () => {
+  it('a partially filled base heart costs one whole heart and keeps its container', () => {
     const g = tollRig(1, { hp: 20, layers: [blue()] });
     expect(Game.prototype.payToll.call(g, 1, ['heart:2', 'bomb:0'])).toBe(true);
-    expect(g.player.hp).toBe(16);
+    expect(g.player.hp).toBe(12);
     expect(g.player.layers).toEqual([blue()]);
     expect(g.stats.get('maxHearts')).toBe(3);
     expect(g.player.bombs).toBe(0);
@@ -173,8 +186,27 @@ describe('paying the toll on the game', () => {
   it('a base heart never takes a container, so the capacity stays after the toll', () => {
     const g = tollRig(1, { hp: 20, layers: [] });
     expect(Game.prototype.payToll.call(g, 1, ['heart:2', 'key:0'])).toBe(true);
-    expect(g.player.hp).toBe(16);
+    expect(g.player.hp).toBe(12);
     expect(g.stats.get('maxHearts')).toBe(3);
+  });
+
+  it('multiple red picks including a partial tile charge full red hearts, once, and open the hole', () => {
+    const g = tollRig(1, { hp: 20, layers: [blue()] });
+    expect(g.payToll(1, ['heart:0', 'heart:2'])).toBe(true);
+    expect(g.player.hp).toBe(4);
+    expect(g.player.layers).toEqual([blue()]);
+    expect(g.st.open).toBe(true);
+    expect(g.payToll(1, ['heart:0', 'heart:2'])).toBe(false);
+    expect(g.player.hp).toBe(4);
+  });
+
+  it('refuses insufficient red life without charging any selected resources or opening the hole', () => {
+    const g = tollRig(2, { hp: 12, layers: [blue()] });
+    expect(g.payToll(2, ['heart:0', 'heart:1', 'key:0'])).toBe(false);
+    expect(g.player.hp).toBe(12);
+    expect(g.player.keys).toBe(2);
+    expect(g.player.layers).toEqual([blue()]);
+    expect(g.st.open).toBe(false);
   });
 
   it('a practice floor still asks for practices, not hearts', () => {
