@@ -122,6 +122,31 @@ function kept(store: MetaStore) {
 }
 
 describe('the autosave in a whole Game (#497)', () => {
+  it('continues a pre-unique Acceptance run with all earned containers, while Rebirth carries only one', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g } = await game(encodeSeed(42), store, runs);
+    expect(settle(g)).toBeNull();
+    const legacy = g.snapshot(7000)!;
+    legacy.practices.items.push('acceptance', 'acceptance');
+    legacy.player.hp = 28; // five earned containers, some health missing
+    expect(g.resume(legacy)).toEqual({ ok: true });
+    expect(g.inventory.copyCount('acceptance')).toBe(2);
+    expect(g.maxHp).toBe(40);
+    expect(g.player.hp).toBe(28); // pickup healing never runs on Continue
+    expect(g.grant('acceptance')).toBe(false);
+    expect(g.player.hp).toBe(28);
+    expect((g as Any).pools.isTaken('acceptance')).toBe(true);
+    expect(settle(g)).toBeNull();
+    const again = g.snapshot(8000)!;
+    expect(again.practices.items.filter(i => i === 'acceptance')).toHaveLength(2);
+    expect(g.resume(again)).toEqual({ ok: true });
+    expect(g.player.hp).toBe(28);
+    g.newRun(42, g.inventory.serialize(true));
+    expect(g.inventory.copyCount('acceptance')).toBe(1);
+    expect(g.maxHp).toBe(32);
+    expect(g.grant('acceptance')).toBe(false);
+  });
+
   it('keeps the legacy branch lottery, copies and Continue; new branch gifts are unique and Rebirth retains only legitimate gifts', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const { g, autosave } = await game(encodeSeed(42), store, runs);

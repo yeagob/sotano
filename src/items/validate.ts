@@ -37,7 +37,7 @@ export function validateItem(d: ItemDef): string[] {
   if (d.rarity !== undefined && d.rarity !== 'special' && d.rarity !== 'unique') e.push(`${at}: rarity must be 'special' or 'unique'`);
   if (d.rarity === 'unique' && !((d.pools.secret ?? 0) > 0)) e.push(`${at}: a unique practice lives only in the secret pool`);
   if (d.stackable !== undefined && typeof d.stackable !== 'boolean') e.push(`${at}: stackable must be true or false (absent means true)`);
-  if (d.maxCopies !== undefined && (d.stackable === false || !Number.isInteger(d.maxCopies) || d.maxCopies < 2)) e.push(`${at}: maxCopies must be an integer >= 2 for a stackable practice`);
+  if (d.maxCopies !== undefined && (!Number.isInteger(d.maxCopies) || (d.stackable === false ? d.maxCopies !== 1 : d.maxCopies < 2))) e.push(`${at}: maxCopies must be 1 for a unique practice or an integer >= 2 for a stackable practice`);
   // Each icon is a square on one of the two supported grids, with a colour for every opaque key.
   const rows = d.icon?.rows ?? [];
   if (![LEGACY_ITEM_ICON_SIZE, DETAILED_ITEM_ICON_SIZE].includes(rows.length) || rows.some(r => r.length !== rows.length)) {

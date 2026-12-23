@@ -6,7 +6,7 @@ export default defineItem({
   id: 'herbalism',
   name: 'Stay Hydrated',
   description: "We’re mostly water. When we don’t stay hydrated, we lose strength.",
-  effect: 'Increases your force by 14%. Each of the first six potions adds 7 percentage points, up to 56%.',
+  effect: 'Increases your force by 14%. Each of the first six potions adds another 7%, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'potion', 'nourish'],
   color: pal('path.body.glow'),

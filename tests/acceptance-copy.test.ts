@@ -7,8 +7,8 @@ it('describes the bomb protection and heart container in both languages', () => 
   const previous = locale();
   try {
     setLocale('es');
-    expect(itemText(acceptance).effect).toBe('Las explosiones de tus bombas ya no te dañan. +1 contenedor de corazón.');
+    expect(itemText(acceptance).effect).toBe('Las explosiones de tus bombas ya no te dañan. +1 contenedor de corazón lleno, y cura dos corazones adicionales.');
     setLocale('en');
-    expect(itemText(acceptance).effect).toBe('Your own bomb explosions no longer damage you. +1 heart container.');
+    expect(itemText(acceptance).effect).toBe('Your own bomb explosions no longer damage you. +1 filled heart container, and heals two additional hearts.');
   } finally { setLocale(previous); }
 });

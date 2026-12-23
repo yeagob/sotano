@@ -6,7 +6,7 @@ export default defineItem({
   id: 'harahachibu',
   name: 'Eat Without Filling Up',
   description: "When you eat until you’re too full, your body feels clumsy and heavy.",
-  effect: 'Increases your jump height by 14%. Each of the first six meals adds 7 percentage points, up to 56%.',
+  effect: 'Increases your jump height by 14%. Each of the first six meals adds another 7%, up to 56%.',
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'meal', 'nourish'],
   color: pal('path.body.glow'),
