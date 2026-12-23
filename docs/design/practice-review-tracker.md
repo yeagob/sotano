@@ -88,8 +88,9 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `self-distancing` | Dar un paso atrás | Diseño aprobado; icono de huellas pendiente aprobación |
 | `secondbrain` | Hacer una lista de tareas | Diseño aprobado; icono de lista pendiente aprobación |
 | `satori` | Cultivar el silencio | Aprobado; pendiente integración |
+| `prometheus` | Cuidar los límites | Diseño aprobado; pendiente integración |
 
-Siguiente: `prometheus`; quedan cuatro de las catorce originales. Ceremonia del té conserva su diseño; no forma parte de estas catorce. La rama conjunta se integrará únicamente cuando se cierren las revisiones restantes.
+Siguiente: `pressurevalve`; quedan tres de las catorce originales. Ceremonia del té conserva su diseño; no forma parte de estas catorce. La rama conjunta se integrará únicamente cuando se cierren las revisiones restantes.
 
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.

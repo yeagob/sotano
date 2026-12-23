@@ -29,6 +29,10 @@ export interface ItemApi {
   rng(): Rng;
   /** Game time in seconds (advances only while the game runs; the sandbox steps it too). */
   time(): number;
+  /** Elapsed run time, continuous across Continue; optional for legacy hosts. */
+  runTime?(): number;
+  /** Stable room key of a real projection or boss; creatures, players and missing actors return null. */
+  projectionRoom?(id: ActorId): string | null;
   /** Scratch numbers kept per practice (or synergy) for the whole run: shared by its copies, dropped
    *  when the last copy is lost. For timers and per-room caps. Never saved. */
   memory(): Record<string, number>;

@@ -83,7 +83,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Self-Compassion](emotion/SELF-COMPASSION.md) | Emotion | 2 | treasure rooms |
 | [Mender's Thread](emotion/MENDERS-THREAD.md) | Emotion | 3 | the Mender only, once a run (promised) |
 | [Symbolic Act](emotion/SYMBOLIC-ACT.md) | Emotion | 3 | treasure rooms |
-| [Stolen Fire](FIRE.md) | Emotion | 3 | treasure rooms |
+| [Respecting Boundaries](FIRE.md) | Emotion | 3 | treasure rooms |
 | [Systemic Constellation](emotion/SYSTEMIC-CONSTELLATION.md) | Emotion | 3 | treasure rooms |
 | [Pressure Valve](BOMBS.md#1-pressure-valve-pressurevalve) | Emotion | 2 | treasure rooms |
 | [Be Open to the Unexpected](BOMBS.md#4-be-open-to-the-unexpected-serendipity) | Emotion | 2 | treasure rooms |

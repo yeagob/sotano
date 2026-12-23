@@ -1339,8 +1339,8 @@ const messages = {
   'teach.tummo.lesson': 'Warmth can be made, not only waited for. When you feel cold or discouraged, bring your attention to your belly and your breath, and let the heat gather there for a few minutes. Then carry that steadiness into what you were about to do.',
   'teach.firewalking.quote': "When everything around you is burning, you don’t have to burn with it.",
   'teach.firewalking.lesson': "When everything around you speeds up, you don’t have to respond at the same pace. Pause, breathe, and ask yourself what deserves your attention right now. Staying calm means not getting swept up in the intensity of what’s happening.",
-  'teach.prometheus.quote': 'A flame shared is not a flame lost.',
-  'teach.prometheus.lesson': 'Knowledge, kindness and courage do not run out when you give them away. Share what helped you with someone who needs it, and notice that you keep it too.',
+  'teach.prometheus.quote': 'Everyone needs their own space. Learn to recognise and respect it.',
+  'teach.prometheus.lesson': 'Personal space looks different to everyone. What feels like closeness to you may be too much for someone else. Listen, ask, and respect each person’s signals, without assuming that their boundaries are the same as yours.',
 
   // ── paths (item tags) ──
   'path.body': 'body',

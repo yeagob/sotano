@@ -1334,8 +1334,8 @@ export const ES: Catalog = {
     'teach.tummo.lesson': 'El calor también se puede producir, no solo esperar. Cuando sientas frío o desánimo, lleva la atención al vientre y a la respiración, y deja que el calor se junte allí unos minutos. Luego lleva esa firmeza a lo que ibas a hacer.',
     'teach.firewalking.quote': "Cuando todo arde alrededor, no tienes por qué arder tú también",
     'teach.firewalking.lesson': "Cuando todo se acelera a tu alrededor, no tienes que responder a la misma velocidad. Haz una pausa, respira y pregúntate qué merece tu atención ahora. No perder la calma es no dejarte arrastrar por la intensidad de lo que está ocurriendo",
-    'teach.prometheus.quote': 'Una llama compartida no es una llama perdida.',
-    'teach.prometheus.lesson': 'El conocimiento, la amabilidad y el valor no se acaban al darlos. Comparte lo que te ayudó con alguien que lo necesite, y nota que tú también lo conservas.',
+    'teach.prometheus.quote': 'Cada persona necesita su propio espacio. Aprende a reconocerlo y respetarlo',
+    'teach.prometheus.lesson': 'El espacio personal no se ve igual para todo el mundo. Lo que para ti es cercanía, para otra persona puede ser demasiado. Escucha, pregunta y respeta las señales de cada quien, sin dar por hecho que sus límites son los tuyos',
 
     'path.body': 'cuerpo',
     'path.mind': 'mente',
@@ -2263,10 +2263,9 @@ export const ES: Catalog = {
         effect: 'El fuego nunca te hace daño. Estar en el fuego cura un cuarto de corazón cada 3 segundos (hasta 1 corazón por sala). La lava sigue quemando.',
       },
       prometheus: {
-        name: 'Fuego robado',
-        description: 'El fuego que se lleva a otros nunca se pierde para quien lo da.',
-        effect: 'Una intención de cada cinco (20%) es una semilla de fuego. Una semilla negativa estalla al impactar (1.6 bloques, 5 de daño) y prende fuego a los bloques inflamables a menos de 1.5 bloques. La explosión nunca te hace daño. Una semilla positiva te da calor: un cuarto de corazón, como mucho cada 5 segundos y como mucho cuatro veces por piso (un corazón en total), y se recupera al llegar a otro piso o al cambiar de lugar (un teletransporte, un cambio de bioma). El calor a vida completa no gasta nada.',
-        inspiredBy: 'El mito de Prometeo (Hesíodo, Esquilo)',
+        name: 'Cuidar los límites',
+        description: 'Cada persona necesita su propio espacio. Aprende a reconocerlo y respetarlo',
+        effect: 'Una intención de cada cinco (20 %) es una semilla de fuego, un 40 % más grande. La semilla negativa estalla al impactar (1,6 bloques, 5 de daño) y prende fuego a los bloques inflamables a menos de 1,5 bloques, sin hacerte daño. La positiva, al impactar en una proyección, te cura además un cuarto de corazón, como máximo cada 5 segundos y medio corazón por sala. A vida completa no consume curación.',
       },
       'self-distancing': {
         name: 'Dar un paso atrás',

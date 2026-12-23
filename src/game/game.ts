@@ -3566,6 +3566,12 @@ export class Game {
       held: () => this.player.hand.filter((c): c is number => typeof c === 'number'),
       rng: () => this.rng.stream('drops'), // replaced per item copy by the inventory
       time: () => this.time,
+      runTime: () => Math.max(0, this.time - this.playStart),
+      projectionRoom: id => {
+        const e = this.egoEnemies?.get(id) ?? this.enemies.get(id);
+        if (!e || e.spec.kind === 'creature') return null;
+        return `${this.egoEnemies ? 'ego' : this.realm}:${e.room}`;
+      },
       memory: () => ({}), // replaced per practice by the inventory
       materialAt: (x, y, z) => (this.egoWorld??this.world).get(x, y, z),
       damageBlock: (x, y, z, a, kind, src) => this.damageBlock(x, y, z, a, kind, src),

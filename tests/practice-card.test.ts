@@ -607,8 +607,8 @@ describe('reviewed practice phrases and teaching', () => {
 
 it.each(['en', 'es'])('no practice explains its copies in its effect text (#950, owner; %s)', lang => {
   setLocale(lang);
-  // Affirmation copies blocks: a verb, not a stack of the practice
-  const copies = ITEMS.filter(d => d.id !== 'affirmation' && /\bcop(y|ies)\b|\bcopias?\b|\bstacks?\b|\bacumula/i.test(itemText(d).effect));
+  // Affirmation copies blocks and Respecting the Unexpected copies resources, not copies of the practice.
+  const copies = ITEMS.filter(d => d.id !== 'affirmation' && d.id !== 'serendipity' && /\bcop(y|ies)\b|\bcopias?\b|\bstacks?\b|\bacumula/i.test(itemText(d).effect));
   expect(copies.map(d => d.id)).toEqual([]);
 });
 

@@ -11,7 +11,7 @@ const offset = (t: number, z: number, strand: number) => lifeHelixPoint(origin, 
 
 function setup(solid: IntentHooks['solid'] = () => false) {
   const scene = new THREE.Scene();
-  const hits: { id: number; time: number; polarity: string }[] = [];
+  const hits: { id: number; time: number; polarity: string; tags: Set<string>; radius: number }[] = [];
   let now = 0;
   let target = offset(.24, 2.4, 0);
   const intents = new Intents(scene, {
@@ -19,7 +19,7 @@ function setup(solid: IntentHooks['solid'] = () => false) {
     enemyAt: (x, y, z, r) => Math.hypot(target.x-x, target.y-y, target.z-z) < r + .21 ? 19 : -1,
     enemyCenter: (_id, out) => out.copy(target),
     helixAimAt: (x,y,z) => Math.hypot(target.x-x,target.y-y,target.z-z)<.21,
-    hitEnemy: (id, _vel, spec) => hits.push({ id, time: now, polarity: spec.polarity }),
+    hitEnemy: (id, _vel, spec) => hits.push({ id, time: now, polarity: spec.polarity, tags: new Set(spec.tags), radius: spec.radius }),
     hit() {}, splash() {}, nearestBlock: () => null, nearestEnemy: () => null,
   });
   return { scene, intents, hits, setTarget: (p: THREE.Vector3) => { target = p; }, tick: (dt: number) => { now += dt; intents.update(dt); } };
@@ -71,6 +71,19 @@ describe('Hélice de vida', () => {
     expect(scene.children.some(n => n instanceof THREE.InstancedMesh && n.geometry instanceof THREE.CylinderGeometry && n.count>0)).toBe(true);
     intents.clear();
     expect(scene.children.some(n => n instanceof THREE.InstancedMesh && n.geometry instanceof THREE.CylinderGeometry && n.count>0)).toBe(false);
+  });
+
+  it('carries a selected positive fire seed through actual wake contacts without retagging or resizing', () => {
+    const {intents,hits,tick,setTarget}=setup();
+    setTarget(origin.clone().addScaledVector(forward,3));
+    const spec=intentFromStats(BASE_STATS,'positive');
+    spec.tags.add('fireSeed'); spec.radius*=1.4;
+    for(let i=0;i<120;i++){
+      if(i%11===0)intents.fireLifeHelix(spec,origin,forward,new THREE.Vector3(),.185);
+      tick(1/60);
+    }
+    expect(hits.length).toBeGreaterThan(0);
+    for(const hit of hits){expect(hit.tags.has('fireSeed')).toBe(true);expect(hit.polarity).toBe('positive');expect(hit.radius).toBeCloseTo(spec.radius);}
   });
 
   it.each([2,4,7])('actually hits the aimed fixed target at %s blocks', distance => {
