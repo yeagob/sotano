@@ -4,7 +4,7 @@ import { DRINK_IDS } from '../src/content/potions';
 import { ECHO, ICE, VEGAN_RECIPES, resolve, topMatches } from '../src/content/recipes';
 import { recipeBook } from '../src/game/recipe-book';
 import { ECHO_ITEMS } from '../src/content/echo';
-import { brew, feed, newAlembic } from '../src/game/alembic';
+import { brew, feed, newAlembic, HIT_GAP, tick } from '../src/game/alembic';
 import { createBus } from '../src/game/events';
 import { setLocale } from '../src/i18n';
 import { materialName } from '../src/i18n/content';
@@ -30,6 +30,9 @@ describe('plant and mineral recipes', () => {
         expect(topMatches(order)).toHaveLength(1);
         const lab = newAlembic();
         order.forEach(material => expect(feed(lab, material)).toBe('fed'));
+        expect(brew(lab, 'negative', createBus(), 0, 0, 0)).toEqual({ result: 'needs-positive', flask: null });
+        expect(lab.bulb).toEqual(order);
+        tick(lab, HIT_GAP);
         expect(brew(lab, 'positive', createBus(), 0, 0, 0).flask).toEqual(resolve(order));
         expect(lab.bulb).toEqual([]);
         const f = resolve(order);

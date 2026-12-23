@@ -28,7 +28,7 @@
         },
         "roots-bridge": {
           "north": { "id": "1-map-n", "layout": "lesson", "title": "Map", "text": "Open the map from the menu. Use + and −. Dots mark uncollected items in every room you’ve visited on this floor.", "image": "lesson/ring", "key": "map" },
-          "south": { "id": "1-minimap-s", "layout": "lesson", "title": "Brewing potions", "text": "Add 3 ingredients, then cast a good intention, and you'll make a potion. After three uses, the still cools down.", "image": "lesson/alembic", "key": "place" }
+          "south": { "id": "1-minimap-s", "layout": "lesson", "title": "Brewing potions", "text": "Add up to 3 ingredients. Use a negative intention for parts of beings, or a positive one for plants and minerals. The still cools after three uses.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-seal": {
           "north": { "id": "1-keys-bombs-n", "layout": "plate", "title": "Beings of Imagination", "subtitle": "Wonder", "text": "Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear.", "image": "bestiary/wonder", "note": "Grow them for a possible gift." },
@@ -65,7 +65,7 @@
           "south": { "id": "2-alembic-s", "layout": "lesson", "title": "The alembic", "text": "Some floors have an alembic. Add ingredients to brew potions with unique effects.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-dig": {
-          "north": { "id": "2-ingredients-n", "layout": "lesson", "title": "Ingredients", "text": "You can use parts of creatures and blocks. Combine 3 and launch a good intention to brew a potion. Max 3.", "image": "lesson/alembic-ingredients" },
+          "north": { "id": "2-ingredients-n", "layout": "lesson", "title": "Ingredients", "text": "Use up to 3 parts of beings or blocks. Parts require a negative intention; plants and minerals require a positive one.", "image": "lesson/alembic-ingredients" },
           "south": { "id": "2-heart-red-s", "layout": "lesson", "title": "Eating and drinking", "text": "Select the meal or potion in your active hand and use the control below to consume it.", "image": "lesson/drink", "key": "drink" }
         },
         "roots-mend": {

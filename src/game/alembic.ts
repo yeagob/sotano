@@ -1,12 +1,11 @@
-// The laboratory's alembic (docs/design/not-built/practices/potions/BREWING-RULES.md §1, approved
-// 2026-10-28). Its bulb takes three things from the hand. A positive intention brews: one of the
-// three brews is spent and what was fed is gone for good. A negative intention boils the bulb off
-// with no brew spent. After the third brew the alembic goes cold and takes nothing more.
+// The alembic holds up to three ingredients. Any mixture containing a being's part
+// brews with a negative intention; block-only mixtures brew with a positive intention.
+// Wrong polarity preserves both ingredients and brew uses, with feedback in the game.
 
 import type { Polarity } from '../combat/polarity';
 import type { Carried } from '../entities/player';
 import { POTIONS, type Flask } from '../content/potions';
-import { resolve } from '../content/recipes';
+import { partsOf, resolve } from '../content/recipes';
 import type { GameBus } from './events';
 
 /** Things the bulb holds at once. A fourth bounces off (BREWING-RULES §2). */
@@ -26,7 +25,12 @@ export interface Alembic {
 }
 
 export type FeedResult = 'fed' | 'full' | 'cold';
-export type HitResult = 'brew' | 'boil' | 'empty' | 'cold' | 'cool';
+export type HitResult = 'brew' | 'needs-positive' | 'needs-negative' | 'empty' | 'cold' | 'cool';
+
+/** Mixed ingredients follow their being parts; otherwise the mixture is plant/mineral. */
+export function brewPolarity(bulb: readonly Carried[]): Polarity {
+  return partsOf(bulb).length ? 'negative' : 'positive';
+}
 
 export function newAlembic(unlimited = false): Alembic {
   return { bulb: [], brews: BREWS, cool: 0, ...(unlimited ? { unlimited: true } : {}) };
@@ -50,8 +54,8 @@ export function hit(a: Alembic, polarity: Polarity): HitResult {
   a.cool = HIT_GAP;
   if (isCold(a)) return 'cold';
   if (!a.bulb.length) return 'empty';
+  if (polarity !== brewPolarity(a.bulb)) return brewPolarity(a.bulb) === 'negative' ? 'needs-negative' : 'needs-positive';
   a.bulb = [];
-  if (polarity === 'negative') return 'boil';
   if (!a.unlimited) a.brews--;
   return 'brew';
 }
