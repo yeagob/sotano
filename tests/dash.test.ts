@@ -196,9 +196,9 @@ describe('the Player dashes through the voxel collision', () => {
     expect(low.p.body.y + low.p.body.h).toBeLessThanOrEqual(2 + 1e-6);
   });
 
-  it('after a dash the vertical speed restarts at 0: no fall build-up', () => {
+  it('after an aimed vertical dash the vertical speed restarts at 0: no fall build-up', () => {
     const r = rig(world());
-    r.p.spawnAt(2.5, 3, 0.5); r.p.yaw = 0; r.p.pitch = 0.2;
+    r.p.spawnAt(2.5, 3, 0.5); r.p.yaw = 0; r.p.pitch = 0.4;
     r.step(0.01, 'forward');
     for (let i = 0; i < 17; i++) r.step(0.01);
     // the frame the dash ends: the rise is over and the vertical speed is back at 0 (gravity has not yet run)

@@ -11297,7 +11297,7 @@ export class Game {
     // own blocks (a chest's contents would otherwise fall through the world and be taken at y < -10, issue #871)
     const solidObjects = phasing ? (x: number, y: number, z: number) => this.solid(x, y, z) || (walk && this.lavaSurface(x, y, z, feet0)) : solid;
     const below = this.below;
-    const dashFrom = { x: b.x, y: b.y, z: b.z }, dashing = this.player.dashT > 0, wasGround = b.onGround;
+    const dashFrom = { x: b.x, y: b.y, z: b.z }, dashing = this.player.dashT > 0, wasGround = b.onGround, wasAirTravel = this.player.airTravelActive;
     // the branch courses move before the body does, and carry it when it stands on a moving piece (BRANCHES.md)
     if (below) for (const c of this.courses) c.update(this.time, dt, this.dw, b);
     const skyAir = !below && this.realm === 'sky' && !this.egoGodsVisual ? this.skyAirForces() : null;
@@ -11368,7 +11368,11 @@ export class Game {
     if (below && b.onGround) this.groundBand = bandOf(b.y);
     if (this.player.dashStarted) this.dashFx();
     if (dashing || this.player.dashStarted) {
-      this.dashTrail(dashFrom); this.dashAura(); this.dashSpeedStreaks(); this.dashStrike(dashFrom);
+      if (!wasAirTravel || this.player.airTravelActive) { this.dashTrail(dashFrom); this.dashAura(); this.dashSpeedStreaks(); }
+      this.dashStrike(dashFrom);
+    } else if (this.player.airTravelActive) {
+      // The rest of the dry flight stays visible, but does not deal damage or excavate again.
+      this.dashTrail(dashFrom); this.dashAura(); this.dashSpeedStreaks();
     } else if (this.player.sandGliding) this.duneTrail(dashFrom, !!cloudDune);
     this.clampHealth();
     this.updateHearts(dt);
