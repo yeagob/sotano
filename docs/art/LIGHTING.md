@@ -184,3 +184,7 @@ Only the new realm uses the cave atlas, baked wall facets and black distance fog
 The tree and outer structures share the scenic fog colour and atlas sampling limit. Increase the texture footprint gradually with horizontal range. Keep the crown and roofs legible while blending the foot into the local atmosphere. Tree contact shading fades between 390 and 650 blocks. The two tree resolutions share complementary pixel coverage only from 280 to 328 blocks.
 
 Measure outer visibility from the entrance (500 blocks) and the native handoff from the model centre (102–150). The worker supplies local ground heights, bounded below by water level at the harbour. The mountain also needs its seeded summit beyond the streamed terrain. Its 33 × 33 grid reuses the structure material and adds one draw with 2,048 triangles while visible. All these surfaces are visual only.
+
+### Friendship companion
+
+Friendship's additive halo uses 0.225 opacity (half the original 0.45); Teachers keeps 0.45. No scene lamp is added. Neither sprite changes size. The Friend fades with its halo when the view would carry it across the central sightline.

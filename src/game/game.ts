@@ -34,6 +34,7 @@ import { chakraNames, enemyText, itemText, materialName, partText } from '../i18
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
 import { fireCompanion } from './companion';
+import { FriendshipFrame } from './friendship-frame';
 import { CompanionFlight } from './companion-flight';
 import { FlyingCompanionView } from '../render/flying-companion';
 import { updateComparison } from './comparison-burden';
@@ -585,6 +586,7 @@ export class Game {
   private readonly companionAudio = new MeditationAudio();
   private companionChimes = 0;
   /** The Friendship or Teachers companion flying beside the player (issue #994); the echo leaves from where it is. */
+  private readonly friendshipFrame = new FriendshipFrame();
   private readonly escortFlight = new CompanionFlight();
   private escortView!: FlyingCompanionView;
   private readonly escortSolid = (x: number, y: number, z: number) => this.solid(x, y, z);
@@ -11113,9 +11115,10 @@ export class Game {
     const def = this.inventory?.companion, p = this.player, b = p.body;
     if (!def) { this.escortFlight.reset(); this.escortView.hide(); return; }
     const ex = b.x, ey = b.y + p.eyeHeight, ez = b.z;
-    this.escortFlight.update(dt, ex, ey, ez, -Math.sin(p.yaw), -Math.cos(p.yaw), this.escortSolid);
+    this.escortFlight.update(dt, ex, ey, ez, -Math.sin(p.yaw), -Math.cos(p.yaw), this.escortSolid,
+      def.id === 'friendship' ? this.friendshipFrame.update(p.pitch, this.camera.fov, this.camera.aspect) : undefined);
     const f = this.escortFlight;
-    this.escortView.update(def, f.x, f.y, f.z, { x: ex, y: ey, z: ez });
+    this.escortView.update(def, f.x, f.y, f.z, { x: ex, y: ey, z: ez }, f.opacity);
   }
 
   /** Where the echo leaves from: the flying companion, or undefined before it has a place (the old shoulder origin). */

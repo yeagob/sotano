@@ -2,6 +2,8 @@
 // player in the world, not a sprite pinned to the screen. It follows a loose spot on one side of the view, drifts a little,
 // and when walls or a ceiling take that spot it picks another clear one nearby, or follows the player's own trail to catch up.
 
+import type { FriendshipFrame } from './friendship-frame';
+
 export type SolidAt = (x: number, y: number, z: number) => boolean;
 
 /** Half the side of the box the companion keeps clear of every solid cell, in blocks. */
@@ -51,6 +53,11 @@ export class CompanionFlight {
   /** True while it steers along the player's trail because its own line to the spot is blocked. */
   routing = false;
   private placed = false;
+  private frame?: FriendshipFrame;
+  private obscured = false;
+  private stalled = 0;
+  private exposure = 1;
+  opacity = 1;
   private clock = 0;
   private chooseIn = 0;
   private behind = 0;
@@ -69,13 +76,14 @@ export class CompanionFlight {
   get ready() { return this.placed; }
 
   /** Forget the place: the next update sets it at its spot (a new companion, a new run, a new realm). */
-  reset() { this.placed = false; this.pvx = this.pvy = this.pvz = 0; this.crumbCount = 0; this.crumbHead = 0; this.waypoint = -1; this.routing = false; }
+  reset() { this.exposure = this.opacity = 1; this.stalled = 0; this.placed = false; this.pvx = this.pvy = this.pvz = 0; this.crumbCount = 0; this.crumbHead = 0; this.waypoint = -1; this.routing = false; }
 
   /**
    * One frame. `ex, ey, ez` is the eye; `fx, fz` where the player faces on the ground (need not be unit length).
    * The companion never blocks the player: it is not a body, only a light that keeps out of solid cells.
    */
-  update(dt: number, ex: number, ey: number, ez: number, fx: number, fz: number, solid: SolidAt) {
+  update(dt: number, ex: number, ey: number, ez: number, fx: number, fz: number, solid: SolidAt, frame?: FriendshipFrame) {
+    this.frame = frame;
     const fl = Math.hypot(fx, fz);
     const ux = fl > 1e-6 ? fx / fl : 0, uz = fl > 1e-6 ? fz / fl : -1;
     this.clock += dt;
@@ -83,13 +91,30 @@ export class CompanionFlight {
     this.dropCrumb(ex, ey, ez);
     this.chooseIn -= dt;
     if (!this.placed || this.chooseIn <= 0) { this.chooseIn = CHOOSE_EVERY; this.choose(ex, ey, ez, ux, uz, solid); }
+    if (!this.placed && frame) { this.enter(ex, ey, ez, ux, uz, solid); this.placed = true; return; }
     if (!this.placed) { this.aim(ex, ey, ez, ux, uz, false); this.snap(); this.placed = true; return; }
     this.aim(ex, ey, ez, ux, uz);
     const dx = this.tx - this.x, dy = this.ty - this.y, dz = this.tz - this.z;
     // measured from the eye, not the target: a waypoint of the trail can be near while the player is far
     const far = Math.hypot(ex - this.x, ey - this.y, ez - this.z);
-    this.behind = far > BEHIND_DISTANCE ? this.behind + dt : 0;
-    if (far > LOST_DISTANCE || this.behind > BEHIND_TIME) { this.regather(ex, ey, ez, ux, uz); return; }
+    const behindLimit = frame ? Math.max(BEHIND_DISTANCE, Math.hypot(this.tx - ex, this.ty - ey, this.tz - ez) + 1) : BEHIND_DISTANCE;
+    this.behind = far > behindLimit ? this.behind + dt : 0;
+    const lost = far > Math.max(LOST_DISTANCE, behindLimit + 3) || this.behind > BEHIND_TIME;
+    if (frame) {
+      const current = this.clearance(ex, ey, ez, ux, uz);
+      this.stalled = this.obscured || current === 0 || this.routing ? this.stalled + dt : 0;
+      // Do not jump between two visible points. Recover only once out of sight, or very briefly
+      // fade at the periphery if stuck in plain view. Keep normal turns and walking spring-driven.
+      const recover = lost || (this.spot >= 0 && this.spot < 3 && this.stalled > .24);
+      this.exposure = Math.max(0, Math.min(1, this.exposure + (recover ? -8 : 5) * dt));
+      if (recover && (current === 0 || this.obscured || this.exposure === 0)) {
+        this.enter(ex, ey, ez, ux, uz, solid);
+        return;
+      }
+    } else {
+      this.exposure = this.opacity = 1;
+      if (lost) { this.regather(ex, ey, ez, ux, uz); return; }
+    }
     // a crumb of the trail stands still: no pace towards it
     const k = this.routing ? 0 : PACE;
     this.vx += (STIFF * dx - DAMP * (this.vx - k * this.pvx)) * dt;
@@ -98,6 +123,7 @@ export class CompanionFlight {
     const speed = Math.hypot(this.vx, this.vy, this.vz);
     if (speed > MAX_SPEED) { const k = MAX_SPEED / speed; this.vx *= k; this.vy *= k; this.vz *= k; }
     this.move(dt, solid);
+    if (frame) this.opacity = this.exposure * this.clearance(ex, ey, ez, ux, uz);
   }
 
   /** Is a box of COMPANION_RADIUS round (x, y, z) clear of every solid cell? */
@@ -133,7 +159,8 @@ export class CompanionFlight {
   }
 
   private spotAt(i: number, ex: number, ey: number, ez: number, ux: number, uz: number, out: Float64Array) {
-    const [r, u, f] = COMPANION_SPOTS[i];
+    if (this.frame && i < 3) this.frame.offset(i, out);
+    const [r, u, f] = this.frame && i < 3 ? out : COMPANION_SPOTS[i];
     // right of the facing on the ground is (-uz, 0, ux)
     out[0] = ex - uz * r + ux * f; out[1] = ey + u; out[2] = ez + ux * r + uz * f;
   }
@@ -144,12 +171,14 @@ export class CompanionFlight {
   private choose(ex: number, ey: number, ez: number, ux: number, uz: number, solid: SolidAt) {
     this.spot = -1;
     for (let i = 0; i < COMPANION_SPOTS.length; i++) {
+      if (this.frame && i === 3) continue;
       this.spotAt(i, ex, ey, ez, ux, uz, this.at);
       const [sx, sy, sz] = this.at;
       if (CompanionFlight.boxClear(sx, sy, sz, solid) && CompanionFlight.lineClear(ex, ey, ez, sx, sy, sz, solid)) { this.spot = i; break; }
     }
     this.routing = false; this.waypoint = -1;
     if (!this.placed) return;
+    this.obscured = !!this.frame && !CompanionFlight.lineClear(ex, ey, ez, this.x, this.y, this.z, solid);
     this.aim(ex, ey, ez, ux, uz);
     this.routing = !CompanionFlight.pathClear(this.x, this.y, this.z, this.tx, this.ty, this.tz, solid);
     if (!this.routing) return;
@@ -210,6 +239,30 @@ export class CompanionFlight {
       const nz = this.z + this.vz * h;
       if (CompanionFlight.boxClear(this.x, this.y, nz, solid)) this.z = nz; else this.vz = 0;
     }
+  }
+
+  private clearance(ex: number, ey: number, ez: number, ux: number, uz: number) {
+    const x = this.x - ex, z = this.z - ez;
+    return this.frame!.visibility(-uz * x + ux * z, this.y - ey, ux * x + uz * z);
+  }
+
+  private enter(ex: number, ey: number, ez: number, ux: number, uz: number, solid: SolidAt) {
+    this.routing = false; this.waypoint = -1; this.stalled = 0; this.obscured = false;
+    this.exposure = this.opacity = 0;
+    this.aim(ex, ey, ez, ux, uz, false);
+    if (this.spot >= 0 && this.spot < 3) {
+      for (let edge = 0; edge < 2; edge++) {
+        this.frame!.entry(this.spot, edge, this.at);
+        const [r, u, f] = this.at;
+        const x = ex - uz * r + ux * f, y = ey + u, z = ez + ux * r + uz * f;
+        if (!CompanionFlight.boxClear(x, y, z, solid) || !CompanionFlight.lineClear(ex, ey, ez, x, y, z, solid)
+            || !CompanionFlight.pathClear(x, y, z, this.tx, this.ty, this.tz, solid)) continue;
+        this.tx = x; this.ty = y; this.tz = z; this.snap(); return;
+      }
+      // Both edge entrances are blocked. Remain with the eye, unseen; never pop through scenery.
+      this.tx = ex; this.ty = ey; this.tz = ez;
+    }
+    this.snap();
   }
 
   private regather(ex: number, ey: number, ez: number, ux: number, uz: number) {
