@@ -104,7 +104,7 @@ describe('Apprenticeship', () => {
     const a = newAlembic();
     feed(a, heart);
     if (iced) feed(a, ICE);
-    return brew(a, 'positive', bus, 4, 5, 6).flask!;
+    return brew(a, 'negative', bus, 4, 5, 6).flask!;
   }
 
   it.each([0, 1, 2, 3])('scales both tables at %i copies without stacking recipe ice twice', n => {
@@ -135,7 +135,7 @@ describe('Apprenticeship', () => {
     const r = rig(['apprenticeship', 'apprenticeship']);
     const a = newAlembic();
     feed(a, heart);
-    brew(a, 'negative', r.bus, 4, 5, 6);
+    brew(a, 'positive', r.bus, 4, 5, 6);
     expect(r.heals).toEqual([]);
     const instant = newAlembic();
     feed(instant, ICE);
@@ -157,7 +157,7 @@ describe('Apprenticeship', () => {
     const r = rig(['apprenticeship']);
     const a = newAlembic();
     feed(a, heart);
-    const out = brew(a, 'positive', r.bus, 4, 5, 6);
+    const out = brew(a, 'negative', r.bus, 4, 5, 6);
     expect(out.flask).toEqual({ potion: 'ember-tonic', iced: true });
   });
 
@@ -165,7 +165,7 @@ describe('Apprenticeship', () => {
     const r = rig([]);
     const a = newAlembic();
     feed(a, heart);
-    expect(brew(a, 'positive', r.bus, 4, 5, 6).flask).toEqual({ potion: 'ember-tonic' });
+    expect(brew(a, 'negative', r.bus, 4, 5, 6).flask).toEqual({ potion: 'ember-tonic' });
   });
 });
 
