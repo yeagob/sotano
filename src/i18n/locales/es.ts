@@ -1910,7 +1910,7 @@ export const ES: Catalog = {
       rapport: {
         name: 'Sintonía',
         description: 'Dos cosas que se entienden se pasan la corriente.',
-        effect: 'Las intenciones negativas cargan los cubos sueltos. El tercer impacto detona el cubo como una bomba, donde las bombas funcionan. Al patear o lanzar un cubo cargado, electrocuta a las proyecciones hostiles mientras se mueve: 2 bloques de radio con una carga, 4 y el doble de daño con dos. Las positivas siguen colocando cubos.',
+        effect: 'Las intenciones negativas cargan los cubos sueltos. El tercer impacto detona el cubo como una bomba, donde las bombas funcionan. Al patear o lanzar un cubo cargado, electrocuta a las proyecciones hostiles mientras se mueve.',
       },
       teaceremony: {
         name: 'Ceremonia del té',
