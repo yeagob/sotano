@@ -34,6 +34,7 @@ import { chakraNames, enemyText, itemText, materialName, partText } from '../i18
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
 import { fireCompanion } from './companion';
+import { FriendshipFrame } from './friendship-frame';
 import { CompanionFlight } from './companion-flight';
 import { FlyingCompanionView } from '../render/flying-companion';
 import { updateComparison } from './comparison-burden';
@@ -585,6 +586,7 @@ export class Game {
   private readonly companionAudio = new MeditationAudio();
   private companionChimes = 0;
   /** The Friendship or Teachers companion flying beside the player (issue #994); the echo leaves from where it is. */
+  private readonly friendshipFrame = new FriendshipFrame();
   private readonly escortFlight = new CompanionFlight();
   private escortView!: FlyingCompanionView;
   private readonly escortSolid = (x: number, y: number, z: number) => this.solid(x, y, z);
@@ -1041,7 +1043,8 @@ export class Game {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.autoClear = false;
-    this.input = new Input(canvas);
+    this.input = new Input(canvas, () => !this.backdropOnly && !this.paused && !this.rite.active
+      && !this.hud.newsOpen && !this.hud.bannerOpen && this.worldRuns(this.input.playing));
     this.touch = new TouchControls(this.input);
     // the phone's way back to fullscreen after it was left (#161); its failures use the shared toast
     new FullscreenButton(this.input, key => this.hud.toast(key));
@@ -1320,6 +1323,8 @@ export class Game {
       mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
       rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
+      // Earlier saved runs keep the exact generated pedestal and pickup location.
+      ...(resume ? (resume.rootsExitAltarBehind === undefined ? {} : { rootsExitAltarBehind: resume.rootsExitAltarBehind }) : { rootsExitAltarBehind: true }),
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
       echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
       staircase: resume ? resume.staircase : this.keeper.staircase,
@@ -2123,6 +2128,7 @@ export class Game {
       // the Roots' mastery level, read once at run start (REWARDS §4-§6); only floor 0 reads it
       mastery: this.runMastery,
       rootsCurve: rootsCurveOf(this.startInputs.rootsCurve),
+      rootsExitAltarBehind: this.startInputs.rootsExitAltarBehind,
       // the global difficulty (#352): more projections in each room above level 0, on the room's own roster fork
       difficulty: this.runDifficulty,
     });
@@ -7024,7 +7030,8 @@ export class Game {
     if (!tags) return;
     // a boss's shed rubble just lands: its mark goes, and nothing (no item) hears about it
     if (tags.size === 1 && tags.has('shed')) { this.debris.tags[i] = null; return; }
-    const ev = this.bus.emit('debrisImpact', { cube: i, x, y, z, material: this.debris.material[i], speed, tags, keepTags: false, destroy: false });
+    const ev = this.bus.emit('debrisImpact', { cube: i, handThrown: this.debris.handThrown[i] === 1, x, y, z, material: this.debris.material[i], speed, tags, keepTags: false, destroy: false });
+    this.debris.handThrown[i] = 0;
     if (ev.destroy) { this.debris.remove(i); return; }
     if (!ev.keepTags) this.debris.tags[i] = null;
   }
@@ -7063,6 +7070,7 @@ export class Game {
       if (kick.cancelled) continue;
       d.launch(i, (kx / kl) * kick.speed, kick.lift, (kz / kl) * kick.speed);
       d.thrown[i] = 0;
+      d.handThrown[i] = 0;
       d.kicked[i] = 1;
       d.armRapport(i);
       d.tags[i] = kick.tags.size ? kick.tags : null;
@@ -8246,6 +8254,7 @@ export class Game {
     if (ev.cancelled) { this.debris.remove(cube); return; }
     this.debris.launch(cube, dir.x * ev.speed + p.body.vx, dir.y * ev.speed + ev.lift, dir.z * ev.speed + p.body.vz);
     this.debris.thrown[cube] = 1;
+    this.debris.handThrown[cube] = 1;
     const charge = p.chargeAt(p.activeIndex);
     if (charge) {
       this.debris.setRapportCharge(cube, charge);
@@ -11162,9 +11171,10 @@ export class Game {
     const def = this.inventory?.companion, p = this.player, b = p.body;
     if (!def) { this.escortFlight.reset(); this.escortView.hide(); return; }
     const ex = b.x, ey = b.y + p.eyeHeight, ez = b.z;
-    this.escortFlight.update(dt, ex, ey, ez, -Math.sin(p.yaw), -Math.cos(p.yaw), this.escortSolid);
+    this.escortFlight.update(dt, ex, ey, ez, -Math.sin(p.yaw), -Math.cos(p.yaw), this.escortSolid,
+      def.id === 'friendship' ? this.friendshipFrame.update(p.pitch, this.camera.fov, this.camera.aspect) : undefined);
     const f = this.escortFlight;
-    this.escortView.update(def, f.x, f.y, f.z, { x: ex, y: ey, z: ez });
+    this.escortView.update(def, f.x, f.y, f.z, { x: ex, y: ey, z: ez }, f.opacity);
   }
 
   /** Where the echo leaves from: the flying companion, or undefined before it has a place (the old shoulder origin). */

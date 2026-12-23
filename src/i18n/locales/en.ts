@@ -1306,7 +1306,7 @@ const messages = {
   'teach.ledge-grab.lesson': "When things feel like an uphill climb, think of someone you can turn to and dare to ask for help. They don’t have to do the work for you. Sometimes it’s enough for them to walk with you and show you how to use resources you didn’t know what to do with.",
     'teach.wall-slide.quote': "You don’t need a spider bite for the floor to stop being your only way forward.",
     'teach.wall-slide.lesson': "When something blocks your way, look at it from another angle. Once you find a different way of doing things, the wall that blocked your path can become the way forward.",
-  'teach.wall-jump.quote': 'What stops you can also hold you for one more step.',
+  'teach.wall-jump.quote': 'What you thought was stopping you can be a place to lean on, push off from, and reach higher.',
   'teach.wall-jump.lesson': 'When a wall stops you, do not fall back to where you started. Find the support that is already there, lean on it for a moment, and take the next step from it. Using what you have is not a failure.',
   'teach.menders-thread.quote': 'When you care for your heart, it begins to speak to you. Remember to care for the hearts of others too.',
   'teach.menders-thread.lesson': 'Dare to lower your defenses and connect with the warmth in your chest. From there, feel who you really are and find the inner child who never left. The heart never stops speaking to us; we only stop listening. It is our best guide and our best friend.',

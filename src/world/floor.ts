@@ -538,6 +538,8 @@ export interface CarveOptions {
   /** Which curve of the mastery table floor 0 reads (issue #902): the current one by default, the old one for a run
    *  resumed from a snapshot written before it (`rootsCurveOf`). */
   rootsCurve?: RootsCurve;
+  /** New Roots layout: a centred 3×3 shaft and pedestal beyond it; omitted on legacy worlds. */
+  rootsExitAltarBehind?: boolean;
   /** The run's global difficulty (#352, enemies/difficulty.ts), from the mastery level the game read at run start: it
    *  adds projections to each room's roster on the same room fork. Default 1: every roster as before. */
   difficulty?: number;
@@ -723,16 +725,24 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
         // the boss's practice is earned, never locked away; most others wait in a chest
         const meditationChest = lv.tutorial && pr.type === 'treasure';
         const inChest = guarded || meditationChest || (!boss && !lv.tutorial && chestRng.chance(ITEM_IN_CHEST));
-        w.writeBlock(w.idx(x, y0, z), inChest ? MAT.chest : MAT.pedestal);
+        // The fixed Roots exit has only its north entrance. Move its pedestal from row 1 to row 5,
+        // leaving the H marker, template, free-spot lotteries and every RNG fork unchanged.
+        const pedestalZ = lv.tutorial && t.id === 'roots-door' && opt.rootsExitAltarBehind ? z + 4 : z;
+        if (pedestalZ === z) w.writeBlock(w.idx(x, y0, z), inChest ? MAT.chest : MAT.pedestal);
         if (inChest && guarded) chests.push({ room: gid(pr.id), x, y: y0, z, keys: 0, item: null, guard: true });
         else if (inChest) chests.push({
           room: gid(pr.id), x, y: y0, z, keys: meditationChest ? 0 : CHEST_LOCK.roll(chestRng, { floor: k })!,
           item: meditationChest ? null : item, ...(meditationChest ? { meditation: true } : {}),
         });
-        pedestals.push({ room: gid(pr.id), x, y: y0 + 1, z, item: guarded ? null : item, boss, chest: inChest });
+        pedestals.push({ room: gid(pr.id), x, y: y0 + 1, z: pedestalZ, item: guarded ? null : item, boss, chest: inChest });
       }
       if (ch === 'K') keySpots.push({ room: gid(pr.id), x, y: y0, z });
       if (ch === 'H') holeAt = [x, y0, z];
+    }
+    // The target tile must be written after all room cells have been carved.
+    if (lv.tutorial && t.id === 'roots-door' && opt.rootsExitAltarBehind) {
+      const p = pedestals.find(p => p.room === gid(pr.id))!;
+      w.writeBlock(w.idx(p.x, p.y - 1, p.z), MAT.pedestal);
     }
     if (pr.type === 'vault' && !lv.tutorial) {
       let spots = freeSpots(t, flipX, flipZ);
@@ -941,7 +951,11 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     // centre of the start room below, whose templates keep that clear)
     const [bsx, bsz] = sizeOf(plan.rooms[boss.id % ROOM_ID_STRIDE]);
     const great = bsx * bsz > 1;
-    hole = boss.template === 'central-temple'
+    // New Roots layouts put the 3×3 seal around H (its centre tile), over the unchanged landing.
+    // The old layout keeps the two-by-two shaft and its saved voxel edits.
+    hole = lv.tutorial && opt.rootsExitAltarBehind
+      ? { room: boss.id, x: hx - 1, z: hz - 1, size: 3, yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H }
+      : boss.template === 'central-temple'
       ? { room: boss.id, x: hx - 5, z: hz - 5, size: 11, shape: 'circle', yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H }
       : great ? { room: boss.id, x: hx - 1, z: hz - 1, size: 4, yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H }
       : { room: boss.id, x: hx, z: hz, size: 2, yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H };
@@ -1311,7 +1325,7 @@ export function holeContains(hole: NonNullable<FloorResult['hole']>, x: number, 
   return hole.shape !== 'circle' || (dx + 0.5 - radius) ** 2 + (dz + 0.5 - radius) ** 2 <= radius ** 2;
 }
 
-/** Opens the shaft (2×2, or 4×4 for the great pit) from a boss room floor down into the start room below. */
+/** Opens the shaft (2×2, 3×3 in new Roots layouts, or 4×4 for the great pit) down into the start room below. */
 export function openHole(w: VoxelWorld, hole: NonNullable<FloorResult['hole']>) {
   for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) {
     if (!holeContains(hole, hole.x + dx, hole.z + dz)) continue;

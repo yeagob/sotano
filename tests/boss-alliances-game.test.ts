@@ -155,6 +155,7 @@ describe('Beginning the Ascent (#1136)', () => {
     const roots = live.floors.get(0);
     const hole = roots.hole;
     expect(hole).toBeTruthy();
+    expect(hole.size).toBe(3);
     live.enterBossRoom(roots.rooms.find((r: Any) => r.id === hole.room));
     g.player.bombs = 1;
     expect(g.payToll(0, ['bomb:0'])).toBe(true);
@@ -165,6 +166,14 @@ describe('Beginning the Ascent (#1136)', () => {
     const ascents = vi.fn();
     live.bus.on('bossCurrentAscent', { priority: 1, source: 'test', fn: ascents });
     expect(st.lift).toBeFalsy();
+    // Pay the normal toll, then let the actual player fall from the 3×3 centre to the landing below.
+    const hp = g.player.hp;
+    setBody(x, top + .01, false);
+    for (let i = 0; i < 250 && (!g.player.body.onGround || bandOf(g.player.body.y) !== 1); i++) g.step();
+    expect(bandOf(g.player.body.y)).toBe(1);
+    expect(g.player.body.onGround).toBe(true);
+    expect(g.player.hp).toBe(hp);
+    expect(g.player.body.y).toBeCloseTo(floorY(1), 1);
     persuade(live, e);
     expect(st.lift).toBe(true);
     expect(recordOf(store).achievements['climb.boss-current']).toBeUndefined();
