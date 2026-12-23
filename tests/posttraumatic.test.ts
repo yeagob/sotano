@@ -1,4 +1,4 @@
-// Post-Traumatic Growth (posttraumatic): lavaWalk, the seconds of lava walking. Each copy gives 2 seconds, at most 6. While
+// Post-Traumatic Growth (posttraumatic): lavaWalk, the seconds of lava walking. Each copy gives 2 seconds, at most 4. While
 // time is left, lava does not hurt the player (playerElements leaves lava out of the damage check), the lava wade is full
 // speed (the 0.4 becomes 1), and a lava surface is ground (lavaSurface, read by the simulate's solid test). The time runs
 // down while the body stands in lava and is whole again once it is out. Then lava burns as usual. Intentions still go out
@@ -76,17 +76,18 @@ describe('the item', () => {
   });
 
   it('is a treasure practice on the emotion path and fire', () => {
+    expect(growth.maxCopies).toBe(2);
     expect(growth.pools).toEqual({ treasure: 1 });
     expect(growth.tags).toEqual(expect.arrayContaining(['emotion', 'fire']));
   });
 
-  it('the stat is 0 with no copy, 2 with one, 4 with two, and capped at 6 with three or four', () => {
+  it('the stat is 0 with no copy, 2 with one, 4 with two, and capped at 4 with three or four', () => {
     expect(BASE_STATS.lavaWalk).toBe(0);
     expect(seconds(0)).toBe(0);
     expect(seconds(1)).toBe(2);
     expect(seconds(2)).toBe(4);
-    expect(seconds(3)).toBe(6);
-    expect(seconds(4)).toBe(6);
+    expect(seconds(3)).toBe(4);
+    expect(seconds(4)).toBe(4);
   });
 });
 
@@ -127,11 +128,11 @@ describe('playerElements with lavaWalk', () => {
     expect(g.playerMedium.feet.wade).toBe(0.4);
   });
 
-  it('three copies give the 6-second cap, and a fourth adds nothing', () => {
-    for (const n of [3, 4]) {
+  it('two copies give the 4-second cap, and a third adds nothing', () => {
+    for (const n of [2, 3]) {
       const { g, set, damage } = rig(seconds(n));
       set(EL_LAVA, 5, 0, 5);
-      stand(g, 6);
+      stand(g, 4);
       expect(damage).not.toHaveBeenCalled();
       g.playerElements(0.5);
       expect(damage).toHaveBeenCalledTimes(1);
@@ -139,11 +140,11 @@ describe('playerElements with lavaWalk', () => {
   });
 
   it('standing in lava forever still kills: every frame hurts once the time is up', () => {
-    const { g, set, damage } = rig(seconds(3));
+    const { g, set, damage } = rig(seconds(2));
     set(EL_LAVA, 5, 0, 5);
     for (let f = 0; f < 30; f++) g.playerElements(0.5);
-    // 15 seconds in lava: the first 6 are walked (12 frames), the other 18 frames hurt
-    expect(damage).toHaveBeenCalledTimes(18);
+    // 15 seconds in lava: the first 4 are walked (8 frames), the other 22 frames hurt
+    expect(damage).toHaveBeenCalledTimes(22);
   });
 
   it('the time comes back once the body is out of lava', () => {

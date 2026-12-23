@@ -28,6 +28,28 @@ function setup(catalog: readonly ItemDef[] = ITEMS, synergies: readonly SynergyD
   return { bus, stats, inv, api };
 }
 
+describe('Growing from the Wound', () => {
+  it('caps ownership at two across pickups, pool offers, duplication and old save restore', () => {
+    const { inv, stats } = setup(ITEMS, []);
+    const pools = new ItemPools(ITEMS);
+    const id = 'posttraumatic';
+    expect(gainChosen(inv, pools, id)).not.toBeNull();
+    expect(stats.get('lavaWalk')).toBe(2);
+    expect(duplicateChoices(inv)).toContain(id);
+    expect(duplicatePractice(inv, id)).not.toBeNull();
+    expect(stats.get('lavaWalk')).toBe(4);
+    pools.syncCopyCapacity(ITEM_BY_ID.get(id)!, inv.copyCount(id));
+    expect(pools.isTaken(id)).toBe(true);
+    expect(choiceOffers(ITEMS, inv, pools)).not.toContain(id);
+    expect(duplicateChoices(inv)).not.toContain(id);
+    expect(duplicatePractice(inv, id)).toBeNull();
+    expect(inv.gain(id)).toBeNull();
+    inv.restore([id, id, id]);
+    expect(inv.copyCount(id)).toBe(2);
+    expect(stats.get('lavaWalk')).toBe(4);
+  });
+});
+
 describe('Let It Flow', () => {
   it('keeps additive movement, multiplies jump height and no longer affects cadence', () => {
     const { inv, stats } = setup(ITEMS, []);

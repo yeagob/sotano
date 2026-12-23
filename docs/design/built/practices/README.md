@@ -77,7 +77,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Forgiveness](emotion/FORGIVENESS.md) | Emotion | 3 | treasure rooms |
 | [Write About What You’re Going Through](emotion/GRATITUDE-JOURNAL.md) | Emotion | 3 | treasure rooms |
 | [Nothing Personal](emotion/NOTHING-PERSONAL.md) | Emotion | 2 | treasure rooms |
-| [Post-Traumatic Growth](emotion/POST-TRAUMATIC-GROWTH.md) | Emotion | 2 | treasure rooms |
+| [Growing from the Wound](emotion/POST-TRAUMATIC-GROWTH.md) | Emotion | 2 | treasure rooms |
 | [Acceptance](emotion/RADICAL-ACCEPTANCE.md) | Emotion | 2 | treasure rooms |
 | [Rapport](emotion/RAPPORT.md) | Emotion | 2 | treasure rooms |
 | [Self-Compassion](emotion/SELF-COMPASSION.md) | Emotion | 2 | treasure rooms |

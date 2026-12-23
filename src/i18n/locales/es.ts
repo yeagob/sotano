@@ -1177,8 +1177,8 @@ export const ES: Catalog = {
     'teach.kindling.lesson': "Cuando aparezca la rabia, no te dejes arrastrar por ella. Usa su fuerza para poner un límite a lo que te hace daño o plantar cara a lo injusto. Mantén el control y la sangre fría: tú decides cómo y cuándo usarla.",
     'teach.solvecoagula.quote': "Lo que hoy crees no tiene por qué ser lo que creas mañana",
     'teach.solvecoagula.lesson': "Cuestiona todo aquello que siempre has creído que era cierto. Escucha otras perspectivas, contrástalas con tu propia experiencia y no tengas miedo de cambiar de opinión. Cuando cambias tus creencias, no estás traicionando a nadie: estás aprendiendo y creciendo para llegar a quien tú tienes que ser en realidad",
-    'teach.posttraumatic.quote': 'Parte de lo que te hirió se vuelve suelo sobre el que puedes estar de pie.',
-    'teach.posttraumatic.lesson': 'Tras una experiencia dura, el crecimiento puede aparecer despacio: más cuidado por los demás, una idea más clara de lo que importa, una fuerza nueva que no esperabas. No tienes que agradecer el dolor para notarlo. Nombra una cosa que te enseñó y deja que se quede donde puedas apoyarte en ella.',
+    'teach.posttraumatic.quote': 'Lo que un día te hirió puede convertirse en la raíz de tu fortaleza',
+    'teach.posttraumatic.lesson': 'Lo que un día te hizo daño puede convertirse en el suelo desde el que creces. No tienes que agradecer el dolor, pero sí puedes reconocer lo que has aprendido gracias a él. Con el tiempo, aquello que antes te hería puede dejar de hacerlo',
     'teach.lionsmane.quote': 'El límite es el cielo',
     'teach.lionsmane.lesson': 'Un poco de sentidiño: antes de hacer algo, piensa qué puede pasar después. Y antes de hablar, piensa en quien tienes delante. No hace falta que digas todo lo que piensas, pero sí que pienses todo lo que vas a decir. Y no hace falta que hagas todo lo que piensas, pero sí que pienses un poco antes de hacer las cosas',
     'teach.manthinketh.quote': 'Nuestras intenciones transforman la realidad. Somos instancias de Dios.',
@@ -2334,8 +2334,8 @@ export const ES: Catalog = {
         messages: { refused: 'Aquí no: la lava te alcanzaría.' },
       },
       posttraumatic: {
-        name: 'Crecimiento postraumático',
-        description: 'Hay quien sale de un mal momento con más de lo que tenía antes: un cuidado más hondo por los demás, una idea más clara de lo que importa, una fuerza que no sabía que tenía. La herida queda, y puede volverse suelo.',
+        name: 'Florecer desde la herida',
+        description: 'Lo que un día te hirió puede convertirse en la raíz de tu fortaleza',
         effect: 'Camina sobre la lava 2 segundos; después te quema como siempre. El tiempo vuelve cuando sales de ella. Tus intenciones se apagan igual en ella.',
       },
       lionsmane: {

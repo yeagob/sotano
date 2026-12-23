@@ -7422,7 +7422,7 @@ export class Game {
     return { feet: this.elementAt(b.x, b.y + 0.1, b.z), mid: this.elementAt(b.x, b.y + b.h * 0.5, b.z), head: this.elementAt(b.x, b.y + eye, b.z) };
   }
 
-  /** lavaWalk (posttraumatic): the seconds of lava walking left. The stat is the time the copies give (2 each, at most 6);
+  /** lavaWalk (posttraumatic): the seconds of lava walking left. The stat is the time the copies give (2 each, at most 4);
    *  it runs down while the body stands in lava (`lavaSpent`), and is whole again once the body is out of it. */
   private lavaWalkLeft(): number {
     return Math.max(0, this.stats.get('lavaWalk') - this.lavaSpent);
