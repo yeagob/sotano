@@ -20,23 +20,27 @@ export function clingSide(b: Body, solid: (x: number, y: number, z: number) => b
 
 export type WallClimbEdge = { direction: 'upper'; head: number } | { direction: 'lower' };
 
+/** Project camera forward/right onto the wall tangent and world up. Normalize the stick
+ * before projection, never after: input nearly into the wall must produce only a small drift. */
+export function wallWish(side: readonly [number, number], forward: number, right: number, yaw: number, pitch: number) {
+  const scale = 1 / Math.max(1, Math.hypot(forward, right));
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  const x = right * cos - forward * Math.cos(pitch) * sin;
+  const z = -right * sin - forward * Math.cos(pitch) * cos;
+  return { vertical: forward * Math.sin(pitch) * scale, tangent: (-side[1] * x + side[0] * z) * scale };
+}
+
 /** Climb at walking-stick speed while the same wall continues to support the body.
  * Substeps prevent crossing a gap or tunnelling through an obstacle, even on a long frame.
  * Movement axes are tested separately: a blocked direction does not prevent the other. */
 export function moveAlongWall(
   b: Body, solid: (x: number, y: number, z: number) => boolean, side: readonly [number, number],
-  vertical: number, lateral: number, yaw: number, dt: number,
+  vertical: number, tangent: number, dt: number,
 ): WallClimbEdge | null {
   if (!Number.isFinite(dt) || dt <= 0) return null;
   const speed = 3, maxStep = 0.05;
   const vx = -side[1], vz = side[0];
-  // Orient the tangent to the player's screen-right, with a stable fallback while looking along the wall.
-  const dot = Math.cos(yaw) * vx - Math.sin(yaw) * vz;
-  const orientation = dot < -0.001 ? -1 : 1;
-  const length = Math.hypot(vertical, lateral);
-  const scale = length > 1 ? 1 / length : 1;
-  const dy = Math.max(-1, Math.min(1, vertical)) * scale * speed * dt;
-  const dl = Math.max(-1, Math.min(1, lateral)) * scale * speed * dt * orientation;
+  const dy = vertical * speed * dt, dl = tangent * speed * dt;
   let edge: WallClimbEdge | null = null;
   const advance = (x: number, y: number, z: number): void => {
     const n = Math.ceil(Math.hypot(x, y, z) / maxStep);

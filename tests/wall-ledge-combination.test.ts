@@ -57,6 +57,7 @@ describe('walking, wall cling and ledge handoffs use real Player voxel collision
     const { p, step } = player(true, false);
     step(65, 1, 0, true);
     expect(p.clinging).toBe(true);
+    p.pitch = 1.55;
     step(150);
     const top = p.body.y;
     expect(top + p.body.h).toBeCloseTo(8, 1);
@@ -89,7 +90,7 @@ describe('walking, wall cling and ledge handoffs use real Player voxel collision
     const { p, step, catches } = player(true, true);
     step(65, 1, 0, true);
     expect(p.clinging).toBe(true);
-    p.yaw = 0;
+    p.yaw = 0; p.pitch = 1.55;
     for (let i = 0; i < 180 && catches() === 0; i++) step(1);
     expect(catches()).toBe(1);
     expect(p.clinging).toBe(false);
@@ -100,6 +101,7 @@ describe('walking, wall cling and ledge handoffs use real Player voxel collision
     const { p, step, catches } = player(true, true);
     step(65, 1, 0, true);
     expect(p.clinging).toBe(true);
+    p.pitch = 1.55;
     const x = p.body.x, z = p.body.z;
     step(180, -1);
     expect(p.clinging).toBe(false);
@@ -116,6 +118,7 @@ describe('walking, wall cling and ledge handoffs use real Player voxel collision
     const { p, step, catches } = player(true, true, capped);
     step(65, 1, 0, true);
     expect(p.clinging).toBe(true);
+    p.pitch = 1.55;
     step(180);
     expect(catches()).toBe(0);
     expect(p.clinging).toBe(true);
