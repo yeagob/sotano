@@ -11,7 +11,7 @@ export const GUIDE_IMAGE_IDS = [
   'boss.threshold-guardian.destroyed', 'boss.threshold-guardian.converted', 'boss.verdict.destroyed', 'boss.verdict.converted', 'boss.grudge.destroyed',
   'boss.grudge.converted', 'boss.old-rule.destroyed', 'boss.old-rule.converted', 'boss.furnace.destroyed', 'boss.furnace.converted',
   'boss.impostor.destroyed', 'boss.impostor.converted', 'boss.many-faces.destroyed', 'boss.many-faces.converted', 'boss.shadow.destroyed',
-  'boss.shadow.converted', 'synergy.spider-sense', 'synergy.somatic-release', 'synergy.compound-effect', 'synergy.flooding',
+  'boss.shadow.converted', 'synergy.spider-sense', 'synergy.kali', 'synergy.compound-effect', 'synergy.flooding',
   'synergy.hearth', 'synergy.doublehelix', 'chakra.root', 'chakra.sacral', 'chakra.solar',
   'chakra.heart', 'chakra.throat', 'chakra.brow', 'chakra.crown', 'chakra.all',
   'climb.crown', 'tree.one-voice', 'tree.yin-yang', 'tree.branches.all', 'sky.panda.won',

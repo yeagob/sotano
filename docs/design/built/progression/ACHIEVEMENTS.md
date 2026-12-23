@@ -185,7 +185,7 @@ The owner approved these ids, names and events as a list. The names are the owne
 | Id | Rule | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
 | `synergy.one-clear-cut` | `synergyOn` with `synergy` `one_clear_cut` | One Clean Cut | Un corte limpio | Hold Cut Ties with Toxic Relationships and Remember Breathing together: the synergy One Clear Cut turns on. | Lleva a la vez Corta con las relaciones tóxicas y Recuerda respirar: se activa la sinergia Un corte claro. |
-| `synergy.somatic-release` | `synergyOn` with `synergy` `somatic_release` | The Body Lets Go | El cuerpo suelta | Hold Symbolic Act and Grounding together: the synergy Somatic Release turns on. | Lleva a la vez Acto simbólico y Enraizamiento: se activa la sinergia Liberación somática. |
+| `synergy.kali` | `synergyOn` with `synergy` `kali` | Kali | Kali | The goddess who destroys ignorance. Hold two copies of Daily Meditation. | La diosa que destruye la ignorancia. Consigue dos copias de Meditar cada día. |
 | `synergy.compound-effect` | `synergyOn` with `synergy` `compound_effect` | Don’t Let Anything Distract You | Que nada te distraiga | Hold Patience and Mindful Focus together to activate Spectral Intentions. | Lleva a la vez Paciencia y Atención plena para activar Intenciones espectrales. |
 | `synergy.flooding` | `synergyOn` with `synergy` `flooding` | Facing It All | Afrontarlo todo | Hold Exposure and Habit Stacking together: the synergy Total Expansion turns on. | Lleva a la vez Exposición y Apilar hábitos: se activa la sinergia Expansión total. |
 | `synergy.hearth` | `synergyOn` with `synergy` `hearth` | By the Fire | Junto al fuego | Hold three fire practices at once: the synergy Hearth turns on. | Lleva a la vez tres prácticas de fuego: se activa la sinergia Hogar. |
@@ -371,3 +371,5 @@ Gameplay-changing debug commands disable new achievements for the rest of the ru
 ## Same-run forgiveness
 
 `ego.forgiven` / You Forgave Yourself / Te has perdonado records all nine authored floor bosses allied in one real run. It is not inferred from global boss dispositions or older run saves; its award does not open a future run's gate. Reaffirming an already-friendly boss requires filling its ally health with positive intentions. The Shadow's historical stillness achievement is not sufficient because the current implementation removes its actor rather than creating an ally.
+
+The former `synergy.somatic-release` award remains in earned history but is no longer active or required for mastery.

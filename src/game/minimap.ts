@@ -244,6 +244,11 @@ export function knownRooms(floor: PrescientFloor, visited: ReadonlySet<number>, 
   return known;
 }
 
+/** Kali reveals room outlines only. Special-room glyphs remain hidden until visited, unless Prescience is active. */
+export function mapSpecialMarkVisible(prescient: boolean, kali: boolean, visited: boolean): boolean {
+  return !kali || prescient || visited;
+}
+
 /** With Prescience, the rooms that hold a practice: on a pedestal (a boss's too), shut in a chest, or laid by the Roots. */
 export function practiceRooms(floor: PrescientFloor): Set<number> {
   const out = new Set<number>();
