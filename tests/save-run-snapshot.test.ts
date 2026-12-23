@@ -133,8 +133,8 @@ describe('version rules (RUN-SAVE §9.2)', () => {
     expect(classifyRun(at(RUN_VERSION, 49), build)).toBe('discard');
   });
 
-  it('every older generation is unsupported on generation 64 (issues #488 and #944)', () => {
-    for (const old of [50, 62, 63]) expect(classifyRun(at(RUN_VERSION, old), { runVersion: RUN_VERSION, genVersion: 64 })).toBe('discard');
+  it('every older generation is unsupported on generation 65 (0.6 practice lottery and #944)', () => {
+    for (const old of [50, 62, 63, 64]) expect(classifyRun(at(RUN_VERSION, old), { runVersion: RUN_VERSION, genVersion: 65 })).toBe('discard');
   });
 
   it('a higher run version or generator is read-only, even when the other number is lower', () => {

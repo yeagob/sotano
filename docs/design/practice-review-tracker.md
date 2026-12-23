@@ -86,14 +86,16 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `serendipity` | Estar abierto a lo inesperado | Aprobado; pendiente integración |
 | `senecaletters` | Escribir una carta | Aprobado; pendiente integración |
 | `self-distancing` | Dar un paso atrás | Diseño e icono de huellas Astra B aprobados |
-| `secondbrain` | Hacer una lista de tareas | Diseño aprobado; icono de lista pendiente aprobación |
+| `secondbrain` | Hacer una lista de tareas | Diseño aprobado; se conserva lista Ian A (aprobación general) |
 | `satori` | Cultivar el silencio | Aprobado; pendiente integración |
 | `prometheus` | Cuidar los límites | Diseño aprobado; pendiente integración |
 | `pressurevalve` | Explotar a tiempo | Diseño e icono Astra V2 aprobados |
 | `posttraumatic` | Florecer desde la herida | Diseño e icono V4 de cubo de lava aprobados |
-| `nothingpersonal` | No te tomes nada personalmente | Diseño aprobado; icono pendiente aprobación visual |
+| `nothingpersonal` | No te tomes nada personalmente | Diseño e icono humanoide Astra aprobados |
 
-Catorce diseños cerrados; revisión visual pendiente. Ceremonia del té conserva su diseño; no forma parte de estas catorce. La rama conjunta se integrará únicamente cuando se cierren las revisiones restantes.
+Catorce diseños cerrados y revisión visual final aprobada. Ceremonia del té conserva su diseño; no forma parte de estas catorce. La rama conjunta se integrará únicamente cuando se cierren las revisiones restantes.
+
+**Arte humanoide (solo iconos, diseños y efectos sin cambios):** `anxious-eating`, `kinship`, `comparison-burden` y `furoshiki`: variantes Astra aprobadas. `freediving`: río cenital Astra aprobado. `ledge-grab`: mano Astra V4 aprobada.
 
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.

@@ -29,4 +29,4 @@ When someone criticizes or praises you, remember that each person speaks from th
 
 ## Open questions
 
-- New icon proposal: a calm person with passing intentions, pending visual approval.
+- Approved Astra humanoid icon: a calm person with passing intentions.

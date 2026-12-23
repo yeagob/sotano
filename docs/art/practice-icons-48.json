@@ -25,9 +25,9 @@
     {
       "number": 4,
       "id": "anxious-eating",
-      "source": "52-v2",
-      "png_sha256": "af94db684ba1f2d5cd857c6c9d0d6fd3ba6523f9bcae814ff8c9e77601895163",
-      "rgba_sha256": "d4b4e162eff329c1a462131f7cee0386f43b63e769b5f870ca41e5eaccdbb4b9"
+      "source": "astra-humanoid-approved",
+      "png_sha256": "60d7e3f1334fa97c42cdcd6b605f497d10a8230f205250b6eff0b5af2475f7b8",
+      "rgba_sha256": "469acec3d9400aae4bc90cc9cab43b2abc4dc2739271796e41eb78db0afd3f43"
     },
     {
       "number": 5,
@@ -116,9 +116,9 @@
     {
       "number": 17,
       "id": "comparison-burden",
-      "source": "37-v0-C",
-      "png_sha256": "437b579b1c77f8ae9de0b3c89f19e4f62d469cb6a67692e13fc068dcd92cd72b",
-      "rgba_sha256": "d62553e923e3152a9a809697e4e7336aaa8a4fddceedf6de00ed8f237e854b8c"
+      "source": "astra-humanoid-approved",
+      "png_sha256": "759072fda3a956169c43427888012c7dc057d48a7e70afa42e6aecfecfda1fbd",
+      "rgba_sha256": "921c32b9194e22e7285c318b86ad66f7f096957a1c967b301c76ce1cd245423e"
     },
     {
       "number": 18,
@@ -242,16 +242,16 @@
     {
       "number": 35,
       "id": "freediving",
-      "source": "37-v0-C",
-      "png_sha256": "3afc4499c69a3edc9b5bd248b892a8f9b72b3f7b704f2ff9ea68d20d5bb8c014",
-      "rgba_sha256": "ad5ac296e92be0733d6933a8eb4109a35e9f15e01a74b161826e018f5eb8d7f8"
+      "source": "astra-river-approved",
+      "png_sha256": "907b9529e487fe713dca754e177d962cd43783e76f09260a2bff213d8b4971a4",
+      "rgba_sha256": "285a0580321a6d340dde468050cf5ba04f1e1e0d87b4ff01669f7e2878a08931"
     },
     {
       "number": 36,
       "id": "furoshiki",
-      "source": "52-v2",
-      "png_sha256": "424408f5837071feaa4ad541bc5dbabb98de9e87f6467e2308a6ff3b7fee3d77",
-      "rgba_sha256": "7ba6a1a18c4370b4eddaa1395449673a946583a49db12e510aef1d60ce8daea1"
+      "source": "astra-humanoid-approved",
+      "png_sha256": "ccfc0648dbb0a54042f7793eac7c7cef45f23936b76ce1176d1277efc966adc5",
+      "rgba_sha256": "6ed6b5793c67e606032f7872b2757a96b2f8330ef9d3866fae803e58864573da"
     },
     {
       "number": 37,
@@ -354,9 +354,9 @@
     {
       "number": 51,
       "id": "kinship",
-      "source": "52-v2",
-      "png_sha256": "fb6ac180476bb96a0a4f43c62b04a7a00bce1480c17c0e79665ce3ba2f6c8455",
-      "rgba_sha256": "b5213156fe4ac4b78eb864049564f2cb0725bcc800b3cb5f9c55d324f7f6208f"
+      "source": "astra-humanoid-approved",
+      "png_sha256": "e5533dc3e344f052ade070ceb18773c2c9709acece749b94d9872da27f0217ac",
+      "rgba_sha256": "2284f8d71141566e9b947ababa1c48582ee6d008bc0f3dde16a4f825723480a3"
     },
     {
       "number": 52,
@@ -368,9 +368,9 @@
     {
       "number": 53,
       "id": "ledge-grab",
-      "source": "19-v2",
-      "png_sha256": "2c10ee348a96242acb99e427c307315fdfee2e9e2fb36d87fc1dea56a24a9b6b",
-      "rgba_sha256": "533aeb8eca91e3f50446ff351e515c56e20dc2180d86bf5341d69e15eb3b4158"
+      "source": "astra-support-v4-approved",
+      "png_sha256": "ed0e1615de9df5bec96a622824f730bdd4a5e7f688b07216429d3acc19c7051a",
+      "rgba_sha256": "e728f763e8b381c2d941c1ae9f38998ca065464e6e30e8e4a650f176ed26772f"
     },
     {
       "number": 54,
@@ -466,9 +466,9 @@
     {
       "number": 67,
       "id": "nothingpersonal",
-      "source": "calm-passing-projectiles-proposal-pending-approval",
-      "png_sha256": "1bfaa5c40532f2eab7907ff9199cb09d95992362f77d84befc6076c34b1b86c1",
-      "rgba_sha256": "41e1f791ea6abbb72a9d188002b908aa4c13fd1632dbb44505ab0093bf928055"
+      "source": "astra-humanoid-approved",
+      "png_sha256": "bb6b851cc4fc87e1faa969589547717bac7bc1b57b2eb475daa72e22e553039c",
+      "rgba_sha256": "1a1004ed7ee49f94f0e6c5e54b1e4a0835981e56fb0d0327486ced3326612f54"
     },
     {
       "number": 68,
@@ -557,7 +557,7 @@
     {
       "number": 80,
       "id": "secondbrain",
-      "source": "task-list-proposal-pending-approval",
+      "source": "ian-a-retained-general-approval",
       "png_sha256": "8e7aeaf7f67824ecc99bd71e36f6991b4eb496634529dab6ba8fd967c084716c",
       "rgba_sha256": "f0a12616a30c1dcd4a99709e09df588bee1177204af04cd82a9068d719357309"
     },
