@@ -1217,8 +1217,8 @@ export const ES: Catalog = {
     'teach.kairos.lesson': "La oportunidad puede llegar mañana, el mes que viene o dentro de cinco años. No puedes saber cuándo ocurrirá, pero sí cómo esperar: con paciencia y con los ojos abiertos. Sigue haciendo tu vida. Y cuando reconozcas la oportunidad, no la dejes pasar. Súbete al tren, porque ese simple acto cambiará tu vida para siempre.",
     'teach.resonance.quote': 'Una nota verdadera hace sonar a las de alrededor.',
     'teach.resonance.lesson': 'Busca lo que te suena verdadero y dilo en voz alta, a ti o a alguien. Fíjate en qué ideas y personas te hacen sentir más vivo. Pasa más tiempo cerca de ellas.',
-    'teach.satori.quote': 'Un instante de claridad puede cambiar cómo lo ves todo.',
-    'teach.satori.lesson': 'Los momentos de claridad llegan más a una mente en calma. Date unos minutos de silencio al día, sin ningún objetivo. Cuando algo cobre sentido de golpe, apúntalo antes de que se borre.',
+    'teach.satori.quote': 'Antes de hablar, pregúntate si lo que vas a decir es más hermoso que el silencio',
+    'teach.satori.lesson': 'Cuando hablas todo el tiempo, solo confirmas lo que ya sabes. El silencio interrumpe esa inercia: te permite escuchar de verdad, dejar entrar otra mirada y cambiar de idea antes de responder. Así, una conversación deja de ser una cámara de eco y se convierte en una oportunidad para conocer a otra persona o entender mejor una situación',
     'teach.secondbrain.quote': 'Escribe tus tareas pendientes y tu mente quedará libre para pensar',
     'teach.secondbrain.lesson': 'No tienes que cargarlo todo en la cabeza. Anota lo pendiente, ordénalo y decide después por dónde empezar. Liberar tu cabeza de tareas deja espacio para las nuevas ideas',
     'teach.furoshiki.quote': "A veces nos equivocamos. Reconocerlo es de sabios",
@@ -2350,8 +2350,8 @@ export const ES: Catalog = {
         effect: 'Suerte +1. Cada sala despejada deja una recompensa.',
       },
       satori: {
-        name: 'Satori',
-        description: 'Un despertar súbito: todo lo que haces es un poco más de todo.',
+        name: 'Cultivar el silencio',
+        description: 'Antes de hablar, pregúntate si lo que vas a decir es más hermoso que el silencio',
         effect: 'Fuerza +1,5, cadencia +1, velocidad +30 %, vuelo recto ×1,3, salto ×1,3, excavación ×1,3, suerte +2.',
       },
       furoshiki: {

@@ -33,7 +33,7 @@ The folder holds the practices whose first path tag is emotion. Practices that a
 | Practice | Quality | First path | Found in |
 |---|---|---|---|
 | [Tao Te Ching](../mind/TAO-TE-CHING.md) | 4 | Mind (first) | treasure rooms, vault rooms |
-| [Satori](../body/SATORI.md) | 4 | Body (first) | treasure rooms, vault rooms |
+| [Cultivating Silence](../body/SATORI.md) | 4 | Body (first) | treasure rooms, vault rooms |
 | [Box Breathing](../body/BOX-BREATHING.md) | 2 | Body (first) | treasure rooms, boss rewards |
 | [Follow the Omens](../mind/FOLLOW-THE-OMENS.md) | 2 | Mind (first) | treasure rooms |
 

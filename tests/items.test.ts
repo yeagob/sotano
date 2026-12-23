@@ -508,3 +508,22 @@ it('Make a To-Do List grants two slots and one placement reach once, at tier two
   expect(inv.gain(d.id)).toBeNull();
   expect(duplicateChoices(inv)).not.toContain(d.id);
 });
+
+it('Cultivating Silence keeps every approved stat, its four body tags and tier 4, with one copy only', () => {
+  const { inv, stats }=setup(ITEMS,[]);
+  const d=ITEM_BY_ID.get('satori')!;
+  expect(d.quality).toBe(4);
+  expect(d.pools).toEqual({treasure:1,vault:2});
+  expect(d.tags).toEqual(['crown','body','mind','emotion','will']);
+  const before={...stats.all};
+  expect(inv.gain(d.id)).not.toBeNull();
+  expect(stats.get('damage')).toBeCloseTo(before.damage+1.5);
+  expect(stats.get('fireRate')).toBeCloseTo(before.fireRate+1);
+  expect(stats.get('moveSpeed')).toBeCloseTo(before.moveSpeed+0.3);
+  expect(stats.get('range')).toBeCloseTo(before.range*1.3);
+  expect(stats.get('jump')).toBeCloseTo(before.jump*1.3);
+  expect(stats.get('mining')).toBeCloseTo(before.mining*1.3);
+  expect(stats.get('luck')).toBeCloseTo(before.luck+2);
+  expect(inv.gain(d.id)).toBeNull();
+  expect(duplicateChoices(inv)).not.toContain(d.id);
+});

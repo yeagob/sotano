@@ -12,7 +12,7 @@ The folder holds the practices whose first path tag is body. Practices that also
 |---|---|---|---|
 | [Let It Flow](FLOW.md) | 2 | none | treasure rooms, boss rewards |
 | [Grounding](GROUNDING.md) | 1 | none | treasure rooms |
-| [Satori](SATORI.md) | 4 | Mind, Emotion, Will | treasure rooms, vault rooms |
+| [Cultivating Silence](SATORI.md) | 4 | Mind, Emotion, Will | treasure rooms, vault rooms |
 | [Box Breathing](BOX-BREATHING.md) | 2 | Emotion | treasure rooms, boss rewards |
 | [Lion's Mane](LIONS-MANE.md) | 2 | none | treasure rooms, boss rewards |
 | [Attitude](DISCHARGE.md) | 2 | none | treasure rooms |

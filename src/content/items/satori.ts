@@ -3,13 +3,14 @@ import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'satori',
-  name: 'Satori',
-  description: 'A sudden awakening: everything you do is a little more of everything.',
+  name: 'Cultivating Silence',
+  description: 'Before you speak, ask yourself whether what you are about to say is more beautiful than silence.',
   effect: 'Force +1.5, fire rate +1, speed +30%, straight flight ×1.3, jump ×1.3, mining ×1.3, luck +2.',
   pools: { treasure: 1, vault: 2 },
   tags: ['crown', 'body', 'mind', 'emotion', 'will'],
   color: pal('path.body.glow'),
   quality: 4,
+  stackable: false,
   icon: {
     rows: [
       '................................................',

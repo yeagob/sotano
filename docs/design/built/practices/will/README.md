@@ -28,7 +28,7 @@ The folder holds the practices whose first path tag is will. Practices that also
 | Practice | Quality | First path | Found in |
 |---|---|---|---|
 | [Mindful Focus](../mind/DEEP-FOCUS.md) | 2 | Mind (first) | treasure rooms, boss rewards |
-| [Satori](../body/SATORI.md) | 4 | Body (first) | treasure rooms, vault rooms |
+| [Cultivating Silence](../body/SATORI.md) | 4 | Body (first) | treasure rooms, vault rooms |
 
 ## Open questions in this folder
 
