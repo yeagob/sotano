@@ -22,6 +22,8 @@ export interface GenInputs {
   difficulty: number;
   /** The Roots' reward curve the run was carved with. Missing means 1; 2 predates the starter package in 3. */
   rootsCurve?: number;
+  /** New runs put the way-down pedestal behind the opening. Absent on earlier saves. */
+  rootsExitAltarBehind?: boolean;
   /** The Roots' page the run started on (it decides floor 0's layout). */
   rootsPage: number;
   /** The Echo's floor and what it kept, as read at the start; null when no Echo waited. */
