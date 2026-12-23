@@ -73,6 +73,7 @@ function inputs(x: unknown): GenInputs {
   };
   if (o.branchMobilityOnly !== undefined) out.branchMobilityOnly = bool(o.branchMobilityOnly, 'branchMobilityOnly');
   if (o.wallSlideBranchOnly !== undefined) out.wallSlideBranchOnly = bool(o.wallSlideBranchOnly, 'wallSlideBranchOnly');
+  if (o.finiteExterior !== undefined) out.finiteExterior = bool(o.finiteExterior, 'finiteExterior');
   if (o.rootsExitAltarBehind !== undefined) out.rootsExitAltarBehind = bool(o.rootsExitAltarBehind, 'rootsExitAltarBehind');
   if (o.lucidUnlocked !== undefined) out.lucidUnlocked = bool(o.lucidUnlocked, 'lucidUnlocked');
   if (o.treeLayout !== undefined) {

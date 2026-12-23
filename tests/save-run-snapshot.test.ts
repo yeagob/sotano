@@ -47,9 +47,12 @@ describe('the run snapshot (RUN-SAVE §6, §8)', () => {
     const s = sampleSnapshot();
     expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('branchMobilityOnly');
     expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('wallSlideBranchOnly');
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('finiteExterior');
     for (const value of [true, false]) {
       s.inputs.branchMobilityOnly = value;
       s.inputs.wallSlideBranchOnly = !value;
+      s.inputs.finiteExterior = value;
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.finiteExterior).toBe(value);
       expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.wallSlideBranchOnly).toBe(!value);
       expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.branchMobilityOnly).toBe(value);
     }
@@ -58,6 +61,9 @@ describe('the run snapshot (RUN-SAVE §6, §8)', () => {
     expect(parseRunSnapshot(invalid)).toBeNull();
     invalid.inputs.branchMobilityOnly = true;
     invalid.inputs.wallSlideBranchOnly = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+    invalid.inputs.wallSlideBranchOnly = true;
+    invalid.inputs.finiteExterior = 'true';
     expect(parseRunSnapshot(invalid)).toBeNull();
   });
 
