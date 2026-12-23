@@ -2226,7 +2226,7 @@ export const ES: Catalog = {
       fartlek: {
         name: "Caminar a tu propio ritmo",
         description: "Descubre tu propio ritmo y camina a tu paso, no al de los demás",
-        effect: "Mantén pulsado el control de correr para moverte más rápido",
+        effect: "Mantén pulsada Mayús izquierda para moverte más rápido (L3 con mando, o empuja el stick hasta su borde en móvil).",
       },
       balasana: {
         name: 'Inclinarte',

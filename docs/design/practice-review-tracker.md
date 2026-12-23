@@ -95,7 +95,7 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 
 Catorce diseños cerrados y revisión visual final aprobada. Ceremonia del té conserva su diseño; no forma parte de estas catorce. La rama conjunta se integrará únicamente cuando se cierren las revisiones restantes.
 
-**Arte humanoide (solo iconos, diseños y efectos sin cambios):** `anxious-eating`, `kinship`, `comparison-burden` y `furoshiki`: variantes Astra aprobadas. `freediving`: río cenital Astra aprobado. `ledge-grab`: mano Astra V4 aprobada.
+**Arte humanoide (solo iconos, diseños y efectos sin cambios):** `anxious-eating`, `kinship`, `comparison-burden` y `furoshiki`: variantes Astra aprobadas. `freediving`: río cenital Astra aprobado. `ledge-grab`: mano Astra V4 aprobada. `manthinketh`: cubo completo, aristas regulares y sin estrella (V3 aprobado). `fartlek`: explicación de desplazamiento corregida a Mayús izquierda / Left Shift; controles intactos.
 
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.
