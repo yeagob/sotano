@@ -200,7 +200,7 @@ export class Inventory {
   }
 
   /** Restores from saved items. Does not run `onGain` (those effects already happened). A retired item stays held. */
-  restore(saved: readonly SavedItem[]) {
+  restore(saved: readonly SavedItem[], continuing = false) {
     this.held = [];
     this.rngs.clear();
     for (const s of saved) {
@@ -214,13 +214,14 @@ export class Inventory {
       }
       const raw = typeof s === 'string' ? 0 : Math.floor(s.stacks);
       const stacks = Math.min(def.stack?.max ?? 0, Math.max(def.stack?.initial ?? 0, Number.isFinite(raw) ? raw : 0));
-      const existing = isStackable(def) ? undefined : this.held.find(copy => copy.def.id === id);
+      const preserveLegacy = continuing && def.preserveLegacyCopiesOnContinue === true;
+      const existing = isStackable(def) || preserveLegacy ? undefined : this.held.find(copy => copy.def.id === id);
       if (existing) {
         // Legacy copies of a now-unique practice may record the same drinks. Keep the highest tier, without double-counting.
         existing.stacks = Math.max(existing.stacks, stacks);
         continue;
       }
-      if (this.canGainCopy(def)) this.held.push({ uid: this.nextUid++, def, stacks });
+      if (preserveLegacy || this.canGainCopy(def)) this.held.push({ uid: this.nextUid++, def, stacks });
     }
     this.rebuild();
   }

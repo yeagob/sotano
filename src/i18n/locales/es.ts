@@ -2134,7 +2134,7 @@ export const ES: Catalog = {
       acceptance: {
         name: 'Aceptación',
         description: 'Cuando aprendes a desear lo que ya tienes, la felicidad deja de estar en otra parte.',
-        effect: 'Las explosiones de tus bombas ya no te dañan. +1 contenedor de corazón.',
+        effect: 'Las explosiones de tus bombas ya no te dañan. +1 contenedor de corazón lleno, y cura dos corazones adicionales.',
       },
       arttherapy: {
         name: 'Arteterapia',

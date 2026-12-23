@@ -68,7 +68,7 @@ export type EchoRelease = { type: 'key' | 'bomb' } | { type: 'item'; item: ItemD
 export function echoReleases(kept: EchoKept, itemOf: (id: string) => ItemDef | undefined, owns: (id: string) => boolean = () => false): EchoRelease[] {
   if (kept.kind === 'practice') {
     const item = itemOf(echoPractice(kept, owns, id => itemOf(id) !== undefined));
-    return item ? [{ type: 'item', item }] : [];
+    return item && !(item.maxCopies === 1 && owns(item.id)) ? [{ type: 'item', item }] : [];
   }
   return Array.from({ length: kept.count }, () => ({ type: kept.kind }));
 }

@@ -2000,7 +2000,7 @@ export class Game {
 
   private restorePractices(s: RunSnapshot) {
     this.patience?.reset();
-    this.inventory.restore(s.practices.items);
+    this.inventory.restore(s.practices.items, true);
     this.inventory.restoreMemory(s.practices.memory);
     this.pools.importState(s.practices.pools);
     this.pools.reconcileHeld(this.inventory.items.map(i => i.def));
