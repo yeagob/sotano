@@ -10,7 +10,7 @@
 //   await rec.finish({ result: 'pass' });
 
 import { execSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -92,17 +92,24 @@ export async function startRecording(browser, opts) {
     async finish({ result = 'info', failure = null, run = null } = {}) {
       if (finished) return finished;
       const end = new Date();
+      const video = page.video();
       let videoPath = null;
-      try { videoPath = await page.video()?.path(); } catch { /* no video */ }
+      try { videoPath = await video?.path(); } catch { /* no video */ }
       try { await context.close(); } catch { /* already closed */ }
       if (videoPath && existsSync(videoPath)) {
         const target = join(dir, 'video.webm');
-        if (videoPath !== target) renameSync(videoPath, target);
-        files.unshift('video.webm');
+        // On Windows a video file can stay open briefly even after context.close. Save via Playwright
+        // rather than renaming the recording; never let a locked media file erase the QA metadata.
+        let stored = videoPath;
+        try {
+          if (videoPath !== target) await video?.saveAs(target);
+          if (existsSync(target)) stored = target;
+        } catch { /* preserve the original recording */ }
+        files.unshift(relative(dir, stored).replace(/\\/g, '/'));
         if (opts.marketing) {
           const out = join(root, '.local', 'marketing', 'gameplay');
           mkdirSync(out, { recursive: true });
-          copyFileSync(target, join(out, `${name}.webm`));
+          try { copyFileSync(stored, join(out, `${name}.webm`)); } catch { /* keep the original */ }
         }
       }
       const meta = buildMetadata({

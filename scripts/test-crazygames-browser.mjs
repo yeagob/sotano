@@ -31,7 +31,9 @@ const embed = createServer((req, res) => {
 });
 await listen(embed);
 const url = origin(embed);
-const timeout = 120000;
+const timeout = 45000;
+const scenario = process.env.CG_QA_SCENARIO || 'all';
+const observeMs = Number(process.env.CG_QA_SECONDS || (scenario === 'first-minute' ? '60' : '5')) * 1000;
 const ready = target => target.locator('#loading.hide').waitFor({ state: 'attached', timeout });
 const inside = page => page.frames().find(f => f.url().startsWith(base));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE || undefined,
@@ -39,6 +41,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXE
 const recordings = [];
 
 async function run(slug, description, contextOptions, body) {
+  console.log('RUN', slug);
   const rec = await startRecording(browser, {
     feature: 'crazygames-portal', slug, issue: null, title: 'CrazyGames portable portal smoke', description,
     url, seed: 'S2AA-AABL', viewport: { width: 800, height: 450 }, navigate: false, contextOptions,
@@ -90,6 +93,7 @@ async function run(slug, description, contextOptions, body) {
     assert.ok(minUiFont >= 11, 'Minimum visible menu font was ' + minUiFont);
     rec.element('title', await f.locator('#play').innerText());
     await rec.shot('title');
+    console.log('TITLE', slug, menuMs, minUiFont);
     const result = await body({ rec, page, f, frame, menuMs, minUiFont });
     const fatal = errors.filter(x => !x.includes('net::ERR_ABORTED'));
     assert.deepEqual(fatal, [], 'Portable asset and browser errors');
@@ -97,19 +101,24 @@ async function run(slug, description, contextOptions, body) {
     recordings.push({ slug, dir: rec.relativeDir, ...meta.run });
     console.log('PASS', JSON.stringify(recordings.at(-1)));
   } catch (e) {
+    console.error('FAIL', slug, rec.relativeDir, e, errors);
     await rec.finish({ result: 'fail', failure: e, run: { errors } });
-    console.error('FAIL', slug, rec.relativeDir, errors);
     throw e;
   }
 }
 
 try {
-  await run('desktop-first-minute', 'A fresh 800 x 450 DPR 1 desktop portal frame opens directly to the title. Start with one actual click, verify genuine pointer lock, keyboard movement, panel sharing without a website, pause/unlock, and seed copying.', { locale: 'es-ES', deviceScaleFactor: 1 }, async ({ rec, page, f, frame }) => {
+  if (scenario !== 'mobile') await run(scenario === 'first-minute' ? 'desktop-first-minute' : 'desktop-controls', 'A fresh 800 x 450 DPR 1 desktop portal frame opens directly to the title. Start with one actual click, verify genuine pointer lock, keyboard movement, panel sharing without a website, pause/unlock, and seed copying.', { locale: 'es-ES', deviceScaleFactor: 1 }, async ({ rec, page, f, frame }) => {
     rec.step('Click New Game (one click, no announcement)');
     const clickTime = Date.now();
     await f.locator('#play').click({ timeout });
     await frame.waitForFunction(() => window.S?.game.input.playing && window.S.game.room >= 0, null, { timeout });
     const firstInputMs = Date.now() - clickTime;
+    const initialTransfer = await frame.evaluate(() => {
+      const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')];
+      return { bytes: entries.reduce((sum, e) => sum + (e.transferSize || 0), 0), requests: entries.length };
+    });
+    console.log('INPUT', firstInputMs, initialTransfer);
     await frame.waitForFunction(() => document.pointerLockElement === document.getElementById('game'), null, { timeout: 10000 });
     rec.element('pointer lock', 'Canvas is genuinely pointer-locked');
     assert.equal(await frame.evaluate(() => window.S.game.input.device), 'keyboard');
@@ -121,33 +130,42 @@ try {
     assert.ok(movement > .05, 'W must move the player in the iframe');
     await page.mouse.move(455, 234); await page.waitForTimeout(250);
     await rec.shot('first-movement');
+    console.log('LOCKED + MOVE', movement);
     rec.step('Look briefly to each side, move laterally and jump through the ordinary controls');
     await page.keyboard.down('a'); await page.waitForTimeout(300); await page.keyboard.up('a');
     await page.keyboard.press('Space'); await page.waitForTimeout(350);
     await page.keyboard.down('d'); await page.waitForTimeout(300); await page.keyboard.up('d');
     await page.mouse.move(399, 220); await page.waitForTimeout(350);
     // One-minute observation of the fresh run: periodic safe look and movement, not a debug teleport.
-    while (Date.now() - clickTime < 60000) {
+    while (Date.now() - clickTime < observeMs) {
       if (await frame.evaluate(() => window.S.game.input.playing && !window.S.game.hud.bannerOpen)) {
         await page.keyboard.down('w'); await page.waitForTimeout(220); await page.keyboard.up('w');
         await page.mouse.move(400 + (Date.now() % 60) - 30, 225);
       }
       await page.waitForTimeout(2000);
     }
-    rec.step('Unlock and pause with Escape after the first minute');
+    rec.step('Unlock and pause with Escape after the observed gameplay');
     await page.keyboard.press('Escape');
     await frame.waitForFunction(() => !document.pointerLockElement && !window.S.game.input.playing, null, { timeout: 10000 });
-    await f.locator('#overlay').waitFor({ state: 'visible', timeout: 10000 });
+    await frame.waitForFunction(() => document.body.classList.contains('game-menu-visible') && getComputedStyle(document.getElementById('overlay')).display === 'flex', null, { timeout: 6000 });
+    console.log('UNLOCKED + PAUSE', await frame.evaluate(() => ({ playing:S.game.input.playing, menu:document.getElementById('overlay').dataset.page, locked:!!document.pointerLockElement })));
+    await page.waitForTimeout(300);
     await rec.shot('pause-unlocked');
+    if (scenario === 'first-minute') return { firstInputMs, initialTransfer, pointerLock:true, movement, observedMs:Date.now()-clickTime };
     rec.step('Open Options > Credits; no external links');
-    await f.locator('[data-page-link="options"]').click();
-    await f.locator('[data-page-link="credits"]').click();
+    await f.getByRole('button', { name: 'Options', exact: true }).click({ timeout: 5000 });
+    await frame.waitForFunction(() => document.getElementById('overlay').dataset.page === 'options', null, { timeout: 5000 });
+    console.log('OPTIONS');
+    await f.getByRole('button', { name: 'Credits', exact: true }).click({ timeout: 5000 });
+    await frame.waitForFunction(() => document.getElementById('overlay').dataset.page === 'credits', null, { timeout: 5000 });
     assert.equal(await f.locator('.credits a').count(), 0);
     await rec.shot('credits-no-links');
     rec.step('Open the run journal, copy the visible seed through the existing control');
-    await f.locator('#menu-back').click();
-    await f.locator('[data-page-link="journal"]').click();
-    await f.locator('#seed').click();
+    await f.locator('#menu-back').click({ timeout: 5000 });
+    await frame.waitForFunction(() => document.getElementById('overlay').dataset.page === 'options', null, { timeout: 5000 });
+    await f.locator('[data-page-link="journal"]').click({ timeout: 5000 });
+    await frame.waitForFunction(() => document.getElementById('overlay').dataset.page === 'journal', null, { timeout: 5000 });
+    await f.locator('#seed').click({ timeout: 5000 });
     const copied = await frame.evaluate(() => window.__clipboardWrites.at(-1));
     assert.match(copied, /[A-Z0-9 ]+ · v65/);
     assert.ok(!copied.includes('http'));
@@ -174,9 +192,9 @@ try {
     await rec.shot('panel-share');
     const fullscreenCalls = await frame.evaluate(() => window.__fullscreenCalls);
     assert.equal(fullscreenCalls, 0);
-    return { firstInputMs, pointerLock: true, movement, fullscreenCalls, copied, state, downloadedPanel: received.suggestedFilename() };
+    return { firstInputMs, initialTransfer, pointerLock: true, movement, fullscreenCalls, copied, state, downloadedPanel: received.suggestedFilename() };
   });
-  await run('touch-landscape', 'Touch device in the same 800 x 450 sandbox starts and uses the mobile controls without requesting fullscreen, including the Dimension.', { locale: 'es-ES', deviceScaleFactor: 1, hasTouch: true, isMobile: true }, async ({ rec, f, frame, page }) => {
+  if (scenario !== 'desktop' && scenario !== 'first-minute') await run('touch-landscape', 'Touch device in the same 800 x 450 sandbox starts and uses the mobile controls without requesting fullscreen, including the Dimension.', { locale: 'es-ES', deviceScaleFactor: 1, hasTouch: true, isMobile: true }, async ({ rec, f, frame, page }) => {
     rec.step('Tap New Game on a touch device, not a mouse');
     await f.locator('#play').tap({ timeout });
     await frame.waitForFunction(() => window.S?.game.input.playing && window.S.game.input.device === 'touch', null, { timeout });
