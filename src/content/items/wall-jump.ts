@@ -3,14 +3,15 @@ import { defineItem } from '../../items/types';
 
 // PROVISIONAL NAME: "Wall Jump" is the working name until the owner names the practice (as the Triple Jump is).
 // Its meaning, its credit, its Spanish name and its icon are provisional too, and the art gate (sotano-art) has
-// not passed the icon. Its pool is the treasure pool, the common one, as the other quality-3 body practices use.
+// not passed the icon. Its source is the dedicated branch of the giant tree.
 // Wall-only jumps cannot add the fourth rung of the jump ladder. See docs/design/built/practices/body/WALL-JUMP.md.
 export default defineItem({
   id: 'wall-jump',
   name: 'Wall Jump',
   description: 'What you thought was stopping you can be a place to lean on, push off from, and reach higher.',
   effect: 'Touch a solid wall with your side to restore all your jumps, just as when you land. Lets you use an extra jump from a wall after your regular air jumps.',
-  pools: { treasure: 1 },
+  pools: { unlock: 1 }, // fixed gift on its branch only
+  stackable: false,
   tags: ['root', 'body'],
   color: pal('path.body.glow'),
   quality: 3,

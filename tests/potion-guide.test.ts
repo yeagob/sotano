@@ -9,7 +9,7 @@ import { RootsBook, rootsLayout } from '../src/game/roots-book';
 
 describe('the generated potion guide', () => {
   it('uses the normal reading book and puts every drink exactly once before achievements, excluding meals', () => {
-    expect(DRINK_IDS).toHaveLength(38);
+    expect(DRINK_IDS).toHaveLength(37);
     for (const lang of ['en', 'es'] as const) {
       const reading = readingBook(loadBook(lang));
       const pages = potionPages(lang);

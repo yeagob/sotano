@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENEMY_BUDGET } from '../src/content/enemies';
-import { GENERATION_ITEMS as ITEMS } from '../src/content/items';
+import { GENERATION_ITEMS as ITEMS, branchMobilityItems } from '../src/content/items';
 import { ROOM_TEMPLATES, TUTORIAL_CELLS, validateTemplate } from '../src/content/rooms';
 import { ALL_TABLES } from '../src/content/tables';
 import { ROOM_CLEAR } from '../src/content/tables/rewards';
@@ -209,15 +209,15 @@ describe('randomness discipline', () => {
 
 describe('golden seed', () => {
   // A fixed seed's structure, hashed: plans, rock themes and reserved practices on every floor.
-  // If this changes, every shared seed code plays differently: bump GEN_VERSION (src/core/seed.ts)
-  // and update both numbers here in the same change.
+  // The G65 playtest predecessor and branch-only successor have different persisted generation inputs.
+  // Both lotteries are pinned explicitly; an omitted flag must still restore the exact original lottery.
   it('keeps the seeded plans, themes and lottery of the current generation', async () => {
     const { GEN_VERSION } = await import('../src/core/seed');
     const { pedestalSlots } = await import('../src/world/floor');
-    const digest = () => {
+    const digest = (branchOnly: boolean) => {
       const rr = new RunRandom(0xBEEF);
       const d = planDungeon(rr);
-      const pools = new ItemPools(ITEMS);
+      const pools = new ItemPools(branchMobilityItems(ITEMS, branchOnly));
       const slots = pedestalSlots(d);
       pools.reserve(slots, rr.fork('reserve'));
       const text = JSON.stringify({
@@ -229,12 +229,13 @@ describe('golden seed', () => {
       for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
       return h.toString(16);
     };
-    // Generation 65: the 0.6 reviewed practice tiers change the reservation lottery, so repin on a new generator.
-    expect([GEN_VERSION, digest()]).toEqual([65, GOLDEN]);
+    expect([GEN_VERSION, digest(false)]).toEqual([65, GOLDEN]);
+    expect([GEN_VERSION, digest(true)]).toEqual([65, GOLDEN_BRANCH_ONLY]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
-const GOLDEN = 'b01061b5';
+const GOLDEN = 'b01061b5'; // existing G65 snapshots, unchanged
+const GOLDEN_BRANCH_ONLY = '7f40c0fd'; // same generation, explicitly new branch-only inputs
 
 it('no seed link starts an older generator (issue #944)', () => {
   const code = encodeSeed(42);

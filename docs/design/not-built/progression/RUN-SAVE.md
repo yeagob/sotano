@@ -92,6 +92,7 @@ A run is generated from the seed **and** from values read from the save record a
 
 - the seed (32-bit root) and its code;
 - the run's mastery level and the global difficulty it set;
+- the branch mobility lottery (`branchMobilityOnly`, absent in earlier G65 playtest saves): new runs reserve Ledge Grab and Wall Jump for their fixed branches only, whereas earlier runs keep their original lottery and copy rules;
 - the curve of the Roots' mastery table the run was carved with (`rootsCurve`, issue #902; absent in a snapshot written before it, which resumes on the old curve: [REWARDS §2.2](../../built/levels/roots/REWARDS.md#22-saves));
 - the Roots' page the run started on (it decides floor 0's easy layout) and whether the run will advance it at its end;
 - the Echo's floor and what it kept, as read at the start;

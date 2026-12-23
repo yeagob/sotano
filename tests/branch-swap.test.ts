@@ -1,7 +1,7 @@
 // The duplicate rule of the giant tree's branches (owner's decision on #891, BRANCHES.md): a ball whose practice the player
 // already holds gets one random movement practice the player does not hold, never the Triple Jump; with none left it empties.
 import { describe, expect, it } from 'vitest';
-import { ITEMS, ITEM_BY_ID } from '../src/content/items';
+import { ITEMS, ITEM_BY_ID, branchMobilityItems, isBranchMobilityId } from '../src/content/items';
 import { Rng } from '../src/core/rng';
 import { BRANCH_SWAP_MOVEMENT, branchSwapCandidates, NEVER_A_BRANCH_SWAP } from '../src/game/branch-gifts';
 import { ItemPools, isHandedOut } from '../src/items/pool';
@@ -11,7 +11,8 @@ import { BRANCH_PRACTICES } from '../src/world/branches';
 describe('a branch ball whose practice is already held', () => {
   it('swaps only from the movement practices: never breathing, eating, therapy, sleep or any other practice', () => {
     const all = branchSwapCandidates(ITEMS, () => false);
-    expect([...all].sort()).toEqual([...BRANCH_SWAP_MOVEMENT].sort());
+    expect([...all].sort()).toEqual(BRANCH_SWAP_MOVEMENT.filter(id => !isBranchMobilityId(id)).sort());
+    expect(branchSwapCandidates(branchMobilityItems(ITEMS, false), () => false).sort()).toEqual([...BRANCH_SWAP_MOVEMENT].sort());
     expect([...BRANCH_SWAP_MOVEMENT].sort()).toEqual(
       ['balasana', 'double-jump', 'fartlek', 'flow', 'irimi', 'ledge-grab', 'lionsmane', 'wall-jump', 'wall-slide']);
     // each is a Body practice a pool hands out, and changes how the body moves
@@ -53,8 +54,20 @@ describe('a branch ball whose practice is already held', () => {
   });
 });
 
-describe('the wall practices in the treasure draw (issue #891)', () => {
-  it('are drawn by the treasure rooms', () => {
-    for (const id of ['ledge-grab', 'wall-slide']) expect(ITEMS.find(i => i.id === id)!.pools).toEqual({ treasure: 1 });
+describe('the two exclusive wall practices', () => {
+  it('belong to their branches only in new runs, retaining old loot in legacy G65', () => {
+    for (const id of ['ledge-grab', 'wall-jump']) {
+      const current = ITEM_BY_ID.get(id)!;
+      expect(current.pools).toEqual({ unlock: 1 });
+      expect(current.stackable).toBe(false);
+      expect(isHandedOut(current)).toBe(true);
+      const legacy = branchMobilityItems(ITEMS, false).find(i => i.id === id)!;
+      expect(legacy.pools).toEqual({ treasure: 1 });
+      expect(legacy.stackable).toBe(true);
+      expect(isHandedOut(legacy)).toBe(false);
+      expect(new ItemPools(ITEMS).drawAmong([id], new Rng(1))).toBeUndefined();
+      expect(new ItemPools(branchMobilityItems(ITEMS, false)).drawAmong([id], new Rng(1))).toBe(id);
+    }
+    expect(ITEM_BY_ID.get('wall-slide')!.pools).toEqual({ treasure: 1 });
   });
 });

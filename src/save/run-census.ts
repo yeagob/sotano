@@ -132,6 +132,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   projectionTier: S('projections.projectionTier'), presenceReplies: S('projections.byId'), gardenGiven: S('projections.byId'),
   childBuilds: S('projections.byId'), allies: S('projections.allies'), statuses: S('player.statuses'), polarity: S('player.polarity'),
   berserkOn: S('player.berserk'), runMastery: S('inputs.mastery'), runDifficulty: S('inputs.difficulty'),
+  runItemById: R('practice catalogue rebuilt from the saved branchMobilityOnly input'),
   startInputs: S('inputs'), resumeInputs: S('inputs (a resumed run)'), runId: S('header.runId'), countersEpoch: D('HUD baseline for the pickup pulse (#1083); a load bumps it'), playStart: S('header.playMs'),
   codex: S('story.lists'), covenant: S('story.lists'), secretGiven: S('story.lists'), rootsDrawn: S('story.lists'),
   heardThisRun: S('story.lists'), elderProgress: S('story.lists'), photoSpent: S('story.numbers'), starMarks: S('story.numbers (charted)'),

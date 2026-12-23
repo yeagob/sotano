@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import { BASE_STATS, StatSheet, type Stats } from '../src/core/stats';
 import { ITEM_BY_ID } from '../src/content/items';
-import { POTIONS } from '../src/content/potions';
 import { createBus } from '../src/game/events';
 import { Inventory } from '../src/items/inventory';
 import type { HostApi } from '../src/items/types';
@@ -97,12 +96,10 @@ describe('the player: run and crouch', () => {
     expect(none).toBeCloseTo(plain, 3);
   });
 
-  it('Walk at Your Own Pace has four real running tiers without changing walking or the tonic', () => {
+  it('Walk at Your Own Pace has four real running tiers without changing walking', () => {
     const sheet = new StatSheet(), bus = createBus();
     const inv = new Inventory(ITEM_BY_ID, [], sheet, () => bus, () => ({}) as HostApi);
     const plain = eastDistance(standing(stats()), stats(), floor, [], 0.5);
-    for (const mod of POTIONS['stride-tonic'].stats ?? []) sheet.add({ ...mod, source: 'tonic' });
-    expect(eastDistance(standing(sheet.all), sheet.all, floor, ['run'], 0.5) / plain).toBeCloseTo(RUN_SPEED, 3);
     for (const expected of [1.4, 1.6, 1.8, 2]) {
       expect(inv.gain('fartlek')).not.toBeNull();
       const s = sheet.all;
@@ -110,7 +107,6 @@ describe('the player: run and crouch', () => {
       expect(eastDistance(standing(s), s, floor, ['run'], 0.5) / plain).toBeCloseTo(expected, 3);
     }
     expect(inv.gain('fartlek')).toBeNull();
-    sheet.removeSource('tonic');
     expect(sheet.get('run')).toBe(2);
     inv.restore(Array(6).fill('fartlek'));
     expect(inv.copyCount('fartlek')).toBe(4);

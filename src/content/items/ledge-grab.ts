@@ -6,7 +6,8 @@ export default defineItem({
   name: "Find a Handhold",
   description: "You don’t have to get there on your own. Dare to ask for help.",
   effect: "As you fall, you can catch a clear ledge within reach of your head. Move toward the ledge to pull yourself up or away to let go. A flat wall won’t catch you.",
-  pools: { treasure: 1 }, // the treasure rooms' draw from generation 62, and the beams' branch's fixed gift (#891)
+  pools: { unlock: 1 }, // fixed gift on the beams' branch only
+  stackable: false,
   tags: ['root', 'body'],
   quality: 2,
   color: pal('path.body.glow'),

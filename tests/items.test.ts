@@ -28,6 +28,35 @@ function setup(catalog: readonly ItemDef[] = ITEMS, synergies: readonly SynergyD
   return { bus, stats, inv, api };
 }
 
+describe('the branch-only movement practices', () => {
+  it('are absent from all draw paths and can only be held once', () => {
+    const { inv } = setup(ITEMS, []), pools = new ItemPools(ITEMS);
+    const ids = ['ledge-grab', 'wall-jump'];
+    const rng = new Rng(42);
+    const slots = Array.from({ length: 150 }, (_, i) => ({ key: String(i), pool: 'treasure' as const }));
+    pools.reserve(slots, rng);
+    for (const slot of slots) expect(ids).not.toContain(pools.reservedFor(slot.key));
+    for (const pool of ['treasure', 'boss', 'vault'] as const) {
+      for (let i = 0; i < 150; i++) expect(ids).not.toContain(pools.drawRuntime(pool, rng));
+      expect(ids).not.toContain(pools.drawFrom(pool, rng));
+      expect(ids).not.toContain(pools.drawAgain(pool, rng, 'fartlek'));
+    }
+    for (let i = 0; i < 150; i++) expect(ids).not.toContain(pools.drawRoots(rng, [1, 4], new Set()));
+    for (const id of ids) {
+      expect(choiceOffers(ITEMS, inv, pools)).not.toContain(id);
+      expect(isDuplicable(ITEM_BY_ID.get(id)!)).toBe(false);
+      expect(inv.gain(id)).not.toBeNull(); // the fixed branch pickup reaches the Inventory through this API
+      expect(inv.gain(id)).toBeNull();
+      expect(duplicateChoices(inv)).not.toContain(id);
+      expect(duplicatePractice(inv, id)).toBeNull();
+      expect(inv.copyCount(id)).toBe(1);
+    }
+    inv.restore(['ledge-grab', 'wall-jump', 'wall-jump', 'ledge-grab']);
+    expect(inv.copyCount('ledge-grab')).toBe(1);
+    expect(inv.copyCount('wall-jump')).toBe(1);
+  });
+});
+
 describe('Growing from the Wound', () => {
   it('caps ownership at two across pickups, pool offers, duplication and old save restore', () => {
     const { inv, stats } = setup(ITEMS, []);
