@@ -438,6 +438,10 @@ export class Intents {
     let n=0,tipN=0;
     for (const r of [...this.lifeHelixRibbons]) {
       const front=(this.lifeHelixClock-r.born)*r.spec.speed;
+      // Size scales the emitted bead and the finite wake together, without widening the helix orbit.
+      const sizeScale = r.spec.radius / BASE_RADIUS;
+      const contactRadius = LIFE_HELIX_CONTACT_RADIUS * sizeScale;
+      const contactStep = Math.min(LIFE_HELIX_CONTACT_RADIUS, contactRadius);
       const start=Math.max(0,front-r.width);
       for (let strand=0;strand<2;strand++) {
         const state=r.strands[strand];
@@ -468,10 +472,10 @@ export class Intents {
           }
           // The approved V6 taper is unchanged. Contact radius follows the actual visible wake.
           const along=THREE.MathUtils.clamp((z-start)/Math.max(.001,end-start),0,1);
-          const radius=(.025+.075*along)*(.18+.82*THREE.MathUtils.smoothstep(z,0,1.35));
+          const radius=(.025+.075*along)*(.18+.82*THREE.MathUtils.smoothstep(z,0,1.35))*sizeScale;
           if(z>=start && a.distanceToSquared(b)>1e-10 && wasActive) {
             endPoint.copy(b);
-            const samples=Math.max(1,Math.ceil(a.distanceTo(b)/LIFE_HELIX_CONTACT_RADIUS));
+            const samples=Math.max(1,Math.ceil(a.distanceTo(b)/contactStep));
             // Non-actor contacts use only the real curved, visible wake; no chord from the old generic head.
             for(let j=1;j<=samples;j++) {
               point.copy(a).lerp(endPoint,j/samples);
@@ -554,13 +558,13 @@ export class Intents {
               h.hitEnemy(id,velocity,spec);
               h.hit('actor',id,p,NO_NORMAL,velocity,spec);
             };
-            const samples=Math.max(1,Math.ceil(len/LIFE_HELIX_CONTACT_RADIUS));
+            const samples=Math.max(1,Math.ceil(len/contactStep));
             for(let j=0;j<=samples;j++) {
               point.copy(a).lerp(b,j/samples);
-              contact(point,LIFE_HELIX_CONTACT_RADIUS,z+(next-z)*j/samples);
+              contact(point,contactRadius,z+(next-z)*j/samples);
             }
             if(!terminal && !state.stop && next>=end-1e-6 && front<=r.reach && tipN<HELIX_MAX_RIBBONS*2) {
-              const tr=.035+.075*THREE.MathUtils.smoothstep(next,0,1.35);
+              const tr=(.035+.075*THREE.MathUtils.smoothstep(next,0,1.35))*sizeScale;
               wakeMatrix.makeScale(tr,tr,tr).setPosition(b);
               tips.setMatrixAt(tipN,wakeMatrix);
               tips.setColorAt(tipN,tipColor.setHex(r.spec.polarity==='positive'?pal('helix.positive.tip'):pal('helix.negative.tip')));
