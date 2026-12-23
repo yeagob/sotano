@@ -5,3 +5,8 @@ declare const DEVLOG_BRANCH: string;
 
 /** Compiled true only for the Vercel Preview environment. */
 declare const EGO_TEST_PREVIEW: boolean;
+
+/** Compiled true only in the dedicated CrazyGames distribution. */
+declare const CRAZYGAMES_BUILD: boolean;
+/** Optional verified public CrazyGames game page; empty until the listing exists. */
+declare const CRAZYGAMES_PUBLIC_URL: string;

@@ -1,5 +1,6 @@
 import { palCss } from '../content/palette';
 import { downloadBlob } from './download';
+import { distributionShareUrl } from './distribution';
 
 export const PANEL_SITE = 'theroots.localplayer.dev';
 
@@ -42,7 +43,8 @@ export async function makePanelCard(sheet: CanvasImageSource, width: number, hei
   g.strokeStyle = palCss('shareCard.edge'); g.strokeRect((w-pw)/2-3, py-3, pw+6,ph+6);
   g.drawImage(sheet, (w-pw)/2, py, pw, ph);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = Math.round(pad * .54) + 'px sans-serif';
-  g.fillStyle = palCss('shareCard.link'); g.fillText(PANEL_SITE, w/2, py+ph+pad*.8);
+  const link = distributionShareUrl('https://' + PANEL_SITE);
+  if (link) { g.fillStyle = palCss('shareCard.link'); g.fillText(link.replace(/^https:\/\//, ''), w/2, py+ph+pad*.8); }
   const blob = await new Promise<Blob>((resolve,reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('PNG unavailable')), 'image/png'));
   return new File([blob], 'the-roots-panel.png', { type: 'image/png' });
 }
@@ -51,7 +53,8 @@ export async function makePanelCard(sheet: CanvasImageSource, width: number, hei
 export async function sharePanelFile(file: File, nav = navigator, save = downloadBlob) {
   try {
     if (nav.share && nav.canShare?.({ files: [file] })) {
-      await nav.share({ files: [file], title: 'The Roots', text: 'https://' + PANEL_SITE }); return;
+      const link = distributionShareUrl('https://' + PANEL_SITE);
+      await nav.share({ files: [file], title: 'The Roots', ...(link ? { text: link } : {}) }); return;
     }
   } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
   save(file, file.name);

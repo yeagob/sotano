@@ -10,6 +10,7 @@
   <meta name="keywords" content="THE ROOTS, voxel roguelite, roguelite, roguelike, Minecraft-like, Binding of Isaac-like, Noita-like, voxel game, sandbox, first-person, browser game, free browser game, no install, open source, indie game" />
   <meta name="author" content="Santiago Dopazo (yeagob)" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <!-- web-only:start -->
   <link rel="canonical" href="https://theroots.localplayer.dev/" />
   <link rel="alternate" hreflang="en" href="https://theroots.localplayer.dev/" />
   <link rel="alternate" hreflang="es" href="https://theroots.localplayer.dev/?lang=es" />
@@ -75,6 +76,7 @@
     ]
   }
   </script>
+  <!-- web-only:end -->
   <style>
     /* Pixelify Sans (SIL OFL 1.1, public/fonts/PIXELIFY-SANS-OFL.txt): the approved display face, sizes 20 / 28 / 40 px only
        (docs/art/DECISIONS.md §10.2). Latin subset, self-hosted. */
@@ -965,6 +967,7 @@
   <link rel="stylesheet" href="/src/game/interface.css" />
   <link rel="stylesheet" href="/src/game/achievements-page.css" />
   <link rel="stylesheet" href="/src/game/news-panel.css" />
+  <!-- web-only:start -->
   <!-- Vercel Web Analytics: counts page views only, no game events -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script>
@@ -972,6 +975,7 @@
     analytics.src = '/_vercel/insights/script.js';
     document.head.append(analytics);
   </script>
+  <!-- web-only:end -->
 </head>
 <body>
   <!-- Crawlers that do not run scripts read this. Players with scripts off see it too. The game itself is a canvas. -->
@@ -979,7 +983,7 @@
     <main>
       <h1>THE ROOTS</h1>
       <p>A first-person voxel roguelite about going deeper, free to play in your browser with no install. Break the blocks that hold you, shoot intentions with a polarity, meet the projections of your patterns in the depths, and collect practices that change how you play, every run.</p>
-      <p>Think of it as Minecraft and The Binding of Isaac had a child, with a cavern world as deep and dark as Noita. Open source: <a href="https://github.com/yeagob/sotano">github.com/yeagob/sotano</a>. Enable JavaScript to play.</p>
+      <p>Think of it as Minecraft and The Binding of Isaac had a child, with a cavern world as deep and dark as Noita. Open source<!-- web-only:start -->: <a href="https://github.com/yeagob/sotano">github.com/yeagob/sotano</a><!-- web-only:end -->. Enable JavaScript to play.</p>
     </main>
   </noscript>
   <canvas id="game"></canvas>
@@ -1060,13 +1064,17 @@
             <button type="button" class="menu-action" data-page-link="achievements"><strong data-i18n="menu.achievements">Achievements</strong></button>
           </div>
           <nav class="community-links title-only" data-i18n-aria-label="menu.community" aria-label="The Roots community">
+            <!-- web-only:start -->
             <a href="https://www.youtube.com/channel/UChdR71cIrj4k2QVwG3y6WEw" target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zm5 3.5v7l6-3.5z"/></svg> YouTube
             </a>
             <a href="https://x.com/therootsvoxel" target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4.5l4.7 6.4L19 3h2l-6.9 7.7L21 21h-4.5l-5-7.1L5 21H3l7.5-8.5zm3.7 1.5H6.9l10.4 15h.8z"/></svg> X / Twitter
             </a>
+            <!-- web-only:end -->
+            <!-- game-share:start -->
             <button type="button" data-act="site-share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h2v8h10v-8h2v10H5zM12 3l4.6 4.6-1.4 1.4L13 6.8V13h-2V6.8L8.8 9 7.4 7.6z"/></svg> <span data-i18n="menu.share">Share</span></button>
+            <!-- game-share:end -->
           </nav>
           <small class="build-stamp" id="version"></small>
         </section>
@@ -1188,9 +1196,11 @@
           <section class="menu-page" data-menu-page="credits" hidden>
             <h2 data-i18n="menu.credits">Credits</h2>
             <footer class="credits">
-        <p><span data-i18n="intro.openSource">This game is open source and open to collaboration: if you love video games and want to help, you are welcome here.</span> <a href="https://github.com/yeagob/sotano" target="_blank" rel="noopener" data-i18n="intro.repo">Repository</a></p>
+        <p><span data-i18n="intro.openSource">This game is open source and open to collaboration: if you love video games and want to help, you are welcome here.</span><!-- web-only:start --> <a href="https://github.com/yeagob/sotano" target="_blank" rel="noopener" data-i18n="intro.repo">Repository</a><!-- web-only:end --></p>
+        <!-- web-only:start -->
         <a class="bug" href="https://github.com/yeagob/sotano/issues/new?template=bug_report.md" target="_blank" rel="noopener" title="Report a bug" aria-label="Report a bug"><span data-i18n="intro.bug">Report a bug</span></a>
         <a class="coffee" href="https://buymeacoffee.com/yeagob" target="_blank" rel="noopener" title="Buy me a coffee" aria-label="Buy me a coffee"><span data-i18n="intro.coffee">Buy me a coffee</span></a>
+        <!-- web-only:end -->
       </footer>
           </section>
           <section class="menu-page" data-menu-page="achievements" hidden>

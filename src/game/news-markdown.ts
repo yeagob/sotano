@@ -7,6 +7,7 @@
 //   [text]{light.gold}         coloured text: a palette token, or #RRGGBB
 
 import { palCss, PALETTE, type PalToken } from '../content/palette';
+import { crazyGamesBuild } from './distribution';
 
 export const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -109,7 +110,7 @@ function inline(s: string, out: Rendered): string {
       if (after) {
         const inner = inline(s.slice(i + 1, end), out);
         if (after[1] !== undefined) {
-          if (isLink(after[1])) html += `<a href="${escapeHtml(after[1])}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+          if (isLink(after[1])) html += crazyGamesBuild ? inner : `<a href="${escapeHtml(after[1])}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
           else { out.problems.push(`link "${after[1]}" is not https: or mailto:`); html += inner; }
         } else {
           const css = colour(after[2]);

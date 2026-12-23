@@ -403,6 +403,7 @@ const messages = {
   'seed.label': 'Seed {seed}',
   'seed.copy': 'Seed {seed} · click to copy',
   'seed.copied': 'Seed link copied',
+  'seed.codeCopied': 'Seed copied',
   'banner.inspired': 'Inspired by {credit}',
   'banner.continue': 'Click to continue',
   'toll.title': 'The way down',

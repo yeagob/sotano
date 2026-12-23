@@ -2,6 +2,7 @@
 // photo share does (photo-share.ts): the system sheet first; else the clipboard; else the link is shown to the player.
 // Only the player's press calls it. The environment is injected, so the test needs no browser.
 import { t, type MessageKey, type Params } from '../i18n';
+import { distributionShareUrl } from './distribution';
 
 /** What the share did: the sheet opened, the link went to the clipboard, the link is shown; or the player cancelled. */
 export type SiteShareOutcome = 'shared' | 'copied' | 'shown' | 'cancelled';
@@ -16,8 +17,8 @@ export interface SiteShareEnv {
 }
 
 /** The game's own address: the origin and the path, with no query and no hash. */
-export function siteUrl(location: { origin: string; pathname: string }): string {
-  return location.origin + location.pathname;
+export function siteUrl(location: { origin: string; pathname: string }): string | null {
+  return distributionShareUrl(location.origin + location.pathname);
 }
 
 /**
@@ -27,6 +28,7 @@ export function siteUrl(location: { origin: string; pathname: string }): string 
  */
 export async function shareSite(env: SiteShareEnv): Promise<SiteShareOutcome> {
   const url = siteUrl(env.location);
+  if (!url) return 'cancelled'; // the portal has no verified public destination
   const nav = env.nav;
   if (nav.share) {
     try {

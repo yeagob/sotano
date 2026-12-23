@@ -402,6 +402,7 @@ export const ES: Catalog = {
     'seed.label': 'Semilla {seed}',
     'seed.copy': 'Semilla {seed} · clic para copiar',
     'seed.copied': 'Enlace de la semilla copiado',
+    'seed.codeCopied': 'Semilla copiada',
     'banner.inspired': 'Inspirado en {credit}',
     'banner.continue': 'Haz clic para continuar',
 

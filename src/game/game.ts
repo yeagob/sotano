@@ -169,6 +169,7 @@ import { photoAfterDelete } from './photos-view';
 import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
 import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
 import { shareSite, siteShareToast, siteUrl } from './site-share';
+import { crazyGamesBuild } from './distribution';
 import { downloadBlob } from './download';
 import { masteryStoneBlocks, masteryStoneMount, masteryStoneShown } from '../render/mastery-layout';
 import { bookMessage, bookPageMessages, elderBookPages, elderPageMessages, loadBook, type Lang } from '../content/book';
@@ -1049,7 +1050,7 @@ export class Game {
       && !this.hud.newsOpen && !this.hud.bannerOpen && this.worldRuns(this.input.playing));
     this.touch = new TouchControls(this.input);
     // the phone's way back to fullscreen after it was left (#161); its failures use the shared toast
-    new FullscreenButton(this.input, key => this.hud.toast(key));
+    if (!crazyGamesBuild) new FullscreenButton(this.input, key => this.hud.toast(key));
     this.hands = new Hands(1, this.atlas);
     this.scene.fog = new THREE.Fog(DUNGEON_FOG, 6, 34);
     // each world's scene objects hang under its own group; only the active one is visible (SKY.md §2.3)
@@ -2915,7 +2916,8 @@ export class Game {
   /** The title menu's Share button (issue #907): the game's address goes to the system sheet, else the clipboard, else the toast. */
   private async shareSiteNow() {
     const out = await shareSite({ nav: navigator, location });
-    const msg = siteShareToast(out, siteUrl(location));
+    const url = siteUrl(location);
+    const msg = url ? siteShareToast(out, url) : null;
     if (msg) this.hud.toast(msg.key, msg.params);
   }
 

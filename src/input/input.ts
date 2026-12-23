@@ -4,6 +4,7 @@ import {
   type Action, type Device,
 } from './bindings';
 import { enterFullscreen, FullscreenEscape } from './fullscreen';
+import { crazyGamesBuild } from '../game/distribution';
 import { DoubleFlick, DoubleTap, type DashDir } from './gestures';
 import { RestartHold } from './restart-hold';
 
@@ -240,7 +241,7 @@ export class Input {
   resume() {
     if (current === 'keyboard') { this.lock(); return; }
     // a tap that starts play asks for fullscreen; a refusal here stays quiet (the return button reports it)
-    if (current === 'touch') void enterFullscreen(document);
+    if (current === 'touch' && !crazyGamesBuild) void enterFullscreen(document);
     this.engaged = true;
     this.suppress(...BUTTON_ACTIONS);
     this.touchHeld.clear();

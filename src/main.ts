@@ -1,4 +1,5 @@
 import { Game } from './game/game';
+import { crazyGamesBuild } from './game/distribution';
 import { browserStore, defaultMeta, loadMeta, localStore, noStore } from './game/meta';
 import { PHOTOS_KEY } from './game/polaroid';
 import { ITEMS } from './content/items';
@@ -149,7 +150,7 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   screen.complete('frame');
   document.getElementById('loading')?.classList.add('hide');
   // the menu is on screen: the news of this release, if it has any switched on (docs/design/built/feel/NEWS.md)
-  if (!egoScratch && !params.has('sandbox') && !params.has('sky')) {
+  if (!crazyGamesBuild && !egoScratch && !params.has('sandbox') && !params.has('sky')) {
     startNews((id, o) => game.hud.openNews(id, o), { build: APP_VERSION, preview: import.meta.env.DEV || EGO_TEST_PREVIEW ? params.get('news') : null });
   }
 

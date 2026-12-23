@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { t } from '../i18n';
 import { postToHost } from './bridge';
+import { crazyGamesBuild } from '../game/distribution';
 
 // =====================================================================
 //  Utilidades
@@ -2714,7 +2715,7 @@ document.addEventListener('pointerdown', (e) => {
   document.body.classList.add('touch');
   const first = !started;
   start();
-  if (first && document.documentElement.requestFullscreen && !document.fullscreenElement)
+  if (!crazyGamesBuild && first && document.documentElement.requestFullscreen && !document.fullscreenElement)
     document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
   const t = e.target;
   if (t.closest && t.closest('#postitBtn')) togglePostit();

@@ -13,3 +13,8 @@ dist
 
 # Playwright recordings, clips and other local output (sotano-recordings): never committed
 .local/
+
+# Portal build (kept separately from the normal web build)
+/dist-crazygames/
+/The-Roots-*-CrazyGames.zip
+/The-Roots-*-CrazyGames.sha256

@@ -70,7 +70,7 @@ export async function startRecording(browser, opts) {
   const dir = join(root, '.local', 'recordings', opts.feature, name);
   mkdirSync(dir, { recursive: true });
   const viewport = opts.viewport ?? { width: 1280, height: 720 };
-  const context = await browser.newContext({ viewport, recordVideo: { dir, size: viewport } });
+  const context = await browser.newContext({ ...opts.contextOptions, viewport, recordVideo: { dir, size: viewport } });
   const page = await context.newPage();
   const t0 = Date.now();
   const at = () => Math.round((Date.now() - t0) / 100) / 10;

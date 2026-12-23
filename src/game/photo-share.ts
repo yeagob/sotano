@@ -1,6 +1,7 @@
 // Share and download of one photo (issue #529, PHOTOS §6). The smallest helper: #486 (sharing with branding and
 // hand-offs) extends it later without changing the viewer. Only the player's press calls it, never automatically.
 import { t } from '../i18n';
+import { distributionShareUrl } from './distribution';
 
 export interface SharedPhoto { readonly id: string; readonly floor: number; readonly src: string }
 
@@ -51,7 +52,7 @@ export async function sharePhoto(p: SharedPhoto, env: ShareEnv): Promise<ShareOu
       await nav.share({
         files: [file],
         title: t('photos.share.title'),
-        text: t('photos.share.text', { n: p.floor, url: env.location.origin + env.location.pathname }),
+        text: t('photos.share.text', { n: p.floor, url: distributionShareUrl(env.location.origin + env.location.pathname) ?? '' }).trimEnd(),
       });
       return 'shared';
     } catch (e) {

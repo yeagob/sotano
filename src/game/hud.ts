@@ -1,4 +1,5 @@
 import { makePanelCard, sharePanelFile } from './panel-share';
+import { crazyGamesBuild, distributionSeedValue } from './distribution';
 import { InventoryPanels } from './inventory-panels';
 import { PrescienceView } from './prescience-view';
 import { statDiffers, statLegendRow } from './stat-glyphs';
@@ -2045,7 +2046,9 @@ export class Hud {
       // the link carries only the seed and generator version, never the language (?lang)
       const [code, v] = this.seedText.split(' · v');
       const url = `${location.origin}${location.pathname}?seed=${code.replace(' ', '-')}&v=${v}`;
-      navigator.clipboard?.writeText(url).then(() => this.toast('seed.copied'), () => this.toast('seed.label', { seed: this.seedText }));
+      navigator.clipboard?.writeText(distributionSeedValue(this.seedText, url)).then(
+        () => this.toast(crazyGamesBuild ? 'seed.codeCopied' : 'seed.copied'),
+        () => this.toast('seed.label', { seed: this.seedText }));
     }, true);
   }
 

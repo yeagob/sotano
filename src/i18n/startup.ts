@@ -7,6 +7,8 @@ export function preferredLocales(search = '', saved?: string | null, browserLang
 
 /** Use the browser's primary language, not a secondary language in its preference list. */
 export function browserLanguage(): string | undefined {
+  // Basic Launch has no SDK locale: the portal requires English fallback, not the browser locale.
+  if (CRAZYGAMES_BUILD) return 'en';
   return navigator.language || navigator.languages?.[0];
 }
 

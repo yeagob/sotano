@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:crazygames": "tsc --noEmit && vite build --mode crazygames --outDir dist-crazygames && node scripts/prune-crazygames.mjs",
     "preview": "vite preview",
     "test": "vitest run && npm run test:changelog",
     "typecheck": "tsc --noEmit",
@@ -21,7 +22,8 @@
     "book:editor:web": "node tools/book-editor/server.mjs",
     "atlas:bake": "node scripts/bake-atlas.mjs",
     "atlas:check": "node scripts/bake-atlas.mjs --check",
-    "test:loading-browser": "node scripts/test-loading-browser.mjs"
+    "test:loading-browser": "node scripts/test-loading-browser.mjs",
+    "test:crazygames-browser": "node scripts/test-crazygames-browser.mjs"
   },
   "dependencies": {
     "three": "^0.186.1"
