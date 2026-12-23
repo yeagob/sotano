@@ -3,13 +3,12 @@ import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'thinkwaitfast',
-  name: 'Thinking, Waiting, Fasting',
-  description: 'Three quiet skills: intentions reach further, you recover longer after a hit, and luck finds you.',
-  effect: 'Straight flight ×1.25. +0.6 s of invulnerability after being hit. Luck +1.',
-  inspiredBy: 'Siddhartha (Hermann Hesse): "I can think, I can wait, I can fast"',
+  name: "Emotional Intelligence",
+  description: "Allow yourself to feel. Listening to your emotions helps you understand how you are doing and what you need",
+  effect: "Range +25%. +0.6 s of invulnerability after taking damage. Luck +1.",
   pools: { treasure: 1 },
-  tags: ['crown', 'mind', 'will'],
-  color: pal('path.mind.glow'),
+  tags: ['heart', 'emotion'],
+  color: pal('path.emotion.glow'),
   quality: 2,
   icon: {
     rows: [
@@ -64,9 +63,9 @@ export default defineItem({
     ],
     palette: { 'a': 0x211d32, 'b': 0x7e69ac, 'c': 0x827b8a, 'd': 0xb5a2ef, 'e': 0xffefc7 },
   },
-  stats: [
-    { stat: 'range', layer: 'mul', value: 1.25 },
-    { stat: 'invuln', layer: 'add', value: 0.6 },
-    { stat: 'luck', layer: 'add', value: 1 },
+  copyStats: [
+    [{ stat: 'range', layer: 'mul', value: 1.25 }, { stat: 'invuln', layer: 'add', value: 0.6 }, { stat: 'luck', layer: 'add', value: 1 }],
+    [{ stat: 'range', layer: 'mul', value: 1.125 }, { stat: 'invuln', layer: 'add', value: 0.3 }, { stat: 'luck', layer: 'add', value: 0.5 }],
   ],
+  copyStatsRepeatLast: true,
 });

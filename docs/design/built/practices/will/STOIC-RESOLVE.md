@@ -1,34 +1,19 @@
-# Stoic Resolve
+# Mens sana in corpore sano
 
-Up: [Will folder](README.md) · [all practices](../README.md) · [built design](../../README.md)
+Up: [all practices](../README.md) · [built design](../../README.md)
 
 | | |
 |---|---|
-| Old path tags | Will; also none |
-| Path (chakra) | [Sacral](../chakras/SACRAL.md) |
+| Body | Body |
+| Chakra | [Sacral](../chakras/SACRAL.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms, boss rewards |
-| Inspired by | Marcus Aurelius, Meditations; Epictetus, Enchiridion (public domain) |
 | Code | `src/content/items/stoic.ts` |
 
 ## What it means
 
-Weighty, steady intentions: more damage, and they drop hard.
+Caring for and strengthening the body also helps us care for the mind.
 
 ## What it does
 
-Damage +2. Intentions are 40% bigger and drop twice as fast.
-
-## Stats and events
-
-- damage: +2
-- intention size: x1.4
-- intention drop: x2
-
-## Synergies and chakra
-
-- [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
-
-## Open questions
-
-- None recorded.
+Every copy gives +2 flat force and excavation. Size starts at +50%, then +25, +12.5, +6.25 percentage points and so on. Gravity is unchanged. The flexed arm icon is a proposal pending visual approval.

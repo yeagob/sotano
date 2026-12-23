@@ -1,4 +1,4 @@
-# Satori
+# Cultivating Silence
 
 Up: [Body folder](README.md) · [all practices](../README.md) · [built design](../../README.md)
 
@@ -8,16 +8,15 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 | Path (chakra) | [Crown](../chakras/CROWN.md) |
 | Quality | 4 of 4 |
 | Found in | treasure rooms, vault rooms |
-| Inspired by | Satori, sudden awakening in Zen Buddhism |
 | Code | `src/content/items/satori.ts` |
 
 ## What it means
 
-A sudden awakening: everything you do is a little more of everything.
+Before you speak, ask yourself whether what you are about to say is more beautiful than silence.
 
 ## What it does
 
-Force +1.5, fire rate +1, speed +30%, straight flight ×1.3, jump x1.3, mining x1.3, luck +2.
+One copy only; the original icon is unchanged. Force +1.5, fire rate +1, speed +30%, straight flight ×1.3, jump x1.3, mining x1.3, luck +2.
 
 ## Stats and events
 

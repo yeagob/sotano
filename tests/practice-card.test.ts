@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PAD, TAP_SLOP } from '../src/input/bindings';
+import { BINDING, PAD, TAP_SLOP } from '../src/input/bindings';
 import { Input } from '../src/input/input';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
 import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, practiceStatSteps, stopCounts } from '../src/game/practice-card';
@@ -519,9 +519,13 @@ describe('reviewed practice cards (#1101)', () => {
 });
 
 describe('Walk at Your Own Pace bilingual copy', () => {
+  it('describes the actual ShiftLeft binding without changing the controls', () => {
+    expect(BINDING.run.keyboard.keys).toContain('ShiftLeft');
+    expect(BINDING.run.keyboard.keys).not.toContain('ControlLeft');
+  });
   it.each([
-    ['es', ["Caminar a tu propio ritmo","Descubre tu propio ritmo y camina a tu paso, no al de los demás","En el Camino de Santiago, intentar seguir el ritmo de los demás puede agotarte o acabar en una lesión. Encuentra un paso que puedas sostener y respétalo, aunque otros vayan más deprisa. No se trata de llegar primero, sino de llegar hasta el final","Mantén pulsado el control de correr para moverte más rápido"]],
-    ['en', ["Walk at Your Own Pace","Find your own rhythm and walk at your pace, not someone else’s.","On the Camino de Santiago, trying to keep up with others can leave you exhausted or injured. Find a pace you can sustain and stick to it, even when others walk faster. The point isn’t to get there first. It’s to make it all the way.","Hold the run control to move faster."]],
+    ['es', ["Caminar a tu propio ritmo","Descubre tu propio ritmo y camina a tu paso, no al de los demás","En el Camino de Santiago, intentar seguir el ritmo de los demás puede agotarte o acabar en una lesión. Encuentra un paso que puedas sostener y respétalo, aunque otros vayan más deprisa. No se trata de llegar primero, sino de llegar hasta el final","Mantén pulsada Mayús izquierda para moverte más rápido (L3 con mando, o empuja el stick hasta su borde en móvil)."]],
+    ['en', ["Walk at Your Own Pace","Find your own rhythm and walk at your pace, not someone else’s.","On the Camino de Santiago, trying to keep up with others can leave you exhausted or injured. Find a pace you can sustain and stick to it, even when others walk faster. The point isn’t to get there first. It’s to make it all the way.","Hold Left Shift to move faster (L3 on a controller, or push the stick to its edge on mobile)."]],
   ] as const)('uses the approved name, phrase, teaching and effect in %s', (locale, [name, line, teaching, effect]) => {
     setLocale(locale);
     const def = ITEM_BY_ID.get('fartlek')!;
@@ -607,8 +611,8 @@ describe('reviewed practice phrases and teaching', () => {
 
 it.each(['en', 'es'])('no practice explains its copies in its effect text (#950, owner; %s)', lang => {
   setLocale(lang);
-  // Affirmation copies blocks: a verb, not a stack of the practice
-  const copies = ITEMS.filter(d => d.id !== 'affirmation' && /\bcop(y|ies)\b|\bcopias?\b|\bstacks?\b|\bacumula/i.test(itemText(d).effect));
+  // Affirmation copies blocks and Respecting the Unexpected copies resources, not copies of the practice.
+  const copies = ITEMS.filter(d => d.id !== 'affirmation' && d.id !== 'serendipity' && /\bcop(y|ies)\b|\bcopias?\b|\bstacks?\b|\bacumula/i.test(itemText(d).effect));
   expect(copies.map(d => d.id)).toEqual([]);
 });
 

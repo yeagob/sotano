@@ -8,6 +8,7 @@ import { SYNERGIES } from '../src/content/synergies';
 import { Rng } from '../src/core/rng';
 import { StatSheet } from '../src/core/stats';
 import { createBus, type IntentSpec } from '../src/game/events';
+import { duplicateChoices } from '../src/items/pool';
 import { Inventory } from '../src/items/inventory';
 import type { HostApi } from '../src/items/types';
 import { FIRE_SEED } from '../src/content/items/prometheus';
@@ -25,7 +26,7 @@ function setup(ids: string[]) {
   const bus = createBus();
   const stats = new StatSheet();
   const rec = {
-    time: 0, hp: 16, maxHp: 24,
+    time: 0, hp: 16, maxHp: 24, room: 'dungeon:1', realProjection: true,
     heals: [] as number[], pulses: [] as { x: number; y: number; z: number; r: number; d: number; src: string }[],
     ignites: [] as { x: number; y: number; z: number; r: number }[],
   };
@@ -35,10 +36,12 @@ function setup(ids: string[]) {
     has: () => false, hasTag: () => false, held: () => [],
     rng: () => new Rng(1),
     time: () => rec.time,
+    runTime: () => rec.time,
+    projectionRoom: () => rec.realProjection ? rec.room : null,
     memory: () => ({}),
     materialAt: () => 0, damageBlock: () => true, explode: () => {}, spawnDebris: () => {},
     message: () => {}, defer: (fn: () => void) => bus.defer(fn),
-    heal: (n: number) => { rec.heals.push(n); },
+    heal: (n: number, src?: string) => { rec.heals.push(n); if (src === 'prometheus') rec.hp=Math.min(rec.maxHp,rec.hp+n*4); },
     damagePlayer: () => {}, player: () => 1, isPlayer: (id: number) => id === 1,
     collect: () => true,
     counts: () => ({ keys: 0, bombs: 0, hp: rec.hp, maxHp: rec.maxHp }),
@@ -169,26 +172,23 @@ describe('Stay Calm (firewalking)', () => {
   });
 });
 
-describe('Stolen Fire (prometheus)', () => {
-  it('makes one intention in five a fire seed, deterministically, over many shots', () => {
-    const shots = 5000;
-    const counts: number[] = [];
-    for (let run = 0; run < 2; run++) {
-      const { bus } = setup(['prometheus']);
-      let seeds = 0;
-      for (let n = 0; n < shots; n++) {
-        const ev = bus.emit('fire', { intent: intent() });
-        if (ev.intent.tags.has(FIRE_SEED)) seeds++;
-      }
-      counts.push(seeds);
+describe('Respecting Boundaries (prometheus)', () => {
+  it.each([[1,.2],[2,.25],[3,1/3],[4,.5]])('one seed roll at copy count %s, at the approved chance, size only once', (copies, chance) => {
+    const { bus, inv }=setup(Array(copies).fill('prometheus'));
+    let seeds=0;
+    const shots=9000;
+    for (let n=0;n<shots;n++) {
+      const ev=bus.emit('fire',{intent:intent()});
+      if (ev.intent.tags.has(FIRE_SEED)) { seeds++; expect(ev.intent.radius).toBeCloseTo(.28); }
+      else expect(ev.intent.radius).toBeCloseTo(.2);
     }
-    expect(counts[0]).toBe(counts[1]);
-    expect(counts[0] / shots).toBeGreaterThan(0.18);
-    expect(counts[0] / shots).toBeLessThan(0.22);
+    expect(seeds/shots).toBeGreaterThan(chance-.025);
+    expect(seeds/shots).toBeLessThan(chance+.025);
+    if(copies===4) { expect(inv.gain('prometheus')).toBeNull(); expect(duplicateChoices(inv)).not.toContain('prometheus'); }
   });
 
   it('bursts a negative seed on a projection (1.6 blocks, 5 damage) and ignites within 1.5 blocks', () => {
-    const { bus, rec } = setup(['prometheus']);
+    const { bus, rec } = setup(['prometheus','prometheus','prometheus','prometheus']);
     const seed = intent();
     seed.tags.add(FIRE_SEED);
     bus.emit('intentHit', { kind: 'actor', target: 7, x: 5, y: 2, z: 5, nx: 0, ny: 0, nz: 0, vx: 0, vy: 0, vz: 0, intent: seed });
@@ -213,55 +213,50 @@ describe('Stolen Fire (prometheus)', () => {
     expect(rec.pulses).toHaveLength(0);
     expect(rec.ignites).toHaveLength(0);
   });
-  describe('warmth allowance (four quarter hearts per floor)', () => {
+  describe('warmth allowance per unique projection room', () => {
     const positiveSeed = () => { const i = intent('positive'); i.tags.add(FIRE_SEED); return i; };
-    const hit = (bus: ReturnType<typeof setup>['bus']) =>
-      bus.emit('intentHit', { kind: 'actor', target: 7, x: 5, y: 2, z: 5, nx: 0, ny: 0, nz: 0, vx: 0, vy: 0, vz: 0, intent: positiveSeed() });
+    const hit = (bus: ReturnType<typeof setup>['bus'], kind: 'actor'|'block'|'cube'='actor') =>
+      bus.emit('intentHit', { kind, target: 7, x: 5, y: 2, z: 5, nx: 0, ny: 0, nz: 0, vx: 0, vy: 0, vz: 0, intent: positiveSeed() });
 
-    it('gives four warmths on a floor, and the fifth does nothing', () => {
-      const { bus, rec } = setup(['prometheus']);
-      for (let k = 0; k < 5; k++) { rec.time = 5 * k; hit(bus); }
-      expect(rec.heals).toEqual([0.5, 0.5, 0.5, 0.5]);
-      expect(rec.heals.reduce((a, b) => a + b, 0)).toBe(2);
+    it.each([1,2,3,4])('gives two quarter hearts per copy per room, copy count %s', copies => {
+      const {bus,rec}=setup(Array(copies).fill('prometheus'));
+      rec.maxHp=100; rec.hp=1;
+      for(let k=0;k<12;k++){rec.time=k*5;hit(bus);}
+      expect(rec.heals).toHaveLength(2*copies);
+      expect(rec.heals.every(n=>n===.5)).toBe(true);
+      rec.room='dungeon:2'; rec.time=60;hit(bus);expect(rec.heals).toHaveLength(2*copies+1);
+      rec.room='dungeon:1';rec.time=65;hit(bus);expect(rec.heals).toHaveLength(2*copies+1);
     });
-
-    it('restores the allowance on a new floor', () => {
-      const { bus, rec } = setup(['prometheus']);
-      for (let k = 0; k < 4; k++) { rec.time = 5 * k; hit(bus); }
-      rec.time = 20; hit(bus);
-      expect(rec.heals).toHaveLength(4);
-      bus.emit('floorEnter', { depth: 2, arrival: { x: 0, y: 0, z: 0 } });
-      rec.time = 25; hit(bus);
-      expect(rec.heals).toHaveLength(5);
-    });
-
-    it('restores the allowance on a change of place (a teleport, a biome change)', () => {
-      const { bus, rec } = setup(['prometheus']);
-      for (let k = 0; k < 4; k++) { rec.time = 5 * k; hit(bus); }
-      rec.time = 20; hit(bus);
-      expect(rec.heals).toHaveLength(4);
-      bus.emit('placeChange', { from: 'dungeon:a', to: 'dungeon:b' });
-      rec.time = 25; hit(bus);
-      expect(rec.heals).toHaveLength(5);
-    });
-
-    it('keeps the five-second gap in addition to the allowance', () => {
-      const { bus, rec } = setup(['prometheus']);
-      rec.time = 0; hit(bus);
-      rec.time = 4; hit(bus);
-      expect(rec.heals).toHaveLength(1);
-    });
-
-    it('does not spend the allowance at full health', () => {
-      const { bus, rec } = setup(['prometheus']);
-      rec.hp = rec.maxHp;
-      for (let k = 0; k < 10; k++) { rec.time = 5 * k; hit(bus); }
+    it('never rolls a wall, cube, creature, or non-real projection hit into warmth', () => {
+      const {bus,rec}=setup(['prometheus']);
+      rec.time=0;hit(bus,'block'); rec.time=5;hit(bus,'cube');
+      rec.realProjection=false;rec.time=10;hit(bus);
       expect(rec.heals).toHaveLength(0);
-      rec.hp = 16;
-      for (let k = 0; k < 5; k++) { rec.time = 50 + 5 * k; hit(bus); }
-      expect(rec.heals).toHaveLength(4);
+      rec.realProjection=true;rec.time=15;hit(bus);
+      expect(rec.heals).toEqual([.5]);
+    });
+    it('keeps the five-second gap and does not spend the allowance at full health', () => {
+      const {bus,rec}=setup(['prometheus']);
+      rec.hp=rec.maxHp; rec.time=0;hit(bus);
+      rec.hp=12;rec.time=1;hit(bus);rec.time=5;hit(bus);
+      expect(rec.heals).toEqual([.5]);
+      rec.time=6;hit(bus);rec.time=12;hit(bus);
+      expect(rec.heals).toEqual([.5,.5]);
+    });
+    it('room change hooks and saved memory cannot renew a room already used', () => {
+      const source=setup(['prometheus']);source.rec.maxHp=100;
+      for(const t of [0,5]){source.rec.time=t;hit(source.bus);}
+      const saved=source.inv.memoryState();
+      const restored=setup(['prometheus']);restored.rec.maxHp=100;
+      restored.inv.restoreMemory(saved);restored.rec.time=10;
+      restored.bus.emit('floorEnter',{depth:2,arrival:{x:0,y:0,z:0}});
+      restored.bus.emit('placeChange',{from:'dungeon:a',to:'dungeon:b'});
+      restored.bus.emit('roomEnter',{room:1,floor:0,type:'normal',template:'test',firstVisit:false});
+      hit(restored.bus);expect(restored.rec.heals).toHaveLength(0);
+      restored.rec.room='dungeon:2';hit(restored.bus);expect(restored.rec.heals).toEqual([.5]);
     });
   });
+
 });
 
 describe('Hearth (fire synergy)', () => {

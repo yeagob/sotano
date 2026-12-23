@@ -74,6 +74,29 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 
 | `manthinketh` | Manifestar; 25 % menos de caída; otros efectos e icono intactos | #1168 |
 
+## Revisión prioritaria 0.6 (rama conjunta, sin integrar)
+
+| ID | Diseño | Estado |
+| --- | --- | --- |
+| `thinkwaitfast` | Inteligencia emocional | Aprobado; pendiente integración |
+| `stoic` | Mens sana in corpore sano | Diseño e icono de bíceps Astra B aprobados |
+| `spagyric` | Practicar la alquimia | Aprobado; pendiente integración |
+| `solvecoagula` | Cambiar tus creencias | Aprobado; pendiente integración |
+| `socratic` | Cultivar la curiosidad | Aprobado; pendiente integración |
+| `serendipity` | Estar abierto a lo inesperado | Aprobado; pendiente integración |
+| `senecaletters` | Escribir una carta | Aprobado; pendiente integración |
+| `self-distancing` | Dar un paso atrás | Diseño e icono de huellas Astra B aprobados |
+| `secondbrain` | Hacer una lista de tareas | Diseño aprobado; se conserva lista Ian A (aprobación general) |
+| `satori` | Cultivar el silencio | Aprobado; pendiente integración |
+| `prometheus` | Cuidar los límites | Diseño aprobado; pendiente integración |
+| `pressurevalve` | Explotar a tiempo | Diseño e icono Astra V2 aprobados |
+| `posttraumatic` | Florecer desde la herida | Diseño e icono V4 de cubo de lava aprobados |
+| `nothingpersonal` | No te tomes nada personalmente | Diseño e icono humanoide Astra aprobados |
+
+Catorce diseños cerrados y revisión visual final aprobada. Ceremonia del té conserva su diseño; no forma parte de estas catorce. La rama conjunta se integrará únicamente cuando se cierren las revisiones restantes.
+
+**Arte humanoide (solo iconos, diseños y efectos sin cambios):** `anxious-eating`, `kinship`, `comparison-burden` y `furoshiki`: variantes Astra aprobadas. `freediving`: río cenital Astra aprobado. `ledge-grab`: mano Astra V4 aprobada. `manthinketh`: cubo completo, aristas regulares y sin estrella (V3 aprobado). `fartlek`: explicación de desplazamiento corregida a Mayús izquierda / Left Shift; controles intactos.
+
 ## Al cerrar cada revisión
 - Registrar las decisiones por ID y actualizar el cursor; no alterar mecánicas ni identificadores sin permiso.
 - Separar aprobación de contenido, PR, fusión y despliegue. Verificar traducciones y comportamiento si se cambia la descripción.

@@ -230,7 +230,7 @@ import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tab
 import { IMAGINATION_GIFTS, imaginationGiftRate, type ImaginationSpecies, claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
-import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, hasHeartRoom, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
+import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, hasHeartRoom, heartFits, isLayer, landHit, stoneHalve, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
 import { applyFov, brightnessOf, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepBrightness, stepFov, type Settings } from './settings';
 import { brightnessMultiplier, clampBrightness, lightSourceScale } from '../render/brightness';
@@ -1699,6 +1699,7 @@ export class Game {
         doors: this.doors.list.map(d => ({ locked: !!d.locked, broken: d.broken })),
         pickups: lying.map(q => ({
           ...(q.outerRewardId ? { outerRewardId: q.outerRewardId } : {}),
+          ...(q.unexpectedSpent ? { unexpectedSpent: true as const } : {}),
           type: q.type, x: q.x, y: q.y, z: q.z, room: q.room, item: q.item?.id ?? null,
           carried: q.carried ? carriedPlain(q.carried) : null, heart: q.heart,
         })),
@@ -1962,6 +1963,7 @@ export class Game {
       same.sort((a, b2) => Math.hypot(a.x - sp.x, a.y - sp.y, a.z - sp.z) - Math.hypot(b2.x - sp.x, b2.y - sp.y, b2.z - sp.z));
       const q = same[0] ?? this.pickups.add(sp.type as PickupType, sp.x, sp.y, sp.z, sp.room, item, 0, typeof carried === 'number' ? null : carried, sp.heart as HeartKind);
       if (sp.outerRewardId) q.outerRewardId = sp.outerRewardId;
+      q.unexpectedSpent = sp.unexpectedSpent;
       q.x = sp.x; q.y = sp.y; q.z = sp.z; q.vx = q.vy = q.vz = 0; q.flying = false;
       used.add(q);
       laid.push(q);
@@ -3564,6 +3566,12 @@ export class Game {
       held: () => this.player.hand.filter((c): c is number => typeof c === 'number'),
       rng: () => this.rng.stream('drops'), // replaced per item copy by the inventory
       time: () => this.time,
+      runTime: () => Math.max(0, this.time - this.playStart),
+      projectionRoom: id => {
+        const e = this.egoEnemies?.get(id) ?? this.enemies.get(id);
+        if (!e || e.spec.kind === 'creature') return null;
+        return `${this.egoEnemies ? 'ego' : this.realm}:${e.room}`;
+      },
       memory: () => ({}), // replaced per practice by the inventory
       materialAt: (x, y, z) => (this.egoWorld??this.world).get(x, y, z),
       damageBlock: (x, y, z, a, kind, src) => this.damageBlock(x, y, z, a, kind, src),
@@ -3911,6 +3919,10 @@ export class Game {
       return hit;
     }
     if (ev.amount <= 0) return false;
+    // Only a genuinely damaging impact enters the final player-specific gate. Stone hearts can
+    // round a tiny hit down to zero: preserve their usual response without spending a dodge roll.
+    const effectiveDamage = kind !== 'toll' && p.layers.at(-1)?.kind === 'stone' ? stoneHalve(ev.amount) : ev.amount;
+    if (effectiveDamage > 0 && this.bus.emit('playerDamage', { amount: effectiveDamage, kind, source, owner }).cancelled) return false;
     if (p.blood) { p.blood = null; sfxHeart.bloodEnd(); this.hud.toast('heart.bloodBroken'); }
     const hit = landHit(p.layers, ev.amount, kind !== 'toll');
     if (hit.halved) { sfxHeart.stoneHit(); this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(HEART_FX.stone), 10, 2.5, 0.07); }
@@ -6302,6 +6314,12 @@ export class Game {
     this.blasts.push({ x, y, z, radius, damage, actorDamage, source, owner });
   }
 
+  /** Equipped bomb power relative to its baseline; both polarities use it once. */
+  private playerBombPower() {
+    const power = this.stats?.get('bombDamage') / BASE_STATS.bombDamage;
+    return Number.isFinite(power) && power > 0 ? power : 1;
+  }
+
   /** One explosion: damages blocks in a sphere, hurts actors and throws cubes. Items can resize it via `explosion`. */
   private blast({ x, y, z, radius, damage, actorDamage, source, owner, cause, furyPolarity }: Blast) {
     if (furyPolarity === 'positive') {
@@ -6337,11 +6355,13 @@ export class Game {
     }
     // a routed creature in range takes one puff (law 3.3); projections and the rest are below
     this.router.blast({ x, y, z }, r, 'negative', true, 'explosion');
+    // The bomb's equipped power applies to projections/other actors, never increasing the existing self-damage.
+    const actorPower = owner === this.player.id && !furyPolarity && (source === 'bomb' || source === 'missile') ? this.playerBombPower() : 1;
     // every actor in range, whatever its side (friendly fire, like bombs on the player)
     for (const a of [...this.actors.all()]) {
       if (a.kind === 'sky' || (furyPolarity && a === this.player)) continue;
       const ab = a.body, ox = ab.x - x, oz = ab.z - z, d = Math.hypot(ox, ab.y + ab.h / 2 - y, oz);
-      if (d < r + 0.4) this.damageActor(a, ev.actorDamage, 'explosion', source, owner, ox / (d || 1) * 2, oz / (d || 1) * 2, undefined, { x, z });
+      if (d < r + 0.4) this.damageActor(a, ev.actorDamage * (a.kind === 'player' ? 1 : actorPower), 'explosion', source, owner, ox / (d || 1) * 2, oz / (d || 1) * 2, undefined, { x, z });
     }
     // one of the player's own bombs or missiles (not a volatile cube, an enemy's burst or an item's blast)
     if (owner === this.player.id && (source === 'bomb' || source === 'missile')) this.bus.emit('bombBlast', { x, y, z, radius: r, polarity: 'negative', source, acted: new Set() });
@@ -7301,6 +7321,8 @@ export class Game {
    */
   private loveBlast(x: number, y: number, z: number, source: 'bomb' | 'missile', r = this.stats.get('bombRadius'), damage = this.stats.get('bombDamage'), actorDamage = BLAST_ACTOR_DAMAGE, beingsOnly = false) {
     const ri = Math.ceil(r);
+    const power = beingsOnly ? 1 : this.playerBombPower();
+    actorDamage *= power;
     // an explosion of light: it lights the blocks round it for a moment (the Intention light switch)
     const bursts = (this.lightBursts ??= []);
     if (bursts.length < 8) bursts.push({ x, y, z, r: r + BURST_SPILL, at: this.time });
@@ -7331,7 +7353,7 @@ export class Game {
       const LOVE_HEAL_HALF_HEARTS = 2;
       const body = this.player.body;
       if (Math.hypot(body.x - x, body.y + body.h / 2 - y, body.z - z) <= healRadius) {
-        this.heal(LOVE_HEAL_HALF_HEARTS * HALF_HEART, 'bomb');
+        this.heal(LOVE_HEAL_HALF_HEARTS * HALF_HEART * power, 'bomb');
         this.particles.hearts(body.x, body.y + 0.9, body.z, pal(HEART_FX.red), 8, 0.7, 0.18);
       }
     }
@@ -7404,7 +7426,7 @@ export class Game {
     return { feet: this.elementAt(b.x, b.y + 0.1, b.z), mid: this.elementAt(b.x, b.y + b.h * 0.5, b.z), head: this.elementAt(b.x, b.y + eye, b.z) };
   }
 
-  /** lavaWalk (posttraumatic): the seconds of lava walking left. The stat is the time the copies give (2 each, at most 6);
+  /** lavaWalk (posttraumatic): the seconds of lava walking left. The stat is the time the copies give (2 each, at most 4);
    *  it runs down while the body stands in lava (`lavaSpent`), and is whole again once the body is out of it. */
   private lavaWalkLeft(): number {
     return Math.max(0, this.stats.get('lavaWalk') - this.lavaSpent);
@@ -8433,7 +8455,8 @@ export class Game {
         const carried = p.carried;
         if (carried && p.delay <= 0 && this.player.hand.length < Math.floor(this.stats.get('carry'))) {
           this.pickups.take(p);
-          this.player.gain(carried);
+          if (this.inventory?.has('serendipity')) this.afterGroundPickup(p);
+          this.player.gain(p.carried ?? carried);
           if (this.pickupPreview !== false) this.hands.holdUp(carriedDef(carried));
           if (typeof carried === 'object') {
             if (isFlask(carried)) this.hud.toastDrinkHint('hand.took', { item: this.carriedName(carried) }, carried);
@@ -8452,6 +8475,7 @@ export class Game {
    * `collectHeart`. False when it was refused (it stays where it is). The touch and the Roots' call both use it.
    */
   private absorbPickup(p: Pickup): boolean {
+    if (p.taken) return false;
     if (p.type === 'item') {
       if (!p.item || p.taken) return false;
       if (p.item.maxCopies !== undefined && !this.inventory.canGainCopy(p.item)) return false;
@@ -8486,8 +8510,33 @@ export class Game {
     if (p.type === 'part' || p.type === 'flask') return false;
     if (!(p.type === 'heart' ? this.collectHeart(p.heart) : this.collect(p.type, 1))) return false;
     this.pickups.take(p);
+    if (this.inventory?.has('serendipity')) this.afterGroundPickup(p);
     this.particles.burst(p.x, p.y + 0.3, p.z, p.type === 'heart' ? pal(HEART_FX[p.heart]) : PICKUP_FX[p.type], 10, 2, 0.06);
     return true;
+  }
+
+  /** Complete one successful floor pickup; the item's hook alone decides whether there is a bonus. */
+  private afterGroundPickup(p: Pickup) {
+    if (p.type === 'item') return;
+    const ev = this.bus.emit('groundPickupCollected', {
+      kind: p.type, spent: !!(p.unexpectedSpent || p.carried?.unexpectedSpent), considered: false, duplicate: null,
+    });
+    if (!ev.considered) return;
+    // Mark the original as well as a generated copy: dropping a held part or flask never buys another roll.
+    p.unexpectedSpent = true;
+    if (p.carried) p.carried = { ...p.carried, unexpectedSpent: true };
+    if (!ev.duplicate) return;
+    const choices = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+    const offset = choices.find(([dx, dz]) => !this.solid(Math.floor(p.x + dx), Math.floor(p.y), Math.floor(p.z + dz)));
+    const x = p.x + (offset?.[0] ?? 0), z = p.z + (offset?.[1] ?? 0);
+    if (ev.duplicate === 'litBomb' && p.type === 'bomb') {
+      const cube = lightBomb(this.debris, x, p.y + 0.5, z, 0, 0, BOMB_FUSE, this.polarity === 'positive');
+      this.bombCause.delete(cube); this.bombBlast.delete(cube);
+      sfx3.fuse();
+      return;
+    }
+    const copy = this.pickups.add(p.type, x, p.y + (offset ? 0 : 0.6), z, p.room, null, 0.5, p.carried ? { ...p.carried } : null, p.heart);
+    copy.unexpectedSpent = true;
   }
 
   /**

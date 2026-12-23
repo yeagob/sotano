@@ -585,6 +585,17 @@ describe('Remember Breathing inherits intention statistics once', () => {
     expect(state.dmg).toEqual(Array(10).fill(5.5));
   });
 
+  it('passes the picked fire-seed tag and unchanged positive polarity to actual beam actor hits', () => {
+    const {host,state}=fakeHost({fill:0,stats:{fireRate:2.7},shot:{polarity:'positive',tags:new Set(['fireSeed']),radius:0.168}});
+    const hits:IntentSpec[]=[];
+    host.hit=(_id,_damage,_kx,_kz,_source,intent)=>{if(intent)hits.push(intent);};
+    const beam=new Beam(new THREE.Scene(),host);
+    state.casting=true;run(beam,1.05,1/60);
+    state.casting=false;run(beam,1.5,1/60);
+    expect(hits.length).toBeGreaterThan(0);
+    for(const hit of hits){expect(hit.tags.has('fireSeed')).toBe(true);expect(hit.polarity).toBe('positive');expect(hit.radius).toBeCloseTo(.168);}
+  });
+
   it('increases both drawn beam width and actual actor contact width without increasing damage per tick', () => {
     const targets = [{ id: 8, x: 1, y: 0.68, z: -4, hw: .05, h: 1.6 }];
     const base = castOnce({ fill: 0, stats: { fireRate: 2.7 }, targets });
