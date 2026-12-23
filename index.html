@@ -135,7 +135,7 @@
     /* invulnerable: steady at 55 % with a paper outline (the 5.5 Hz blink is gone) */
     #hearts.safe > .heart { opacity: .55; outline: 1px solid var(--ui-text); }
     /* low health: the last heart beats at 1.1 Hz */
-    #hearts.low > .heart:last-child { animation: beat .9s ease-in-out infinite; }
+    #hearts.low > .heart:last-child:not([data-heart=star]) { animation: beat .9s ease-in-out infinite; }
     .heart.layer { background-image: none; }
     .heart.full.k-blue { background-image: var(--ico-heartBlue); }
     .heart.full.k-black { background-image: var(--ico-heartBlack); }
@@ -143,6 +143,16 @@
     .heart.full.k-berserker { background-image: var(--ico-heartBerserker); }
     /* the blood heart's provisional container: the empty outline, with its fill rising from the bottom (#498) */
     .heart.full.k-blood { background-image: var(--ico-heartBlood); }
+    #hearts > .heart { --gain-glow: var(--ui-heart); transform-origin: 50% 65%; }
+    #hearts [data-heart=blue] { --gain-glow: var(--pal-heart-blue-base); }
+    #hearts [data-heart=black] { --gain-glow: var(--pal-heart-black-base); }
+    #hearts [data-heart=stone], #hearts [data-heart=star] { --gain-glow: var(--ui-gold); }
+    #hearts [data-heart=berserker] { --gain-glow: var(--pal-heart-berserker-ember); }
+    .heart.full.k-star { background-image: var(--ico-heartStar); }
+    /* Leave room for the minimap, safe-area inset and spirit number on narrow/tall screens. */
+    @media (max-width: 600px) {
+      #hearts { flex-wrap: wrap; max-width: min(calc(96 * var(--u)), 65vw); }
+    }
     #hearts.star > .heart { outline: 1px solid var(--star-glow); filter: drop-shadow(0 0 3px var(--star-glow)); }
     body.berserk #hearts > .heart.layer:has(.k-berserker) { filter: drop-shadow(0 0 4px var(--berserk-glow)); }
     @keyframes beat { 50% { transform: scale(1.12); } }

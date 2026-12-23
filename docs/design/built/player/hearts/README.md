@@ -35,3 +35,7 @@ Part of [the player](../README.md). Health itself (points, quarters, invulnerabi
 - **Feedback.** Every kind has its own pickup sound, a burst in its colour and a toast that says what it does; losing an extra heart bursts and toasts too.
 
 Code: `src/entities/hearts.ts` (the rules and numbers), `src/content/tables/hearts.ts` (the chance ranges and the roll), `src/content/heart-art.ts` (the look), `src/game/game.ts` (`collectHeart`, `updateHearts`, the damage pipeline), `src/game/hud.ts` (the drawn hearts, the star glow and the berserker frame), `src/audio/sfx.ts` (`sfxHeart`, `starTheme`, `setEcho`).
+
+### HUD feedback
+
+Only the container gaining health pulses and smoothly reveals its new red quarters. An empty container gained raises its own outline; existing layers keep their place and do not replay. Each extra heart settles with its own weight: blue lifts, stone lands, black blooms slowly and berserker strikes quickly. Picking up a blood heart raises the charging outline; completing it reveals a permanent container, not bonus health. The star has a separate temporary glyph after all real slots: its fill shows the remaining game-time share of the 30 seconds, including refresh, pause and expiry. It never uses health capacity. Loading, damage, overhealing and ordinary hit immunity do not trigger acquisition feedback. Reduced motion keeps a brief color cue without movement.
