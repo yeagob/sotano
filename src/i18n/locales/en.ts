@@ -1834,6 +1834,7 @@ const messages = {
   'recipes.search.empty': 'No potions found.',
   'recipes.ch.meals': 'Meals: the kitchen',
   'recipes.ch.offerings': 'Offerings: what the presences take',
+  'recipes.note.alembic.plant': 'For these plant and mineral recipes, use a positive intention. Put up to {bulb} ingredients in the bulb. The wrong intention keeps your ingredients. Most alembics brew {brews} times; those in the tree never run out.',
   'recipes.note.alembic': 'Put up to {bulb} ingredients in the bulb. If any are parts of beings, use a negative intention; for plants and minerals only, use a positive one. The wrong intention keeps your ingredients. Most alembics brew {brews} times; those in the tree never run out.',
   'recipes.guide.title': 'Bestiary by family',
   'recipes.guide.note': 'Search for a potion above to see who can provide each part. Only beings you have met appear here.',
