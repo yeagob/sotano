@@ -11,7 +11,7 @@ import type { Stats } from '../core/stats';
 import type { Formation, IntentBounce, IntentSpec, WeaponId } from '../game/events';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { castOrigin } from '../entities/stance';
-import { orbitOffset, strandOrbit, volleyShare, VOLLEY_SPREAD, HELIX_SHARE, TRIAD_SHARE, INTENT_KNOCK, flightDamage } from './intents';
+import { BASE_RADIUS, orbitOffset, strandOrbit, volleyShare, VOLLEY_SPREAD, HELIX_SHARE, TRIAD_SHARE, INTENT_KNOCK, flightDamage } from './intents';
 import type { Polarity } from './polarity';
 
 export interface WeaponTarget { id: number; x: number; y: number; z: number; hw: number; h: number }
@@ -506,6 +506,7 @@ export class Beam implements Weapon {
   private helixSlots: HelixSlot[] = [];
   private breathSlots: BreathSlot[] = [];
   private helixSrc: THREE.TubeGeometry[];
+  private helixSizeScale = 1;
   private mats: Record<BreathLayer, THREE.MeshBasicMaterial>;
   private helixMats: { core: THREE.MeshBasicMaterial; halo: THREE.MeshBasicMaterial };
   private glow: THREE.DataTexture;
@@ -529,6 +530,21 @@ export class Beam implements Weapon {
     this.glow = glowTexture();
     this.orb = glowSprite(this.glow, pal('light.hot'));
     scene.add(this.orb);
+  }
+
+  /** Refresh strand thickness at cast time; the orbital radius must remain unchanged. */
+  private prepareHelixSize(scale: number) {
+    if (scale === this.helixSizeScale) return;
+    for (const s of this.helixSlots) {
+      this.scene.remove(s.core, s.halo);
+      s.coreHelix.dispose();
+      s.haloHelix.dispose();
+    }
+    this.helixSlots = [];
+    for (const g of this.helixSrc) g.dispose();
+    const r = BEAM_WIDTH * STRAND_WIDTH * scale;
+    this.helixSrc = [helixGeometry(r), helixGeometry(r * HALO_WIDTH)];
+    this.helixSizeScale = scale;
   }
 
   private helixSlot(n: number): HelixSlot | null {
@@ -590,6 +606,7 @@ export class Beam implements Weapon {
     if (!ev) { this.charge.refund(); return; }
     this.spec = { damage: ev.damage, mining: ev.mining, reach: ev.reach };
     this.shotSpec = { ...shot, damage: ev.damage, mining: ev.mining, tags: new Set([...shot.tags, ...ev.tags]) };
+    if (shot.formation?.spiral) this.prepareHelixSize(shot.radius / BASE_RADIUS);
     this.touchedBlocks.clear();
     this.auraBonus.clear();
     this.auraWarm.clear();
@@ -661,6 +678,8 @@ export class Beam implements Weapon {
       }
       const distance = pts.slice(1).reduce((sum, p, k) => sum + p.distanceTo(pts[k]), 0);
       const tangent = pts[pts.length - 1].clone().sub(pts[pts.length - 2]).normalize();
+      const sizeScale = current.spec.radius / BASE_RADIUS;
+      const pad = BEAM_PAD * sizeScale;
       const aura = this.positive ? current.spec.radius * (current.spec.absorb ?? 0) : 0;
       if (aura > 0 && this.host.absorbAt) {
         // Bound each tick's work even when several beams split and bounce.
@@ -680,8 +699,8 @@ export class Beam implements Weapon {
       for (const t of targets) {
         if (current.seen.has(t.id)) continue;
         const near = pathDistance(new THREE.Vector3(t.x, t.y + t.h / 2, t.z), pts);
-        if (near.dist > t.hw + Math.max(BEAM_PAD, aura)) continue;
-        const auraOnly = near.dist > t.hw + BEAM_PAD;
+        if (near.dist > t.hw + Math.max(pad, aura)) continue;
+        const auraOnly = near.dist > t.hw + pad;
         if (auraOnly) {
           const warmKey = `${current.rayId}:${t.id}`;
           if ((this.auraWarm.get(warmKey) ?? -Infinity) > elapsed + 1e-9) continue;
@@ -699,15 +718,15 @@ export class Beam implements Weapon {
         this.host.hit(t.id, impact.damage, dir.x, dir.z, 'beam', impact);
       }
       this.host.sweep?.(pts, current.spec.damage);
-      this.host.clearProjectiles((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.5);
+      this.host.clearProjectiles((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.5 * sizeScale);
       if (this.positive) {
         this.host.touchCubes((x, y, z) => {
           const near = pathDistance(new THREE.Vector3(x, y, z), pts);
-          if (near.dist >= 0.6) return null;
+          if (near.dist >= 0.6 * sizeScale) return null;
           const along = pts[near.piece + 1].clone().sub(pts[near.piece]);
           return along.lengthSq() > 1e-12 ? along.normalize() : current.dir;
         }, this.knock);
-      } else this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6);
+      } else this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6 * sizeScale);
       if (!hit || (spectralCast && this.host.spectralBoundary?.(hit.x, hit.y, hit.z))) continue;
       const key = `${hit.x},${hit.y},${hit.z}`;
       if (!this.touchedBlocks.has(key)) {
@@ -815,7 +834,8 @@ export class Beam implements Weapon {
   /** Draws the breath at constant brightness: only the width breathes, swells and fades. */
   private draw(dt: number) {
     const t = this.duration - this.firing;
-    const w = (BEAM_WIDTH + Math.sin(t * 9) * 0.015) * Math.max(0.05, this.envelope());
+    const sizeScale = (this.shotSpec?.radius ?? BASE_RADIUS) / BASE_RADIUS;
+    const w = (BEAM_WIDTH + Math.sin(t * 9) * 0.015) * Math.max(0.05, this.envelope()) * sizeScale;
     let nb = 0, nh = 0;
     for (const seg of this.segs) {
       const width = this.shape.patience ? w * .46 : seg.strand ? w * STRAND_WIDTH : w;

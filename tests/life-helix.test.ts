@@ -131,6 +131,37 @@ describe('Hélice de vida: collision and rendering share one finite trace', () =
     return {scene,intents,points,hits,tick:(dt:number)=>{now+=dt;intents.update(dt);}};
   };
 
+  it('inherits Force and excavation once and scales visible bead/wake and contact widths without moving the orbit',()=>{
+    const stat = {...BASE_STATS,damage:5.5,mining:5.5,size:1.5};
+    const boosted = intentFromStats(stat,'negative');
+    const base = traceHarness();
+    const contactRadii:number[]=[];
+    const damages:number[]=[];
+    let target:THREE.Vector3|undefined;
+    const changed = traceHarness({enemyAt:(x,y,z,r)=>{
+      contactRadii.push(r);
+      return target && Math.hypot(target.x-x,target.y-y,target.z-z)<r+.1?19:-1;
+    },hitEnemy:(_id,_v,shot)=>damages.push(shot.damage)});
+    fire(base.intents);
+    changed.intents.fireLifeHelix(boosted,origin,forward,new THREE.Vector3(),.185);
+    base.tick(.2); changed.tick(.2);
+    const baseMatrices=matrices(wake(base.scene));
+    const changedMatrices=matrices(wake(changed.scene));
+    expect(changedMatrices).toHaveLength(baseMatrices.length);
+    expect(new THREE.Vector3().setFromMatrixScale(changedMatrices.at(-1)!).x/new THREE.Vector3().setFromMatrixScale(baseMatrices.at(-1)!).x).toBeCloseTo(1.5);
+    expect(new THREE.Vector3().setFromMatrixScale(matrices(tip(changed.scene))[0]).x/new THREE.Vector3().setFromMatrixScale(matrices(tip(base.scene))[0]).x).toBeCloseTo(1.5);
+    expect(new THREE.Vector3().setFromMatrixPosition(changedMatrices.at(-1)!).distanceTo(new THREE.Vector3().setFromMatrixPosition(baseMatrices.at(-1)!))).toBeCloseTo(0);
+    expect(contactRadii.every(r=>Math.abs(r-.085*1.5)<1e-8)).toBe(true);
+    target=offset(.24,2.4,1); changed.tick(.04);
+    expect(damages).toEqual([5.5]); // one target, shared by both strands
+    const contact=offset(.2,2,0);
+    const wall=(x:number,y:number,z:number)=>Math.floor(contact.x)===x && Math.floor(contact.y)===y && Math.floor(contact.z)===z;
+    const mining:number[]=[];
+    const t=traceHarness({solid:wall,hitBlock:(_hit,shot)=>{mining.push(shot.mining);return false;}});
+    t.intents.fireLifeHelix(boosted,origin,forward,new THREE.Vector3(),.185); t.tick(.2);
+    expect(mining).toEqual([5.5]);
+  });
+
   it('clips an off-axis solid on the visible curve without hidden contacts or permanently killing the rotating energy wake',()=>{
     const contact=offset(.2,2,0);
     const atCell=(x:number,y:number,z:number)=>Math.floor(contact.x)===x && Math.floor(contact.y)===y && Math.floor(contact.z)===z;
