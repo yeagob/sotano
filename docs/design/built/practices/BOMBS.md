@@ -2,7 +2,7 @@
 
 Up: [all practices](README.md) · [built design](../../README.md)
 
-Four practices that change what your own bombs and missiles do: Pressure Valve (emotion), Controlled Burn (will), Receiving Insight (mind) and Serendipity (emotion). Issue #110, section 5. The bomb is "bomb" in the game (the vocabulary's word, [VOCABULARY](../story/VOCABULARY.md)); a missile is a bomb launched by [Dr. Launcher](milagros/DR-LAUNCHER.md).
+Four practices that change what your own bombs and missiles do: Let It Out in Time (emotion), Controlled Burn (will), Receiving Insight (mind) and Serendipity (emotion). Issue #110, section 5. The bomb is "bomb" in the game (the vocabulary's word, [VOCABULARY](../story/VOCABULARY.md)); a missile is a bomb launched by [Dr. Launcher](milagros/DR-LAUNCHER.md).
 
 All four are found in treasure rooms (weight 1). They have a positive outcome in every case: each one only adds, and none hurts you more than a plain bomb does.
 
@@ -21,13 +21,11 @@ So a blast of Symbolic Act's volatile cube is never a bomb blast, and the practi
 
 Effects that could explode a bomb again (fire that reaches a loose bomb) run at the end of the frame (`api.defer`); a bomb caught in the fire goes off as its own blast, and the fire is finite (it burns the flammable blocks away), so the chain ends.
 
-## 1. Pressure Valve (`pressurevalve`)
+## 1. Let It Out in Time (`pressurevalve`)
 
-- **Meaning:** what is let out on purpose does not burst on its own. Inspired by emotional release and the "pressure cooker" model of anger.
-- **Path:** emotion. Tags: emotion, explosive, bomb. Quality 2. Pools: treasure 1.
-- **Effect:** bombs: blast radius +0.8 blocks and damage ×1.6. Gives 2 bombs.
-- **Mechanics:** `bombRadius` add +0.8 (2.6 becomes 3.4), `bombDamage` mul ×1.6 (40 becomes 64). `onGain` gives two bombs once; a rebuild never gives them again. No hooks.
-- **Positive outcome:** the bigger blast and the two bombs are the outcome. It has no cost.
+- Heart, emotion, quality 2, treasure, four copies maximum.
+- First copy gives three bombs and +50% blast radius and power (negative damage/positive healing). Each further copy gives three bombs and adds 25 percentage points: total +50/+75/+100/+125%. Same-practice multipliers add, not compound.
+- Equipped bomb power controls damage/repair to blocks, and damage/healing/conversion of actors in both polarities. Existing negative self-damage is not increased; no new self-damage behavior. Positive bombs heal the player at the equipped power. The proposed person-and-bomb icon awaits visual approval.
 
 ## 2. Gather Around the Fire (`controlledburn`)
 

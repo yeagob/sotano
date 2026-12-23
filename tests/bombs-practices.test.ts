@@ -110,16 +110,19 @@ function explodeOnBus(bus: ReturnType<typeof createBus>, b: ReturnType<typeof bl
   bus.flush();
 }
 
-describe('Pressure Valve: stats and two bombs on gain', () => {
-  it('blast radius +0.8 and damage ×1.6, and two bombs once', () => {
+describe('Let It Out in Time: additive bomb potency and three bombs per copy', () => {
+  it('each of four allowed copies gives three bombs and adds the approved radius/power percentages', () => {
     const h = host();
-    h.inv.gain('pressurevalve');
-    expect(h.stats.all.bombRadius).toBeCloseTo(2.6 + 0.8, 6);
-    expect(h.stats.all.bombDamage).toBeCloseTo(40 * 1.6, 6);
-    expect(h.calls.collect).toEqual([['bomb', 2]]);
-    // a rebuild does not give the bombs again
+    for(const factor of [1.5,1.75,2,2.25]){
+      expect(h.inv.gain('pressurevalve')).not.toBeNull();
+      expect(h.stats.all.bombRadius).toBeCloseTo(2.6*factor);
+      expect(h.stats.all.bombDamage).toBeCloseTo(40*factor);
+    }
+    expect(h.calls.collect).toEqual([['bomb',3],['bomb',3],['bomb',3],['bomb',3]]);
+    expect(h.inv.gain('pressurevalve')).toBeNull();
+    expect(duplicateChoices(h.inv)).not.toContain('pressurevalve');
     h.inv.gain('serendipity');
-    expect(h.calls.collect).toEqual([['bomb', 2]]);
+    expect(h.calls.collect).toHaveLength(4);
   });
 
   it('has no hooks: it changes stats only, and its blasts are plain blasts', () => {

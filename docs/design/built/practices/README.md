@@ -85,7 +85,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Symbolic Act](emotion/SYMBOLIC-ACT.md) | Emotion | 3 | treasure rooms |
 | [Respecting Boundaries](FIRE.md) | Emotion | 3 | treasure rooms |
 | [Systemic Constellation](emotion/SYSTEMIC-CONSTELLATION.md) | Emotion | 3 | treasure rooms |
-| [Pressure Valve](BOMBS.md#1-pressure-valve-pressurevalve) | Emotion | 2 | treasure rooms |
+| [Let It Out in Time](BOMBS.md#1-let-it-out-in-time-pressurevalve) | Emotion | 2 | treasure rooms |
 | [Be Open to the Unexpected](BOMBS.md#4-be-open-to-the-unexpected-serendipity) | Emotion | 2 | treasure rooms |
 | [Bounce Back](will/BOUNCE-BACK.md) | Will | 2 | treasure rooms |
 | [Firewalking](FIRE.md) | Will | 2 | treasure rooms |

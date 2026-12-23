@@ -1320,8 +1320,8 @@ export const ES: Catalog = {
     'teach.dialectic.lesson': 'Sumar fuerzas permite llegar más lejos de lo que una sola persona podría. Cuando cada cual aporta su parte, el esfuerzo se reparte y juntos se consigue más',
     'teach.reframing.quote': 'Un revés mirado de nuevo puede señalar el camino.',
     'teach.reframing.lesson': 'Cuando algo sale mal, pregúntate qué más podría significar y qué podría enseñarte. Escribe la explicación que le darías a un amigo y pregúntate cuál te ayuda a actuar. Elige la mirada que abre el siguiente paso.',
-    'teach.pressurevalve.quote': 'Lo que sueltas a propósito no tiene por qué estallar.',
-    'teach.pressurevalve.lesson': 'Cuando crezca la ira o la presión, busca una salida segura antes de que la encuentre sola: camina, escríbelo, díselo a alguien de confianza. Nombrar el sentimiento le baja la temperatura. La presión soltada a tiempo no necesita estallar.',
+    'teach.pressurevalve.quote': 'Explota con fuerza si lo necesitas',
+    'teach.pressurevalve.lesson': 'La tensión necesita salidas que no caigan sobre otra persona: moverte, hacer ejercicio, bailar o descargarla contra un cojín. Y si alguna vez explota contra alguien, toca volver: reconocer el impacto, disculparte y explicar que era algo tuyo, sin convertirlo en culpa suya',
     'teach.controlledburn.quote': 'El fuego que enciendes puede dar calor y luz; cuídalo para que no se vuelva incendio.',
     'teach.controlledburn.lesson': 'Durante miles de años, el fuego nos ha dado calor, luz y una forma de cocinar. A su alrededor hemos compartido comida, conversación e historias. Si enciendes uno, elige un sitio despejado, lejos de la vegetación. Rodéalo con piedras, mantenlo pequeño y ten agua a mano. No lo dejes solo. Al terminar, moja y remueve las brasas hasta que estén frías.',
     'teach.boltfromtheblue.quote': "A veces, una certeza llega de golpe. No sabes de dónde viene, pero se siente verdadera",
@@ -2434,9 +2434,9 @@ export const ES: Catalog = {
         effect: 'Las intenciones rebotan una vez más. Tras cada rebote, una intención gira hacia la proyección más cercana a menos de 8 bloques y lleva un 25 % más de fuerza.',
       },
       pressurevalve: {
-        name: 'Válvula de presión',
-        description: 'Lo que se deja salir a propósito no estalla por sí solo. Nombrar el calor y abrir una pequeña salida evita que la presión rompa las paredes.',
-        effect: 'Bombas: radio de explosión +0,8 bloques y daño ×1,6. Te dan 2 bombas.',
+        name: 'Explotar a tiempo',
+        description: 'Explota con fuerza si lo necesitas',
+        effect: 'Obtienes 3 bombas. Radio y potencia de explosión de las bombas +50 % (daño o curación según su polaridad).',
       },
       controlledburn: {
         name: 'Reunirse alrededor del fuego',

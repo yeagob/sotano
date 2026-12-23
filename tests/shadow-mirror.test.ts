@@ -184,7 +184,7 @@ describe('the Shadow: the mirror', () => {
     expect(mirrorOf(['irimi']).dash).toBe(true);
     expect(mirrorOf(['triple-jump']).airJumps).toBe(2);
     expect(mirrorOf(['mindset']).jump).toBeGreaterThan(FALLBACK.jump);
-    expect(mirrorOf(['pressurevalve']).bomb.radius).toBeCloseTo(BASE_STATS.bombRadius + 0.8, 9);
+    expect(mirrorOf(['pressurevalve']).bomb.radius).toBeCloseTo(BASE_STATS.bombRadius * 1.5, 9);
     // Four body copies also activate the existing Root movement bonus.
     for (const [i, expected] of [1.4, 1.6, 1.8, 2 * 1.15].entries()) {
       expect(mirrorOf(Array(i + 1).fill('fartlek')).move).toBeCloseTo(expected, 9);
@@ -300,7 +300,9 @@ describe('the Shadow: its bombs are yours', () => {
     expect(f.bombs().length).toBeGreaterThan(0);
     expect(f.bombs()[0].blast).toEqual({ radius: BASE_STATS.bombRadius, blocks: BASE_STATS.bombDamage, damage: BLAST_ACTOR_DAMAGE });
     expect(mirrorOf(['controlledburn']).bomb.damage).toBe(BLAST_ACTOR_DAMAGE);
-    expect(mirrorOf(['pressurevalve']).bomb.blocks).toBeCloseTo(BASE_STATS.bombDamage * 1.6, 9);
+    expect(mirrorOf(['pressurevalve']).bomb.blocks).toBeCloseTo(BASE_STATS.bombDamage * 1.5, 9);
+    expect(mirrorOf(Array(4).fill('pressurevalve')).bomb.blocks).toBeCloseTo(BASE_STATS.bombDamage * 2.25, 9);
+    expect(mirrorOf(Array(4).fill('pressurevalve')).bomb.radius).toBeCloseTo(BASE_STATS.bombRadius * 2.25, 9);
   });
 });
 

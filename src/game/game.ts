@@ -6310,6 +6310,12 @@ export class Game {
     this.blasts.push({ x, y, z, radius, damage, actorDamage, source, owner });
   }
 
+  /** Equipped bomb power relative to its baseline; both polarities use it once. */
+  private playerBombPower() {
+    const power = this.stats?.get('bombDamage') / BASE_STATS.bombDamage;
+    return Number.isFinite(power) && power > 0 ? power : 1;
+  }
+
   /** One explosion: damages blocks in a sphere, hurts actors and throws cubes. Items can resize it via `explosion`. */
   private blast({ x, y, z, radius, damage, actorDamage, source, owner, cause, furyPolarity }: Blast) {
     if (furyPolarity === 'positive') {
@@ -6345,11 +6351,13 @@ export class Game {
     }
     // a routed creature in range takes one puff (law 3.3); projections and the rest are below
     this.router.blast({ x, y, z }, r, 'negative', true, 'explosion');
+    // The bomb's equipped power applies to projections/other actors, never increasing the existing self-damage.
+    const actorPower = owner === this.player.id && !furyPolarity && (source === 'bomb' || source === 'missile') ? this.playerBombPower() : 1;
     // every actor in range, whatever its side (friendly fire, like bombs on the player)
     for (const a of [...this.actors.all()]) {
       if (a.kind === 'sky' || (furyPolarity && a === this.player)) continue;
       const ab = a.body, ox = ab.x - x, oz = ab.z - z, d = Math.hypot(ox, ab.y + ab.h / 2 - y, oz);
-      if (d < r + 0.4) this.damageActor(a, ev.actorDamage, 'explosion', source, owner, ox / (d || 1) * 2, oz / (d || 1) * 2, undefined, { x, z });
+      if (d < r + 0.4) this.damageActor(a, ev.actorDamage * (a.kind === 'player' ? 1 : actorPower), 'explosion', source, owner, ox / (d || 1) * 2, oz / (d || 1) * 2, undefined, { x, z });
     }
     // one of the player's own bombs or missiles (not a volatile cube, an enemy's burst or an item's blast)
     if (owner === this.player.id && (source === 'bomb' || source === 'missile')) this.bus.emit('bombBlast', { x, y, z, radius: r, polarity: 'negative', source, acted: new Set() });
@@ -7309,6 +7317,8 @@ export class Game {
    */
   private loveBlast(x: number, y: number, z: number, source: 'bomb' | 'missile', r = this.stats.get('bombRadius'), damage = this.stats.get('bombDamage'), actorDamage = BLAST_ACTOR_DAMAGE, beingsOnly = false) {
     const ri = Math.ceil(r);
+    const power = beingsOnly ? 1 : this.playerBombPower();
+    actorDamage *= power;
     // an explosion of light: it lights the blocks round it for a moment (the Intention light switch)
     const bursts = (this.lightBursts ??= []);
     if (bursts.length < 8) bursts.push({ x, y, z, r: r + BURST_SPILL, at: this.time });
@@ -7339,7 +7349,7 @@ export class Game {
       const LOVE_HEAL_HALF_HEARTS = 2;
       const body = this.player.body;
       if (Math.hypot(body.x - x, body.y + body.h / 2 - y, body.z - z) <= healRadius) {
-        this.heal(LOVE_HEAL_HALF_HEARTS * HALF_HEART, 'bomb');
+        this.heal(LOVE_HEAL_HALF_HEARTS * HALF_HEART * power, 'bomb');
         this.particles.hearts(body.x, body.y + 0.9, body.z, pal(HEART_FX.red), 8, 0.7, 0.18);
       }
     }
