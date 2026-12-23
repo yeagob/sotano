@@ -35,7 +35,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Wall Jump](body/WALL-JUMP.md) | Body | 3 | treasure rooms |
 | [Fartlek](RUN-AND-CROUCH.md) | Body (movement) | 2 | treasure rooms |
 | [Child's Pose](RUN-AND-CROUCH.md) | Body (movement) | 2 | treasure rooms |
-| [Solve et Coagula](milagros/SOLVE-ET-COAGULA.md) | Miracles | 3 | treasure rooms, vault rooms |
+| [Change Your Beliefs](milagros/SOLVE-ET-COAGULA.md) | Miracles | 4 | treasure rooms, vault rooms |
 | [Box Breathing](body/BOX-BREATHING.md) | Body | 2 | treasure rooms, boss rewards |
 | [Join Forces](mind/DIALECTIC.md) | Mind | 3 | treasure rooms |
 | [Attitude](body/DISCHARGE.md) | Body | 2 | treasure rooms |
@@ -48,7 +48,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Grounding](body/GROUNDING.md) | Body | 1 | treasure rooms |
 | [Inner Fire](FIRE.md) | Body | 2 | treasure rooms |
 | [Lion's Mane](body/LIONS-MANE.md) | Body | 2 | treasure rooms, boss rewards |
-| [Satori](body/SATORI.md) | Body | 4 | treasure rooms, vault rooms |
+| [Cultivating Silence](body/SATORI.md) | Body | 4 | treasure rooms, vault rooms |
 | [Sleep Hygiene](body/SLEEP-HYGIENE.md) | Body | 2 | treasure rooms |
 | [Walk Slowly](body/WALK-SLOWLY.md) | Body (movement) | 4 | no pool: an achievement lays it |
 | [Keep Memories](mind/INSTANT-CAMERA.md) | Mind | 1 | no pool: the Roots lay it from mastery level 7 |
@@ -62,10 +62,10 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Growth Mindset](mind/GROWTH-MINDSET.md) | Mind | 1 | treasure rooms, boss rewards |
 | [Reframing](emotion/REFRAMING.md) | Emotion | 3 | treasure rooms |
 | [Resonance](mind/RESONANCE.md) | Mind | 3 | treasure rooms |
-| [Second Brain](mind/SECOND-BRAIN.md) | Mind | 3 | treasure rooms |
-| [Socratic Questioning](mind/SOCRATIC-QUESTIONING.md) | Mind | 1 | treasure rooms |
+| [Make a To-Do List](mind/SECOND-BRAIN.md) | Mind | 2 | treasure rooms |
+| [Cultivating Curiosity](mind/SOCRATIC-QUESTIONING.md) | Mind | 1 | treasure rooms |
 | [Tao Te Ching](mind/TAO-TE-CHING.md) | Mind | 4 | treasure rooms, vault rooms |
-| [Thinking, Waiting, Fasting](mind/THINKING-WAITING-FASTING.md) | Mind | 2 | treasure rooms |
+| [Emotional Intelligence](mind/THINKING-WAITING-FASTING.md) | Emotion | 2 | treasure rooms |
 | [Thought Stopping](mind/THOUGHT-STOPPING.md) | Mind | 3 | treasure rooms |
 | [Triangulation](mind/TRIANGULATION.md) | Mind | 4 | treasure rooms, vault rooms |
 | [Dowsing](mind/DOWSING.md) | Mind | 2 | paused until its redesign (#997) |
@@ -76,23 +76,23 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Exposure](emotion/EXPOSURE.md) | Emotion | 2 | treasure rooms |
 | [Forgiveness](emotion/FORGIVENESS.md) | Emotion | 3 | treasure rooms |
 | [Write About What You’re Going Through](emotion/GRATITUDE-JOURNAL.md) | Emotion | 3 | treasure rooms |
-| [Nothing Personal](emotion/NOTHING-PERSONAL.md) | Emotion | 2 | treasure rooms |
-| [Post-Traumatic Growth](emotion/POST-TRAUMATIC-GROWTH.md) | Emotion | 2 | treasure rooms |
+| [Don’t Take Anything Personally](emotion/NOTHING-PERSONAL.md) | Emotion | 2 | treasure rooms |
+| [Growing from the Wound](emotion/POST-TRAUMATIC-GROWTH.md) | Emotion | 2 | treasure rooms |
 | [Acceptance](emotion/RADICAL-ACCEPTANCE.md) | Emotion | 2 | treasure rooms |
 | [Rapport](emotion/RAPPORT.md) | Emotion | 2 | treasure rooms |
 | [Self-Compassion](emotion/SELF-COMPASSION.md) | Emotion | 2 | treasure rooms |
 | [Mender's Thread](emotion/MENDERS-THREAD.md) | Emotion | 3 | the Mender only, once a run (promised) |
 | [Symbolic Act](emotion/SYMBOLIC-ACT.md) | Emotion | 3 | treasure rooms |
-| [Stolen Fire](FIRE.md) | Emotion | 3 | treasure rooms |
+| [Respecting Boundaries](FIRE.md) | Emotion | 3 | treasure rooms |
 | [Systemic Constellation](emotion/SYSTEMIC-CONSTELLATION.md) | Emotion | 3 | treasure rooms |
-| [Pressure Valve](BOMBS.md#1-pressure-valve-pressurevalve) | Emotion | 2 | treasure rooms |
-| [Serendipity](BOMBS.md#4-serendipity-serendipity) | Emotion | 2 | treasure rooms |
+| [Let It Out in Time](BOMBS.md#1-let-it-out-in-time-pressurevalve) | Emotion | 2 | treasure rooms |
+| [Be Open to the Unexpected](BOMBS.md#4-be-open-to-the-unexpected-serendipity) | Emotion | 2 | treasure rooms |
 | [Bounce Back](will/BOUNCE-BACK.md) | Will | 2 | treasure rooms |
 | [Firewalking](FIRE.md) | Will | 2 | treasure rooms |
 | [Habit Stacking](will/HABIT-STACKING.md) | Will | 3 | treasure rooms |
 | [Kaizen](will/KAIZEN.md) | Will | 2 | treasure rooms |
 | [Kindling](will/KINDLING.md) | Will | 2 | treasure rooms |
-| [Letters from a Stoic](will/LETTERS-FROM-A-STOIC.md) | Will | 4 | treasure rooms, vault rooms |
+| [Write a Letter](will/LETTERS-FROM-A-STOIC.md) | Will | 3 | treasure rooms, vault rooms |
 | [Daily Meditation](will/MEDITATIONS.md) | Will | 4 | treasure rooms, vault rooms |
 | [Remember Breathing](will/REMEMBER-BREATHING.md) | Will | 4 | boss rewards |
 | [Faith](will/SELF-EFFICACY.md) | Will | 3 | treasure rooms |
@@ -100,12 +100,12 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Waymark](will/WAYMARK.md) | Will | 3 | vault rooms, boss rewards |
 | [Lucid Dream](MIRACLES.md#lucid-dream) | Miracles | 4 | Roots gift after the first Sun ending |
 | [Self-Reliance](will/SELF-RELIANCE.md) | Will | 4 | treasure rooms, vault rooms |
-| [Stoic Resolve](will/STOIC-RESOLVE.md) | Will | 2 | treasure rooms, boss rewards |
+| [Mens sana in corpore sano](will/STOIC-RESOLVE.md) | Body | 2 | treasure rooms, boss rewards |
 | [Controlled Burn](BOMBS.md#2-controlled-burn-controlledburn) | Will | 2 | treasure rooms |
 
 ## How a practice is filed
 
-- **Folder.** A practice sits in the folder of the first path tag its code lists. The other path tags are in its document under *Path* and in the folder's table under *Also on*. Satori carries all four paths and sits in body.
+- **Folder.** A practice sits in the folder of the first path tag its code lists. The other path tags are in its document under *Path* and in the folder's table under *Also on*. Cultivating Silence carries all four paths and sits in body.
 - **Quality.** Isaac-style, 0 to 4 stars. Quality 4 practices are the ones meant to be able to make a run. Built: 13 at quality 1, 33 at quality 2, 21 at quality 3, 11 at quality 4.
 - **Found in.** Treasure rooms, boss rewards and the vault room. A vault is a room type with a richer pedestal; the deepest floors keep none (`src/world/floor.ts`).
 - **Credit.** Every practice names its inspiration, as the STORY and SOURCES documents do. The credit is not the name: the name is a generic technique or concept, or the title of a public-domain work ([NAMING](../story/NAMING.md)).
@@ -129,14 +129,11 @@ Naming questions (the lore rule: practices are generic techniques or public-doma
 
 | Code | Practice | Where | Question |
 |---|---|---|---|
-| N2 | Second Brain | [mind/SECOND-BRAIN.md](mind/SECOND-BRAIN.md) | The name is the title of a 2022 book; the lore rule allows the title only as credit. |
-| N3 | Letters from a Stoic | [will/LETTERS-FROM-A-STOIC.md](will/LETTERS-FROM-A-STOIC.md) | May be the English title of a modern translation of Seneca (verify). |
 | N4 | Growth Mindset | [mind/GROWTH-MINDSET.md](mind/GROWTH-MINDSET.md) | A term coined by the credited author (lore rule: Caution). |
 | N5 | Self-Compassion | [emotion/SELF-COMPASSION.md](emotion/SELF-COMPASSION.md) | The name is the title of the credited 2011 book. |
 | N7 | Flow | [body/FLOW.md](body/FLOW.md) | The central term of the credited book; verify whether the author coined it (lore rule: Caution). |
 | N8 | Habit Stacking | [will/HABIT-STACKING.md](will/HABIT-STACKING.md) | A term of the two credited books; verify whether it is coined by their authors (lore rule: Caution). |
 | N9 | Cut Ties with Toxic Relationships | [mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md](mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md) | A common self-help phrase; verify whether it is a modern book or course title. |
-| N10 | Thinking, Waiting, Fasting | [mind/THINKING-WAITING-FASTING.md](mind/THINKING-WAITING-FASTING.md) | Paraphrases a line of the credited novel (not its title); the owner confirms it. |
 
 Credit questions:
 

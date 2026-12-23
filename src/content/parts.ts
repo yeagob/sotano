@@ -34,6 +34,8 @@ export function familyPart(family: PartFamily, kind: PartKind): FamilyPart {
 }
 
 export interface PartDef {
+  /** Per-instance carried marker; catalogue definitions never set it. */
+  unexpectedSpent?: true;
   /** Stable source-specific key: also preserves provenance in old run saves. */
   id: string;
   /** Public identity shared within the kind and family, unless this is a named special. */

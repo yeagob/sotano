@@ -3,14 +3,14 @@ import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'senecaletters',
-  name: 'Letters from a Stoic',
-  description: 'Carry more and let go harder: three more blocks, double kick and throw.',
-  effect: 'Carry 3 more blocks. Kicks and throws ×2. Reach +2 blocks.',
-  inspiredBy: 'Seneca, Moral Letters to Lucilius (public domain)',
+  name: 'Write a Letter',
+  description: 'Writing a letter can help you say and understand what you did not know how to express aloud.',
+  effect: 'Adds 3 inventory slots. Doubles block kick and throw speed. Placement reach +2 blocks. Luck +1.',
   pools: { treasure: 1, vault: 2 },
   tags: ['throat', 'will', 'body', 'blocks'],
   color: pal('path.will.glow'),
-  quality: 4,
+  quality: 3,
+  stackable: false,
   icon: {
     rows: [
       '................................................',
@@ -69,5 +69,6 @@ export default defineItem({
     { stat: 'kick', layer: 'mul', value: 2 },
     { stat: 'throw', layer: 'mul', value: 2 },
     { stat: 'reach', layer: 'add', value: 2 },
+    { stat: 'luck', layer: 'add', value: 1 },
   ],
 });

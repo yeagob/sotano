@@ -3,13 +3,14 @@ import { defineItem, hook } from '../../items/types';
 
 export default defineItem({
   id: 'socratic',
-  name: 'Socratic Questioning',
-  description: 'Question the belief behind the lock: two keys now, and locked doors sometimes just open.',
-  effect: '+2 keys when picked up. Locked doors open without a key 35% of the time.',
+  name: "Cultivating Curiosity",
+  description: "Every question can open a door that was closed before",
+  effect: "You get two keys. Locked doors have a 35% chance of opening without spending a key.",
   pools: { treasure: 1 },
   tags: ['throat', 'mind'],
   color: pal('path.mind.glow'),
   quality: 1,
+  maxCopies: 7,
   icon: {
     rows: [
       '................................................',
@@ -64,10 +65,10 @@ export default defineItem({
     palette: { 'a': 0x282335, 'b': 0x72509c, 'c': 0x9569a7, 'd': 0xfff1cc },
   },
   messages: { lock: 'The lock gives way to a good question' },
-  onGain(api) { api.collect('key', 2); },
+  onGain(api) { api.collect('key', Math.min(99, 2 ** api.copies())); },
   hooks: [
     hook('doorOpen', (e, api) => {
-      if (e.needsKey && api.rng().chance(0.35)) { e.needsKey = false; api.toast('lock'); }
-    }, { id: 'unlock', priority: 20 }),
+      if (e.needsKey && (api.copies() >= 3 || api.rng().chance(0.35 * api.copies()))) { e.needsKey = false; api.toast('lock'); }
+    }, { id: 'unlock', priority: 20, oncePerPractice: true }),
   ],
 });

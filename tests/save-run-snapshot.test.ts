@@ -133,8 +133,8 @@ describe('version rules (RUN-SAVE §9.2)', () => {
     expect(classifyRun(at(RUN_VERSION, 49), build)).toBe('discard');
   });
 
-  it('every older generation is unsupported on generation 64 (issues #488 and #944)', () => {
-    for (const old of [50, 62, 63]) expect(classifyRun(at(RUN_VERSION, old), { runVersion: RUN_VERSION, genVersion: 64 })).toBe('discard');
+  it('every older generation is unsupported on generation 65 (0.6 practice lottery and #944)', () => {
+    for (const old of [50, 62, 63, 64]) expect(classifyRun(at(RUN_VERSION, old), { runVersion: RUN_VERSION, genVersion: 65 })).toBe('discard');
   });
 
   it('a higher run version or generator is read-only, even when the other number is lower', () => {
@@ -171,4 +171,14 @@ it('writes legacy-safe crate IDs but restores only the valid tagged copy positio
     .toEqual(Array(5).fill(copy));
   wire.copiedCrates.version = 2;
   expect(parseRunSnapshot(wire)?.player.hand).toEqual([original, original]);
+});
+
+it('preserves the one-roll marker across floor pickups, food/flasks and carried parts', () => {
+  const s=sampleSnapshot();
+  s.things.pickups.push({type:'key',x:1,y:2,z:3,room:0,item:null,carried:null,heart:'red',unexpectedSpent:true});
+  s.player.hand=[{part:'doubt.heart',unexpectedSpent:true},{potion:'meal-small',unexpectedSpent:true}];
+  expect(decodeRunSnapshot(encodeRunSnapshot(s))).toEqual(s);
+  const malformed=JSON.parse(encodeRunSnapshot(s));
+  malformed.player.hand[0].unexpectedSpent='yes';
+  expect(parseRunSnapshot(malformed)).toBeNull();
 });

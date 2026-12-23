@@ -23,12 +23,12 @@ The seven paths are the seven chakras and the seven states of being (issue #362,
 
 ## The practices of each path
 
-Every practice is on exactly one path. The historical 93-practice roster below holds Root 18, Sacral 9, Solar plexus 7, Heart 16, Throat 13, Third eye 14 and Crown 16. The live catalogue in `src/content/items/` also includes later additions.
+Every practice is on exactly one path. The historical 93-practice roster below holds Root 18, Sacral 9, Solar plexus 7, Heart 16, Throat 13, Third eye 14 and Crown 16. The live catalogue in `src/content/items/` also includes later additions. In the 0.6 review, Emotional Intelligence (`thinkwaitfast`) moves from Crown to Heart; Mens sana in corpore sano (`stoic`) remains Sacral.
 
 - **Crown (Coronal):** Daily Meditation, Dr. Launcher, Guarding the Centre, Kairos, Like Water, Lucid Dream, Receiving Insight, Satori, Serendipity, Shield, Solve et Coagula, Spiral Growth, Stolen Fire, Tao Te Ching, Tea Ceremony, “Thinking, Waiting, Fasting”.
 - **Third eye (Tercer ojo):** Aha Moment, Manifest, Chunking, Mindful Focus, Dowsing, Dual Process, Flow, Instant Camera, Lion's Mane, Prescience, Rule of Three, Second Brain, Triangulation, Visualization.
 - **Throat (Garganta):** Affirmation, Apprenticeship, Book of Secrets, Cut Ties with Toxic Relationships, Join Forces, Eye Contact, Letters from a Stoic, Reframing, Remember Breathing, Resonance, Self-Distancing, Socratic Questioning, Thought Stopping.
-- **Heart (Corazón):** Breaking Bread, Exposure, Follow the Omens, Forgiveness, Give Thanks for Your Food, Write About What You’re Going Through, Kinship, Mender's Thread, Nothing Personal, Post-Traumatic Growth, Pressure Valve, Acceptance, Rapport, Self-Compassion, Symbolic Act, Systemic Constellation.
+- **Heart (Corazón):** Breaking Bread, Exposure, Follow the Omens, Forgiveness, Give Thanks for Your Food, Write About What You’re Going Through, Kinship, Mender's Thread, Don’t Take Anything Personally, Growing from the Wound, Pressure Valve, Acceptance, Rapport, Self-Compassion, Symbolic Act, Systemic Constellation.
 - **Solar plexus (Plexo solar):** Controlled Burn, Macerate, Firewalking, Inner Fire, Kindling, Spagyric Art, Waymark.
 - **Sacral (Sacro / Hara):** Art Therapy, Bilateral Stimulation, Bounce Back, Growth Mindset, Habit Stacking, Kaizen, Faith, Self-Reliance, Stoic Resolve.
 - **Root (Raíz):** Box Breathing, Child's Pose, Discharge, Double Lift, Fartlek, Take Responsibility, Grounding, Hara Hachi Bu, Herbal Lore, Irimi, Kundalini Serpent, Mindful Eating, Nourishment, Sleep Hygiene, Stretch, Triple Jump, Walk Slowly, Wall Jump.

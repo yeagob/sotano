@@ -53,7 +53,7 @@ export function validateItem(d: ItemDef): string[] {
   if (d.copyStats && d.stats) e.push(`${at}: give stats or copyStats, not both`);
   if (d.copyStatFalloff !== undefined) {
     if (!(d.copyStatFalloff > 0 && d.copyStatFalloff < 1)) e.push(`${at}: copyStatFalloff must be between 0 and 1`);
-    if (d.copyStats || !d.stats?.length || d.stats.some(m => m.layer !== 'mul' || m.value <= 1)) {
+    if (d.copyStats || !d.stats?.some(m => m.layer === 'mul' && m.value > 1) || d.stats.some(m => m.layer === 'final' || (m.layer === 'mul' && m.value <= 1))) {
       e.push(`${at}: copyStatFalloff requires positive multiplicative bonuses in stats, not copyStats`);
     }
   }

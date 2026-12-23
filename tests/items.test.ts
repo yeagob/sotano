@@ -28,6 +28,28 @@ function setup(catalog: readonly ItemDef[] = ITEMS, synergies: readonly SynergyD
   return { bus, stats, inv, api };
 }
 
+describe('Growing from the Wound', () => {
+  it('caps ownership at two across pickups, pool offers, duplication and old save restore', () => {
+    const { inv, stats } = setup(ITEMS, []);
+    const pools = new ItemPools(ITEMS);
+    const id = 'posttraumatic';
+    expect(gainChosen(inv, pools, id)).not.toBeNull();
+    expect(stats.get('lavaWalk')).toBe(2);
+    expect(duplicateChoices(inv)).toContain(id);
+    expect(duplicatePractice(inv, id)).not.toBeNull();
+    expect(stats.get('lavaWalk')).toBe(4);
+    pools.syncCopyCapacity(ITEM_BY_ID.get(id)!, inv.copyCount(id));
+    expect(pools.isTaken(id)).toBe(true);
+    expect(choiceOffers(ITEMS, inv, pools)).not.toContain(id);
+    expect(duplicateChoices(inv)).not.toContain(id);
+    expect(duplicatePractice(inv, id)).toBeNull();
+    expect(inv.gain(id)).toBeNull();
+    inv.restore([id, id, id]);
+    expect(inv.copyCount(id)).toBe(2);
+    expect(stats.get('lavaWalk')).toBe(4);
+  });
+});
+
 describe('Let It Flow', () => {
   it('keeps additive movement, multiplies jump height and no longer affects cadence', () => {
     const { inv, stats } = setup(ITEMS, []);
@@ -285,11 +307,11 @@ describe('hands', () => {
   it('carry items add to the two hands, and losing one returns the count', () => {
     const { stats, inv } = setup();
     inv.gain('secondbrain');
-    expect(Math.floor(stats.get('carry'))).toBe(3);
+    expect(Math.floor(stats.get('carry'))).toBe(4);
     inv.gain('senecaletters');
-    expect(Math.floor(stats.get('carry'))).toBe(6);
+    expect(Math.floor(stats.get('carry'))).toBe(7);
     inv.lose('senecaletters');
-    expect(Math.floor(stats.get('carry'))).toBe(3);
+    expect(Math.floor(stats.get('carry'))).toBe(4);
     inv.lose('secondbrain');
     expect(Math.floor(stats.get('carry'))).toBe(2);
   });
@@ -353,8 +375,8 @@ describe('contract', () => {
     .map(p => readFileSync(p, 'utf8')).join('\n');
   const eventNames = Object.keys({
     fire: 0, strike: 0, blockDamage: 0, blockBreak: 0, blockRepair: 0, blockPlace: 0, touchBlock: 0, headBump: 0, explosion: 0, touchCube: 0, kick: 0, throw: 0,
-    looseCubeHit: 0, drop: 0, debrisImpact: 0, jump: 0, land: 0, doorOpen: 0, chestOpen: 0, pickupCollect: 0, itemGained: 0, roomEnter: 0, floorEnter: 0, placeChange: 0, pageReached: 0, bookSectionReached: 0, outerPracticeCollected: 0, journeyCloudGlide: 0,
-    blockLoot: 0, bombPlace: 0, missileLaunch: 0, playerHeartLoss: 0, actorDamage: 0, contact: 0, actorDeath: 0, factionChange: 0, heal: 0, death: 0, enemySpawn: 0, roomClear: 0,
+    looseCubeHit: 0, drop: 0, debrisImpact: 0, jump: 0, land: 0, doorOpen: 0, chestOpen: 0, pickupCollect: 0, groundPickupCollected: 0, itemGained: 0, roomEnter: 0, floorEnter: 0, placeChange: 0, pageReached: 0, bookSectionReached: 0, outerPracticeCollected: 0, journeyCloudGlide: 0,
+    blockLoot: 0, bombPlace: 0, missileLaunch: 0, playerHeartLoss: 0, playerDamage: 0, actorDamage: 0, contact: 0, actorDeath: 0, factionChange: 0, heal: 0, death: 0, enemySpawn: 0, roomClear: 0,
     ignite: 0, materialReact: 0, elementEnter: 0, elementLeave: 0, intentElement: 0, doorBreak: 0, polarityChange: 0, intentHit: 0, intentBounce: 0, bombBlast: 0,
     brew: 0, drink: 0, heartLost: 0, berserkChange: 0, bossOvercome: 0, deityWon: 0, egoGateOpened: 0, meditationComplete: 0, meditationAnother: 0, cook: 0,
     playerDied: 0, surfaceEnter: 0, hellEntered: 0, blockPlaced: 0, bookBack: 0, bedrockTouch: 0, treeStory: 0, completionPart: 0, burst: 0,
@@ -367,9 +389,9 @@ describe('contract', () => {
     expect(content).not.toMatch(/keepTags\s*=\s*true/);
   });
 
-  it('no item changes mining with the add layer (mining is absolute: adds need a rebalance)', () => {
+  it('only explicitly balanced Mens sana changes mining with the add layer', () => {
     for (const i of [...ITEMS, ...SYNERGIES]) for (const m of i.stats ?? []) {
-      expect(m.stat === 'mining' && m.layer === 'add', `${i.id} adds to mining`).toBe(false);
+      if (m.stat === 'mining' && m.layer === 'add') { expect(i.id).toBe('stoic'); expect(m.value).toBe(2); }
     }
   });
 
@@ -407,6 +429,125 @@ describe('crate provenance and same-material chains (#1062)', () => {
       }
     });
   }
+});
+
+describe('0.6 priority practice review', () => {
+  it('Emotional Intelligence grants full first bonuses and half-sized later steps', () => {
+    const { inv, stats } = setup(ITEMS, []);
+    for (let i = 0; i < 4; i++) {
+      expect(inv.gain('thinkwaitfast')).not.toBeNull();
+      expect(stats.get('range')).toBeCloseTo(BASE_STATS.range * (1.25 + .125 * i));
+      expect(stats.get('invuln')).toBeCloseTo(BASE_STATS.invuln + .6 + .3 * i);
+      expect(stats.get('luck')).toBeCloseTo(BASE_STATS.luck + 1 + .5 * i);
+    }
+    expect(ITEM_BY_ID.get('thinkwaitfast')!.tags).toEqual(['heart', 'emotion']);
+  });
+  it('Mens sana retains flat force and excavation and halves each successive size increment', () => {
+    const { inv, stats } = setup(ITEMS, []);
+    for (let i = 1; i <= 4; i++) {
+      expect(inv.gain('stoic')).not.toBeNull();
+      expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage + 2 * i);
+      expect(stats.get('mining')).toBeCloseTo(BASE_STATS.mining + 2 * i);
+      expect(stats.get('size')).toBeCloseTo(BASE_STATS.size * (2 - .5 ** i));
+      expect(stats.get('gravity')).toBe(BASE_STATS.gravity);
+    }
+    inv.restore(inv.serialize());
+    expect(stats.get('size')).toBeCloseTo(BASE_STATS.size * 1.9375);
+  });
+  it('Changing beliefs is tier four and remains unique', () => {
+    const { inv } = setup(ITEMS, []);
+    expect(ITEM_BY_ID.get('solvecoagula')!.quality).toBe(4);
+    expect(inv.gain('solvecoagula')).not.toBeNull();
+    expect(inv.gain('solvecoagula')).toBeNull();
+  });
+  it('Curiosity makes exactly one door roll at 35% and 70%, then needs no roll', () => {
+    const bus = createBus();
+    const stats = new StatSheet();
+    const chances: number[] = [];
+    const rng = new Rng(1);
+    rng.chance = probability => { chances.push(probability); return false; };
+    const api = { bus, stats: () => stats.all, collect: () => true, message: () => {} } as unknown as HostApi;
+    const inv = new Inventory(ITEM_BY_ID, [], stats, () => bus, () => api, () => rng);
+    for (let i = 1; i <= 3; i++) {
+      inv.gain('socratic');
+      const event = bus.emit('doorOpen', { door: 1, locked: true, needsKey: true });
+      expect(event.needsKey).toBe(i < 3);
+    }
+    expect(chances).toEqual([0.35, 0.7]);
+  });
+  it('Curiosity grants doubling keys capped at 99 and a guaranteed free door from copy three', () => {
+    const { inv, api, bus } = setup(ITEMS, []);
+    const grants: number[] = [];
+    api.collect = (kind, n) => { expect(kind).toBe('key'); grants.push(n); return true; };
+    for (let i = 1; i <= 7; i++) {
+      expect(inv.gain('socratic')).not.toBeNull();
+      if (i >= 3) {
+        const event = { door: 1, locked: true, needsKey: true };
+        expect(bus.emit('doorOpen', event).needsKey).toBe(false);
+      }
+    }
+    expect(grants).toEqual([2,4,8,16,32,64,99]);
+    expect(inv.gain('socratic')).toBeNull();
+  });
+});
+
+it('Write a Letter is tier three, grants all approved bonuses once and is excluded from duplicate offers', () => {
+  const { inv, stats } = setup(ITEMS, []);
+  const d=ITEM_BY_ID.get('senecaletters')!;
+  expect(d.quality).toBe(3);
+  const before={...stats.all};
+  expect(inv.gain(d.id)).not.toBeNull();
+  expect(stats.get('carry')).toBe(before.carry+3);
+  expect(stats.get('kick')).toBeCloseTo(before.kick*2);
+  expect(stats.get('throw')).toBeCloseTo(before.throw*2);
+  expect(stats.get('reach')).toBe(before.reach+2);
+  expect(stats.get('luck')).toBe(before.luck+1);
+  expect(inv.gain(d.id)).toBeNull();
+  expect(duplicateChoices(inv)).not.toContain(d.id);
+});
+
+it('Taking a Step Back keeps the sky gift, tier 4 and its single distance-damage modifier', () => {
+  const { inv, stats }=setup(ITEMS,[]);
+  const d=ITEM_BY_ID.get('self-distancing')!;
+  expect(d.quality).toBe(4);
+  expect(d.pools).toEqual({sky:1});
+  expect(inv.gain(d.id)).not.toBeNull();
+  expect(stats.get('flightDamage')).toBe(1);
+  expect(inv.gain(d.id)).toBeNull();
+  expect(duplicateChoices(inv)).not.toContain(d.id);
+});
+
+it('Make a To-Do List grants two slots and one placement reach once, at tier two', () => {
+  const { inv, stats }=setup(ITEMS,[]);
+  const d=ITEM_BY_ID.get('secondbrain')!;
+  expect(d.quality).toBe(2);
+  expect(d.pools).toEqual({treasure:1});
+  expect(d.tags).toEqual(['brow','mind','blocks']);
+  const before={...stats.all};
+  expect(inv.gain(d.id)).not.toBeNull();
+  expect(stats.get('carry')).toBe(before.carry+2);
+  expect(stats.get('reach')).toBe(before.reach+1);
+  expect(inv.gain(d.id)).toBeNull();
+  expect(duplicateChoices(inv)).not.toContain(d.id);
+});
+
+it('Cultivating Silence keeps every approved stat, its four body tags and tier 4, with one copy only', () => {
+  const { inv, stats }=setup(ITEMS,[]);
+  const d=ITEM_BY_ID.get('satori')!;
+  expect(d.quality).toBe(4);
+  expect(d.pools).toEqual({treasure:1,vault:2});
+  expect(d.tags).toEqual(['crown','body','mind','emotion','will']);
+  const before={...stats.all};
+  expect(inv.gain(d.id)).not.toBeNull();
+  expect(stats.get('damage')).toBeCloseTo(before.damage+1.5);
+  expect(stats.get('fireRate')).toBeCloseTo(before.fireRate+1);
+  expect(stats.get('moveSpeed')).toBeCloseTo(before.moveSpeed+0.3);
+  expect(stats.get('range')).toBeCloseTo(before.range*1.3);
+  expect(stats.get('jump')).toBeCloseTo(before.jump*1.3);
+  expect(stats.get('mining')).toBeCloseTo(before.mining*1.3);
+  expect(stats.get('luck')).toBeCloseTo(before.luck+2);
+  expect(inv.gain(d.id)).toBeNull();
+  expect(duplicateChoices(inv)).not.toContain(d.id);
 });
 
 describe('Daily Meditation and Kali (#1170)', () => {
