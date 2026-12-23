@@ -1,3 +1,4 @@
+import { makePanelCard, sharePanelFile } from './panel-share';
 import { InventoryPanels } from './inventory-panels';
 import { PrescienceView } from './prescience-view';
 import { statDiffers, statLegendRow } from './stat-glyphs';
@@ -1466,23 +1467,60 @@ export class Hud {
    * `onRead` runs only when the player confirms this card (`confirmBanner`), never when it is cut off.
    */
   /** Read the currently projected panel on an opaque backdrop, using the existing blocking banner. */
-  bookPanel(canvas: HTMLCanvasElement) {
+  private panelShareButton: HTMLButtonElement | null = null;
+  private panelClose: (() => void) | null = null;
+  get readingPanel(): boolean { return this.panelClose !== null; }
+  selectPanelShare(selected: boolean) {
+    if (selected) this.panelShareButton?.focus({ preventScroll: true });
+    else this.panelShareButton?.blur();
+  }
+  confirmPanelAction() {
+    if (this.panelShareButton && document.activeElement === this.panelShareButton) this.panelShareButton.click();
+    else this.panelClose?.();
+  }
+  closeReadingPanel() { this.panelClose?.(); }
+
+  bookPanel(canvas: HTMLCanvasElement, close: () => void) {
     this.hideAchievement();
     this.lastBanner = null;
     this.lastCard = null;
     this.clearPresenceOfferState();
+    this.panelClose = close;
     this.bannerEl.dataset.bookPanel = 'true';
     this.bannerEl.innerHTML = '';
     const image = document.createElement('img');
     image.src = canvas.toDataURL();
-    image.alt = '';
+    image.alt = t('panel.reading');
     this.bannerEl.append(image);
+    const controls = document.createElement('div');
+    controls.className = 'panel-toolbar';
     const hint = document.createElement('p');
     hint.className = 'dismiss';
     hint.textContent = t(forDevice('banner.continue', activeDevice()));
-    this.bannerEl.append(hint);
+    const button = document.createElement('button');
+    this.panelShareButton = button;
+    button.type = 'button'; button.disabled = true; button.textContent = t('photos.share');
+    controls.append(hint, button);
+    this.bannerEl.append(controls);
     this.bannerEl.classList.add('show');
     this.bannerOpen = true;
+    const isCurrent = () => this.panelShareButton === button;
+    // Keep press/release out of the global input state. A click anywhere else dismisses only this reader.
+    for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend']) {
+      this.bannerEl.addEventListener(ev, stopPanelEvent);
+    }
+    this.bannerEl.onclick = e => { e.stopPropagation(); if (!button.contains(e.target as Node)) close(); };
+    button.onclick = e => e.stopPropagation();
+    image.decode().then(() => makePanelCard(image, canvas.width, canvas.height)).then(file => {
+      if (!isCurrent()) return;
+      button.disabled = false;
+      button.onclick = async e => {
+        e.stopPropagation(); if (button.disabled) return;
+        button.disabled = true;
+        try { await sharePanelFile(file); }
+        finally { if (isCurrent()) button.disabled = false; }
+      };
+    }).catch(() => { if (isCurrent()) { button.textContent = t('panel.shareError'); } });
   }
 
   presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void) {
@@ -1682,6 +1720,13 @@ export class Hud {
     this.lastPresenceChoice = null;
     delete this.bannerEl.dataset.offer;
     delete this.bannerEl.dataset.practice;
+    if (this.panelClose) {
+      this.panelClose = null; this.panelShareButton = null;
+      this.bannerEl.onclick = null;
+      for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend']) {
+        this.bannerEl.removeEventListener(ev, stopPanelEvent);
+      }
+    }
     delete this.bannerEl.dataset.bookPanel;
     delete this.bannerEl.dataset.listen;
     this.bannerEl.removeAttribute('role');
@@ -2533,3 +2578,5 @@ export class Hud {
     return held && def ? esc(itemText(def).name) : '???';
   }
 }
+
+function stopPanelEvent(e: Event) { e.stopPropagation(); }

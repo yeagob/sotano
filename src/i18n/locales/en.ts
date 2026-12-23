@@ -1771,6 +1771,8 @@ const messages = {
   'photos.hint.touch': 'Tap a photo to enlarge it',
   'photos.back': 'Back',
   'photos.delete': 'Delete for ever',
+  'panel.reading': 'Wall panel',
+  'panel.shareError': 'Image unavailable',
   'photos.share': 'Share',
   'photos.download': 'Download',
   'photos.closeLabel': 'Close the photo',

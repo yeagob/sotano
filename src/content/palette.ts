@@ -18,6 +18,14 @@ import { OUTER_ATMOSPHERE_PALETTE } from './palette/outer-atmosphere';
 import { MOUNTAIN_WILDLIFE_PALETTE } from './palette/mountain-wildlife';
 
 export const PALETTE = {
+  // Approved The Roots quote-card palette, shared by exported wall panels.
+  'shareCard.rim': '#A67D4F',
+  'shareCard.inner': '#466569',
+  'shareCard.corner': '#E8A65A',
+  'shareCard.edge': '#88764F',
+  'shareCard.link': '#EDC68D',
+  'shareCard.back': '#040C15',
+
   // Ink, bone and ash: shared darks and paper.
   'ink.void': '#0E0B10',
   'ink.line': '#14111C',
