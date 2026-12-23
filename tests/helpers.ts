@@ -9,10 +9,10 @@ import { ItemPools } from '../src/items/pool';
 import { carveFloor, createDungeonWorld, FIRST_FLOOR, FLOORS, pedestalSlots, planDungeon } from '../src/world/floor';
 
 /** Roots options as Game.newRun passes them (current generation, mastery 0, and the teaching layout by default). */
-export function buildRun(root: number, floors = FLOORS, beforeCarve?: (rr: RunRandom, pools: ItemPools) => void, carve: { mastery?: number; rootsCurve?: RootsCurve; easyRoots?: boolean; difficulty?: number; branchMobilityOnly?: boolean } = {}) {
+export function buildRun(root: number, floors = FLOORS, beforeCarve?: (rr: RunRandom, pools: ItemPools) => void, carve: { mastery?: number; rootsCurve?: RootsCurve; easyRoots?: boolean; difficulty?: number; branchMobilityOnly?: boolean; wallSlideBranchOnly?: boolean } = {}) {
   const rr = new RunRandom(root);
   const dungeon = planDungeon(rr);
-  const pools = new ItemPools(branchMobilityItems(GENERATION_ITEMS, carve.branchMobilityOnly !== false));
+  const pools = new ItemPools(branchMobilityItems(GENERATION_ITEMS, carve.branchMobilityOnly !== false, carve.wallSlideBranchOnly ?? carve.branchMobilityOnly !== false));
   pools.reserve(pedestalSlots(dungeon), rr.fork('reserve'));
   const w = createDungeonWorld(rr, dungeon);
   beforeCarve?.(rr, pools);

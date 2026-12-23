@@ -48,13 +48,14 @@ export interface HeartToll {
 
 /**
  * The payment of these hearts, or null when it cannot be paid: a base heart that is not there, or a payment that
- * would leave no health. A base heart gives the health it holds and never a container; bonus hearts never touch base health.
+ * would leave no health. Each red heart selection costs HEART points from the red health pool, even a partial tile.
+ * Containers stay; bonus hearts never touch base health.
  */
 export function heartTollPlan(hp: number, layers: readonly HeartLayer[], base: readonly number[], bonus: readonly number[]): HeartToll | null {
   const count = Math.ceil(hp / HEART - 1e-9);
-  if (base.some(i => i >= count) || bonus.some(j => j >= layers.length)) return null;
+  if (base.some(i => !Number.isInteger(i) || i < 0 || i >= count) || bonus.some(j => !Number.isInteger(j) || j < 0 || j >= layers.length)) return null;
   if (new Set(base).size !== base.length || new Set(bonus).size !== bonus.length) return null;
-  const lost = base.reduce((sum, i) => sum + baseFill(hp, i), 0);
+  const lost = base.length * HEART;
   const left = hp - lost;
   if (left <= 1e-9) return null;
   return { hp: left, layers: [...bonus], lost };
