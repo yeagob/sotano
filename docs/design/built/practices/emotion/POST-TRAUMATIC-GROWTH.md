@@ -15,7 +15,7 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 What once hurt you can become the ground from which you grow. You do not have to be grateful for the pain, but you can recognize what you have learned because of it. Over time, what once hurt you may stop doing so.
 
-The original plant remains; the proposed ground is molten lava (pending visual approval).
+The original leaves remain, with the shorter stem centred over the approved V4 voxel using the real lava texture.
 
 ## What it does
 

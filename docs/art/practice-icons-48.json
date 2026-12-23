@@ -466,9 +466,9 @@
     {
       "number": 67,
       "id": "nothingpersonal",
-      "source": "19-v2",
-      "png_sha256": "dba48d8e11de07a731589c04831877cd046d2b6633e4aae68c3e66310d77edcf",
-      "rgba_sha256": "f2abd525c0da5b821d6b14c91c15ae6f95267f20e691137ee546232610938148"
+      "source": "calm-passing-projectiles-proposal-pending-approval",
+      "png_sha256": "1bfaa5c40532f2eab7907ff9199cb09d95992362f77d84befc6076c34b1b86c1",
+      "rgba_sha256": "41e1f791ea6abbb72a9d188002b908aa4c13fd1632dbb44505ab0093bf928055"
     },
     {
       "number": 68,
@@ -494,9 +494,9 @@
     {
       "number": 71,
       "id": "posttraumatic",
-      "source": "lava-ground-proposal-pending-approval",
-      "png_sha256": "003b8418066c5bf14a5da8b3452157c71ce190763176dfc5db5de162f14c25c8",
-      "rgba_sha256": "76ed7ac64e83e47701c5e800d7d4f4fc2626104637379d3f0d498b06b2b29e5f"
+      "source": "lava-voxel-game-texture-v4-approved",
+      "png_sha256": "0996fb25a9513687180275a211cde8f5e3cf1ffb01a195e91f458cc943fe86e9",
+      "rgba_sha256": "3bb1055516c83ef8080e125ab8cef62f42acfab298dbbd35a92222930ec3b2d8"
     },
     {
       "number": 72,

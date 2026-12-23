@@ -36,7 +36,7 @@ The folder holds the practices whose first path tag is mind. Practices that also
 |---|---|---|---|
 | [Daily Meditation](../will/MEDITATIONS.md) | 4 | Will (first) | treasure rooms, vault rooms |
 | [Cultivating Silence](../body/SATORI.md) | 4 | Body (first) | treasure rooms, vault rooms |
-| [Nothing Personal](../emotion/NOTHING-PERSONAL.md) | 2 | Emotion (first) | treasure rooms |
+| [Don’t Take Anything Personally](../emotion/NOTHING-PERSONAL.md) | 2 | Emotion (first) | treasure rooms |
 | [Systemic Constellation](../emotion/SYSTEMIC-CONSTELLATION.md) | 3 | Emotion (first) | treasure rooms |
 
 ## Open questions in this folder

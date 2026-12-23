@@ -60,7 +60,7 @@ Dispatch: fire hooks run once on a cast before projectile splitting. `intentHit`
 | `menders-thread` | — | `invuln`, `maxHearts` |
 | `mindfuleating` | — | `moveSpeed` |
 | `mindset` | — | `jump` |
-| `nothingpersonal` | `contact` | — |
+| `nothingpersonal` | `playerDamage` | — |
 | `nourishment` | — | `damage`, `fireRate`, `jump`, `moveSpeed` |
 | `occamsrazor` | — | — |
 | `omens` | `roomClear` | `luck` |

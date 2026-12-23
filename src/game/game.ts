@@ -230,7 +230,7 @@ import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tab
 import { IMAGINATION_GIFTS, imaginationGiftRate, type ImaginationSpecies, claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
-import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, hasHeartRoom, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
+import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, hasHeartRoom, heartFits, isLayer, landHit, stoneHalve, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
 import { applyFov, brightnessOf, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepBrightness, stepFov, type Settings } from './settings';
 import { brightnessMultiplier, clampBrightness, lightSourceScale } from '../render/brightness';
@@ -3919,6 +3919,10 @@ export class Game {
       return hit;
     }
     if (ev.amount <= 0) return false;
+    // Only a genuinely damaging impact enters the final player-specific gate. Stone hearts can
+    // round a tiny hit down to zero: preserve their usual response without spending a dodge roll.
+    const effectiveDamage = kind !== 'toll' && p.layers.at(-1)?.kind === 'stone' ? stoneHalve(ev.amount) : ev.amount;
+    if (effectiveDamage > 0 && this.bus.emit('playerDamage', { amount: effectiveDamage, kind, source, owner }).cancelled) return false;
     if (p.blood) { p.blood = null; sfxHeart.bloodEnd(); this.hud.toast('heart.bloodBroken'); }
     const hit = landHit(p.layers, ev.amount, kind !== 'toll');
     if (hit.halved) { sfxHeart.stoneHit(); this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(HEART_FX.stone), 10, 2.5, 0.07); }

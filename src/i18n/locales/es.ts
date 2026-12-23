@@ -1187,8 +1187,8 @@ export const ES: Catalog = {
     'teach.meditations.lesson': 'Siéntate unos minutos cada día, a la misma hora, y deja que la respiración sea el ancla. Una sesión corta todos los días hace más que una larga de vez en cuando: el hábito es lo que te cambia.',
     'teach.mindset.quote': 'Todavía no no es nunca.',
     'teach.mindset.lesson': 'Cuando falles, añade «todavía»: «todavía no sé hacerlo». Trata los errores como información sobre qué practicar después. Valora el esfuerzo y la estrategia, en ti y en los demás.',
-    'teach.nothingpersonal.quote': 'Lo que hacen los demás suele hablar de ellos, no de ti.',
-    'teach.nothingpersonal.lesson': 'Cuando un comentario duela, para antes de hacerlo tuyo. Pregúntate qué puede estar pasando en su lado: cansancio, miedo, un mal día. Puedes quedarte con lo útil y dejar pasar el resto.',
+    'teach.nothingpersonal.quote': 'Cuando alguien habla de ti, bien o mal, en realidad está hablando de su propia película',
+    'teach.nothingpersonal.lesson': 'Cuando alguien te critique o te halague, recuerda que cada cual habla desde sus experiencias, desde la película que ha vivido y su manera de interpretarla. Deja que pasen tanto las críticas como los halagos. Al final del camino, ninguno te definirá, porque tú ya sabrás quién eres',
     'teach.occamsrazor.quote': 'Quédate cerca de lo que te devuelve; suelta lo que solo quita.',
     'teach.occamsrazor.lesson': 'Mira las personas, hábitos, comidas y pantallas de tus días, y pregunta de cada una: ¿me siento mejor o peor después? Reduce lo que te agota, un lazo cada vez. Pide apoyo cuando cueste.',
     'teach.omens.quote': 'El mundo habla a quien sigue escuchando.',
@@ -2212,9 +2212,9 @@ export const ES: Catalog = {
         effect: 'Altura de salto ×1,7.',
       },
       nothingpersonal: {
-        name: 'Nada personal',
-        description: 'Lo que hacen los demás habla de ellos: dos de cada tres golpes de contacto resbalan sobre ti.',
-        effect: 'Dos de cada tres golpes de contacto de las proyecciones no te hacen nada.',
+        name: 'No te tomes nada personalmente',
+        description: 'Cuando alguien habla de ti, bien o mal, en realidad está hablando de su propia película',
+        effect: '25 % de probabilidad de anular por completo el daño de cualquier impacto.',
       },
       irimi: {
         name: 'Irimi',
