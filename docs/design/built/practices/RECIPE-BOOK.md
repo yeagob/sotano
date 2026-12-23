@@ -6,7 +6,7 @@ The Recipe Book is a tab of the menu screen that explains everything the player 
 
 ## How the player meets it
 
-- **The tab.** While the book is open (held, or discovered in an earlier run), the menu screen shows a fourth tab, **Recipes**, beside Menu, Practices and Star map. Until the book is first opened the tab carries a small gold diamond, so going to the menu says the book is new. While it is not open the tab is not there and the book's key does nothing.
+- **The tab.** While the book is open (held, or discovered in an earlier run), the menu screen shows a fourth tab, **Recipes**, beside Menu, Practices and Star map. An unlocked, unvisited book highlights its entire tab in the Practices menu (Recipes or Nourishment) with a gentle gold pulse and diamond, or a static gold outline with reduced motion. Opening its contents clears only that book’s notice, once per player profile. Simply unlocking it or looking at the Practices menu does not dismiss the notice. While it is not open the tab is not there and the book's key does nothing.
 - **The controls list.** The pause card shows the book's row only while the book is open (issue #349, and #379 for the discovered record; [input](../../../architecture/input/README.md)).
 - **Opening it.** **J** on the keyboard (in play, on the pause card or on another tab), **D-pad Down** on a pad (in play; on the screen the d-pad scrolls the book), and on touch the Recipes tab of the menu. J again, Esc, B or the ✕ close it. The controls are in [input](../../../architecture/input/README.md).
 - **What it shows.** Four chapters, in the finish of the star map's card:

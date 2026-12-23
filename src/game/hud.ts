@@ -193,7 +193,8 @@ export class Hud {
   private bookEl = $('recipebook');
   private recipeTabs = this.overlay.querySelectorAll<HTMLButtonElement>('.tabs button[data-tab="recipes"], .tabs button[data-tab="nourishment"]');
   private readonly recipeSearch: Record<RecipeTab, string> = { recipes: '', nourishment: '' };
-  private recipeRead: Record<RecipeTab, boolean> = { recipes: false, nourishment: false };
+  /** In isolated previews or read-only profiles the notice can be dismissed for this session only. */
+  private previewRecipeRead: Record<RecipeTab, boolean> = { recipes: false, nourishment: false };
   private photosEl = $('photos');
   private stripEl = $('photostrip');
   private photoTakeEl = $('phototake');
@@ -2146,9 +2147,10 @@ export class Hud {
     if (this.screenOpen && isRecipeTab(this.screenTab) && !access[this.screenTab]) this.renderScreen(g);
     for (const button of this.recipeTabs) {
       const tab = button.dataset.tab as RecipeTab;
-      if (!access[tab]) this.recipeRead[tab] = false;
       button.hidden = !access[tab];
-      button.classList.toggle('new', access[tab] && !this.recipeRead[tab]);
+      const read = g.saveRecord.openedRecipeBooks?.includes(tab) ||
+        (g.sessionOnlyRecipeVisits && this.previewRecipeRead[tab]);
+      button.classList.toggle('new', access[tab] && !read);
     }
   }
 
@@ -2166,7 +2168,6 @@ export class Hud {
     if (this.screenTab === 'items') this.renderInventory(g);
     if (this.screenTab === 'map') this.mapEl.innerHTML = starMapHtml(g.starMap(this.mapZoom >= MAP_PICKUP_ZOOM), activeDevice(), this.mapZoom, this.mapFocusRoom);
     if (isRecipeTab(this.screenTab)) {
-      this.recipeRead[this.screenTab] = true;
       const plant = this.screenTab === 'nourishment';
       this.bookEl.innerHTML = recipeBookHtml(recipeBook(plant ? 'plant-mineral' : 'beings'), {
         flask: id => iconDataUrl({ id: `flask.${id}`, icon: flaskIcon(id) }, 3),
@@ -2182,6 +2183,11 @@ export class Hud {
       const bookTab = this.screenTab;
       bindRecipeSearch(this.bookEl, this.recipeSearch[bookTab], query => { this.recipeSearch[bookTab] = query; });
       bindRecipeDetails(this.bookEl);
+      if (this.screenOpen) {
+        if (!g.sessionOnlyRecipeVisits) g.openedRecipeBook(bookTab);
+        else this.previewRecipeRead[bookTab] = true;
+        this.syncRecipesTab(g);
+      }
     }
   }
 

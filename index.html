@@ -571,7 +571,20 @@
     #recipebook .ores { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
     #recipebook .gives { margin: 6px 0 0; font-size: 14px; line-height: 1.35; color: var(--ui-text-2); }
     #recipebook .gives em { font-style: normal; color: var(--ui-gold); }
-    /* the Recipes tab shows a gold diamond until the book is first opened: the menu says the book is new */
+    /* Unvisited books light the whole tab, not just its diamond. A slow inset glow preserves the hit area. */
+    #overlay .tabs button.new {
+      position: relative; color: var(--ui-text);
+      background: color-mix(in srgb, var(--ui-gold) 23%, var(--ui-line));
+    }
+    #overlay .tabs button.new::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 0 2px var(--ui-gold), inset 0 0 14px color-mix(in srgb, var(--ui-gold) 55%, transparent);
+      animation: recipe-book-glow 2.8s ease-in-out infinite alternate;
+    }
+    @keyframes recipe-book-glow { from { opacity: .30; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      #overlay .tabs button.new::before { animation: none; opacity: .9; }
+    }
     #overlay .tabs button.new::after { content: ' \25C6'; color: var(--ui-gold); }
     #overlay .tabs button[hidden] { display: none; }
     #overlay #inventory .card { width: auto; max-height: none; overflow: visible; padding: 0 calc(6 * var(--u)); background: none; outline: none; box-shadow: none; }
