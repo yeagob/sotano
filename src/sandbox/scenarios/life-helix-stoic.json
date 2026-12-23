@@ -1,0 +1,61 @@
+{
+  "note": "Life Helix inherits current Stoic Force and size",
+  "rows": [
+    ".............",
+    ".............",
+    ".............",
+    ".............",
+    ".............",
+    ".............",
+    "............."
+  ],
+  "floor": 1,
+  "player": [
+    1,
+    0,
+    3
+  ],
+  "god": true,
+  "items": [
+    "bilateral",
+    "spiralgrowth",
+    "stoic"
+  ],
+  "enemies": [
+    {
+      "def": "doubt",
+      "at": [
+        5,
+        0,
+        3
+      ]
+    }
+  ],
+  "ticks": 180,
+  "report": [
+    0,
+    90,
+    180
+  ],
+  "actions": [
+    {
+      "t": 0,
+      "do": "key",
+      "code": "KeyF"
+    },
+    {
+      "t": 0,
+      "do": "look",
+      "at": [
+        5,
+        0,
+        3
+      ]
+    },
+    {
+      "t": 0,
+      "do": "fire",
+      "ticks": 90
+    }
+  ]
+}

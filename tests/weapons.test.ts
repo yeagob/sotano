@@ -421,7 +421,8 @@ describe('Remember Breathing (beam)', () => {
   it('a positive Kundalini aura is bounded, warms nearby actors and keeps absorbed force', () => {
     const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7 },
       shot: { polarity: 'positive', radius: 0.4, absorb: 3 },
-      targets: [{ id: 8, x: 1.6, y: 0.6, z: -4.5, hw: 0.2, h: 1.6 }] });
+      // Outside the size-scaled normal hit pad but inside the aura.
+      targets: [{ id: 8, x: 1.88, y: 0.6, z: -4.5, hw: 0.2, h: 1.6 }] });
     let calls = 0;
     host.absorbAt = () => ++calls === 1 ? 2 : 0;
     const beam = new Beam(new THREE.Scene(), host);
@@ -571,6 +572,30 @@ function castOnce(opts: Parameters<typeof fakeHost>[0], after = 0.15) {
   return { scene, state, beam };
 }
 
+describe('Remember Breathing inherits intention statistics once', () => {
+  it('uses the modified Force, twice the modified excavation, and ten ticks', () => {
+    const { host, state } = fakeHost({ fill: 0, extra: [[0, 1, -3]], stats: { fireRate: 2.7, damage: 5.5, mining: 5.5, size: 1.5 } });
+    const mining: number[] = [];
+    host.burn = (_x, _y, _z, amount) => { mining.push(amount); return false; };
+    const beam = new Beam(new THREE.Scene(), host);
+    state.casting = true; run(beam, 1.05, 1 / 60);
+    state.casting = false; run(beam, 1.5, 1 / 60);
+    expect(state.strikes).toBe(1);
+    expect(mining).toEqual(Array(10).fill(11));
+    expect(state.dmg).toEqual(Array(10).fill(5.5));
+  });
+
+  it('increases both drawn beam width and actual actor contact width without increasing damage per tick', () => {
+    const targets = [{ id: 8, x: 1, y: 0.68, z: -4, hw: .05, h: 1.6 }];
+    const base = castOnce({ fill: 0, stats: { fireRate: 2.7 }, targets });
+    const larger = castOnce({ fill: 0, stats: { fireRate: 2.7, size: 1.5 }, targets });
+    expect(base.state.hits).toHaveLength(0);
+    expect(larger.state.hits.length).toBeGreaterThan(0);
+    expect(larger.state.dmg.every(d => d === BASE_STATS.damage)).toBe(true);
+    expect(visibleBeam(larger.scene).bodies[0].userData.width / visibleBeam(base.scene).bodies[0].userData.width).toBeCloseTo(1.5);
+  });
+});
+
 describe('Remember Breathing takes the shot practices (issue #257)', () => {
   const eyeContactFan = { volley: 3, homing: 10, homingTarget: 'projection' as const };
   const ahead = [{ id: 3, x: 1.5, y: 0.6, z: -6.5, hw: 0.4, h: 1.6 }];
@@ -627,6 +652,20 @@ describe('Spiral Growth layers over the beam (issue #258)', () => {
     expect(bodies[0].userData.width).toBeGreaterThan(BEAM_WIDTH - 0.016);
     expect(bodies[0].userData.width).toBeLessThan(BEAM_WIDTH + 0.016);
     expect(helices).toHaveLength(6);
+  });
+
+  it('scales the spiral strand thickness while preserving its center trajectory', () => {
+    const base=visibleBeam(castOnce({fill:0, stats:{fireRate:2.7}, shot:spiral}).scene).helices[0];
+    const large=visibleBeam(castOnce({fill:0, stats:{fireRate:2.7,size:1.5}, shot:spiral}).scene).helices[0];
+    const a=base.geometry.getAttribute('position'), b=large.geometry.getAttribute('position');
+    const radius=(pos:typeof a)=>Math.hypot(pos.getX(0),pos.getY(0),pos.getZ(0));
+    expect(radius(b)/radius(a)).toBeCloseTo(1.5);
+    // Midway along the curve an opposite pair of ring vertices shares the same center.
+    const k=120*7;
+    for (const axis of ['X','Y','Z'] as const) {
+      const get = `get${axis}` as const;
+      expect((b[get](k)+b[get](k+3))/2).toBeCloseTo((a[get](k)+a[get](k+3))/2);
+    }
   });
 
   it('the strands start on the beam and stay inside its halo for the first block, so none wraps around the eye', () => {

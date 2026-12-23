@@ -27,6 +27,27 @@ function rig(blocks: Set<string>, tier = 0) {
 
 const wall = (n: number) => new Set(Array.from({ length: n }, (_, i) => `${3 + i},0,0`));
 
+describe('ordinary intentions inherit the same independent statistics', () => {
+  it('passes the intended Force, excavation and radius once to contacts', () => {
+    const spec=intentFromStats({...BASE_STATS,damage:5.5,mining:5.5,size:1.5},'negative');
+    const actorDamage:number[]=[], blockMining:number[]=[], radii:number[]=[];
+    const actor=new Intents(new THREE.Scene(), {
+      solid:()=>false,hitBlock:()=>false,tier:()=>0,debrisAt:()=>-1,hitDebris(){},
+      enemyAt:(_x,_y,_z,r)=>{radii.push(r);return 1;},hitEnemy:(_id,_v,hit)=>actorDamage.push(hit.damage),
+      splash(){},hit(){},nearestBlock:()=>null,nearestEnemy:()=>null,
+    });
+    const block=new Intents(new THREE.Scene(), {
+      solid:(x,y,z)=>x===2&&y===0&&z===0, hitBlock:(_hit,shot)=>{blockMining.push(shot.mining);return false;},
+      tier:()=>0,debrisAt:()=>-1,hitDebris(){},enemyAt:()=>-1,hitEnemy(){},splash(){},hit(){},nearestBlock:()=>null,nearestEnemy:()=>null,
+    });
+    const origin=new THREE.Vector3(.5,.5,.5), direction=new THREE.Vector3(1,0,0);
+    actor.fire(spec,origin,direction,new THREE.Vector3()); block.fire(spec,origin,direction,new THREE.Vector3());
+    for(let i=0;i<60;i++){actor.update(1/60);block.update(1/60);}
+    expect(actorDamage).toEqual([5.5]); expect(blockMining).toEqual([5.5]);
+    expect(radii).toHaveLength(1);expect(radii[0]).toBeCloseTo(.18);
+  });
+});
+
 describe('voxel collision events (#948)', () => {
   it('forwards the exact raycast cell at a corner, without changing the impact point', () => {
     const events: { p: number[]; block: number[] }[] = [];
