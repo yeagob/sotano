@@ -355,7 +355,7 @@ export type ControlGate = { stat: ControlStat } | { item: string } | { starMapSe
 
 export const CONTROL_GATES: Partial<Record<ControlRow, ControlGate>> = {
   dash: { stat: 'dash' },        // Irimi
-  run: { stat: 'run' },          // Fartlek, a Stride Tonic
+  run: { stat: 'run' },          // Walk at Your Own Pace
   crouch: { stat: 'crouch' },    // Child's Pose, a Folding Tincture, Walk Slowly
   recipes: { stat: 'recipes' },  // the Book of Secrets (the book row)
   miracle: { item: 'kairos' },   // Kairos, the miracle

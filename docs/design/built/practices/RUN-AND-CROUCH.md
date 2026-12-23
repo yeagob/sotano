@@ -48,7 +48,7 @@ Both are `hold` actions in `BINDINGS`, live in `play` on every device. The keybo
 
 On touch **the crouch is the body button** (issue #377, owner: the crouch had no button on the phone): a context button in the right thumb's arc, above jump and left of throw, shown only while a practice gives the crouch or the dash. A press switches the crouch on, and while crouched the button is ringed in gold and a press stands you up. With Irimi too, it kneels while the stick rests and dashes while the stick moves ([TOUCH.md §1.1](../../../architecture/input/TOUCH.md)). Its glyph is Child's Pose's icon, or Irimi's when a press would dash. The old **swipe down from the bottom twelfth of the right side** still toggles the crouch and takes back the look it turned; it sat where the phone's home gesture lives, so it was hard to find and to make.
 
-The pause card's controls list shows the run row only while the `run` stat is held, and the crouch row only while `crouch` is, so a player without either sees neither row (issue #349; [input](../../../architecture/input/README.md)). The rows read, with "(with Walk at Your Own Pace or a Stride Tonic)" and "(with Child's Pose or a Folding Tincture)". Prompts name the gesture of the device in use (`controls.run.*`, `controls.crouch.*`).
+The pause card's controls list shows the run row only while the `run` stat is held, and the crouch row only while `crouch` is, so a player without either sees neither row (issue #349; [input](../../../architecture/input/README.md)). The rows read, with "(with Walk at Your Own Pace)" and "(with Child's Pose or a Folding Tincture)". Prompts name the gesture of the device in use (`controls.run.*`, `controls.crouch.*`).
 
 ## 6. Sandbox
 
@@ -79,17 +79,15 @@ Decisions taken on the owner's behalf (review these):
 5. **Gamepad run** is both the L3 toggle and the stick at its edge. The stick-click toggles in the menus too (the latch is device state, not screen state); the run latch ends when the stick returns to centre, the crouch latch does not end by itself.
 6. **Feedback is not built.** A stance change has no sound, particle or toast. The sotano-feature bar asks for them; they are the first thing to add if the owner wants them.
 7. **The icons are first drafts** (`touchCrouch` was removed with the button; the practice icons `fartlek` and `balasana` are not through the art gate, `sotano-art` §0).
-8. **No crafting recipe yet** (rule 14 of `sotano-items`): the crafting table does not cover practices yet. The alembic brews each effect for a while instead (§9).
+8. **No crafting recipe yet** (rule 14 of `sotano-items`): the crafting table does not cover practices yet. The alembic brews the crouch effect for a while instead (§9).
 9. **GEN_VERSION** is not bumped in this package (38 is already the value on the integration branch). The golden pins in `tests/rng.test.ts` and `tests/roots-easy.test.ts` are expected to fail until the orchestrator re-records them.
-10. **The potions' names, recipes and duration** (Stride Tonic, Folding Tincture, a body mind with or without dirt, 180 seconds) are proposals (#262, #263).
 
-## 9. The potions (#262, #263)
+## 9. Folding Tincture (#263)
 
-Both effects can also be brewed at the alembic, as easy potions, so a run without the practice can still run or crouch for a while. Each potion grants its usual control without a practice; holding the control is what changes the body. The tonic uses the default 45% running bonus.
+The alembic can brew a temporary crouch unlock. Running is granted by Walk at Your Own Pace.
 
 | Potion | Bulb | Stat | Duration | Recipe |
 |---|---|---|---|---|
-| Stride Tonic | a mind of a body pattern | `run` +1 | 180 seconds (240 with ice) | [STRIDE-TONIC](../laboratory/recipes/STRIDE-TONIC.md) |
 | Folding Tincture | a mind of a body pattern and dirt | `crouch` +1 | 180 seconds (240 with ice) | [FOLDING-TINCTURE](../laboratory/recipes/FOLDING-TINCTURE.md) |
 
-The practice’s latest held copy overrides the default `run` pace; a tonic cannot add to it. `crouch` remains a switch. The run practice can be held at most four times: pools, potions and restored saves enforce the same cap. Tests: `tests/stride-folding.test.ts`.
+The practice’s latest held copy sets the `run` pace. `crouch` remains a switch. The run practice can be held at most four times: pools, potions and restored saves enforce the same cap. Tests: `tests/folding-tincture.test.ts`.

@@ -13,7 +13,7 @@ export function potionStatReadout(f: Flask, labels = false): string | null {
     def.echo ? echoStats(f.echo) : def.stats;
   if (!mods?.length) return null;
   const hint = def.berserk ? t('potion.berserkGlyphHint') :
-    f.potion === 'stride-tonic' || f.potion === 'folding-tincture' ? t(f.potion === 'stride-tonic' ? 'potion.strideGlyphHint' : 'potion.foldingGlyphHint') : '';
+    f.potion === 'folding-tincture' ? t('potion.foldingGlyphHint') : '';
   const safeHint = hint.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const effect = labels ? '' : flaskEffect(f).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   return `${effect ? effect + ' · ' : ''}${statModsHtml(mods, labels)} · ${t('unit.seconds', { n: fmtNum(flaskSeconds(f), 0) })}${safeHint ? ' · ' + safeHint : ''}`;

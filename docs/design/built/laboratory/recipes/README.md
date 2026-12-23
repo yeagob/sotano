@@ -1,6 +1,6 @@
 # Recipes
 
-Up: [laboratory](../README.md) · built: nine named recipes, the Stride Tonic and Folding Tincture and the Plain Tonic, the potion types and their variants, the Echo, the matching of the bulb, ice and the durations. Not built: the Warm Cordial and the Open-Hand Elixir (they need a warmth field on the damage and spawn events, step P3), the Distillate (P3) and the run-long duration ([potions](../../../not-built/practices/potions/README.md)).
+Up: [laboratory](../README.md) · built: named recipes including Folding Tincture and Plain Tonic, the potion types and their variants, the Echo, the matching of the bulb, ice and the durations. Not built: the Warm Cordial and the Open-Hand Elixir (they need a warmth field on the damage and spawn events, step P3), the Distillate (P3) and the run-long duration ([potions](../../../not-built/practices/potions/README.md)).
 
 What the bulb makes when a positive intention brews it, and how long the flask's effect lasts once it is drunk.
 
@@ -26,7 +26,6 @@ What the bulb makes when a positive intention brews it, and how long the flask's
 | Patient Draught | will | a heart and a mind of one will pattern | mining ×1.6 | 240 seconds | [PATIENT-DRAUGHT](PATIENT-DRAUGHT.md) |
 | Berserker Draught | will | two will hearts and obsidian | the berserker state | 120 seconds | [BERSERKER-DRAUGHT](BERSERKER-DRAUGHT.md) |
 | Rebirth Draught | mind | a will heart, a mind of mind and a flesh of body | starts the run again, keeping every practice held (asks first) | at once | [IN-HAND-AND-REBIRTH](../../practices/potions/IN-HAND-AND-REBIRTH.md) |
-| Stride Tonic | body | a mind of a body pattern | run (Fartlek's switch: hold the run control to move 45 % faster) | 180 seconds | [STRIDE-TONIC](STRIDE-TONIC.md) |
 | Folding Tincture | body | a mind of a body pattern and dirt | crouch (Child's Pose's switch: hold the crouch control) | 180 seconds | [FOLDING-TINCTURE](FOLDING-TINCTURE.md) |
 
 A bulb no named recipe matches brews a variant of its type (flesh alone: a tonic by the number of flesh; one path: that path's Tincture, Cordial or Elixir) or, when it mixes paths, an Echo ([TYPES-AND-VARIANTS](TYPES-AND-VARIANTS.md), [ECHO-DRAUGHT](ECHO-DRAUGHT.md)).
@@ -62,7 +61,7 @@ Code: `src/content/recipes.ts`, `src/content/potions.ts`, `src/game/potion-effec
 
 ## Plant and mineral routes
 
-Each drinkable potion has a two-block route requiring no creature parts. Both ingredients are consumed. Ingredients can be fed in either order; ice can occupy the third slot as the existing duration modifier. Recipes are explicit: other all-block mixtures still make Plain Tonic. This intentionally changes those 26 formerly-fallback mixtures and does not change any creature-part recipe or world-generation seed. The Echo selects a valid temporary practice deterministically from the four paths. The in-game bilingual Recipe Book draws these routes from the same data. The selection and progression balance await playtesting.
+Each drinkable potion has a two-block route requiring no creature parts. Both ingredients are consumed. Ingredients can be fed in either order; ice can occupy the third slot as the existing duration modifier. Recipes are explicit: other all-block mixtures still make Plain Tonic. These routes do not change the world-generation seed. The Echo selects a valid temporary practice deterministically from the four paths. The in-game bilingual Recipe Book draws these routes from the same data. The selection and progression balance await playtesting.
 
 | Potion ID | Blocks |
 |---|---|
@@ -91,7 +90,6 @@ Each drinkable potion has a two-block route requiring no creature parts. Both in
 | `steadfast-cordial` | rootbark + leadore |
 | `steadfast-elixir` | rootbark + diamond |
 | `echo-draught` | leaves + cloud |
-| `stride-tonic` | bough + sand |
 | `folding-tincture` | bough + dirt |
 
 Ordinary ingredient icons indicate both part kind and family. Recipe chips spell out the family, lineage or exact being where required. The held part’s tooltip shows its actual source for recipes that require matching or different beings, even if the icons are identical. Named special parts keep their own icons.

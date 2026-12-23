@@ -29,7 +29,7 @@ With the tiers below (14, 17 and 7 drinks), a chest's potion is tier 1 about 59%
 
 | Tier | Potions |
 |---|---|
-| 1 | Plain Tonic, Restoring Draught, Mending Tonic, Footing Tincture, Spring Tonic, Clear Infusion, Ember Tonic, Patient Draught, Nimble Tincture, Lucid Tincture, Tender Tincture, Steadfast Tincture, Stride Tonic, Folding Tincture |
+| 1 | Plain Tonic, Restoring Draught, Mending Tonic, Footing Tincture, Spring Tonic, Clear Infusion, Ember Tonic, Patient Draught, Nimble Tincture, Lucid Tincture, Tender Tincture, Steadfast Tincture, Folding Tincture |
 | 2 | Full Restoring Draught, Questioning Tincture, Berserker Draught, the four cordials, the four elixirs |
 | 3 | Rebirth Draught, Echo Draught |
 

@@ -65,6 +65,9 @@ import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakraAchievementId }
 import { encodeRunSnapshot, type RunSnapshot } from '../src/save/run-snapshot';
 import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
 import { calmRefusal } from '../src/save/run-calm';
+import { RunAutosave } from '../src/save/run-autosave';
+import { MemoryRunStore } from '../src/save/run-store';
+import { resumeSaved } from '../src/game/save-flow';
 import { ElderReading } from '../src/content/presences/elder-story';
 import { WanderLap } from '../src/content/presences/wanderer-walk';
 import { elderBookPages } from '../src/content/book';
@@ -129,6 +132,50 @@ describe('habitat memory in a real Game save', () => {
 });
 
 describe('the whole run, saved and resumed (RUN-SAVE §13)', () => {
+  it('resumes an otherwise compatible save without its retired flask or live effect', { timeout: 120000 }, async () => {
+    const g = await calmGame();
+    const snapshot = g.snapshot(1000)!;
+    const player = snapshot.player;
+    player.hand = [{ potion: 'stride-tonic' }, MAT.brick, { potion: 'spring-tonic' }];
+    player.handCharges = [0, 2, 0];
+    player.activeSlot = 2;
+    player.potions = [
+      { potion: 'stride-tonic', rooms: 2, seconds: 100, locks: 0 },
+      { potion: 'ember-tonic', rooms: 1, seconds: 40, totalSeconds: 180, locks: 0 },
+    ];
+    snapshot.things.pickups.unshift({
+      type: 'flask', room: snapshot.rooms.room, x: player.x, y: player.y, z: player.z,
+      item: null, carried: { potion: 'stride-tonic', iced: true }, heart: 'red',
+    });
+    if (snapshot.extra.serpent >= 0) snapshot.extra.serpent++;
+    const parsed = decodeRunSnapshot(encodeRunSnapshot(snapshot))!;
+    const { Game } = await import('../src/game/game');
+    const resumed = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    const autosave = new RunAutosave(new MemoryRunStore());
+    await autosave.open();
+    expect(autosave.adopt(parsed)).toBe(true);
+    await autosave.flush();
+    expect((await autosave.savedRun())?.player.hand).toEqual(player.hand);
+    expect(await resumeSaved(parsed, { game: resumed, autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    await autosave.flush();
+    const stored = await autosave.savedRun();
+    expect(stored?.header).toEqual(snapshot.header);
+    expect(stored?.world).toEqual(snapshot.world);
+    expect(JSON.stringify(stored)).not.toContain('stride-tonic');
+    const after = resumed.snapshot(1000)!;
+    expect(after.header.runId).toBe(snapshot.header.runId);
+    expect(after.inputs).toEqual(snapshot.inputs);
+    expect(after.world).toEqual(snapshot.world);
+    expect(after.random).toEqual(snapshot.random);
+    expect(after.player.hand).toEqual([MAT.brick, { potion: 'spring-tonic' }]);
+    expect(after.player.handCharges).toEqual([2, 0]);
+    expect(after.player.activeSlot).toBe(1);
+    expect(after.player.potions).toEqual([player.potions[1]]);
+    expect(resumed.stats.get('run')).toBe(0);
+    expect(after.things.pickups).toEqual(snapshot.things.pickups.slice(1));
+    expect(parsed.player.hand).toEqual(player.hand);
+  });
+
   it('a Game built in Node: play, snapshot, JSON, parse, resume in a fresh Game, an equal second snapshot', { timeout: 120000 }, async () => {
     const { Game } = await import('../src/game/game');
     const g = new Game({} as HTMLCanvasElement, 'ABCD-EFGH');

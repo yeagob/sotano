@@ -58,6 +58,7 @@ import { calmRefusal, type CalmView } from '../save/run-calm';
 import type { RunAutosave } from '../save/run-autosave';
 import { captureWorld, restoreWorld } from '../save/run-world';
 import { beingDef, carriedFrom, carriedPlain } from './run-carried';
+import { withoutRetiredPotions } from '../save/retired-potions';
 import { flaskName } from '../content/potion-text';
 import { heartTollPlan, tollIndex } from './toll';
 import { adoptMeta, defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaState, type MetaStore } from './meta';
@@ -1827,11 +1828,12 @@ export class Game {
    * nothing half-applied of its play: the run then stands regenerated at the saved seed (or untouched, for a version or a
    * bad id), and the caller starts a new one.
    */
-  resume(s: RunSnapshot): ResumeResult {
+  resume(snapshot: RunSnapshot): ResumeResult {
     if(this.isolatedEgoTest)return {ok:false,reason:'invalid'};
     this.dropPendingPhotos();
-    const cls = classifyRun(s, { runVersion: RUN_VERSION, genVersion: GEN_VERSION });
+    const cls = classifyRun(snapshot, { runVersion: RUN_VERSION, genVersion: GEN_VERSION });
     if (cls !== 'resumable') return { ok: false, reason: cls === 'readOnly' ? 'newer' : 'older' };
+    const s = withoutRetiredPotions(snapshot);
     const unknown = this.unknownIds(s);
     if (unknown) return { ok: false, reason: 'invalid', detail: unknown };
     this.cancelKairos();
