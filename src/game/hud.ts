@@ -2525,7 +2525,8 @@ export class Hud {
   private carriedDetail(c: Carried) {
     const header = `<div class="detail"><header class="d-head"><div><b class="d-name">${esc(this.carriedLabel(c))}</b></div></header>`;
     if (isFlask(c)) {
-      const hint = th('inv.consumeInPlay', { key: keyLabel('drink', activeDevice()) });
+      const device = activeDevice();
+      const hint = device === 'touch' ? th('inv.consumeHint.touch') : th('inv.consumeHint', { key: keyLabel('drink', device) });
       return header + `<section class="d-block">${this.flaskEffectBlock(c)}<p class="d-consume-hint"><small>${hint}</small></p></section></div>`;
     }
     const source = typeof c !== 'number' && c.familyItem ? `<p>${esc(partText(c).description)}</p>` : '';
