@@ -58,6 +58,8 @@ export const furnaceMotion: Motion = r => {
   const load = Math.min(1, r.pulse * 2) ** 2;
   const breath = Math.max(0, r.wave(0.55)) ** 6;
   const draws = b.stage === 0 ? ramp(t, 0.7, 0.95) * (1 - ramp(t, 3.3, 3.6)) : 0;
+  const opens = b.stage === 0 ? ramp(t, 0.1, 0.8) * (1 - ramp(t, 3.3, 3.6)) : 0;
+  const packs = r.stage === 1 ? load * load : 0;
   const coughs = b.stage === 1 ? Math.exp(-7 * t) : 0;
   const shuts = b.stage === 2 ? ramp(t, 0, 0.4) * (t < 0.6 ? 1 : 0) : 0;
   const bursts = b.stage === 2 && t >= 0.6 ? Math.exp(-3 * (t - 0.6)) : 0;
@@ -65,8 +67,9 @@ export const furnaceMotion: Motion = r => {
   const kick = Math.max(coughs, bursts);
 
   r.grow('flue', 1 + 0.08 * breath + 0.12 * load - 0.07 * draws - 0.07 * kick + 0.02 * strain,
-    1 - 0.06 * breath - 0.14 * load + 0.08 * draws + 0.4 * kick);
-  r.turn('door', 0, -0.6 * draws + 0.55 * shuts - 0.75 * bursts + 0.05 * strain, 0);
+    1 - 0.06 * breath - 0.14 * load - 0.26 * packs + 0.08 * draws + 0.4 * kick);
+  r.turn('flue', 0, 0, 0.07 * packs * r.wave(12));
+  r.turn('door', 0, -0.6 * opens + 0.55 * shuts - 0.75 * bursts + 0.05 * strain, 0);
   r.turn('needle', 0, 0, 0.1 * r.wave(3.1) - 1.7 * load + 0.7 * draws - 1.2 * shuts + 0.4 * kick * r.wave(11));
 
   const puff = (size: number, lift: number) =>

@@ -33,6 +33,8 @@ it('draws the room in, coughs and bursts with the three attacks of the Furnace',
   const pull = perform(furnace, emit(0, 5, 4.9)), blaze = perform(furnace, emit(1, 1.8, 1.7)), ring = perform(furnace, emit(2, 2.4, 2.3));
   expect(pull.at(0.5 + 2).joint.door.y).toBeLessThan(-0.5);
   expect(pull.at(0.5 + 4.2).joint.door.y).toBeCloseTo(0, 1);
+  expect(pull.at(0.5 + 0.85).joint.door.y).toBeLessThan(-0.5);
+  expect(blaze.at(0.48).joint.flue.size).toBeLessThan(0.75);
   expect(blaze.at(0.5 + 0.05).joint.flue.size).toBeGreaterThan(1.2);
   expect(ring.at(0.5 + 0.5).joint.door.y).toBeGreaterThan(0.45);
   expect(ring.at(0.5 + 0.65).joint.door.y).toBeLessThan(-0.5);
