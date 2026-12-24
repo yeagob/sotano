@@ -1,7 +1,7 @@
-import { pal } from '../palette';
+import { manyFacesLight } from './many-faces-light';
 import { emitter, phased, wobble } from '../../enemies/behaviours';
 import { evasive } from '../../enemies/evade';
-import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const charm = (e: Enemy, ctx: EnemyCtx) => {
   const ids = ['doubt', 'critic', 'panic'];
@@ -38,15 +38,6 @@ export default defineEnemy({
       emitter({ follow: { speed: 1.0, keep: 5 }, every: 2.2, shot: (e, ctx) => ctx.strike(e, { lead: 0.6, live: 0.3, damage: 8, shape: { kind: 'ring', x: e.body.x, y: e.body.y, z: e.body.z, r: 0.5, grow: 4, width: 0.6, height: 1.5 } }) }),
     ],
   }), { kind: 'blink', dist: 6, tell: 0.35, seconds: 0.4, cooldown: 2.4 }),
-  model: [
-    { size: [10 * TX, 10 * TX, 10 * TX], pos: [0, 10 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [4 * TX, 4 * TX, TX / 2], pos: [-2 * TX, 13 * TX, 5.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [4 * TX, 4 * TX, TX / 2], pos: [2 * TX, 13 * TX, 5.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [6 * TX, 6 * TX, TX], pos: [-12 * TX, 10 * TX, 0], color: pal('paper.base') },
-    { size: [6 * TX, 6 * TX, TX], pos: [12 * TX, 10 * TX, 0], color: pal('paper.base') },
-    { size: [6 * TX, 6 * TX, TX], pos: [0, 10 * TX, 12 * TX], color: pal('paper.base') },
-    { size: [6 * TX, 6 * TX, TX], pos: [0, 10 * TX, -12 * TX], color: pal('paper.base') },
-    { size: [6 * TX, 6 * TX, TX], pos: [9 * TX, 10 * TX, 9 * TX], color: pal('paper.base') },
-    { size: [6 * TX, 6 * TX, TX], pos: [-9 * TX, 10 * TX, -9 * TX], color: pal('paper.base') },
-  ],
+  model: manyFacesLight,
+  surface: '01L',
 });
