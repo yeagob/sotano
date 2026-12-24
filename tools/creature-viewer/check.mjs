@@ -35,15 +35,20 @@ try{
       rec.element('Distraction');await p.screenshot({path:dir+mode+'.png'});
       for(const family of ['1','2','0']){
         await p.selectOption('#family',family);
-        await p.click('#looks button:nth-child(2)');
-        await p.click('#act');await p.click('#still');
+        if(await p.isVisible('#past'))throw Error('previous models open by default');
+        await p.click('#older');await p.click('#past button:nth-child(2)');
+        await p.click('#act');await p.click('#still');await p.click('#older');
+        if(!(await p.textContent('#status')).startsWith('01L'))throw Error('01L is not the default');
       }
-      await p.click('#looks button:last-child');await p.selectOption('#finish','2');
+      await p.click('#older');await p.selectOption('#family','0');
+      if(await p.locator('#pick option').count()!==40)throw Error('missing previous models');
+      await p.click('#older');await p.selectOption('#finish','2');
       await p.click('#orbit');await p.mouse.move(555,261);await p.mouse.down();await p.mouse.move(699,370);await p.mouse.up();
       await p.reload();await p.waitForFunction(()=>window.lab);
       if(await p.inputValue('#finish')!=='2'||await p.inputValue('#pick')!=='distraction')throw Error('lost selection');
       await p.setViewportSize({width:390,height:844});await p.selectOption('#finish','0');await p.click('#act');await p.waitForTimeout(300);
-      await p.screenshot({path:dir+mode+'-phone.png'});rec.element('Reload, phone and drag');
+      await p.screenshot({path:dir+mode+'-phone.png'});
+      await p.click('#older');await p.waitForTimeout(200);await p.screenshot({path:dir+mode+'-older.png'});rec.element('Reload, phone and drag');
     }else if(mode==='movie'){
       for(let i=0;i<240;i++){
         const o={w:1152,h:648,s:5,yaw:Math.PI*2*i/240,pitch:.36*Math.sin(i*Math.PI/60),t:i/30,motion:1,zoom:1.04};

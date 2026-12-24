@@ -38,11 +38,17 @@ const names = new Map(catalogue.split('\n').filter(line => line.startsWith('| ['
 }));
 const es=!location.search.includes('lang=en'), tr=(a,b)=>es?a:b;
 const $=id=>document.getElementById(id);
-const status = {pending:tr('Pendiente','Pending'),proposal:tr('Propuesta','Proposal'),qa:'QA',approved:tr('Aprobada','Approved')};
-const label = id => status[entries.find(x=>x.id===id)?.status || 'pending'];
-const st={id:'distraction',s:5,t:0,yaw:.6,pitch:.25,finish:0,action:false,orbit:false};
-try { Object.assign(st,JSON.parse(localStorage.getItem('01l-v1')||'{}')); } catch {}
-const save=()=>{try{localStorage.setItem('01l-v1',JSON.stringify({...st,t:0,orbit:false}))}catch{}};
+const status = {Pending:tr('Pendiente','Pending'),Reserved:tr('Reservada','Reserved'),'Proposed (WIP)':tr('Propuesta','Proposal'),QA:'QA',
+  'Awaiting owner':tr('Esperando tu aprobación','Awaiting your approval'),Approved:tr('Aprobada','Approved'),Integrated:tr('Integrada','Integrated')};
+const states = new Map(catalogue.split('\n').filter(line => line.startsWith('| `')).map(line => {
+  const cells=line.split('|').map(x=>x.trim());
+  return [cells[1].slice(1,-1),cells[4]];
+}));
+const label = id => status[states.get(id) || 'Pending'];
+const redone = id => entries.some(x=>x.id===id);
+const st={id:'distraction',s:5,older:false,t:0,yaw:.6,pitch:.25,finish:0,action:false,orbit:false};
+try { Object.assign(st,JSON.parse(localStorage.getItem('01l-v2')||'{}')); } catch {}
+const save=()=>{try{localStorage.setItem('01l-v2',JSON.stringify({...st,t:0,orbit:false}))}catch{}};
 let pool=[], current, active;
 function select(id,finish) {
   const f=families.findIndex(family=>family.some(x=>x.id===id));
@@ -106,8 +112,8 @@ document.documentElement.lang=es?'es':'en';
 document.querySelector('aside').textContent='THE ROOTS    /    '+tr('ARRASTRA PARA GIRAR','DRAG TO ROTATE');
 const options=(el,values)=>el.replaceChildren(...values.map(([value,text])=>new Option(text,value)));
 const family=$('family'),pick=$('pick'),finish=$('finish');
-options(family,tr(['Proyecciones','Jefes','Imaginación'],['Projections','Bosses','Imagination']).map((v,i)=>[i,v+' · '+families[i].length]));
-const looks=tr(['00  Base','01  Prisma','02  Talla','03  Núcleo','01L  Laboratorio','01L  Juego'],['00  Base','01  Prism','02  Carved','03  Core','01L  Lab','01L  Game']);
+const looks=tr(['00  Base','01  Prisma','02  Talla','03  Núcleo','01L  Laboratorio V1','01L  Ligero'],['00  Base','01  Prism','02  Carved','03  Core','01L  Lab V1','01L  Light']);
+const listed=i=>families[i].filter(d=>st.older||redone(d.id));
 function buttons(target,labels,run,selected) {
   $(target).replaceChildren();
   labels.forEach(([value,text])=>{
@@ -115,28 +121,39 @@ function buttons(target,labels,run,selected) {
     b.onclick=()=>{run(value);refresh()};$(target).append(b);
   });
 }
-function choose(id){st.id=id;st.s=entries.some(x=>x.id===id)?5:0;st.finish=0;st.t=0;}
+function choose(id){st.id=id;st.s=redone(id)?5:0;st.finish=0;st.t=0;}
 function refresh(){
+  if(!st.older&&(st.s!==5||!redone(st.id))){
+    const own=families.find(row=>row.some(d=>d.id===st.id));
+    choose(redone(st.id)?st.id:own?.find(d=>redone(d.id))?.id||'distraction');
+  }
   const f=families.findIndex(row=>row.some(d=>d.id===st.id));
+  options(family,tr(['Proyecciones','Jefes','Imaginación'],['Projections','Bosses','Imagination'])
+    .map((v,i)=>[i,v+' · '+listed(i).length]).filter(([i])=>listed(i).length));
   family.value=f;
   const name=d=>es?names.get(d.id):d.name;
-  options(pick,families[f].map(d=>[d.id,name(d)+' · '+label(d.id)]));pick.value=st.id;
+  options(pick,listed(f).map(d=>[d.id,name(d)+' · '+label(d.id)]));pick.value=st.id;
   buttons('ids',ids.map((id,i)=>[id,name(families[i].find(d=>d.id===id))]),choose,st.id);
-  const choices=looks.map((v,i)=>[i,v]).filter(([i])=>i===0||(i===5?entries.some(e=>e.id===st.id):ids.includes(st.id)));
+  const choices=looks.map((v,i)=>[i,v]).filter(([i])=>i===0||(i===5?redone(st.id):ids.includes(st.id)));
   if(!choices.some(([i])=>i===st.s))st.s=0;
-  buttons('looks',choices,i=>{st.s=i},st.s);
+  buttons('looks',choices.filter(([i])=>i===5),i=>{st.s=i},st.s);
+  buttons('past',choices.filter(([i])=>i!==5),i=>{st.s=i},st.s);
+  $('past').hidden=!st.older;
+  $('older').textContent=tr('Anteriores','Previous')+(st.older?' ▴':' ▾');
+  $('older').setAttribute('aria-expanded',st.older);
   const archived=st.s>0&&st.s<5;
   const finishes=tr(['Normal','Amarilla','Roja','Aliada','Hielo','Impacto'],['Normal','Yellow','Red','Ally','Frost','Hit']);
   options(finish,finishes.map((v,i)=>[i,v]).filter(([i])=>f===0||i===0||i>=4));
   finish.value=st.finish;finish.hidden=archived;
-  $('status').textContent=[archived?tr('Estudio original','Original study'):st.s===0?tr('Modelo base','Base model'):label(st.id),version.revision].join('  ·  ');
+  $('status').textContent=[st.s===5?'01L':tr('Anterior','Previous')+' · '+looks[st.s],label(st.id),version.revision].join('  ·  ');
   $('act').textContent=tr('Acción','Action');$('act').classList.toggle('active',st.action);
-  $('act').disabled=!ids.includes(st.id)&&!archived&&!entries.some(x=>x.id===st.id);
+  $('act').disabled=!ids.includes(st.id)&&!redone(st.id);
   $('still').textContent=pause?tr('Reproducir','Play'):tr('Pausa','Pause');
   $('orbit').classList.toggle('active',st.orbit);save();
 }
-family.onchange=()=>{choose(families[family.value].find(d=>d.id===ids[family.value])?.id||families[family.value][0].id);refresh()};
+family.onchange=()=>{choose(listed(family.value).find(d=>redone(d.id))?.id||listed(family.value)[0].id);refresh()};
 pick.onchange=()=>{choose(pick.value);refresh()};finish.onchange=()=>{st.finish=Number(finish.value);refresh()};
+$('older').onclick=()=>{st.older=!st.older;refresh()};
 $('still').onclick=()=>{pause=!pause;refresh()};
 $('act').onclick=()=>{st.t=0;st.action=!st.action;pause=false;refresh()};
 $('orbit').onclick=()=>{st.orbit=!st.orbit;pause=false;refresh()};
