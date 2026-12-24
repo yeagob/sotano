@@ -47,7 +47,7 @@ it('keeps its dark eyes under frost and returns to the baked colours', () => {
 
 it('tips its leaf back to peek and spills one drop of dew', () => {
   const peek = perform(def, 'leaf');
-  expect(peek.x[0]).toBeCloseTo(-0.32);
+  expect(peek.x[0]).toBeCloseTo(-0.42);
   expect(peek.x[1]).toBeCloseTo(0);
   expect(peek.attached).toBe(true);
   expect(peek.low).toBeGreaterThanOrEqual(0);

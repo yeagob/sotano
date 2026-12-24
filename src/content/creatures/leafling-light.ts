@@ -39,7 +39,7 @@ const ease = (n: number) => { const x = Math.min(1, Math.max(0, n)); return x * 
 
 export const leaflingMotion: Motion = r => {
   const at = r.t % PEEK, peek = ease(at / 0.7) * ease((2.4 - at) / 0.9);
-  r.turn('leaf', -0.32 * peek, 0, 0.07 * r.wave(0.4));
+  r.turn('leaf', -0.42 * peek, 0, 0.07 * r.wave(0.4));
   if (r.every(PEEK, 1 - 1.1 / PEEK)) {
     r.mote('leaf', [0, 0, -5.5], { color: pal('paper.base'), size: 0.7, life: 0.8, falls: true });
   }
