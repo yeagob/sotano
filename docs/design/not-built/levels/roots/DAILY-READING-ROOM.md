@@ -28,3 +28,7 @@ Pages are deterministically split into contiguous source substrings at natural w
 4. Obtain owner approval before switching `DAILY_READING_RELEASE_ENABLED` on, updating production docs and merging. Never turn it on because an ordinary dev preview passed.
 
 Source: `src/world/daily-reading-room.ts`, `src/world/floor.ts`, `src/content/daily-reading.ts`, `src/render/daily-reading-wall.ts`, `src/game/game.ts`, `src/save/run-snapshot.ts`. Tests: `tests/daily-reading-room.test.ts`, `tests/save-run-snapshot.test.ts`. Policy information: https://acim.org/es/permissions-policy/ and https://acim.org/permissions-faqs/ .
+
+## Verification checkpoint
+
+Typecheck, changelog check, production build and 63 focused tests passed on the first implementation. Legacy/easy Roots layouts were compared voxel by voxel and their other floors/rewards remained identical. The browser test is prepared as `node scripts/test-daily-reading-browser.mjs`, optionally with `CHROMIUM_EXECUTABLE` pointing to an installed Chromium. It records a local run and screenshots in `.local/recordings/daily-reading-room/`. Visual QA has **not** passed: the cloud's Chromium executable is absent, installing Playwright's headless shell returned HTTP 403, and the separate cloud browser could not connect to the local game server. Re-run the script on an environment with working WebGL/Chromium before marking the PR ready. No public game deployment was attempted.
