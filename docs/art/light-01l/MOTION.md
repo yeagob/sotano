@@ -54,6 +54,8 @@ Four lanes, each with its own IDs, so no two agents touch the same files:
 | Beings | The thirteen beings in order, then projections from the middle of the list |
 | Projections | The projections in order |
 
+From 2026-12-24 each lane also gives faces and moods to every ID it already moved, without a new state in the table.
+
 Set In progress and push that row alone before you start. States: Waits for its model → Free → In progress → Awaiting owner → Approved.
 
 | ID | Name | Family | State | Motion and motes |
@@ -82,9 +84,9 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `bubbler` | Burbujeador | Imagination | Awaiting owner | Breathes its bubble up, lets it go and starts another. The bubble |
 | `ferryback` | Llevadora | Imagination | Awaiting owner | Signals with its lantern. A fleck of foam as it swims |
 | `drifter` | Flotador | Imagination | Awaiting owner | Catches a gust: tail up, wing tips beating. A thread of air |
-| `inkmite` | Ácaro de tinta | Imagination | Free |  |
-| `cinderwalker` | Caminaceniza | Imagination | Free |  |
-| `huddler` | Apiñado | Imagination | Free |  |
+| `inkmite` | Ácaro de tinta | Imagination | In progress |  |
+| `cinderwalker` | Caminaceniza | Imagination | In progress |  |
+| `huddler` | Apiñado | Imagination | In progress |  |
 | `distraction` | Distracción | Projection | Awaiting owner | Its crystals glance about, open, fold into the dart and hang limp. A violet fleck |
 | `autopilot` | Piloto automático | Projection | Awaiting owner | The key on its back winds itself, then spins free in the charge. Metal streaks |
 | `avoidance` | Evitación | Projection | Awaiting owner | The lid lifts to aim and slams on its own shot. Two chips of shell |
@@ -96,12 +98,12 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `procrastination` | Procrastinación | Projection | Awaiting owner | Opens its eyes and heaves the pile, then dozes. A sleepy puff |
 | `procrastination-b` | Excusa | Projection | Awaiting owner | The same heave with its smaller pile. No motes |
 | `procrastination-c` | Excusa menor | Projection | Awaiting owner | Hides under its flap, which flies open as it flees. No motes |
-| `alarm` | Alarma | Projection | Free |  |
-| `comparison` | Comparación | Projection | Free |  |
-| `gloom` | Desánimo | Projection | Free |  |
-| `margin` | El margen | Projection | Free |  |
+| `alarm` | Alarma | Projection | In progress |  |
+| `comparison` | Comparación | Projection | In progress |  |
+| `gloom` | Desánimo | Projection | In progress |  |
+| `margin` | El margen | Projection | In progress |  |
 | `perfectionism` | Perfeccionismo | Projection | Awaiting owner | Plates bristle row by row and it raises its rule. Broken plates fall. No motes |
-| `resentment` | Resentimiento | Projection | Free |  |
+| `resentment` | Resentimiento | Projection | In progress |  |
 | `rumination` | Rumiación | Projection | Free |  |
 | `scarcity` | Escasez | Projection | Free |  |
 | `second-guessing` | Inseguridad | Projection | Free |  |
