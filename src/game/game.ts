@@ -3755,13 +3755,13 @@ export class Game {
         if (this.stroke.polarity === 'positive') { if (!this.skyPositiveBlock(x, y, z, this.stroke.weapon)) this.repairBlock(x, y, z, 1e6, 'cut'); }
         else this.damageBlock(x, y, z, 1e6, 'cut', source, this.strikeDebris-- > 0);
       },
-      burn: (x, y, z, amount, source) => {
+      burn: (x, y, z, amount, source, face) => {
         if (this.stroke.polarity === 'positive') {
           if (this.skyPositiveBlock(x, y, z, this.stroke.weapon)) return true;
           this.repairBlock(x, y, z, amount, 'burn');
           return false;
         }
-        return this.damageBlock(x, y, z, amount, 'beam', source);
+        return this.damageBlock(x, y, z, amount, 'beam', source, true, face);
       },
       affirmBeam: hit => this.inventory.has('affirmation') &&
         this.placeItemBlock(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz,
@@ -6251,8 +6251,8 @@ export class Game {
   // ───────────────────────── blocks ─────────────────────────
 
   /** Damages a block through the shared pipeline (`amount` is block damage, before armor). Returns true if it breaks. */
-  damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string, debris = true): boolean {
-    if(this.egoBlocks)return this.damageEgoBlock(x,y,z,amount,kind,source,debris);
+  damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }): boolean {
+    if(this.egoBlocks)return this.damageEgoBlock(x,y,z,amount,kind,source,debris,face);
     const id = this.world.get(x, y, z);
     // the mountains outside the array are a formula with exceptions: every block of the surface's soil breaks (issues #10, #330)
     if (id === AIR || !(this.world.inside(x, y, z) || this.world.breakable?.(x, y, z))) return false;
@@ -6269,7 +6269,7 @@ export class Game {
       holeMarksOf(this.world).playerWrote(key);
       return false;
     }
-    return this.breakBlock(x, y, z, kind, source, debris);
+    return this.breakBlock(x, y, z, kind, source, debris, face);
   }
 
   /** `debris = false` starts the event with no loose cube (hooks may still ask for one). */
@@ -6277,11 +6277,11 @@ export class Game {
     return this.world.damageKey?.(x, y, z) ?? this.world.idx(x, y, z);
   }
 
-  breakBlock(x: number, y: number, z: number, kind: DamageKind, source: string, debris = true): boolean {
-    if(this.egoBlocks)return this.breakEgoBlock(x,y,z,kind,source,debris);
+  breakBlock(x: number, y: number, z: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }): boolean {
+    if(this.egoBlocks)return this.breakEgoBlock(x,y,z,kind,source,debris,face);
     if (!this.world.inside(x, y, z) && !this.world.breakable?.(x, y, z)) return false;
     const id = this.world.get(x, y, z);
-    const ev = this.bus.emit('blockBreak', { x, y, z, material: id, kind, source, spawnDebris: debris });
+    const ev = this.bus.emit('blockBreak', { x, y, z, material: id, kind, source, spawnDebris: debris, face });
     if (ev.cancelled) return false;
     this.world.set(x, y, z, AIR);
     this.chunks.remeshNow(this.world.keysAround?.(x, y, z) ?? []);
@@ -6457,7 +6457,7 @@ export class Game {
       else if (this.polarityHint.idle(block, device, this.inSky || bandOf(hit.y) === SURFACE)) this.hud.polarityHint(controlParams(device), device === 'touch');
       return false;
     }
-    const broke = this.damageBlock(hit.x, hit.y, hit.z, mining, 'intent', 'intent');
+    const broke = this.damageBlock(hit.x, hit.y, hit.z, mining, 'intent', 'intent', true, { x: hit.nx, y: hit.ny, z: hit.nz });
     if (!broke) sfx.hit(Math.min(3, isFinite(mat(id).tier) ? mat(id).tier : 3));
     return broke;
   }
@@ -8359,7 +8359,9 @@ export class Game {
       if (!starBreak && crush <= 0) continue;
       const ev = this.bus.emit('touchBlock', { x, y, z, material: id, crush: true });
       if (ev.cancelled || !ev.crush) continue;
-      if (!this.damageBlock(x, y, z, starBreak ? 1e6 : crush * CONTACT_TICK, 'crush', 'contact')) {
+      const dx = x - Math.floor(b.x), dz = z - Math.floor(b.z);
+      const face = Math.abs(dx) + Math.abs(dz) === 1 ? { x: -dx, y: 0, z: -dz } : undefined;
+      if (!this.damageBlock(x, y, z, starBreak ? 1e6 : crush * CONTACT_TICK, 'crush', 'contact', true, face)) {
         if (this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 3, 1.5, 0.06));
         if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.hit(Math.min(3, isFinite(mat(id).tier) ? mat(id).tier : 3));
       }
@@ -8384,7 +8386,7 @@ export class Game {
         const ev = this.bus.emit('headBump', { x, y, z, material: id, speed, breaks: legacyBreak });
         if (ev.cancelled) continue;
         const mining = ev.breaks ? 1e6 : legacyBreak ? 0 : headImpactMining(this.inventory?.has('lionsmane') ?? false, m);
-        if (mining > 0 && this.damageBlock(x, y, z, mining, 'crush', 'head')) broke = true;
+        if (mining > 0 && this.damageBlock(x, y, z, mining, 'crush', 'head', true, { x: 0, y: -1, z: 0 })) broke = true;
       }
     if (!broke) return 0;
     this.hud.shake(0.12);
@@ -12048,7 +12050,7 @@ export class Game {
     }
   }
 
-  private damageEgoBlock(x:number,y:number,z:number,amount:number,kind:DamageKind,source:string,debris=true):boolean {
+  private damageEgoBlock(x:number,y:number,z:number,amount:number,kind:DamageKind,source:string,debris=true,face?: { x: number; y: number; z: number }):boolean {
     const cave=this.egoBlocks;
     if(!cave||this.egoEncounter?.phase!=='approach'||!cave.world.breakable(x,y,z))return false;
     const w=cave.world,id=w.get(x,y,z),m=mat(id);
@@ -12058,16 +12060,16 @@ export class Game {
       const current=w.hp(x,y,z),hp=current-ev.amount;
       const caught=source==='discharge'&&kind==='item'&&current>=m.hp;
       if(hp>1e-6||caught){w.damaged.set(w.idx(x,y,z),caught?Math.max(1,hp):hp);return false;}
-      return this.breakEgoBlock(x,y,z,kind,source,debris);
+      return this.breakEgoBlock(x,y,z,kind,source,debris,face);
     });
   }
 
-  private breakEgoBlock(x:number,y:number,z:number,kind:DamageKind,source:string,debris=true):boolean {
+  private breakEgoBlock(x:number,y:number,z:number,kind:DamageKind,source:string,debris=true,face?: { x: number; y: number; z: number }):boolean {
     const cave=this.egoBlocks;
     if(!cave||this.egoEncounter?.phase!=='approach'||!cave.world.breakable(x,y,z))return false;
     const w=cave.world,id=w.get(x,y,z);
     return this.withEgoBlocks(()=>{
-      const ev=this.bus.emit('blockBreak',{x,y,z,material:id,kind,source,spawnDebris:debris});
+      const ev=this.bus.emit('blockBreak',{x,y,z,material:id,kind,source,spawnDebris:debris,face});
       if(ev.cancelled||!w.set(x,y,z,AIR))return false;
       cave.debris.wake(x,y,z);
       if(ev.spawnDebris){

@@ -2190,7 +2190,7 @@ export const ES: Catalog = {
       habitstack: {
         name: 'Cadena de favores',
         description: 'Si cada favor que recibimos nos lleva a hacerle otro a alguien más, la cadena puede dar la vuelta al mundo.',
-        effect: 'Al romper un bloque, el daño se extiende a los bloques conectados de alrededor.',
+        effect: 'Al romper un bloque, daña un cuadrado de 3×3 a 5×5 en el plano del impacto, nunca en profundidad.',
       },
       kaizen: {
         name: 'Paciencia',
@@ -2479,7 +2479,7 @@ export const ES: Catalog = {
       doublehelix: { name: 'Hélice de vida', description: 'Tus intenciones salen de un mismo punto y trazan dos hebras. Cada hebra afecta a las proyecciones que toca.' },
       kali: { name: 'Kali', description: 'La diosa que destruye la ignorancia. Revela el plano del piso actual.' },
       compound_effect: { name: 'Intenciones espectrales', description: 'Tus intenciones atraviesan los bloques destructibles y afectan a todo lo que tocan según su polaridad.' },
-      flooding: { name: 'Expansión total', description: 'Cuando rompes o sanas un bloque, el efecto alcanza a los bloques contiguos del mismo material. No se encadena.' },
+      flooding: { name: 'Expansión total', description: 'Al romper un bloque, rompe los contiguos del mismo material en el plano del impacto. Al sanar, alcanza a todos los vecinos del mismo material que comparten una cara. No se encadena.' },
       hearth: { name: 'Hogar', description: 'El fuego no te hace daño, pero la lava sí. En contacto con el fuego, tus intenciones ganan un 75 % de fuerza y disparas un 25 % más rápido.' },
       chakra_root: { name: 'Chakra Raíz', description: 'Aumenta tu velocidad de movimiento un 15 % y la fuerza de las patadas un 30 %.' },
       chakra_sacral: { name: 'Chakra Sacro', description: 'Aumenta un 15 % tu cadencia de disparo y la altura de tus saltos.' },
