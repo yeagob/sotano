@@ -23,10 +23,10 @@ const before: ModelPart[] = [
 const hot = new Color(pal('cold.white'));
 
 function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
-  const beat = t % 2.6;
-  const swelling = action && beat >= 1.4 && beat < 2.3;
-  const pulse = swelling ? Math.min(1, Math.ceil((beat - 1.4) / 0.3)  / 3) : 0.15 + 0.15 * Math.sin(t * 11);
-  const swing = action && beat < 1.4 ? 0.5 * Math.sin(t * 9) : 0;
+  const beat = t % 2.4;
+  const swelling = action && beat >= 0.1 && beat < 1;
+  const pulse = swelling ? Math.min(1, Math.ceil((beat - 0.1) / 0.3)  / 3) : 0.15 + 0.15 * Math.sin(t * 11);
+  const swing = action && !swelling ? 0.5 * Math.sin(t * 9) : 0;
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
   for (const leg of view.parts.get('legL') ?? []) leg.rotation.x = swing;
   for (const leg of view.parts.get('legR') ?? []) leg.rotation.x = -swing;
@@ -34,7 +34,7 @@ function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
     m.color.copy(view.tellBase[i]).lerp(hot, pulse);
     if (view.allied) m.color.setHex(allyColor(m.color.getHex()));
   });
-  return swelling ? 'swell' : 'rush';
+  return { state: swelling ? 'swell' : 'rush', pulse, speed: action && !swelling ? 3.4 : 0 };
 }
 
 export default { id: 'panic', before, span: 2.1, center: 0.55, pose };

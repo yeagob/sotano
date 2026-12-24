@@ -1,4 +1,4 @@
-import { panicLight } from './panic-light';
+import { panicJoints, panicLight, panicMotion } from './panic-light';
 import { burst } from '../../enemies/behaviours';
 import { defineEnemy } from '../../enemies/types';
 
@@ -26,5 +26,7 @@ export default defineEnemy({
     lava: { path: 'avoid', enter: e => { if (e.state !== 'swell') { e.state = 'swell'; e.timer = 0.3; } } },
   },
   model: panicLight,
+  joints: panicJoints,
+  motion: panicMotion,
   surface: '01L',
 });
