@@ -92,3 +92,17 @@ it('keeps the paired signals, frost mask and budget through conversion and thaw'
   paintAllied(v, false, false);
   expect(colors()).toEqual(original);
 });
+
+it('separates the two loose sparks from all parts including thorns', () => {
+  const bounds = (part: ModelPart) => {
+    const box = new T.Box3();
+    for (const { c, t } of faces(part)) for (const a of [-1, 1]) for (const b of [-1, 1])
+      box.expandByPoint(c.clone().addScaledVector(t[0].dir, a * t[0].half).addScaledVector(t[1].dir, b * t[1].half));
+    return box;
+  };
+  for (const tier of ['black', 'yellow', 'red'] as const) {
+    for (const chip of d.model.slice(-2)) for (const other of tierModel(d, tier)) {
+      if (chip.pos !== other.pos) expect(bounds(chip).intersectsBox(bounds(other)), tier + ' ' + other.pos).toBe(false);
+    }
+  }
+});

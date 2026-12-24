@@ -254,7 +254,7 @@ export function runGallery(params: URLSearchParams) {
       if (only && e.id !== only) continue;
       for (const tier of tiers) for (const ally of sides) for (const bg of ['rock.f1.base', 'mat.deepstone.base'] as PalToken[]) {
         const c = three(scene => {
-          const v = buildModel(e, tier, e.surface === '01L', e.surface === '01L');
+          const v = buildModel(e, tier, !ally && e.surface === '01L', e.surface === '01L');
           if (ally) paintAllied(v, true);
           scene.add(v.group); return v.group;
         }, 260, 320, 3.6, e.size[1] / 2, bg);

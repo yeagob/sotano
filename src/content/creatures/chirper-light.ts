@@ -1,0 +1,37 @@
+import { TX, type ModelPart } from '../../enemies/types';
+import { pal, type PalToken } from '../palette';
+
+type Triple = ModelPart['pos'];
+const blocks = ([x, y, z]: Triple): Triple => [x * TX, y * TX, z * TX];
+function box(pos: Triple, size: Triple, token: PalToken, rot?: Triple): ModelPart {
+  return { pos: blocks(pos), size: blocks(size), color: pal(token), ...(rot && { rot }) };
+}
+
+// The study's 19 retained boxes. +Z faces the player. Keep all coordinates in
+// model space so the game, its still captures and the viewer see the same pose.
+function side(s: number): ModelPart[] {
+  const feeler = s < 0 ? 'antennaL' : 'antennaR';
+  return [
+    // The lens sits halfway through the front face of the dark socket.
+    // The socket itself cuts back into the brow, even on the tilted side.
+    { ...box([s * 1.53, 5.18, 3.42], [1.06, 1.32, 0.96], 'ink.void'), inlay: true },
+    { ...box([s * 1.39, 5.46, 3.9], [0.46, 0.46, 0.26], 'living.glow'), name: 'tell', glow: true },
+
+    // The elbows and luminous buds turn together about a buried root.
+    { ...box([s * 0.92, 6.48, 2.21], [0.43, 1.75, 0.48], 'mat.leaf.outline', [0.16, 0, -s * 0.24]), name: feeler },
+    { ...box([s * 1.5, 7.74, 2.57], [0.46, 1.48, 0.45], 'mat.leaf.base', [0.37, 0, -s * 0.45]), name: feeler },
+    { ...box([s * 1.92, 8.62, 2.91], [0.8, 0.85, 0.82], 'living.glow', [0.37, 0, -s * 0.45]), name: feeler, glow: true },
+
+    // Jumping leg with a raised knee and a single folded wing.
+    box([s * 1.72, 2.3, -0.47], [0.85, 2.9, 1.1], 'mat.youngleaf.hi', [-0.67, 0, -s * 0.38]),
+    box([s * 2.34, 2.13, -1.75], [0.62, 3.2, 0.68], 'mat.leaf.base', [0.65, 0, -s * 0.18]),
+    { ...box([s * 1.54, 4.56, -1.35], [1.5, 0.75, 4.2], 'mat.youngleaf.base', [-0.095, s * 0.18, -s * 0.09]), name: s < 0 ? 'wingL' : 'wingR' },
+  ];
+}
+
+export const chirperLight: ModelPart[] = [
+  { ...box([0, 3, -0.65], [3.3, 2.65, 4.7], 'mat.leaf.outline'), name: 'body' },
+  box([0, 4.65, 2], [3.75, 2.85, 2.65], 'mat.leaf.base', [-0.08, 0, 0.04]),
+  { ...box([0, 3.8, 3.15], [2.28, 0.85, 1.2], 'mat.youngleaf.hi', [-0.1, 0, 0]), name: 'jaw' },
+  ...side(-1), ...side(1),
+];

@@ -53,7 +53,7 @@ export function batchRigidProjectionParts(parts: readonly ModelPart[], light = f
     const normal = geometry.getAttribute('normal'), uv = geometry.getAttribute('uv');
     for (let i = 0; i < start; i++) {
       const facing = -.44 * normal.getX(i) + .78 * normal.getY(i) + .43 * normal.getZ(i);
-      shade[i] = (.88 + .56 * facing) * (.58 + .65 * uv.getY(i));
+      shade[i] = (1.10 + .36 * facing) * (.77 + .58 * uv.getY(i));
     }
   }
   const paint = (allied: boolean, frost: boolean) => {

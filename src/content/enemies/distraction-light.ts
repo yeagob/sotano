@@ -41,4 +41,7 @@ export const distractionLight: ModelPart[] = [
   box([-6.5, 5.5, -4.5], [2, 1.5, 2], rim, [0.18, -0.06, -0.03]),
   box([3.5, 1, -1.5], [2.5, 2, 2.5], body, [0.18, 0.24, 0.55]),
   box([5, 0.5, -2.5], [2, 1.5, 2], facet, [0.36, 0.09, 0.26]),
+  // The two loose sparks stay in the opaque batch, never across the eyes.
+  box([-5.5, .5, 0], [.5, .5, .5], rim, [.4, .15, .54]),
+  box([4.5, 5.75, -2.5], [.5, .5, .5], rim, [.25, .19, .42]),
 ];

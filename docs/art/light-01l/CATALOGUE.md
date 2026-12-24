@@ -2,17 +2,17 @@
 
 [Issue 1259](https://github.com/yeagob/sotano/issues/1259) · [Working branch](https://github.com/yeagob/sotano/tree/feature/1259-light-distraction) · [Draft 1260](https://github.com/yeagob/sotano/pull/1260) · [Frozen references](reference/README.md)
 
-**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **66 pending, 1 proposal, 0 visually approved, 0 integrated.** A prototype is evidence of direction only. No other model is authorized in this pass.
+**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **64 pending, 3 proposed / WIP, 0 visually approved, 0 integrated.** The quota stopped work before validation. Only these first three models are ready for review work, not approved.
 
-Work down this list one owner decision at a time. The first three are the original studies. Then sort by first floor and stable ID. Status goes from pending to proposed to clipping QA to visual approval to integrated. Tick the box only after integration. Each completed row must link its branch, commit, PR and evidence. The reference column is the original bestiary plate, which can predate the current model. Source code controls.
+Work down this list in parallel by family, one owner decision at a time per lane. The canonical branch and this catalogue are the shared record. The first three are the original studies. Then sort by first floor and stable ID. Shared states: Pending → Reserved → Proposed (WIP) → QA → Awaiting owner → Approved → Integrated. Tick the box only after integration. Each completed row must link its branch, commit, PR and evidence. The reference column is the original bestiary plate, which can predate the current model. Source code controls.
 
 Locations reflect normal descent rosters, boss zones and creature life ranges, including the floor-zero roots. Procrastination children are actual split forms, never floor 99 encounters. The table excludes presences, exterior fauna, sky herds and guardians, which have separate registries. Shared art variants are tested per ID, not counted as additional encounters. Names below follow the Spanish game catalogue.
 
 | Order | Family | ID | Name | Floor | Source | Reference | Target | Status and evidence |
 |---|---|---|---|---|---|---|---|---|
-| [ ] 01 | Projection | `distraction` | Distracción | 1–5 | [distraction.ts](../../../src/content/enemies/distraction.ts) | [Plate](../../../docs/design/built/bestiary/img/distraction.png) | 01L | Proposed · [draft #1260](https://github.com/yeagob/sotano/pull/1260) |
-| [ ] 02 | Boss | `resistance` | Resistencia | 1–2 | [resistance.ts](../../../src/content/bosses/resistance.ts) | [Plate](../../../docs/design/built/bestiary/img/resistance.png) | 01L | Pending |
-| [ ] 03 | Imagination | `chirper` | Grillo de sótano | 1–2 | [chirper.ts](../../../src/content/creatures/chirper.ts) | [Plate](../../../docs/design/built/bestiary/img/chirper.png) | 01L | Pending |
+| [ ] 01 | Projection | `distraction` | Distracción | 1–5 | [distraction.ts](../../../src/content/enemies/distraction.ts) | [Plate](../../../docs/design/built/bestiary/img/distraction.png) | 01L | Proposed (WIP) · [draft #1260](https://github.com/yeagob/sotano/pull/1260) |
+| [ ] 02 | Boss | `resistance` | Resistencia | 1–2 | [resistance.ts](../../../src/content/bosses/resistance.ts) | [Plate](../../../docs/design/built/bestiary/img/resistance.png) | 01L | Proposed (WIP) · QA and viewer integration pending |
+| [ ] 03 | Imagination | `chirper` | Grillo de sótano | 1–2 | [chirper.ts](../../../src/content/creatures/chirper.ts) | [Plate](../../../docs/design/built/bestiary/img/chirper.png) | 01L | Proposed (WIP) · QA and viewer integration pending |
 | [ ] 04 | Imagination | `mossling` | Musguito | 0 | [mossling.ts](../../../src/content/creatures/mossling.ts) | [Plate](../../../docs/design/built/bestiary/img/mossling.png) | 01L | Pending |
 | [ ] 05 | Imagination | `rootling` | Raicilla | 0 | [rootling.ts](../../../src/content/creatures/rootling.ts) | [Plate](../../../docs/design/built/bestiary/img/rootling.png) | 01L | Pending |
 | [ ] 06 | Imagination | `wonder` | Maravilla | 0 | [wonder.ts](../../../src/content/creatures/wonder.ts) | [Plate](../../../docs/design/built/bestiary/img/wonder.png) | 01L | Pending |
