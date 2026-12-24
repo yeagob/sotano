@@ -1,5 +1,5 @@
 import { routine } from '../../enemies/variations';
-import { autopilotLight } from './autopilot-light';
+import { autopilotJoints, autopilotLight, autopilotMotion } from './autopilot-light';
 import { distanceToSegment } from '../../enemies/attacks';
 import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -62,5 +62,7 @@ export default defineEnemy({
   breaks: { tier: 0, power: 4 },
   behaviour: routine(loop),
   model: autopilotLight,
+  joints: autopilotJoints,
+  motion: autopilotMotion,
   surface: '01L',
 });

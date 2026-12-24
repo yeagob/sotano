@@ -18,14 +18,14 @@ const before: ModelPart[] = [
 ];
 
 function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
-  const beat = t % 3;
-  const state = !action || beat < 1 || beat >= 2.45 ? 'walk' : beat < 1.62 ? 'tell' : 'run';
-  const pulse = state === 'walk' ? 0.12 : state === 'tell' ? (beat - 1) / 0.62 : 1;
+  const beat = t % 2.6;
+  const state = !action || beat < 0.1 || beat >= 1.55 ? 'walk' : beat < 0.72 ? 'tell' : 'run';
+  const pulse = state === 'walk' ? 0.12 : state === 'tell' ? (beat - 0.1) / 0.62 : 1;
   const swing = Math.sin(t * 9) * (state === 'run' ? 0.5 : state === 'tell' ? 0.11 : 0.29);
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
   for (const leg of view.parts.get('legL') ?? []) leg.rotation.x = swing;
   for (const leg of view.parts.get('legR') ?? []) leg.rotation.x = -swing;
-  return state;
+  return { state, pulse, speed: state === 'run' ? 4.2 : action ? 0.8 : 0 };
 }
 
 export default { id: 'autopilot', before, span: 2.1, center: 0.58, pose };
