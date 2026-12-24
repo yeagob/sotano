@@ -2,7 +2,7 @@
 
 [Issue 1259](https://github.com/yeagob/sotano/issues/1259) · [Working branch](https://github.com/yeagob/sotano/tree/feature/1259-light-distraction) · [Draft 1260](https://github.com/yeagob/sotano/pull/1260) · [Frozen references](reference/README.md)
 
-**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **5 pending, 0 reserved, 9 in progress, 4 awaiting owner, 49 visually approved, 0 integrated.** The owner asked on 2026-12-24 to keep each lane moving to its next IDs without waiting for the previous approval. Approval still precedes integration.
+**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **2 pending, 0 reserved, 9 in progress, 7 awaiting owner, 49 visually approved, 0 integrated.** The owner asked on 2026-12-24 to keep each lane moving to its next IDs without waiting for the previous approval. Approval still precedes integration.
 
 Work down this list in parallel by family. The canonical branch and this catalogue are the shared record. The first three are the original studies. Then sort by first floor and stable ID. Shared states: Pending → Reserved → In progress → Proposed (WIP) → QA → Awaiting owner → Approved → Integrated. Set In progress as soon as an agent starts an ID; any environment must leave Reserved and In progress IDs alone. Tick the box only after integration. Each completed row must link its branch, commit, PR and evidence. The reference column is the original bestiary plate, which can predate the current model. Source code controls.
 
@@ -11,7 +11,7 @@ Locations reflect normal descent rosters, boss zones and creature life ranges, i
 ## Contents
 
 - [Active records](#active-records) · line 16
-- [Inventory](#inventory) · line 86
+- [Inventory](#inventory) · line 89
 
 ## Active records
 
@@ -63,9 +63,9 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | `margin` | Projection | Beings lane | Approved | `44f7677d` | `ddd5ecf5` | `src/content/enemies/margin-light.ts`, `tests/margin-light.test.ts` | V2, private Claude copy | Viewer angles, eyes, tiers, ally and frost reviewed. Sandbox marking reviewed | Focused green. 4 calls, 252 triangles (base 3, 172) | Santiago approved all completed proposals 24 Dec 23:35 CET, including Claude | Combined QA and integration after review |
 | `perfectionism` | Projection | Beings lane | Approved | `44f7677d` | `1f03e54c` | `src/content/enemies/perfectionism-light.ts`, `tests/perfectionism-light.test.ts` | V2, private Claude copy | Viewer angles, eyes, tiers, ally and frost reviewed. Sandbox wind-up and dash reviewed | Focused green. 13 calls, 282 triangles (base 13, 214) | Santiago approved all completed proposals 24 Dec 23:35 CET, including Claude | Combined QA and integration after review |
 | `resentment` | Projection | Beings lane | Approved | `44f7677d` | `bb056829` | `src/content/enemies/resentment-light.ts`, `tests/resentment-light.test.ts` | V2, private Claude copy | Viewer angles, eyes, tiers, ally and frost reviewed. Sandbox growth reviewed | Focused green. 6 calls, 214 triangles (base 5, 152) | Santiago approved all completed proposals 24 Dec 23:35 CET, including Claude | Combined QA and integration after review |
-| `rumination` | Projection | Bosses lane | In progress | `a94a3982` | None | `src/content/enemies/rumination-light.ts`, `tests/rumination-light.test.ts` | None | Pending | Pending | None | Design proposal |
-| `scarcity` | Projection | Bosses lane | In progress | `a94a3982` | None | `src/content/enemies/scarcity-light.ts`, `tests/scarcity-light.test.ts` | None | Pending | Pending | None | Design proposal |
-| `second-guessing` | Projection | Bosses lane | In progress | `a94a3982` | None | `src/content/enemies/second-guessing-light.ts`, `tests/second-guessing-light.test.ts` | None | Pending | Pending | None | Design proposal |
+| `rumination` | Projection | Bosses lane | Awaiting owner | `a94a3982` | `28ee9b9e` | `src/content/enemies/rumination-light.ts`, `tests/rumination-light.test.ts` | V2, private Claude copy | Six faces, turns, eyes, tiers, ally and frost reviewed. Sandbox movement reviewed, double strike not seen | Focused green. 5 calls, 214 triangles (base 5, 112) | None | Owner review |
+| `scarcity` | Projection | Bosses lane | Awaiting owner | `a94a3982` | `7744a7c1` | `src/content/enemies/scarcity-light.ts`, `tests/scarcity-light.test.ts` | V2, private Claude copy | Six faces, turns, eyes, tiers, ally and frost reviewed. Sandbox reviewed, not while carrying loot | Focused green. 7 calls, 210 triangles (base 7, 122) | None | Owner review |
+| `second-guessing` | Projection | Bosses lane | Awaiting owner | `a94a3982` | `f8ee8fae` | `src/content/enemies/second-guessing-light.ts`, `tests/second-guessing-light.test.ts` | V2, private Claude copy | Six faces, turns, eyes, tiers, ally and frost reviewed. Sandbox reviewed before the last fix | Focused green. 8 calls, 266 triangles (base 9, 160) | None | Owner review |
 | `undertow` | Projection | Beings lane | Awaiting owner | `f0c40887` | `cceac016` | `src/content/enemies/undertow-light.ts`, `tests/undertow-light.test.ts` | V2, private Claude copy | Viewer angles, eyes, tiers, ally, frost and sandbox encounter reviewed. Real water and Ego caves not reviewed | Focused green. 7 calls, 250 triangles (base 5, 124) | None | Owner review |
 | `noise` | Projection | Beings lane | Awaiting owner | `f0c40887` | `991476f8` | `src/content/enemies/noise-light.ts`, `tests/noise-light.test.ts` | V2, private Claude copy | Viewer angles, eyes, tiers, ally, frost and sandbox encounter reviewed | Focused green. 7 calls, 206 triangles (base 5, 124) | None | Owner review |
 | `backlog` | Projection | Beings lane | Awaiting owner | `f0c40887` | `28ef2303` | `src/content/enemies/backlog-light.ts`, `tests/backlog-light.test.ts` | V2, private Claude copy | Viewer angles, eyes, tiers, ally, frost and sandbox encounter reviewed | Focused green. 7 calls, 244 triangles (base 7, 280) | None | Owner review |
@@ -82,6 +82,9 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | `paralysis` | Projection | Projections lane | In progress | `57bde4ce` | None | `src/content/enemies/paralysis-light.ts`, `tests/paralysis-light.test.ts` | None | Pending | Pending | None | Design proposal |
 | `tribunal` | Projection | Projections lane | In progress | `57bde4ce` | None | `src/content/enemies/tribunal-light.ts`, `tests/tribunal-light.test.ts` | None | Pending | Pending | None | Design proposal |
 | `burnout` | Projection | Projections lane | In progress | `57bde4ce` | None | `src/content/enemies/burnout-light.ts`, `tests/burnout-light.test.ts` | None | Pending | Pending | None | Design proposal |
+| `hall-of-mirrors` | Projection | Projections lane | In progress | `fa6e2a25` | None | `src/content/enemies/hall-of-mirrors-light.ts`, `tests/hall-of-mirrors-light.test.ts` | None | Pending | Pending | None | Design proposal |
+| `pretence` | Projection | Projections lane | In progress | `fa6e2a25` | None | `src/content/enemies/pretence-light.ts`, `tests/pretence-light.test.ts` | None | Pending | Pending | None | Design proposal |
+| `shortcut` | Projection | Projections lane | In progress | `fa6e2a25` | None | `src/content/enemies/shortcut-light.ts`, `tests/shortcut-light.test.ts` | None | Pending | Pending | None | Design proposal |
 
 ## Inventory
 
@@ -119,9 +122,9 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | [ ] 30 | Boss | `overwhelm` | Desbordar | 3–4 | [overwhelm.ts](../../../src/content/bosses/overwhelm.ts) | [Plate](../../../docs/design/built/bestiary/img/overwhelm.png) | 01L | Approved · see [record](#active-records) |
 | [ ] 31 | Projection | `perfectionism` | Perfeccionismo | 3–6 | [perfectionism.ts](../../../src/content/enemies/perfectionism.ts) | [Plate](../../../docs/design/built/bestiary/img/perfectionism.png) | 01L | Approved · see [record](#active-records) |
 | [ ] 32 | Projection | `resentment` | Resentimiento | 3–4 | [resentment.ts](../../../src/content/enemies/resentment.ts) | [Plate](../../../docs/design/built/bestiary/img/resentment.png) | 01L | Approved · see [record](#active-records) |
-| [ ] 33 | Projection | `rumination` | Rumiación | 3–4 | [rumination.ts](../../../src/content/enemies/rumination.ts) | [Plate](../../../docs/design/built/bestiary/img/rumination.png) | 01L | In progress · see [record](#active-records) |
-| [ ] 34 | Projection | `scarcity` | Escasez | 3–4 | [scarcity.ts](../../../src/content/enemies/scarcity.ts) | [Plate](../../../docs/design/built/bestiary/img/scarcity.png) | 01L | In progress · see [record](#active-records) |
-| [ ] 35 | Projection | `second-guessing` | Inseguridad | 3–7 | [second-guessing.ts](../../../src/content/enemies/second-guessing.ts) | [Plate](../../../docs/design/built/bestiary/img/second-guessing.png) | 01L | In progress · see [record](#active-records) |
+| [ ] 33 | Projection | `rumination` | Rumiación | 3–4 | [rumination.ts](../../../src/content/enemies/rumination.ts) | [Plate](../../../docs/design/built/bestiary/img/rumination.png) | 01L | Awaiting owner · see [record](#active-records) |
+| [ ] 34 | Projection | `scarcity` | Escasez | 3–4 | [scarcity.ts](../../../src/content/enemies/scarcity.ts) | [Plate](../../../docs/design/built/bestiary/img/scarcity.png) | 01L | Awaiting owner · see [record](#active-records) |
+| [ ] 35 | Projection | `second-guessing` | Inseguridad | 3–7 | [second-guessing.ts](../../../src/content/enemies/second-guessing.ts) | [Plate](../../../docs/design/built/bestiary/img/second-guessing.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 36 | Projection | `undertow` | Agobio | 3–4 | [undertow.ts](../../../src/content/enemies/undertow.ts) | [Plate](../../../docs/design/built/bestiary/img/undertow.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 37 | Projection | `noise` | Ruido | 4–9 | [noise.ts](../../../src/content/enemies/noise.ts) | [Plate](../../../docs/design/built/bestiary/img/noise.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 38 | Projection | `backlog` | Diógenes | 5–9 | [backlog.ts](../../../src/content/enemies/backlog.ts) | [Plate](../../../docs/design/built/bestiary/img/backlog.png) | 01L | Awaiting owner · see [record](#active-records) |
@@ -142,11 +145,11 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | [ ] 53 | Projection | `burnout` | Agotamiento | 7–8 | [burnout.ts](../../../src/content/enemies/burnout.ts) | [Plate](../../../docs/design/built/bestiary/img/burnout.png) | 01L | In progress · see [record](#active-records) |
 | [ ] 54 | Imagination | `cinderwalker` | Caminaceniza | 7–8 | [cinderwalker.ts](../../../src/content/creatures/cinderwalker.ts) | [Plate](../../../docs/design/built/bestiary/img/cinderwalker.png) | 01L | Approved · see [record](#active-records) |
 | [ ] 55 | Boss | `furnace` | El Horno | 7–8 | [furnace.ts](../../../src/content/bosses/furnace.ts) | [Plate](../../../docs/design/built/bestiary/img/furnace.png) | 01L | Approved · see [record](#active-records) |
-| [ ] 56 | Projection | `hall-of-mirrors` | La sala de los espejos | 7–9 | [hall-of-mirrors.ts](../../../src/content/enemies/hall-of-mirrors.ts) | [Plate](../../../docs/design/built/bestiary/img/hall-of-mirrors.png) | 01L | Pending |
+| [ ] 56 | Projection | `hall-of-mirrors` | La sala de los espejos | 7–9 | [hall-of-mirrors.ts](../../../src/content/enemies/hall-of-mirrors.ts) | [Plate](../../../docs/design/built/bestiary/img/hall-of-mirrors.png) | 01L | In progress · see [record](#active-records) |
 | [ ] 57 | Boss | `impostor` | El Impostor | 7–8 | [impostor.ts](../../../src/content/bosses/impostor.ts) | [Plate](../../../docs/design/built/bestiary/img/impostor.png) | 01L | Approved · see [record](#active-records) |
 | [ ] 58 | Boss | `many-faces` | Muchas Caras | 7–8 | [many-faces.ts](../../../src/content/bosses/many-faces.ts) | [Plate](../../../docs/design/built/bestiary/img/many-faces.png) | 01L | Approved · see [record](#active-records) |
-| [ ] 59 | Projection | `pretence` | Fingimiento | 7–8 | [pretence.ts](../../../src/content/enemies/pretence.ts) | [Plate](../../../docs/design/built/bestiary/img/pretence.png) | 01L | Pending |
-| [ ] 60 | Projection | `shortcut` | La salida fácil | 7–8 | [shortcut.ts](../../../src/content/enemies/shortcut.ts) | [Plate](../../../docs/design/built/bestiary/img/shortcut.png) | 01L | Pending |
+| [ ] 59 | Projection | `pretence` | Fingimiento | 7–8 | [pretence.ts](../../../src/content/enemies/pretence.ts) | [Plate](../../../docs/design/built/bestiary/img/pretence.png) | 01L | In progress · see [record](#active-records) |
+| [ ] 60 | Projection | `shortcut` | La salida fácil | 7–8 | [shortcut.ts](../../../src/content/enemies/shortcut.ts) | [Plate](../../../docs/design/built/bestiary/img/shortcut.png) | 01L | In progress · see [record](#active-records) |
 | [ ] 61 | Projection | `spark` | Sobresalto | 7–8 | [spark.ts](../../../src/content/enemies/spark.ts) | [Plate](../../../docs/design/built/bestiary/img/spark.png) | 01L | Pending |
 | [ ] 62 | Projection | `cynicism` | Cinismo | 9 | [cynicism.ts](../../../src/content/enemies/cynicism.ts) | [Plate](../../../docs/design/built/bestiary/img/cynicism.png) | 01L | Pending |
 | [ ] 63 | Imagination | `huddler` | Apiñado | 9 | [huddler.ts](../../../src/content/creatures/huddler.ts) | [Plate](../../../docs/design/built/bestiary/img/huddler.png) | 01L | Approved · see [record](#active-records) |
