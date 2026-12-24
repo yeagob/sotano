@@ -1,7 +1,7 @@
 import { befriend } from '../game/friend-intentions';
 import { sameMaterial } from './materials';
 import { defineSynergy, hook, type SynergyDef } from '../items/types';
-import { CHAIN_SOURCE, NEIGHBOURS } from './items/habitstack';
+import { CHAIN_SOURCE, NEIGHBOURS, impactAxis } from './items/habitstack';
 import { HEARTH } from '../combat/hearth';
 import { SPECTRAL_INTENT } from '../combat/spectral';
 import { CHAKRA_THRESHOLD } from './chakras';
@@ -43,15 +43,19 @@ export const SYNERGIES: readonly SynergyDef[] = [
   defineSynergy({
     id: 'flooding',
     name: 'Total Expansion',
-    description: 'When you break or heal a block, the effect reaches blocks of the same material that share a face with it. It doesn\'t chain.',
+    description: 'Breaking a block shatters same-material neighbours sharing a side in the impact plane. Healing reaches all same-material face neighbours. Neither chains.',
     requires: ['exposure', 'habitstack'],
-    // Existing exception: Exposure replaces Chain of Favors with this six-face,
-    // same-material effect. Its redesign is tracked separately from the practice wave.
+    // Exposure replaces Chain of Favors with the same-material, face-sharing effect;
+    // its destructive part must also obey the single-plane hotfix.
     suppress: ['habitstack.spread'],
     hooks: [
       hook('blockBreak', (e, api) => {
-        if (e.source === CHAIN_SOURCE) return;
-        for (const [dx, dy, dz] of NEIGHBOURS) {
+        if (e.cancelled || e.source === CHAIN_SOURCE || e.source.startsWith('enemy:') || e.source.startsWith('explosion:enemy:')) return;
+        const axis = impactAxis(e.face);
+        if (axis === null) return;
+        for (const d of NEIGHBOURS) {
+          if (d[axis] !== 0) continue;
+          const [dx, dy, dz] = d;
           const x = e.x + dx, y = e.y + dy, z = e.z + dz;
           api.defer(() => {
             if (sameMaterial(api.materialAt(x, y, z), e.material)) api.damageBlock(x, y, z, 999, 'crush', CHAIN_SOURCE);
