@@ -1,6 +1,6 @@
 import { clearLine } from '../../enemies/choreography';
 import { pal } from '../palette';
-import { avoidanceLight } from './avoidance-light';
+import { avoidanceJoints, avoidanceLight, avoidanceMotion } from './avoidance-light';
 import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 // Avoidance's cycle (docs/design/built/projections/AVOIDANCE.md). Shut: out of sight, not hittable. When you come
@@ -177,5 +177,7 @@ export default defineEnemy({
   drops: { heart: 0.07, key: 0.04 },
   behaviour: shut,
   model: avoidanceLight,
+  joints: avoidanceJoints,
+  motion: avoidanceMotion,
   surface: '01L',
 });

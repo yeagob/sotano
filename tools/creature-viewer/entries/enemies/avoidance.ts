@@ -19,7 +19,7 @@ function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
   const pulse = state === 'peek' ? 0.5 : state === 'emerge' ? 0.2 : (beat - 0.55) / 0.3;
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
   view.group.position.y = state === 'emerge' ? Math.max(0, 5.5 * beat - 13 * beat * beat) : 0;
-  return state;
+  return { state, pulse };
 }
 
 export default { id: 'avoidance', before, span: 1.75, center: 0.35, pose };
