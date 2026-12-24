@@ -34,10 +34,12 @@ it('lets the sprout of Inertia lag behind the roll and whip on when it stops', (
     ...hold(1, (_, t) => ({ state: 'act', act: t, move: 1, pulse: 0.6, speed: Math.min(10, t * 60) })), ...hold(1, { state: 'recover' })]);
   const lean = (from: number, to: number) => roll.frames.slice(from * 60, to * 60).map(f => f.joint.sprout.x);
   expect(Math.max(...lean(0, 3.6).map(Math.abs))).toBeLessThan(0.02);
-  expect(Math.min(...lean(4.2, 4.6))).toBeLessThan(-0.6);
+  expect(roll.at(4.15).joint.brow.lift).toBeGreaterThan(2);
+  expect(roll.at(4.15).joint.sprout.x).toBeLessThan(-0.4);
+  expect(Math.min(...lean(4.2, 4.6))).toBeLessThan(-0.65);
   expect(Math.max(...lean(5.2, 5.6))).toBeGreaterThan(0.5);
   expect(roll.floor).toBeGreaterThanOrEqual(-1e-6);
   expect(roll.loose).toEqual([]);
   expect(roll.peak).toBeLessThanOrEqual(5);
-  expect(extraCalls(inertia)).toBe(2);
+  expect(extraCalls(inertia)).toBe(3);
 });

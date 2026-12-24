@@ -1,4 +1,5 @@
 import { TX, type ModelPart } from '../../enemies/types';
+import { memory, toward } from '../../render/ease';
 import type { Motion } from '../../render/rig';
 import { pal } from '../palette';
 import { beat } from './beat';
@@ -28,8 +29,8 @@ export const inertiaLight: ModelPart[] = [
   box([4.5, 15.5, 11.5], [6, 4, 2], socket, { inlay: true }),
   box([-4.5, 14, 12.5], [4, 1, 1], pal('cold.dim'), { glow: true, name: 'tell' }),
   box([4.5, 15, 12.5], [4, 1, 1], pal('cold.dim'), { glow: true, name: 'tell' }),
-  box([-4.5, 16.5, 12], [7, 3, 4], moss),
-  box([4.5, 18, 12], [7, 3, 4], tuft),
+  box([-4.5, 16.5, 12], [7, 3, 4], moss, { joint: 'brow' }),
+  box([4.5, 18, 12], [7, 3, 4], tuft, { joint: 'brow' }),
   box([1, 9.5, 11.5], [6, 1, 2], socket),
 
   box([-9, 3, 8], [4, 6, 7], root),
@@ -44,9 +45,11 @@ export const inertiaLight: ModelPart[] = [
 
 export const inertiaJoints = {
   cap: [1 * TX, 23 * TX, -1 * TX],
+  brow: [0, 17 * TX, 12 * TX],
   sprout: [-6.5 * TX, 26 * TX, 0.5 * TX],
 } as const;
 
+const face = memory({ awake: 0 });
 const leaf = pal('mat.youngleaf.hi');
 
 export const inertiaMotion: Motion = r => {
@@ -56,13 +59,17 @@ export const inertiaMotion: Motion = r => {
   const push = Math.min(11, r.speed);
   if (r.dt) b.pace -= (push - b.pushed) * 1.1;
   b.pushed = push;
-  const lag = b.spring(r, gathers ? 0.5 : braces ? -0.4 * r.pulse : 0, 75, 4.5, 1);
+  const lag = b.spring(r, gathers ? 0.5 : braces ? -0.95 * r.pulse : 0, 75, 4.5, 1.15);
+  const own = face(r);
+  own.awake = toward(own.awake, r.pulse > 0.15 ? Math.min(1, r.pulse * 1.4) : 0, 11, r.dt);
   const breath = r.wave(0.18);
   const shiver = gathers ? 0.09 * r.wave(8) : 0;
-  r.shift('cap', 0, 0, 3 * lag);
+  r.shift('brow', 0, 2.6 * own.awake, 0);
+  r.shift('cap', 0, 0.55 * Math.min(1, Math.abs(lag) / 0.08), 5.5 * lag);
+  r.turn('cap', 0.3 * lag, 0, 0);
   r.grow('cap', 1, 1 + 0.05 * breath + (gathers ? 0.12 * r.pulse : 0), 1);
-  r.shift('sprout', 0, 0.2 * breath, 3 * lag);
-  r.turn('sprout', lag, 0, 0.05 * breath + shiver);
+  r.shift('sprout', 0, 0.2 * breath, 5.5 * lag);
+  r.turn('sprout', 0.85 * lag, 0, 0.05 * breath + shiver);
 
   const lurch = b.struck(r);
   if (lurch || r.every(3.4)) for (let i = 0; i < (lurch ? 3 : 1); i++) {
