@@ -1,19 +1,19 @@
 import { BoxGeometry, Mesh, Vector3 } from 'three';
-import type { EnemyDef } from '../../src/enemies/types';
+import { TX, type EnemyDef } from '../../src/enemies/types';
 import type { Tier } from '../../src/enemies/tiers';
 import { buildModel } from '../../src/entities/enemies';
 import type { MoteSpec } from '../../src/render/particles';
 import type { RigInput } from '../../src/render/rig';
 import { intersects, solid, type Solid } from './light-solids';
 
-export type Beat = Partial<RigInput> & { for: number };
+export type Beat = Partial<RigInput> & { for: number; ramp?: boolean };
 
 const rest: RigInput = { dt: 1 / 60, state: 'move', stage: 0, move: -1, act: 0, pulse: 0, speed: 0, health: 1, flash: 0, allied: false };
 
-export function act(def: EnemyDef, tier: Tier, beats: Beat[], check = 4) {
+export function act(def: EnemyDef, tier: Tier, beats: Beat[], check = 4, joint = Object.keys(def.joints!)[0]!) {
   const view = buildModel(def, tier), motes: MoteSpec[] = [];
-  const pivot = view.group.children.find(c => !(c instanceof Mesh) && c.children.length)!;
-  const frames: { beat: number; turn: [number, number, number]; grow: Vector3 }[] = [];
+  const pivot = view.group.children[Object.keys(def.joints!).indexOf(joint)]!;
+  const frames: { beat: number; turn: [number, number, number]; grow: Vector3; at: Vector3 }[] = [];
   const loose = new Set<number>();
   const seats = () => {
     view.group.updateMatrixWorld(true);
@@ -29,11 +29,11 @@ export function act(def: EnemyDef, tier: Tier, beats: Beat[], check = 4) {
   beats.forEach((beat, b) => {
     const count = Math.round(beat.for * 60);
     for (let i = 1; i <= count; i++, n++) {
-      const pulse = beat.state === 'windup' || beat.state === 'aim' || beat.state === 'decide' ? i / count : beat.pulse ?? 0;
+      const pulse = beat.ramp || beat.state === 'windup' || beat.state === 'aim' || beat.state === 'decide' ? i / count : beat.pulse ?? 0;
       view.rig!.play(def.motion!, { ...rest, ...beat, pulse }, m => { motes.push(m); ends.push(n / 60 + m.life); });
       live = ends.filter(end => end > n / 60).length;
       peak = Math.max(peak, live);
-      frames.push({ beat: b, turn: [pivot.rotation.x, pivot.rotation.y, pivot.rotation.z], grow: pivot.scale.clone() });
+      frames.push({ beat: b, turn: [pivot.rotation.x, pivot.rotation.y, pivot.rotation.z], grow: pivot.scale.clone(), at: pivot.position.clone().divideScalar(TX) });
       if (n % check) continue;
       const now = seats();
       floor = Math.min(floor, now.floor);

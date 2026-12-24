@@ -45,12 +45,29 @@ export const cravingLight: ModelPart[] = [
 
 export const cravingJoints = { jaw: [0, 6.5 * TX, 2.5 * TX] } as const;
 
-const appetite = memory({ gape: 0, last: 0 });
+const PULL = 3.2;
+const LEAD = 0.35;
+const appetite = memory({ gape: 0, pulse: 0, act: 0, left: 0 });
 
 export const cravingMotion: Motion = r => {
-  const a = appetite(r), swelling = r.pulse > a.last;
-  a.last = r.pulse;
-  a.gape = toward(a.gape, swelling ? Math.min(1, r.pulse * 2.5) : 0, swelling ? 12 : 18, r.dt);
-  r.turn('jaw', 0.95 * a.gape);
-  r.shift('jaw', 0, 0, 2 * a.gape);
+  const a = appetite(r), passed = r.act - a.act;
+  if (passed < 0) a.left = 0;
+  a.act = r.act;
+  let gape = 0, rate = 18;
+  if (passed > 0) {
+    a.left -= passed;
+    if (a.left <= 0) a.left = PULL;
+    const since = PULL - a.left;
+    const breath = Math.min(1, r.pulse * 2.5);
+    gape = since < LEAD ? -1 : a.left < 0.2 ? 0 : 0.55 + 0.45 * breath;
+    rate = since < LEAD ? 16 : 24;
+  } else if (r.dt > 0 && r.pulse > a.pulse) {
+    gape = Math.min(1, r.pulse * 2.5);
+    rate = 12;
+  }
+  a.pulse = r.pulse;
+  a.gape = toward(a.gape, gape, rate, r.dt);
+  const open = Math.max(0, a.gape), clench = Math.max(0, -a.gape);
+  r.turn('jaw', 0.95 * open - 0.5 * clench);
+  r.shift('jaw', 0.25 * clench * r.wave(14), 1.8 * clench, 2 * open + 0.5 * clench);
 };

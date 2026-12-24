@@ -24,16 +24,24 @@ it('keeps its numbers, both tells, both arms and a small draw', () => {
   expect(draws).toBe(7);
 });
 
-it('gapes with each swell of the pull and snaps shut on nothing', () => {
+it('clenches its teeth in the lead of each pull and gapes while the pull is live', () => {
   expect(calls(craving)).toBe(1);
   for (const tier of ['black', 'yellow', 'red'] as const) {
-    const breath = Array.from({ length: 126 }, (_, i) => ({ for: 1 / 60, pulse: 0.2 + 0.2 * Math.sin(i / 20) }));
-    const a = act(craving, tier, [{ for: 0.5 }, ...breath, ...breath]);
+    const pull = Array.from({ length: 384 }, (_, i) => ({ for: 1 / 60, act: (i + 1) / 60, pulse: 0.2 + 0.2 * Math.sin((i + 1) / 20) }));
+    const a = act(craving, tier, [{ for: 0.5 }, ...pull]);
     expect(a.last(0).turn[0]).toBeCloseTo(0);
-    expect(a.last(1 + 126 + 31).turn[0]).toBeGreaterThan(0.6);
-    expect(a.last(1 + 126 + 60).turn[0]).toBeLessThan(0.02);
+    for (const start of [0, 192]) {
+      expect(a.last(1 + start + 20).turn[0]).toBeLessThan(-0.35);
+      expect(a.last(1 + start + 35).turn[0]).toBeGreaterThan(0.4);
+      expect(Math.min(...a.at(1 + start + 100).map(f => f.turn[0]))).toBeGreaterThan(0.4);
+    }
     expect(a.floor).toBeGreaterThanOrEqual(-0.001);
     expect(a.loose).toEqual([]);
     expect(a.motes).toEqual([]);
   }
+});
+
+it('still breathes through its jaw as an ally', () => {
+  const swell = Array.from({ length: 31 }, (_, i) => ({ for: 1 / 60, allied: true, pulse: 0.2 + 0.2 * Math.sin(i / 20) }));
+  expect(act(craving, 'black', swell).last(30).turn[0]).toBeGreaterThan(0.6);
 });

@@ -18,12 +18,13 @@ const before: ModelPart[] = [
 ];
 
 function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
-  const pulse = 0.2 + 0.2 * Math.sin(t * 3);
+  const act = action ? t % 3.2 : 0;
+  const pulse = 0.2 + 0.2 * Math.sin(act * 3);
   const swing = action ? 0.3 * Math.sin(t * 9) : 0;
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
   for (const arm of view.parts.get('armL') ?? []) arm.rotation.x = -swing;
   for (const arm of view.parts.get('armR') ?? []) arm.rotation.x = swing;
-  return { state: action ? 'inhale' : 'hover', pulse: action ? pulse : 0 };
+  return { state: action ? 'inhale' : 'hover', pulse: action ? pulse : 0, act };
 }
 
 export default { id: 'craving', before, span: 2.2, center: 0.62, pose };
