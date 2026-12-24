@@ -25,7 +25,7 @@ function side(s: number): ModelPart[] {
     // Jumping leg with a raised knee and a single folded wing.
     box([s * 1.72, 2.36, -0.47], [0.85, 2.9, 1.1], 'mat.youngleaf.hi', [-0.67, 0, -s * 0.38]),
     box([s * 2.27, 1.82, -2.19], [0.62, 4, 0.68], 'mat.leaf.base', [0.65, 0, -s * 0.18]),
-    box([s * 1.54, 4.56, -1.35], [1.5, 0.75, 4.2], 'mat.youngleaf.base', [-0.095, s * 0.18, -s * 0.09]),
+    { ...box([s * 1.54, 4.56, -1.35], [1.5, 0.75, 4.2], 'mat.youngleaf.base', [-0.095, s * 0.18, -s * 0.09]), joint: 'wings' },
   ];
 }
 
@@ -36,7 +36,7 @@ export const chirperLight: ModelPart[] = [
   ...side(-1), ...side(1),
 ];
 
-export const chirperJoints = { feelers: [0, 5.8 * TX, 2.1 * TX] } as const;
+export const chirperJoints = { feelers: [0, 5.8 * TX, 2.1 * TX], wings: [0, 4.7 * TX, 0.4 * TX] } as const;
 
 const LISTEN = 5.2;
 const ease = (n: number) => { const x = Math.min(1, Math.max(0, n)); return x * x * (3 - 2 * x); };
@@ -45,7 +45,8 @@ export const chirperMotion: Motion = r => {
   const at = r.t % LISTEN, side = Math.floor(r.t / LISTEN) % 2 ? 1 : -1;
   const prick = ease(at / 0.14) * ease((1.9 - at) / 0.5);
   r.turn('feelers', 0.5 * prick - 0.16 * Math.min(1, r.speed) * (1 - prick), 0.7 * side * prick, -0.32 * side * prick);
-  r.grow('feelers', 1, 1 + 0.35 * prick, 1);
+  r.grow('feelers', 1, 1 + 0.5 * prick, 1);
+  r.turn('wings', (0.5 + 0.12 * r.wave(8)) * prick);
   if (r.every(LISTEN, 1 - 0.14 / LISTEN)) {
     r.mote('feelers', [side * 1.9, 3.6, 1], { color: pal('living.glow'), size: 0.4, life: 0.6, v: [side * 0.08, 0.35, 0], len: 1.6 });
   }

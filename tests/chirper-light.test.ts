@@ -35,12 +35,12 @@ it('keeps the active definition and binds the light surface', () => {
 it('batches the rigid body and keeps only the lights and sockets apart', () => {
   const view = game();
   expect(meshes(view)).toHaveLength(5);
-  expect(drawn(view).calls).toBe(8);
+  expect(drawn(view).calls).toBe(9);
   expect(drawn(view).triangles).toBeLessThanOrEqual(228);
   expect([...view.parts.keys()]).toEqual(['tell']);
   expect(view.parts.get('tell')).toHaveLength(2);
   expect(view.halos).toHaveLength(0);
-  expect(view.mats).toHaveLength(2);
+  expect(view.mats).toHaveLength(3);
   expect(new Set(colours(view)).size).toBeGreaterThan(12);
 });
 
@@ -130,7 +130,7 @@ it('shows in the viewer the swell the wander gives in the game, and no other mot
     expect(view.tells[0].color.r).toBeCloseTo(new Color(pal('living.glow')).lerp(new Color(pal('cold.white')), e.pulse).r);
   }
   expect(view.group.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]);
-  expect(view.group.children).toHaveLength(6);
+  expect(view.group.children).toHaveLength(7);
   expect(view.parts.get('tell')!.map(o => o.position)).toEqual(rest);
   const pulse = e.pulse;
   Object.assign(ctx, { dt: 0.01 });
@@ -147,6 +147,9 @@ it('pricks its feelers to listen and lets go of one thin spark', () => {
   expect(perform(chirper, 'feelers', { speed: 0.8 }).x[0]).toBeLessThan(-0.1);
   expect(still.attached).toBe(true);
   expect(still.low).toBeGreaterThanOrEqual(0);
+  const wings = perform(chirper, 'wings');
+  expect(wings.x[1]).toBeGreaterThan(0.55);
+  expect(wings.attached).toBe(true);
   expect(still.every).toBeGreaterThan(4);
   expect(still.peak).toBe(1);
 });
