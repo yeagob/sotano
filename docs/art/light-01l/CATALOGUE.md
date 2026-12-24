@@ -2,7 +2,7 @@
 
 [Issue 1259](https://github.com/yeagob/sotano/issues/1259) · [Working branch](https://github.com/yeagob/sotano/tree/feature/1259-light-distraction) · [Draft 1260](https://github.com/yeagob/sotano/pull/1260) · [Frozen references](reference/README.md)
 
-**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **40 pending, 9 reserved, 18 awaiting owner, 0 visually approved, 0 integrated.** The owner asked on 2026-12-24 to keep each lane moving to its next IDs without waiting for the previous approval. Approval still precedes integration.
+**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **37 pending, 12 reserved, 18 awaiting owner, 0 visually approved, 0 integrated.** The owner asked on 2026-12-24 to keep each lane moving to its next IDs without waiting for the previous approval. Approval still precedes integration.
 
 Work down this list in parallel by family. The canonical branch and this catalogue are the shared record. The first three are the original studies. Then sort by first floor and stable ID. Shared states: Pending → Reserved → Proposed (WIP) → QA → Awaiting owner → Approved → Integrated. Tick the box only after integration. Each completed row must link its branch, commit, PR and evidence. The reference column is the original bestiary plate, which can predate the current model. Source code controls.
 
@@ -42,6 +42,10 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | `verdict` | Boss | Bosses lane | Reserved | `3e3f2bae` | None | `src/content/bosses/verdict-light.ts`, `tests/verdict-light.test.ts` | None | Pending | Pending | None | Design proposal |
 | `furnace` | Boss | Bosses lane | Reserved | `3e3f2bae` | None | `src/content/bosses/furnace-light.ts`, `tests/furnace-light.test.ts` | None | Pending | Pending | None | Design proposal |
 
+| `critic` | Projection | Astra 6.3 · Dot/projections | Reserved | `6fde877b` | None | `src/content/enemies/critic-light.ts`, `tests/critic-light.test.ts`, `tools/creature-viewer/entries/enemies/critic.ts` | None | Pending | Pending | None | Dot agent working; async coordinator commits checkpoint |
+| `hoard` | Boss | Astra 6.3 · Dot/bosses | Reserved | `6fde877b` | None | `src/content/bosses/hoard-light.ts`, `tests/hoard-light.test.ts`, `tools/creature-viewer/entries/bosses/hoard.ts` | None | Pending | Pending | None | Dot agent working; async coordinator commits checkpoint |
+| `delver` | Imagination | Astra 6.3 · Dot/beings | Reserved | `6fde877b` | None | `src/content/creatures/delver-light.ts`, `tests/delver-light.test.ts`, `tools/creature-viewer/entries/creatures/delver.ts` | None | Pending | Pending | None | Dot agent working; async coordinator commits checkpoint |
+
 ## Inventory
 
 | Order | Family | ID | Name | Floor | Source | Reference | Target | Status and evidence |
@@ -55,8 +59,8 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | [ ] 07 | Projection | `autopilot` | Piloto automático | 1–2 | [autopilot.ts](../../../src/content/enemies/autopilot.ts) | [Plate](../../../docs/design/built/bestiary/img/autopilot.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 08 | Projection | `avoidance` | Evitación | 1–2 | [avoidance.ts](../../../src/content/enemies/avoidance.ts) | [Plate](../../../docs/design/built/bestiary/img/avoidance.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 09 | Projection | `craving` | Ansia | 1–2 | [craving.ts](../../../src/content/enemies/craving.ts) | [Plate](../../../docs/design/built/bestiary/img/craving.png) | 01L | Awaiting owner · see [record](#active-records) |
-| [ ] 10 | Projection | `critic` | Crítico interior | 1–9 | [critic.ts](../../../src/content/enemies/critic.ts) | [Plate](../../../docs/design/built/bestiary/img/critic.png) | 01L | Pending |
-| [ ] 11 | Imagination | `delver` | Excavador | 1–3 | [delver.ts](../../../src/content/creatures/delver.ts) | [Plate](../../../docs/design/built/bestiary/img/delver.png) | 01L | Pending |
+| [ ] 10 | Projection | `critic` | Crítico interior | 1–9 | [critic.ts](../../../src/content/enemies/critic.ts) | [Plate](../../../docs/design/built/bestiary/img/critic.png) | 01L | Reserved · see [record](#active-records) |
+| [ ] 11 | Imagination | `delver` | Excavador | 1–3 | [delver.ts](../../../src/content/creatures/delver.ts) | [Plate](../../../docs/design/built/bestiary/img/delver.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 12 | Projection | `doubt` | Duda | 1–9 | [doubt.ts](../../../src/content/enemies/doubt.ts) | [Plate](../../../docs/design/built/bestiary/img/doubt.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 13 | Projection | `impulse` | Impulso | 1–2 | [impulse.ts](../../../src/content/enemies/impulse.ts) | [Plate](../../../docs/design/built/bestiary/img/impulse.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 14 | Boss | `inertia` | Inercia | 1–2 | [inertia.ts](../../../src/content/bosses/inertia.ts) | [Plate](../../../docs/design/built/bestiary/img/inertia.png) | 01L | Awaiting owner · see [record](#active-records) |
@@ -73,7 +77,7 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | [ ] 25 | Boss | `downpour` | El Aguacero | 3–4 | [downpour.ts](../../../src/content/bosses/downpour.ts) | [Plate](../../../docs/design/built/bestiary/img/downpour.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 26 | Imagination | `ferryback` | Llevadora | 3–4 | [ferryback.ts](../../../src/content/creatures/ferryback.ts) | [Plate](../../../docs/design/built/bestiary/img/ferryback.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 27 | Projection | `gloom` | Desánimo | 3–4 | [gloom.ts](../../../src/content/enemies/gloom.ts) | [Plate](../../../docs/design/built/bestiary/img/gloom.png) | 01L | Pending |
-| [ ] 28 | Boss | `hoard` | El Acaparador | 3–4 | [hoard.ts](../../../src/content/bosses/hoard.ts) | [Plate](../../../docs/design/built/bestiary/img/hoard.png) | 01L | Pending |
+| [ ] 28 | Boss | `hoard` | El Acaparador | 3–4 | [hoard.ts](../../../src/content/bosses/hoard.ts) | [Plate](../../../docs/design/built/bestiary/img/hoard.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 29 | Projection | `margin` | El margen | 3–6 | [margin.ts](../../../src/content/enemies/margin.ts) | [Plate](../../../docs/design/built/bestiary/img/margin.png) | 01L | Pending |
 | [ ] 30 | Boss | `overwhelm` | Desbordar | 3–4 | [overwhelm.ts](../../../src/content/bosses/overwhelm.ts) | [Plate](../../../docs/design/built/bestiary/img/overwhelm.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 31 | Projection | `perfectionism` | Perfeccionismo | 3–6 | [perfectionism.ts](../../../src/content/enemies/perfectionism.ts) | [Plate](../../../docs/design/built/bestiary/img/perfectionism.png) | 01L | Pending |
