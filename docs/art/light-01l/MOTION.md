@@ -27,26 +27,26 @@ Set In progress and push that row alone before you start. States: Waits for its 
 
 | ID | Name | Family | State | Motion and motes |
 |---|---|---|---|---|
-| `resistance` | Resistencia | Boss | Free |  |
-| `inertia` | Inercia | Boss | Free |  |
+| `resistance` | Resistencia | Boss | In progress |  |
+| `inertia` | Inercia | Boss | In progress |  |
 | `insatiable` | El Insaciable | Boss | Free |  |
 | `downpour` | El Aguacero | Boss | Free |  |
 | `hoard` | El Acaparador | Boss | Free |  |
 | `overwhelm` | Desbordar | Boss | Free |  |
 | `threshold-guardian` | El Guardián del Umbral | Boss | Free |  |
-| `grudge` | El Rencor | Boss | Free |  |
-| `old-rule` | La Vieja Regla | Boss | Free |  |
+| `grudge` | El Rencor | Boss | In progress |  |
+| `old-rule` | La Vieja Regla | Boss | In progress |  |
 | `verdict` | El Veredicto | Boss | Free |  |
 | `furnace` | El Horno | Boss | In progress | Chimney breathes, needle shakes. Smoke |
 | `impostor` | El Impostor | Boss | Free |  |
 | `many-faces` | Muchas Caras | Boss | Free |  |
 | `shadow` | La Sombra | Boss | Free |  |
-| `chirper` | Grillo de sótano | Imagination | Free |  |
-| `mossling` | Musguito | Imagination | Free |  |
-| `rootling` | Raicilla | Imagination | Free |  |
-| `wonder` | Maravilla | Imagination | Free |  |
+| `chirper` | Grillo de sótano | Imagination | In progress |  |
+| `mossling` | Musguito | Imagination | In progress |  |
+| `rootling` | Raicilla | Imagination | In progress |  |
+| `wonder` | Maravilla | Imagination | In progress |  |
 | `delver` | Excavador | Imagination | Free |  |
-| `leafling` | Hojita de luz | Imagination | Free |  |
+| `leafling` | Hojita de luz | Imagination | In progress |  |
 | `star-mite` | Ácaro estelar | Imagination | Free |  |
 | `bubbler` | Burbujeador | Imagination | Free |  |
 | `ferryback` | Llevadora | Imagination | Free |  |
@@ -54,12 +54,12 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `inkmite` | Ácaro de tinta | Imagination | Free |  |
 | `cinderwalker` | Caminaceniza | Imagination | Free |  |
 | `huddler` | Apiñado | Imagination | Free |  |
-| `distraction` | Distracción | Projection | Free |  |
-| `autopilot` | Piloto automático | Projection | Free |  |
-| `avoidance` | Evitación | Projection | Free |  |
-| `craving` | Ansia | Projection | Free |  |
+| `distraction` | Distracción | Projection | In progress |  |
+| `autopilot` | Piloto automático | Projection | In progress |  |
+| `avoidance` | Evitación | Projection | In progress |  |
+| `craving` | Ansia | Projection | In progress |  |
 | `critic` | Crítico interior | Projection | Free |  |
-| `doubt` | Duda | Projection | Free |  |
+| `doubt` | Duda | Projection | In progress |  |
 | `impulse` | Impulso | Projection | Free |  |
 | `panic` | Pánico | Projection | Free |  |
 | `procrastination` | Procrastinación | Projection | Free |  |
