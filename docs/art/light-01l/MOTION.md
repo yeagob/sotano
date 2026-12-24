@@ -64,22 +64,22 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `inkmite` | Ácaro de tinta | Imagination | Free |  |
 | `cinderwalker` | Caminaceniza | Imagination | Free |  |
 | `huddler` | Apiñado | Imagination | Free |  |
-| `distraction` | Distracción | Projection | In progress |  |
-| `autopilot` | Piloto automático | Projection | In progress |  |
-| `avoidance` | Evitación | Projection | In progress |  |
-| `craving` | Ansia | Projection | In progress |  |
-| `critic` | Crítico interior | Projection | Free |  |
-| `doubt` | Duda | Projection | In progress |  |
-| `impulse` | Impulso | Projection | Free |  |
-| `panic` | Pánico | Projection | Free |  |
-| `procrastination` | Procrastinación | Projection | Free |  |
+| `distraction` | Distracción | Projection | Awaiting owner | Its crystals glance about, open, fold into the dart and hang limp. A violet fleck |
+| `autopilot` | Piloto automático | Projection | Awaiting owner | The key on its back winds itself, then spins free in the charge. Metal streaks |
+| `avoidance` | Evitación | Projection | Awaiting owner | The lid lifts to aim and slams on its own shot. Two chips of shell |
+| `craving` | Ansia | Projection | Awaiting owner | The jaw gapes with each pull and snaps shut on nothing. No motes |
+| `critic` | Crítico interior | Projection | In progress |  |
+| `doubt` | Duda | Projection | Awaiting owner | The question mark rocks yes and no, falls forward and sags. One pebble |
+| `impulse` | Impulso | Projection | In progress |  |
+| `panic` | Pánico | Projection | In progress |  |
+| `procrastination` | Procrastinación | Projection | In progress |  |
 | `procrastination-b` | Excusa | Projection | Free |  |
 | `procrastination-c` | Excusa menor | Projection | Free |  |
 | `alarm` | Alarma | Projection | Free |  |
 | `comparison` | Comparación | Projection | Waits for its model |  |
 | `gloom` | Desánimo | Projection | Free |  |
 | `margin` | El margen | Projection | Free |  |
-| `perfectionism` | Perfeccionismo | Projection | Free |  |
+| `perfectionism` | Perfeccionismo | Projection | In progress |  |
 | `resentment` | Resentimiento | Projection | Free |  |
 | `rumination` | Rumiación | Projection | Waits for its model |  |
 | `scarcity` | Escasez | Projection | Waits for its model |  |
