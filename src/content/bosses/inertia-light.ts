@@ -1,5 +1,7 @@
-import type { ModelPart } from '../../enemies/types';
+import { TX, type ModelPart } from '../../enemies/types';
+import type { Motion } from '../../render/rig';
 import { pal } from '../palette';
+import { beat } from './beat';
 import { box } from './resistance-light';
 
 const shade = pal('mat.oldbark.dark');
@@ -16,8 +18,8 @@ export const inertiaLight: ModelPart[] = [
   box([0, 13.5, 0], [17, 15, 24], worn),
   box([0, 2.75, 0], [17, 4.5, 17], shade),
 
-  box([1, 25, -1], [19, 4, 17], moss),
-  box([3, 27.5, -2], [12, 3, 11], tuft),
+  box([1, 25, -1], [19, 4, 17], moss, { joint: 'cap' }),
+  box([3, 27.5, -2], [12, 3, 11], tuft, { joint: 'cap' }),
   box([9, 21, -3], [7, 7, 11], moss),
   box([11, 15, -4.5], [4, 7, 6], tuft),
   box([-7.5, 22, 7.5], [6, 5, 6], moss),
@@ -34,8 +36,38 @@ export const inertiaLight: ModelPart[] = [
   box([10, 2, 5], [6, 4, 4], root),
   box([-10.5, 2, -5], [6, 4, 4], root),
 
-  box([-6.5, 29.5, 0.5], [2, 8, 2], root),
-  box([-9, 32, 0.5], [6, 2, 4], pal('mat.youngleaf.base')),
-  box([-4.5, 33.5, 0.5], [5, 2, 3], pal('mat.youngleaf.hi')),
+  box([-6.5, 29.5, 0.5], [2, 8, 2], root, { joint: 'sprout' }),
+  box([-9, 32, 0.5], [6, 2, 4], pal('mat.youngleaf.base'), { joint: 'sprout' }),
+  box([-4.5, 33.5, 0.5], [5, 2, 3], pal('mat.youngleaf.hi'), { joint: 'sprout' }),
   box([-12, 15.5, 2], [5, 1.5, 6], pal('bone.faded')),
 ];
+
+export const inertiaJoints = {
+  cap: [1 * TX, 23 * TX, -1 * TX],
+  sprout: [-6.5 * TX, 26 * TX, 0.5 * TX],
+} as const;
+
+const leaf = pal('mat.youngleaf.hi');
+
+export const inertiaMotion: Motion = r => {
+  const b = beat(r);
+  const gathers = r.stage === 2 && r.state === 'act' && r.act < 1.6 && (r.move === 0 && r.act < 1.4 || r.move === 1);
+  const braces = !gathers && r.speed < 1 && r.pulse > 0.2;
+  const push = Math.min(11, r.speed);
+  if (r.dt) b.pace -= (push - b.pushed) * 1.1;
+  b.pushed = push;
+  const lag = b.spring(r, gathers ? 0.5 : braces ? -0.4 * r.pulse : 0, 75, 4.5, 1);
+  const breath = r.wave(0.18);
+  const shiver = gathers ? 0.09 * r.wave(8) : 0;
+  r.shift('cap', 0, 0, 3 * lag);
+  r.grow('cap', 1, 1 + 0.05 * breath + (gathers ? 0.12 * r.pulse : 0), 1);
+  r.shift('sprout', 0, 0.2 * breath, 3 * lag);
+  r.turn('sprout', lag, 0, 0.05 * breath + shiver);
+
+  const lurch = b.struck(r);
+  if (lurch || r.every(3.4)) for (let i = 0; i < (lurch ? 3 : 1); i++) {
+    r.mote('sprout', [i % 2 ? 2 : -2.5, 6.5, 1], {
+      color: leaf, size: 1.4, len: 2.8, life: 1.4, v: [i % 2 ? 0.35 : -0.35, lurch ? 0.3 : -0.45, 0.3], spread: 1, drift: lurch ? 0.45 : 0.1,
+    });
+  }
+};

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import inertia from '../src/content/bosses/inertia';
 import { buildModel, paintAllied } from '../src/entities/enemies';
 import { audit } from './fixtures/light-solids';
+import { extraCalls, hold, perform } from './fixtures/boss-motion';
 import entry from '../tools/creature-viewer/entries/bosses/inertia';
 
 it.each(['black', 'yellow', 'red'] as const)('seats every %s Inertia part without shared planes', tier => {
@@ -26,4 +27,17 @@ it('keeps the definition, the signal and the halos of Inertia', () => {
     paintAllied(v, false, false);
     expect(colours()).toEqual(hostile);
   }
+});
+
+it('lets the sprout of Inertia lag behind the roll and whip on when it stops', () => {
+  const roll = perform(inertia, [...hold(3.6, { state: 'move', pulse: 0.05 }), ...hold(0.6, p => ({ state: 'windup', pulse: p })),
+    ...hold(1, (_, t) => ({ state: 'act', act: t, move: 1, pulse: 0.6, speed: Math.min(10, t * 60) })), ...hold(1, { state: 'recover' })]);
+  const lean = (from: number, to: number) => roll.frames.slice(from * 60, to * 60).map(f => f.joint.sprout.x);
+  expect(Math.max(...lean(0, 3.6).map(Math.abs))).toBeLessThan(0.02);
+  expect(Math.min(...lean(4.2, 4.6))).toBeLessThan(-0.6);
+  expect(Math.max(...lean(5.2, 5.6))).toBeGreaterThan(0.5);
+  expect(roll.floor).toBeGreaterThanOrEqual(-1e-6);
+  expect(roll.loose).toEqual([]);
+  expect(roll.peak).toBeLessThanOrEqual(5);
+  expect(extraCalls(inertia)).toBe(2);
 });

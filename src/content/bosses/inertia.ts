@@ -1,4 +1,4 @@
-import { inertiaLight } from './inertia-light';
+import { inertiaJoints, inertiaLight, inertiaMotion } from './inertia-light';
 import { phased, sleep } from '../../enemies/behaviours';
 import { barrage, charge, combo, inhale, moveset, shockwave, slam } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
@@ -52,5 +52,7 @@ export default defineEnemy({
     ],
   }), { kind: 'dash', dist: 4, tell: 0.3, seconds: 0.4, cooldown: 2.4 }),
   model: inertiaLight,
+  joints: inertiaJoints,
+  motion: inertiaMotion,
   surface: '01L',
 });
