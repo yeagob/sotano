@@ -4,6 +4,7 @@ import { isMarine } from '../game/marine-habitats';
 // could care about goes back to the game through `EnemyHost`, which emits the events.
 
 import { jointed, MoteBudget, MOTE_REACH, MOTION_REACH, Rig } from '../render/rig';
+import { Face, isEye, type EyeSeat } from '../render/face';
 import type { MoteSpec } from '../render/particles';
 import { fx } from '../core/fx';
 import { FREEZE_CADENCE } from '../core/freeze';
@@ -286,19 +287,23 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
   // Independent joints, differently coloured lights and raw cave boxes stay separate.
   const eyes = packed && light ? model.filter(p => p.name === 'tell' && p.glow && hasEyeGlow(p)
     && !p.parent && !p.joint && !p.rot && !p.tilt) : [];
+  const seats: EyeSeat[] = [];
   const paired = eyes.length === 2 && eyes[0].color === eyes[1].color;
   if (paired) {
     const mat = new THREE.MeshBasicMaterial({ color: eyes[0].color });
     const boxes = eyes.map(p => new THREE.BoxGeometry(...p.size).translate(...p.pos));
-    group.add(new THREE.Mesh(mergeGeometries(boxes), mat));
+    const pair = mergeGeometries(boxes);
+    group.add(new THREE.Mesh(pair, mat));
     boxes.forEach(box => box.dispose());
     paints.push({ mat, hostile: mat.color.clone(), frosts: false });
     tells.push(mat);
-    parts.set('tell', eyes.map(p => {
+    parts.set('tell', eyes.map((p, i) => {
       const anchor = new THREE.Object3D();
       anchor.position.set(...p.pos);
       group.add(anchor);
-      if (halo) halos.push(addEyeGlow(anchor, p.color, light));
+      const glow = halo ? addEyeGlow(anchor, p.color, light) : undefined;
+      if (glow) halos.push(glow);
+      if (isEye(p)) seats.push({ part: p, spot: pair.getAttribute('position') as THREE.BufferAttribute, from: i * 24, at: p.pos, halo: glow });
       return anchor;
     }));
   }
@@ -321,11 +326,14 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
     const parent = p.parent ? parts.get(p.parent)?.[0] : pivot;
     (parent ?? group).add(mesh);
     if (p.name) parts.set(p.name, [...(parts.get(p.name) ?? []), mesh]);
-    if (halo && hasEyeGlow(p)) halos.push(addEyeGlow(mesh, p.color, light));
+    const glow = halo && hasEyeGlow(p) ? addEyeGlow(mesh, p.color, light) : undefined;
+    if (glow) halos.push(glow);
+    if (batchRigid && light && isEye(p)) seats.push({ part: p, spot: mesh.geometry.getAttribute('position') as THREE.BufferAttribute, from: 0, at: [0, 0, 0], halo: glow });
   }
+  const face = seats.length ? new Face(seats, model, def.face, seed) : undefined;
   return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, frost: false, coat, halos,
     rigidPaint: packs.length ? (allied, frost) => { for (const pack of packs) pack.paint(allied, frost); } : undefined,
-    rig: def.motion ? new Rig(group, pivots, seed, def.kind === 'boss') : undefined };
+    rig: def.motion || face ? new Rig(group, pivots, seed, def.kind === 'boss', face) : undefined };
 }
 
 /** Draws a view as an ally (every part in `allyColor`) or back as its hostile self, under the frost coat while
@@ -1411,9 +1419,10 @@ export class Enemies {
     const away = this.eye ? Math.hypot(this.eye.x - b.x, this.eye.z - b.z) : 0;
     if (away > MOTION_REACH) return;
     const allied = e.faction === 'self';
-    rig.play(e.spec.motion!, {
+    rig.play(e.spec.motion, {
       dt: this.lastDt, state: e.mossRestActive ? 'rest' : e.state, stage: e.stage, move: e.move, act: e.act, pulse: e.pulse,
-      speed: Math.hypot(b.vx, b.vz), health: barShare(e.hp, e.maxHp), flash: e.flash, allied,
+      speed: Math.hypot(b.vx, b.vz), health: barShare(e.hp, e.maxHp), flash: e.flash, warm: !!e.flashWarm, allied,
+      kin: allied ? 'friend' : e.faction === 'projection' ? 'hostile' : 'peace',
     }, this.host.mote && away <= MOTE_REACH ? m => {
       if (this.motes.take()) this.host.mote!(allied ? { ...m, color: allyColor(m.color) } : m);
     } : null);

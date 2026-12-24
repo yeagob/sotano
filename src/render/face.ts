@@ -1,0 +1,170 @@
+import * as THREE from 'three';
+import { pal } from '../content/palette';
+import { TX, type ModelPart } from '../enemies/types';
+import { EYE_GLOW_SIZE } from './eye-glow';
+
+export type Mood = 'calm' | 'attack' | 'hurt' | 'touched' | 'furious' | 'soft' | 'friend' | 'afraid';
+
+export interface Expression {
+  open: number;
+  slant: number;
+  cheek: number;
+}
+
+export interface FaceStyle {
+  blink?: number;
+  glance?: number;
+  reach?: number;
+  moods?: Partial<Record<Mood, Partial<Expression>>>;
+}
+
+export const FURIOUS_UNDER = 0.25;
+export const SOFT_OVER = 0.75;
+export const HURT_SECONDS = 0.45;
+export const TOUCHED_SECONDS = 0.8;
+
+const BASE: Record<Mood, Expression> = {
+  calm: { open: 1, slant: 0, cheek: 0 },
+  attack: { open: 0.82, slant: 0.6, cheek: 0 },
+  hurt: { open: 0.5, slant: 0.35, cheek: 0.28 },
+  touched: { open: 1, slant: -0.45, cheek: 0 },
+  furious: { open: 0.86, slant: 0.95, cheek: 0.05 },
+  soft: { open: 0.72, slant: -0.5, cheek: 0.12 },
+  friend: { open: 0.88, slant: -0.25, cheek: 0.24 },
+  afraid: { open: 1, slant: -0.7, cheek: 0 },
+};
+const PACE: Record<Mood, { blink: number; glance: number; lid: number }> = {
+  calm: { blink: 1, glance: 1, lid: 0.16 },
+  attack: { blink: 4, glance: 0, lid: 0.12 },
+  hurt: { blink: 4, glance: 0, lid: 0.12 },
+  touched: { blink: 0.4, glance: 0, lid: 0.3 },
+  furious: { blink: 1.8, glance: 0.55, lid: 0.12 },
+  soft: { blink: 0.8, glance: 1.5, lid: 0.5 },
+  friend: { blink: 0.9, glance: 1.2, lid: 0.3 },
+  afraid: { blink: 0.6, glance: 0.4, lid: 0.12 },
+};
+const RATE: Record<Mood, number> = { calm: 4, attack: 12, hurt: 30, touched: 12, furious: 6, soft: 3, friend: 4, afraid: 14 };
+const EYE_NAMES = new Set(['eye', 'tell', 'core']);
+
+interface Eye {
+  spot: THREE.BufferAttribute;
+  from: number;
+  at: readonly [number, number, number];
+  half: readonly [number, number, number];
+  wide: 0 | 2;
+  inner: number;
+  room: readonly [number, number, number, number];
+  halo?: THREE.Sprite;
+}
+
+export interface EyeSeat { part: ModelPart; spot: THREE.BufferAttribute; from: number; at: readonly [number, number, number]; halo?: THREE.Sprite }
+
+export const isEye = (p: ModelPart) => p.eye ?? (!!p.glow && !!p.name && EYE_NAMES.has(p.name));
+
+const socketOf = (eye: ModelPart, model: readonly ModelPart[], wide: 0 | 2) => {
+  if (eye.rot || eye.tilt) return undefined;
+  const deep = wide === 0 ? 2 : 0;
+  return model.filter(p => p !== eye && p.color === pal('ink.void') && !p.rot && !p.tilt && p.joint === eye.joint
+    && [wide, 1].every(k => Math.abs(p.pos[k]! - eye.pos[k]!) + eye.size[k]! / 2 <= p.size[k]! / 2 + 1e-4)
+    && Math.abs(p.pos[deep]! - eye.pos[deep]!) <= (p.size[deep]! + eye.size[deep]!) / 2 + 1e-4)
+    .sort((a, b) => a.size[wide]! - b.size[wide]!)[0];
+};
+
+export class Face {
+  private eyes: Eye[];
+  private now: Expression = { ...BASE.calm };
+  private gaze = [0, 0];
+  private aim = [0, 0];
+  private lid = 0;
+  private shut = 0;
+  private count = 0;
+  private nextBlink: number;
+  private nextGlance: number;
+  private last = '';
+
+  constructor(seats: readonly EyeSeat[], model: readonly ModelPart[], private style: FaceStyle = {}, private seed = 0) {
+    const eyes = seats.map(({ part, spot, from, at, halo }): Eye => {
+      const wide = part.size[0] < part.size[2] - 1e-6 ? 2 : 0;
+      const socket = socketOf(part, model, wide);
+      const room = (k: 0 | 1 | 2, sign: number) => socket ? Math.max(0, Math.min(1.5 * TX, socket.size[k]! / 2 - part.size[k]! / 2 + sign * (socket.pos[k]! - part.pos[k]!))) : 0;
+      const mate = seats.filter(s => s.part !== part && s.part.joint === part.joint && Math.abs(s.part.pos[1] - part.pos[1]) <= 1.5 * TX)
+        .sort((a, b) => Math.abs(a.part.pos[0] - part.pos[0]) - Math.abs(b.part.pos[0] - part.pos[0]))[0];
+      return {
+        spot, from, at, halo, wide, half: [part.size[0] / 2, part.size[1] / 2, part.size[2] / 2],
+        inner: wide === 0 && mate ? Math.sign(mate.part.pos[0] - part.pos[0]) : 0,
+        room: [room(wide, -1), room(wide, 1), room(1, -1), room(1, 1)],
+      };
+    });
+    const least = (i: number) => Math.min(...eyes.map(e => e.room[i]!));
+    const shared = [least(0), least(1), least(2), least(3)] as const;
+    this.eyes = eyes.map(e => ({ ...e, room: shared }));
+    this.nextBlink = this.wait(style.blink ?? 4);
+    this.nextGlance = this.wait(style.glance ?? 3);
+  }
+
+  private chance() {
+    const n = Math.sin((this.seed * 12.9898 + ++this.count * 78.233) % 6283.18) * 43758.5453;
+    return n - Math.floor(n);
+  }
+
+  private wait(mean: number) { return mean * (0.6 + 0.8 * this.chance()); }
+
+  blink(seconds = 0.16) { if (this.lid <= 0) this.lid = this.shut = seconds; }
+
+  play(dt: number, mood: Mood, look: readonly [number, number] | null, given: Partial<Expression> | null) {
+    const pace = PACE[mood], { style } = this;
+    if ((this.nextBlink -= dt) <= 0) {
+      this.nextBlink = this.wait((style.blink ?? 4) * pace.blink);
+      this.blink(pace.lid);
+    } else this.nextBlink = Math.min(this.nextBlink, 1.4 * (style.blink ?? 4) * pace.blink);
+    if (!pace.glance) this.aim = [0, 0];
+    else if ((this.nextGlance -= dt) <= 0) {
+      const away = this.aim[0] === 0 && this.aim[1] === 0;
+      this.aim = away ? [this.chance() < 0.5 ? -1 : 1, (this.chance() - 0.5) * 1.4] : [0, 0];
+      this.nextGlance = this.wait((style.glance ?? 3) * pace.glance * (away ? 0.45 : 1));
+    }
+    const to = { ...BASE[mood], ...style.moods?.[mood], ...given };
+    const near = 1 - Math.exp(-RATE[mood] * dt), turn = 1 - Math.exp(-9 * dt), aim = look ?? this.aim;
+    this.now.open += (to.open - this.now.open) * near;
+    this.now.slant += (to.slant - this.now.slant) * near;
+    this.now.cheek += (to.cheek - this.now.cheek) * near;
+    this.gaze[0]! += (Math.max(-1, Math.min(1, aim[0])) * (style.reach ?? 1) - this.gaze[0]!) * turn;
+    this.gaze[1]! += (Math.max(-1, Math.min(1, aim[1])) * (style.reach ?? 1) - this.gaze[1]!) * turn;
+    this.lid = Math.max(0, this.lid - dt);
+    const lid = this.shut && this.lid > 0 ? Math.min(1, 2.2 * Math.sin(Math.PI * this.lid / this.shut)) : 0;
+    this.draw(lid);
+  }
+
+  private draw(lid: number) {
+    const open = this.now.open * (1 - lid), { slant, cheek } = this.now, [gx, gy] = this.gaze as [number, number];
+    const key = [open, slant, cheek, gx, gy].map(v => v.toFixed(2)).join();
+    if (key === this.last) return;
+    this.last = key;
+    for (const { spot, from, at, half, wide, inner, room, halo } of this.eyes) {
+      const hw = half[wide], hy = half[1], slim = 1 - 0.18 * Math.abs(gx);
+      const dx = gx * ((gx < 0 ? room[0] : room[1]) + hw * 0.18), dy = gy * (gy < 0 ? room[2] : room[3]);
+      const low = -hy + 2 * hy * Math.max(cheek, 0.28 * lid);
+      for (let i = from; i < from + 24; i++) {
+        const px = CORNER[(i - from) * 3 + (wide === 0 ? 0 : 2)]!, py = CORNER[(i - from) * 3 + 1]!;
+        const drop = inner * px * slant > 0 ? 0.62 * Math.abs(slant) : 0;
+        const high = Math.max(low + 0.16 * hy, -hy + 2 * hy * open * (1 - drop));
+        const x = at[wide] + px * hw * slim + dx, y = at[1] + (py > 0 ? high : low) + dy;
+        if (wide === 0) spot.setX(i, x); else spot.setZ(i, x);
+        spot.setY(i, y);
+      }
+      spot.needsUpdate = true;
+      halo?.scale.setScalar(EYE_GLOW_SIZE * (0.4 + 0.6 * Math.min(1, open)));
+    }
+  }
+}
+
+const CORNER = (() => {
+  const box = new THREE.BoxGeometry(2, 2, 2), list = Array.from(box.getAttribute('position').array);
+  box.dispose();
+  return list;
+})();
+
+export const moodOf = (kin: 'hostile' | 'friend' | 'peace', health: number, pulse: number, hurt: number, touched: number): Mood =>
+  hurt > 0 ? 'hurt' : touched > 0 ? 'touched' : kin === 'friend' ? 'friend'
+    : kin === 'peace' ? health < FURIOUS_UNDER ? 'afraid' : 'calm'
+      : pulse > 0.12 ? 'attack' : health < FURIOUS_UNDER ? 'furious' : health > SOFT_OVER ? 'soft' : 'calm';

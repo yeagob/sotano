@@ -40,6 +40,7 @@ export interface ModelPart {
    *  it winds up or swells (the telegraph, docs/art/DECISIONS.md §8.5). */
   name?: string;
   joint?: string;
+  eye?: boolean;
 }
 
 export type BeingKind = 'projection' | 'creature' | 'boss';
@@ -71,6 +72,7 @@ export interface EnemyDef {
   surface?: '01L';
   joints?: Readonly<Record<string, readonly [number, number, number]>>;
   motion?: import('../render/rig').Motion;
+  face?: import('../render/face').FaceStyle;
   behaviour: Behaviour;
   /** Chance of each drop when it dissolves. */
   drops?: Partial<Record<PickupKind, number>>;

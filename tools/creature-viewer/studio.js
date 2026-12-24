@@ -51,7 +51,7 @@ const states = new Map(catalogue.split('\n').filter(line => line.startsWith('| `
 const label = id => status[states.get(id) || 'Pending'];
 const alive = id => families.some(row=>row.some(d=>d.id===id&&d.motion));
 const redone = id => entries.some(x=>x.id===id);
-const st={id:'distraction',s:5,older:false,t:0,yaw:.6,pitch:.25,finish:0,action:false,orbit:false};
+const st={id:'distraction',s:5,older:false,t:0,yaw:.6,pitch:.25,finish:0,action:false,orbit:false,mood:0};
 try { Object.assign(st,JSON.parse(localStorage.getItem('01l-v2')||'{}')); } catch {}
 const save=()=>{try{localStorage.setItem('01l-v2',JSON.stringify({...st,t:0,orbit:false}))}catch{}};
 const ground=new T.Vector3();
@@ -81,12 +81,13 @@ function select(id,finish) {
       if(finish===4&&view.coat.has(m))m.emissive.copy(FROST_GLOW);
       if(finish===5)m.emissive.setHex(pal('cold.dim')).multiplyScalar(.5);
     }
-    const life=spec.motion&&view.rig&&((t,pulse,given)=>{
+    const life=view.rig&&((t,pulse,given,mood)=>{
       const extra=typeof given==='object'&&given||{state:given||''};
       const dt=t>=last&&t-last<.25?t-last:0;last=t;
       sparks.update(dt);
       if(finish===4)return;
-      view.rig.play(spec.motion,{dt,stage:0,move:-1,act:0,speed:/^(move|run|walk|charge)/.test(extra.state)?1.5:0,health:1,flash:0,allied:ally,pulse,...extra},
+      const blow=mood===1||mood===4?Math.max(0,.16-t%1.8):0;
+      view.rig.play(spec.motion,{dt,stage:0,move:-1,act:0,speed:/^(move|run|walk|charge)/.test(extra.state)?1.5:0,health:[.5,.5,.12,.88,.6][mood]??.5,flash:blow,warm:mood===4,kin:ally?'friend':f===2?'peace':'hostile',allied:ally,...extra,pulse:pulse||f===2?extra.pulse??pulse:0},
         m=>sparks.mote(ally?{...m,color:allyColor(m.color)}:m));
     });
     let last=0;
@@ -100,7 +101,7 @@ function select(id,finish) {
   current={id,f,finish,entry,span:entry?.span || [1.29,3.55,.99][old] || size.length()*1.34,
     center:entry?.center ?? [.185,.89,.31][old] ?? bounds.getCenter(new T.Vector3()).y};
 }
-function draw({id=st.id,s=st.s,t=0,yaw=-.48,pitch=.23,pulse=0,motion=0,w=innerWidth,h=innerHeight,zoom=1,iso=false,reduced=false,finish=st.finish}={}){
+function draw({id=st.id,s=st.s,t=0,yaw=-.48,pitch=.23,pulse=0,motion=0,w=innerWidth,h=innerHeight,zoom=1,iso=false,reduced=false,finish=st.finish,mood=st.mood}={}){
   if(current?.id!==id||current.finish!==finish)select(id,finish);
   if(w!==canvas.width||h!==canvas.height)renderer.setSize(w,h,false);
   if(active)active.root.visible=false;
@@ -113,7 +114,7 @@ function draw({id=st.id,s=st.s,t=0,yaw=-.48,pitch=.23,pulse=0,motion=0,w=innerWi
   a.position.y=-center*(active.view?.group.scale.y??(1+.2*pulse))+(f===1?0:.012*Math.sin(3*t));
   a.position.x=id==='distraction'?.025:0;
   floor.constant=-(f===0?Math.min(-center,-.29*span):a.position.y);
-  active.life?.(t,pulse,state);
+  active.life?.(t,pulse,state,mood);
   camera.aspect=w/h;camera.updateProjectionMatrix();
   const r=scale*.5/Math.tan(camera.fov*Math.PI/360);
   camera.position.set(0,r*Math.sin(pitch),r*Math.cos(pitch));camera.lookAt(0,0,0);
@@ -129,7 +130,7 @@ let pause=matchMedia('(prefers-reduced-motion: reduce)').matches,last=performanc
 document.documentElement.lang=es?'es':'en';
 document.querySelector('aside').textContent='THE ROOTS    /    '+tr('ARRASTRA PARA GIRAR','DRAG TO ROTATE');
 const options=(el,values)=>el.replaceChildren(...values.map(([value,text])=>new Option(text,value)));
-const family=$('family'),pick=$('pick'),finish=$('finish');
+const family=$('family'),pick=$('pick'),finish=$('finish'),feeling=$('mood');
 const looks=tr(['00  Base','01  Prisma','02  Talla','03  Núcleo','01L  Laboratorio V1','01L  Ligero'],['00  Base','01  Prism','02  Carved','03  Core','01L  Lab V1','01L  Light']);
 const listed=i=>families[i].filter(d=>st.older||redone(d.id));
 function buttons(target,labels,run,selected) {
@@ -139,7 +140,7 @@ function buttons(target,labels,run,selected) {
     b.onclick=()=>{run(value);refresh()};$(target).append(b);
   });
 }
-function choose(id){st.id=id;st.s=redone(id)?5:0;st.finish=0;st.t=0;}
+function choose(id){st.id=id;st.s=redone(id)?5:0;st.finish=0;st.mood=0;st.t=0;}
 function refresh(){
   if(!st.older&&(st.s!==5||!redone(st.id))){
     const own=families.find(row=>row.some(d=>d.id===st.id));
@@ -164,6 +165,8 @@ function refresh(){
   const finishes=tr(['Normal','Amarilla','Roja','Aliada','Hielo','Impacto'],['Normal','Yellow','Red','Ally','Frost','Hit']);
   options(finish,finishes.map((v,i)=>[i,v]).filter(([i])=>f===0||i===0||i>=4||f===1&&i===3));
   finish.value=st.finish;finish.hidden=archived;
+  options(feeling,(f===2?tr(['Tranquila','Recibe daño','Asustada'],['Calm','Takes harm','Scared']):tr(['Tranquila','Recibe daño','Furiosa','Casi amiga','Recibe amor'],['Calm','Takes harm','Furious','Almost a friend','Takes love'])).map((v,i)=>[i,v]));
+  feeling.value=st.mood;feeling.hidden=archived;
   $('status').textContent=[st.s===5?'01L':tr('Anterior','Previous')+' · '+looks[st.s],label(st.id),alive(st.id)?'':tr('Animación pendiente','Motion pending'),version.revision].filter(Boolean).join('  ·  ');
   $('act').textContent=tr('Acción','Action');$('act').classList.toggle('active',st.action);
   $('act').disabled=st.s===5?!alive(st.id)&&entries.find(x=>x.id===st.id).action===false:!ids.includes(st.id)&&!redone(st.id);
@@ -172,6 +175,7 @@ function refresh(){
 }
 family.onchange=()=>{choose(listed(family.value).find(d=>redone(d.id))?.id||listed(family.value)[0].id);refresh()};
 pick.onchange=()=>{choose(pick.value);refresh()};finish.onchange=()=>{st.finish=Number(finish.value);refresh()};
+feeling.onchange=()=>{st.mood=Number(feeling.value);refresh()};
 $('older').onclick=()=>{st.older=!st.older;refresh()};
 $('still').onclick=()=>{pause=!pause;refresh()};
 $('act').onclick=()=>{st.t=0;st.action=!st.action;pause=false;refresh()};

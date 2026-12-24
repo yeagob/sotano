@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { fx } from '../core/fx';
 import { TX, type ModelPart } from '../enemies/types';
+import { HURT_SECONDS, TOUCHED_SECONDS, moodOf, type Expression, type Face, type Mood } from './face';
 import type { MoteSpec } from './particles';
 
 export type Triple = [number, number, number];
@@ -27,6 +28,8 @@ export interface RigInput {
   health: number;
   flash: number;
   allied: boolean;
+  kin?: 'hostile' | 'friend' | 'peace';
+  warm?: boolean;
 }
 
 export type Motion = (rig: Rig) => void;
@@ -59,6 +62,13 @@ export class Rig implements RigInput {
   health = 1;
   flash = 0;
   allied = false;
+  kin?: 'hostile' | 'friend' | 'peace';
+  warm?: boolean;
+  mood: Mood = 'calm';
+  hurt = 0;
+  touched = 0;
+  private eyes: Partial<Expression> | null = null;
+  private gaze: readonly [number, number] | null = null;
   private left = 0;
   private rate: number;
   private emit: ((m: MoteSpec) => void) | null = null;
@@ -67,7 +77,7 @@ export class Rig implements RigInput {
   private joints: { pivot: THREE.Object3D; at: THREE.Vector3 }[] = [];
   private byName = new Map<string, THREE.Object3D>();
 
-  constructor(private group: THREE.Object3D, joints: ReadonlyMap<string, THREE.Object3D>, readonly seed = 0, boss = false) {
+  constructor(private group: THREE.Object3D, joints: ReadonlyMap<string, THREE.Object3D>, readonly seed = 0, boss = false, private face?: Face) {
     this.rate = boss ? RATE.boss : RATE.other;
     this.left = this.rate / 2;
     this.t = (seed * 0.61803) % 7;
@@ -77,8 +87,13 @@ export class Rig implements RigInput {
     }
   }
 
-  play(motion: Motion, input: RigInput, emit: ((m: MoteSpec) => void) | null) {
+  play(motion: Motion | undefined, input: RigInput, emit: ((m: MoteSpec) => void) | null) {
+    const blow = input.flash > this.flash + 0.001, love = input.warm || input.health > this.health + 1e-4;
     Object.assign(this, input);
+    this.hurt = blow && !love ? HURT_SECONDS : Math.max(0, this.hurt - input.dt);
+    this.touched = blow && love ? TOUCHED_SECONDS : Math.max(0, this.touched - input.dt);
+    this.mood = moodOf(input.kin ?? (input.allied ? 'friend' : 'hostile'), input.health, input.pulse, this.hurt, this.touched);
+    this.eyes = this.gaze = null;
     this.t += input.dt;
     this.left = Math.min(this.rate, this.left + input.dt * this.rate);
     this.emit = emit;
@@ -87,9 +102,16 @@ export class Rig implements RigInput {
       pivot.rotation.set(0, 0, 0);
       pivot.scale.setScalar(1);
     }
-    motion(this);
+    motion?.(this);
     this.emit = null;
+    this.face?.play(input.dt, this.mood, this.gaze, this.eyes);
   }
+
+  look(x: number, y = 0) { this.gaze = [x, y]; }
+
+  express(face: Partial<Expression>) { this.eyes = { ...this.eyes, ...face }; }
+
+  blink(seconds?: number) { this.face?.blink(seconds); }
 
   turn(joint: string, x: number, y = 0, z = 0) { this.byName.get(joint)?.rotation.set(x, y, z); }
 
