@@ -1,7 +1,7 @@
 import { ceilingDrip } from '../../enemies/variations';
-import { pal } from '../palette';
+import { gloomLight } from './gloom-light';
 import { wobble } from '../../enemies/behaviours';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const rain: Behaviour = {
   name: 'rain',
@@ -35,16 +35,6 @@ export default defineEnemy({
   maxFloor: 4,
   drops: { heart: 0.06, bomb: 0.05 },
   behaviour: ceilingDrip(rain),
-  model: [
-    { size: [17 * TX, 4 * TX, 8 * TX], pos: [0, 5 * TX, 0], color: pal('husk.doubt.hi'), name: 'body' },
-    { size: [9 * TX, 3 * TX, 6 * TX], pos: [-2 * TX, 7 * TX, 0], color: pal('cold.dim') },
-    { size: [21 * TX, 3 * TX, 7 * TX], pos: [0, 3 * TX, 0], color: pal('husk.doubt.base') },
-    { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [0, 4 * TX, 4.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-2 * TX, 4 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [2 * TX, 4 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 2 * TX], pos: [-7 * TX, TX, TX], color: pal('cold.rim') },
-    { size: [2 * TX, 2 * TX, 2 * TX], pos: [-3 * TX, 0, TX], color: pal('cold.rim') },
-    { size: [2 * TX, 2 * TX, 2 * TX], pos: [4 * TX, TX, TX], color: pal('cold.rim') },
-    { size: [2 * TX, 2 * TX, 2 * TX], pos: [8 * TX, -TX, TX], color: pal('cold.rim') },
-  ],
+  model: gloomLight,
+  surface: '01L',
 });

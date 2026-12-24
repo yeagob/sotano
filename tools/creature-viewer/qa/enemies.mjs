@@ -90,7 +90,7 @@ async function encounter() {
       sb.step(1);
       if (!e.alive && (id === 'panic' || id === 'alarm') && /^(swell|relay)/.test(last)) { history.push(i + ' burst'); break; }
       if (!e.alive) throw Error('Unexpected release');
-      const label = (e.hidden ? 'hidden' : e.state) + (e.armed ? '-armed' : '') + (e.pulse > .85 ? '-hot' : '');
+      const label = (e.hidden ? 'hidden' : e.state) + (e.armed ? '-armed' : '') + (e.pulse > .85 ? '-hot' : id === 'gloom' && e.pulse > .4 ? '-rain' : '');
       if (label !== last && history.length < 40) history.push(i + ' ' + label);
       last = label;
       if (e.hidden || e.spawning > 0) continue;
