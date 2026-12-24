@@ -8,6 +8,8 @@ import { CREATURES } from '../../src/content/creatures';
 import { FROST_GLOW } from '../../src/render/frost-tint';
 import catalogue from '../../docs/art/light-01l/CATALOGUE.md?raw';
 import { pal } from '../../src/content/palette';
+import { allyColor } from '../../src/enemies/tiers';
+import { Particles } from '../../src/render/particles';
 const canvas=document.querySelector('canvas'), renderer=new T.WebGLRenderer({canvas,antialias:false});
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(29,1,.02,100);
 scene.fog=new T.Fog(pal('fog.f1'),6,34);
@@ -30,6 +32,7 @@ const mat=new T.ShaderMaterial({
   }`
 });
 const bg=new T.Mesh(new T.PlaneGeometry(2,2),mat); bg.frustumCulled=false; bg.renderOrder=-999;scene.add(bg);
+const sparks=new Particles(scene,200);
 const entries = Object.values(import.meta.glob('./entries/*/*.ts', { eager:true })).map(m => m.default);
 const families = [ENEMIES, BOSSES, CREATURES];
 const names = new Map(catalogue.split('\n').filter(line => line.startsWith('| [')).map(line => {
@@ -66,7 +69,7 @@ function select(id,finish) {
       }
     });
   }
-  pool=[];active=null;
+  pool=[];active=null;sparks.clear();
   function runtime(spec) {
     const root=new T.Group();
     const view=buildModel(spec,f===0?tier:'black',f!==2&&!ally,spec.surface==='01L'||f===0);
@@ -76,9 +79,18 @@ function select(id,finish) {
       if(finish===4&&view.coat.has(m))m.emissive.copy(FROST_GLOW);
       if(finish===5)m.emissive.setHex(pal('cold.dim')).multiplyScalar(.5);
     }
-    return {root,view,pose:(t,pulse,motion)=>entry?.pose?.(view,t,!!motion)};
+    const life=spec.motion&&view.rig&&((t,pulse,given)=>{
+      const extra=typeof given==='object'&&given||{state:given||''};
+      const dt=t>=last&&t-last<.25?t-last:0;last=t;
+      sparks.update(dt);
+      if(finish===4)return;
+      view.rig.play(spec.motion,{dt,stage:0,move:-1,act:0,speed:/^(move|run|walk|charge)/.test(extra.state)?1.5:0,health:1,flash:0,allied:ally,pulse,...extra},
+        m=>sparks.mote(ally?{...m,color:allyColor(m.color)}:m));
+    });
+    let last=0;
+    return {root,view,life,pose:(t,pulse,motion)=>entry?.pose?.(view,t,!!motion)};
   }
-  pool[0]=!entry&&old>=0&&!finish?make(id,0):runtime(entry?{...def,model:entry.before,surface:undefined}:def);
+  pool[0]=!entry&&old>=0&&!finish?make(id,0):runtime(entry?{...def,model:entry.before,surface:undefined,joints:undefined,motion:undefined}:def);
   if(old>=0)for(let s=1;s<=4;s++)pool[s]=make(id,s);
   if(entry)pool[5]=runtime(def);
   for(const obj of pool)if(obj){scene.add(obj.root);obj.root.visible=false}
@@ -97,6 +109,7 @@ function draw({id=st.id,s=st.s,t=0,yaw=-.48,pitch=.23,pulse=0,motion=0,w=innerWi
   a.rotation.y=yaw;
   a.position.y=-center*(active.view?.group.scale.y??(1+.2*pulse))+(f===1?0:.012*Math.sin(3*t));
   a.position.x=id==='distraction'?.025:0;
+  active.life?.(t,pulse,state);
   camera.aspect=w/h;camera.updateProjectionMatrix();
   const r=scale*.5/Math.tan(camera.fov*Math.PI/360);
   camera.position.set(0,r*Math.sin(pitch),r*Math.cos(pitch));camera.lookAt(0,0,0);

@@ -3,6 +3,8 @@ import { EgoProjectionBatch } from '../render/ego-projection-batch';
 import { isMarine } from '../game/marine-habitats';
 // could care about goes back to the game through `EnemyHost`, which emits the events.
 
+import { jointed, MoteBudget, MOTE_REACH, MOTION_REACH, Rig } from '../render/rig';
+import type { MoteSpec } from '../render/particles';
 import { fx } from '../core/fx';
 import { FREEZE_CADENCE } from '../core/freeze';
 import { tickFearRest } from '../core/fear';
@@ -13,7 +15,7 @@ import { pal } from '../content/palette';
 import { ROOM_D, ROOM_W } from '../content/rooms';
 import { FlowField, reachOf, type RoomArea } from '../enemies/flowfield';
 import { Hazards, shapePoint, type FieldEffect, type HazardHost, type Shape, type Strike } from '../enemies/attacks';
-import { birthHp, type Enemy, type EnemyCtx, type EnemyDef, type TargetView } from '../enemies/types';
+import { type ModelPart, birthHp, type Enemy, type EnemyCtx, type EnemyDef, type TargetView } from '../enemies/types';
 import type { Pickup, PickupType } from './pickups';
 import { shellHit, shellStart, type ShellState } from '../enemies/shell';
 import { hostile, type Actor } from './actors';
@@ -107,6 +109,7 @@ export interface EnemyHost {
   burst(e: Enemy, radius: number): void;
   died(e: Enemy): void;
   particles(x: number, y: number, z: number, color: number, n: number, speed: number, size: number): void;
+  mote?(m: MoteSpec): void;
   hurtActor(target: Actor, amount: number, cause: string, owner: number, from?: { x: number; z: number }): void;
   affectActor(target: Actor, effect: FieldEffect, seconds: number): void;
   arena(e: Enemy, what: string): void;
@@ -159,6 +162,7 @@ export interface View {
   halos: THREE.Sprite[];
   /** Vertex-coloured rigid detail, recoloured with the same ally and frost rules as separate boxes. */
   rigidPaint?: (allied: boolean, frost: boolean) => void;
+  rig?: Rig;
 }
 
 const TELL_HOT = new THREE.Color(pal('cold.white'));
@@ -237,7 +241,7 @@ export function barFills(hp: number, maxHp: number) {
 
 /** Builds a model's view. `halo` adds the family eyes' halos (only a projection's view asks for them: a friend's cold
  *  eye would read as a projection's light, eye-glow.ts). */
-export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, batchRigid = false): View {
+export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, batchRigid = false, seed = 0): View {
   const group = new THREE.Group();
   const parts = new Map<string, THREE.Object3D[]>();
   const mats: THREE.MeshLambertMaterial[] = [];
@@ -249,7 +253,14 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
   // A body without attachments and unnamed solid detail share one rigid mesh; never merge
   // an animated limb, light, inlay, shell plate or any part used as a parent.
   const hasBodyAttachments = model.some(p => p.parent === 'body');
-  const rigid = batchRigid ? model.filter(p => (!p.name || (p.name === 'body' && !hasBodyAttachments))
+  const pivots = new Map<string, THREE.Object3D>();
+  for (const [name, at] of Object.entries(def.joints ?? {})) {
+    const pivot = new THREE.Object3D();
+    pivot.position.set(...at);
+    group.add(pivot);
+    pivots.set(name, pivot);
+  }
+  const rigid = batchRigid ? model.filter(p => !p.joint && (!p.name || (p.name === 'body' && !hasBodyAttachments))
     && !p.parent && !p.glow && !p.inlay) : [];
   const light = def.surface === '01L';
   const packed = rigid.length > 1 ? batchRigidProjectionParts(rigid, light) : undefined;
@@ -258,10 +269,23 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
     mats.push(packed.mesh.material);
     coat.add(packed.mesh.material);
   }
+  const packs = packed ? [packed] : [];
+  const folded = new Set<ModelPart>();
+  if (batchRigid && light) for (const [name, pivot] of pivots) {
+    const at = def.joints![name]!;
+    const list = jointed(model, name);
+    if (!list.length) continue;
+    const pack = batchRigidProjectionParts(list.map(p => ({ ...p, pos: [p.pos[0] - at[0], p.pos[1] - at[1], p.pos[2] - at[2]] as [number, number, number] })), true);
+    list.forEach(p => folded.add(p));
+    pivot.add(pack.mesh);
+    mats.push(pack.mesh.material);
+    coat.add(pack.mesh.material);
+    packs.push(pack);
+  }
   // Paired, fixed tells share one draw. Keep separate anchors for the two stock halos.
   // Independent joints, differently coloured lights and raw cave boxes stay separate.
   const eyes = packed && light ? model.filter(p => p.name === 'tell' && p.glow && hasEyeGlow(p)
-    && !p.parent && !p.rot && !p.tilt) : [];
+    && !p.parent && !p.joint && !p.rot && !p.tilt) : [];
   const paired = eyes.length === 2 && eyes[0].color === eyes[1].color;
   if (paired) {
     const mat = new THREE.MeshBasicMaterial({ color: eyes[0].color });
@@ -279,7 +303,7 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
     }));
   }
   for (const p of model) {
-    if ((packed && rigid.includes(p)) || (paired && eyes.includes(p))) continue;
+    if ((packed && rigid.includes(p)) || (paired && eyes.includes(p)) || folded.has(p)) continue;
     const mat = p.glow ? new THREE.MeshBasicMaterial({ color: p.color }) : new THREE.MeshLambertMaterial({ color: p.color });
     // an inlay shares a face with its host: pull its depth toward the camera so the two never fight
     if (p.inlay && !light) { mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -4; }
@@ -292,12 +316,16 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
     mesh.position.set(...p.pos);
     if (p.rot) mesh.rotation.set(...p.rot);
     else if (p.tilt) mesh.rotation.x = p.tilt;
-    const parent = p.parent ? parts.get(p.parent)?.[0] : undefined;
+    const pivot = p.joint && !p.parent ? pivots.get(p.joint) : undefined;
+    if (pivot) mesh.position.sub(pivot.position);
+    const parent = p.parent ? parts.get(p.parent)?.[0] : pivot;
     (parent ?? group).add(mesh);
     if (p.name) parts.set(p.name, [...(parts.get(p.name) ?? []), mesh]);
     if (halo && hasEyeGlow(p)) halos.push(addEyeGlow(mesh, p.color, light));
   }
-  return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, frost: false, coat, halos, rigidPaint: packed?.paint };
+  return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, frost: false, coat, halos,
+    rigidPaint: packs.length ? (allied, frost) => { for (const pack of packs) pack.paint(allied, frost); } : undefined,
+    rig: def.motion ? new Rig(group, pivots, seed, def.kind === 'boss') : undefined };
 }
 
 /** Draws a view as an ally (every part in `allyColor`) or back as its hostile self, under the frost coat while
@@ -348,6 +376,7 @@ export class Enemies {
   /** Stones on their way down from the ceiling: each becomes a loose cube `t` seconds before it lands. */
   private drops: { owner: number; x: number; y: number; z: number; t: number }[] = [];
   private boltCued = -1;
+  private motes = new MoteBudget();
 
   private carrying = new Map<number, { prizes: Prize[]; left: number }>();
   private shells = new Map<number, ShellState>();
@@ -414,7 +443,7 @@ export class Enemies {
       hidden: false, stage: 0, hold: 0, frozen: 0, thaw: 0, fear: 0, fearRest: 0, aimX: 0, aimZ: 0, flyY: -1, hover: -1, ghost: false, choke: 0, seq: 0, clock: 0, volley: 2, move: -1, act: 0,
     };
     this.list.push(e);
-    this.views.set(id, this.buildView(def, tier));
+    this.views.set(id, this.buildView(def, tier, id));
     return e;
   }
 
@@ -586,6 +615,7 @@ export class Enemies {
   update(dt: number) {
     this.time += dt;
     this.lastDt = dt;
+    this.motes.refill(dt);
     const host = this.host;
     const actors = [...host.actors()];
     const you = actors.find(a => a.kind === 'player');
@@ -1294,8 +1324,8 @@ export class Enemies {
 
   // ───────────────────────── visuals ─────────────────────────
 
-  private buildView(def: EnemyDef, tier: Tier): View {
-    const v = buildModel(def, tier, !this.caveBatch, !this.caveBatch && (def.surface === '01L' || (def.kind ?? 'projection') === 'projection'));
+  private buildView(def: EnemyDef, tier: Tier, seed: number): View {
+    const v = buildModel(def, tier, !this.caveBatch, !this.caveBatch && (def.surface === '01L' || (def.kind ?? 'projection') === 'projection'), seed);
     this.group.add(v.group);
     return v;
   }
@@ -1339,6 +1369,7 @@ export class Enemies {
     for (const l of v.parts.get('legR') ?? []) l.rotation.x = -walk;
     for (const l of v.parts.get('armL') ?? []) l.rotation.x = -walk * 0.6;
     for (const l of v.parts.get('armR') ?? []) l.rotation.x = walk * 0.6;
+    if (v.rig) this.animate(e, v.rig);
     if (e.swimTail !== undefined) for (const fin of v.parts.get('shark-tail') ?? []) fin.rotation.y = e.swimTail;
     // an ally of any tier is the full inversion of its colours, and a relapse paints it back (DECISIONS §14.6)
     const allied = e.faction === 'self';
@@ -1372,6 +1403,20 @@ export class Enemies {
       const bar=this.bars.get(e.id);
       if(bar) this.caveBatch.add(bar.group);
     }
+  }
+
+  private animate(e: Enemy, rig: Rig) {
+    if (this.caveBatch || e.spawning > 0 || e.hidden || isFrosted(e)) return;
+    const b = e.body;
+    const away = this.eye ? Math.hypot(this.eye.x - b.x, this.eye.z - b.z) : 0;
+    if (away > MOTION_REACH) return;
+    const allied = e.faction === 'self';
+    rig.play(e.spec.motion!, {
+      dt: this.lastDt, state: e.state, stage: e.stage, move: e.move, act: e.act, pulse: e.pulse,
+      speed: Math.hypot(b.vx, b.vz), health: barShare(e.hp, e.maxHp), flash: e.flash, allied,
+    }, this.host.mote && away <= MOTE_REACH ? m => {
+      if (this.motes.take()) this.host.mote!(allied ? { ...m, color: allyColor(m.color) } : m);
+    } : null);
   }
 
   /** The bar over a hostile projection: unlit, facing the player, in the fog like the body. */

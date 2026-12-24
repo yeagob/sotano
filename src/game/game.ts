@@ -143,7 +143,7 @@ import { OUTER_SIGHTLINE_START } from '../world/outer-sightlines';
 import { CrackView, CutHalves, DebrisView, HALF_LIFE as CUT_HALF_LIFE, HoleMarks } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
 import { Hands } from '../render/hands';
-import { Particles } from '../render/particles';
+import { type MoteSpec, Particles } from '../render/particles';
 import { photoSettled, photoSettleAt } from './photo-wait';
 import { WindView } from '../render/wind-view';
 import { OuterAtmosphere } from '../render/outer-atmosphere';
@@ -5206,6 +5206,7 @@ export class Game {
         p.taken || p.room !== room || p.type === 'item' || p.homing || p.outerRewardId || this.guardianGiftPickups.has(p) ? [] :
           [{ kind: p.type, x: p.x, y: p.y, z: p.z, pickup: p, take: () => this.pickups.take(p) }]),
       particles: (x: number, y: number, z: number, c: number, n: number, s: number, size: number) => this.particles.burst(x, y, z, c, n, s, size),
+      mote: (m: MoteSpec) => { if (!prefersReducedMotion()) this.particles.mote(m); },
       hurtActor: (t: Actor, amount: number, cause: string, owner: number, from?: HurtFrom) => { this.damageActor(t, amount, 'projectile', cause, owner, 0, 0, undefined, from ?? null); },
       affectActor: (t: Actor, effect: FieldEffect, seconds: number) => this.affectActor(t, effect, seconds),
       arena: (e: Enemy, what: string) => this.bossArena(e, what),

@@ -1,4 +1,4 @@
-import { furnaceLight } from './furnace-light';
+import { furnaceJoints, furnaceLight, furnaceMotion } from './furnace-light';
 import { emitter, phased, wobble } from '../../enemies/behaviours';
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -36,4 +36,6 @@ export default defineEnemy({
   }), { kind: 'dash', dist: 3.5, tell: 0.3, seconds: 0.45, cooldown: 2.4 }),
   model: furnaceLight,
   surface: '01L',
+  joints: furnaceJoints,
+  motion: furnaceMotion,
 });
