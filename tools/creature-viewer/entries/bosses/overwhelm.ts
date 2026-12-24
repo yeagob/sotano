@@ -12,6 +12,9 @@ const before: ModelPart[] = [
   { size: [6 * TX, 3 * TX, 6 * TX], pos: [0, 3 * TX, 0], color: pal('husk.doubt.dark'), name: 'core' },
 ];
 
-const pose = (view: View, t: number, action: boolean) => beats(view, t, action, 0.6, 0.55, 0.6);
+const pose = (view: View, t: number, action: boolean) => {
+  const state = beats(view, t, action, 0.6, 0.9, 0, 0.1);
+  return { state, move: 2, act: t % 2.5 - 0.7, pulse: (view.group.scale.x - 1) / 0.35 };
+};
 
 export default { id: 'overwhelm', before, span: 4.4, center: 19 / 16, pose };

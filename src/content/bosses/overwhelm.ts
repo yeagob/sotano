@@ -1,4 +1,4 @@
-import { overwhelmLight } from './overwhelm-light';
+import { overwhelmJoints, overwhelmLight, overwhelmMotion } from './overwhelm-light';
 import { phased } from '../../enemies/behaviours';
 import { charge, combo, fan, moveset, nova, shockwave, tide } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
@@ -52,4 +52,6 @@ export default defineEnemy({
   }), { kind: 'dash', dist: 4.5, tell: 0.25, seconds: 0.35, cooldown: 2.2 }),
   model: overwhelmLight,
   surface: '01L',
+  joints: overwhelmJoints,
+  motion: overwhelmMotion,
 });
