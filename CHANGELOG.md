@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.6.0.f1 · 2026-12-25](#060f1--2026-12-25)
 - [0.6.0 · 2026-12-23](#060--2026-12-23)
 - [0.5.5-beta · 2026-12-18](#055-beta--2026-12-18)
 - [0.5.4-beta.f1 · 2026-12-16](#054-betaf1--2026-12-16)
@@ -74,6 +75,17 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.6.0.f1 · 2026-12-25
+
+### #1264 — Chain of Favors no longer excavates in depth
+
+- **Bounded impact (src/content/items/habitstack.ts)**: one copy affects a 3×3 square and the second a 5×5 square, both including the original block; no depth or recursive chain. Total Expansion respects the impact plane when breaking blocks.
+- The book was changed.
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.6.0 · 2026-12-23
 

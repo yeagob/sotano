@@ -1,14 +1,17 @@
 import { pal } from '../palette';
-import { AIR, mat } from '../materials';
+import { mat } from '../materials';
 import { defineItem, hook } from '../../items/types';
 
 export const NEIGHBOURS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
-/** The 26 neighbours sharing a face, an edge or a corner. The separate six-face list remains
- * exported above for the existing Total Expansion synergy (id `flooding`). */
-const CUBE_NEIGHBOURS: readonly (readonly [number, number, number])[] = Array.from({ length: 27 }, (_, i) =>
-  [Math.floor(i / 9) - 1, Math.floor(i / 3) % 3 - 1, i % 3 - 1] as const)
-  .filter(([x, y, z]) => x !== 0 || y !== 0 || z !== 0);
+/** A face normal is only valid for a single axis-aligned impact. Directionless
+ * breaks (explosion, collapse, aura, etc.) cannot launch a planar spread. */
+export type ImpactFace = { x: number; y: number; z: number };
+export function impactAxis(face?: ImpactFace): 0 | 1 | 2 | null {
+  if (!face || ![face.x, face.y, face.z].every(Number.isInteger) ||
+      Math.abs(face.x) + Math.abs(face.y) + Math.abs(face.z) !== 1) return null;
+  return face.x ? 0 : face.y ? 1 : 2;
+}
 
 /** Both held copies install a hook. The same break context must only launch one wave. */
 const launched = new WeakSet<object>();
@@ -20,7 +23,7 @@ export default defineItem({
   id: 'habitstack',
   name: 'Chain of Favors',
   description: 'If every favor we receive leads us to do one for someone else, the chain can reach around the world.',
-  effect: 'Breaking a block damages connected blocks around it in two waves, including diagonals.',
+  effect: 'Breaking a block damages a 3×3 to 5×5 square in the impact plane, never deeper.',
   pools: { treasure: 1 },
   maxCopies: 2,
   tags: ['sacral', 'will', 'blocks'],
@@ -87,34 +90,21 @@ export default defineItem({
       launched.add(e);
       const originHp = mat(e.material).hp;
       if (!Number.isFinite(originHp) || originHp <= 0) return;
-      const ratios = api.copies() >= 2 ? [0.9, 0.6, 0.3] : [0.6, 0.3];
-      const origin: [number, number, number] = [e.x, e.y, e.z];
+      const axis = impactAxis(e.face);
+      if (axis === null) return;
+      const radius = api.copies() >= 2 ? 2 : 1;
       api.defer(() => {
-        // Collect the connected wave before damaging it: a block destroyed by an inner ring
-        // must not disconnect the next ring, and multiple paths must never hit it twice.
-        const seen = new Set([origin.join(',')]);
-        let frontier: [number, number, number][] = [origin];
-        const rings: [number, number, number][][] = [];
-        for (let depth = 0; depth < ratios.length; depth++) {
-          const next: [number, number, number][] = [];
-          for (const [x, y, z] of frontier) for (const [dx, dy, dz] of CUBE_NEIGHBOURS) {
-            const point: [number, number, number] = [x + dx, y + dy, z + dz];
-            const key = point.join(',');
-            if (seen.has(key)) continue;
-            seen.add(key);
-            if (api.materialAt(...point) !== AIR) next.push(point);
-          }
-          rings.push(next);
-          frontier = next;
-        }
-        for (let i = 0; i < rings.length; i++) for (const [x, y, z] of rings[i]) {
+        for (let a = -radius; a <= radius; a++) for (let b = -radius; b <= radius; b++) {
+          if (a === 0 && b === 0) continue;
+          const x = e.x + (axis === 0 ? 0 : a);
+          const y = e.y + (axis === 0 ? a : axis === 1 ? 0 : b);
+          const z = e.z + (axis === 2 ? 0 : b);
           const target = mat(api.materialAt(x, y, z));
           if (!Number.isFinite(target.hp) || target.hp <= 0) continue;
-          const damage = originHp * ratios[i];
-          // damageBlock normally applies target armor. Compensate so the propagated HP
-          // loss is the requested percentage of the original block's full hardness.
-          const beforeArmor = Math.min(damage + target.armor, damage * 10);
-          api.damageBlock(x, y, z, beforeArmor, 'crush', CHAIN_SOURCE);
+          const ring = Math.max(Math.abs(a), Math.abs(b));
+          const ratio = radius === 1 ? 0.6 : ring === 1 ? 0.9 : 0.6;
+          const damage = originHp * ratio;
+          api.damageBlock(x, y, z, Math.min(damage + target.armor, damage * 10), 'crush', CHAIN_SOURCE);
         }
       });
     }, { id: 'spread', priority: 200 }),

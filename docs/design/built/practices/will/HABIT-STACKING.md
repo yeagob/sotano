@@ -1,4 +1,4 @@
-# Habit Stacking
+# Chain of Favors
 
 Up: [Will folder](README.md) · [all practices](../README.md) · [built design](../../README.md)
 
@@ -13,15 +13,15 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 
 ## What it means
 
-One change triggers the next: breaking a block damages its same-material neighbours.
+One favor inspires another. The impact spreads to a small, bounded square of surrounding blocks.
 
 ## What it does
 
-When you break a block, its same-material neighbours take 60% of their HP as damage.
+When a directed hit breaks a block, the first copy damages the eight surrounding cells of the same impact plane (3×3 including the original block), by 60% of the original hardness. The second copy expands to a 5×5 square: inner ring 90%, outer ring 60%. Max two copies; no depth, no recursive propagation. Directionless breaks do not trigger spread.
 
 ## Stats and events
 
-- when a block breaks: same-material neighbours take 60% of their HP; damage from this rule does not chain again
+- when a block breaks with a valid face normal: damage existing, breakable cells within the square, using original hardness; damage from this rule does not chain again
 
 ## Synergies and chakra
 

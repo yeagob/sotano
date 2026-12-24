@@ -452,7 +452,7 @@ describe('crate provenance and same-material chains (#1062)', () => {
         api.damageBlock = (x, y, z, amount) => { hits.push([x, y, z, amount]); return true; };
         inv.gain('habitstack');
         if (flooding) inv.gain('exposure');
-        bus.emit('blockBreak', { x: 0, y: 0, z: 0, material: broken, kind: 'intent', source: 'test', spawnDebris: false });
+        bus.emit('blockBreak', { x: 0, y: 0, z: 0, material: broken, kind: 'intent', source: 'test', spawnDebris: false, face:{x:0,y:0,z:1} });
         bus.flush();
         expect(hits).toEqual([[1, 0, 0, flooding ? 999 : 2.4]]);
       }

@@ -9,15 +9,15 @@ Up: [synergies](README.md) · [practices](../README.md) · [built design](../../
 
 ## Effect as built
 
-When you break or heal a block, the effect reaches the blocks of the same material that share a face with it. Diagonals, other materials and a second layer are not reached, and nothing chains.
+When you break a block with a directional impact, the effect shatters the same-material face neighbours in that impact plane. Healing still reaches all same-material face neighbours. Diagonals, other materials and a second layer are not reached, and nothing chains.
 
-- **Break**: every same-material face neighbour shatters, whatever broke the origin (an intention, contact, a shot, a bomb). Habit Stacking's neighbour rule is switched off while the synergy is held.
+- **Break**: every same-material face neighbour in the impact plane shatters; directionless breaks cannot launch a destructive spread. Habit Stacking's neighbour rule is switched off while the synergy is held.
 - **Heal** (`blockRepair`): every damaged same-material face neighbour is mended fully. Without the synergy, a heal mends only the block it touches.
 - The neighbours' own effects carry the source `chain`, so they reach neither hook again.
 
 ## Design text
 
-Earlier, the design text said that blocks shattered by contact break their neighbours (first draft, section 5). Issue #952 settled it: the built rule stands, every break from any source counts, and the same rule now applies to heals.
+Earlier, the design text said that blocks shattered by contact break their neighbours (first draft, section 5). Issue #952 extended the effect to all breaks and heals; #1264 bounds destructive spread to the actual impact plane for safety, leaving healing intact.
 
 ## Open questions
 

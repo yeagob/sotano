@@ -33,13 +33,13 @@ describe('star and berserker loose blocks', () => {
   });
   it('star breaks a loose block ahead without touching the supporting floor', () => {
     const r = rig(30, 2); r.touch();
-    expect(r.damageBlock).toHaveBeenCalledWith(1,1,0,1e6,'crush','contact');
+    expect(r.damageBlock).toHaveBeenCalledWith(1,1,0,1e6,'crush','contact',true,{x:-1,y:0,z:0});
     expect(r.damageBlock.mock.calls.some(c => (c[1] as number) < 1)).toBe(false);
   });
   it('an expired star does not break it, while normal contact practice still wears blocks', () => {
     const no = rig(0, 2); no.touch(); expect(no.damageBlock).not.toHaveBeenCalled();
     const practice = rig(0, 3, 8); practice.touch();
-    expect(practice.damageBlock).toHaveBeenCalledWith(1,1,0,2,'crush','contact');
+    expect(practice.damageBlock).toHaveBeenCalledWith(1,1,0,2,'crush','contact',true,{x:-1,y:0,z:0});
   });
   it('berserker breaks a two-face block', () => {
     const r = rig(0, 2); r.tread();
@@ -52,24 +52,24 @@ describe('star: the block under the feet, the touch practice and jumps (#183)', 
     const r = rig(30, 2);
     r.blocks.set('0,0,0', MAT.dirt);
     r.touch();
-    expect(r.damageBlock).toHaveBeenCalledWith(1,1,0,1e6,'crush','contact');
+    expect(r.damageBlock).toHaveBeenCalledWith(1,1,0,1e6,'crush','contact',true,{x:-1,y:0,z:0});
     expect(r.damageBlock.mock.calls.some(c => (c[1] as number) < 1)).toBe(false);
   });
 
   it('with the touch practice held, the practice alone decides: no instant break, the practice rate', () => {
     const r = rig(30, 2, 8); r.touch();
     expect(r.damageBlock.mock.calls.some(c => c[3] === 1e6)).toBe(false);
-    expect(callsAt(r, 1, 1, 0)).toEqual([[1,1,0,2,'crush','contact']]);
+    expect(callsAt(r, 1, 1, 0)).toEqual([[1,1,0,2,'crush','contact',true,{x:-1,y:0,z:0}]]);
   });
 
   it('with the touch practice held, a firm block wears at the practice rate, once', () => {
     const r = rig(30, 3, 8); r.touch();
-    expect(callsAt(r, 1, 1, 0)).toEqual([[1,1,0,2,'crush','contact']]);
+    expect(callsAt(r, 1, 1, 0)).toEqual([[1,1,0,2,'crush','contact',true,{x:-1,y:0,z:0}]]);
   });
 
   it('a jump into a loose block above breaks it while the star lasts', () => {
     const r = headRig(30); const lift = r.bump(5);
-    expect(r.damageBlock).toHaveBeenCalledWith(0,2,0,1e6,'crush','head');
+    expect(r.damageBlock).toHaveBeenCalledWith(0,2,0,1e6,'crush','head',true,{x:0,y:-1,z:0});
     expect(lift).toBeCloseTo(5 * 0.45);
   });
 

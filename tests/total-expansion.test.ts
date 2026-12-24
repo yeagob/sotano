@@ -64,7 +64,8 @@ describe('Total Expansion: break', () => {
   it.each(['intent', 'explosion:volatile'])('shatters only the face-sharing stone when the origin breaks by %s', source => {
     const { bus, world, damaged, shattered } = scene(['exposure', 'habitstack']);
     place(world, damaged);
-    bus.emit('blockBreak', { x: 0, y: 0, z: 0, material: MAT.stone, kind: 'intent', source, spawnDebris: false });
+    world.set('0,0,1', MAT.stone);
+    bus.emit('blockBreak', { x: 0, y: 0, z: 0, material: MAT.stone, kind: 'intent', source, spawnDebris: false, face: {x:0,y:0,z:1} });
     bus.flush();
     expect(shattered.map(h => key(h.p))).toEqual(['1,0,0']);
     expect(shattered[0].source).toBe('chain');
@@ -72,6 +73,14 @@ describe('Total Expansion: break', () => {
     expect(world.has(key([1, 1, 0]))).toBe(true);
     expect(world.has(key([0, -1, 0]))).toBe(true);
     expect(world.has(key([2, 0, 0]))).toBe(true);
+    expect(world.has('0,0,1')).toBe(true);
+  });
+  it('does not spread a directionless explosion into another plane', () => {
+    const {bus,world,damaged,shattered}=scene(['exposure','habitstack']);
+    place(world,damaged);
+    bus.emit('blockBreak',{x:0,y:0,z:0,material:MAT.stone,kind:'explosion',source:'explosion:volatile',spawnDebris:false});
+    bus.flush();
+    expect(shattered).toEqual([]);
   });
 });
 

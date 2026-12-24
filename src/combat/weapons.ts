@@ -44,7 +44,7 @@ export interface WeaponHost {
   /** Cut a block clean (full HP, kind 'cut'). */
   cut(x: number, y: number, z: number, source: string): void;
   /** Damage a block (kind 'beam'); true if it broke. */
-  burn(x: number, y: number, z: number, amount: number, source: string): boolean;
+  burn(x: number, y: number, z: number, amount: number, source: string, face?: { x: number; y: number; z: number }): boolean;
   /** A solid block the stroke cannot break still answers it: the beam and the great cut call this
    *  where they reach one (the alembic brews at it, as it does for a shot). Most blocks ignore it. */
   answer(x: number, y: number, z: number): void;
@@ -740,7 +740,7 @@ export class Beam implements Weapon {
       const spectral = spectralCast && !!this.host.spectralPass?.(hit.x, hit.y, hit.z);
       const phase = !spectralCast && current.spec.phase > 0;
       let broke = false;
-      if (this.host.breakable(hit.x, hit.y, hit.z)) broke = this.host.burn(hit.x, hit.y, hit.z, current.spec.mining, 'beam');
+      if (this.host.breakable(hit.x, hit.y, hit.z)) broke = this.host.burn(hit.x, hit.y, hit.z, current.spec.mining, 'beam', { x: hit.nx, y: hit.ny, z: hit.nz });
       else this.host.answer(hit.x, hit.y, hit.z);
       if (this.positive && current.spec.absorb && !solid(hit.x, hit.y, hit.z)) {
         pending.push({ ...current, origin: pts.at(-1)!.clone().addScaledVector(tangent, 0.001), dir: tangent,
