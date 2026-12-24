@@ -138,7 +138,7 @@ it('keeps the paired signals, frost mask and budget through conversion and thaw'
   expect(v.parts.get('tell')).toHaveLength(2);
   expect(v.halos).toHaveLength(2);
   expect(v.tells).toHaveLength(1);
-  const packed = v.group.children[0] as T.Mesh;
+  const packed = v.group.children.find(c => c instanceof T.Mesh) as T.Mesh;
   const colors = () => Array.from(packed.geometry.getAttribute('color').array);
   const original = colors();
   expect(new Set(original.slice(0, 12)).size).toBeGreaterThan(3);
