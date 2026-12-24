@@ -90,7 +90,9 @@ async function sandbox() {
     };
     const run = (n, label) => {
       let since = 0;
+      const kept = e.hp;
       for (let i = 0; i < n; i++) {
+        e.hp = kept;
         sb.step(1);
         if (!e.alive) throw Error('Unexpected release');
         const last = history.at(-1);
