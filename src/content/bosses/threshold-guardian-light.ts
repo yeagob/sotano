@@ -1,6 +1,8 @@
-import type { ModelPart } from '../../enemies/types';
+import { TX, type ModelPart } from '../../enemies/types';
+import type { Motion } from '../../render/rig';
 import { pal } from '../palette';
 import { box } from './resistance-light';
+import { blow, strikeBeat } from './strike-beat';
 
 const shade = pal('limestone.dark');
 const stone = pal('limestone.base');
@@ -29,15 +31,33 @@ export const thresholdGuardianLight: ModelPart[] = [
   box([2.5, 30, 6.5], [2, 2, 1], light, { glow: true, name: 'tell' }),
   box([0, 28, 5.25], [2, 5, 4], pal('mat.deepstone.hi')),
 
-  box([-3.5, 17, 0.5], [1.5, 14, 1.5], iron),
-  box([0, 15.5, 0.5], [1.5, 17, 1.5], iron),
-  box([3.5, 17.5, 0.5], [1.5, 13, 1.5], iron),
-  box([0, 16, 0.5], [13, 1.5, 1], iron),
+  box([-3.5, 20, 0.5], [1.5, 20, 1.5], iron, { joint: 'gate' }),
+  box([0, 18.5, 0.5], [1.5, 23, 1.5], iron, { joint: 'gate' }),
+  box([3.5, 20.5, 0.5], [1.5, 19, 1.5], iron, { joint: 'gate' }),
+  box([0, 16, 0.5], [13, 1.5, 1], iron, { joint: 'gate' }),
 
-  box([9.5, 17, 7], [5, 5, 10], shade),
-  box([9.5, 19, 12.5], [8.5, 7, 3], worn),
-  box([6.5, 24, 12.5], [2, 6, 2.5], worn),
-  box([9.5, 25, 12.5], [2, 7, 2.5], worn),
-  box([12.5, 24, 12.5], [2, 5, 2.5], worn),
-  box([4.5, 18.5, 12.5], [4, 2, 2.5], worn),
+  box([9.5, 17, 6], [5, 5, 12], shade, { joint: 'hand' }),
+  box([9.5, 19, 12.5], [8.5, 7, 3], worn, { joint: 'hand' }),
+  box([6.5, 24, 12.5], [2, 6, 2.5], worn, { joint: 'hand' }),
+  box([9.5, 25, 12.5], [2, 7, 2.5], worn, { joint: 'hand' }),
+  box([12.5, 24, 12.5], [2, 5, 2.5], worn, { joint: 'hand' }),
+  box([4.5, 18.5, 12.5], [4, 2, 2.5], worn, { joint: 'hand' }),
 ];
+
+export const thresholdGuardianJoints = {
+  hand: [9.5 * TX, 17 * TX, 4 * TX],
+  gate: [0, 24 * TX, 0.5 * TX],
+} as const;
+
+export const thresholdGuardianMotion: Motion = r => {
+  const beat = strikeBeat(r);
+  const halt = blow(beat.since, 0.22, 0.45);
+  const wind = beat.wind * (1 - halt);
+  r.shift('hand', 0, 1.5 * wind, 2.5 * halt - 3 * wind);
+  r.turn('hand', -0.1 * wind, 0, 0);
+  r.grow('hand', 1 + 0.3 * halt);
+  r.shift('gate', 0.3 * wind * r.wave(11), 2.5 * wind + 0.3 * wind * r.wave(13) - 6 * halt, 0);
+  if (halt === 1 && r.every(0.05)) {
+    r.mote('gate', [0, -15, 0], { color: worn, size: 2, life: 0.7, v: [0, 0.3, 0.5], spread: 3.5, drift: 0.7 });
+  }
+};

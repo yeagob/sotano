@@ -1,4 +1,4 @@
-import { thresholdGuardianLight } from './threshold-guardian-light';
+import { thresholdGuardianJoints, thresholdGuardianLight, thresholdGuardianMotion } from './threshold-guardian-light';
 import { phased } from '../../enemies/behaviours';
 import { bars, charge, combo, fan, moveset, nova, slam } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
@@ -51,4 +51,6 @@ export default defineEnemy({
   }), { kind: 'dash', dist: 4, tell: 0.3, seconds: 0.3, cooldown: 2 }),
   model: thresholdGuardianLight,
   surface: '01L',
+  joints: thresholdGuardianJoints,
+  motion: thresholdGuardianMotion,
 });
