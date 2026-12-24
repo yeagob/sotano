@@ -1,4 +1,4 @@
-import { grudgeLight } from './grudge-light';
+import { grudgeJoints, grudgeLight, grudgeMotion } from './grudge-light';
 import { charge, emitter, phased, wobble } from '../../enemies/behaviours';
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -43,5 +43,7 @@ export default defineEnemy({
     ],
   }), { kind: 'blink', dist: 7, tell: 0.4, seconds: 0.5, cooldown: 2.6 }),
   model: grudgeLight,
+  joints: grudgeJoints,
+  motion: grudgeMotion,
   surface: '01L',
 });
