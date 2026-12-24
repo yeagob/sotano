@@ -1,4 +1,4 @@
-import { verdictLight } from './verdict-light';
+import { verdictJoints, verdictLight, verdictMotion } from './verdict-light';
 import { charge, emitter, phased, wobble } from '../../enemies/behaviours';
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -42,4 +42,6 @@ export default defineEnemy({
   }), { kind: 'dash', dist: 3.5, tell: 0.3, seconds: 0.4, cooldown: 2.2 }),
   model: verdictLight,
   surface: '01L',
+  joints: verdictJoints,
+  motion: verdictMotion,
 });

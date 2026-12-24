@@ -17,6 +17,11 @@ const before: ModelPart[] = [
   { size: [2 * TX, 2 * TX, TX / 2], pos: [1 * TX, 13.5 * TX, 5.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
 ];
 
-const pose = (view: View, t: number, action: boolean) => beats(view, t, action, 0.5, 2, 0);
+const pose = (view: View, t: number, action: boolean) => {
+  const pulse = action ? (t % 2) / 4 : 0;
+  beats(view, 0, false, 0.5, 2, 0);
+  view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
+  return { state: 'move', pulse };
+};
 
 export default { id: 'verdict', before, span: 3.9, center: 19 / 16, pose };

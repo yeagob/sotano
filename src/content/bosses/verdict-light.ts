@@ -1,6 +1,8 @@
-import type { ModelPart } from '../../enemies/types';
+import { TX, type ModelPart } from '../../enemies/types';
+import type { Motion } from '../../render/rig';
 import { pal } from '../palette';
 import { box } from './resistance-light';
+import { blow, strikeBeat } from './strike-beat';
 
 const ink = pal('mat.stone.outline');
 const bench = pal('mat.stone.dark');
@@ -33,11 +35,28 @@ export const verdictLight: ModelPart[] = [
   box([-2.5, 25.5, 4.75], [2, 2, 1], light, { glow: true, name: 'tell' }),
   box([2.5, 25.5, 4.75], [2, 2, 1], light, { glow: true, name: 'tell' }),
 
-  box([-8, 11.25, 7.5], [8, 15, 1.5], wig),
-  box([-8, 2.5, 8.5], [9, 3, 3], sheet),
-  box([-8.5, 14, 8], [5, 1, 1], ink),
-  box([-9, 11, 8], [4, 1, 1], ink),
+  box([-8, 11.25, 7.5], [8, 15, 1.5], wig, { joint: 'sheet' }),
+  box([-8, 2.5, 8.5], [9, 3, 3], sheet, { joint: 'sheet' }),
+  box([-8.5, 14, 8], [5, 1, 1], ink, { joint: 'sheet' }),
+  box([-9, 11, 8], [4, 1, 1], ink, { joint: 'sheet' }),
 
-  box([13, 24, 5], [2, 13, 2], pal('mat.crate.base'), { rot: [0, 0, -0.35] }),
-  box([15.25, 30, 5], [9, 6, 6], pal('mat.crate.dark'), { rot: [0, 0, -0.35] }),
+  box([13, 24, 5], [2, 13, 2], pal('mat.crate.base'), { rot: [0, 0, -0.35], joint: 'gavel' }),
+  box([15.25, 30, 5], [9, 6, 6], pal('mat.crate.dark'), { rot: [0, 0, -0.35], joint: 'gavel' }),
 ];
+
+export const verdictJoints = {
+  gavel: [10.75 * TX, 18 * TX, 5 * TX],
+  sheet: [-8 * TX, 18.5 * TX, 7.5 * TX],
+} as const;
+
+export const verdictMotion: Motion = r => {
+  const beat = strikeBeat(r);
+  const down = blow(beat.since, 0.2, 0.45);
+  const raise = (r.state === 'aim' ? beat.wind : Math.min(1, 2 * beat.wind) ** 2) * (1 - down);
+  r.turn('gavel', 0, 0, 0.12 * raise - 0.95 * down);
+  r.shift('gavel', -2 * raise - 8 * down, 6 * raise + 1.5 * down, raise + 1.5 * down);
+  r.turn('sheet', -0.22 * down - 0.02 * (1 + r.wave(0.4)), 0, 0);
+  if (down === 1 && r.every(0.05)) {
+    r.mote('sheet', [0, 0, 1], { color: sheet, size: 2, life: 1.2, v: [-0.9, 0.35, 0.8], spread: 3, drift: 0.3 });
+  }
+};
