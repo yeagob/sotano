@@ -1,4 +1,4 @@
-import { bubblerLight } from './bubbler-light';
+import { bubblerJoints, bubblerLight, bubblerMotion } from './bubbler-light';
 import { wander } from '../../enemies/behaviours';
 import { defineEnemy } from '../../enemies/types';
 
@@ -17,5 +17,7 @@ export default defineEnemy({
   elements: { water: { path: 'dwell', speed: 1.1 } },
   behaviour: wander({ hover: 0.8, near: 2, far: 5 }),
   model: bubblerLight,
+  joints: bubblerJoints,
+  motion: bubblerMotion,
   surface: '01L',
 });

@@ -1,4 +1,5 @@
 import { TX, type ModelPart } from '../../enemies/types';
+import type { Motion } from '../../render/rig';
 import { pal, type PalToken } from '../palette';
 
 type Triple = ModelPart['pos'];
@@ -21,8 +22,8 @@ export const bubblerLight: ModelPart[] = [
   box([0, 3.75, 2.75], [3, 3, 1.5], 'ore.verdigris.hi'),
   ...eye(-1), ...eye(1),
   box([0, 3.25, 3.75], [2, 1.25, 1], 'copper.hi'),
-  box([0.5, 3, 4.75], [1.5, 1.5, 1.5], 'el.water.foam'),
-  box([1.25, 4, 5], [0.75, 0.75, 0.75], 'el.water.foam'),
+  box([0.5, 3, 4.75], [1.5, 1.5, 1.5], 'el.water.foam', { joint: 'bubble' }),
+  box([1.25, 4, 5], [0.75, 0.75, 0.75], 'el.water.foam', { joint: 'bubble' }),
 
   box([0, 4, -3.25], [2, 2.5, 2.5], 'ore.verdigris.hi'),
   box([0, 5.5, -5], [0.75, 3, 2], 'copper.base', { rot: [-0.6, 0, 0] }),
@@ -31,3 +32,16 @@ export const bubblerLight: ModelPart[] = [
   box([-3.5, 3, 0.25], [2.5, 0.5, 2], 'copper.base', { name: 'armL', rot: [0, 0, 0.4] }),
   box([3.5, 3, 0.25], [2.5, 0.5, 2], 'copper.base', { name: 'armR', rot: [0, 0, -0.4] }),
 ];
+
+export const bubblerJoints = { bubble: [0.5 * TX, 3 * TX, 4 * TX] } as const;
+
+const BREATH = 4;
+const ease = (n: number) => { const x = Math.min(1, Math.max(0, n)); return x * x * (3 - 2 * x); };
+
+export const bubblerMotion: Motion = r => {
+  const at = r.t % BREATH;
+  r.grow('bubble', at < 1.5 ? 1 + 1.2 * ease(at / 1.5) : 0.5 + 1.7 * ease((1.62 - at) / 0.12) + 0.5 * ease((at - 1.7) / 0.7));
+  if (r.every(BREATH, 1 - 1.5 / BREATH)) {
+    r.mote(null, [0.5, 4, 7], { color: pal('paper.hi'), size: 1.6, life: 1.3, v: [0, 0.35, 0.2] });
+  }
+};
