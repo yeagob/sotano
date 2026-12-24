@@ -4,6 +4,7 @@ import { pal } from '../src/content/palette';
 import { TX, type ModelPart } from '../src/enemies/types';
 import { buildModel, paintAllied } from '../src/entities/enemies';
 import entry from '../tools/creature-viewer/entries/creatures/ferryback';
+import { perform } from './helpers/being-motion';
 import { drawn, loose, shimmers } from './helpers/light-model';
 
 it('keeps the definition, the animated parts and a small budget', () => {
@@ -12,8 +13,8 @@ it('keeps the definition, the animated parts and a small budget', () => {
     size: [0.42, 0.2], contactDamage: 0, cost: 99, minFloor: 3, maxFloor: 4, surface: '01L',
   });
   const view = buildModel(def, 'black', true, true), cost = drawn(view);
-  expect(cost.calls).toBe(7);
-  expect(cost.triangles).toBeLessThanOrEqual(222);
+  expect(cost.calls).toBe(8);
+  expect(cost.triangles).toBeLessThanOrEqual(226);
   expect([...view.parts.keys()].sort()).toEqual(['armL', 'armR', 'tell']);
   expect(view.halos).toHaveLength(0);
   expect(drawn(buildModel({ ...def, model: entry.before, surface: undefined })).calls).toBe(4);
@@ -47,4 +48,18 @@ it('keeps its dark eyes under frost and returns to the baked colours', () => {
   expect(view.paints.filter(p => !p.frosts).map(p => p.mat.color.getHex())).toEqual(dark);
   paintAllied(view, false, false);
   expect(state()).toBe(original);
+});
+
+it('waves its lantern clear of the still deck and leaves a wake only when it moves', () => {
+  const wood = [pal('mat.bough.hi'), pal('mat.bough.base')];
+  expect(def.model.filter(p => wood.includes(p.color)).every(p => !p.joint)).toBe(true);
+  const call = perform(def, 'lamp', { speed: 0.36 });
+  expect(call.z[1]).toBeGreaterThan(0.4);
+  expect(call.z[0]).toBeLessThan(-0.35);
+  expect([...call.x, ...call.y]).toEqual([0, 0, 0, 0]);
+  expect(call.attached).toBe(true);
+  expect(call.low).toBeGreaterThanOrEqual(0);
+  expect(call.every).toBeGreaterThan(2.7);
+  expect(call.peak).toBe(1);
+  expect(perform(def, 'lamp').motes).toHaveLength(0);
 });

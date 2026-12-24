@@ -1,4 +1,4 @@
-import { ferrybackLight } from './ferryback-light';
+import { ferrybackJoints, ferrybackLight, ferrybackMotion } from './ferryback-light';
 import { wander } from '../../enemies/behaviours';
 import { defineEnemy } from '../../enemies/types';
 
@@ -17,5 +17,7 @@ export default defineEnemy({
   elements: { water: { path: 'dwell', speed: 1 } },
   behaviour: wander({ hover: 0.4, near: 3, far: 6 }),
   model: ferrybackLight,
+  joints: ferrybackJoints,
+  motion: ferrybackMotion,
   surface: '01L',
 });
