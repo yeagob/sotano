@@ -38,7 +38,7 @@ const names = new Map(catalogue.split('\n').filter(line => line.startsWith('| ['
 }));
 const es=!location.search.includes('lang=en'), tr=(a,b)=>es?a:b;
 const $=id=>document.getElementById(id);
-const status = {Pending:tr('Pendiente','Pending'),Reserved:tr('Reservada','Reserved'),'Proposed (WIP)':tr('Propuesta','Proposal'),QA:'QA',
+const status = {Pending:tr('Pendiente','Pending'),Reserved:tr('Reservada','Reserved'),'In progress':tr('En proceso','In progress'),'Proposed (WIP)':tr('Propuesta','Proposal'),QA:'QA',
   'Awaiting owner':tr('Esperando tu aprobación','Awaiting your approval'),Approved:tr('Aprobada','Approved'),Integrated:tr('Integrada','Integrated')};
 const states = new Map(catalogue.split('\n').filter(line => line.startsWith('| `')).map(line => {
   const cells=line.split('|').map(x=>x.trim());

@@ -17,7 +17,7 @@ The Dot delivered `critic`, `hoard` and `delver`, approved by the owner, and the
 
 One canonical remote branch and one status catalogue. Three agents may run concurrently in distinct git worktrees (temporary local branches or detached checkpoints), not independent long-lived histories. Each fetches canonical HEAD and reserves the first free IDs in its lane, at most three at a time. Coordinator serializes pushes to canonical branch. Each agent edits only `src/content/<family>/<id>*`, focused test and `tools/creature-viewer/entries/<family>/<id>.ts` (model-specific QA file if needed). Never edit shared material/renderer, catalogue, version or viewer core concurrently; submit shared changes to coordinator. Use current glob-based entry contract. Each candidate checkpoint must integrate cleanly based on current canonical HEAD; fetch and reconcile before integrating. No forced pushes, duplicate IDs, or overwriting others. Coordinate across environments through this file, issue and remote tree, not private chat logs.
 
-Every status update records stable ID, family, owner/state, base SHA, checkpoint SHA, source paths, viewer revision, clipping QA, performance/test evidence, approval and next action in single catalogue. Use shared vocabulary: Pending → Reserved → Proposed (WIP) → QA → Awaiting owner → Approved → Integrated. Check for already-started/approved IDs before reserving. Keep issue open with pointer and counts. Only coordinator writes common status; other agents report row data. Run focused tests, typecheck, real sandbox and independent clipping review; publish each proposed model only to same private viewer once reviewable. The owner allowed lanes to advance without waiting (2026-12-24). Approval per model still precedes the merge and is never inferred. Full suite and real-device performance review before release. Do not merge this draft into develop or main until authorized.
+Every status update records stable ID, family, owner/state, base SHA, checkpoint SHA, source paths, viewer revision, clipping QA, performance/test evidence, approval and next action in single catalogue. Use shared vocabulary: Pending → Reserved → In progress → Proposed (WIP) → QA → Awaiting owner → Approved → Integrated. Check for already-started/approved IDs before reserving. Keep issue open with pointer and counts. Only coordinator writes common status; other agents report row data. Run focused tests, typecheck, real sandbox and independent clipping review; publish each proposed model only to same private viewer once reviewable. The owner allowed lanes to advance without waiting (2026-12-24). Approval per model still precedes the merge and is never inferred. Full suite and real-device performance review before release. Do not merge this draft into develop or main until authorized.
 
 ## Next action
 
@@ -25,5 +25,16 @@ Every status update records stable ID, family, owner/state, base SHA, checkpoint
 2. The owner reviews in a private Claude copy of this viewer (V2, updated by the Claude integrator after each wave). The old ChatGPT Site V1 is historical and must not be used for new reviews.
 3. Collect the owner's decision per model in the catalogue.
 4. Reserve the next IDs. After approval, recapture that ID's bestiary plate and book images and update its look in `docs/design/built/`.
+
+## Second pass, after all IDs have a 01L model
+
+Requested by the owner on 2026-12-24: more life, with new animations and particles, bosses first. Not started, and not part of the current lanes.
+
+- **Furnace:** give off smoke.
+- **Old Rule:** the ruler should strike and work as a weapon.
+- **Grudge:** the blades stuck in its back should move, or be thrown at the player.
+- **Every other boss:** look for one special animation of its own.
+
+Moving parts and light particles are visual. A ruler that hits or a thrown blade needs a design decision first if it adds an attack, damage, reach or timing, because the redesign does not change mechanics. Animating an existing attack does not.
 
 Projections must stay on the half-texel grid (`tests/art-content.test.ts`). A new palette token needs `npm run atlas:bake`. Never merge this draft without the owner's authorization.
