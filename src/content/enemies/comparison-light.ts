@@ -10,35 +10,42 @@ function box(pos: Triple, size: Triple, color: number, extra: Partial<ModelPart>
   };
 }
 
-const slab = pal('mat.obsidian.hi');
-const rival = pal('mat.obsidian.accent');
-const shade = pal('husk.doubt.dark');
+const frame = pal('mat.obsidian.hi');
+const self = pal('mat.obsidian.accent');
 const silver = pal('paper.base');
 const gold = pal('brass.hi');
+const socket = pal('ink.void');
+const upward: Triple = [-0.37, 0.2, 0];
+const downward: Triple = [0.32, -0.21, 0];
 
-function eye(x: number, y: number, z: number, height = 2): ModelPart {
-  return { ...box([x, y, z], [2, height, 0.5], pal('cold.white')), name: 'tell', glow: true };
+function eye(pos: Triple, rot: Triple): ModelPart {
+  return { ...box(pos, [2, 2, 0.5], pal('cold.white')), name: 'tell', glow: true, rot };
 }
 
 export const comparisonLight: ModelPart[] = [
-  box([0, 1, 0], [12, 2, 9], pal('mat.obsidian.dark'), { name: 'body' }),
-  box([0.5, 3, 0], [9, 2.5, 7], pal('mat.slate.base'), { rot: [0, 0.15, 0] }),
-  box([-0.5, 5, 0], [8, 2.5, 6], pal('cold.dim'), { rot: [0, -0.12, 0] }),
-  box([0, 15.5, 0], [10, 19, 4.5], slab),
-  box([0, 13, 2], [7, 12, 1], pal('el.water.foam')),
-  box([-0.5, 9.5, 2.5], [3, 3, 1], shade),
-  box([-0.5, 12, 2.5], [2, 2, 1], shade),
-  box([2, 15.5, 2.5], [1, 5, 0.5], pal('paper.hi'), { rot: [0, 0, -0.5] }),
-  box([0, 22, 2], [8, 4, 1.5], pal('ink.void'), { inlay: true }),
-  eye(-1.75, 22.5, 2.75), eye(2, 22.5, 2.75),
-  box([0, 25.5, 0], [11.5, 1.5, 6], silver),
-  box([4.5, 16, -3], [6, 28, 3.5], rival),
-  box([4.5, 30, -3], [7, 1.5, 4.5], gold),
-  box([2, 31.5, -3], [1.5, 2.5, 1.5], gold),
-  box([4.5, 32, -3], [1.5, 3.5, 2], gold),
-  box([7, 31.5, -3], [1.5, 2.5, 1.5], gold),
-  box([-6, 15.5, 1.5], [2.5, 7, 3], rival),
-  box([-6.5, 13, 3.5], [1.5, 12, 1], silver),
-  box([-6.5, 10, 3.5], [1, 0.5, 1.5], shade),
-  box([-6.5, 16, 3.5], [1, 0.5, 1.5], shade),
+  box([0, 1, -0.5], [13, 2, 11], pal('mat.obsidian.dark'), { name: 'body' }),
+  box([0.5, 3, 0], [10, 2.5, 8], pal('mat.slate.base'), { rot: [0, 0.15, 0] }),
+  box([-0.5, 5, 0], [9, 2.5, 7], pal('cold.dim'), { rot: [0, -0.12, 0] }),
+
+  box([0.5, 17.5, -4.5], [13, 31, 2], frame),
+  box([0.5, 18, -3.5], [11, 27, 1], pal('el.water.foam')),
+  box([0.5, 32.5, -4], [15.5, 2, 4.5], gold),
+  box([-6, 18, -4], [1.5, 27.5, 3.5], gold),
+  box([7, 18, -4], [1.5, 27.5, 3.5], gold),
+
+  box([-2.5, 8.5, 1.5], [5.5, 6, 4], self),
+  box([-2.5, 13.5, 2.5], [7, 5.5, 5.5], self, { rot: upward }),
+  box([-2.5, 16.5, 1.5], [8.5, 1.5, 6.5], silver, { rot: upward }),
+  box([-2, 14, 5], [5.5, 3, 1.5], socket, { rot: upward, inlay: true }),
+  eye([-3.25, 14.5, 6], upward), eye([-0.5, 14.25, 5.5], upward),
+  box([1.5, 12, 1.5], [1.5, 6, 1.5], self, { rot: [0, 0, -0.7] }),
+
+  box([2.5, 20, -1.5], [5.5, 8, 4], self),
+  box([2.5, 26, 0], [7, 5.5, 5.5], self, { rot: downward }),
+  box([2.5, 29, 1], [8.5, 1.5, 6.5], silver, { rot: downward }),
+  box([2, 25, 2.5], [5.5, 3, 1.5], socket, { rot: downward, inlay: true }),
+  box([0.5, 24.75, 3], [2, 2, 0.5], pal('cold.rim'), { rot: downward }),
+  box([3, 24.5, 3.5], [2, 2, 0.5], pal('cold.rim'), { rot: downward }),
+  box([5.5, 20.5, -1], [1.5, 6, 1.5], self, { rot: [0, 0, 0.5] }),
+  box([2.5, 20.5, 0.5], [2, 2, 1], gold),
 ];
