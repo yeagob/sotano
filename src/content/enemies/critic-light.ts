@@ -1,4 +1,6 @@
 import { TX, type ModelPart } from '../../enemies/types';
+import { memory, toward } from '../../render/ease';
+import type { Motion } from '../../render/rig';
 import { pal } from '../palette';
 
 type Triple = ModelPart['size'];
@@ -52,8 +54,27 @@ export const criticLight: ModelPart[] = [
 
   // The vane braces the shaft against the page edges. The nib shares the
   // shaft angle and lights with the eyes, with a separate halo at the tip.
-  box([4.5, 17.5, 5], [1.5, 11, 1], ink, { name: 'point', rot: slant }),
-  box([2, 13, 5], [2, 2, 1.5], pal('cold.white'), { ...tell, eye: false, rot: slant }),
-  box([6, 20.5, 4], [4, 6.5, 2.5], steel, { rot: slant }),
-  box([8, 23, 5], [2, 6, 2], pal('cold.body'), { rot: [0, 0, -0.61] }),
+  box([4.5, 17.5, 5], [1.5, 11, 1], ink, { name: 'point', rot: slant, joint: 'quill' }),
+  box([2, 13, 5], [2, 2, 1.5], pal('cold.white'), { ...tell, eye: false, rot: slant, joint: 'quill' }),
+  box([6, 20.5, 4], [4, 6.5, 2.5], steel, { rot: slant, joint: 'quill' }),
+  box([8, 23, 5], [2, 6, 2], pal('cold.body'), { rot: [0, 0, -0.61], joint: 'quill' }),
 ];
+
+export const criticJoints = { quill: [7 * TX, 22 * TX, 4.5 * TX] } as const;
+
+const temper = memory({ swing: 0, out: 0, last: 0, since: 9 });
+
+export const criticMotion: Motion = r => {
+  const q = temper(r), struck = q.last > 0.8 && r.pulse < 0.15;
+  q.since = struck ? 0 : q.since + r.dt;
+  q.last = r.pulse;
+  if (struck) {
+    r.mote(null, [-1, 18, 5], { color: edge, size: 1.6, life: 1.3, v: [-0.35, -0.35, 0.3], drift: 0.1 });
+  }
+  const judging = r.pulse > 0.15, slashing = q.since < 0.35, noting = q.since < 1.8;
+  const swing = judging ? 0.75 * r.pulse : slashing ? -0.75 : noting ? -0.16 + 0.12 * r.wave(3.2) : 0;
+  q.swing = toward(q.swing, swing, slashing && !judging ? 34 : judging ? 18 : 10, r.dt);
+  q.out = toward(q.out, judging ? r.pulse : 0, 14, r.dt);
+  r.turn('quill', 0, 0, q.swing);
+  r.shift('quill', -0.6 * q.out, 3 * q.out, 0);
+};

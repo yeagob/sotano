@@ -28,14 +28,14 @@ const before: ModelPart[] = [
 function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
   // An ally instead uses the original ranged wind-up and 2.4 s cooldown.
   const windup = view.allied ? 0.6 : 0.62;
-  const start = view.allied ? 0 : 0.98;
+  const start = view.allied ? 0 : 0.1;
   const beat = (t - start) % (view.allied ? 3 : 2.86);
   const state = !action || beat < 0 || (!view.allied && beat >= 2.62) ? 'orbit'
     : beat <= windup + 1e-9 ? 'tell' : view.allied ? 'strafe' : 'recover';
   const pulse = state === 'tell' ? Math.min(1, beat / windup)
     : action && !view.allied && beat >= 0 ? 0.08 : 0;
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
-  return state;
+  return { state: view.allied && state === 'tell' ? 'windup' : state, pulse, speed: state === 'orbit' || state === 'strafe' ? 0.9 : 0 };
 }
 
 export default { id: 'critic', before, span: 2.85, center: 1.08, pose };

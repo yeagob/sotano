@@ -1,5 +1,5 @@
 import { phrase, clearLine } from '../../enemies/choreography';
-import { criticLight } from './critic-light';
+import { criticJoints, criticLight, criticMotion } from './critic-light';
 import { ranged } from '../../enemies/behaviours';
 import { defineEnemy } from '../../enemies/types';
 
@@ -27,4 +27,6 @@ export default defineEnemy({
   elements: { fire: { harm: 2, path: 'avoid' }, lava: { harm: 2, path: 'avoid' }, water: { speed: 0.45, path: 'cross' } },
   surface: '01L',
   model: criticLight,
+  joints: criticJoints,
+  motion: criticMotion,
 });
