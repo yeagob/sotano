@@ -1,8 +1,8 @@
-import { pal } from '../palette';
+import { thresholdGuardianLight } from './threshold-guardian-light';
 import { phased } from '../../enemies/behaviours';
 import { bars, charge, combo, fan, moveset, nova, slam } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
-import { defineEnemy, TX } from '../../enemies/types';
+import { defineEnemy } from '../../enemies/types';
 
 // The gate at the edge of change, on the route of shadow (docs/design/built/bosses/THRESHOLD-GUARDIAN.md). 1 Bars: bars of force cross
 // the room where you stand, in grids; it walks after you. 2 Tests: volleys across the room, aimed
@@ -49,12 +49,6 @@ export default defineEnemy({
       }),
     ],
   }), { kind: 'dash', dist: 4, tell: 0.3, seconds: 0.3, cooldown: 2 }),
-  model: [
-    { size: [6 * TX, 40 * TX, 8 * TX], pos: [-8 * TX, 20 * TX, 0], color: pal('husk.doubt.base'), name: 'body' },
-    { size: [6 * TX, 40 * TX, 8 * TX], pos: [8 * TX, 20 * TX, 0], color: pal('husk.doubt.base') },
-    { size: [26 * TX, 6 * TX, 8 * TX], pos: [0, 40 * TX, 0], color: pal('husk.doubt.hi') },
-    { size: [8 * TX, 8 * TX, TX / 2], pos: [0, 26 * TX, 4.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-1.5 * TX, 27 * TX, 4.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [1.5 * TX, 27 * TX, 4.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-  ],
+  model: thresholdGuardianLight,
+  surface: '01L',
 });
