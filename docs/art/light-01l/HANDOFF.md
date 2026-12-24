@@ -9,13 +9,6 @@ Canonical branch: `feature/1259-light-distraction` (historical name, now all thr
 - **Another environment working in parallel:** fetch this branch, take the first ID of a family that has no row in Active records, push its reservation row alone, and only then start work.
 - Viewer: `tools/creature-viewer/{index.html,studio.js,prepare.mjs,offline.mjs,room.js,check.mjs,before.ts,entries/}`. The owner-private ChatGPT Site revision 1 is deprecated and retained only as historical reference. Use the Claude V2 viewer from the canonical branch for all current reviews; do not update or direct new work to V1. V1 does not prove new proposals are live. The canonical viewer opens with 01L only and keeps earlier models under Anteriores. Build it with `node tools/creature-viewer/offline.mjs`, which writes `.local/Visor-01L.html`, and use it for the current review in the Claude V2 viewer. Share real screenshots in the owner’s private chat; no automatic Vercel deployments, no production release. Viewer URL is shared privately with owner.
 
-## Contents
-
-- [Coordination across environments · 24 Dec 16:00 CET](#coordination-across-environments--24-dec-1600-cet) · line 19
-- [Shared parallel workflow](#shared-parallel-workflow) · line 23
-- [Next action](#next-action) · line 29
-- [Second pass, after all IDs have a 01L model](#second-pass-after-all-ids-have-a-01l-model) · line 36
-
 ## Coordination across environments · 24 Dec 16:00 CET
 
 The Dot delivered `critic`, `hoard` and `delver`, approved by the owner, and then released its other reservations when its quota ended. Catalogue rows are the asynchronous ownership locks: check current remote HEAD, reserve before editing, synchronize with the coordinator, and never overwrite another lane's files. The Dot coordinator publishes one checkpoint per candidate in this same branch and posts meaningful status updates to issue #1259. The owner now requests real screenshots in the private chat, in addition to the V2 viewer. Use the catalogue as the only state source.
