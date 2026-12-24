@@ -1,5 +1,6 @@
 import { pal } from '../palette';
-import { shadowLight } from './shadow-light';
+import { shadowTell } from './shadow-tell';
+import { shadowJoints, shadowLight, shadowMotion } from './shadow-light';
 import { wobble } from '../../enemies/behaviours';
 import { evading, evasive, type Dodge } from '../../enemies/evade';
 import { BOMB_FUSE } from '../../game/bomb';
@@ -118,6 +119,7 @@ function shoot(e: Enemy, ctx: EnemyCtx, h: Mind, x: number, y: number, z: number
   const dx = x - b.x, dz = z - b.z, l = Math.hypot(dx, dz) || 1;
   const base = Math.atan2(dz, dx), dy = (y - from) / l;
   h.fired++;
+  shadowTell(e.id).shots++;
   const seed = m.shot.seed && h.fired % 5 === 0 ? SEED * POINTS_PER_DAMAGE : 0;
   m.shot.strands.forEach((share, k) => {
     const a = base + (k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * FAN);
@@ -128,7 +130,9 @@ function shoot(e: Enemy, ctx: EnemyCtx, h: Mind, x: number, y: number, z: number
 /** A stroke of its weapon toward where you stand now: the strike's own lead is its tell. Returns its seconds. */
 function stroke(e: Enemy, ctx: EnemyCtx, m: Mirror, you: TargetView): number {
   const b = e.body, dx = you.x - b.x, dz = you.z - b.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
-  const damage = strokeDamage(m, m.weapon);
+  const damage = strokeDamage(m, m.weapon), tell = shadowTell(e.id);
+  tell.strokes++;
+  tell.lead = m.weapon === 'beam' ? m.charge : m.weapon === 'greatcut' ? GREATCUT.lead : BLADE.lead;
   if (m.weapon === 'beam') {
     ctx.strike(e, { lead: m.charge, live: BEAM.live, damage, shape: { kind: 'line', x0: b.x, z0: b.z, x1: b.x + ux * BEAM.length, z1: b.z + uz * BEAM.length, y: b.y, width: BEAM.width } });
     return m.charge + BEAM.live;
@@ -146,6 +150,7 @@ function stroke(e: Enemy, ctx: EnemyCtx, m: Mirror, you: TargetView): number {
 function ring(e: Enemy, ctx: EnemyCtx, h: Mind, r: number) {
   if (h.ringT > 0) return;
   h.ringT = RING.every;
+  shadowTell(e.id).rings++;
   const b = e.body;
   ctx.strike(e, { lead: RING.lead, live: RING.live, damage: RING.damage, shape: { kind: 'ring', x: b.x, y: b.y, z: b.z, r: 0.3, grow: (r - 0.3) / RING.live, width: 0.4, height: 1 } });
 }
@@ -154,6 +159,7 @@ function ring(e: Enemy, ctx: EnemyCtx, h: Mind, r: number) {
 function bomb(e: Enemy, ctx: EnemyCtx, h: Mind) {
   const b = e.body;
   h.bombs--; h.bombT = BOMB_EVERY;
+  shadowTell(e.id).bombs++;
   h.bomb = { x: b.x, z: b.z, t: BOMB_FUSE };
   ctx.placeBomb(e, h.mirror.bomb);
 }
@@ -161,6 +167,7 @@ function bomb(e: Enemy, ctx: EnemyCtx, h: Mind) {
 /** Its missile, lobbed to where you stand: its landing is marked while it flies, and it bursts there. */
 function missile(e: Enemy, ctx: EnemyCtx, h: Mind, you: TargetView) {
   h.bombs--; h.missileT = MISSILE_EVERY;
+  shadowTell(e.id).missiles++;
   ctx.rain(e, you.x, you.y, you.z, h.mirror.bomb.damage);
 }
 
@@ -261,10 +268,12 @@ const fights: Behaviour = {
 
     const self = ctx.near(e);
     const still = !!self && Math.hypot(self.vx ?? 0, self.vz ?? 0) < 0.2;
-    if (self && still && e.hp <= e.maxHp / 3) { yieldTo(e, ctx, self); return; }
+    if (self && still && e.hp <= e.maxHp / 3) { shadowTell(e.id).ready = 9; yieldTo(e, ctx, self); return; }
     e.timer = 0;
 
-    const you = ctx.target(e);
+    const you = ctx.target(e), tell = shadowTell(e.id);
+    tell.ready = you && !m.harmless && (m.weapon === 'intent' || m.weapon === 'blade') && ctx.dist(e, you) <= m.shot.range
+      ? Math.max(h.idle, h.next) : 9;
     if (!you) { e.wishX = 0; e.wishZ = 0; e.pulse = 0; return; }
     summon(e, ctx, h);
     const d = ctx.dist(e, you);
@@ -347,4 +356,6 @@ export default defineEnemy({
   },
   model: shadowLight,
   surface: '01L',
+  joints: shadowJoints,
+  motion: shadowMotion,
 });
