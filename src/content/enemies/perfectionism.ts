@@ -1,5 +1,5 @@
 import { vault } from '../../enemies/vault';
-import { perfectionismLight } from './perfectionism-light';
+import { perfectionismJoints, perfectionismLight, perfectionismMotion } from './perfectionism-light';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy } from '../../enemies/types';
 
@@ -18,5 +18,7 @@ export default defineEnemy({
   drops: { heart: 0.1, key: 0.05 },
   behaviour: vault('square-punch', chase({})),
   model: perfectionismLight,
+  joints: perfectionismJoints,
+  motion: perfectionismMotion,
   surface: '01L',
 });

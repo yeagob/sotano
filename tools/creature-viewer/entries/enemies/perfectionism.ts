@@ -24,14 +24,14 @@ const before: ModelPart[] = [
 ];
 
 function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
-  const beat = t % 4.1;
-  const state = view.allied || !action || beat < 0.7 ? 'walk' : beat < 1.46 ? 'tell' : beat < 2.5 ? 'dash' : 'rest';
-  const pulse = state === 'tell' ? (beat - 0.7) / 0.76 : state === 'dash' ? 1 : 0;
+  const beat = t % 3;
+  const state = view.allied || !action || beat < 0.05 ? 'walk' : beat < 0.81 ? 'tell' : beat < 1.56 ? 'dash' : 'rest';
+  const pulse = state === 'tell' ? (beat - 0.05) / 0.76 : state === 'dash' ? 1 : 0;
   const swing = state === 'walk' ? 0.2 * Math.sin(t * 9) : state === 'dash' ? 0.5 * Math.sin(t * 9) : 0;
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
   for (const leg of view.parts.get('legL') ?? []) leg.rotation.x = swing;
   for (const leg of view.parts.get('legR') ?? []) leg.rotation.x = -swing;
-  return state;
+  return { state, pulse };
 }
 
 export default { id: 'perfectionism', before, span: 2.85, center: 0.95, pose };
