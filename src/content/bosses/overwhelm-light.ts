@@ -33,7 +33,7 @@ export const overwhelmLight: ModelPart[] = [
   box([-8.5, 22.5, 1.5], [2, 2, 1], light, { glow: true, name: 'tell' }),
   box([-0.5, 22, 1.5], [2, 2, 1], light, { glow: true, name: 'tell' }),
   box([-4.5, 12.5, 0], [8, 8, 1.5], socket, { inlay: true }),
-  box([-4.5, 10, 0.75], [5, 2, 1], wave, { glow: true, name: 'core' }),
+  box([-4.5, 10, 0.75], [5, 2, 1], wave, { glow: true, name: 'core', eye: false }),
 
   box([10.5, 27, -1], [8, 2.5, 4], pal('paper.base'), { rot: [0, 0, -0.2], joint: 'boat' }),
   box([11, 30, -1], [4, 5, 1.5], pal('paper.hi'), { rot: [0, 0, -0.2], joint: 'boat' }),

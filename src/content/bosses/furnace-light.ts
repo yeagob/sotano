@@ -24,7 +24,7 @@ export const furnaceLight: ModelPart[] = [
 
   box([0, 9.75, 9], [16, 14, 4], iron),
   box([0, 9.5, 10.5], [12, 10, 2], socket, { inlay: true }),
-  box([0, 7.5, 11.5], [6, 5, 1], pal('cold.white'), { glow: true, name: 'core' }),
+  box([0, 7.5, 11.5], [6, 5, 1], pal('cold.white'), { glow: true, name: 'core', eye: false }),
   box([-3.5, 12.75, 11.5], [2, 3, 1.5], iron),
   box([0, 13.25, 11.5], [2, 2, 1.5], iron),
   box([3.5, 12.75, 11.5], [2, 3, 1.5], iron),

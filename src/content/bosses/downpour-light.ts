@@ -39,9 +39,9 @@ export const downpourLight: ModelPart[] = [
   box([-4, 17, -8], [1, 6, 1], rain),
   box([9, 18, 5], [1, 6, 1], rain),
 
-  box([2.5, 18, 4], [2.5, 6, 2.5], foam, { rot: [0, 0, -0.45], glow: true, name: 'core', joint: 'bolt' }),
-  box([2, 13.5, 4], [2, 6, 2], foam, { rot: [0, 0, 0.5], glow: true, name: 'core', joint: 'bolt' }),
-  box([2.5, 9.5, 4], [1.5, 5, 1.5], foam, { rot: [0, 0, -0.35], glow: true, name: 'core', joint: 'bolt' }),
+  box([2.5, 18, 4], [2.5, 6, 2.5], foam, { rot: [0, 0, -0.45], glow: true, name: 'core', eye: false, joint: 'bolt' }),
+  box([2, 13.5, 4], [2, 6, 2], foam, { rot: [0, 0, 0.5], glow: true, name: 'core', eye: false, joint: 'bolt' }),
+  box([2.5, 9.5, 4], [1.5, 5, 1.5], foam, { rot: [0, 0, -0.35], glow: true, name: 'core', eye: false, joint: 'bolt' }),
 ];
 
 export const downpourJoints = {

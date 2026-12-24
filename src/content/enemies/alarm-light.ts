@@ -30,7 +30,7 @@ export const alarmLight: ModelPart[] = [
   box([0, 15, 0], [8, 1.5, 2.5], rim),
   box([0, 8, 3.5], [7.5, 4, 1.5], pal('ink.void'), { inlay: true }),
   eye(-1.75, 8, 4.25, 2.5), eye(1.75, 8, 4.25, 2.5),
-  box([0, 2, 3], [3, 3, 3], pal('captive.ember'), { glow: true, name: 'core' }),
+  box([0, 2, 3], [3, 3, 3], pal('captive.ember'), { glow: true, name: 'core', eye: false }),
   box([6.5, 9, 0], [2, 8, 2.5], night, { rot: [0, 0, -0.35] }),
   box([8.5, 13.5, 0], [6, 3.5, 4], iron, { rot: [0, 0, -0.35] }),
   box([-5.5, 8.5, 0], [3, 2.5, 2.5], night, { rot: [0, 0, -0.3] }),

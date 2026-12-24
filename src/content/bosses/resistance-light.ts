@@ -43,7 +43,7 @@ export const resistanceLight: ModelPart[] = [
   box([0, 17, 9.5], [3, 3, 1], pal('el.water.foam'), { rot: diamond, glow: true, joint: 'lock' }),
   box([0, 17, 10], [1, 2, 0.5], socket, { inlay: true, joint: 'lock' }),
   // The seam echoes the existing windup. No extra target, halo or timer.
-  box([0, 11, 6.25], [1, 6.5, 1.5], edge, { name: 'core', glow: true }),
+  box([0, 11, 6.25], [1, 6.5, 1.5], edge, { name: 'core', eye: false, glow: true }),
 ];
 
 export const resistanceJoints = {

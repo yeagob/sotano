@@ -53,7 +53,7 @@ export const criticLight: ModelPart[] = [
   // The vane braces the shaft against the page edges. The nib shares the
   // shaft angle and lights with the eyes, with a separate halo at the tip.
   box([4.5, 17.5, 5], [1.5, 11, 1], ink, { name: 'point', rot: slant }),
-  box([2, 13, 5], [2, 2, 1.5], pal('cold.white'), { ...tell, rot: slant }),
+  box([2, 13, 5], [2, 2, 1.5], pal('cold.white'), { ...tell, eye: false, rot: slant }),
   box([6, 20.5, 4], [4, 6.5, 2.5], steel, { rot: slant }),
   box([8, 23, 5], [2, 6, 2], pal('cold.body'), { rot: [0, 0, -0.61] }),
 ];

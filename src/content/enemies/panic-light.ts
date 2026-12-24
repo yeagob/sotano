@@ -22,7 +22,7 @@ function eye(x: number, y: number): ModelPart {
 export const panicLight: ModelPart[] = [
   box([-2, 8, 0], [8, 8.5, 8.5], husk, { name: 'body' }),
   box([4.5, 8.5, 0], [3, 8.5, 8], crust, { rot: [0, 0, -0.1] }),
-  box([2.5, 8, 0], [1.5, 8, 7.5], flare, { glow: true, name: 'core' }),
+  box([2.5, 8, 0], [1.5, 8, 7.5], flare, { glow: true, name: 'core', eye: false }),
   box([-2, 8.5, 4], [6.5, 7, 1.5], pal('ink.void'), { inlay: true }),
   eye(-3.75, 9.25), eye(-0.5, 9.75),
   box([-2, 6, 4], [4.5, 1, 2], bone),

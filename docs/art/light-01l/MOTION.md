@@ -23,6 +23,26 @@ The owner asked on 2026-12-24 for a second pass over every approved model: anima
 - The viewer runs the same function. An entry's `pose` can return an object with those fields to show a real attack.
 - **The Action button plays the main gesture.** It calls `pose` with `action` true and `t` from zero. The wind-up starts within 0.2 seconds, then strike and recovery, in a loop of at most three seconds. Beings of the imagination have one too. The viewer leaves out the telegraph's swell, because the owner found it hid the gesture, so the gesture must read on its own.
 
+## Faces and moods
+
+The owner asked on 2026-12-24 for expressive eyes: they blink, look about calmly, and the face changes at key moments. `src/render/face.ts` does it for every 01L model with eyes, by reshaping the eyes it already has, at no extra draw call. The bar is the being's life: harm drains it to 0, love fills it to 1, and it starts at 0.5.
+
+| Mood | When | Eyes by default |
+|---|---|---|
+| `calm` | Nothing is happening | Blink about every 4 seconds, look to one side now and then |
+| `attack` | The telegraph of a real attack | Fixed on the player, lids narrow and slant |
+| `hurt` | 0.45 seconds after harm | A squint |
+| `touched` | 0.8 seconds after love | Wide and surprised, then a slow blink |
+| `furious` | Bar under 0.25 | Hard slant, restless glances, few blinks |
+| `soft` | Bar over 0.75, almost a friend | Relaxed lids, slow blinks |
+| `friend` | It is an ally | A smile from the lower lid |
+| `afraid` | A peaceful being badly hurt | Wide, raised inwards, quick glances |
+
+- **Personality:** a definition's `face` sets its own `blink` and `glance` seconds, `reach` and any mood's shape. Inertia should be slow, Panic restless.
+- **More than eyes:** `motion` reads `rig.mood`, `rig.hurt` and `rig.touched` to move brows, mouths, hands or posture, and can call `rig.look`, `rig.express` and `rig.blink`. Every boss should show each mood with its face or body, and so should any projection with a face.
+- **What counts as an eye:** glowing parts named `tell`, `eye` or `core`. Set `eye: false` on a light that is not one and `eye: true` on an unnamed eye. A look stays inside the dark socket around the eye.
+- The viewer's mood menu shows them all.
+
 ## Records
 
 Four lanes, each with its own IDs, so no two agents touch the same files:
@@ -42,14 +62,14 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `inertia` | Inercia | Boss | Awaiting owner | Sprout and moss lag as it rolls and whip forward as it stops. One leaf |
 | `insatiable` | El Insaciable | Boss | Awaiting owner | The jaw gapes as it breathes in and snaps shut. Crumbs fly in |
 | `downpour` | El Aguacero | Boss | Awaiting owner | The cloud swells and wrings itself out. Fine drops |
-| `hoard` | El Acaparador | Boss | In progress |  |
+| `hoard` | El Acaparador | Boss | Awaiting owner | Hugs its freight, which rattles, and bursts open. Splinters |
 | `overwhelm` | Desbordar | Boss | Awaiting owner | The crest rears and breaks over its eyes, the paper boat lurches. Foam |
 | `threshold-guardian` | El Guardián del Umbral | Boss | Awaiting owner | The palm thrusts forward to say stop as the portcullis drops. Stone dust |
 | `grudge` | El Rencor | Boss | Awaiting owner | The blades work loose, shoot out as it erupts and fall back. Clods of mud |
 | `old-rule` | La Vieja Regla | Boss | Awaiting owner | The ruler rises and knocks the floor as the ring lands. Chalk dust |
 | `verdict` | El Veredicto | Boss | Awaiting owner | The gavel rises and lands as the sentence goes out. Scraps of paper |
 | `furnace` | El Horno | Boss | Awaiting owner | The door clamps and bursts open, the needle climbs, the chimney coughs. Ash |
-| `impostor` | El Impostor | Boss | In progress |  |
+| `impostor` | El Impostor | Boss | Awaiting owner | Its false smile stretches, then flips into a frown. Pale flakes |
 | `many-faces` | Muchas Caras | Boss | In progress |  |
 | `shadow` | La Sombra | Boss | In progress |  |
 | `chirper` | Grillo de sótano | Imagination | Awaiting owner | Stops to listen, antennae up and tilted. A thin pale green spark |

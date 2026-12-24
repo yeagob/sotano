@@ -29,7 +29,7 @@ const BASE: Record<Mood, Expression> = {
   hurt: { open: 0.5, slant: 0.35, cheek: 0.28 },
   touched: { open: 1, slant: -0.45, cheek: 0 },
   furious: { open: 0.86, slant: 0.95, cheek: 0.05 },
-  soft: { open: 0.72, slant: -0.5, cheek: 0.12 },
+  soft: { open: 0.84, slant: -0.5, cheek: 0.14 },
   friend: { open: 0.88, slant: -0.25, cheek: 0.24 },
   afraid: { open: 1, slant: -0.7, cheek: 0 },
 };
