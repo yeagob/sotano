@@ -23,7 +23,7 @@ function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
   for (const arm of view.parts.get('armL') ?? []) arm.rotation.x = -swing;
   for (const arm of view.parts.get('armR') ?? []) arm.rotation.x = swing;
-  return action ? 'inhale' : 'hover';
+  return { state: action ? 'inhale' : 'hover', pulse: action ? pulse : 0 };
 }
 
 export default { id: 'craving', before, span: 2.2, center: 0.62, pose };

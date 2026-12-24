@@ -1,5 +1,5 @@
 import { owned } from '../../enemies/choreography';
-import { cravingLight } from './craving-light';
+import { cravingJoints, cravingLight, cravingMotion } from './craving-light';
 import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const craving: Behaviour = {
@@ -62,5 +62,7 @@ export default defineEnemy({
     },
   },
   model: cravingLight,
+  joints: cravingJoints,
+  motion: cravingMotion,
   surface: '01L',
 });
