@@ -102,6 +102,17 @@ async function encounter() {
         base.group.removeFromParent(); a.visible = true;
       }
       if (shown > 25 && Object.keys(images).length < 12 && !images['1-' + label]) orbit('1-' + label, .5);
+      if (e.spec.split && shown === 700) {
+        const [x, y, z] = [e.body.x, e.body.y, e.body.z];
+        g.hurtEnemy(e, 1, 0, 0);
+        sb.step(50);
+        const kin = g.enemies.list.filter(k => k.alive && e.spec.split.includes(k.def));
+        if (kin.length !== e.spec.split.length) throw Error('Split did not happen');
+        a.position.set(x, y, z);
+        orbit('2-split', .5, 2.6);
+        history.push(i + ' split ' + kin.map(k => k.def).join(' '));
+        break;
+      }
       if (id === 'autopilot' && shown === 60) {
         const l = Math.hypot(e.body.vx, e.body.vz) || 1;
         g.player.body.x = e.body.x + e.body.vx / l * 2.6; g.player.body.z = e.body.z + e.body.vz / l * 2.6;
