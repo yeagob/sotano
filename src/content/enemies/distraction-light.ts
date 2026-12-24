@@ -30,18 +30,18 @@ export const distractionLight: ModelPart[] = [
   eye(-1.5, 2.75),
   eye(1.5, 3),
 
-  // Upright stepped crown, then two angled cheeks ending behind the sleeve.
-  box([0, 4.5, 0], [6.5, 1.5, 2.5], facet),
-  box([-3, 3.5, -1], [2, 3.5, 3.5], facet, [-0.18, -0.12, 0.27]),
-  box([3, 2.5, -0.5], [1, 3.5, 3], facet, [0.05, 0.06, -0.06]),
+  // Crown stepped inside the shell, then two angled cheeks ending behind the sleeve.
+  box([0, 4.5, 0], [5.5, 1.5, 2.5], facet),
+  box([-3, 3.5, -0.6], [1.5, 3.5, 2.5], facet, [-0.18, -0.12, 0.27]),
+  box([3, 2.5, -0.4], [1, 3.5, 2.5], facet, [0.05, 0.06, -0.06]),
 
   // Two swept banks of tumbling crystal, fixed in the same diagonal as the dart.
   box([-4, 4, -2], [4, 3, 4], body, [0.18, 0.24, 0.55]),
-  box([-5, 5, -3.5], [3, 2.5, 3], facet, [0.36, 0.09, 0.26]),
+  box([-4.75, 5, -3.5], [3, 2.5, 3], facet, [0.36, 0.09, 0.26]),
   box([-6.5, 5.5, -4.5], [2, 1.5, 2], rim, [0.18, -0.06, -0.03]),
   box([3.5, 1, -1.5], [2.5, 2, 2.5], body, [0.18, 0.24, 0.55]),
   box([5, 0.5, -2.5], [2, 1.5, 2], facet, [0.36, 0.09, 0.26]),
-  // The two loose sparks stay in the opaque batch, never across the eyes.
-  box([-5.5, .5, 0], [.5, .5, .5], rim, [.4, .15, .54]),
-  box([4.5, 5.75, -2.5], [.5, .5, .5], rim, [.25, .19, .42]),
+  // The two loose sparks trail the tip of each bank in the opaque batch, never across the eyes.
+  box([-7.6, 6.3, -6.1], [.5, .5, .5], rim, [.4, .15, .54]),
+  box([6.1, 0.1, -4.2], [.5, .5, .5], rim, [.25, .19, .42]),
 ];
