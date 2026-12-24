@@ -23,20 +23,29 @@ The owner asked on 2026-12-24 for a second pass over every approved model: anima
 
 ## Records
 
+Four lanes, each with its own IDs, so no two agents touch the same files:
+
+| Lane | Takes |
+|---|---|
+| Bosses A | `old-rule`, `grudge`, `furnace`, `resistance`, `inertia`, then `hoard` and `impostor` |
+| Bosses B | `insatiable`, `downpour`, `overwhelm`, `threshold-guardian`, `verdict`, then `many-faces` and `shadow`, then projections from the end of the list |
+| Beings | The thirteen beings in order, then projections from the middle of the list |
+| Projections | The projections in order |
+
 Set In progress and push that row alone before you start. States: Waits for its model → Free → In progress → Awaiting owner → Approved.
 
 | ID | Name | Family | State | Motion and motes |
 |---|---|---|---|---|
 | `resistance` | Resistencia | Boss | In progress |  |
 | `inertia` | Inercia | Boss | In progress |  |
-| `insatiable` | El Insaciable | Boss | Free |  |
-| `downpour` | El Aguacero | Boss | Free |  |
+| `insatiable` | El Insaciable | Boss | In progress |  |
+| `downpour` | El Aguacero | Boss | In progress |  |
 | `hoard` | El Acaparador | Boss | Free |  |
-| `overwhelm` | Desbordar | Boss | Free |  |
-| `threshold-guardian` | El Guardián del Umbral | Boss | Free |  |
+| `overwhelm` | Desbordar | Boss | In progress |  |
+| `threshold-guardian` | El Guardián del Umbral | Boss | In progress |  |
 | `grudge` | El Rencor | Boss | In progress |  |
 | `old-rule` | La Vieja Regla | Boss | In progress |  |
-| `verdict` | El Veredicto | Boss | Free |  |
+| `verdict` | El Veredicto | Boss | In progress |  |
 | `furnace` | El Horno | Boss | In progress | Chimney breathes, needle shakes. Smoke |
 | `impostor` | El Impostor | Boss | Free |  |
 | `many-faces` | Muchas Caras | Boss | Free |  |
