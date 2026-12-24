@@ -1,4 +1,4 @@
-import { drifterLight } from './drifter-light';
+import { drifterJoints, drifterLight, drifterMotion } from './drifter-light';
 import { wander } from '../../enemies/behaviours';
 import { defineEnemy } from '../../enemies/types';
 
@@ -16,5 +16,7 @@ export default defineEnemy({
   maxFloor: 6,
   behaviour: wander({ hover: 2.2, near: 3, far: 7 }),
   model: drifterLight,
+  joints: drifterJoints,
+  motion: drifterMotion,
   surface: '01L',
 });

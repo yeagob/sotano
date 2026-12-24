@@ -3,6 +3,7 @@ import def from '../src/content/creatures/drifter';
 import { TX } from '../src/enemies/types';
 import { buildModel, paintAllied } from '../src/entities/enemies';
 import entry from '../tools/creature-viewer/entries/creatures/drifter';
+import { perform } from './helpers/being-motion';
 import { drawn, loose, lowest, shimmers } from './helpers/light-model';
 
 it('keeps the definition, the animated parts and a small budget', () => {
@@ -11,7 +12,7 @@ it('keeps the definition, the animated parts and a small budget', () => {
     size: [0.34, 0.12], contactDamage: 0, cost: 99, minFloor: 5, maxFloor: 6, surface: '01L',
   });
   const view = buildModel(def, 'black', true, true), cost = drawn(view);
-  expect(cost.calls).toBe(5);
+  expect(cost.calls).toBe(7);
   expect(cost.triangles).toBeLessThanOrEqual(222);
   expect([...view.parts.keys()].sort()).toEqual(['tell']);
   expect(view.halos).toHaveLength(0);
@@ -43,4 +44,16 @@ it('keeps its dark eyes under frost and returns to the baked colours', () => {
   expect(view.paints.filter(p => !p.frosts).map(p => p.mat.color.getHex())).toEqual(dark);
   paintAllied(view, false, false);
   expect(state()).toBe(original);
+});
+
+it('catches a gust with its tail and its wing tips', () => {
+  const tail = perform(def, 'tail'), tips = perform(def, 'tips');
+  expect(tail.y[0]).toBeLessThan(-0.6);
+  expect(tail.y[1]).toBeGreaterThan(0.6);
+  expect(tail.x[1]).toBeCloseTo(0.7);
+  expect(tips.tall[1]).toBeGreaterThan(2.8);
+  expect(tail.attached && tips.attached).toBe(true);
+  expect(tail.low).toBeGreaterThanOrEqual(0);
+  expect(tail.every).toBeGreaterThan(4);
+  expect(tail.peak).toBe(1);
 });
