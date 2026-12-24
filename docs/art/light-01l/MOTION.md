@@ -37,18 +37,18 @@ Set In progress and push that row alone before you start. States: Waits for its 
 
 | ID | Name | Family | State | Motion and motes |
 |---|---|---|---|---|
-| `resistance` | Resistencia | Boss | In progress |  |
-| `inertia` | Inercia | Boss | In progress |  |
+| `resistance` | Resistencia | Boss | Awaiting owner | The lintel lifts and the lock turns, then both slam on the strike. Plaster |
+| `inertia` | Inercia | Boss | Awaiting owner | Sprout and moss lag as it rolls and whip forward as it stops. One leaf |
 | `insatiable` | El Insaciable | Boss | In progress |  |
 | `downpour` | El Aguacero | Boss | In progress |  |
-| `hoard` | El Acaparador | Boss | Free |  |
+| `hoard` | El Acaparador | Boss | In progress |  |
 | `overwhelm` | Desbordar | Boss | In progress |  |
 | `threshold-guardian` | El Guardián del Umbral | Boss | In progress |  |
-| `grudge` | El Rencor | Boss | In progress |  |
-| `old-rule` | La Vieja Regla | Boss | In progress |  |
+| `grudge` | El Rencor | Boss | Awaiting owner | The blades work loose, shoot out as it erupts and fall back. Clods of mud |
+| `old-rule` | La Vieja Regla | Boss | Awaiting owner | The ruler rises and knocks the floor as the ring lands. Chalk dust |
 | `verdict` | El Veredicto | Boss | In progress |  |
-| `furnace` | El Horno | Boss | In progress | Chimney breathes, needle shakes. Smoke |
-| `impostor` | El Impostor | Boss | Free |  |
+| `furnace` | El Horno | Boss | Awaiting owner | The door clamps and bursts open, the needle climbs, the chimney coughs. Ash |
+| `impostor` | El Impostor | Boss | In progress |  |
 | `many-faces` | Muchas Caras | Boss | Free |  |
 | `shadow` | La Sombra | Boss | Free |  |
 | `chirper` | Grillo de sótano | Imagination | In progress |  |
