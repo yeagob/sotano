@@ -30,3 +30,15 @@ export function strikeBeat(r: Rig): Readonly<Beat> {
 
 export const blow = (since: number, hold = 0.14, back = 0.4) =>
   since < 0.05 ? since / 0.05 : since < 0.05 + hold ? 1 : Math.max(0, 1 - (since - 0.05 - hold) / back) ** 2;
+
+const tells = new WeakMap<Rig, { last: number; since: number; wind: number }>();
+
+export function tellBeat(r: Rig): Readonly<{ since: number; wind: number }> {
+  let b = tells.get(r);
+  if (!b) tells.set(r, b = { last: 0, since: 9, wind: 0 });
+  b.since += r.dt;
+  if (b.last > 0.7 && r.pulse < 0.3) { b.since = 0; b.wind = 0; }
+  b.wind = Math.max(r.pulse, b.wind - r.dt * 5);
+  b.last = r.pulse;
+  return b;
+}

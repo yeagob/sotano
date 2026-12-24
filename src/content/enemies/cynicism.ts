@@ -1,5 +1,5 @@
 import { phrase, field } from '../../enemies/choreography';
-import { cynicismLight } from './cynicism-light';
+import { cynicismJoints, cynicismLight, cynicismMotion } from './cynicism-light';
 import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const drain: Behaviour = {
@@ -42,4 +42,6 @@ export default defineEnemy({
   }),
   model: cynicismLight,
   surface: '01L',
+  joints: cynicismJoints,
+  motion: cynicismMotion,
 });

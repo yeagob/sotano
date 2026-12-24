@@ -15,11 +15,10 @@ const before: ModelPart[] = [
 ];
 
 function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
-  const beat = t % 3.2;
-  const warning = action && beat >= 1 && beat < 1.7;
-  const pulse = warning ? (beat - 1) / 0.7 : 0;
+  const beat = t % 2.6;
+  const pulse = action && beat >= 0.1 && beat < 0.8 ? (beat - 0.1) / 0.7 : 0;
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
-  return warning ? 'dim' : action && beat >= 1.7 ? 'recover' : 'back';
+  return { state: 'move', pulse, speed: 0 };
 }
 
 export default { id: 'cynicism', before, span: 2.8, center: .75, pose };
