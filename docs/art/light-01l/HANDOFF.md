@@ -18,7 +18,7 @@ Every status update records stable ID, family, owner/state, base SHA, checkpoint
 ## Next action
 
 1. Finish the reserved IDs and integrate one commit per ID.
-2. Publish the current viewer on the existing Site and tell the owner once it is visible.
+2. The owner reviews in a private Claude copy of this viewer (V2, updated by the Claude integrator after each wave). The ChatGPT Site still shows V1 and can be updated from the same build.
 3. Collect the owner's decision per model in the catalogue.
 4. Reserve the next IDs. After approval, recapture that ID's bestiary plate and book images and update its look in `docs/design/built/`.
 
