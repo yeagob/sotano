@@ -32,7 +32,8 @@ const mat=new T.ShaderMaterial({
   }`
 });
 const bg=new T.Mesh(new T.PlaneGeometry(2,2),mat); bg.frustumCulled=false; bg.renderOrder=-999;scene.add(bg);
-const sparks=new Particles(scene,200);
+const sparks=new Particles(scene,200),floor=new T.Plane(new T.Vector3(0,1,0));
+renderer.localClippingEnabled=true;sparks.mesh.material.clippingPlanes=[floor];
 const entries = Object.values(import.meta.glob('./entries/*/*.ts', { eager:true })).map(m => m.default);
 const families = [ENEMIES, BOSSES, CREATURES];
 const names = new Map(catalogue.split('\n').filter(line => line.startsWith('| [')).map(line => {
@@ -110,6 +111,7 @@ function draw({id=st.id,s=st.s,t=0,yaw=-.48,pitch=.23,pulse=0,motion=0,w=innerWi
   a.rotation.y=yaw;
   a.position.y=-center*(active.view?.group.scale.y??(1+.2*pulse))+(f===1?0:.012*Math.sin(3*t));
   a.position.x=id==='distraction'?.025:0;
+  floor.constant=-(f===0?Math.min(-center,-.29*span):a.position.y);
   active.life?.(t,pulse,state);
   camera.aspect=w/h;camera.updateProjectionMatrix();
   const r=scale*.5/Math.tan(camera.fov*Math.PI/360);
