@@ -18,24 +18,28 @@ const before: ModelPart[] = [
 
 const hot = new Color(pal('cold.white'));
 
-type View = ReturnType<typeof buildModel>;
+export type View = ReturnType<typeof buildModel>;
 
-// Phase-one single ram. A short illustrative run between the actual
-// 0.65 s windup and 0.9 s recovery. The viewer controls heading and time.
-function pose(view: View, t: number, action: boolean) {
-  const beat = t % 3;
-  const walking = action && (beat < 0.9 || (beat >= 1.55 && beat < 2.1));
-  const swing = walking ? Math.sin(t * 9) * 0.5 : 0;
-  const pulse = !action ? 0 : beat < 0.9 ? 0.1 : beat < 1.55 ? (beat - 0.9) / 0.65 : beat < 2.1 ? 0.6 : 0;
+export function beats(view: View, t: number, action: boolean, windup: number, act: number, held: number, move = 0.9) {
+  const beat = t % (move + windup + act + 0.9);
+  const state = !action ? 'idle' : beat < move ? 'move' : beat < move + windup ? 'windup'
+    : beat < move + windup + act ? 'act' : 'recover';
+  const pulse = state === 'move' ? 0.1 : state === 'windup' ? (beat - move) / windup : state === 'act' ? held : 0;
   const width = 1 + pulse * 0.35;
   view.group.scale.set(width, 1 + pulse * 0.2, width);
-  for (const leg of view.parts.get('legL') ?? []) leg.rotation.x = swing;
-  for (const leg of view.parts.get('legR') ?? []) leg.rotation.x = -swing;
   view.tells.forEach((m, i) => {
     m.color.copy(view.tellBase[i]).lerp(hot, pulse);
     if (view.allied) m.color.setHex(allyColor(m.color.getHex()));
   });
-  return !action ? 'idle' : beat < 0.9 ? 'move' : beat < 1.55 ? 'windup' : beat < 2.1 ? 'act' : 'recover';
+  return state;
+}
+
+function pose(view: View, t: number, action: boolean) {
+  const state = beats(view, t, action, 0.65, 0.55, 0.6);
+  const swing = state === 'move' || state === 'act' ? Math.sin(t * 9) * 0.5 : 0;
+  for (const leg of view.parts.get('legL') ?? []) leg.rotation.x = swing;
+  for (const leg of view.parts.get('legR') ?? []) leg.rotation.x = -swing;
+  return state;
 }
 
 export default { id: 'resistance', before, span: 3.55, center: 0.89, pose };

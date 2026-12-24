@@ -2,7 +2,7 @@ import { TX, type ModelPart } from '../../enemies/types';
 import { pal } from '../palette';
 
 type Triple = ModelPart['size'];
-function box(pos: Triple, size: Triple, color: number, extra: Partial<ModelPart> = {}): ModelPart {
+export function box(pos: Triple, size: Triple, color: number, extra: Partial<ModelPart> = {}): ModelPart {
   return {
     pos: [pos[0] * TX, pos[1] * TX, pos[2] * TX],
     size: [size[0] * TX, size[1] * TX, size[2] * TX],
