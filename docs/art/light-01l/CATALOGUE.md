@@ -2,7 +2,7 @@
 
 [Issue 1259](https://github.com/yeagob/sotano/issues/1259) · [Working branch](https://github.com/yeagob/sotano/tree/feature/1259-light-distraction) · [Draft 1260](https://github.com/yeagob/sotano/pull/1260) · [Frozen references](reference/README.md)
 
-**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **55 pending, 9 reserved, 3 awaiting owner, 0 visually approved, 0 integrated.** The owner asked on 2026-12-24 to keep each lane moving to its next IDs without waiting for the previous approval. Approval still precedes integration.
+**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **52 pending, 9 reserved, 6 awaiting owner, 0 visually approved, 0 integrated.** The owner asked on 2026-12-24 to keep each lane moving to its next IDs without waiting for the previous approval. Approval still precedes integration.
 
 Work down this list in parallel by family. The canonical branch and this catalogue are the shared record. The first three are the original studies. Then sort by first floor and stable ID. Shared states: Pending → Reserved → Proposed (WIP) → QA → Awaiting owner → Approved → Integrated. Tick the box only after integration. Each completed row must link its branch, commit, PR and evidence. The reference column is the original bestiary plate, which can predate the current model. Source code controls.
 
@@ -23,9 +23,12 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | `inertia` | Boss | Bosses lane | Reserved | `96ccb983` | None | `src/content/bosses/inertia-light.ts`, `tests/inertia-light.test.ts` | None | Pending | Pending | None | Design proposal |
 | `insatiable` | Boss | Bosses lane | Reserved | `96ccb983` | None | `src/content/bosses/insatiable-light.ts`, `tests/insatiable-light.test.ts` | None | Pending | Pending | None | Design proposal |
 | `downpour` | Boss | Bosses lane | Reserved | `96ccb983` | None | `src/content/bosses/downpour-light.ts`, `tests/downpour-light.test.ts` | None | Pending | Pending | None | Design proposal |
-| `mossling` | Imagination | Beings lane | Reserved | `96ccb983` | None | `src/content/creatures/mossling-light.ts`, `tests/mossling-light.test.ts` | None | Pending | Pending | None | Design proposal |
-| `rootling` | Imagination | Beings lane | Reserved | `96ccb983` | None | `src/content/creatures/rootling-light.ts`, `tests/rootling-light.test.ts` | None | Pending | Pending | None | Design proposal |
-| `wonder` | Imagination | Beings lane | Reserved | `96ccb983` | None | `src/content/creatures/wonder-light.ts`, `tests/wonder-light.test.ts` | None | Pending | Pending | None | Design proposal |
+| `mossling` | Imagination | Beings lane | Awaiting owner | `96ccb983` | `d449fa67` | `src/content/creatures/mossling-light.ts`, `tests/mossling-light.test.ts` | V2 built, not on the Site | Six faces, turns, eyes, rest, frost and hit reviewed in the viewer and the sandbox | Focused green. 6 calls, 214 triangles (base 5, 60) | None | Owner review |
+| `rootling` | Imagination | Beings lane | Awaiting owner | `96ccb983` | `6c9d229d` | `src/content/creatures/rootling-light.ts`, `tests/rootling-light.test.ts` | V2 built, not on the Site | Six faces, turns, eyes, stride, frost and hit reviewed. Feet no longer cut the floor | Focused green. 7 calls, 212 triangles (base 6, 72) | None | Owner review. Ask whether the front root reads as a trunk |
+| `wonder` | Imagination | Beings lane | Awaiting owner | `96ccb983` | `977e9119` | `src/content/creatures/wonder-light.ts`, `tests/wonder-light.test.ts` | V2 built, not on the Site | Six faces, turns, eyes, wingbeat, frost and hit reviewed in the viewer and the sandbox | Focused green. 8 calls, 222 triangles (base 8, 96) | None | Owner review |
+| `leafling` | Imagination | Beings lane | Reserved | `136240cf` | None | `src/content/creatures/leafling-light.ts`, `tests/leafling-light.test.ts` | None | Pending | Pending | None | Design proposal |
+| `star-mite` | Imagination | Beings lane | Reserved | `136240cf` | None | `src/content/creatures/star-mite-light.ts`, `tests/star-mite-light.test.ts` | None | Pending | Pending | None | Design proposal |
+| `bubbler` | Imagination | Beings lane | Reserved | `136240cf` | None | `src/content/creatures/bubbler-light.ts`, `tests/bubbler-light.test.ts` | None | Pending | Pending | None | Design proposal |
 
 ## Inventory
 
@@ -34,9 +37,9 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | [ ] 01 | Projection | `distraction` | Distracción | 1–5 | [distraction.ts](../../../src/content/enemies/distraction.ts) | [Plate](../../../docs/design/built/bestiary/img/distraction.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 02 | Boss | `resistance` | Resistencia | 1–2 | [resistance.ts](../../../src/content/bosses/resistance.ts) | [Plate](../../../docs/design/built/bestiary/img/resistance.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 03 | Imagination | `chirper` | Grillo de sótano | 1–2 | [chirper.ts](../../../src/content/creatures/chirper.ts) | [Plate](../../../docs/design/built/bestiary/img/chirper.png) | 01L | Awaiting owner · see [record](#active-records) |
-| [ ] 04 | Imagination | `mossling` | Musguito | 0 | [mossling.ts](../../../src/content/creatures/mossling.ts) | [Plate](../../../docs/design/built/bestiary/img/mossling.png) | 01L | Reserved · see [record](#active-records) |
-| [ ] 05 | Imagination | `rootling` | Raicilla | 0 | [rootling.ts](../../../src/content/creatures/rootling.ts) | [Plate](../../../docs/design/built/bestiary/img/rootling.png) | 01L | Reserved · see [record](#active-records) |
-| [ ] 06 | Imagination | `wonder` | Maravilla | 0 | [wonder.ts](../../../src/content/creatures/wonder.ts) | [Plate](../../../docs/design/built/bestiary/img/wonder.png) | 01L | Reserved · see [record](#active-records) |
+| [ ] 04 | Imagination | `mossling` | Musguito | 0 | [mossling.ts](../../../src/content/creatures/mossling.ts) | [Plate](../../../docs/design/built/bestiary/img/mossling.png) | 01L | Awaiting owner · see [record](#active-records) |
+| [ ] 05 | Imagination | `rootling` | Raicilla | 0 | [rootling.ts](../../../src/content/creatures/rootling.ts) | [Plate](../../../docs/design/built/bestiary/img/rootling.png) | 01L | Awaiting owner · see [record](#active-records) |
+| [ ] 06 | Imagination | `wonder` | Maravilla | 0 | [wonder.ts](../../../src/content/creatures/wonder.ts) | [Plate](../../../docs/design/built/bestiary/img/wonder.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 07 | Projection | `autopilot` | Piloto automático | 1–2 | [autopilot.ts](../../../src/content/enemies/autopilot.ts) | [Plate](../../../docs/design/built/bestiary/img/autopilot.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 08 | Projection | `avoidance` | Evitación | 1–2 | [avoidance.ts](../../../src/content/enemies/avoidance.ts) | [Plate](../../../docs/design/built/bestiary/img/avoidance.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 09 | Projection | `craving` | Ansia | 1–2 | [craving.ts](../../../src/content/enemies/craving.ts) | [Plate](../../../docs/design/built/bestiary/img/craving.png) | 01L | Reserved · see [record](#active-records) |
@@ -46,14 +49,14 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | [ ] 13 | Projection | `impulse` | Impulso | 1–2 | [impulse.ts](../../../src/content/enemies/impulse.ts) | [Plate](../../../docs/design/built/bestiary/img/impulse.png) | 01L | Pending |
 | [ ] 14 | Boss | `inertia` | Inercia | 1–2 | [inertia.ts](../../../src/content/bosses/inertia.ts) | [Plate](../../../docs/design/built/bestiary/img/inertia.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 15 | Boss | `insatiable` | El Insaciable | 1–2 | [insatiable.ts](../../../src/content/bosses/insatiable.ts) | [Plate](../../../docs/design/built/bestiary/img/insatiable.png) | 01L | Reserved · see [record](#active-records) |
-| [ ] 16 | Imagination | `leafling` | Hojita de luz | 1–5 | [leafling.ts](../../../src/content/creatures/leafling.ts) | [Plate](../../../docs/design/built/bestiary/img/leafling.png) | 01L | Pending |
+| [ ] 16 | Imagination | `leafling` | Hojita de luz | 1–5 | [leafling.ts](../../../src/content/creatures/leafling.ts) | [Plate](../../../docs/design/built/bestiary/img/leafling.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 17 | Projection | `panic` | Pánico | 1–9 | [panic.ts](../../../src/content/enemies/panic.ts) | [Plate](../../../docs/design/built/bestiary/img/panic.png) | 01L | Pending |
-| [ ] 18 | Imagination | `star-mite` | Ácaro estelar | 1–5 | [star-mite.ts](../../../src/content/creatures/star-mite.ts) | [Plate](../../../docs/design/built/bestiary/img/star-mite.png) | 01L | Pending |
+| [ ] 18 | Imagination | `star-mite` | Ácaro estelar | 1–5 | [star-mite.ts](../../../src/content/creatures/star-mite.ts) | [Plate](../../../docs/design/built/bestiary/img/star-mite.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 19 | Projection | `procrastination` | Procrastinación | 2–5 | [procrastination.ts](../../../src/content/enemies/procrastination.ts) | [Plate](../../../docs/design/built/bestiary/img/procrastination.png) | 01L | Pending |
 | [ ] 20 | Projection | `procrastination-b` | Excusa | 2–5 (split) | [procrastination.ts](../../../src/content/enemies/procrastination.ts) | [Plate](../../../docs/design/built/bestiary/img/procrastination-b.png) | 01L | Pending |
 | [ ] 21 | Projection | `procrastination-c` | Excusa menor | 2–5 (split) | [procrastination.ts](../../../src/content/enemies/procrastination.ts) | [Plate](../../../docs/design/built/bestiary/img/procrastination-c.png) | 01L | Pending |
 | [ ] 22 | Projection | `alarm` | Alarma | 3–6 | [alarm.ts](../../../src/content/enemies/alarm.ts) | [Plate](../../../docs/design/built/bestiary/img/alarm.png) | 01L | Pending |
-| [ ] 23 | Imagination | `bubbler` | Burbujeador | 3–4 | [bubbler.ts](../../../src/content/creatures/bubbler.ts) | [Plate](../../../docs/design/built/bestiary/img/bubbler.png) | 01L | Pending |
+| [ ] 23 | Imagination | `bubbler` | Burbujeador | 3–4 | [bubbler.ts](../../../src/content/creatures/bubbler.ts) | [Plate](../../../docs/design/built/bestiary/img/bubbler.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 24 | Projection | `comparison` | Comparación | 3–6 | [comparison.ts](../../../src/content/enemies/comparison.ts) | [Plate](../../../docs/design/built/bestiary/img/comparison.png) | 01L | Pending |
 | [ ] 25 | Boss | `downpour` | El Aguacero | 3–4 | [downpour.ts](../../../src/content/bosses/downpour.ts) | [Plate](../../../docs/design/built/bestiary/img/downpour.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 26 | Imagination | `ferryback` | Llevadora | 3–4 | [ferryback.ts](../../../src/content/creatures/ferryback.ts) | [Plate](../../../docs/design/built/bestiary/img/ferryback.png) | 01L | Pending |

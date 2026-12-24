@@ -5,7 +5,7 @@ Canonical branch: `feature/1259-light-distraction` (historical name, now all thr
 - Frozen references: `reference/README.md`, `SHA256SUMS`, `CONTENTS.tsv`. Original seven files in owner's Library; source, images, measurements mirrored in repo. Do not edit.
 - Canonical state: `CATALOGUE.md`, 67 IDs: 40 projections, 14 bosses, 13 beings. Its totals line and its Active records table are the only state source. Beings README is a historical inventory, not a second tracker.
 - First wave: Distraction, Resistance and Chirper are integrated on this branch and await the owner's review. All three set `surface: '01L'`, which batches the rigid parts and bakes the facets for projections, bosses and beings alike, and seats the eye halo so the socket never cuts it.
-- Second wave, reserved on 2026-12-24: `autopilot`, `avoidance`, `craving`; `inertia`, `insatiable`, `downpour`; `mossling`, `rootling`, `wonder`.
+- Later waves: the Active records table lists every reserved and proposed ID. Generic QA scripts live in `tools/creature-viewer/qa/` and shared clearance checks in `tests/helpers/light-model.ts`.
 - **Another environment working in parallel:** fetch this branch, take the first ID of a family that has no row in Active records (next: `critic`, `hoard`, `delver`), push its reservation row alone, and only then start work.
 - Viewer: `tools/creature-viewer/{index.html,studio.js,prepare.mjs,offline.mjs,room.js,check.mjs,before.ts,entries/}`. Existing owner-private Site named The Roots · Visor de criaturas, revision 1 published from original viewer. Reuse that project; no new Site. V1 does not prove new proposals are live. The canonical viewer opens with 01L only and keeps earlier models under Anteriores. Build it with `node tools/creature-viewer/offline.mjs`, which writes `.local/Visor-01L.html`, and publish that file from an environment signed in to ChatGPT Sites; the Claude environment receives a 401 there; no automatic Vercel deployments, no production release. Viewer URL is shared privately with owner.
 
@@ -17,9 +17,9 @@ Every status update records stable ID, family, owner/state, base SHA, checkpoint
 
 ## Next action
 
-1. Finish the reserved second wave and integrate one commit per ID.
+1. Finish the reserved IDs and integrate one commit per ID.
 2. Publish the current viewer on the existing Site and tell the owner once it is visible.
 3. Collect the owner's decision per model in the catalogue.
-4. Reserve the next IDs.
+4. Reserve the next IDs. After approval, recapture that ID's bestiary plate and book images and update its look in `docs/design/built/`.
 
 Projections must stay on the half-texel grid (`tests/art-content.test.ts`). A new palette token needs `npm run atlas:bake`. Never merge this draft without the owner's authorization.
