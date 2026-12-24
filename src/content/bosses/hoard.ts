@@ -1,4 +1,4 @@
-import { hoardLight } from './hoard-light';
+import { hoardJoints, hoardLight, hoardMotion } from './hoard-light';
 import { phased } from '../../enemies/behaviours';
 import { barrage, bars, charge, combo, inhale, moveset, nova, rocks, tide } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
@@ -51,4 +51,6 @@ export default defineEnemy({
   }), { kind: 'dash', dist: 3.5, tell: 0.3, seconds: 0.45, cooldown: 2.4 }),
   surface: '01L',
   model: hoardLight,
+  joints: hoardJoints,
+  motion: hoardMotion,
 });
