@@ -88,7 +88,7 @@ async function encounter() {
     let last = '', shown = 0;
     for (let i = 1; i <= 900; i++) {
       sb.step(1);
-      if (!e.alive && id === 'panic' && last.startsWith('swell')) { history.push(i + ' burst'); break; }
+      if (!e.alive && (id === 'panic' || id === 'alarm') && /^(swell|relay)/.test(last)) { history.push(i + ' burst'); break; }
       if (!e.alive) throw Error('Unexpected release');
       const label = (e.hidden ? 'hidden' : e.state) + (e.armed ? '-armed' : '') + (e.pulse > .85 ? '-hot' : '');
       if (label !== last && history.length < 40) history.push(i + ' ' + label);
