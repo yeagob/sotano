@@ -106,6 +106,7 @@ function draw({id=st.id,s=st.s,t=0,yaw=-.48,pitch=.23,pulse=0,motion=0,w=innerWi
   if(active)active.root.visible=false;
   active=pool[s]||pool[0];active.root.visible=true;
   const state=active.pose(t,pulse,motion,reduced);
+  if(s===5)active.view.group.scale.setScalar(1);
   const {span,center,f}=current;
   const a=active.root,scale=span*zoom*Math.max(1,1.22*h/w);
   a.rotation.y=yaw;

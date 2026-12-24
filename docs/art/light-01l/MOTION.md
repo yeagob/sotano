@@ -20,7 +20,7 @@ The owner asked on 2026-12-24 for a second pass over every approved model: anima
 - `motion` receives the rig. Each frame starts from rest, then `turn`, `shift` (texels) and `grow` pose a joint, `wave` and `every` give rhythm, and `mote` sheds one particle from a joint.
 - The rig carries `state`, `stage`, `move`, `act`, `pulse`, `speed`, `health` and `flash` from the live enemy.
 - The viewer runs the same function. An entry's `pose` can return an object with those fields to show a real attack.
-- **The Action button plays the main gesture.** It calls `pose` with `action` true and `t` from zero. The wind-up starts within 0.2 seconds, then strike and recovery, in a loop of at most three seconds. Beings of the imagination have one too. The gesture must read without the swell of the telegraph.
+- **The Action button plays the main gesture.** It calls `pose` with `action` true and `t` from zero. The wind-up starts within 0.2 seconds, then strike and recovery, in a loop of at most three seconds. Beings of the imagination have one too. The viewer leaves out the telegraph's swell, because the owner found it hid the gesture, so the gesture must read on its own.
 
 ## Records
 
@@ -76,31 +76,31 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `procrastination-b` | Excusa | Projection | Free |  |
 | `procrastination-c` | Excusa menor | Projection | Free |  |
 | `alarm` | Alarma | Projection | Free |  |
-| `comparison` | Comparación | Projection | Waits for its model |  |
+| `comparison` | Comparación | Projection | Free |  |
 | `gloom` | Desánimo | Projection | Free |  |
 | `margin` | El margen | Projection | Free |  |
 | `perfectionism` | Perfeccionismo | Projection | In progress |  |
 | `resentment` | Resentimiento | Projection | Free |  |
-| `rumination` | Rumiación | Projection | Waits for its model |  |
-| `scarcity` | Escasez | Projection | Waits for its model |  |
-| `second-guessing` | Inseguridad | Projection | Waits for its model |  |
-| `undertow` | Agobio | Projection | Waits for its model |  |
-| `noise` | Ruido | Projection | Waits for its model |  |
-| `backlog` | Diógenes | Projection | Waits for its model |  |
+| `rumination` | Rumiación | Projection | Free |  |
+| `scarcity` | Escasez | Projection | Free |  |
+| `second-guessing` | Inseguridad | Projection | Free |  |
+| `undertow` | Agobio | Projection | Free |  |
+| `noise` | Ruido | Projection | Free |  |
+| `backlog` | Diógenes | Projection | Free |  |
 | `dogma` | Dogma | Projection | Free |  |
 | `reactivity` | Reactividad | Projection | Free |  |
 | `shoulds` | Los debería | Projection | Free |  |
-| `sulk` | Enfurruñamiento | Projection | Waits for its model |  |
-| `dread` | Pavor | Projection | Waits for its model |  |
-| `not-yet` | Nunca es suficiente | Projection | Waits for its model |  |
-| `paralysis` | Parálisis | Projection | Waits for its model |  |
-| `tribunal` | El tribunal | Projection | Waits for its model |  |
-| `burnout` | Agotamiento | Projection | Waits for its model |  |
-| `hall-of-mirrors` | La sala de los espejos | Projection | Waits for its model |  |
-| `pretence` | Fingimiento | Projection | Waits for its model |  |
-| `shortcut` | La salida fácil | Projection | Waits for its model |  |
-| `spark` | Sobresalto | Projection | Waits for its model |  |
-| `cynicism` | Cinismo | Projection | Waits for its model |  |
+| `sulk` | Enfurruñamiento | Projection | Free |  |
+| `dread` | Pavor | Projection | Free |  |
+| `not-yet` | Nunca es suficiente | Projection | Free |  |
+| `paralysis` | Parálisis | Projection | Free |  |
+| `tribunal` | El tribunal | Projection | Free |  |
+| `burnout` | Agotamiento | Projection | Free |  |
+| `hall-of-mirrors` | La sala de los espejos | Projection | Free |  |
+| `pretence` | Fingimiento | Projection | Free |  |
+| `shortcut` | La salida fácil | Projection | Free |  |
+| `spark` | Sobresalto | Projection | Free |  |
+| `cynicism` | Cinismo | Projection | Free |  |
 | `isolation` | Aislamiento | Projection | Free |  |
 | `numbness` | Apatía | Projection | Free |  |
 | `what-if` | ¿Y si sale mal? | Projection | Free |  |
