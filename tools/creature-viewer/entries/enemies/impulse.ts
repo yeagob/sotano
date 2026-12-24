@@ -16,16 +16,16 @@ const before: ModelPart[] = [
 ];
 
 function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
-  const beat = t % 3.6;
-  const state = !action || beat < 1 || beat >= 2.42 ? 'wait' : beat < 1.6 ? 'crouch' : 'air';
-  const pulse = state === 'crouch' ? (beat - 1) / 0.6 : state === 'air' ? 1 : 0;
+  const beat = t % 2.6;
+  const state = !action || beat < 0.1 || beat >= 1.52 ? 'wait' : beat < 0.7 ? 'marked' : 'air';
+  const pulse = state === 'marked' ? (beat - 0.1) / 0.6 : 0;
   const swing = state === 'air' ? 0.5 * Math.sin(t * 9) : 0;
-  const air = (beat - 1.6) / 0.82;
+  const air = (beat - 0.7) / 0.82;
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
-  view.group.position.y = state === 'air' ? air * (1 - air) * 1.6 : 0;
+  view.group.position.y = state === 'air' ? air * (1 - air) * 1.4 : 0;
   for (const leg of view.parts.get('legL') ?? []) leg.rotation.x = swing;
   for (const leg of view.parts.get('legR') ?? []) leg.rotation.x = -swing;
-  return state;
+  return { state, pulse };
 }
 
 export default { id: 'impulse', before, span: 1.8, center: 0.5, pose };
