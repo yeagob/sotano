@@ -21,14 +21,14 @@ const before: ModelPart[] = [
 ];
 
 function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
-  const beat = t % 3.2;
-  const state = !action || beat < 0.8 ? 'move' : beat < 1.52 ? 'decide' : beat < 2.12 ? 'commit' : beat < 2.97 ? 'recover' : 'move';
-  const pulse = state === 'decide' ? (beat - 0.8) / 0.72 : 0;
+  const beat = t % 2.95;
+  const state = !action || beat >= 2.61 ? 'move' : beat < 0.44 ? 'flinch' : beat < 1.16 ? 'decide' : beat < 1.76 ? 'commit' : beat < 2.61 ? 'recover' : 'move';
+  const pulse = state === 'decide' ? (beat - 0.44) / 0.72 : 0;
   const swing = state === 'move' || state === 'commit' ? 0.3 * Math.sin(t * 9) : 0;
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
   for (const arm of view.parts.get('armL') ?? []) arm.rotation.x = -swing;
   for (const arm of view.parts.get('armR') ?? []) arm.rotation.x = swing;
-  return state;
+  return { state, pulse };
 }
 
 export default { id: 'doubt', before, span: 2.9, center: 0.74, pose };

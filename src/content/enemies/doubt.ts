@@ -1,4 +1,4 @@
-import { doubtLight } from './doubt-light';
+import { doubtJoints, doubtLight, doubtMotion } from './doubt-light';
 import { reconsider } from '../../enemies/reconsider';
 import { defineEnemy } from '../../enemies/types';
 
@@ -23,5 +23,7 @@ export default defineEnemy({
   // around the water), and its sack of stones drags it down when it falls in
   elements: { water: { path: 'avoid', speed: 0.35 } },
   model: doubtLight,
+  joints: doubtJoints,
+  motion: doubtMotion,
   surface: '01L',
 });
