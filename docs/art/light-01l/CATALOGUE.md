@@ -2,7 +2,7 @@
 
 [Issue 1259](https://github.com/yeagob/sotano/issues/1259) · [Working branch](https://github.com/yeagob/sotano/tree/feature/1259-light-distraction) · [Draft 1260](https://github.com/yeagob/sotano/pull/1260) · [Frozen references](reference/README.md)
 
-**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **43 pending, 9 reserved, 15 awaiting owner, 0 visually approved, 0 integrated.** The owner asked on 2026-12-24 to keep each lane moving to its next IDs without waiting for the previous approval. Approval still precedes integration.
+**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **40 pending, 9 reserved, 18 awaiting owner, 0 visually approved, 0 integrated.** The owner asked on 2026-12-24 to keep each lane moving to its next IDs without waiting for the previous approval. Approval still precedes integration.
 
 Work down this list in parallel by family. The canonical branch and this catalogue are the shared record. The first three are the original studies. Then sort by first floor and stable ID. Shared states: Pending → Reserved → Proposed (WIP) → QA → Awaiting owner → Approved → Integrated. Tick the box only after integration. Each completed row must link its branch, commit, PR and evidence. The reference column is the original bestiary plate, which can predate the current model. Source code controls.
 
@@ -32,12 +32,15 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | `doubt` | Projection | Projections lane | Reserved | `b6ed77ba` | None | `src/content/enemies/doubt-light.ts`, `tests/doubt-light.test.ts` | None | Pending | Pending | None | Design proposal |
 | `impulse` | Projection | Projections lane | Reserved | `b6ed77ba` | None | `src/content/enemies/impulse-light.ts`, `tests/impulse-light.test.ts` | None | Pending | Pending | None | Design proposal |
 | `panic` | Projection | Projections lane | Reserved | `b6ed77ba` | None | `src/content/enemies/panic-light.ts`, `tests/panic-light.test.ts` | None | Pending | Pending | None | Design proposal |
-| `overwhelm` | Boss | Bosses lane | Reserved | `bfefe36d` | None | `src/content/bosses/overwhelm-light.ts`, `tests/overwhelm-light.test.ts` | None | Pending | Pending | None | Design proposal |
-| `threshold-guardian` | Boss | Bosses lane | Reserved | `bfefe36d` | None | `src/content/bosses/threshold-guardian-light.ts`, `tests/threshold-guardian-light.test.ts` | None | Pending | Pending | None | Design proposal |
-| `grudge` | Boss | Bosses lane | Reserved | `bfefe36d` | None | `src/content/bosses/grudge-light.ts`, `tests/grudge-light.test.ts` | None | Pending | Pending | None | Design proposal |
+| `overwhelm` | Boss | Bosses lane | Awaiting owner | `bfefe36d` | `f5131dfd` | `src/content/bosses/overwhelm-light.ts`, `tests/overwhelm-light.test.ts` | V2, private Claude copy | Six faces, turns, eyes, attacks in three phases, tiers and coats reviewed | Focused green. 8 calls, 266 triangles (base 9, 88) | None | Owner review. The core is now a small glow in the mouth |
+| `threshold-guardian` | Boss | Bosses lane | Awaiting owner | `bfefe36d` | `9ce8b7b8` | `src/content/bosses/threshold-guardian-light.ts`, `tests/threshold-guardian-light.test.ts` | V2, private Claude copy | Six faces, turns, eyes, attacks in three phases, tiers and coats reviewed | Focused green. 5 calls, 284 triangles (base 8, 76) | None | Owner review |
+| `grudge` | Boss | Bosses lane | Awaiting owner | `bfefe36d` | `97261368` | `src/content/bosses/grudge-light.ts`, `tests/grudge-light.test.ts` | V2, private Claude copy | Six faces, turns, eyes, attacks in three phases, tiers and coats reviewed | Focused green. 6 calls, 276 triangles (base 9, 88) | None | Owner review |
 | `ferryback` | Imagination | Beings lane | Reserved | `35fd9778` | None | `src/content/creatures/ferryback-light.ts`, `tests/ferryback-light.test.ts` | None | Pending | Pending | None | Design proposal |
 | `drifter` | Imagination | Beings lane | Reserved | `35fd9778` | None | `src/content/creatures/drifter-light.ts`, `tests/drifter-light.test.ts` | None | Pending | Pending | None | Design proposal |
 | `inkmite` | Imagination | Beings lane | Reserved | `35fd9778` | None | `src/content/creatures/inkmite-light.ts`, `tests/inkmite-light.test.ts` | None | Pending | Pending | None | Design proposal |
+| `old-rule` | Boss | Bosses lane | Reserved | `3e3f2bae` | None | `src/content/bosses/old-rule-light.ts`, `tests/old-rule-light.test.ts` | None | Pending | Pending | None | Design proposal |
+| `verdict` | Boss | Bosses lane | Reserved | `3e3f2bae` | None | `src/content/bosses/verdict-light.ts`, `tests/verdict-light.test.ts` | None | Pending | Pending | None | Design proposal |
+| `furnace` | Boss | Bosses lane | Reserved | `3e3f2bae` | None | `src/content/bosses/furnace-light.ts`, `tests/furnace-light.test.ts` | None | Pending | Pending | None | Design proposal |
 
 ## Inventory
 
@@ -72,7 +75,7 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | [ ] 27 | Projection | `gloom` | Desánimo | 3–4 | [gloom.ts](../../../src/content/enemies/gloom.ts) | [Plate](../../../docs/design/built/bestiary/img/gloom.png) | 01L | Pending |
 | [ ] 28 | Boss | `hoard` | El Acaparador | 3–4 | [hoard.ts](../../../src/content/bosses/hoard.ts) | [Plate](../../../docs/design/built/bestiary/img/hoard.png) | 01L | Pending |
 | [ ] 29 | Projection | `margin` | El margen | 3–6 | [margin.ts](../../../src/content/enemies/margin.ts) | [Plate](../../../docs/design/built/bestiary/img/margin.png) | 01L | Pending |
-| [ ] 30 | Boss | `overwhelm` | Desbordar | 3–4 | [overwhelm.ts](../../../src/content/bosses/overwhelm.ts) | [Plate](../../../docs/design/built/bestiary/img/overwhelm.png) | 01L | Reserved · see [record](#active-records) |
+| [ ] 30 | Boss | `overwhelm` | Desbordar | 3–4 | [overwhelm.ts](../../../src/content/bosses/overwhelm.ts) | [Plate](../../../docs/design/built/bestiary/img/overwhelm.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 31 | Projection | `perfectionism` | Perfeccionismo | 3–6 | [perfectionism.ts](../../../src/content/enemies/perfectionism.ts) | [Plate](../../../docs/design/built/bestiary/img/perfectionism.png) | 01L | Pending |
 | [ ] 32 | Projection | `resentment` | Resentimiento | 3–4 | [resentment.ts](../../../src/content/enemies/resentment.ts) | [Plate](../../../docs/design/built/bestiary/img/resentment.png) | 01L | Pending |
 | [ ] 33 | Projection | `rumination` | Rumiación | 3–4 | [rumination.ts](../../../src/content/enemies/rumination.ts) | [Plate](../../../docs/design/built/bestiary/img/rumination.png) | 01L | Pending |
@@ -87,17 +90,17 @@ One record per reserved ID. Only the integrator writes this table. An ID is free
 | [ ] 42 | Projection | `reactivity` | Reactividad | 5–6 | [reactivity.ts](../../../src/content/enemies/reactivity.ts) | [Plate](../../../docs/design/built/bestiary/img/reactivity.png) | 01L | Pending |
 | [ ] 43 | Projection | `shoulds` | Los debería | 5–6 | [shoulds.ts](../../../src/content/enemies/shoulds.ts) | [Plate](../../../docs/design/built/bestiary/img/shoulds.png) | 01L | Pending |
 | [ ] 44 | Projection | `sulk` | Enfurruñamiento | 5–6 | [sulk.ts](../../../src/content/enemies/sulk.ts) | [Plate](../../../docs/design/built/bestiary/img/sulk.png) | 01L | Pending |
-| [ ] 45 | Boss | `threshold-guardian` | El Guardián del Umbral | 5 (Shadow route) | [threshold-guardian.ts](../../../src/content/bosses/threshold-guardian.ts) | [Plate](../../../docs/design/built/bestiary/img/threshold-guardian.png) | 01L | Reserved · see [record](#active-records) |
+| [ ] 45 | Boss | `threshold-guardian` | El Guardián del Umbral | 5 (Shadow route) | [threshold-guardian.ts](../../../src/content/bosses/threshold-guardian.ts) | [Plate](../../../docs/design/built/bestiary/img/threshold-guardian.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 46 | Projection | `dread` | Pavor | 6–9 | [dread.ts](../../../src/content/enemies/dread.ts) | [Plate](../../../docs/design/built/bestiary/img/dread.png) | 01L | Pending |
-| [ ] 47 | Boss | `grudge` | El Rencor | 6 | [grudge.ts](../../../src/content/bosses/grudge.ts) | [Plate](../../../docs/design/built/bestiary/img/grudge.png) | 01L | Reserved · see [record](#active-records) |
+| [ ] 47 | Boss | `grudge` | El Rencor | 6 | [grudge.ts](../../../src/content/bosses/grudge.ts) | [Plate](../../../docs/design/built/bestiary/img/grudge.png) | 01L | Awaiting owner · see [record](#active-records) |
 | [ ] 48 | Projection | `not-yet` | Nunca es suficiente | 6–9 | [not-yet.ts](../../../src/content/enemies/not-yet.ts) | [Plate](../../../docs/design/built/bestiary/img/not-yet.png) | 01L | Pending |
-| [ ] 49 | Boss | `old-rule` | La Vieja Regla | 6 | [old-rule.ts](../../../src/content/bosses/old-rule.ts) | [Plate](../../../docs/design/built/bestiary/img/old-rule.png) | 01L | Pending |
+| [ ] 49 | Boss | `old-rule` | La Vieja Regla | 6 | [old-rule.ts](../../../src/content/bosses/old-rule.ts) | [Plate](../../../docs/design/built/bestiary/img/old-rule.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 50 | Projection | `paralysis` | Parálisis | 6–9 | [paralysis.ts](../../../src/content/enemies/paralysis.ts) | [Plate](../../../docs/design/built/bestiary/img/paralysis.png) | 01L | Pending |
 | [ ] 51 | Projection | `tribunal` | El tribunal | 6–9 | [tribunal.ts](../../../src/content/enemies/tribunal.ts) | [Plate](../../../docs/design/built/bestiary/img/tribunal.png) | 01L | Pending |
-| [ ] 52 | Boss | `verdict` | El Veredicto | 6 | [verdict.ts](../../../src/content/bosses/verdict.ts) | [Plate](../../../docs/design/built/bestiary/img/verdict.png) | 01L | Pending |
+| [ ] 52 | Boss | `verdict` | El Veredicto | 6 | [verdict.ts](../../../src/content/bosses/verdict.ts) | [Plate](../../../docs/design/built/bestiary/img/verdict.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 53 | Projection | `burnout` | Agotamiento | 7–8 | [burnout.ts](../../../src/content/enemies/burnout.ts) | [Plate](../../../docs/design/built/bestiary/img/burnout.png) | 01L | Pending |
 | [ ] 54 | Imagination | `cinderwalker` | Caminaceniza | 7–8 | [cinderwalker.ts](../../../src/content/creatures/cinderwalker.ts) | [Plate](../../../docs/design/built/bestiary/img/cinderwalker.png) | 01L | Pending |
-| [ ] 55 | Boss | `furnace` | El Horno | 7–8 | [furnace.ts](../../../src/content/bosses/furnace.ts) | [Plate](../../../docs/design/built/bestiary/img/furnace.png) | 01L | Pending |
+| [ ] 55 | Boss | `furnace` | El Horno | 7–8 | [furnace.ts](../../../src/content/bosses/furnace.ts) | [Plate](../../../docs/design/built/bestiary/img/furnace.png) | 01L | Reserved · see [record](#active-records) |
 | [ ] 56 | Projection | `hall-of-mirrors` | La sala de los espejos | 7–9 | [hall-of-mirrors.ts](../../../src/content/enemies/hall-of-mirrors.ts) | [Plate](../../../docs/design/built/bestiary/img/hall-of-mirrors.png) | 01L | Pending |
 | [ ] 57 | Boss | `impostor` | El Impostor | 7–8 | [impostor.ts](../../../src/content/bosses/impostor.ts) | [Plate](../../../docs/design/built/bestiary/img/impostor.png) | 01L | Pending |
 | [ ] 58 | Boss | `many-faces` | Muchas Caras | 7–8 | [many-faces.ts](../../../src/content/bosses/many-faces.ts) | [Plate](../../../docs/design/built/bestiary/img/many-faces.png) | 01L | Pending |
