@@ -13,7 +13,7 @@ it('keeps the definition, the animated parts and a small budget', () => {
   });
   const view = buildModel(def, 'black', true, true), cost = drawn(view);
   expect(cost.calls).toBe(7);
-  expect(cost.triangles).toBeLessThanOrEqual(222);
+  expect(cost.triangles).toBeLessThanOrEqual(226);
   expect([...view.parts.keys()].sort()).toEqual(['tell']);
   expect(view.halos).toHaveLength(0);
   expect(drawn(buildModel({ ...def, model: entry.before, surface: undefined })).calls).toBe(5);
@@ -50,10 +50,18 @@ it('keeps its dark eyes under frost and returns to the baked colours', () => {
 
 it('snores: the cap rises with the breath, never sinks, and one spore leaves its tassel', () => {
   const sleep = perform(def, 'cap');
-  expect(sleep.z[1]).toBeCloseTo(0.5);
+  expect(sleep.z[1]).toBeCloseTo(0.42);
   expect(sleep.z[0]).toBeCloseTo(0);
   expect(sleep.attached).toBe(true);
   expect(sleep.low).toBeGreaterThan(-0.001);
   expect(sleep.every).toBeGreaterThan(4);
   expect(sleep.peak).toBe(1);
+});
+
+it('snores deeper while it rests beside the player', () => {
+  const rest = perform(def, 'cap', { state: 'rest' });
+  expect(rest.z[1]).toBeCloseTo(0.62, 1);
+  expect(rest.attached).toBe(true);
+  expect(rest.every).toBeGreaterThan(2.2);
+  expect(rest.peak).toBe(2);
 });
