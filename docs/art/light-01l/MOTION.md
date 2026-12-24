@@ -51,16 +51,16 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `impostor` | El Impostor | Boss | In progress |  |
 | `many-faces` | Muchas Caras | Boss | Free |  |
 | `shadow` | La Sombra | Boss | Free |  |
-| `chirper` | Grillo de sótano | Imagination | In progress |  |
-| `mossling` | Musguito | Imagination | In progress |  |
-| `rootling` | Raicilla | Imagination | In progress |  |
-| `wonder` | Maravilla | Imagination | In progress |  |
-| `delver` | Excavador | Imagination | Free |  |
-| `leafling` | Hojita de luz | Imagination | In progress |  |
-| `star-mite` | Ácaro estelar | Imagination | Free |  |
-| `bubbler` | Burbujeador | Imagination | Free |  |
-| `ferryback` | Llevadora | Imagination | Free |  |
-| `drifter` | Flotador | Imagination | Free |  |
+| `chirper` | Grillo de sótano | Imagination | Awaiting owner | Stops to listen, antennae up and tilted. A thin pale green spark |
+| `mossling` | Musguito | Imagination | Awaiting owner | Snores: cap and tassel rise and fall. One slow spore |
+| `rootling` | Raicilla | Imagination | Awaiting owner | Turns its nose and sniffs three times, each side in turn. A crumb of soil |
+| `wonder` | Maravilla | Imagination | Awaiting owner | Glides on slow rear wings and flutters as it flees. A paper mote |
+| `delver` | Excavador | Imagination | In progress |  |
+| `leafling` | Hojita de luz | Imagination | Awaiting owner | Lifts the leaf over its eye, peeks and hides again. A drop of dew |
+| `star-mite` | Ácaro estelar | Imagination | In progress |  |
+| `bubbler` | Burbujeador | Imagination | In progress |  |
+| `ferryback` | Llevadora | Imagination | In progress |  |
+| `drifter` | Flotador | Imagination | In progress |  |
 | `inkmite` | Ácaro de tinta | Imagination | Free |  |
 | `cinderwalker` | Caminaceniza | Imagination | Free |  |
 | `huddler` | Apiñado | Imagination | Free |  |

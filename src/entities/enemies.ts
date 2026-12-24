@@ -1412,7 +1412,7 @@ export class Enemies {
     if (away > MOTION_REACH) return;
     const allied = e.faction === 'self';
     rig.play(e.spec.motion!, {
-      dt: this.lastDt, state: e.state, stage: e.stage, move: e.move, act: e.act, pulse: e.pulse,
+      dt: this.lastDt, state: e.mossRestActive ? 'rest' : e.state, stage: e.stage, move: e.move, act: e.act, pulse: e.pulse,
       speed: Math.hypot(b.vx, b.vz), health: barShare(e.hp, e.maxHp), flash: e.flash, allied,
     }, this.host.mote && away <= MOTE_REACH ? m => {
       if (this.motes.take()) this.host.mote!(allied ? { ...m, color: allyColor(m.color) } : m);
