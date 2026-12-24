@@ -65,7 +65,7 @@ export const grudgeMotion: Motion = r => {
     const t = b.since - late;
     const spill = (n: number) => {
       for (let i = 0; i < n; i++) r.mote(null, [...from], {
-        color: clod, size: 1.8, life: 0.8, v: [axis[0] * 2, 1.9, axis[2] * 2], spread: 1, drift: 0.6, falls: true,
+        color: clod, size: 1.8, life: 0.8, v: [axis[0] * 2, 3, axis[2] * 2], spread: 1, drift: 0.6, falls: true,
       });
     };
     let out = loose * anger, size = 1, rock = 0.1 * anger * r.wave(hertz);
@@ -85,7 +85,9 @@ export const grudgeMotion: Motion = r => {
       if (b.passed(r, 1.56 + late)) spill(2);
     } else if (!charging && b.stage === 0 && t < 2) {
       const pop = Math.max(0, t - 0.9);
-      out = t < 0.9 ? -1.2 * ramp(t, 0, 0.3) : Math.max(out, loose * Math.exp(-3.5 * pop));
+      const pry = t < 0.9 ? ramp(t, 0, 0.8) : 0;
+      out = t < 0.9 ? loose * pry : out - 1.2 * Math.exp(-3 * pop);
+      rock += 0.26 * pry * r.wave(hertz * 0.6);
       if (t >= 0.9) rock += 0.3 * Math.exp(-4 * pop) * Math.sin(pop * 30);
       if (b.passed(r, 0.9 + late)) spill(2);
     }

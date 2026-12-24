@@ -37,6 +37,8 @@ it('flings both blades of the Grudge as it erupts and takes them back', () => {
   expect(erupt.at(0.5 + 1.8).joint.sword.lift).toBeLessThan(2.5);
   expect(erupt.peak).toBeLessThanOrEqual(8);
   const pop = perform(grudge, emit(0, 3.5, 3));
+  expect(pop.at(0.5 + 0.85).joint.sword.lift).toBeGreaterThan(2);
+  expect(pop.at(0.5 + 0.93).joint.sword.lift).toBeLessThan(0);
   const rush = perform(grudge, [...hold(0.7, p => ({ state: 'aim', stage: 2, pulse: p })), ...hold(0.8, { state: 'run', stage: 2 }), ...hold(1.6, { state: 'stun', stage: 2 })]);
   expect(rush.at(1.3).joint.sword.x).toBeGreaterThan(0.6);
   for (const { floor, loose } of [pop, rush]) {
