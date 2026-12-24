@@ -2,7 +2,7 @@
 
 [Issue 1259](https://github.com/yeagob/sotano/issues/1259) · [Working branch](https://github.com/yeagob/sotano/tree/feature/1259-light-distraction) · [Draft 1260](https://github.com/yeagob/sotano/pull/1260) · [Frozen references](reference/README.md)
 
-**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **14 pending, 12 reserved/in progress, 0 awaiting owner, 41 visually approved, 0 integrated.** The owner asked on 2026-12-24 to keep each lane moving to its next IDs without waiting for the previous approval. Approval still precedes integration.
+**67 IDs** from the three [bestiary](../../design/built/bestiary/README.md) families. 40 projections, 14 bosses, 13 Beings of Imagination. **14 pending, 3 reserved, 9 in progress, 0 awaiting owner, 41 visually approved, 0 integrated.** The owner asked on 2026-12-24 to keep each lane moving to its next IDs without waiting for the previous approval. Approval still precedes integration.
 
 Work down this list in parallel by family. The canonical branch and this catalogue are the shared record. The first three are the original studies. Then sort by first floor and stable ID. Shared states: Pending → Reserved → In progress → Proposed (WIP) → QA → Awaiting owner → Approved → Integrated. Set In progress as soon as an agent starts an ID; any environment must leave Reserved and In progress IDs alone. Tick the box only after integration. Each completed row must link its branch, commit, PR and evidence. The reference column is the original bestiary plate, which can predate the current model. Source code controls.
 
