@@ -58,12 +58,12 @@ export const resistanceMotion: Motion = r => {
   if (b.struck(r)) {
     b.since = 0;
     for (let i = 0; i < 4; i++) r.mote(null, [i % 2 ? 12 : -12, 23, i < 2 ? 7 : -7], {
-      color: plaster, size: 1.8, life: 0.9, v: [i % 2 ? 0.5 : -0.5, 0.2, i < 2 ? 0.4 : -0.4], spread: 2, drift: 0.15, falls: true,
+      color: plaster, size: 1.8, life: 1.2, v: [i % 2 ? 0.45 : -0.45, -0.6, i < 2 ? 0.4 : -0.4], spread: 2, drift: 0.12,
     });
   }
   const held = b.ease(r, force, force > b.at ? 16 : 50);
   const jolt = Math.exp(-7 * b.since) * Math.abs(Math.sin(b.since * 20));
-  r.turn('lintel', -0.36 * held - 0.07 * jolt, 0, 0.012 * held * r.wave(11));
+  r.turn('lintel', -0.78 * held - 0.16 * jolt, 0, 0.012 * held * r.wave(11));
 
   const rattle = r.t % 3.6;
   const tried = force || rattle > 0.5 ? 0 : 0.24 * Math.sin(rattle * 25) * (1 - rattle / 0.5);
