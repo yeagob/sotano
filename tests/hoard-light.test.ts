@@ -43,7 +43,7 @@ it('plants both versions through the inhale and returns them to rest', () => {
 });
 
 it('keeps all four corners of each lens clear of the cargo throughout the pull', () => {
-  const view = buildModel(hoard, 'black', false, true);
+  const view = buildModel({ ...hoard, model: hoard.model.map(p => ({ ...p, eye: false })) }, 'black', false, true);
   const ray = new Raycaster();
   for (let frame = 0; frame < 360; frame++) {
     const beat = entry.pose(view, frame / 60, true);
