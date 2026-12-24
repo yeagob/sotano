@@ -6,6 +6,7 @@ import { TX } from '../src/enemies/types';
 import { allyColor } from '../src/enemies/tiers';
 import { buildModel, paintAllied } from '../src/entities/enemies';
 import { coincident, intersects, solid } from './fixtures/light-solids';
+import { extraCalls, hold, perform } from './fixtures/boss-motion';
 import entry from '../tools/creature-viewer/entries/bosses/resistance';
 
 describe('01L Resistance', () => {
@@ -45,8 +46,8 @@ describe('01L Resistance', () => {
     v.group.traverse(m => {
       if (m instanceof Mesh) { draws++; triangles += m.geometry.getIndex()!.count / 3; }
     });
-    expect(draws).toBe(11);
-    expect(triangles).toBeLessThanOrEqual(230);
+    expect(draws).toBe(13);
+    expect(triangles).toBeLessThanOrEqual(232);
     expect(v.halos).toHaveLength(2);
     expect(v.tells).toHaveLength(2);
     expect(['legL', 'legR', 'core', 'tell'].map(k => v.parts.get(k)?.length)).toEqual([1, 1, 1, 2]);
@@ -89,10 +90,10 @@ describe('01L Resistance', () => {
       expect(v.halos).toHaveLength(2);
       expect(v.parts.get('tell')).toHaveLength(2);
       const left = v.parts.get('legL')![0], right = v.parts.get('legR')![0];
-      entry.pose(v, Math.PI / 18, true);
+      entry.pose(v, 5 * Math.PI / 18, true);
       expect(left.rotation.x).toBeCloseTo(0.5);
       expect(right.rotation.x).toBeCloseTo(-0.5);
-      expect(entry.pose(v, 1.225, true)).toBe('windup');
+      expect(entry.pose(v, 0.425, true).state).toBe('windup');
       expect(left.rotation.x).toBe(0);
       expect(v.group.scale.x).toBeCloseTo(1.175);
       const seam = v.tells.findIndex((_, i) => v.tellBase[i].getHex() === pal('el.water.surface'));
@@ -103,11 +104,23 @@ describe('01L Resistance', () => {
         expect(v.tells[seam].color.getHex()).toBe(allyColor(pal('el.water.surface')));
         paintAllied(v, false, false);
       }
-      entry.pose(v, 1.75, true);
+      entry.pose(v, 0.95, true);
       expect(v.group.scale.y).toBeCloseTo(1.12);
-      entry.pose(v, 2.8, true);
+      entry.pose(v, 2, true);
       expect(v.group.scale.toArray()).toEqual([1, 1, 1]);
       expect(v.tells.map(t => t.color)).toEqual(v.tellBase);
     }
   });
+});
+
+it('lifts the lintel and drops it on the strike while the lock turns', () => {
+  const slam = perform(resistance, [...hold(0.5, p => ({ state: 'windup', pulse: p })), ...hold(0.6, { state: 'act', pulse: 0.6, speed: 11 }), ...hold(0.8, { state: 'recover' }), ...hold(4, { state: 'move', pulse: 0.1 })]);
+  expect(slam.at(0.45).joint.lintel.x).toBeLessThan(-0.25);
+  expect(slam.at(0.45).joint.lock.z).toBeLessThan(-1);
+  expect(slam.at(1.6).joint.lintel.x).toBeCloseTo(0, 1);
+  expect(slam.frames.slice(60, 75).some(f => f.motes)).toBe(true);
+  expect(slam.floor).toBeGreaterThanOrEqual(-1e-6);
+  expect(slam.loose).toEqual([]);
+  expect(slam.peak).toBeLessThanOrEqual(8);
+  expect(extraCalls(resistance)).toBe(2);
 });

@@ -1,4 +1,4 @@
-import { resistanceLight } from './resistance-light';
+import { resistanceJoints, resistanceLight, resistanceMotion } from './resistance-light';
 import { phased } from '../../enemies/behaviours';
 import { barrage, charge, combo, moveset, rocks, shockwave, slam } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
@@ -55,4 +55,6 @@ export default defineEnemy({
   }), { kind: 'hop', dist: 3.5, tell: 0.3, seconds: 0.5, cooldown: 2.4 }),
   surface: '01L',
   model: resistanceLight,
+  joints: resistanceJoints,
+  motion: resistanceMotion,
 });

@@ -34,12 +34,25 @@ export function beats(view: View, t: number, action: boolean, windup: number, ac
   return state;
 }
 
+export const live = (view: View, state: string) => ({ state, pulse: Math.max(0, (view.group.scale.x - 1) / 0.35) });
+
+export function emitted(view: View, t: number, action: boolean, stage: number, every: number) {
+  const pulse = action ? (t + every - 0.15) % every / every * 0.5 : 0;
+  const width = 1 + pulse * 0.35;
+  view.group.scale.set(width, 1 + pulse * 0.2, width);
+  view.tells.forEach((m, i) => {
+    m.color.copy(view.tellBase[i]).lerp(hot, pulse);
+    if (view.allied) m.color.setHex(allyColor(m.color.getHex()));
+  });
+  return { state: 'move', stage, pulse };
+}
+
 function pose(view: View, t: number, action: boolean) {
-  const state = beats(view, t, action, 0.65, 0.55, 0.6);
+  const state = beats(view, t, action, 0.65, 0.55, 0.6, 0.1);
   const swing = state === 'move' || state === 'act' ? Math.sin(t * 9) * 0.5 : 0;
   for (const leg of view.parts.get('legL') ?? []) leg.rotation.x = swing;
   for (const leg of view.parts.get('legR') ?? []) leg.rotation.x = -swing;
-  return state;
+  return live(view, state);
 }
 
 export default { id: 'resistance', before, span: 3.55, center: 0.89, pose };
