@@ -1,5 +1,5 @@
 import { phrase, lane } from '../../enemies/choreography';
-import { sparkLight } from './spark-light';
+import { sparkJoints, sparkLight, sparkMotion } from './spark-light';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -36,4 +36,6 @@ export default defineEnemy({
   }),
   model: sparkLight,
   surface: '01L',
+  joints: sparkJoints,
+  motion: sparkMotion,
 });

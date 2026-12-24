@@ -12,11 +12,10 @@ const before: ModelPart[] = [
 ];
 
 function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
-  const beat = t % 3.2;
-  const warning = action && beat >= 1 && beat < 1.36;
-  const pulse = warning ? (beat - 1) / 0.36 : 0;
+  const beat = t % 1.9;
+  const pulse = action && beat >= 0.1 && beat < 0.46 ? (beat - 0.1) / 0.36 : 0;
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
-  return warning ? 'snap' : action && beat >= 1.36 ? 'recover' : 'pace';
+  return { state: 'move', pulse, speed: 0 };
 }
 
 export default { id: 'spark', before, span: 1.9, center: .45, pose };
