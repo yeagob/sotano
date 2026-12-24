@@ -48,29 +48,38 @@ export function onLocaleChange(fn: () => void) {
  * The result is plain text: escape it before putting it into HTML.
  */
 export function t(key: MessageKey, params?: Params): string {
-  const msg: Message | undefined = current.messages[key] ?? EN.messages[key];
-  return fill(pick(msg ?? key, params), params);
+  return translate(current, key, params);
 }
 
-function pick(msg: Message, params?: Params): string {
+/** Fixed-language content is formatted in its own locale without changing the player's UI language. */
+export function tInLocale(code: string, key: MessageKey, params?: Params): string {
+  return translate(BY_CODE.get(code) ?? EN, key, params);
+}
+
+function translate(selected: Catalog, key: MessageKey, params?: Params): string {
+  const msg: Message | undefined = selected.messages[key] ?? EN.messages[key];
+  return fill(pick(msg ?? key, params, selected.code), params, selected.code);
+}
+
+function pick(msg: Message, params: Params | undefined, code: string): string {
   if (typeof msg === 'string') return msg;
   const n = Number(params?.count ?? params?.n ?? 0);
-  return msg[plurals().select(n)] ?? msg.other;
+  return msg[plurals(code).select(n)] ?? msg.other;
 }
 
 /** Replaces `{name}` placeholders (numbers formatted for the locale). */
-export function fill(text: string, params?: Params) {
+export function fill(text: string, params?: Params, code = current.code) {
   if (!params) return text;
   return text.replace(/\{(\w+)\}/g, (all, name: string) => {
     const v = params[name];
-    return v === undefined ? all : typeof v === 'number' ? fmtNum(v) : v;
+    return v === undefined ? all : typeof v === 'number' ? fmtNum(v, undefined, code) : v;
   });
 }
 
 const pluralCache = new Map<string, Intl.PluralRules>();
-function plurals() {
-  let p = pluralCache.get(current.code);
-  if (!p) { p = new Intl.PluralRules(current.code); pluralCache.set(current.code, p); }
+function plurals(code: string) {
+  let p = pluralCache.get(code);
+  if (!p) { p = new Intl.PluralRules(code); pluralCache.set(code, p); }
   return p;
 }
 
@@ -79,12 +88,12 @@ const numCache = new Map<string, Intl.NumberFormat>();
  * A number in the current locale ('1.25' / '1,25'). With `digits`, exactly that many decimals;
  * without, up to two.
  */
-export function fmtNum(v: number, digits?: number): string {
+export function fmtNum(v: number, digits?: number, code = current.code): string {
   if (!Number.isFinite(v)) return v > 0 ? '∞' : v < 0 ? '−∞' : '—';
-  const k = `${current.code}:${digits ?? ''}`;
+  const k = `${code}:${digits ?? ''}`;
   let f = numCache.get(k);
   if (!f) {
-    f = new Intl.NumberFormat(current.code, digits === undefined
+    f = new Intl.NumberFormat(code, digits === undefined
       ? { maximumFractionDigits: 2, useGrouping: false }
       : { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
     numCache.set(k, f);

@@ -152,6 +152,9 @@ import { OuterWindView } from '../render/outer-wind';
 import { landmarkExposure } from '../render/outdoor-exposure';
 import { Wind } from './wind';
 import { AirForces } from '../physics/air-forces';
+import { DailyReadingWalls, dailyReadingMounts } from '../render/daily-reading-wall';
+import { DAILY_READING_RELEASE_ENABLED } from '../content/daily-reading';
+import { DAILY_READING_DRESSING_ID } from '../world/daily-reading-room';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
 import { shotPanelFace, shotProjector } from '../render/light-steps';
@@ -923,6 +926,7 @@ export class Game {
   private stars: THREE.Points;
   /** The Roots' wall panels (tablets.ts), and the page stone of the start room (page-stone.ts). */
   private tablets!: Tablets;
+  private dailyReadingWalls?: DailyReadingWalls;
   /** The lamps and dirt of every carved room (render/room-dressing.ts, issue #502). Rebuilt at each run start. */
   private dressing?: RoomDressing;
   private pageStone!: PageStone;
@@ -1078,7 +1082,7 @@ export class Game {
       tier: (x, y, z) => mat(this.world.get(x, y, z)).tier,
       hitPanel: (p, n, t) => {
         if (this.photo || this.hud.screenOpen || this.hud.bannerOpen || this.player.dead || this.sandbox) return false;
-        const canvas = this.tablets?.hit(p.x, p.y, p.z, n.z, t.polarity);
+        const canvas = this.tablets?.hit(p.x, p.y, p.z, n.z, t.polarity) ?? this.dailyReadingWalls?.hit(p.x, p.y, p.z, n.x, n.z);
         if (!canvas) return false;
         // a negative intention only darkens the sheet (tablets.hit); a positive one opens its tutorial (issue #1086)
         return shotPanelFace(canvas, t.polarity, c => this.readWallPanel(c));
@@ -1288,6 +1292,8 @@ export class Game {
     this.alembicViews?.dispose();
     this.kitchenViews?.dispose();
     this.enemies?.dispose();
+    this.dailyReadingWalls?.dispose();
+    this.dailyReadingWalls = undefined;
     this.tablets?.dispose();
     this.tablets = new Tablets(this.dungeonRoot);
     this.dressing?.dispose();
@@ -1329,7 +1335,8 @@ export class Game {
       startPage: resume ? undefined : this.debugRootsPage ?? undefined,
       resumePage: resume?.rootsPage,
     });
-    this.runDebug = !sandbox && (this.runMasteryDebug || (!resume && this.debugRootsPage !== null));
+    const readingPreview = import.meta.env.DEV && new URLSearchParams(globalThis.location?.search).has('dailyRoomPreview');
+    this.runDebug = !sandbox && (this.runMasteryDebug || readingPreview || (!resume && this.debugRootsPage !== null));
     const treeLayout = resume ? resume.treeLayout : NEW_TREE_LAYOUT;
     this.startInputs = {
       ...(treeLayout ? { treeLayout } : {}),
@@ -1343,6 +1350,8 @@ export class Game {
       ...(resume ? (resume.rapportTierThree === undefined ? {} : { rapportTierThree: resume.rapportTierThree }) : { rapportTierThree: true }),
       // Earlier saved runs keep the exact generated pedestal and pickup location.
       ...(resume ? (resume.rootsExitAltarBehind === undefined ? {} : { rootsExitAltarBehind: resume.rootsExitAltarBehind }) : { rootsExitAltarBehind: true }),
+      ...(resume ? (resume.dailyReadingRoom === undefined ? {} : { dailyReadingRoom: resume.dailyReadingRoom })
+        : (!sandbox && (DAILY_READING_RELEASE_ENABLED || readingPreview) ? { dailyReadingRoom: true } : {})),
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
       echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
       staircase: resume ? resume.staircase : this.keeper.staircase,
@@ -2148,6 +2157,7 @@ export class Game {
       mastery: this.runMastery,
       rootsCurve: rootsCurveOf(this.startInputs.rootsCurve),
       rootsExitAltarBehind: this.startInputs.rootsExitAltarBehind,
+      dailyReadingRoom: this.startInputs.dailyReadingRoom,
       // the global difficulty (#352): more projections in each room above level 0, on the room's own roster fork
       difficulty: this.runDifficulty,
     });
@@ -2168,12 +2178,18 @@ export class Game {
           panelMount(key, 'north', ...corner, this.roots.variant),
           panelMount(key, 'south', ...corner, this.roots.variant),
         ];
-        if (key === this.roots.start) mounts.push(photoBoardMount(...corner), pageStoneMount(...corner), chakraWallMount(...corner));
+        if (key === this.roots.start) mounts.push(photoBoardMount(...corner), pageStoneMount(r.hx, r.y0 + (f.dailyReading ? 1 : 0), r.hz), chakraWallMount(...corner));
         if (r.type === 'boss' && masteryStoneShown(this.runMastery)) mounts.push(masteryStoneMount(...corner, this.runMastery));
         wallPanels.set(r.id, mounts);
       }
     }
-    this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels);
+    // Dress this chamber with the ordinary torch system, but never register it as a tutorial or combat room.
+    if (f.dailyReading) {
+      wallPanels.set(f.dailyReading.id, dailyReadingMounts(f.dailyReading));
+      this.dressing?.addFloor(f.floor, [...f.rooms, f.dailyReading], this.dw, wallPanels);
+      const preview = import.meta.env.DEV && new URLSearchParams(globalThis.location?.search).has('dailyRoomPreview');
+      this.dailyReadingWalls = new DailyReadingWalls(this.dungeonRoot, f.dailyReading, preview);
+    } else this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels);
     if (f.secret) this.showPortal(f.secret);
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
@@ -2227,9 +2243,10 @@ export class Game {
         this.photoBoard.show(this.album.cache);
         this.photoBlocks = photoBoardBlocks(r.hx, r.y0, r.hz);
         this.photoMount = photoBoardMount(r.hx, r.y0, r.hz);
-        this.pageStone.mount(r.hx, r.y0, r.hz);
+        // On the optional layout, lift the page counter one row so the clue remains visible.
+        this.pageStone.mount(r.hx, r.y0 + (floor.dailyReading ? 1 : 0), r.hz);
         // the wall block behind the stone: the stone is its face (pageStoneMount sits 0.015 in front of z0)
-        this.stoneBlock = [r.hx + 6, r.y0 + 2, r.hz - 1];
+        this.stoneBlock = [r.hx + 6, r.y0 + 2 + (floor.dailyReading ? 1 : 0), r.hz - 1];
       }
       if (r.type === 'boss' && masteryStoneShown(this.runMastery)) {
         this.masteryStone.mount(r.hx, r.y0, r.hz, this.runMastery);
@@ -2244,6 +2261,7 @@ export class Game {
 
   /** Each frame: the view frustum for the out-of-sight guard, the rooms' panels and the stone where the book turns them. */
   private updateRoots() {
+    this.dailyReadingWalls?.update();
     const keeper = this.roots;
     if (!keeper) return;
     this.camera.updateMatrixWorld();
@@ -10804,7 +10822,7 @@ export class Game {
   /** Prepare the rendered camera's room and torch uniforms even when the world clock is stopped. */
   private presentRoomLighting() {
     const frame = this.objectScan++;
-    if (frame === 0) this.dressing?.prepareStill(id => this.roomState.get(id)?.cleared ?? false);
+    if (frame === 0) this.dressing?.prepareStill(id => id === DAILY_READING_DRESSING_ID || (this.roomState.get(id)?.cleared ?? false));
     if (!this.roomLight) return;
     const eye = this.camera.position;
     this.roomLight.update(eye.x, eye.y, eye.z);
@@ -11460,7 +11478,7 @@ export class Game {
     this.bus.flush();
     this.notePhotoPlace();
     if (below) {
-      this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
+      this.dressing?.update(dt, id => id === DAILY_READING_DRESSING_ID || (this.roomState.get(id)?.cleared ?? false), this.player.body);
       this.trackPlace(dt);
       this.updateLoop(dt);
       this.updateOmens(dt);

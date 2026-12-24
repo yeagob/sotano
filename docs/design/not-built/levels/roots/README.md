@@ -10,3 +10,5 @@ Up: [not-built levels](../README.md) · Status: open. The Roots' book, its two l
 | [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) | A short record of the work of issue #147: what was built, what is left | record |
 
 The achievements still to define are in [PENDING.md](PENDING.md#achievements-still-to-define); the mastery level, the achievements that ship and the save are in [built/progression](../../../built/progression/README.md).
+
+- [Optional daily reading room](DAILY-READING-ROOM.md): isolated prototype, exact-text rights and owner approval gate (#1261).

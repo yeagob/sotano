@@ -33,6 +33,8 @@ export interface GenInputs {
   rapportTierThree?: boolean;
   /** New runs have a centred 3×3 Roots shaft and the pedestal behind it. Absent on earlier saves. */
   rootsExitAltarBehind?: boolean;
+  /** Optional fixed daily-reading chamber. Missing preserves the earlier generated world. */
+  dailyReadingRoom?: boolean;
   /** The Roots' page the run started on (it decides floor 0's layout). */
   rootsPage: number;
   /** The Echo's floor and what it kept, as read at the start; null when no Echo waited. */

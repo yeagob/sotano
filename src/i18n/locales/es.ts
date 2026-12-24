@@ -5,6 +5,7 @@
 // Spanish name of the technique or public-domain work (docs/architecture/LOCALIZATION.md §5).
 
 import type { Catalog } from '.';
+import { DAILY_READING_EN } from './en';
 import { SKY_PARTS_ES } from './sky';
 import { TEST_BENCH_ES } from './test-bench.es';
 
@@ -12,6 +13,7 @@ export const ES: Catalog = {
   code: 'es',
   name: 'Español',
   messages: {
+    ...DAILY_READING_EN,
     'app.loading': 'Cargando…',
     'app.failed': 'No se pudo iniciar: {error}',
     'app.retry': 'Reintentar',
@@ -2567,6 +2569,7 @@ export const ES: Catalog = {
       alembic: 'Alambique',
       kitchen: 'Cocina',
       dirt: 'Tierra',
+      softloam: 'Tierra',
       grass: 'Hierba',
       brick: 'Ladrillo de mazmorra',
       stone: 'Piedra',

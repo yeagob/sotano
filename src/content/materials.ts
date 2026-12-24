@@ -144,6 +144,7 @@ const DEFS: Def[] = [
   { id: 59, key: 'diamond', name: 'Diamond', tier: 4, hp: 160, armor: 3, heavy: true, ramp: 'diamond', pattern: 'diamond', concept: 'a defence grown so perfect it became a prison' },
   // Player-created copies preserve their identity through debris, carry and save data.
   { id: 60, key: 'affirmedcrate', name: 'Crate', tier: 0, hp: 4, armor: 0, flammable: true, ramp: 'crate', accent: 'iron.base', pattern: 'planks', concept: 'a crate copied without its contents' },
+  { id: 61, key: 'softloam', name: 'Dirt', tier: 0, hp: 3, armor: 0, ramp: 'loam', accent: 'limestone.base', pattern: 'earth', concept: 'a concealed threshold' },
 ];
 
 export const MATERIALS: MaterialDef[] = DEFS.map(d => {
@@ -159,7 +160,7 @@ export function mat(id: number): MaterialDef { return MATERIALS[id]; }
 
 /** Compare gameplay material without erasing loot provenance from stored IDs. */
 export function sameMaterial(a: number, b: number): boolean {
-  return a === b || (a === MAT.crate && b === MAT.affirmedcrate) || (a === MAT.affirmedcrate && b === MAT.crate);
+  return a === b || (a === MAT.dirt && b === MAT.softloam) || (a === MAT.softloam && b === MAT.dirt) || (a === MAT.crate && b === MAT.affirmedcrate) || (a === MAT.affirmedcrate && b === MAT.crate);
 }
 
 /** The ores of the zones, top to bottom (iron for the roots and Zone I): every one counts as an ore wherever an ore is

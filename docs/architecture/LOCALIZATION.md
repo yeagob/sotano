@@ -9,6 +9,10 @@ translation. Reviewed in [../reviews/localization.md](../reviews/localization.md
 - **Every player-facing string goes through the localization layer.** HUD, banners, toasts, the
   landing and pause card, the screen (menu and practices), the death screen, stat labels and values, item, synergy,
   enemy and material texts, and messages raised by items. No English literal reaches the DOM.
+- **An explicitly fixed-language reading source is an exception to translation**: the optional,
+  permission-gated daily reading room (#1261) always displays English panel text and dates
+  through the fixed-locale formatter. Its English panel labels are shared by every catalog;
+  no translated lesson is accepted. The rest of the UI follows the player's chosen language.
 - **Developer-facing text stays English and is not localized**: the debug readout (top right),
   console warnings, the `S` debug console, `docs/`, code comments.
 - **Missing translations never break the game.** Shipped locales are complete by type: every
@@ -25,7 +29,7 @@ translation. Reviewed in [../reviews/localization.md](../reviews/localization.md
 
 ```
 src/i18n/
-  index.ts        t(), fill(), fmtNum(), the current locale, setLocale(), onLocaleChange(),
+  index.ts        t(), tInLocale(), fill(), fmtNum(), the current locale, setLocale(), onLocaleChange(),
                   detectLocale(env) (pure). DOM-free: tests import it in Node
   dom.ts          the browser side: browserLocale(), chooseLocale() (saves the choice),
                   applyDom() for data-i18n attributes, initDom() (called first in main.ts)
@@ -53,6 +57,9 @@ UI messages live in a flat map of dotted keys (`'hud.floor'`, `'toast.roomClear'
   (`MessageKey = keyof typeof en.messages`); an unknown key is a compile error. Placeholder
   names are not typed (a wrong one only shows `{n}`); the tests check every locale uses the same
   placeholders as English.
+- `tInLocale(code, key, params?)` formats a fixed-source message (including its plural forms
+  and numbers) without changing or notifying the active UI locale. Use only for an explicitly
+  fixed-language source, not ordinary interface text.
 - Plural forms are selected with `Intl.PluralRules` for the current locale using
   `params.count ?? params.n`. Forms are CLDR categories; only `other` is required.
 - `hud.toast(key, params?)` takes a message key, never text: an English literal cannot reach a

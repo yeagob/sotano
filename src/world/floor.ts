@@ -36,6 +36,7 @@ import { boxOf, GRID, MARGIN, originOf, PITCH_X, PITCH_Z } from './grid';
 import type { OuterLandmarkFactory } from './outer-landmark';
 import { Mountains } from './mountains';
 import { LAVA_FLOOR, LAVA_TOP } from './void';
+import { carveDailyReadingRoom, type DailyReadingRoom } from './daily-reading-room';
 import { carveSecretRoom, pickSecretCell, type SecretRoom } from './secret-room';
 import { dressCentralTemple, prepareTempleLanding } from './central-temple';
 import { VoxelWorld } from './world';
@@ -173,6 +174,8 @@ export interface FloorResult {
   space: Int16Array;
   /** The secret room (issue #414), on the floor where the Cartographer waits; null on every other floor. */
   secret: SecretRoom | null;
+  /** Optional feature geometry; absent in legacy saves and normal builds. */
+  dailyReading?: DailyReadingRoom;
 }
 
 export function roomOrigin(plan: { ox: number; oz: number }, gx: number, gz: number): [number, number] {
@@ -540,6 +543,7 @@ export interface CarveOptions {
   rootsCurve?: RootsCurve;
   /** New Roots layout: a centred 3×3 shaft and pedestal beyond it; omitted on legacy worlds. */
   rootsExitAltarBehind?: boolean;
+  dailyReadingRoom?: boolean;
   /** The run's global difficulty (#352, enemies/difficulty.ts), from the mastery level the game read at run start: it
    *  adds projections to each room's roster on the same room fork. Default 1: every roster as before. */
   difficulty?: number;
@@ -1021,7 +1025,9 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       secret = carveSecretRoom(w, k, cell[0], cell[1], hx, hz, y0);
     }
   }
-  return { floor: k, boss: null, plan, rooms, doors, spawn, pedestals, chests, keys, bombs, hearts, practices, altar, hole, silence, laboratory, kitchen, extra, space, secret };
+  // The optional chamber is strictly additive; neither layout nor RNG sees it.
+  const dailyReading = k === 0 && opt.dailyReadingRoom ? carveDailyReadingRoom(w, rooms[plan.start]!) : undefined;
+  return { floor: k, boss: null, plan, rooms, doors, spawn, pedestals, chests, keys, bombs, hearts, practices, altar, hole, silence, laboratory, kitchen, extra, space, secret, ...(dailyReading ? { dailyReading } : {}) };
 }
 
 /**
