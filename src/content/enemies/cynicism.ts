@@ -1,6 +1,6 @@
 import { phrase, field } from '../../enemies/choreography';
-import { pal } from '../palette';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { cynicismLight } from './cynicism-light';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const drain: Behaviour = {
   name: 'drain',
@@ -40,15 +40,6 @@ export default defineEnemy({
       if (ctx.safe(e, x, b.y + 0.02, z)) field(e, ctx, x, z, lead, 1.8, 'mute', 1.6);
     }
   }),
-  model: [
-    { size: [9 * TX, 14 * TX, 7 * TX], pos: [0, 9 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [11 * TX, 4 * TX, 8 * TX], pos: [0, 16 * TX, 0], color: pal('husk.doubt.hi'), rot: [0, 0, -0.08] },
-    { size: [11 * TX, TX, 8 * TX], pos: [0, 18 * TX, 0], color: pal('cold.dim'), rot: [0, 0, -0.08] },
-    { size: [5 * TX, 5 * TX, TX], pos: [0, 12 * TX, 4 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, TX], pos: [0.5 * TX, 12 * TX, 5 * TX], color: pal('cold.dim'), glow: true, name: 'tell' },
-    { size: [10 * TX, TX, 2 * TX], pos: [0, 7 * TX, 4 * TX], color: pal('cold.dim') },
-    { size: [7 * TX, TX, 2 * TX], pos: [0, 5 * TX, 4 * TX], color: pal('cold.dim') },
-    { size: [4 * TX, TX, 2 * TX], pos: [0, 3 * TX, 4 * TX], color: pal('cold.dim') },
-    { size: [6 * TX, 2 * TX, 6 * TX], pos: [0, TX, 0], color: pal('husk.doubt.hi') },
-  ],
+  model: cynicismLight,
+  surface: '01L',
 });
