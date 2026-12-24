@@ -3,6 +3,7 @@ import def from '../src/content/creatures/leafling';
 import { pal } from '../src/content/palette';
 import { buildModel, paintAllied } from '../src/entities/enemies';
 import entry from '../tools/creature-viewer/entries/creatures/leafling';
+import { perform } from './helpers/being-motion';
 import { drawn, loose, shimmers } from './helpers/light-model';
 
 it('keeps the definition, the animated parts and a small budget', () => {
@@ -11,7 +12,7 @@ it('keeps the definition, the animated parts and a small budget', () => {
     size: [0.16, 0.22], contactDamage: 0, cost: 99, minFloor: 1, maxFloor: 5, surface: '01L',
   });
   const view = buildModel(def, 'black', true, true), cost = drawn(view);
-  expect(cost.calls).toBe(3);
+  expect(cost.calls).toBe(4);
   expect(cost.triangles).toBeLessThanOrEqual(222);
   expect([...view.parts.keys()].sort()).toEqual(['tell']);
   expect(view.halos).toHaveLength(0);
@@ -42,4 +43,15 @@ it('keeps its dark eyes under frost and returns to the baked colours', () => {
   expect(view.paints.filter(p => !p.frosts).map(p => p.mat.color.getHex())).toEqual(dark);
   paintAllied(view, false, false);
   expect(state()).toBe(original);
+});
+
+it('tips its leaf back to peek and spills one drop of dew', () => {
+  const peek = perform(def, 'leaf');
+  expect(peek.x[0]).toBeCloseTo(-0.32);
+  expect(peek.x[1]).toBeCloseTo(0);
+  expect(peek.attached).toBe(true);
+  expect(peek.low).toBeGreaterThanOrEqual(0);
+  expect(peek.motes.every(m => m.calm === false)).toBe(true);
+  expect(peek.every).toBeGreaterThan(5);
+  expect(peek.peak).toBe(1);
 });

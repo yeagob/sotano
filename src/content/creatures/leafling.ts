@@ -1,4 +1,4 @@
-import { leaflingLight } from './leafling-light';
+import { leaflingJoints, leaflingLight, leaflingMotion } from './leafling-light';
 import { wander } from '../../enemies/behaviours';
 import { defineEnemy } from '../../enemies/types';
 
@@ -17,5 +17,7 @@ export default defineEnemy({
   maxFloor: 5,
   behaviour: wander({ hover: 1.2, near: 2, far: 5 }),
   model: leaflingLight,
+  joints: leaflingJoints,
+  motion: leaflingMotion,
   surface: '01L',
 });
