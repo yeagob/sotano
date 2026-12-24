@@ -53,5 +53,6 @@ export default defineEnemy({
       }),
     ],
   }), { kind: 'hop', dist: 3.5, tell: 0.3, seconds: 0.5, cooldown: 2.4 }),
+  surface: '01L',
   model: resistanceLight,
 });

@@ -18,13 +18,10 @@ const diamond: Triple = [0, 0, Math.PI / 4];
 
 function side(sign: -1 | 1): ModelPart[] {
   const leg = sign < 0 ? 'legL' : 'legR';
-  const pivot = 5.75;
-  // A corner rests on the floor. Rolling it about the ankle lifts the sole
-  // on either half of the stock ±0.5 radian walk instead of cutting the floor.
-  const radius = 5 / Math.SQRT2;
+  const pivot = 9;
   return [
-    box([sign * 8, pivot, 0], [7, 6, 6], stone, { name: leg }),
-    box([0, radius - pivot, 0], [8, 5, 5], leaf, { parent: leg, tilt: Math.PI / 4 }),
+    box([sign * 8, pivot, 0], [6, 17.6, 3.3], stone, { name: leg }),
+    box([0, 2.55 - pivot, 0], [8, 3.4, 7.5], leaf, { parent: leg }),
     box([sign * 5.5, 16, 2], [10.5, 17.5, 8], leaf),
     box([sign * 12, 16, -0.5], [3.5, 17, 12.5], edge),
     // Leaves end at z=6. Each socket is buried 0.25 texel, each lens 0.25.

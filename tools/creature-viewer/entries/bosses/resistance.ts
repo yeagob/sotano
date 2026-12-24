@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Points, PointsMaterial } from 'three';
+import { Color } from 'three';
 import { pal } from '../../../../src/content/palette';
 import { allyColor } from '../../../../src/enemies/tiers';
 import { TX, type ModelPart } from '../../../../src/enemies/types';
@@ -19,39 +19,10 @@ const before: ModelPart[] = [
 const hot = new Color(pal('cold.white'));
 
 type View = ReturnType<typeof buildModel>;
-const dust = new WeakMap<View, Points<BufferGeometry, PointsMaterial>>();
-
-// Two cold flecks lift along the jambs. Keep both in one draw and attach
-// them only to the 01L view so the original eight-box comparison stays intact.
-function motes(view: View, t: number) {
-  let pair = dust.get(view);
-  if (!pair) {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(new Float32Array(6), 3));
-    geometry.setAttribute('color', new BufferAttribute(new Float32Array(8), 4));
-    pair = new Points(geometry, new PointsMaterial({
-      color: pal('cold.body'), size: TX * 1.5, transparent: true, vertexColors: true,
-      depthWrite: false, blending: AdditiveBlending,
-    }));
-    pair.frustumCulled = false;
-    view.group.add(pair);
-    dust.set(view, pair);
-  }
-  pair.visible = !view.allied;
-  const { position, color } = pair.geometry.attributes;
-  for (let i = 0; i < 2; i++) {
-    const u = (i * 0.618 + t * 0.23) % 1;
-    const x = (i ? -1 : 1) * (15 + 2 * u);
-    position.setXYZ(i, x * TX, (3 + 24 * u) * TX, (3 + 3 * i) * TX);
-    color.setXYZW(i, 1, 1, 1, 0.72 * Math.sin(Math.PI * u));
-  }
-  position.needsUpdate = color.needsUpdate = true;
-}
 
 // Phase-one single ram. A short illustrative run between the actual
 // 0.65 s windup and 0.9 s recovery. The viewer controls heading and time.
 function pose(view: View, t: number, action: boolean) {
-  if (view.parts.has('core')) motes(view, t);
   const beat = t % 3;
   const walking = action && (beat < 0.9 || (beat >= 1.55 && beat < 2.1));
   const swing = walking ? Math.sin(t * 9) * 0.5 : 0;

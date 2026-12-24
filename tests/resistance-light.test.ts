@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BoxGeometry, Mesh, Points, Vector3 } from 'three';
+import { BoxGeometry, type BufferGeometry, Mesh, type MeshLambertMaterial, Vector3 } from 'three';
 import resistance from '../src/content/bosses/resistance';
 import { pal } from '../src/content/palette';
 import { TX } from '../src/enemies/types';
@@ -39,7 +39,7 @@ function coincident(a: Solid, b: Solid) {
   for (const f of a.faces) for (const g of b.faces) {
     if (Math.abs(f.normal.dot(g.normal)) < 1 - 1e-10) continue;
     const delta = g.center.clone().sub(f.center);
-    if (Math.abs(f.normal.dot(delta)) > 1e-6) continue;
+    if (Math.abs(f.normal.dot(delta)) > 0.24) continue;
     const sides = [...f.sides, ...g.sides];
     if (sides.every(({ dir }) => Math.abs(delta.dot(dir)) + 1e-6 <
       sides.reduce((r, v) => r + Math.abs(v.dir.dot(dir)) * v.half, 0))) return true;
@@ -61,17 +61,50 @@ describe('01L Resistance', () => {
       view.group.updateMatrixWorld(true);
       const boxes = meshes.map(solid);
       const floor = Math.min(...boxes.map(b => b.floor));
-      expect(floor).toBeGreaterThanOrEqual(-1e-6);
-      if (!i) expect(floor).toBeCloseTo(0);
+      expect(floor).toBeGreaterThanOrEqual(0);
+      if (!i) expect(floor).toBeLessThanOrEqual(0.2 + 1e-6);
       const links = boxes.map(() => new Set<number>());
       for (const [j, b] of boxes.entries()) for (let k = 0; k < j; k++) {
-        if (coincident(b, boxes[k])) throw Error('coplanar faces at stride ' + i + ': ' + j + '/' + k);
+        if (coincident(b, boxes[k])) throw Error('faces within 0.24 texel at stride ' + i + ': ' + j + '/' + k);
         if (intersects(b, boxes[k])) { links[k].add(j); links[j].add(k); }
       }
       const connected = new Set([0]);
       for (const j of connected) for (const k of links[j]) connected.add(k);
       expect(connected.size).toBe(boxes.length);
     }
+  });
+
+  it('binds the 01L surface and packs only the rigid body', () => {
+    expect(resistance.surface).toBe('01L');
+    const v = buildModel(resistance, 'black', true, true);
+    const meshes = v.group.children.filter(m => m instanceof Mesh) as Mesh<BufferGeometry>[];
+    const packed = meshes.filter(m => (m.material as MeshLambertMaterial).vertexColors);
+    expect(packed).toHaveLength(1);
+    let draws = 0, triangles = 0;
+    v.group.traverse(m => {
+      if (m instanceof Mesh) { draws++; triangles += m.geometry.getIndex()!.count / 3; }
+    });
+    expect(draws).toBe(11);
+    expect(triangles).toBeLessThanOrEqual(230);
+    expect(v.halos).toHaveLength(2);
+    expect(v.tells).toHaveLength(2);
+    expect(['legL', 'legR', 'core', 'tell'].map(k => v.parts.get(k)?.length)).toEqual([1, 1, 1, 2]);
+    for (const k of ['legL', 'legR']) {
+      const leg = v.parts.get(k)![0];
+      expect(leg.position.y).toBeCloseTo(9 * TX);
+      expect(leg.children).toHaveLength(1);
+    }
+    for (const { mat } of v.paints) expect(mat.polygonOffset).toBe(false);
+    const colours = () => Array.from(packed[0].geometry.getAttribute('color').array);
+    const hostile = colours();
+    const lights = v.paints.filter(p => !p.frosts).map(p => p.mat.color.getHex());
+    paintAllied(v, false, true);
+    expect(colours()).not.toEqual(hostile);
+    expect(v.paints.filter(p => !p.frosts).map(p => p.mat.color.getHex())).toEqual(lights);
+    paintAllied(v, true, false);
+    expect(colours()).not.toEqual(hostile);
+    paintAllied(v, false, false);
+    expect(colours()).toEqual(hostile);
   });
 
   it('keeps both lens sections inside the sockets and clear of the lintel', () => {
@@ -99,17 +132,13 @@ describe('01L Resistance', () => {
       expect(left.rotation.x).toBeCloseTo(0.5);
       expect(right.rotation.x).toBeCloseTo(-0.5);
       expect(entry.pose(v, 1.225, true)).toBe('windup');
-      const motes = v.group.children.filter(m => m instanceof Points);
-      expect(motes.length).toBe(model === resistance.model ? 1 : 0);
       expect(left.rotation.x).toBe(0);
       expect(v.group.scale.x).toBeCloseTo(1.175);
       const seam = v.tells.findIndex((_, i) => v.tellBase[i].getHex() === pal('el.water.surface'));
       if (model === resistance.model) {
-        expect(motes[0].geometry.attributes.position.count).toBe(2);
         expect(v.tells[seam].color.b).toBeGreaterThan(v.tellBase[seam].b);
         paintAllied(v, true, true);
         entry.pose(v, 0, false);
-        expect(motes[0].visible).toBe(false);
         expect(v.tells[seam].color.getHex()).toBe(allyColor(pal('el.water.surface')));
         paintAllied(v, false, false);
       }

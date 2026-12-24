@@ -31,7 +31,6 @@ async function turntable() {
   await p.waitForFunction(() => window.lab);
   await p.selectOption('#family', '1');
   await p.selectOption('#pick', 'resistance');
-  await p.click('#looks button:last-child');
   await p.click('#act');
   await p.click('#orbit');
   await p.mouse.move(450, 260);
@@ -73,6 +72,12 @@ async function turntable() {
   for (const dir of [-1, 1]) {
     await shot('vertical-' + dir, { pitch: dir * Math.PI / 2 });
     await shot('socket-' + dir, { pitch: -0.07, yaw: dir * 1.16, zoom: 0.52 });
+  }
+  for (const dir of [-1, 1]) {
+    for (const pitch of [-0.7, 0.7]) await shot('tilt' + dir + '-' + pitch, { yaw: dir * 0.7, pitch });
+    await shot('eye-' + dir, { yaw: dir * 0.5, pitch: 0.05, zoom: 0.55 });
+    await shot('stride-' + dir, { yaw: dir * Math.PI / 2, t: 0.17, motion: 1 });
+    await shot('feet-' + dir, { yaw: dir * 0.6, pitch: -0.45, t: 0.52, motion: 1 });
   }
   for (const t of [0.18, 1.49, 1.85, 2.45]) await shot('action-' + t, { t, motion: 1, yaw: 0.45, pitch: 0.2 });
   for (const finish of [4, 5]) await shot('finish-' + finish, { finish, yaw: -0.22, pitch: 0.08 });
@@ -148,9 +153,82 @@ async function sandbox() {
         images[e.state] = capture();
       }
     }
+    const near = (yaw, dist = 3.6, lift = 1.5) => {
+      const eye = camera.position.clone(), turn = camera.quaternion.clone(), at = v.group.position, a = v.group.rotation.y + yaw;
+      camera.position.set(at.x + Math.sin(a) * dist, at.y + lift, at.z + Math.cos(a) * dist);
+      camera.lookAt(at.x, at.y + 0.85, at.z);
+      camera.updateMatrixWorld();
+      r.clear(); r.render(g.scene, camera);
+      const image = r.domElement.toDataURL();
+      camera.position.copy(eye); camera.quaternion.copy(turn);
+      return image;
+    };
+    const run = (n, each) => {
+      for (let i = 1; i <= n; i++) {
+        sb.step(1);
+        if (!e.alive) throw Error('Unexpected release');
+        const last = forced.at(-1);
+        if (last?.state !== e.state || last.stage !== e.stage) forced.push({ stage: e.stage, state: e.state, move: e.move });
+        each?.(i);
+      }
+    };
+    const forced = [];
+    const home = () => {
+      Object.assign(e.body, { x: g.player.body.x - 6, y: g.player.body.y, z: g.player.body.z, vx: 0, vz: 0 });
+    };
+    const pick = move => {
+      for (let seq = 0; seq < 60; seq++) {
+        home();
+        Object.assign(e, { state: 'move', timer: 0, seq, move: -1, wishX: 0, wishZ: 0 });
+        run(1);
+        if (e.state === 'windup' && e.move === move) return;
+      }
+      throw Error('Move not reached: ' + move + JSON.stringify(forced.slice(-12)));
+    };
+    pick(1);
+    let from;
+    run(260, () => {
+      if (e.state === 'windup' && e.pulse > 0.9) images.ram_windup = near(0.5);
+      if (e.state === 'act') {
+        from ??= e.body.x;
+        if (Math.abs(e.body.x - from) > 2 && !images.ram_act) images.ram_act = near(0.9);
+      }
+      if (e.state === 'recover' && !images.ram_recover) images.ram_recover = near(-0.5);
+    });
+    if (!images.ram_act) throw Error('The forced ram did not run: ' + JSON.stringify(forced));
+    home();
+    const visible = () => v.halos.filter(h => h.visible).length;
+    const states = { hostile: visible() };
+    const colours = () => Array.from(v.group.children[0].geometry.getAttribute('color').array).join();
+    const plain = colours();
+    images.state_hostile = near(0.45);
+    e.frozen = 0.5; run(2);
+    images.state_frost = near(0.45);
+    if (!v.frost || colours() === plain) throw Error('Frost did not reach the packed body');
+    run(60);
+    if (v.frost || colours() !== plain) throw Error('Thaw did not restore the packed body');
+    e.flash = 0.2; run(1);
+    images.state_hit = near(0.45);
+    e.faction = 'self'; run(1);
+    states.ally = visible();
+    images.state_ally = near(0.45);
+    e.faction = 'projection'; run(1);
+    states.relapse = visible();
+    if (colours() !== plain) throw Error('Relapse did not restore the packed body');
+    if (states.hostile !== 2 || states.ally || states.relapse !== 2) throw Error(JSON.stringify(states));
+    e.hp = e.maxHp * 0.1; run(1);
+    e.hp = e.maxHp * 0.1;
+    home();
+    run(150);
+    pick(1);
+    run(200, () => {
+      if (e.stage === 2 && e.state === 'windup' && e.pulse > 0.8 && !images.sit_windup) images.sit_windup = near(0.5);
+      if (e.stage === 2 && e.body.y > g.player.body.y + 1 && !images.sit_drop) images.sit_drop = near(0.5);
+    });
+    if (!images.ram_recover || !images.sit_drop) throw Error('Missing poses: ' + JSON.stringify(forced));
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     if (gl.getError()) throw Error('WebGL error in room');
-    return { images, history, stats, tier: e.tier, gpu: dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) };
+    return { images, forced, states, surface: e.spec.surface, history, stats, tier: e.tier, gpu: dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) };
   });
   for (const [name, data] of Object.entries(images)) save(name, data);
   rec.element('Resistance on floor 1', Object.keys(images).join(', '));
@@ -163,7 +241,7 @@ try {
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
   const report = await (viewer ? turntable() : sandbox());
   if (errors.length) throw Error(errors.join(', '));
-  console.log(rec.relativeDir, report);
+  console.log(rec.relativeDir, JSON.stringify(report, null, 1));
   await rec.finish({ result: 'pass', run: report });
 } catch (e) {
   console.error(e);
