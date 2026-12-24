@@ -1,4 +1,4 @@
-import { delverLight } from './delver-light';
+import { delverJoints, delverLight, delverMotion } from './delver-light';
 import { wander } from '../../enemies/behaviours';
 import { defineEnemy } from '../../enemies/types';
 
@@ -16,5 +16,7 @@ export default defineEnemy({
   maxFloor: 3,
   behaviour: wander({ hover: 0, near: 2, far: 5 }),
   model: delverLight,
+  joints: delverJoints,
+  motion: delverMotion,
   surface: '01L',
 });

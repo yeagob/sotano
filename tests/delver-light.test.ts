@@ -6,6 +6,7 @@ import { pal } from '../src/content/palette';
 import { TX, type ModelPart } from '../src/enemies/types';
 import { buildModel, paintAllied } from '../src/entities/enemies';
 import entry from '../tools/creature-viewer/entries/creatures/delver';
+import { perform } from './helpers/being-motion';
 import { drawn, loose, lowest, shimmers } from './helpers/light-model';
 
 it('retains the floor walker, two tells and a single baked shell', () => {
@@ -17,8 +18,8 @@ it('retains the floor walker, two tells and a single baked shell', () => {
   const view = buildModel(def, 'black', true, true);
   expect(view.parts.get('tell')).toHaveLength(2);
   expect(view.halos).toHaveLength(0);
-  expect(drawn(view).calls).toBeLessThanOrEqual(6);
-  expect(drawn(view).triangles).toBeLessThanOrEqual(228);
+  expect(drawn(view).calls).toBeLessThanOrEqual(7);
+  expect(drawn(view).triangles).toBeLessThanOrEqual(232);
   expect(drawn(buildModel({ ...def, model: entry.before, surface: undefined }))).toEqual({ calls: 5, triangles: 60 });
 });
 
@@ -76,4 +77,14 @@ it('restores the original colours and stride after frost and repeated scrubbing'
   paintAllied(view, false, false);
   entry.pose(view, 0.14);
   expect(state()).toBe(original);
+});
+
+it('lifts its cap to greet, hinged at the nape', () => {
+  const greet = perform(def, 'cap');
+  expect(greet.x[0]).toBeCloseTo(-0.62);
+  expect(greet.x[1]).toBeCloseTo(0);
+  expect(greet.attached).toBe(true);
+  expect(greet.low).toBeGreaterThanOrEqual(0);
+  expect(greet.every).toBeGreaterThanOrEqual(5);
+  expect(greet.peak).toBe(1);
 });

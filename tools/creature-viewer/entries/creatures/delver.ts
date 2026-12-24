@@ -10,11 +10,12 @@ const before: ModelPart[] = [
   { size: [TX, TX, TX / 2], pos: [1 * TX, 5 * TX, 2.5 * TX], color: pal('living.glow'), glow: true, name: 'tell' },
 ];
 
-function pose(view: View, t: number) {
-  const pulse = wander(t);
+function pose(view: View, t: number, action = false) {
+  if (action && view.rig) view.rig.t = Math.floor(t / 2.4) * 5.4 + t % 2.4;
+  const pulse = action ? 0 : wander(t);
   friend(view, t, pulse);
-  stride(view, t, 1.1 * 0.6, 'leg', 1);
-  return 'wander';
+  stride(view, t, action ? 0 : 1.1 * 0.6, 'leg', 1);
+  return action ? { state: 'move', speed: 0, pulse } : 'wander';
 }
 
-export default { id: 'delver', before, span: 0.84, center: 0.215, action: false, pose } as const;
+export default { id: 'delver', before, span: 0.84, center: 0.215, pose } as const;
