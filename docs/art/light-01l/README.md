@@ -1,6 +1,6 @@
 # 01L · one creature at a time
 
-[Active checklist](CATALOGUE.md) · [Original study](reference/README.md) · [Tracking issue](https://github.com/yeagob/sotano/issues/1259) · [Draft PR](https://github.com/yeagob/sotano/pull/1260)
+[Active checklist](CATALOGUE.md) · [Motion and motes](MOTION.md) · [Original study](reference/README.md) · [Tracking issue](https://github.com/yeagob/sotano/issues/1259) · [Draft PR](https://github.com/yeagob/sotano/pull/1260)
 
 Santiago selected the lightweight look. The first wave is Distraction, Resistance and Chirper, one per lane. The original studies remain frozen. The owner requested parallel lanes coordinated from the single canonical branch. Each model must pass independent QA and explicit owner review before approval. Keep the issue open across individual pull requests.
 

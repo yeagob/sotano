@@ -26,9 +26,9 @@ Every status update records stable ID, family, owner/state, base SHA, checkpoint
 3. Collect the owner's decision per model in the catalogue.
 4. Reserve the next IDs. After approval, recapture that ID's bestiary plate and book images and update its look in `docs/design/built/`.
 
-## Second pass, after all IDs have a 01L model
+## Second pass: motion and motes
 
-Requested by the owner on 2026-12-24: more life, with new animations and particles, bosses first. Not started, and not part of the current lanes.
+Started on 2026-12-24 at the owner's request. Rules, technique and the state of each ID are in [MOTION](MOTION.md). The owner's own ideas:
 
 - **Furnace:** give off smoke.
 - **Old Rule:** the ruler should strike and work as a weapon.
@@ -36,7 +36,5 @@ Requested by the owner on 2026-12-24: more life, with new animations and particl
 - **Every other boss:** look for one special animation of its own.
 - **Shoulds:** the metronome needle should swing on its telegraph.
 - **Perfectionism:** a broken plate should visibly fall off.
-
-Moving parts and light particles are visual. A ruler that hits or a thrown blade needs a design decision first if it adds an attack, damage, reach or timing, because the redesign does not change mechanics. Animating an existing attack does not.
 
 Projections must stay on the half-texel grid (`tests/art-content.test.ts`). A new palette token needs `npm run atlas:bake`. Never merge this draft without the owner's authorization.

@@ -1,0 +1,96 @@
+# 01L · motion and motes
+
+[Up](README.md) · [Model catalogue](CATALOGUE.md) · [Tracking issue](https://github.com/yeagob/sotano/issues/1259)
+
+The owner asked on 2026-12-24 for a second pass over every approved model: animations with the personality of its new look, and motes of its own. Particles stay at the bare minimum and performance must not suffer. Bosses matter most.
+
+## Rules
+
+- **Visual only.** Never change a hitbox, damage, reach, timing, state or number. Give a real attack its gesture: the ruler can come down when the Old Rule strikes. A new attack needs the owner's decision first.
+- **One idea per being.** Prefer a gesture that says what it means to constant wobble. Rest, wind-up, strike and recovery should each read. The telegraph stays the clearest signal.
+- **Motes of its own.** Choose colour, size, path and rhythm for that being. Zero is a valid answer. They never look like an attack, a pickup or the player's light: no attack red or yellow, no `light.*` on a hostile being. See the particle rulings in [DECISIONS](../DECISIONS.md).
+- **Cost.** At most two extra draw calls for a being and three for a boss. The rig caps motes at 5 a second for a being, 14 for a boss and 40 for the room, each up to 1.4 seconds. Nothing moves past 30 blocks or sheds motes past 20. Reduced motion turns motes off.
+- **No clipping.** Check each joint at its extremes and half way, in the three tiers. Feet stay on the floor.
+
+## How it works
+
+`src/render/rig.ts` runs one function per frame for each being near the player. `src/content/bosses/furnace-light.ts` is the worked example.
+
+- `joints` in the definition names each moving group and its pivot, in blocks. A part joins with `joint: 'name'` and keeps its authored position. All plain parts of a joint share one draw.
+- `motion` receives the rig. Each frame starts from rest, then `turn`, `shift` (texels) and `grow` pose a joint, `wave` and `every` give rhythm, and `mote` sheds one particle from a joint.
+- The rig carries `state`, `stage`, `move`, `act`, `pulse`, `speed`, `health` and `flash` from the live enemy.
+- The viewer runs the same function. An entry's `pose` can return an object with those fields to show a real attack.
+
+## Records
+
+Set In progress and push that row alone before you start. States: Waits for its model → Free → In progress → Awaiting owner → Approved.
+
+| ID | Name | Family | State | Motion and motes |
+|---|---|---|---|---|
+| `resistance` | Resistencia | Boss | Free |  |
+| `inertia` | Inercia | Boss | Free |  |
+| `insatiable` | El Insaciable | Boss | Free |  |
+| `downpour` | El Aguacero | Boss | Free |  |
+| `hoard` | El Acaparador | Boss | Free |  |
+| `overwhelm` | Desbordar | Boss | Free |  |
+| `threshold-guardian` | El Guardián del Umbral | Boss | Free |  |
+| `grudge` | El Rencor | Boss | Free |  |
+| `old-rule` | La Vieja Regla | Boss | Free |  |
+| `verdict` | El Veredicto | Boss | Free |  |
+| `furnace` | El Horno | Boss | In progress | Chimney breathes, needle shakes. Smoke |
+| `impostor` | El Impostor | Boss | Free |  |
+| `many-faces` | Muchas Caras | Boss | Free |  |
+| `shadow` | La Sombra | Boss | Free |  |
+| `chirper` | Grillo de sótano | Imagination | Free |  |
+| `mossling` | Musguito | Imagination | Free |  |
+| `rootling` | Raicilla | Imagination | Free |  |
+| `wonder` | Maravilla | Imagination | Free |  |
+| `delver` | Excavador | Imagination | Free |  |
+| `leafling` | Hojita de luz | Imagination | Free |  |
+| `star-mite` | Ácaro estelar | Imagination | Free |  |
+| `bubbler` | Burbujeador | Imagination | Free |  |
+| `ferryback` | Llevadora | Imagination | Free |  |
+| `drifter` | Flotador | Imagination | Free |  |
+| `inkmite` | Ácaro de tinta | Imagination | Free |  |
+| `cinderwalker` | Caminaceniza | Imagination | Free |  |
+| `huddler` | Apiñado | Imagination | Free |  |
+| `distraction` | Distracción | Projection | Free |  |
+| `autopilot` | Piloto automático | Projection | Free |  |
+| `avoidance` | Evitación | Projection | Free |  |
+| `craving` | Ansia | Projection | Free |  |
+| `critic` | Crítico interior | Projection | Free |  |
+| `doubt` | Duda | Projection | Free |  |
+| `impulse` | Impulso | Projection | Free |  |
+| `panic` | Pánico | Projection | Free |  |
+| `procrastination` | Procrastinación | Projection | Free |  |
+| `procrastination-b` | Excusa | Projection | Free |  |
+| `procrastination-c` | Excusa menor | Projection | Free |  |
+| `alarm` | Alarma | Projection | Free |  |
+| `comparison` | Comparación | Projection | Waits for its model |  |
+| `gloom` | Desánimo | Projection | Free |  |
+| `margin` | El margen | Projection | Free |  |
+| `perfectionism` | Perfeccionismo | Projection | Free |  |
+| `resentment` | Resentimiento | Projection | Free |  |
+| `rumination` | Rumiación | Projection | Waits for its model |  |
+| `scarcity` | Escasez | Projection | Waits for its model |  |
+| `second-guessing` | Inseguridad | Projection | Waits for its model |  |
+| `undertow` | Agobio | Projection | Waits for its model |  |
+| `noise` | Ruido | Projection | Waits for its model |  |
+| `backlog` | Diógenes | Projection | Waits for its model |  |
+| `dogma` | Dogma | Projection | Free |  |
+| `reactivity` | Reactividad | Projection | Free |  |
+| `shoulds` | Los debería | Projection | Free |  |
+| `sulk` | Enfurruñamiento | Projection | Waits for its model |  |
+| `dread` | Pavor | Projection | Waits for its model |  |
+| `not-yet` | Nunca es suficiente | Projection | Waits for its model |  |
+| `paralysis` | Parálisis | Projection | Waits for its model |  |
+| `tribunal` | El tribunal | Projection | Waits for its model |  |
+| `burnout` | Agotamiento | Projection | Waits for its model |  |
+| `hall-of-mirrors` | La sala de los espejos | Projection | Waits for its model |  |
+| `pretence` | Fingimiento | Projection | Waits for its model |  |
+| `shortcut` | La salida fácil | Projection | Waits for its model |  |
+| `spark` | Sobresalto | Projection | Waits for its model |  |
+| `cynicism` | Cinismo | Projection | Waits for its model |  |
+| `isolation` | Aislamiento | Projection | Free |  |
+| `numbness` | Apatía | Projection | Free |  |
+| `what-if` | ¿Y si sale mal? | Projection | Free |  |
