@@ -1,4 +1,4 @@
-import { manyFacesLight } from './many-faces-light';
+import { manyFacesJoints, manyFacesLight, manyFacesMotion } from './many-faces-light';
 import { emitter, phased, wobble } from '../../enemies/behaviours';
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -40,4 +40,6 @@ export default defineEnemy({
   }), { kind: 'blink', dist: 6, tell: 0.35, seconds: 0.4, cooldown: 2.4 }),
   model: manyFacesLight,
   surface: '01L',
+  joints: manyFacesJoints,
+  motion: manyFacesMotion,
 });

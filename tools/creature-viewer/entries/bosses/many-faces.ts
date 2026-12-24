@@ -14,6 +14,12 @@ const before: ModelPart[] = [
   { size: [6 * TX, 6 * TX, TX], pos: [-9 * TX, 10 * TX, -9 * TX], color: pal('paper.base') },
 ];
 
-const pose = (view: View, t: number, action: boolean) => beats(view, t, action, 0.35, 0.4, 0.4);
+const pose = (view: View, t: number, action: boolean) => {
+  const beat = t % 2.4;
+  const pulse = action && beat < 0.8 ? 0.5 * Math.sqrt(beat / 0.8) : 0;
+  beats(view, 0, false, 0.35, 0.4, 0);
+  view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
+  return { state: 'move', stage: 2, pulse };
+};
 
 export default { id: 'many-faces', before, span: 4.2, center: 16 / 16, pose };
