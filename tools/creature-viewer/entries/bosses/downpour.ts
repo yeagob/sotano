@@ -11,6 +11,9 @@ const before: ModelPart[] = [
   { size: [2 * TX, 2 * TX, TX / 2], pos: [4 * TX, 22.5 * TX, 15.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
 ];
 
-const pose = (view: View, t: number, action: boolean) => beats(view, t, action, 0.45, 0.9, 0);
+const pose = (view: View, t: number, action: boolean) => {
+  const state = beats(view, t, action, 0.45, 1.5, 0, 0.1);
+  return { state, move: 1, act: t % 2.95 - 0.55, pulse: (view.group.scale.x - 1) / 0.35 };
+};
 
 export default { id: 'downpour', before, span: 3.6, center: 21.5 / 16, pose };

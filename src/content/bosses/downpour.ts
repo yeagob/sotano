@@ -1,4 +1,4 @@
-import { downpourLight } from './downpour-light';
+import { downpourJoints, downpourLight, downpourMotion } from './downpour-light';
 import { phased } from '../../enemies/behaviours';
 import { altitude, barrage, bars, combo, moveset, nova, puddles } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
@@ -50,4 +50,6 @@ export default defineEnemy({
   }), { kind: 'dash', dist: 4, tell: 0.3, seconds: 0.5, cooldown: 2.2 }),
   model: downpourLight,
   surface: '01L',
+  joints: downpourJoints,
+  motion: downpourMotion,
 });
