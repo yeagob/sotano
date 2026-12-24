@@ -18,4 +18,4 @@ function pose(view: View, t: number) {
   return 'wander';
 }
 
-export default { id: 'rootling', before, span: 0.98, center: 0.32, action: false, pose } as const;
+export default { id: 'rootling', before, span: 1.23, center: 0.32, action: false, pose } as const;

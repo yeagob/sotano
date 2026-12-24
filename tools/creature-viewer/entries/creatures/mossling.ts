@@ -16,4 +16,4 @@ function pose(view: View, t: number, action: boolean) {
   return action ? 'rest' : 'wander';
 }
 
-export default { id: 'mossling', before, span: 1.05, center: 0.31, pose } as const;
+export default { id: 'mossling', before, span: 1.26, center: 0.31, pose } as const;
