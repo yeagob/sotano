@@ -7,6 +7,7 @@ import { fx } from '../core/fx';
 import { FREEZE_CADENCE } from '../core/freeze';
 import { tickFearRest } from '../core/fear';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { batchRigidProjectionParts } from '../render/projection-static';
 import { pal } from '../content/palette';
 import { ROOM_D, ROOM_W } from '../content/rooms';
@@ -250,17 +251,38 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
   const hasBodyAttachments = model.some(p => p.parent === 'body');
   const rigid = batchRigid ? model.filter(p => (!p.name || (p.name === 'body' && !hasBodyAttachments))
     && !p.parent && !p.glow && !p.inlay) : [];
-  const packed = rigid.length > 1 ? batchRigidProjectionParts(rigid) : undefined;
+  const light = def.surface === '01L';
+  const packed = rigid.length > 1 ? batchRigidProjectionParts(rigid, light) : undefined;
   if (packed) {
     group.add(packed.mesh);
     mats.push(packed.mesh.material);
     coat.add(packed.mesh.material);
   }
+  // Paired, fixed tells share one draw. Keep separate anchors for the two stock halos.
+  // Independent joints, differently coloured lights and raw cave boxes stay separate.
+  const eyes = packed && light ? model.filter(p => p.name === 'tell' && p.glow && hasEyeGlow(p)
+    && !p.parent && !p.rot && !p.tilt) : [];
+  const paired = eyes.length === 2 && eyes[0].color === eyes[1].color;
+  if (paired) {
+    const mat = new THREE.MeshBasicMaterial({ color: eyes[0].color });
+    const boxes = eyes.map(p => new THREE.BoxGeometry(...p.size).translate(...p.pos));
+    group.add(new THREE.Mesh(mergeGeometries(boxes), mat));
+    boxes.forEach(box => box.dispose());
+    paints.push({ mat, hostile: mat.color.clone(), frosts: false });
+    tells.push(mat);
+    parts.set('tell', eyes.map(p => {
+      const anchor = new THREE.Object3D();
+      anchor.position.set(...p.pos);
+      group.add(anchor);
+      if (halo) halos.push(addEyeGlow(anchor, p.color));
+      return anchor;
+    }));
+  }
   for (const p of model) {
-    if (packed && rigid.includes(p)) continue;
+    if ((packed && rigid.includes(p)) || (paired && eyes.includes(p))) continue;
     const mat = p.glow ? new THREE.MeshBasicMaterial({ color: p.color }) : new THREE.MeshLambertMaterial({ color: p.color });
     // an inlay shares a face with its host: pull its depth toward the camera so the two never fight
-    if (p.inlay) { mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -4; }
+    if (p.inlay && !light) { mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -4; }
     const frosts = takesFrost(p);
     if (frosts) coat.add(mat);
     paints.push({ mat, hostile: new THREE.Color(p.color), frosts });

@@ -66,6 +66,8 @@ export interface EnemyDef {
   /** Extra visual clearance for tall horns or a crest; never changes the hitbox. */
   barOffset?: number;
   model: ModelPart[];
+  /** Opt in to baked facets, seated inlays and fixed, paired eye lights. */
+  surface?: '01L';
   behaviour: Behaviour;
   /** Chance of each drop when it dissolves. */
   drops?: Partial<Record<PickupKind, number>>;
