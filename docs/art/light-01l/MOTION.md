@@ -39,18 +39,18 @@ Set In progress and push that row alone before you start. States: Waits for its 
 |---|---|---|---|---|
 | `resistance` | Resistencia | Boss | Awaiting owner | The lintel lifts and the lock turns, then both slam on the strike. Plaster |
 | `inertia` | Inercia | Boss | Awaiting owner | Sprout and moss lag as it rolls and whip forward as it stops. One leaf |
-| `insatiable` | El Insaciable | Boss | In progress |  |
-| `downpour` | El Aguacero | Boss | In progress |  |
+| `insatiable` | El Insaciable | Boss | Awaiting owner | The jaw gapes as it breathes in and snaps shut. Crumbs fly in |
+| `downpour` | El Aguacero | Boss | Awaiting owner | The cloud swells and wrings itself out. Fine drops |
 | `hoard` | El Acaparador | Boss | In progress |  |
-| `overwhelm` | Desbordar | Boss | In progress |  |
-| `threshold-guardian` | El Guardián del Umbral | Boss | In progress |  |
+| `overwhelm` | Desbordar | Boss | Awaiting owner | The crest rears and breaks over its eyes, the paper boat lurches. Foam |
+| `threshold-guardian` | El Guardián del Umbral | Boss | Awaiting owner | The palm thrusts forward to say stop as the portcullis drops. Stone dust |
 | `grudge` | El Rencor | Boss | Awaiting owner | The blades work loose, shoot out as it erupts and fall back. Clods of mud |
 | `old-rule` | La Vieja Regla | Boss | Awaiting owner | The ruler rises and knocks the floor as the ring lands. Chalk dust |
-| `verdict` | El Veredicto | Boss | In progress |  |
+| `verdict` | El Veredicto | Boss | Awaiting owner | The gavel rises and lands as the sentence goes out. Scraps of paper |
 | `furnace` | El Horno | Boss | Awaiting owner | The door clamps and bursts open, the needle climbs, the chimney coughs. Ash |
 | `impostor` | El Impostor | Boss | In progress |  |
-| `many-faces` | Muchas Caras | Boss | Free |  |
-| `shadow` | La Sombra | Boss | Free |  |
+| `many-faces` | Muchas Caras | Boss | In progress |  |
+| `shadow` | La Sombra | Boss | In progress |  |
 | `chirper` | Grillo de sótano | Imagination | Awaiting owner | Stops to listen, antennae up and tilted. A thin pale green spark |
 | `mossling` | Musguito | Imagination | Awaiting owner | Snores: cap and tassel rise and fall. One slow spore |
 | `rootling` | Raicilla | Imagination | Awaiting owner | Turns its nose and sniffs three times, each side in turn. A crumb of soil |
@@ -98,9 +98,9 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `burnout` | Agotamiento | Projection | Free |  |
 | `hall-of-mirrors` | La sala de los espejos | Projection | Free |  |
 | `pretence` | Fingimiento | Projection | Free |  |
-| `shortcut` | La salida fácil | Projection | Free |  |
-| `spark` | Sobresalto | Projection | Free |  |
-| `cynicism` | Cinismo | Projection | Free |  |
+| `shortcut` | La salida fácil | Projection | In progress |  |
+| `spark` | Sobresalto | Projection | In progress |  |
+| `cynicism` | Cinismo | Projection | In progress |  |
 | `isolation` | Aislamiento | Projection | Free |  |
 | `numbness` | Apatía | Projection | Free |  |
 | `what-if` | ¿Y si sale mal? | Projection | Free |  |
