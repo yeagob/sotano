@@ -1,4 +1,4 @@
-import { oldRuleLight } from './old-rule-light';
+import { oldRuleJoints, oldRuleLight, oldRuleMotion } from './old-rule-light';
 import { charge, emitter, phased, wobble } from '../../enemies/behaviours';
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -38,5 +38,7 @@ export default defineEnemy({
     ],
   }), { kind: 'hop', dist: 3.5, tell: 0.35, seconds: 0.6, cooldown: 2.6 }),
   model: oldRuleLight,
+  joints: oldRuleJoints,
+  motion: oldRuleMotion,
   surface: '01L',
 });
