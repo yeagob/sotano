@@ -50,7 +50,7 @@ it('keeps its dark eyes under frost and returns to the baked colours', () => {
 
 it('snores: the cap rises with the breath, never sinks, and one spore leaves its tassel', () => {
   const sleep = perform(def, 'cap');
-  expect(sleep.z[1]).toBeCloseTo(0.26);
+  expect(sleep.z[1]).toBeCloseTo(0.5);
   expect(sleep.z[0]).toBeCloseTo(0);
   expect(sleep.attached).toBe(true);
   expect(sleep.low).toBeGreaterThan(-0.001);

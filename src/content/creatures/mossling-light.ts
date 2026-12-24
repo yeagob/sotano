@@ -39,9 +39,9 @@ const SNORE = 4.8;
 
 export const mosslingMotion: Motion = r => {
   const at = r.t % SNORE;
-  const breath = at < 3 ? Math.sin(at / 3 * Math.PI / 2) ** 2 : Math.cos((at - 3) / 1.8 * Math.PI / 2) ** 2;
-  r.turn('cap', 0, 0, 0.26 * breath);
-  if (r.every(SNORE, 1 - 3.3 / SNORE)) {
+  const breath = at < 1.3 ? Math.sin(at / 1.3 * Math.PI / 2) ** 2 : at < 2.6 ? Math.cos((at - 1.3) / 1.3 * Math.PI / 2) ** 2 : 0;
+  r.turn('cap', 0, 0, 0.5 * breath);
+  if (r.every(SNORE, 1 - 1.6 / SNORE)) {
     r.mote('cap', [7, -2.5, 0], { color: pal('living.hi'), size: 1.1, life: 1.4, v: [0.1, 0.2, 0] });
   }
 };

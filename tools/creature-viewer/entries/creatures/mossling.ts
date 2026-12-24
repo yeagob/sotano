@@ -11,6 +11,7 @@ const before: ModelPart[] = [
 ];
 
 function pose(view: View, t: number, action: boolean) {
+  if (action && view.rig) view.rig.t = Math.floor(t / 3) * 4.8 + t % 3;
   const pulse = wander(t);
   friend(view, t, pulse, action ? 0.4 + 0.35 * Math.sin(t * 4) : pulse);
   return action ? 'rest' : 'wander';
