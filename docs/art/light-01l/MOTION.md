@@ -76,12 +76,12 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `mossling` | Musguito | Imagination | Awaiting owner | Snores: cap and tassel rise and fall. One slow spore |
 | `rootling` | Raicilla | Imagination | Awaiting owner | Turns its nose and sniffs three times, each side in turn. A crumb of soil |
 | `wonder` | Maravilla | Imagination | Awaiting owner | Glides on slow rear wings and flutters as it flees. A paper mote |
-| `delver` | Excavador | Imagination | In progress |  |
+| `delver` | Excavador | Imagination | Awaiting owner | Tips its earthen cap in greeting. A blade of grass |
 | `leafling` | Hojita de luz | Imagination | Awaiting owner | Lifts the leaf over its eye, peeks and hides again. A drop of dew |
-| `star-mite` | Ácaro estelar | Imagination | In progress |  |
-| `bubbler` | Burbujeador | Imagination | In progress |  |
-| `ferryback` | Llevadora | Imagination | In progress |  |
-| `drifter` | Flotador | Imagination | In progress |  |
+| `star-mite` | Ácaro estelar | Imagination | Awaiting owner | Its constellation turns once over its back. A short pale trail |
+| `bubbler` | Burbujeador | Imagination | Awaiting owner | Breathes its bubble up, lets it go and starts another. The bubble |
+| `ferryback` | Llevadora | Imagination | Awaiting owner | Signals with its lantern. A fleck of foam as it swims |
+| `drifter` | Flotador | Imagination | Awaiting owner | Catches a gust: tail up, wing tips beating. A thread of air |
 | `inkmite` | Ácaro de tinta | Imagination | Free |  |
 | `cinderwalker` | Caminaceniza | Imagination | Free |  |
 | `huddler` | Apiñado | Imagination | Free |  |
@@ -89,18 +89,18 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `autopilot` | Piloto automático | Projection | Awaiting owner | The key on its back winds itself, then spins free in the charge. Metal streaks |
 | `avoidance` | Evitación | Projection | Awaiting owner | The lid lifts to aim and slams on its own shot. Two chips of shell |
 | `craving` | Ansia | Projection | Awaiting owner | The jaw gapes with each pull and snaps shut on nothing. No motes |
-| `critic` | Crítico interior | Projection | In progress |  |
+| `critic` | Crítico interior | Projection | Awaiting owner | The quill rises, then slashes across its pages. A torn scrap |
 | `doubt` | Duda | Projection | Awaiting owner | The question mark rocks yes and no, falls forward and sags. One pebble |
-| `impulse` | Impulso | Projection | In progress |  |
-| `panic` | Pánico | Projection | In progress |  |
-| `procrastination` | Procrastinación | Projection | In progress |  |
-| `procrastination-b` | Excusa | Projection | Free |  |
-| `procrastination-c` | Excusa menor | Projection | Free |  |
+| `impulse` | Impulso | Projection | Awaiting owner | The bolt is held down trembling, then whips up as the coil shoots. Two sparks |
+| `panic` | Pánico | Projection | Awaiting owner | Its seam splits open in three jumps. Popped stitches |
+| `procrastination` | Procrastinación | Projection | Awaiting owner | Opens its eyes and heaves the pile, then dozes. A sleepy puff |
+| `procrastination-b` | Excusa | Projection | Awaiting owner | The same heave with its smaller pile. No motes |
+| `procrastination-c` | Excusa menor | Projection | Awaiting owner | Hides under its flap, which flies open as it flees. No motes |
 | `alarm` | Alarma | Projection | Free |  |
 | `comparison` | Comparación | Projection | Free |  |
 | `gloom` | Desánimo | Projection | Free |  |
 | `margin` | El margen | Projection | Free |  |
-| `perfectionism` | Perfeccionismo | Projection | In progress |  |
+| `perfectionism` | Perfeccionismo | Projection | Awaiting owner | Plates bristle row by row and it raises its rule. Broken plates fall. No motes |
 | `resentment` | Resentimiento | Projection | Free |  |
 | `rumination` | Rumiación | Projection | Free |  |
 | `scarcity` | Escasez | Projection | Free |  |

@@ -30,6 +30,7 @@ export interface RigInput {
   allied: boolean;
   kin?: 'hostile' | 'friend' | 'peace';
   warm?: boolean;
+  plates?: number;
 }
 
 export type Motion = (rig: Rig) => void;
@@ -64,6 +65,7 @@ export class Rig implements RigInput {
   allied = false;
   kin?: 'hostile' | 'friend' | 'peace';
   warm?: boolean;
+  plates?: number;
   mood: Mood = 'calm';
   hurt = 0;
   touched = 0;
