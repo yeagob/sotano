@@ -81,7 +81,8 @@ describe('eye glow: the halo itself', () => {
     const a = buildModel(def as EnemyDef, 'black', true).halos;
     const b = buildModel(def as EnemyDef, 'red', true).halos;
     expect(a.length).toBeGreaterThan(0);
-    for (const h of [...a, ...b]) expect(h.material).toBe(eyeGlowMaterial(pal('cold.white')));
+    const shared = (def as EnemyDef).surface ? seatedEyeGlowMaterial : eyeGlowMaterial;
+    for (const h of [...a, ...b]) expect(h.material).toBe(shared(pal('cold.white')));
   });
 
   it('leaves the eye\'s own material untouched: still the unlit cold token, never darkened', () => {
