@@ -53,8 +53,8 @@ export const verdictMotion: Motion = r => {
   const beat = strikeBeat(r);
   const down = blow(beat.since, 0.2, 0.45);
   const raise = (r.state === 'aim' ? beat.wind : Math.min(1, 2 * beat.wind) ** 2) * (1 - down);
-  r.turn('gavel', 0, 0, 0.12 * raise - 0.95 * down);
-  r.shift('gavel', -2 * raise - 8 * down, 6 * raise + 1.5 * down, raise + 1.5 * down);
+  r.turn('gavel', 0, 0, 0.3 * raise - 0.95 * down);
+  r.shift('gavel', -2 * raise - 8 * down, 11 * raise + 1.5 * down, raise + 1.5 * down);
   r.turn('sheet', -0.22 * down - 0.02 * (1 + r.wave(0.4)), 0, 0);
   if (down === 1 && r.every(0.05)) {
     r.mote('sheet', [0, 0, 1], { color: sheet, size: 2, life: 1.2, v: [-0.9, 0.35, 0.8], spread: 3, drift: 0.3 });

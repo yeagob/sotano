@@ -18,7 +18,8 @@ const before: ModelPart[] = [
 ];
 
 const pose = (view: View, t: number, action: boolean) => {
-  const pulse = action ? (t % 2) / 4 : 0;
+  const beat = t % 2.2;
+  const pulse = action && beat < 0.8 ? 0.5 * Math.sqrt(beat / 0.8) : 0;
   beats(view, 0, false, 0.5, 2, 0);
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
   return { state: 'move', pulse };

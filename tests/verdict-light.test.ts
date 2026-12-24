@@ -21,7 +21,7 @@ it('keeps the definition, the signal and the halos of the Verdict', () => {
     expect(v.halos).toHaveLength(2);
     const colours = () => v.paints.map(p => p.mat.color.getHex());
     const hostile = colours();
-    entry.pose(v, 1.3, true);
+    entry.pose(v, 0.7, true);
     expect(v.group.scale.x).toBeGreaterThan(1.1);
     paintAllied(v, true, true);
     paintAllied(v, false, false);
@@ -31,7 +31,7 @@ it('keeps the definition, the signal and the halos of the Verdict', () => {
 
 it.each(['black', 'yellow', 'red'] as const)('brings its gavel down when the accusation leaves in %s', tier => {
   const { extremes, floor, loose, peak } = film(verdict, [{ seconds: 2, pulse: 0, to: 0.5 }, { seconds: 1, pulse: 0, to: 0.25 }], tier);
-  expect(extremes.gavel!.y[1]).toBeGreaterThan(23.5);
+  expect(extremes.gavel!.y[1]).toBeGreaterThan(28);
   expect(extremes.gavel!.turn[0]).toBeCloseTo(-0.95);
   const dodge = film(verdict, [{ seconds: 0.3, pulse: 0, to: 1 }, { seconds: 0.4, pulse: 0.4 }, { seconds: 0.2, pulse: 0 }]);
   expect(dodge.extremes.gavel!.turn[0]).toBeCloseTo(0);
