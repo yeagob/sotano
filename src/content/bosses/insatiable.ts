@@ -1,8 +1,8 @@
-import { pal } from '../palette';
+import { insatiableLight } from './insatiable-light';
 import { phased } from '../../enemies/behaviours';
 import { barrage, combo, fan, inhale, moveset, nova, rocks, shockwave } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
-import { defineEnemy, TX } from '../../enemies/types';
+import { defineEnemy } from '../../enemies/types';
 
 // A giant open cup of stone, a maw at floor level (docs/design/built/bosses/INSATIABLE.md). It never walks: the room comes to
 // it. 1 Inhales: it pulls the whole room toward its biting mouth, and spits between breaths. 2 Spits:
@@ -50,11 +50,6 @@ export default defineEnemy({
       }),
     ],
   }), { kind: 'blink', dist: 7, tell: 0.4, seconds: 0.45, cooldown: 2.8 }),
-  model: [
-    { size: [26 * TX, 18 * TX, 26 * TX], pos: [0, 12 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [30 * TX, 4 * TX, 30 * TX], pos: [0, 22 * TX, 0], color: pal('husk.doubt.base') },
-    { size: [14 * TX, 2 * TX, 14 * TX], pos: [0, 23.5 * TX, 0], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-4 * TX, 4 * TX, 13.25 * TX], color: pal('cold.white'), glow: true, name: 'core' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [4 * TX, 4 * TX, 13.25 * TX], color: pal('cold.white'), glow: true, name: 'core' },
-  ],
+  model: insatiableLight,
+  surface: '01L',
 });
