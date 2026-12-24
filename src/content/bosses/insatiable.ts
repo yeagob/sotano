@@ -1,4 +1,4 @@
-import { insatiableLight } from './insatiable-light';
+import { insatiableJoints, insatiableLight, insatiableMotion } from './insatiable-light';
 import { phased } from '../../enemies/behaviours';
 import { barrage, combo, fan, inhale, moveset, nova, rocks, shockwave } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
@@ -52,4 +52,6 @@ export default defineEnemy({
   }), { kind: 'blink', dist: 7, tell: 0.4, seconds: 0.45, cooldown: 2.8 }),
   model: insatiableLight,
   surface: '01L',
+  joints: insatiableJoints,
+  motion: insatiableMotion,
 });

@@ -10,6 +10,9 @@ const before: ModelPart[] = [
   { size: [2 * TX, 2 * TX, TX / 2], pos: [4 * TX, 4 * TX, 13.25 * TX], color: pal('cold.white'), glow: true, name: 'core' },
 ];
 
-const pose = (view: View, t: number, action: boolean) => beats(view, t, action, 0.8, 1.2, 0);
+const pose = (view: View, t: number, action: boolean) => {
+  const state = beats(view, t, action, 0.8, 1.2, 0.5, 0.1);
+  return { state, move: 1, act: t % 3.0 - 0.9, pulse: (view.group.scale.x - 1) / 0.35 };
+};
 
 export default { id: 'insatiable', before, span: 3.7, center: 13 / 16, pose };
