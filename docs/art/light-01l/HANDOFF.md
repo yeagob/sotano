@@ -34,6 +34,8 @@ Requested by the owner on 2026-12-24: more life, with new animations and particl
 - **Old Rule:** the ruler should strike and work as a weapon.
 - **Grudge:** the blades stuck in its back should move, or be thrown at the player.
 - **Every other boss:** look for one special animation of its own.
+- **Shoulds:** the metronome needle should swing on its telegraph.
+- **Perfectionism:** a broken plate should visibly fall off.
 
 Moving parts and light particles are visual. A ruler that hits or a thrown blade needs a design decision first if it adds an attack, damage, reach or timing, because the redesign does not change mechanics. Animating an existing attack does not.
 
