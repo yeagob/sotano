@@ -49,10 +49,10 @@ it('keeps its dark eyes under frost and returns to the baked colours', () => {
 });
 
 it('sniffs three times to each side and blows out one crumb of earth', () => {
-  const search = perform(def, 'nose');
+  const search = perform(def, 'scent');
   expect(search.x[0]).toBeLessThan(-0.2);
   expect(search.x[1]).toBeCloseTo(0);
-  expect([search.y[0], search.y[1]].map(n => +n.toFixed(2))).toEqual([-0.26, 0.26]);
+  expect([search.y[0], search.y[1]].map(n => +n.toFixed(2))).toEqual([-0.5, 0.5]);
   expect(search.attached).toBe(true);
   expect(search.low).toBeGreaterThanOrEqual(0);
   expect(search.motes.every(m => m.calm === false)).toBe(true);

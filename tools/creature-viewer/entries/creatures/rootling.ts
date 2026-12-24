@@ -11,11 +11,12 @@ const before: ModelPart[] = [
   { size: [TX, TX, TX / 2], pos: [1 * TX, 4 * TX, 2.25 * TX], color: pal('living.glow'), glow: true, name: 'tell' },
 ];
 
-function pose(view: View, t: number) {
-  const pulse = wander(t);
+function pose(view: View, t: number, action = false) {
+  if (action && view.rig) view.rig.t = Math.floor(t / 2.2) * 4.4 + t % 2.2;
+  const pulse = action ? 0 : wander(t);
   friend(view, t, pulse);
-  stride(view, t, 0.9 * 0.6, 'leg', 1);
-  return 'wander';
+  stride(view, t, action ? 0 : 0.9 * 0.6, 'leg', 1);
+  return action ? { state: 'move', speed: 0, pulse } : 'wander';
 }
 
-export default { id: 'rootling', before, span: 1.23, center: 0.32, action: false, pose } as const;
+export default { id: 'rootling', before, span: 1.23, center: 0.32, pose } as const;
