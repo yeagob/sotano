@@ -142,8 +142,8 @@ it('shows in the viewer the swell the wander gives in the game, and no other mot
 
 it('pricks its feelers to listen and lets go of one thin spark', () => {
   const still = perform(chirper, 'feelers');
-  expect(still.x[1]).toBeCloseTo(0.34);
-  expect([still.y[0], still.y[1]].map(n => +n.toFixed(2))).toEqual([-0.5, 0.5]);
+  expect(still.x[1]).toBeCloseTo(0.5);
+  expect([still.y[0], still.y[1]].map(n => +n.toFixed(2))).toEqual([-0.7, 0.7]);
   expect(perform(chirper, 'feelers', { speed: 0.8 }).x[0]).toBeLessThan(-0.1);
   expect(still.attached).toBe(true);
   expect(still.low).toBeGreaterThanOrEqual(0);

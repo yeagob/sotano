@@ -44,7 +44,8 @@ const ease = (n: number) => { const x = Math.min(1, Math.max(0, n)); return x * 
 export const chirperMotion: Motion = r => {
   const at = r.t % LISTEN, side = Math.floor(r.t / LISTEN) % 2 ? 1 : -1;
   const prick = ease(at / 0.14) * ease((1.9 - at) / 0.5);
-  r.turn('feelers', 0.34 * prick - 0.16 * Math.min(1, r.speed) * (1 - prick), 0.5 * side * prick, -0.14 * side * prick);
+  r.turn('feelers', 0.5 * prick - 0.16 * Math.min(1, r.speed) * (1 - prick), 0.7 * side * prick, -0.32 * side * prick);
+  r.grow('feelers', 1, 1 + 0.35 * prick, 1);
   if (r.every(LISTEN, 1 - 0.14 / LISTEN)) {
     r.mote('feelers', [side * 1.9, 3.6, 1], { color: pal('living.glow'), size: 0.4, life: 0.6, v: [side * 0.08, 0.35, 0], len: 1.6 });
   }

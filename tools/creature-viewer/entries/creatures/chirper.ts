@@ -19,15 +19,16 @@ const core = pal('light.core');
 const hit = new Color(pal('cold.dim')).multiplyScalar(0.5);
 const hot = new Color(pal('cold.white'));
 
-function pose(view: View, t: number) {
-  const pulse = 0.5 - 0.5 * Math.sin(t * 3);
+function pose(view: View, t: number, action = false) {
+  if (action && view.rig) view.rig.t = Math.floor(t / 2.4) * 5.2 + t % 2.4;
+  const pulse = action ? 0 : 0.5 - 0.5 * Math.sin(t * 3);
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
   view.tells.forEach((m, i) => m.color.copy(view.tellBase[i]).lerp(hot, pulse));
   if (!view.frost && !view.mats[0].emissive.equals(hit)) {
     const strength = FRIENDLY_GLOW * friendlyBreath(t, 1);
     for (const material of view.mats) material.emissive.setHex(core).multiplyScalar(strength);
   }
-  return 'wander';
+  return action ? { state: 'move', speed: 0, pulse } : 'wander';
 }
 
-export default { id: 'chirper', before, span: 0.91, center: 0.31, action: false, pose } as const;
+export default { id: 'chirper', before, span: 0.91, center: 0.31, pose } as const;
