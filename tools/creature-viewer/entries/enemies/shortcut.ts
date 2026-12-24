@@ -3,6 +3,7 @@ import { pal } from '../../../../src/content/palette';
 import { TX, type ModelPart } from '../../../../src/enemies/types';
 import { allyColor } from '../../../../src/enemies/tiers';
 import type { buildModel } from '../../../../src/entities/enemies';
+import { tellShortcutRing } from '../../../../src/content/enemies/shortcut-tell';
 
 type View = ReturnType<typeof buildModel>;
 
@@ -27,12 +28,13 @@ function swell(view: View, pulse: number) {
   });
 }
 
+let last = 0;
 const pose = (view: View, t: number, action: boolean) => {
-  const swing = action ? 0.4 * Math.sin(t * 9) : 0;
-  for (const leg of view.parts.get('legL') ?? []) leg.rotation.x = swing;
-  for (const leg of view.parts.get('legR') ?? []) leg.rotation.x = -swing;
-  swell(view, action ? 0.5 + 0.5 * Math.sin(3 * t) : 0);
-  return action ? 'flee' : 'still';
+  const beat = t % 2.3, before = last;
+  last = beat;
+  if (action && before < 0.05 && beat >= 0.05) tellShortcutRing(0);
+  swell(view, 0);
+  return { state: 'move', pulse: 0, speed: 0 };
 };
 
 export default { id: 'shortcut', before, span: 1.4, center: 0.35, pose };

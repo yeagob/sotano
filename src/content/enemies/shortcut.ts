@@ -1,4 +1,5 @@
-import { shortcutLight } from './shortcut-light';
+import { shortcutJoints, shortcutLight, shortcutMotion } from './shortcut-light';
+import { tellShortcutRing } from './shortcut-tell';
 import { overhead } from '../../enemies/overhead';
 import { flee } from '../../enemies/behaviours';
 import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -15,6 +16,7 @@ const way: Behaviour = {
     run.update(e, ctx);
     if (near && e.clock >= 4 && (e.body.onGround || e.faction === 'self')) {
       e.clock = 0;
+      tellShortcutRing(e.id);
       ctx.strike(e, { lead: 0.75, live: 1.05, damage: 6, shape: { kind: 'ring', x: e.body.x, y: e.body.y, z: e.body.z, r: 0.5, grow: 4.8, width: 0.55, height: 0.85 } });
     }
   },
@@ -36,4 +38,6 @@ export default defineEnemy({
   behaviour: way,
   model: shortcutLight,
   surface: '01L',
+  joints: shortcutJoints,
+  motion: shortcutMotion,
 });
