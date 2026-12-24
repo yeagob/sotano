@@ -48,6 +48,7 @@ const states = new Map(catalogue.split('\n').filter(line => line.startsWith('| `
   return [cells[1].slice(1,-1),cells[4]];
 }));
 const label = id => status[states.get(id) || 'Pending'];
+const alive = id => families.some(row=>row.some(d=>d.id===id&&d.motion));
 const redone = id => entries.some(x=>x.id===id);
 const st={id:'distraction',s:5,older:false,t:0,yaw:.6,pitch:.25,finish:0,action:false,orbit:false};
 try { Object.assign(st,JSON.parse(localStorage.getItem('01l-v2')||'{}')); } catch {}
@@ -160,9 +161,9 @@ function refresh(){
   const finishes=tr(['Normal','Amarilla','Roja','Aliada','Hielo','Impacto'],['Normal','Yellow','Red','Ally','Frost','Hit']);
   options(finish,finishes.map((v,i)=>[i,v]).filter(([i])=>f===0||i===0||i>=4||f===1&&i===3));
   finish.value=st.finish;finish.hidden=archived;
-  $('status').textContent=[st.s===5?'01L':tr('Anterior','Previous')+' · '+looks[st.s],label(st.id),version.revision].join('  ·  ');
+  $('status').textContent=[st.s===5?'01L':tr('Anterior','Previous')+' · '+looks[st.s],label(st.id),alive(st.id)?'':tr('Animación pendiente','Motion pending'),version.revision].filter(Boolean).join('  ·  ');
   $('act').textContent=tr('Acción','Action');$('act').classList.toggle('active',st.action);
-  $('act').disabled=st.s===5?entries.find(x=>x.id===st.id).action===false:!ids.includes(st.id)&&!redone(st.id);
+  $('act').disabled=st.s===5?!alive(st.id)&&entries.find(x=>x.id===st.id).action===false:!ids.includes(st.id)&&!redone(st.id);
   $('still').textContent=pause?tr('Reproducir','Play'):tr('Pausa','Pause');
   $('orbit').classList.toggle('active',st.orbit);save();
 }
@@ -182,7 +183,7 @@ function tick(now){
   const top=document.querySelector('header').getBoundingClientRect().bottom;
   const h=Math.max(96,Math.floor(document.querySelector('nav').getBoundingClientRect().top-top));
   canvas.style.marginTop=top+'px';
-  draw({...st,w:innerWidth*2,h:h*2,zoom:st.action?1.23:1.01,yaw:st.yaw+(st.orbit?0:.2*Math.sin(st.t)),pulse:st.action?.85:0,motion:st.action?.9:0});
+  draw({...st,w:innerWidth*2,h:h*2,zoom:1.2,yaw:st.yaw+(st.orbit?0:.2*Math.sin(st.t)),pulse:st.action?.85:0,motion:st.action?.9:0});
   requestAnimationFrame(tick);
 }
 if(!manual)requestAnimationFrame(tick);else draw();

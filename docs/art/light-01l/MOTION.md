@@ -20,6 +20,7 @@ The owner asked on 2026-12-24 for a second pass over every approved model: anima
 - `motion` receives the rig. Each frame starts from rest, then `turn`, `shift` (texels) and `grow` pose a joint, `wave` and `every` give rhythm, and `mote` sheds one particle from a joint.
 - The rig carries `state`, `stage`, `move`, `act`, `pulse`, `speed`, `health` and `flash` from the live enemy.
 - The viewer runs the same function. An entry's `pose` can return an object with those fields to show a real attack.
+- **The Action button plays the main gesture.** It calls `pose` with `action` true and `t` from zero. The wind-up starts within 0.2 seconds, then strike and recovery, in a loop of at most three seconds. Beings of the imagination have one too. The gesture must read without the swell of the telegraph.
 
 ## Records
 
