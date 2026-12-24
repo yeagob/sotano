@@ -3,6 +3,7 @@ import def from '../src/content/creatures/mossling';
 import { TX } from '../src/enemies/types';
 import { buildModel, paintAllied } from '../src/entities/enemies';
 import entry from '../tools/creature-viewer/entries/creatures/mossling';
+import { perform } from './helpers/being-motion';
 import { drawn, loose, lowest, shimmers } from './helpers/light-model';
 
 it('keeps the definition, the animated parts and a small budget', () => {
@@ -11,7 +12,7 @@ it('keeps the definition, the animated parts and a small budget', () => {
     size: [0.22, 0.3], contactDamage: 0, cost: 99, minFloor: 0, maxFloor: 0, surface: '01L',
   });
   const view = buildModel(def, 'black', true, true), cost = drawn(view);
-  expect(cost.calls).toBe(6);
+  expect(cost.calls).toBe(7);
   expect(cost.triangles).toBeLessThanOrEqual(222);
   expect([...view.parts.keys()].sort()).toEqual(['tell']);
   expect(view.halos).toHaveLength(0);
@@ -45,4 +46,14 @@ it('keeps its dark eyes under frost and returns to the baked colours', () => {
   expect(view.paints.filter(p => !p.frosts).map(p => p.mat.color.getHex())).toEqual(dark);
   paintAllied(view, false, false);
   expect(state()).toBe(original);
+});
+
+it('snores: the cap rises with the breath, never sinks, and one spore leaves its tassel', () => {
+  const sleep = perform(def, 'cap');
+  expect(sleep.z[1]).toBeCloseTo(0.26);
+  expect(sleep.z[0]).toBeCloseTo(0);
+  expect(sleep.attached).toBe(true);
+  expect(sleep.low).toBeGreaterThan(-0.001);
+  expect(sleep.every).toBeGreaterThan(4);
+  expect(sleep.peak).toBe(1);
 });

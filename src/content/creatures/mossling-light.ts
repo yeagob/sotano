@@ -1,4 +1,5 @@
 import { TX, type ModelPart } from '../../enemies/types';
+import type { Motion } from '../../render/rig';
 import { pal, type PalToken } from '../palette';
 
 type Triple = ModelPart['pos'];
@@ -26,8 +27,21 @@ export const mosslingLight: ModelPart[] = [
 
   box([0.25, 6.5, -0.25], [7.5, 1, 7.5], 'living.glow'),
   box([0.5, 7.5, -0.5], [6, 1.5, 6], 'mat.youngleaf.base'),
-  box([1.5, 8.75, -0.5], [4.5, 2, 4.5], 'mat.youngleaf.hi', { rot: [0, 0, -0.2] }),
-  box([4.25, 8.5, -0.5], [3, 1.5, 2.5], 'mat.youngleaf.base', { rot: [0, 0, -0.7] }),
-  box([5.5, 6.5, -0.5], [1.5, 3, 1.5], 'mat.youngleaf.hi', { rot: [0, 0, 0.1] }),
-  box([5.75, 4.5, -0.5], [2, 2, 2], 'living.glow', { glow: true }),
+  box([1.5, 8.75, -0.5], [4.5, 2, 4.5], 'mat.youngleaf.hi', { rot: [0, 0, -0.2], joint: 'cap' }),
+  box([4.25, 8.5, -0.5], [3, 1.5, 2.5], 'mat.youngleaf.base', { rot: [0, 0, -0.7], joint: 'cap' }),
+  box([5.5, 6.5, -0.5], [1.5, 3, 1.5], 'mat.youngleaf.hi', { rot: [0, 0, 0.1], joint: 'cap' }),
+  box([5.75, 4.5, -0.5], [2, 2, 2], 'living.glow', { glow: true, joint: 'cap' }),
 ];
+
+export const mosslingJoints = { cap: [0.5 * TX, 8 * TX, -0.5 * TX] } as const;
+
+const SNORE = 4.8;
+
+export const mosslingMotion: Motion = r => {
+  const at = r.t % SNORE;
+  const breath = at < 3 ? Math.sin(at / 3 * Math.PI / 2) ** 2 : Math.cos((at - 3) / 1.8 * Math.PI / 2) ** 2;
+  r.turn('cap', 0, 0, 0.26 * breath);
+  if (r.every(SNORE, 1 - 3.3 / SNORE)) {
+    r.mote('cap', [7, -2.5, 0], { color: pal('living.hi'), size: 1.1, life: 1.4, v: [0.1, 0.2, 0] });
+  }
+};

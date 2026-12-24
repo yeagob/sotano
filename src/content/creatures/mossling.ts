@@ -1,4 +1,4 @@
-import { mosslingLight } from './mossling-light';
+import { mosslingJoints, mosslingLight, mosslingMotion } from './mossling-light';
 import { wander } from '../../enemies/behaviours';
 import { defineEnemy } from '../../enemies/types';
 
@@ -17,5 +17,7 @@ export default defineEnemy({
   maxFloor: 0,
   behaviour: wander({ hover: 0, near: 1.5, far: 4 }),
   model: mosslingLight,
+  joints: mosslingJoints,
+  motion: mosslingMotion,
   surface: '01L',
 });
