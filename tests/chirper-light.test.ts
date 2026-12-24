@@ -5,12 +5,12 @@ import chirper from '../src/content/creatures/chirper';
 import { pal } from '../src/content/palette';
 import { TX, type Enemy, type EnemyCtx } from '../src/enemies/types';
 import { buildModel, paintAllied } from '../src/entities/enemies';
+import { perform } from './helpers/being-motion';
+import { drawn } from './helpers/light-model';
 import entry from '../tools/creature-viewer/entries/creatures/chirper';
 
 const game = () => buildModel(chirper, 'black', true, true);
 const meshes = (view: ReturnType<typeof buildModel>) => view.group.children.filter(c => c instanceof Mesh);
-const triangles = (view: ReturnType<typeof buildModel>) =>
-  meshes(view).reduce((sum, mesh) => sum + mesh.geometry.getIndex()!.count / 3, 0);
 const colours = (view: ReturnType<typeof buildModel>) =>
   Array.from(meshes(view)[0].geometry.getAttribute('color').array);
 
@@ -34,12 +34,13 @@ it('keeps the active definition and binds the light surface', () => {
 
 it('batches the rigid body and keeps only the lights and sockets apart', () => {
   const view = game();
-  expect(meshes(view)).toHaveLength(7);
-  expect(triangles(view)).toBeLessThanOrEqual(228);
+  expect(meshes(view)).toHaveLength(5);
+  expect(drawn(view).calls).toBe(8);
+  expect(drawn(view).triangles).toBeLessThanOrEqual(228);
   expect([...view.parts.keys()]).toEqual(['tell']);
   expect(view.parts.get('tell')).toHaveLength(2);
   expect(view.halos).toHaveLength(0);
-  expect(view.mats).toHaveLength(1);
+  expect(view.mats).toHaveLength(2);
   expect(new Set(colours(view)).size).toBeGreaterThan(12);
 });
 
@@ -129,7 +130,7 @@ it('shows in the viewer the swell the wander gives in the game, and no other mot
     expect(view.tells[0].color.r).toBeCloseTo(new Color(pal('living.glow')).lerp(new Color(pal('cold.white')), e.pulse).r);
   }
   expect(view.group.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]);
-  expect(view.group.children).toHaveLength(7);
+  expect(view.group.children).toHaveLength(6);
   expect(view.parts.get('tell')!.map(o => o.position)).toEqual(rest);
   const pulse = e.pulse;
   Object.assign(ctx, { dt: 0.01 });
@@ -137,4 +138,15 @@ it('shows in the viewer the swell the wander gives in the game, and no other mot
   chirper.behaviour.update(e, ctx);
   expect(cue).toHaveBeenCalledWith(e, 'chirp');
   expect(Math.abs(e.pulse - pulse)).toBeLessThan(0.05);
+});
+
+it('pricks its feelers to listen and lets go of one thin spark', () => {
+  const still = perform(chirper, 'feelers');
+  expect(still.x[1]).toBeCloseTo(0.34);
+  expect([still.y[0], still.y[1]].map(n => +n.toFixed(2))).toEqual([-0.5, 0.5]);
+  expect(perform(chirper, 'feelers', { speed: 0.8 }).x[0]).toBeLessThan(-0.1);
+  expect(still.attached).toBe(true);
+  expect(still.low).toBeGreaterThanOrEqual(0);
+  expect(still.every).toBeGreaterThan(4);
+  expect(still.peak).toBe(1);
 });
