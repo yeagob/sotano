@@ -16,12 +16,12 @@ const before: ModelPart[] = [
 ];
 
 function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
-  const beat = t % 3;
-  const state = !action || beat < 1 ? 'walk' : beat < 1.48 ? 'tell' : beat < 1.99 ? 'run' : 'rest';
-  const pulse = state === 'tell' ? (beat - 1) / 0.48 : state === 'run' ? 0.35 : 0;
+  const beat = t % 2.3;
+  const state = !action || beat < 0.1 || beat >= 1.99 ? 'walk' : beat < 0.58 ? 'tell' : beat < 1.09 ? 'run' : 'rest';
+  const pulse = state === 'tell' ? (beat - 0.1) / 0.48 : state === 'run' ? 0.35 : 0;
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
-  view.group.position.y = state === 'run' ? Math.max(0, 4 * 0.25 * ((beat - 1.48) / 0.51) * (1 - (beat - 1.48) / 0.51)) : 0;
-  return state;
+  view.group.position.y = state === 'run' ? Math.max(0, 4 * 0.25 * ((beat - 0.58) / 0.51) * (1 - (beat - 0.58) / 0.51)) : 0;
+  return { state, pulse, speed: state === 'run' ? 2.4 : state === 'walk' ? 0.9 : 0 };
 }
 
 export default { id: 'procrastination-b', before, span: 1.8, center: 0.4, pose };

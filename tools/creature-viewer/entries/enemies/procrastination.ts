@@ -19,11 +19,11 @@ const before: ModelPart[] = [
 ];
 
 function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
-  const beat = t % 3;
-  const state = !action || beat < 1 ? 'walk' : beat < 1.7 ? 'tell' : beat < 2.24 ? 'run' : 'rest';
-  const pulse = state === 'tell' ? (beat - 1) / 0.7 : state === 'run' ? 0.35 : 0;
+  const beat = t % 2.9;
+  const state = !action || beat < 0.1 || beat >= 2.69 ? 'walk' : beat < 0.8 ? 'tell' : beat < 1.34 ? 'run' : 'rest';
+  const pulse = state === 'tell' ? (beat - 0.1) / 0.7 : state === 'run' ? 0.35 : 0;
   view.group.scale.set(1 + 0.35 * pulse, 1 + 0.2 * pulse, 1 + 0.35 * pulse);
-  return state;
+  return { state, pulse, speed: state === 'run' ? 2.4 : state === 'walk' ? 0.9 : 0 };
 }
 
 export default { id: 'procrastination', before, span: 2.3, center: 0.58, pose };

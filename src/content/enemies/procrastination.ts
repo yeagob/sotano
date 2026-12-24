@@ -1,5 +1,7 @@
 import { commitment } from '../../enemies/commitment';
-import { excuseLight, lesserExcuseLight, procrastinationLight } from './procrastination-light';
+import {
+  excuseLight, lesserExcuseLight, lesserExcuseMotion, procrastinationJoints, procrastinationLight, procrastinationMotion, procrastinationSnore,
+} from './procrastination-light';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, type ModelPart } from '../../enemies/types';
 
@@ -9,7 +11,7 @@ const models: Record<string, ModelPart[]> = {
   'procrastination-c': lesserExcuseLight,
 };
 
-const laters = (id: string, name: string, hp: number, speed: number, scale: number, split: string[] | undefined, minFloor: number, maxFloor: number, cost: number) => defineEnemy({
+const laters = (id: keyof typeof procrastinationJoints, name: string, hp: number, speed: number, scale: number, split: string[] | undefined, minFloor: number, maxFloor: number, cost: number) => defineEnemy({
   id,
   name,
   pattern: 'Later',
@@ -24,6 +26,8 @@ const laters = (id: string, name: string, hp: number, speed: number, scale: numb
   splitOnHit: split !== undefined,
   behaviour: commitment(scale === 1 ? 'defer' : scale === 0.75 ? 'scatter' : 'last-excuse', chase({ hesitate: { every: 2.5, pause: 1 } })),
   model: models[id]!,
+  joints: procrastinationJoints[id],
+  motion: scale === 1 ? procrastinationSnore : scale === 0.75 ? procrastinationMotion : lesserExcuseMotion,
   surface: '01L',
 });
 

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { Mesh } from 'three';
 import big, { procrastinationB as excuse, procrastinationC as lesser } from '../src/content/enemies/procrastination';
 import { buildModel } from '../src/entities/enemies';
+import { act, calls } from './fixtures/projection-motion';
 import { inspect } from './projection-light-check';
 
 const forms = [big, excuse, lesser];
@@ -30,4 +31,24 @@ it('keeps the numbers, both tells and a small draw', () => {
   ]);
   expect(forms.map(d => buildModel(d, 'black', true, true)).map(v => [v.parts.get('tell')?.length, v.halos.length,
     v.group.children.filter(m => m instanceof Mesh).length])).toEqual([[2, 2, 3], [2, 2, 3], [2, 2, 5]]);
+});
+
+it('heaves its pile up, drags it behind the rush and dozes off, in the three forms', () => {
+  expect(forms.map(calls)).toEqual([2, 1, 1]);
+  for (const def of forms) for (const tier of ['black', 'yellow', 'red'] as const) {
+    const beats = [{ for: 0.3, speed: 1 }, { for: 0.6, ramp: true }, { for: 0.5, pulse: 0.35, speed: 2.4 }, { for: 1.3 }, { for: 0.8, speed: 1 }];
+    const a = act(def, tier, beats);
+    expect(a.last(0).turn).toEqual([0, 0, 0]);
+    expect(a.last(1).grow.y).toBeGreaterThan(1.12);
+    expect(Math.max(...a.at(1).map(f => Math.max(f.turn[0], f.turn[2])))).toBeGreaterThan(0.12);
+    expect(a.last(2).turn[0]).toBeLessThan(-0.3);
+    expect(a.last(3).turn[2]).toBeGreaterThan(0.12);
+    expect(a.floor).toBeGreaterThanOrEqual(-0.001);
+    expect(a.loose, def.id + tier).toEqual([]);
+    expect(a.motes.length > 0).toBe(def === big);
+    expect(a.peak).toBeLessThanOrEqual(2);
+  }
+  const lid = act(big, 'black', [{ for: 0.6, ramp: true }, { for: 1.2 }], 4, 'eyelid');
+  expect(lid.last(0).at.y).toBeGreaterThan(5.3);
+  expect(lid.last(1).at.y).toBeLessThan(3.5);
 });
