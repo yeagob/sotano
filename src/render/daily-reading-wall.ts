@@ -1,8 +1,8 @@
 // Fixed reading room: shared limestone wall-panel art; a separate calendar, never the tutorial book.
 import * as THREE from 'three';
-import { dailyLesson, paginateReading, readingDay } from '../content/daily-reading';
+import { DAILY_READING_LANGUAGE, dailyLesson, paginateReading, readingDay } from '../content/daily-reading';
 import { palCss } from '../content/palette';
-import { locale, t } from '../i18n';
+import { tInLocale, type MessageKey, type Params } from '../i18n';
 import type { DailyReadingRoom } from '../world/daily-reading-room';
 import { PANEL_H, PANEL_W, wrapText, type Mount } from './panel-layout';
 import { carveSlab } from './tablets';
@@ -11,6 +11,14 @@ const WIDTH = 744;
 const MAX_LINES = 10;
 const BODY_FONT = '30px Georgia, "Times New Roman", serif';
 const NEAR = .025;
+
+/** The owner's reading-room language is independent of the surrounding game's UI. */
+export function readingPanelLabel(key: Extract<MessageKey, `reading.${string}`>, params?: Params): string {
+  return tInLocale(DAILY_READING_LANGUAGE, key, params);
+}
+export function readingPanelDate(date: Date): string {
+  return new Intl.DateTimeFormat(DAILY_READING_LANGUAGE, { dateStyle: 'full' }).format(date);
+}
 
 /** First mount is the date/signboard; remaining mounts are numbered in reading order. */
 export function dailyReadingMounts(r: DailyReadingRoom): Mount[] {
@@ -60,15 +68,15 @@ export class DailyReadingWalls {
 
   update(force = false) {
     const now = Date.now();
-    // Refresh on civil midnight or language change, not with every simulation frame.
+    // Refresh on civil midnight, not with every simulation frame or global UI language change.
     if (!force && now < this.nextCheck) return;
     this.nextCheck = now + 1000;
-    const date = new Date(now), day = readingDay(date), lang = locale() === 'es' ? 'es' : 'en';
-    const key = day.date + ':' + lang;
+    const date = new Date(now), day = readingDay(date);
+    const key = day.date;
     if (key === this.key) return;
     this.key = key;
-    const lesson = dailyLesson(lang, day);
-    const text = lesson?.text ?? (this.preview && import.meta.env.DEV ? [t('reading.fixture'), t('reading.fixture2'), t('reading.fixture3')].join('\n\n').repeat(5) : '');
+    const lesson = dailyLesson(day);
+    const text = lesson?.text ?? (this.preview && import.meta.env.DEV ? [readingPanelLabel('reading.fixture'), readingPanelLabel('reading.fixture2'), readingPanelLabel('reading.fixture3')].join('\n\n').repeat(5) : '');
     const probe = this.slots[0]!.canvas.getContext('2d')!;
     const linesFor = (s: string) => {
       probe.font = BODY_FONT;
@@ -79,22 +87,22 @@ export class DailyReadingWalls {
       return lines.length <= MAX_LINES && lines.every(l => probe.measureText(l).width <= WIDTH);
     };
     const { pages, remaining } = paginateReading(text, this.slots.length - 1, fits);
-    // Previous pages must not remain visible after changing locale/date to a missing content pack.
+    // Previous pages must not remain visible when the date changes to missing content.
     for (const slot of this.slots) slot.mesh.visible = false;
     this.paint(0, g => {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillStyle = palCss('ink.line');
       g.font = 'bold 42px Georgia, serif';
-      g.fillText(t('reading.title'), 448, 100, 800);
+      g.fillText(readingPanelLabel('reading.title'), 448, 100, 800);
       g.font = '34px Georgia, serif';
-      g.fillText(t('reading.dayLesson', { day: day.day, lesson: day.lesson }), 448, 200);
+      g.fillText(readingPanelLabel('reading.dayLesson', { day: day.day, lesson: day.lesson }), 448, 200);
       g.font = '30px Georgia, serif';
-      g.fillText(new Intl.DateTimeFormat(lang, { dateStyle: 'full' }).format(date), 448, 258, 800);
+      g.fillText(readingPanelDate(date), 448, 258, 800);
       g.font = '25px system-ui, sans-serif';
-      if (!lesson) g.fillText(this.preview ? t('reading.preview') : t('reading.unavailable'), 448, 342, 800);
-      if (pages.length) g.fillText(t('reading.pageOrder', { n: pages.length }), 448, 399, 800);
-      if (remaining) g.fillText(t('reading.excerpt'), 448, 447, 800);
+      if (!lesson) g.fillText(this.preview ? readingPanelLabel('reading.preview') : readingPanelLabel('reading.unavailable'), 448, 342, 800);
+      if (pages.length) g.fillText(readingPanelLabel('reading.pageOrder', { n: pages.length }), 448, 399, 800);
+      if (remaining) g.fillText(readingPanelLabel('reading.excerpt'), 448, 447, 800);
     });
     for (const [i, page] of pages.entries()) {
       // The exact source substring remains untouched; line wrapping is display-only.
@@ -107,7 +115,7 @@ export class DailyReadingWalls {
         g.fillText((i + 1) + ' / ' + pages.length, 448, 438);
         if (i + 1 === pages.length && remaining) {
           g.font = '22px system-ui, sans-serif'; g.textAlign = 'right';
-          g.fillText(t('reading.excerpt'), 840, 438, 245);
+          g.fillText(readingPanelLabel('reading.excerpt'), 840, 438, 245);
         }
       });
     }

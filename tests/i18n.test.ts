@@ -7,7 +7,7 @@ import { ITEMS } from '../src/content/items';
 import { MATERIALS } from '../src/content/materials';
 import { SYNERGIES } from '../src/content/synergies';
 import { fmtStat } from '../src/core/stats';
-import { detectLocale, fmtNum, locale, onLocaleChange, setLocale, t } from '../src/i18n';
+import { detectLocale, fmtNum, locale, onLocaleChange, setLocale, t, tInLocale } from '../src/i18n';
 import { causeName, effectMessage, enemyText, itemText, materialName, PATHS, pathName, practiceTeaching } from '../src/i18n/content';
 import { LOCALES, type Catalog, type Message } from '../src/i18n/locales';
 import { EN } from '../src/i18n/locales/en';
@@ -142,6 +142,19 @@ describe('t()', () => {
     setLocale('en');
     expect(fmtStat('reach', 5)).toBe('5.0 blocks');
     expect(fmtStat('carry', 1)).toBe('1 block');
+  });
+
+  it('formats a fixed-language message without changing the active UI or notifying subscribers', () => {
+    setLocale('es');
+    let changes = 0;
+    const off = onLocaleChange(() => changes++);
+    try {
+      expect(tInLocale('en', 'hud.floor', { n: 1.25 })).toBe('Floor 1.25');
+      expect(tInLocale('en', 'unit.blocks', { n: 1 })).toBe('1 block');
+      expect(t('hud.floor', { n: 1.25 })).toBe('Piso 1,25');
+      expect(locale()).toBe('es');
+      expect(changes).toBe(0);
+    } finally { off(); }
   });
 
   it('picks plural forms', () => {

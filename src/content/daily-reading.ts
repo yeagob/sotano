@@ -1,7 +1,6 @@
 // The daily-reading contract is independent of generation. No ACIM text is bundled here (#1261).
-import type { Lang } from './book';
-
 export const YEAR_LESSONS = 365;
+export const DAILY_READING_LANGUAGE = 'en' as const;
 /** Deliberately blocked until written worldwide distribution permission and owner approval exist. */
 export const DAILY_READING_RELEASE_ENABLED = false;
 
@@ -28,20 +27,20 @@ export interface AuthorizedReadingEdition {
   readonly territory: 'worldwide';
   readonly gamesAndDistribution: true;
   readonly exactText: true;
-  readonly language: Lang;
+  readonly language: typeof DAILY_READING_LANGUAGE;
   readonly lessons: readonly ReadingLesson[];
 }
 /** Never fill this until rights are cleared for this precise edition, language and distribution. */
-const APPROVED_EDITIONS: Partial<Record<Lang, AuthorizedReadingEdition>> = {};
-export function authorizedLesson(pack: AuthorizedReadingEdition | undefined, lang: Lang, day: ReadingDay): ReadingLesson | null {
+const APPROVED_EDITION: AuthorizedReadingEdition | undefined = undefined;
+export function authorizedLesson(pack: AuthorizedReadingEdition | undefined, day: ReadingDay): ReadingLesson | null {
   if (!pack || !pack.permissionRef.trim() || !pack.edition.trim() || pack.territory !== 'worldwide' ||
-      pack.gamesAndDistribution !== true || pack.exactText !== true || pack.language !== lang ||
+      pack.gamesAndDistribution !== true || pack.exactText !== true || pack.language !== DAILY_READING_LANGUAGE ||
       pack.lessons.length !== YEAR_LESSONS ||
       !pack.lessons.every((lesson, i) => lesson.number === i + 1 && typeof lesson.text === 'string' && !!lesson.text.trim())) return null;
   return pack.lessons[day.lesson - 1] ?? null;
 }
-export function dailyLesson(lang: Lang, day: ReadingDay): ReadingLesson | null {
-  return DAILY_READING_RELEASE_ENABLED ? authorizedLesson(APPROVED_EDITIONS[lang], lang, day) : null;
+export function dailyLesson(day: ReadingDay): ReadingLesson | null {
+  return DAILY_READING_RELEASE_ENABLED ? authorizedLesson(APPROVED_EDITION, day) : null;
 }
 
 export interface ReadingPagination { readonly pages: readonly string[]; readonly remaining: string }

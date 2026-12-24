@@ -37,10 +37,33 @@ try {
   rec.step('Approach the far wall and view the date and ordered pages.');
   await page.evaluate(({x,y,back})=>{const p=S.game.player;p.spawnAt(x+.5,y,back+4.4);p.yaw=0;p.pitch=.27;},room);
   await page.waitForTimeout(700);await rec.shot('date-on-far-wall');
+  rec.step('Verify each visible reading panel is rendered identically after switching to English and after fresh rendering in English.');
+  const languages=await page.evaluate(()=>{
+    const g=S.game,v=g.dailyReadingWalls,r=g.floors.get(0).dailyReading;
+    const capture=walls=>walls.slots.filter(s=>s.mesh.visible).map(s=>s.canvas.toDataURL());
+    const startingLanguage=document.documentElement.lang, spanish=capture(v);
+    S.lang('en');
+    const switchedLanguage=document.documentElement.lang;
+    v.update(true);
+    const switched=capture(v);
+    const fresh=new v.constructor(new v.group.constructor(),r,true);
+    const english=capture(fresh);fresh.dispose();
+    S.lang('es');
+    const restoredLanguage=document.documentElement.lang;
+    v.update(true);
+    return {startingLanguage,switchedLanguage,restoredLanguage,visible:spanish.length,
+      switchedEqual:JSON.stringify(spanish)===JSON.stringify(switched),
+      freshEqual:JSON.stringify(spanish)===JSON.stringify(english),
+      restoredEqual:JSON.stringify(spanish)===JSON.stringify(capture(v))};
+  });
+  assert.equal(languages.startingLanguage,'es');
+  assert.equal(languages.switchedLanguage,'en');
+  assert.equal(languages.restoredLanguage,'es');
+  assert(languages.visible>1 && languages.switchedEqual && languages.freshEqual && languages.restoredEqual,JSON.stringify(languages));
   const panel=await page.evaluate(()=>{const g=S.game,v=g.dailyReadingWalls,slot=v.slots[0],m=slot.mount,canvas=v.hit(m.x,m.y,m.z-.025,0,1);
     if(!canvas)return null;g.readWallPanel(canvas);return{width:canvas.width,height:canvas.height,visible:v.slots.filter(s=>s.mesh.visible).length};});
   assert(panel&&panel.visible>1);await page.waitForTimeout(350);await rec.shot('full-screen-date');
   assert.equal(errors.length,0,errors.join('\n'));
-  await rec.finish({result:'pass',run:{room,excavated,panel}});console.log('PASS',rec.relativeDir,{room,excavated,panel});
+  await rec.finish({result:'pass',run:{room,excavated,languages,panel}});console.log('PASS',rec.relativeDir,{room,excavated,languages,panel});
 }catch(error){if(rec)await rec.finish({result:'fail',failure:error.message});console.error(error);process.exitCode=1;}
 finally{await browser?.close();await server.close();}

@@ -1,12 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { ENEMY_BUDGET } from '../src/content/enemies';
 import { AIR, MAT, mat } from '../src/content/materials';
 import { ROOM_TEMPLATES } from '../src/content/rooms';
-import { authorizedLesson, DAILY_READING_RELEASE_ENABLED, dailyLesson, paginateReading, readingDay, type AuthorizedReadingEdition } from '../src/content/daily-reading';
+import { authorizedLesson, DAILY_READING_LANGUAGE, DAILY_READING_RELEASE_ENABLED, dailyLesson, paginateReading, readingDay, type AuthorizedReadingEdition } from '../src/content/daily-reading';
 import { tileFor } from '../src/content/tiles';
 import { RunRandom } from '../src/core/rng';
 import { arrivalYaw } from '../src/game/checkpoint';
-import { dailyReadingMounts } from '../src/render/daily-reading-wall';
+import { locale, setLocale, t } from '../src/i18n';
+import { dailyReadingMounts, readingPanelDate, readingPanelLabel } from '../src/render/daily-reading-wall';
 import { captureWorld, restoreWorld } from '../src/save/run-world';
 import { carveFloor, createDungeonWorld, floorFingerprint, planDungeon } from '../src/world/floor';
 import { readingEntranceMark } from '../src/world/daily-reading-room';
@@ -89,6 +90,7 @@ describe('optional chamber geometry and compatibility (#1261)', () => {
   }
 });
 describe('daily calendar, exact pagination and rights gate', () => {
+  afterEach(() => setLocale('en'));
   it('uses local dates, never skips one of the 365 lessons in leap years', () => {
     expect(readingDay(new Date(2027,0,1))).toMatchObject({ date: '2027-01-01', day:1, lesson:1 });
     expect(readingDay(new Date(2027,11,31))).toMatchObject({ day:365, lesson:365 });
@@ -107,17 +109,51 @@ describe('daily calendar, exact pagination and rights gate', () => {
     expect(short.pages.join('') + short.remaining).toBe(source);
     expect(paginateReading('indivisible', 3, s=>s.length<3)).toEqual({ pages:[], remaining:'indivisible' });
   });
-  it('requires an explicitly verified complete edition for the chosen language; no real pack is bundled', () => {
+  it('requires an explicitly verified complete English edition; no real pack is bundled', () => {
     const day = readingDay(new Date(2027,0,1));
     expect(DAILY_READING_RELEASE_ENABLED).toBe(false);
-    expect(dailyLesson('es',day)).toBeNull();
-    expect(dailyLesson('en',day)).toBeNull();
+    expect(DAILY_READING_LANGUAGE).toBe('en');
+    expect(dailyLesson(day)).toBeNull();
     const pack: AuthorizedReadingEdition = { edition:'Synthetic QA edition', permissionRef:'synthetic metadata', territory:'worldwide',
       gamesAndDistribution:true, exactText:true, language:'en',
       lessons:Array.from({length:365},(_,i)=>({number:i+1,text:'Neutral QA fixture ' + (i+1)})) };
-    expect(authorizedLesson(pack,'en',day)).toEqual(pack.lessons[0]);
-    expect(authorizedLesson(pack,'es',day)).toBeNull();
-    expect(authorizedLesson({...pack,permissionRef:''},'en',day)).toBeNull();
-    expect(authorizedLesson({...pack,lessons:pack.lessons.slice(1)},'en',day)).toBeNull();
+    for (const language of ['en', 'es']) {
+      setLocale(language);
+      expect(authorizedLesson(pack, day)).toEqual(pack.lessons[0]);
+      expect(dailyLesson(day)).toBeNull();
+    }
+    const wrongLanguage = { ...pack, language: 'es' } as unknown as AuthorizedReadingEdition;
+    expect(authorizedLesson(wrongLanguage, day)).toBeNull();
+    expect(authorizedLesson({...pack,permissionRef:''},day)).toBeNull();
+    expect(authorizedLesson({...pack,lessons:pack.lessons.slice(1)},day)).toBeNull();
+  });
+  it('uses the same English signboard, preview, navigation and date under either active UI language', () => {
+    const date = new Date(2027, 0, 1);
+    const copy = () => [
+      readingPanelLabel('reading.title'),
+      readingPanelLabel('reading.dayLesson', { day: 1, lesson: 1 }),
+      readingPanelDate(date),
+      readingPanelLabel('reading.preview'),
+      readingPanelLabel('reading.unavailable'),
+      readingPanelLabel('reading.pageOrder', { n: 8 }),
+      readingPanelLabel('reading.excerpt'),
+      readingPanelLabel('reading.fixture'),
+      readingPanelLabel('reading.fixture2'),
+      readingPanelLabel('reading.fixture3'),
+    ];
+    setLocale('en');
+    const english = copy();
+    expect(english.slice(0, 7)).toEqual([
+      'A Course in Miracles', 'Day 1 · Lesson 1', 'Friday, January 1, 2027',
+      'Layout preview only · No course text', 'Reading not available',
+      'Read the numbered panels in order · 8 pages', 'Excerpt · Text continues beyond this room',
+    ]);
+    expect(english[7]).toMatch(/^Layout test only\./);
+    expect(english[8]).toMatch(/^The date and panel numbers/);
+    expect(english[9]).toMatch(/^No course content/);
+    setLocale('es');
+    expect(copy()).toEqual(english);
+    expect(locale()).toBe('es');
+    expect(t('menu.play')).toBe('Partida nueva');
   });
 });

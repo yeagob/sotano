@@ -5,6 +5,7 @@
 // Spanish name of the technique or public-domain work (docs/architecture/LOCALIZATION.md §5).
 
 import type { Catalog } from '.';
+import { DAILY_READING_EN } from './en';
 import { SKY_PARTS_ES } from './sky';
 import { TEST_BENCH_ES } from './test-bench.es';
 
@@ -12,15 +13,7 @@ export const ES: Catalog = {
   code: 'es',
   name: 'Español',
   messages: {
-    'reading.title': 'Un Curso de Milagros',
-    'reading.dayLesson': 'Día {day} · Lección {lesson}',
-    'reading.preview': 'Prueba de maquetación · Sin texto del curso',
-    'reading.unavailable': 'Lectura no disponible',
-    'reading.pageOrder': 'Lee los paneles numerados en orden · {n} páginas',
-    'reading.excerpt': 'Extracto · El texto continúa fuera de esta sala',
-    'reading.fixture': 'Solo prueba de maquetación. Esta frase neutra se incluye únicamente para comprobar el espaciado, la puntuación y el orden de lectura de los paneles numerados.',
-    'reading.fixture2': 'La fecha y los números de panel se generan en el dispositivo. Este párrafo más largo comprueba que el panel conserve todas sus palabras en orden, sin perder los signos de puntuación.',
-    'reading.fixture3': 'Esta vista previa no contiene material del curso. La fuente definitiva solo se podrá incorporar después de obtener autorización escrita para su distribución mundial.',
+    ...DAILY_READING_EN,
     'app.loading': 'Cargando…',
     'app.failed': 'No se pudo iniciar: {error}',
     'app.retry': 'Reintentar',
