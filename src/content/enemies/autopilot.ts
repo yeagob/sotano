@@ -1,7 +1,7 @@
 import { routine } from '../../enemies/variations';
-import { pal } from '../palette';
+import { autopilotLight } from './autopilot-light';
 import { distanceToSegment } from '../../enemies/attacks';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const ROUTE: [number, number][] = [[-4, -3], [4, -3], [4, 3], [-4, 3]];
 
@@ -61,18 +61,6 @@ export default defineEnemy({
   drops: { heart: 0.08, bomb: 0.06 },
   breaks: { tier: 0, power: 4 },
   behaviour: routine(loop),
-  model: [
-    { size: [8 * TX, 8 * TX, 7 * TX], pos: [0, 13 * TX, 0], color: pal('husk.doubt.hi'), name: 'body' },
-    { size: [6 * TX, TX, 5 * TX], pos: [0, 17 * TX, 0], color: pal('cold.rim') },
-    { size: [10 * TX, 4 * TX, 6 * TX], pos: [0, 7 * TX, 0], color: pal('husk.doubt.dark') },
-    { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [0, 12 * TX, 3.75 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-2 * TX, 12 * TX, 4.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [2 * TX, 12 * TX, 4.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 5 * TX, 3 * TX], pos: [-3 * TX, 4 * TX, 0], color: pal('cold.dim'), rot: [0, 0, 0.4] },
-    { size: [3 * TX, 4 * TX, 5 * TX], pos: [-3 * TX, 2 * TX, 0], color: pal('husk.doubt.hi') },
-    { size: [2 * TX, 5 * TX, 3 * TX], pos: [3 * TX, 4 * TX, 0], color: pal('cold.dim'), rot: [0, 0, -0.4] },
-    { size: [3 * TX, 4 * TX, 5 * TX], pos: [3 * TX, 2 * TX, 0], color: pal('husk.doubt.hi') },
-    { size: [10 * TX, 2 * TX, 2 * TX], pos: [0, 17 * TX, 4 * TX], color: pal('husk.doubt.base') },
-    { size: [6 * TX, TX, TX], pos: [0, TX, 3 * TX], color: pal('cold.dim') },
-  ],
+  model: autopilotLight,
+  surface: '01L',
 });
