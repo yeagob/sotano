@@ -73,7 +73,7 @@ export const oldRuleMotion: Motion = r => {
   const rap = b.stage === 0 && r.state === 'move';
   for (let i = 0; i < 5; i++) {
     r.mote(null, rap ? [12.5, 4.5, 6] : [12.5, 1.5, 36 - i * 4], {
-      color: chalk, size: 1.6, life: 0.7, v: [(i % 2 ? 0.7 : -0.7), 1.3, 0.3], spread: 1.5, drift: 0.3, falls: true,
+      color: chalk, size: 2, life: 1.2, v: [i % 2 ? 0.45 : -0.45, 0.22, 0.1], spread: 1, drift: 0.12,
     });
   }
 };
