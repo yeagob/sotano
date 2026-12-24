@@ -1,8 +1,9 @@
 import { pal } from '../palette';
+import { shadowLight } from './shadow-light';
 import { wobble } from '../../enemies/behaviours';
 import { evading, evasive, type Dodge } from '../../enemies/evade';
 import { BOMB_FUSE } from '../../game/bomb';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx, type TargetView } from '../../enemies/types';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx, type TargetView } from '../../enemies/types';
 import {
   BEAM, BLADE, DASH, GREATCUT, MISSILE, RING,
   POINTS_PER_DAMAGE, bladeEvery, bladeReach, mirrorOf, shadowLife, strokeDamage, type Mirror,
@@ -344,10 +345,6 @@ export default defineEnemy({
       if (!was && evading(e)) { h.ox = x; h.oz = z; }
     },
   },
-  model: [
-    { size: [8 * TX, 26 * TX, 6 * TX], pos: [0, 12 * TX, 0], color: pal('ink.void'), name: 'body' },
-    { size: [6 * TX, 6 * TX, 6 * TX], pos: [0, 28 * TX, 0], color: pal('ink.void') },
-    { size: [10 * TX, TX, 8 * TX], pos: [0, 6 * TX, 0], color: pal('cold.rim') },
-    { size: [8 * TX, TX, TX / 2], pos: [0, 2 * TX, 3.25 * TX], color: pal('cold.dim'), glow: true, name: 'tell' },
-  ],
+  model: shadowLight,
+  surface: '01L',
 });

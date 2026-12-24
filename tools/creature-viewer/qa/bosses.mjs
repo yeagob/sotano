@@ -55,7 +55,7 @@ async function sandbox() {
   await p.waitForFunction(() => window.S?.sb, null, { timeout: 60000 });
   const { images, ...report } = await p.evaluate(async id => {
     const { game: g, sb } = S;
-    sb.load({ id: 'gate', floor: 1, seed: 42, rows: Array(15).fill('.'.repeat(27)),
+    sb.load({ id: 'gate', floor: id === 'shadow' ? 9 : 1, seed: 42, rows: Array(15).fill('.'.repeat(27)),
       height: 8, player: [12, 0, 7], god: true });
     sb.pause(true);
     g.frame = () => {};
@@ -88,13 +88,17 @@ async function sandbox() {
       g.drawBackdrop();
       return r.domElement.toDataURL();
     };
+    let ending;
     const run = (n, label) => {
       let since = 0;
       const kept = e.hp;
       for (let i = 0; i < n; i++) {
         e.hp = kept;
         sb.step(1);
-        if (!e.alive) throw Error('Unexpected release');
+        if (!e.alive) {
+          if (id === 'shadow' && e.tags.has('stillness')) { ending = 'stillness'; break; }
+          throw Error('Unexpected release');
+        }
         const last = history.at(-1);
         since = last?.state === e.state && last.move === e.move && last.stage === e.stage ? since + 1 : 0;
         if (!since) history.push({ stage: e.stage, state: e.state, move: e.move });
@@ -139,6 +143,10 @@ async function sandbox() {
     run(700, 'a');
     for (const [label, share] of [['b', 0.5], ['c', 0.2]]) {
       Object.assign(e.body, { x: home.x, z: home.z, vx: 0, vz: 0 });
+      if (id === 'shadow') {
+        const { x, y, z } = g.player.body;
+        Object.assign(e.body, { x: x + 3, y, z });
+      }
       e.hp = e.maxHp * share;
       run(700, label);
       if (label === 'c' && !history.some(h => h.move >= 0)) {
@@ -154,7 +162,7 @@ async function sandbox() {
     const { calls, triangles } = r.info.render;
     if (r.getContext().getError()) throw Error('WebGL error');
     return { images, history: history.map(h => [h.stage, h.state, h.move].join(':')).join(' '), states,
-      surface: e.spec.surface, calls, triangles };
+      surface: e.spec.surface, ending, calls, triangles };
   }, id);
   for (const [name, data] of Object.entries(images)) save(name, data);
   return report;
