@@ -31,6 +31,7 @@ export interface RigInput {
   kin?: 'hostile' | 'friend' | 'peace';
   warm?: boolean;
   plates?: number;
+  signs?: Readonly<Record<string, number>>;
 }
 
 export type Motion = (rig: Rig) => void;
@@ -66,6 +67,7 @@ export class Rig implements RigInput {
   kin?: 'hostile' | 'friend' | 'peace';
   warm?: boolean;
   plates?: number;
+  signs?: Readonly<Record<string, number>>;
   mood: Mood = 'calm';
   hurt = 0;
   touched = 0;

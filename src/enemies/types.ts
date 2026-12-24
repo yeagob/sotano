@@ -139,6 +139,7 @@ export interface Enemy extends Actor {
   flash: number;
   /** Whether the current impact flash is a positive intention. */
   flashWarm?: boolean;
+  signs?: Record<string, number>;
   pulse: number;
   hidden: boolean;
   stage: number;

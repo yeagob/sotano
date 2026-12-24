@@ -20,6 +20,7 @@ The owner asked on 2026-12-24 for a second pass over every approved model: anima
 - `joints` in the definition names each moving group and its pivot, in blocks. A part joins with `joint: 'name'` and keeps its authored position. All plain parts of a joint share one draw.
 - `motion` receives the rig. Each frame starts from rest, then `turn`, `shift` (texels) and `grow` pose a joint, `wave` and `every` give rhythm, and `mote` sheds one particle from a joint.
 - The rig carries `state`, `stage`, `move`, `act`, `pulse`, `speed`, `health` and `flash` from the live enemy.
+- When an attack leaves no trace in those fields, its behaviour may write a visual-only number in `enemy.signs`, which the rig reads as `rig.signs`.
 - The viewer runs the same function. An entry's `pose` can return an object with those fields to show a real attack.
 - **The Action button plays the main gesture.** It calls `pose` with `action` true and `t` from zero. The wind-up starts within 0.2 seconds, then strike and recovery, in a loop of at most three seconds. Beings of the imagination have one too. The viewer leaves out the telegraph's swell, because the owner found it hid the gesture, so the gesture must read on its own.
 
@@ -72,8 +73,8 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `verdict` | El Veredicto | Boss | Awaiting owner | The gavel rises and lands as the sentence goes out. Scraps of paper |
 | `furnace` | El Horno | Boss | Awaiting owner | The door clamps and bursts open, the needle climbs, the chimney coughs. Ash |
 | `impostor` | El Impostor | Boss | Awaiting owner | Its false smile stretches, then flips into a frown. Pale flakes |
-| `many-faces` | Muchas Caras | Boss | In progress |  |
-| `shadow` | La Sombra | Boss | In progress |  |
+| `many-faces` | Muchas Caras | Boss | Awaiting owner | Gathers and spins its masks, then flings them out. Purple flakes |
+| `shadow` | La Sombra | Boss | Awaiting owner | The shadow coils and strikes on its own, the hood nods with each shot. Cold wisps |
 | `chirper` | Grillo de sótano | Imagination | Awaiting owner | Stops to listen, antennae up and tilted. A thin pale green spark |
 | `mossling` | Musguito | Imagination | Awaiting owner | Snores: cap and tassel rise and fall. One slow spore |
 | `rootling` | Raicilla | Imagination | Awaiting owner | Turns its nose and sniffs three times, each side in turn. A crumb of soil |
@@ -121,9 +122,9 @@ Set In progress and push that row alone before you start. States: Waits for its 
 | `burnout` | Agotamiento | Projection | Free |  |
 | `hall-of-mirrors` | La sala de los espejos | Projection | Free |  |
 | `pretence` | Fingimiento | Projection | Free |  |
-| `shortcut` | La salida fácil | Projection | In progress |  |
-| `spark` | Sobresalto | Projection | In progress |  |
-| `cynicism` | Cinismo | Projection | In progress |  |
+| `shortcut` | La salida fácil | Projection | Awaiting owner | The door slams, rattles and bursts open with the ring. Dust |
+| `spark` | Sobresalto | Projection | Awaiting owner | Bristles and tail snap upright and drop with the spark. Tiny sparks |
+| `cynicism` | Cinismo | Projection | Awaiting owner | The snuffer lifts, shows the ember and presses down. A thread of smoke |
 | `isolation` | Aislamiento | Projection | Free |  |
 | `numbness` | Apatía | Projection | Free |  |
 | `what-if` | ¿Y si sale mal? | Projection | Free |  |
