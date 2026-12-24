@@ -8,6 +8,7 @@ The owner asked on 2026-12-24 for a second pass over every approved model: anima
 
 - **Visual only.** Never change a hitbox, damage, reach, timing, state or number. Give a real attack its gesture: the ruler can come down when the Old Rule strikes. A new attack needs the owner's decision first.
 - **One idea per being.** Prefer a gesture that says what it means to constant wobble. Rest, wind-up, strike and recovery should each read. The telegraph stays the clearest signal.
+- **Every attacker announces its attack (owner, 2026-12-24).** Just before it strikes, a projection or boss makes a wind-up gesture of its own, tied to the real telegraph of each of its attacks. The player should learn to read it: anticipation, then the strike. The game keeps its swell as an extra warning; only the viewer leaves it out.
 - **Motes of its own.** Choose colour, size, path and rhythm for that being. Zero is a valid answer. They never look like an attack, a pickup or the player's light: no attack red or yellow, no `light.*` on a hostile being. See the particle rulings in [DECISIONS](../DECISIONS.md).
 - **Cost.** At most two extra draw calls for a being and three for a boss. The rig caps motes at 5 a second for a being, 14 for a boss and 40 for the room, each up to 1.4 seconds. Nothing moves past 30 blocks or sheds motes past 20. Reduced motion turns motes off.
 - **No clipping.** Check each joint at its extremes and half way, in the three tiers. Feet stay on the floor.
