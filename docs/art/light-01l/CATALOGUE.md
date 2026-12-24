@@ -8,6 +8,11 @@ Work down this list in parallel by family. The canonical branch and this catalog
 
 Locations reflect normal descent rosters, boss zones and creature life ranges, including the floor-zero roots. Procrastination children are actual split forms, never floor 99 encounters. The table excludes presences, exterior fauna, sky herds and guardians, which have separate registries. Shared art variants are tested per ID, not counted as additional encounters. Names below follow the Spanish game catalogue.
 
+## Contents
+
+- [Active records](#active-records) · line 16
+- [Inventory](#inventory) · line 86
+
 ## Active records
 
 One record per reserved ID. Only the integrator writes this table. An ID is free for another environment only when it is absent here.

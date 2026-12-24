@@ -4,6 +4,11 @@
 
 Santiago selected the lightweight look. The first wave is Distraction, Resistance and Chirper, one per lane. The original studies remain frozen. The owner requested parallel lanes coordinated from the single canonical branch. Each model must pass independent QA and explicit owner review before approval. Keep the issue open across individual pull requests.
 
+## Contents
+
+- [Workflow and clipping gate](#workflow-and-clipping-gate) · line 12
+- [Deferred design, no runtime switch](#deferred-design-no-runtime-switch) · line 20
+
 ## Workflow and clipping gate
 
 1. Read the existing encounter document and model. Identify the pattern, the player's response, the silhouette, the eye or signal, and the threat window. Preserve stable IDs, facts in the bestiary, proportions, collision bodies, attack timing, signals and faction rules. Freeze a baseline from the parent commit in the viewer only. Keep the game free of duplicate historical models.

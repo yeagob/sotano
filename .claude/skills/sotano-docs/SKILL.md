@@ -7,6 +7,15 @@ description: Documentation discipline for The Roots. Use it EVERY time you imple
 
 The owner wants **everything documented thoroughly, always in English**, in a predictable structure. Follow these steps for every change. Do not skip them because a change looks small.
 
+## Contents
+
+- [0. Language and tone](#0-language-and-tone) · line 19
+- [1. Know where things go](#1-know-where-things-go) · line 24
+- [2. Naming rules for game content (from STORY.md)](#2-naming-rules-for-game-content-from-storymd) · line 100
+- [3. Ask when in doubt](#3-ask-when-in-doubt) · line 108
+- [4. Three-party review for key decisions](#4-three-party-review-for-key-decisions) · line 112
+- [5. Before you commit](#5-before-you-commit) · line 121
+
 ## 0. Language and tone
 
 - **English only**: docs, code comments, identifiers, commit messages, and the source text of the game. (Talk to the owner in their language in chat; write the repo in English.) Players read the game in every shipped language: translations live in `src/i18n/locales/` (`sotano-i18n` skill).
@@ -76,6 +85,18 @@ Documentation is a tree, never a pile. Every level answers one question: a secti
 
 A **new document** must be added to its section `README.md` index. A **new section (folder)** must have its own `README.md` with an index, and be listed in `docs/README.md` and in the root `README.md` documentation index.
 
+### Size and contents
+
+- **At most 300 lines per document.** Split a longer one by variant or facet, following the hierarchy above. A `README.md` that outgrows the limit moves its detail down into documents.
+- **Every document with two or more sections starts with `## Contents`**, right after its title and introduction and inside its first 50 lines. Each entry links to its section and gives the line where it starts.
+- **Read the first 50 lines first.** Find the section in the contents, then read only from its line to the line of the next entry. Read the whole document only when you need all of it. If a line number is out of date, search for the heading.
+- **Never write the line numbers by hand.** After every edit, run the command below on each document you changed. It adds or updates the contents and fails when a document breaks a limit.
+- Older documents get their contents, and are split if they are too long, when a change touches them.
+
+```bash
+node .claude/skills/sotano-docs/contents.mjs docs/path/DOCUMENT.md
+```
+
 ## 2. Naming rules for game content (from STORY.md)
 
 - Items are **practices**: in-game names are generic technique/concept names or public-domain works (Marcus Aurelius, Seneca, Epictetus, Lao Tzu, Emerson, James Allen…). Modern books, courses and branded methods go only in `inspiredBy`, never as the name. Never use trademarked method names (Pomodoro®, GTD®, Wim Hof Method®, 7 Habits®…) as names.
@@ -101,6 +122,7 @@ For key architecture decisions (new core systems, cross-cutting contracts), the 
 
 - [ ] Code reads on its own; comments (English) only where the code cannot say why: a rule, a trap, a decision. Never narrate what the code does.
 - [ ] Every affected doc updated (table in §1), in this same commit.
+- [ ] Every changed document has up-to-date contents and at most 300 lines (§1, Size and contents).
 - [ ] New docs indexed in their section README; new sections indexed in `docs/README.md` and the root README.
 - [ ] Root README: "What you can do", controls, items table, roadmap and status line still true.
 - [ ] Relative links resolve (run the link check below).
