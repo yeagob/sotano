@@ -31,49 +31,55 @@ function setup() {
     },
   } as unknown as HostApi;
   const inv = new Inventory(ITEM_BY_ID, [], stats, () => bus, () => host);
-  const emit = (material = MAT.brick, source = 'intent') =>
-    bus.emit('blockBreak', { x: 0, y: 0, z: 0, material, kind: 'intent', source, spawnDebris: false });
+  const emit = (material = MAT.brick, source = 'intent', face: {x:number;y:number;z:number} | null = {x:0,y:0,z:1}) =>
+    bus.emit('blockBreak', { x: 0, y: 0, z: 0, material, kind: 'intent', source, spawnDebris: false, face: face ?? undefined });
   return { bus, world, hits, inv, emit };
 }
 
 describe('Chain of Favors', () => {
-  it('hits 26 3D neighbors and the connected second layer once, across mixed materials', () => {
-    const { bus, world, hits, inv, emit } = setup();
-    inv.gain('habitstack');
-    for (let x = -2; x <= 2; x++) for (let y = -2; y <= 2; y++) for (let z = -2; z <= 2; z++) {
-      if (x || y || z) world.set(key([x,y,z]), (x+y+z) % 2 ? MAT.stone : MAT.brick);
-    }
-    emit(); bus.flush();
-    expect(hits).toHaveLength(124);
-    expect(new Set(hits.map(h => key(h.p))).size).toBe(124);
-    for (const h of hits) {
-      const distance = Math.max(...h.p.map(Math.abs));
-      expect(h.actual).toBeCloseTo(mat(MAT.brick).hp * (distance === 1 ? .6 : .3));
-      expect(h.source).toBe('chain');
-    }
-    expect(hits.some(h => key(h.p) === '1,1,1')).toBe(true);
-    expect(hits.some(h => key(h.p) === '2,2,2')).toBe(true);
-  });
+  const faces = [
+    {x:1,y:0,z:0}, {x:-1,y:0,z:0}, {x:0,y:1,z:0}, {x:0,y:-1,z:0},
+    {x:0,y:0,z:1}, {x:0,y:0,z:-1},
+  ];
+  for (const copies of [1, 2]) for (const face of faces) {
+    it(`hits only a ${2*copies+1}×${2*copies+1} square in the impact plane ${JSON.stringify(face)}`, () => {
+      const { bus, world, hits, inv, emit } = setup();
+      for (let i=0;i<copies;i++) inv.gain('habitstack');
+      for (let x=-3;x<=3;x++) for (let y=-3;y<=3;y++) for (let z=-3;z<=3;z++) {
+        if (x || y || z) world.set(key([x,y,z]), (x+y+z) % 2 ? MAT.stone : MAT.brick);
+      }
+      emit(MAT.brick,'intent',face); bus.flush();
+      expect(hits).toHaveLength((2*copies+1)**2 - 1);
+      expect(new Set(hits.map(h => key(h.p))).size).toBe(hits.length);
+      for (const h of hits) {
+        expect(Math.abs(h.p[0]*face.x+h.p[1]*face.y+h.p[2]*face.z)).toBe(0);
+        const distance = Math.max(...h.p.map(Math.abs));
+        expect(distance).toBeLessThanOrEqual(copies);
+        const ratio = copies===1 ? .6 : distance===1 ? .9 : .6;
+        expect(h.actual).toBeCloseTo(mat(MAT.brick).hp * ratio);
+        expect(h.source).toBe('chain');
+      }
+    });
+  }
 
-  it('two copies produce one 90/60/30 wave, never duplicate hooks or a fourth layer', () => {
+  it('skips air and protected blocks, never chains secondary breaks, ignores enemy or invalid-face breaks', () => {
     const { bus, world, hits, inv, emit } = setup();
     inv.gain('habitstack'); inv.gain('habitstack');
-    for (let x=1; x<=4; x++) world.set(key([x,0,0]), MAT.obsidian);
-    emit(MAT.stone); bus.flush();
-    expect(hits.map(h => h.p)).toEqual([[1,0,0],[2,0,0],[3,0,0]]);
-    expect(hits.map(h => h.actual)).toEqual([9,6,3]);
-  });
-
-  it('does not cross air, does not recursively trigger, and ignores enemy breaks', () => {
-    const { bus, world, hits, inv, emit } = setup();
-    inv.gain('habitstack');
     world.set(key([1,0,0]), MAT.dirt);
-    world.set(key([3,0,0]), MAT.dirt); // disconnected by one air cell
-    emit(); bus.flush();
-    expect(hits.map(h => h.p)).toEqual([[1,0,0]]);
+    world.set(key([2,0,0]), MAT.dirt);
+    world.set(key([3,0,0]), MAT.dirt);
+    world.set(key([0,0,1]), MAT.dirt);
+    world.set(key([0,1,0]), MAT.bedrock);
+    emit(MAT.brick); bus.flush();
+    expect(hits.map(h => h.p)).toEqual([[1,0,0],[2,0,0]]);
+    expect(world.has(key([3,0,0]))).toBe(true);
+    expect(world.has(key([0,0,1]))).toBe(true);
+    expect(world.has(key([0,1,0]))).toBe(true);
     emit(MAT.brick, 'enemy:wolf'); bus.flush();
     emit(MAT.brick, 'explosion:enemy:wolf'); bus.flush();
-    expect(hits).toHaveLength(1);
+    emit(MAT.brick, 'explosion:volatile', null); bus.flush();
+    emit(MAT.brick, 'intent', {x:1,y:1,z:0}); bus.flush();
+    expect(hits).toHaveLength(2);
   });
 
   it('keeps the existing Total Expansion synergy as the explicit override', () => {

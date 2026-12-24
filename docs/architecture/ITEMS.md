@@ -211,7 +211,7 @@ Equal priorities run in installation order: items in acquisition order, then syn
 defineSynergy({
   id: 'flooding',
   name: 'Total Expansion',
-  description: 'When you break or heal a block, the effect reaches blocks of the same material that share a face with it. It doesn\'t chain.',
+  description: 'Breaking a block shatters same-material neighbours sharing a side in the impact plane. Healing reaches all same-material face neighbours. Neither chains.',
   requires: ['exposure', 'habitstack'], // item ids, or { tag: 'body', count: 3 }
   suppress: ['habitstack.spread'],      // turn off Habit Stacking's 'spread' hook…
   hooks: [hook('blockBreak', ..., { id: 'shatter', priority: 200 })],  // …and install a replacement
