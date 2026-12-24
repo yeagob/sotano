@@ -1,4 +1,4 @@
-import { wonderLight } from './wonder-light';
+import { wonderJoints, wonderLight, wonderMotion } from './wonder-light';
 import { flee } from '../../enemies/behaviours';
 import { defineEnemy } from '../../enemies/types';
 
@@ -19,5 +19,7 @@ export default defineEnemy({
   minFloor: 99,
   behaviour: flee({ hover: 1.1, scared: 4 }),
   model: wonderLight,
+  joints: wonderJoints,
+  motion: wonderMotion,
   surface: '01L',
 });

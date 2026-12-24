@@ -1,4 +1,5 @@
 import { TX, type ModelPart } from '../../enemies/types';
+import type { Motion } from '../../render/rig';
 import { pal, type PalToken } from '../palette';
 
 type Triple = ModelPart['pos'];
@@ -9,7 +10,7 @@ function box(pos: Triple, size: Triple, token: PalToken, extra: Partial<ModelPar
 
 const droop = 0.45;
 function hind(side: -1 | 1, along: number, z: number, size: Triple, token: PalToken): ModelPart {
-  return box([side * (3.25 + along * Math.cos(droop)), 3 - along * Math.sin(droop), z], size, token, { rot: [0, 0, -side * droop] });
+  return box([side * (3.25 + along * Math.cos(droop)), 3 - along * Math.sin(droop), z], size, token, { rot: [0, 0, -side * droop], joint: 'hind' });
 }
 
 export const wonderLight: ModelPart[] = [
@@ -34,3 +35,13 @@ export const wonderLight: ModelPart[] = [
   hind(-1, 0.25, -1.5, [3.5, 1, 0.5], 'ink.line'),
   hind(1, 0.25, -1.5, [3.5, 1, 0.5], 'ink.line'),
 ];
+
+export const wonderJoints = { hind: [0, 3 * TX, -2.5 * TX] } as const;
+
+export const wonderMotion: Motion = r => {
+  const flight = Math.min(1, Math.max(0, (r.speed - 0.85) / 0.45));
+  r.grow('hind', 1, 1 + 0.3 * (1 - flight) * r.wave(0.45) + 0.6 * flight * r.wave(4.3), 1);
+  if (r.every(flight > 0.5 ? 0.9 : 3.4)) {
+    r.mote('hind', [r.wave(0.31) > 0 ? 6 : -6, -2, -2], { color: pal('bone.paper'), size: 0.6, life: 1.4, v: [0, -0.22, -0.1], drift: 0.1 });
+  }
+};

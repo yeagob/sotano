@@ -3,6 +3,7 @@ import def from '../src/content/creatures/wonder';
 import { pal } from '../src/content/palette';
 import { buildModel, paintAllied } from '../src/entities/enemies';
 import entry from '../tools/creature-viewer/entries/creatures/wonder';
+import { perform } from './helpers/being-motion';
 import { drawn, loose, shimmers } from './helpers/light-model';
 
 it('keeps the definition, the animated parts and a small budget', () => {
@@ -11,7 +12,7 @@ it('keeps the definition, the animated parts and a small budget', () => {
     size: [0.2, 0.4], contactDamage: 0, cost: 99, minFloor: 99, surface: '01L',
   });
   const view = buildModel(def, 'black', true, true), cost = drawn(view);
-  expect(cost.calls).toBe(8);
+  expect(cost.calls).toBe(9);
   expect(cost.triangles).toBeLessThanOrEqual(222);
   expect([...view.parts.keys()].sort()).toEqual(['armL', 'armR']);
   expect(view.halos).toHaveLength(0);
@@ -46,4 +47,14 @@ it('keeps its dark eyes under frost and returns to the baked colours', () => {
   expect(view.paints.filter(p => !p.frosts).map(p => p.mat.color.getHex())).toEqual(dark);
   paintAllied(view, false, false);
   expect(state()).toBe(original);
+});
+
+it('glides on slow hind wings and flutters them when it flees', () => {
+  const calm = perform(def, 'hind', { speed: 0.84 }), scared = perform(def, 'hind', { speed: 1.4 });
+  expect(calm.tall.map(n => +n.toFixed(1))).toEqual([0.7, 1.3]);
+  expect(scared.tall.map(n => +n.toFixed(1))).toEqual([0.4, 1.6]);
+  expect(calm.attached && scared.attached).toBe(true);
+  expect(calm.every).toBeGreaterThan(3);
+  expect(scared.every).toBeGreaterThan(0.8);
+  expect([calm.peak, scared.peak]).toEqual([1, 2]);
 });

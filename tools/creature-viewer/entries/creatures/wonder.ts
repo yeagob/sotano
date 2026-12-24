@@ -17,7 +17,7 @@ function pose(view: View, t: number, action: boolean) {
   const pulse = wander(t);
   friend(view, t, pulse);
   stride(view, t, action ? 1.4 : 1.4 * 0.6, 'arm', -0.6);
-  return action ? 'flee' : 'wander';
+  return { state: action ? 'flee' : 'wander', speed: action ? 1.4 : 0.84, pulse };
 }
 
 export default { id: 'wonder', before, span: 1.2, center: 0.36, pose } as const;
