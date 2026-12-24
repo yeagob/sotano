@@ -97,7 +97,9 @@ async function sandbox() {
         since = last?.state === e.state && last.move === e.move && last.stage === e.stage ? since + 1 : 0;
         if (!since) history.push({ stage: e.stage, state: e.state, move: e.move });
         const name = label + '-' + e.state + (e.state === 'move' ? '' : e.move);
-        if (label && !images[name] && (e.state === 'windup' ? e.pulse > 0.85 : since === 4)) images[name] = near();
+        const ready = ['windup', 'aim'].includes(e.state) ? e.pulse > 0.85 : since === 4;
+        if (label && !images[name] && ready) images[name] = near();
+        if (label && !images[label + '-swell'] && e.state === 'move' && e.pulse > 0.45) images[label + '-swell'] = near();
       }
     };
     const world = { hw: e.body.hw, h: e.body.h };
@@ -113,6 +115,17 @@ async function sandbox() {
     images['1-frost'] = near();
     run(50);
     if (v.frost || colours() !== plain) throw Error('Thaw did not restore the body');
+    const { buildModel } = await import('/src/entities/enemies.ts');
+    for (const tier of ['yellow', 'red']) {
+      const twin = buildModel(e.spec, tier, true, true);
+      twin.group.position.copy(v.group.position);
+      twin.group.quaternion.copy(v.group.quaternion);
+      v.group.parent.add(twin.group);
+      v.group.visible = false;
+      images['1-' + tier] = near();
+      twin.group.removeFromParent();
+      v.group.visible = true;
+    }
     e.flash = 0.2; run(1);
     images['1-hit'] = near();
     e.faction = 'self'; run(1);
@@ -126,8 +139,15 @@ async function sandbox() {
       Object.assign(e.body, { x: home.x, z: home.z, vx: 0, vz: 0 });
       e.hp = e.maxHp * share;
       run(700, label);
+      if (label === 'c' && !history.some(h => h.move >= 0)) {
+        Object.assign(e.body, { x: g.player.body.x + 5, z: g.player.body.z, vx: 0, vz: 0 });
+        run(240, label);
+      }
     }
     if (e.body.hw !== world.hw || e.body.h !== world.h) throw Error('Body changed');
+    camera.position.set(v.group.position.x, v.group.position.y + 1, v.group.position.z + 6);
+    camera.lookAt(v.group.position.x, v.group.position.y + 1, v.group.position.z);
+    camera.updateMatrixWorld();
     r.clear(); r.render(v.group, camera);
     const { calls, triangles } = r.info.render;
     if (r.getContext().getError()) throw Error('WebGL error');
