@@ -8,6 +8,15 @@ import { TEST_BENCH_EN } from './test-bench.en';
 
 const messages = {
   // ── start / pause card (index.html) ──
+  'reading.title': 'A Course in Miracles',
+  'reading.dayLesson': 'Day {day} · Lesson {lesson}',
+  'reading.preview': 'Layout preview only · No course text',
+  'reading.unavailable': 'Reading not available',
+  'reading.pageOrder': 'Read the numbered panels in order · {n} pages',
+  'reading.excerpt': 'Excerpt · Text continues beyond this room',
+  'reading.fixture': 'Layout test only. This neutral sentence is included solely to check spacing, punctuation, and the reading order across the numbered boards.',
+  'reading.fixture2': 'The date and panel numbers are generated locally. A longer paragraph checks whether the board preserves all of its words in order without losing punctuation.',
+  'reading.fixture3': 'No course content is included in this preview. The final source must be supplied only after written permission for worldwide distribution.',
   'app.loading': 'Loading…',
   'app.failed': 'Failed to start: {error}',
   'app.retry': 'Retry',

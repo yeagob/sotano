@@ -91,6 +91,18 @@ describe('the run snapshot (RUN-SAVE §6, §8)', () => {
     expect(parseRunSnapshot(invalid)).toBeNull();
   });
 
+  it('keeps the optional daily reading room choice per run and rejects invalid flags', () => {
+    const s = sampleSnapshot();
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('dailyReadingRoom');
+    for (const value of [true, false]) {
+      s.inputs.dailyReadingRoom = value;
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.dailyReadingRoom).toBe(value);
+    }
+    const invalid = JSON.parse(encodeRunSnapshot(s));
+    invalid.inputs.dailyReadingRoom = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+  });
+
   it('keeps the stagedStairs choice local to new runs and rejects non-boolean choices', () => {
     const s = sampleSnapshot();
     expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('treeLayout');

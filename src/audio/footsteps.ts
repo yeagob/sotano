@@ -5,7 +5,7 @@ import type { VoxelSpace } from '../world/space';
 
 export type FootstepMaterial = 'stone' | 'earth' | 'vegetation' | 'wood' | 'ice' | 'cloud' | 'metal';
 const FAMILY: FootstepMaterial[] = Array.from({ length: 256 }, () => 'stone');
-for (const k of ['dirt','loam','sand']) FAMILY[MAT[k]] = 'earth';
+for (const k of ['dirt','loam','sand','softloam']) FAMILY[MAT[k]] = 'earth';
 for (const k of ['grass','leaves','youngleaf','dryleaf','breathleaf','skyleaf','moss','cavemoss']) FAMILY[MAT[k]] = 'vegetation';
 for (const k of ['crate','chest','chestopen','log','bough','rootbark','oldbark','root','skywood','heartwood','bamboo','fencewood','raftwood','palebough','shadebough']) FAMILY[MAT[k]] = 'wood';
 for (const k of ['cloud','mist']) FAMILY[MAT[k]] = 'cloud';

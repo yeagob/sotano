@@ -76,6 +76,7 @@ function inputs(x: unknown): GenInputs {
   if (o.rapportTierThree !== undefined) out.rapportTierThree = bool(o.rapportTierThree, 'rapportTierThree');
   if (o.wallSlideBranchOnly !== undefined) out.wallSlideBranchOnly = bool(o.wallSlideBranchOnly, 'wallSlideBranchOnly');
   if (o.finiteExterior !== undefined) out.finiteExterior = bool(o.finiteExterior, 'finiteExterior');
+  if (o.dailyReadingRoom !== undefined) out.dailyReadingRoom = bool(o.dailyReadingRoom, 'dailyReadingRoom');
   if (o.rootsExitAltarBehind !== undefined) out.rootsExitAltarBehind = bool(o.rootsExitAltarBehind, 'rootsExitAltarBehind');
   if (o.lucidUnlocked !== undefined) out.lucidUnlocked = bool(o.lucidUnlocked, 'lucidUnlocked');
   if (o.treeLayout !== undefined) {
