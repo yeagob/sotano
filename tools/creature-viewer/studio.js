@@ -8,7 +8,7 @@ import { CREATURES } from '../../src/content/creatures';
 import { FROST_GLOW } from '../../src/render/frost-tint';
 import catalogue from '../../docs/art/light-01l/CATALOGUE.md?raw';
 import { pal } from '../../src/content/palette';
-const canvas=document.querySelector('canvas'), renderer=new T.WebGLRenderer({canvas,antialias:true});
+const canvas=document.querySelector('canvas'), renderer=new T.WebGLRenderer({canvas,antialias:false});
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(29,1,.02,100);
 scene.fog=new T.Fog(pal('fog.f1'),6,34);
 scene.add(new T.HemisphereLight(pal('light.core'),pal('rock.f1.outline'),2));
@@ -49,6 +49,7 @@ const redone = id => entries.some(x=>x.id===id);
 const st={id:'distraction',s:5,older:false,t:0,yaw:.6,pitch:.25,finish:0,action:false,orbit:false};
 try { Object.assign(st,JSON.parse(localStorage.getItem('01l-v2')||'{}')); } catch {}
 const save=()=>{try{localStorage.setItem('01l-v2',JSON.stringify({...st,t:0,orbit:false}))}catch{}};
+const ground=new T.Vector3();
 let pool=[], current, active;
 function select(id,finish) {
   const f=families.findIndex(family=>family.some(x=>x.id===id));
@@ -99,7 +100,7 @@ function draw({id=st.id,s=st.s,t=0,yaw=-.48,pitch=.23,pulse=0,motion=0,w=innerWi
   camera.aspect=w/h;camera.updateProjectionMatrix();
   const r=scale*.5/Math.tan(camera.fov*Math.PI/360);
   camera.position.set(0,r*Math.sin(pitch),r*Math.cos(pitch));camera.lookAt(0,0,0);
-  mat.uniforms.aspect.value=w/h;mat.uniforms.height.value=[.21,.22,.17][f];
+  mat.uniforms.aspect.value=w/h;mat.uniforms.height.value=.5+.5*ground.set(0,f===0?Math.min(-center,-.29*span):a.position.y,0).project(camera).y;
   mat.uniforms.hue.value.set(...[[.67,.24,1],[.21,.64,1],[.3,.77,.48]][f]);
   bg.visible=!iso;renderer.render(scene,camera);
   const {calls,triangles,points}=renderer.info.render;
@@ -143,11 +144,11 @@ function refresh(){
   $('older').setAttribute('aria-expanded',st.older);
   const archived=st.s>0&&st.s<5;
   const finishes=tr(['Normal','Amarilla','Roja','Aliada','Hielo','Impacto'],['Normal','Yellow','Red','Ally','Frost','Hit']);
-  options(finish,finishes.map((v,i)=>[i,v]).filter(([i])=>f===0||i===0||i>=4));
+  options(finish,finishes.map((v,i)=>[i,v]).filter(([i])=>f===0||i===0||i>=4||f===1&&i===3));
   finish.value=st.finish;finish.hidden=archived;
   $('status').textContent=[st.s===5?'01L':tr('Anterior','Previous')+' · '+looks[st.s],label(st.id),version.revision].join('  ·  ');
   $('act').textContent=tr('Acción','Action');$('act').classList.toggle('active',st.action);
-  $('act').disabled=!ids.includes(st.id)&&!redone(st.id);
+  $('act').disabled=st.s===5?entries.find(x=>x.id===st.id).action===false:!ids.includes(st.id)&&!redone(st.id);
   $('still').textContent=pause?tr('Reproducir','Play'):tr('Pausa','Pause');
   $('orbit').classList.toggle('active',st.orbit);save();
 }
@@ -167,7 +168,7 @@ function tick(now){
   const top=document.querySelector('header').getBoundingClientRect().bottom;
   const h=Math.max(96,Math.floor(document.querySelector('nav').getBoundingClientRect().top-top));
   canvas.style.marginTop=top+'px';
-  draw({...st,w:innerWidth,h,zoom:st.action?1.23:1.01,yaw:st.yaw+(st.orbit?0:.2*Math.sin(st.t)),pulse:st.action?.85:0,motion:st.action?.9:0});
+  draw({...st,w:innerWidth*2,h:h*2,zoom:st.action?1.23:1.01,yaw:st.yaw+(st.orbit?0:.2*Math.sin(st.t)),pulse:st.action?.85:0,motion:st.action?.9:0});
   requestAnimationFrame(tick);
 }
 if(!manual)requestAnimationFrame(tick);else draw();

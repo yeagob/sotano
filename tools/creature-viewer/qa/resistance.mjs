@@ -41,7 +41,7 @@ async function turntable() {
   await p.reload();
   await p.waitForFunction(() => window.lab);
   if (await p.inputValue('#pick') !== 'resistance' || await p.inputValue('#finish') !== '4'
-    || !(await p.textContent('#status')).includes('Propuesta')) throw Error('Selection lost after refresh');
+    || !(await p.textContent('#status')).startsWith('01L')) throw Error('Selection lost after refresh');
   rec.element('Resistance proposal after refresh with frost');
   await rec.shot('reload');
   await p.setViewportSize({ width: 390, height: 844 });

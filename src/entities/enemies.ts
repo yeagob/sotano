@@ -274,7 +274,7 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
       const anchor = new THREE.Object3D();
       anchor.position.set(...p.pos);
       group.add(anchor);
-      if (halo) halos.push(addEyeGlow(anchor, p.color));
+      if (halo) halos.push(addEyeGlow(anchor, p.color, light));
       return anchor;
     }));
   }
@@ -295,7 +295,7 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
     const parent = p.parent ? parts.get(p.parent)?.[0] : undefined;
     (parent ?? group).add(mesh);
     if (p.name) parts.set(p.name, [...(parts.get(p.name) ?? []), mesh]);
-    if (halo && hasEyeGlow(p)) halos.push(addEyeGlow(mesh, p.color));
+    if (halo && hasEyeGlow(p)) halos.push(addEyeGlow(mesh, p.color, light));
   }
   return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, frost: false, coat, halos, rigidPaint: packed?.paint };
 }

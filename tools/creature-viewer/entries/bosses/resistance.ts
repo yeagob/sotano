@@ -38,4 +38,4 @@ function pose(view: View, t: number, action: boolean) {
   return !action ? 'idle' : beat < 0.9 ? 'move' : beat < 1.55 ? 'windup' : beat < 2.1 ? 'act' : 'recover';
 }
 
-export default { id: 'resistance', status: 'proposal', before, span: 3.55, center: 0.89, pose };
+export default { id: 'resistance', before, span: 3.55, center: 0.89, pose };

@@ -30,4 +30,4 @@ function pose(view: View, t: number) {
   return 'wander';
 }
 
-export default { id: 'chirper', status: 'proposal', before, span: 0.91, center: 0.31, action: false, pose } as const;
+export default { id: 'chirper', before, span: 0.91, center: 0.31, action: false, pose } as const;

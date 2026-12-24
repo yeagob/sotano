@@ -10,4 +10,4 @@ function pose(view: ReturnType<typeof buildModel>, t: number, action: boolean) {
   return !action || s < 1 ? 'move' : s < 1.5 ? 'windup' : s < 2.2 ? 'dart' : 'recover';
 }
 
-export default { id: 'distraction', status: 'qa', before, span: 1.29, center: .185, pose };
+export default { id: 'distraction', before, span: 1.29, center: .185, pose };
