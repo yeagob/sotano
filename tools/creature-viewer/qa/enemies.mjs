@@ -36,7 +36,7 @@ async function turntable() {
     const draw = { id, s: 5, finish: 0, w: 520, h: 440, zoom: 1, ...o };
     const { state } = lab.draw(draw);
     if (focus) {
-      const eyes = lab.pool[5].view.parts.get('tell'), at = lab.camera.position.clone().set(0, 0, 0), one = at.clone();
+      const eyes = lab.pool[5].view.parts.get('tell') ?? lab.pool[5].view.parts.get('eye'), at = lab.camera.position.clone().set(0, 0, 0), one = at.clone();
       for (const eye of eyes) at.add(eye.getWorldPosition(one));
       lab.camera.position.add(at.divideScalar(eyes.length));
       lab.renderer.render(lab.scene, lab.camera);
@@ -88,6 +88,7 @@ async function encounter() {
     let last = '', shown = 0;
     for (let i = 1; i <= 900; i++) {
       sb.step(1);
+      if (!e.alive && id === 'panic' && last.startsWith('swell')) { history.push(i + ' burst'); break; }
       if (!e.alive) throw Error('Unexpected release');
       const label = (e.hidden ? 'hidden' : e.state) + (e.armed ? '-armed' : '') + (e.pulse > .85 ? '-hot' : '');
       if (label !== last && history.length < 40) history.push(i + ' ' + label);
