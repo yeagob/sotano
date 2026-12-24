@@ -1,4 +1,4 @@
-import { impostorLight } from './impostor-light';
+import { impostorJoints, impostorLight, impostorMotion } from './impostor-light';
 import { charge, emitter, phased, wobble } from '../../enemies/behaviours';
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -31,5 +31,7 @@ export default defineEnemy({
     ],
   }), { kind: 'blink', dist: 7, tell: 0.35, seconds: 0.45, cooldown: 2.2 }),
   model: impostorLight,
+  joints: impostorJoints,
+  motion: impostorMotion,
   surface: '01L',
 });

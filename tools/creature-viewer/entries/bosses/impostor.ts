@@ -1,6 +1,6 @@
 import { pal } from '../../../../src/content/palette';
 import { TX, type ModelPart } from '../../../../src/enemies/types';
-import { beats, type View } from './resistance';
+import { emitted, type View } from './resistance';
 
 const before: ModelPart[] = [
   { size: [18 * TX, 30 * TX, 4 * TX], pos: [0, 16 * TX, 0], color: pal('brass.dark'), name: 'body' },
@@ -11,6 +11,6 @@ const before: ModelPart[] = [
   { size: [4 * TX, 6 * TX, 4 * TX], pos: [0, 12 * TX, -1 * TX], color: pal('husk.doubt.hi') },
 ];
 
-const pose = (view: View, t: number, action: boolean) => beats(view, t, action, 0.7, 1.6, 0);
+const pose = (view: View, t: number, action: boolean) => emitted(view, t, action, 2, 2.4);
 
 export default { id: 'impostor', before, span: 4.3, center: 19 / 16, pose };
