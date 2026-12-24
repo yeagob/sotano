@@ -16,4 +16,5 @@ export default defineEnemy({
   maxFloor: 2,
   behaviour: chirp({ every: 2.6, base: wander({ hover: 0.6, near: 2.5, far: 6 }) }),
   model: chirperLight,
+  surface: '01L',
 });
