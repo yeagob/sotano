@@ -9,9 +9,11 @@ const before: ModelPart[] = [
   { size: [TX, TX, TX], pos: [0, 3.5 * TX, 1 * TX], color: pal('living.glow'), glow: true, name: 'tell' },
 ];
 
-function pose(view: View, t: number) {
-  friend(view, t, wander(t));
-  return 'wander';
+function pose(view: View, t: number, action = false) {
+  if (action && view.rig) view.rig.t = Math.floor(t / 2.6) * 5.6 + t % 2.6;
+  const pulse = action ? 0 : wander(t);
+  friend(view, t, pulse);
+  return action ? { state: 'move', speed: 0, pulse } : 'wander';
 }
 
-export default { id: 'star-mite', before, span: 0.7, center: 0.2, action: false, pose } as const;
+export default { id: 'star-mite', before, span: 0.7, center: 0.2, pose } as const;
