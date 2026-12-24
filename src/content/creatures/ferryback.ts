@@ -1,6 +1,6 @@
-import { pal } from '../palette';
+import { ferrybackLight } from './ferryback-light';
 import { wander } from '../../enemies/behaviours';
-import { defineEnemy, TX } from '../../enemies/types';
+import { defineEnemy } from '../../enemies/types';
 
 export default defineEnemy({
   id: 'ferryback',
@@ -16,10 +16,6 @@ export default defineEnemy({
   maxFloor: 4,
   elements: { water: { path: 'dwell', speed: 1 } },
   behaviour: wander({ hover: 0.4, near: 3, far: 6 }),
-  model: [
-    { size: [14 * TX, 4 * TX, 10 * TX], pos: [0, 4 * TX, 0], color: pal('living.base'), name: 'body' },
-    { size: [12 * TX, 2 * TX, 8 * TX], pos: [0, 7 * TX, 0], color: pal('living.hi') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-3 * TX, 5 * TX, 5.25 * TX], color: pal('living.glow'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [3 * TX, 5 * TX, 5.25 * TX], color: pal('living.glow'), glow: true, name: 'tell' },
-  ],
+  model: ferrybackLight,
+  surface: '01L',
 });
