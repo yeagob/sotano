@@ -134,7 +134,8 @@ function refresh(){
   family.value=f;
   const name=d=>es?names.get(d.id):d.name;
   options(pick,listed(f).map(d=>[d.id,name(d)+' · '+label(d.id)]));pick.value=st.id;
-  buttons('ids',ids.map((id,i)=>[id,name(families[i].find(d=>d.id===id))]),choose,st.id);
+  buttons('ids',families[f].filter(d=>redone(d.id)).map(d=>[d.id,name(d)]),choose,st.id);
+  $('ids').querySelector('.active')?.scrollIntoView({block:'nearest',inline:'center'});
   const choices=looks.map((v,i)=>[i,v]).filter(([i])=>i===0||(i===5?redone(st.id):ids.includes(st.id)));
   if(!choices.some(([i])=>i===st.s))st.s=0;
   buttons('looks',choices.filter(([i])=>i===5),i=>{st.s=i},st.s);

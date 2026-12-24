@@ -36,12 +36,14 @@ try{
       for(const family of ['1','2','0']){
         await p.selectOption('#family',family);
         if(await p.isVisible('#past'))throw Error('previous models open by default');
+        await p.selectOption('#pick',['distraction','resistance','chirper'][family]);
         await p.click('#older');await p.click('#past button:nth-child(2)');
         await p.click('#act');await p.click('#still');await p.click('#older');
         if(!(await p.textContent('#status')).startsWith('01L'))throw Error('01L is not the default');
       }
       await p.click('#older');await p.selectOption('#family','0');
       if(await p.locator('#pick option').count()!==40)throw Error('missing previous models');
+      await p.selectOption('#pick','distraction');
       await p.click('#older');await p.selectOption('#finish','2');
       await p.click('#orbit');await p.mouse.move(555,261);await p.mouse.down();await p.mouse.move(699,370);await p.mouse.up();
       await p.reload();await p.waitForFunction(()=>window.lab);
