@@ -1,5 +1,5 @@
 import { clearLine, lane } from '../../enemies/choreography';
-import { distractionLight } from './distraction-light';
+import { distractionJoints, distractionLight, distractionMotion } from './distraction-light';
 import { wobble } from '../../enemies/behaviours';
 import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -82,5 +82,7 @@ export default defineEnemy({
   drops: { heart: 0.05 },
   behaviour: flit,
   model: distractionLight,
+  joints: distractionJoints,
+  motion: distractionMotion,
   surface: '01L',
 });
