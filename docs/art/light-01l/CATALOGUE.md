@@ -8,11 +8,23 @@ Work down this list in parallel by family, one owner decision at a time per lane
 
 Locations reflect normal descent rosters, boss zones and creature life ranges, including the floor-zero roots. Procrastination children are actual split forms, never floor 99 encounters. The table excludes presences, exterior fauna, sky herds and guardians, which have separate registries. Shared art variants are tested per ID, not counted as additional encounters. Names below follow the Spanish game catalogue.
 
+## Active records
+
+One record per reserved ID. Only the integrator writes this table. An ID is free for another environment only when it is absent here.
+
+| ID | Family | Owner | State | Base SHA | Checkpoint SHA | Paths | Viewer revision | Clipping QA | Tests | Approval | Next action |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `distraction` | Projection | Projections lane | QA | `9542f595` | `9542f595` | `src/content/enemies/distraction-light.ts`, `tests/light-01l.test.ts` | V1, old model | In progress | In progress | None | Finish the eye seams and mote check |
+| `resistance` | Boss | Bosses lane | QA | `9542f595` | `9542f595` | `src/content/bosses/resistance-light.ts`, `tests/resistance-light.test.ts`, `tools/creature-viewer/qa/resistance.mjs` | V1, old model | In progress | In progress | None | Bind the 01L surface and check the animation |
+| `chirper` | Imagination | Beings lane | QA | `9542f595` | `9542f595` | `src/content/creatures/chirper-light.ts`, `tests/chirper-light.test.ts` | V1, old model | In progress | In progress | None | Finish the verification |
+
+## Inventory
+
 | Order | Family | ID | Name | Floor | Source | Reference | Target | Status and evidence |
 |---|---|---|---|---|---|---|---|---|
-| [ ] 01 | Projection | `distraction` | Distracción | 1–5 | [distraction.ts](../../../src/content/enemies/distraction.ts) | [Plate](../../../docs/design/built/bestiary/img/distraction.png) | 01L | Proposed (WIP) · [draft #1260](https://github.com/yeagob/sotano/pull/1260) |
-| [ ] 02 | Boss | `resistance` | Resistencia | 1–2 | [resistance.ts](../../../src/content/bosses/resistance.ts) | [Plate](../../../docs/design/built/bestiary/img/resistance.png) | 01L | Proposed (WIP) · QA and viewer integration pending |
-| [ ] 03 | Imagination | `chirper` | Grillo de sótano | 1–2 | [chirper.ts](../../../src/content/creatures/chirper.ts) | [Plate](../../../docs/design/built/bestiary/img/chirper.png) | 01L | Proposed (WIP) · QA and viewer integration pending |
+| [ ] 01 | Projection | `distraction` | Distracción | 1–5 | [distraction.ts](../../../src/content/enemies/distraction.ts) | [Plate](../../../docs/design/built/bestiary/img/distraction.png) | 01L | Reserved · QA in progress · see [record](#active-records) |
+| [ ] 02 | Boss | `resistance` | Resistencia | 1–2 | [resistance.ts](../../../src/content/bosses/resistance.ts) | [Plate](../../../docs/design/built/bestiary/img/resistance.png) | 01L | Reserved · QA in progress · see [record](#active-records) |
+| [ ] 03 | Imagination | `chirper` | Grillo de sótano | 1–2 | [chirper.ts](../../../src/content/creatures/chirper.ts) | [Plate](../../../docs/design/built/bestiary/img/chirper.png) | 01L | Reserved · QA in progress · see [record](#active-records) |
 | [ ] 04 | Imagination | `mossling` | Musguito | 0 | [mossling.ts](../../../src/content/creatures/mossling.ts) | [Plate](../../../docs/design/built/bestiary/img/mossling.png) | 01L | Pending |
 | [ ] 05 | Imagination | `rootling` | Raicilla | 0 | [rootling.ts](../../../src/content/creatures/rootling.ts) | [Plate](../../../docs/design/built/bestiary/img/rootling.png) | 01L | Pending |
 | [ ] 06 | Imagination | `wonder` | Maravilla | 0 | [wonder.ts](../../../src/content/creatures/wonder.ts) | [Plate](../../../docs/design/built/bestiary/img/wonder.png) | 01L | Pending |

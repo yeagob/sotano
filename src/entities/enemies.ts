@@ -1295,7 +1295,7 @@ export class Enemies {
   // ───────────────────────── visuals ─────────────────────────
 
   private buildView(def: EnemyDef, tier: Tier): View {
-    const v = buildModel(def, tier, !this.caveBatch, !this.caveBatch && (def.kind ?? 'projection') === 'projection');
+    const v = buildModel(def, tier, !this.caveBatch, !this.caveBatch && (def.surface === '01L' || (def.kind ?? 'projection') === 'projection'));
     this.group.add(v.group);
     return v;
   }

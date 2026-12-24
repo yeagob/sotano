@@ -25,7 +25,8 @@ it('tracks every active ID exactly once with working sources, plate and floor ra
       ?? Array.from({ length: 9 }, (_, n) => n + 1).filter(f => rosterOf(f).includes(id.replace(/^procrastination-[bc]$/, 'procrastination')));
     expect(row[5].split(' ')[0], id).toBe([...new Set([floors[0], floors.at(-1)])].join('–'));
   }
-  expect(catalogue.filter(c => c.surface).map(c => c.id)).toEqual(['distraction']);
+  const started = rows.filter(r => !r[9].startsWith('Pending')).map(r => r[3].slice(1, -1));
+  expect(catalogue.filter(c => c.surface).map(c => c.id).filter(id => !started.includes(id))).toEqual([]);
 });
 
 // Each rectangle has two unit tangents and two half lengths. Project onto both
