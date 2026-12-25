@@ -11,6 +11,7 @@ import type { Stats } from '../core/stats';
 import type { Formation, IntentBounce, IntentSpec, WeaponId } from '../game/events';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { castOrigin } from '../entities/stance';
+import { fadeNearCamera } from './near-fade';
 import { BASE_RADIUS, orbitOffset, strandOrbit, volleyShare, VOLLEY_SPREAD, HELIX_SHARE, TRIAD_SHARE, INTENT_KNOCK, flightDamage } from './intents';
 import type { Polarity } from './polarity';
 
@@ -521,11 +522,11 @@ export class Beam implements Weapon {
     this.charge = new Charge(host, 1, k => { this.chargeK = k; }, () => host.beamStats?.() ?? host.stats());
     // the halo is additive and wide, the body a solid colour that reads on any wall, the core the light itself (the Brimstone's three layers)
     this.mats = {
-      halo: glowMaterial(pal('path.will.glow'), 0.35),
-      body: new THREE.MeshBasicMaterial({ color: pal('path.will.base'), transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: false }),
-      core: glowMaterial(pal('light.core'), 0.95),
+      halo: fadeNearCamera(glowMaterial(pal('path.will.glow'), 0.35)),
+      body: fadeNearCamera(new THREE.MeshBasicMaterial({ color: pal('path.will.base'), transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: false })),
+      core: fadeNearCamera(glowMaterial(pal('light.core'), 0.95)),
     };
-    this.helixMats = { core: glowMaterial(pal('light.core'), 0.95), halo: glowMaterial(pal('path.will.glow'), 0.35) };
+    this.helixMats = { core: fadeNearCamera(glowMaterial(pal('light.core'), 0.95)), halo: fadeNearCamera(glowMaterial(pal('path.will.glow'), 0.35)) };
     const strandR = BEAM_WIDTH * STRAND_WIDTH;
     this.helixSrc = [helixGeometry(strandR), helixGeometry(strandR * HALO_WIDTH)];
     this.glow = glowTexture();

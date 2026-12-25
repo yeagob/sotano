@@ -8,6 +8,7 @@ import { BASE_STATS, type Stats } from '../core/stats';
 import type { IntentBounce, Formation, IntentSpec } from '../game/events';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import type { Polarity } from './polarity';
+import { fadeNearCamera } from './near-fade';
 import {
   LIFE_HELIX_CONTACT_RADIUS, LIFE_HELIX_CONTACT_STEP,
   lifeHelixAimDepth, lifeHelixBasis, lifeHelixObstruction, lifeHelixPoint, LifeHelixCooldown,
@@ -300,7 +301,7 @@ export class Intents {
   constructor(private scene: THREE.Scene, private hooks: IntentHooks, private max = 200) {
     const geo = new THREE.IcosahedronGeometry(1, 0);
     const inst = (mat: THREE.Material, cap = max) => {
-      const m = new THREE.InstancedMesh(geo, mat, cap);
+      const m = new THREE.InstancedMesh(geo, fadeNearCamera(mat), cap);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.frustumCulled = false;
       m.count = 0;
@@ -309,6 +310,7 @@ export class Intents {
     };
     // core and halo take a per-instance colour so polarity costs no extra draw call
     this.core = inst(new THREE.MeshBasicMaterial());
+    this.core.renderOrder = -1;
     this.core.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     // the shell mesh also draws the trail ghosts (one draw call, DECISIONS §7.1)
     this.mesh = inst(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.6, depthWrite: false }), max * (1 + GHOSTS_MAX));
@@ -365,11 +367,10 @@ export class Intents {
       strands: [{checkedDepth:0,visibleTip:false,wallHit:false}, {checkedDepth:0,visibleTip:false,wallHit:false}],
     };
     if (this.lifeHelixRibbons.length >= HELIX_MAX_RIBBONS) this.dropHelixRibbon(this.lifeHelixRibbons[0]);
-    this.reserveIntentSlots(2);
+    this.reserveHelixSlots();
     this.lifeHelixRibbons.push(ribbon);
     for(let strand=0;strand<2;strand++) {
-      this.add(shot, from.clone(), axis.clone().multiplyScalar(speed), 0);
-      const head=this.list[this.list.length-1];
+      const head=this.launch(shot, from.clone(), axis.clone().multiplyScalar(speed), 0);
       head.lifeHelix={ribbon,strand};
       ribbon.strands[strand].head=head;
     }
@@ -388,12 +389,15 @@ export class Intents {
     if(i>=0)this.lifeHelixRibbons.splice(i,1);
   }
 
-  private reserveIntentSlots(count: number) {
-    while(this.list.length && this.list.length+count>this.max) {
-      const oldest=this.list[0];
-      if(oldest.lifeHelix)this.dropHelixRibbon(oldest.lifeHelix.ribbon);
-      else this.list.shift();
-    }
+  private reserveIntentSlots() {
+    let plain=0;
+    for(const t of this.list)if(!t.lifeHelix)plain++;
+    for(;plain>0 && plain+1>this.max;plain--)this.list.splice(this.list.findIndex(t=>!t.lifeHelix),1);
+  }
+
+  private reserveHelixSlots() {
+    while(this.lifeHelixRibbons.length && this.list.reduce((n,t)=>n+(t.lifeHelix?1:0),2)>this.max)
+      this.dropHelixRibbon(this.lifeHelixRibbons[0]);
   }
 
   private stopHelix(state: HelixStrand, depth: number, phase: number, p: THREE.Vector3) {
@@ -417,13 +421,14 @@ export class Intents {
       return;
     }
     if (!this.lifeHelixWake) {
-      this.lifeHelixWake=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,6,1,false),new THREE.MeshBasicMaterial({transparent:false,depthWrite:true}),HELIX_MAX_SEGMENTS);
+      this.lifeHelixWake=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,6,1,false),fadeNearCamera(new THREE.MeshBasicMaterial({depthWrite:true})),HELIX_MAX_SEGMENTS);
       this.lifeHelixWake.frustumCulled=false;
+      this.lifeHelixWake.renderOrder=-1;
       this.lifeHelixWake.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.scene.add(this.lifeHelixWake);
     }
     if (!this.lifeHelixTips) {
-      this.lifeHelixTips=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshBasicMaterial({depthWrite:false}),HELIX_MAX_RIBBONS*2);
+      this.lifeHelixTips=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),fadeNearCamera(new THREE.MeshBasicMaterial({depthWrite:false})),HELIX_MAX_RIBBONS*2);
       this.lifeHelixTips.frustumCulled=false;
       this.lifeHelixTips.renderOrder=2;
       this.scene.add(this.lifeHelixTips);
@@ -636,9 +641,15 @@ export class Intents {
   }
 
   private add(spec: IntentSpec, pos: THREE.Vector3, vel: THREE.Vector3, rebounds: number, orbit?: Orbit) {
-    this.reserveIntentSlots(1);
+    this.reserveIntentSlots();
     if(this.max<1)return;
-    this.list.push({ spec, pos, vel, age: 0, phased: null, aim: null, aimT: 0, calm: null, rebounds, look: intentLook(spec), lookSpec: spec, inEl: null, orbit, flown: 0 });
+    this.launch(spec, pos, vel, rebounds, orbit);
+  }
+
+  private launch(spec: IntentSpec, pos: THREE.Vector3, vel: THREE.Vector3, rebounds: number, orbit?: Orbit): Intent {
+    const t: Intent = { spec, pos, vel, age: 0, phased: null, aim: null, aimT: 0, calm: null, rebounds, look: intentLook(spec), lookSpec: spec, inEl: null, orbit, flown: 0 };
+    this.list.push(t);
+    return t;
   }
 
   /** The rebound of an intention: the hooks see it, then its velocity is what they left. */

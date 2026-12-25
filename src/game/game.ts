@@ -7871,12 +7871,9 @@ export class Game {
     const dir = p.forward;
     const side = this.castHand();
     const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
-    const helix = this.lifeHelixActive();
-    const from = castOrigin(p.eye, right, helix ? 0 : side, dir);
+    const from = castOrigin(p.eye, right, side, dir);
     const inherit = new THREE.Vector3(p.body.vx, 0, p.body.vz);
-    if (helix) {
-      this.intents.fireLifeHelix(ev.intent, from, dir, inherit, p.fireCooldown, p.eye);
-    } else if (this.patience?.consume(this.inventory?.has('kaizen') ?? false)) {
+    if (this.patience?.consume(this.inventory?.has('kaizen') ?? false)) {
       const burst = patienceBurst(ev.intent, cast.fireRate);
       const rng = this.rng.fork('patience', this.simFrame);
       const up = new THREE.Vector3(0, 1, 0);
@@ -7887,6 +7884,7 @@ export class Game {
     } else {
       this.intents.fire(ev.intent, from, dir, inherit);
     }
+    if (this.lifeHelixActive()) this.intents.fireLifeHelix(ev.intent, castOrigin(p.eye, right, 0, dir), dir, inherit, p.fireCooldown, p.eye);
     fireCompanion(this.inventory?.companion, this.intents, ev.intent, p.eye, dir, right, this.escortOrigin());
     this.enemies.mirror(p.body.x, p.body.z, 16, dir.x, dir.y, dir.z);
     this.hands.fire(side);
@@ -12101,14 +12099,13 @@ export class Game {
   private castEgo() {
     this.egoShot=1/Math.max(.5,this.stats.get('fireRate'));
     const dir=this.player.forward, right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
-    const helix=this.lifeHelixActive();
-    const from=castOrigin(this.player.eye,right,helix?0:this.castHand(),dir);
+    const from=castOrigin(this.player.eye,right,this.castHand(),dir);
     const ev=this.withEgoBlocks(()=>this.bus.emit('fire',{intent:intentFromStats(this.stats.all,'negative')}));
     if(ev.cancelled)return;
     const b=this.player.body;
     const inherit=new THREE.Vector3(b.vx,0,b.vz);
-    if(helix)this.egoIntents?.fireLifeHelix(ev.intent,from,dir,inherit,this.egoShot,this.player.eye);
-    else this.egoIntents?.fire(ev.intent,from,dir,inherit);
+    this.egoIntents?.fire(ev.intent,from,dir,inherit);
+    if(this.lifeHelixActive())this.egoIntents?.fireLifeHelix(ev.intent,castOrigin(this.player.eye,right,0,dir),dir,inherit,this.egoShot,this.player.eye);
     if (this.egoIntents) fireCompanion(this.inventory?.companion, this.egoIntents, ev.intent, this.player.eye, dir, right, this.escortOrigin());
     const side=this.castHand();
     this.hands.fire(side);
