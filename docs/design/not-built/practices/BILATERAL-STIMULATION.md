@@ -34,7 +34,7 @@ Positive outcome: more shots, and every practice you carry applies to each of th
 
 ## Synergies and states of being
 
-- [Double Helix](SPIRAL-GROWTH.md#synergies-and-states-of-being) with Spiral Growth: the pair's rate is held at ×2 (the two doublings multiply to ×4, the synergy halves it back) and damage is ×1.25.
+- [Helix of Life](SPIRAL-GROWTH.md#synergies-and-states-of-being) with Spiral Growth: two strands are added to every cast, and the ordinary shots stay as they were. The pair's rate is held at ×2 (the two doublings multiply to ×4, the synergy halves it back).
 
 ## Open questions
 

@@ -494,6 +494,8 @@ Decided by agent, pending owner ruling. The owner ruled (D13) that what the Gard
 | Hit block | 6 shell-coloured light particles in a hemisphere, 3 matter chips, 2 `light.gold` motes, ring 0 → 0.35 m in 0.12 s, no shake | Mat |
 | Hit projection | 10 light particles, the projection flashes its **host material's `hi`** for 0.06 s (not white), squash 0.9/1.1 for 0.08 s | Cre, Mat |
 
+**Near the camera** (owner, 2026-12-25, #1268: fired practices hid the view). The opacity of core, shell, trail and halo is multiplied by `0.2 + 0.8 · smoothstep(0, 4 blocks, distance to the camera)`, read per fragment (`src/combat/near-fade.ts`). The strands and tips of Helix of Life and every layer of the beam use the same ramp. The melee arcs (blade, great cut) and the glow at the mouth do not: they live at arm's length.
+
 #### 7.1.1 Power shows (issue #111, 2026-11-11; OWNER to review)
 
 An intention's look grows with its damage and its effects, so each shot feels as full as it is. Rule (`intentLook` in `src/combat/intents.ts`), with power `p = log2(damage / base damage)` clamped to −1…4 and `e` the effects it carries (pierce, phase, bounce, homing, volley > 1, each item tag; capped at 4):

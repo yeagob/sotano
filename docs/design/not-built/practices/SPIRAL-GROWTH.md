@@ -37,7 +37,7 @@ Positive outcome: the rate doubles, and a helix hits from three sides at once.
 
 ## Synergies and states of being
 
-- **Double Helix** (`doublehelix`, with [Bilateral Stimulation](BILATERAL-STIMULATION.md)): Bilateral Stimulation and Spiral Growth each double the fire rate; the synergy halves the pair back to ×2, so the total is 2.7 × 2 = 5.4 shots a second. It also multiplies damage by 1.25. The synergy's text is "Two spirals in one rhythm: the pair fires at twice the base rate, not four times, and each strike hits 1.25 times harder."
+- **Helix of Life** (`doublehelix`, with [Bilateral Stimulation](BILATERAL-STIMULATION.md)): it only adds (owner, 2026-12-25, #1268). Every ordinary shot, its aim, its effects and its damage stay, and each cast also launches two opposite strands that converge on the aimed point. Bilateral Stimulation and Spiral Growth each double the fire rate; the synergy holds the pair at ×2, the rate either practice already gives alone, so the total is 2.7 × 2 = 5.4 casts a second. It does not multiply damage. The synergy's text is "Your intentions keep everything they had, and two strands fly with them. Each strand can affect projections it touches."
 - With [Rule of Three](RULE-OF-THREE.md) the triangle turns.
 
 The [compatibility inventory](SPIRAL-GROWTH-COMPATIBILITY.md) lists the current practices, their event hooks and stats, and what remains unverified.
