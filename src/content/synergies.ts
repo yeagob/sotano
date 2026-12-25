@@ -141,7 +141,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
   defineSynergy({
     id: 'doublehelix',
     name: 'Helix of Life',
-    description: 'Your intentions share an origin and trace two strands. Each strand can affect projections it touches.',
+    description: 'Your intentions keep everything they had, and two strands fly with them. Each strand can affect projections it touches.',
     // Bilateral Stimulation and Spiral Growth each double the fire rate; this halves the pair back to ×2
     requires: ['bilateral', 'spiralgrowth'],
     stats: [{ stat: 'fireRate', layer: 'mul', value: 0.5 }],
