@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.6.0.f2 · 2026-12-25](#060f2--2026-12-25)
 - [0.6.0.f1 · 2026-12-25](#060f1--2026-12-25)
 - [0.6.0 · 2026-12-23](#060--2026-12-23)
 - [0.5.5-beta · 2026-12-18](#055-beta--2026-12-18)
@@ -75,6 +76,18 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.6.0.f2 · 2026-12-25
+
+### #1269 — A new run always builds its walls
+
+- **New runs load their scenery again (src/render/chunks.ts)**: starting another run no longer downloads part of the game again, so walls, floors and ceilings appear even when a phone's connection drops after the first run. If that part cannot load at all, the scenery is still built, more slowly.
+
+Issue: https://github.com/yeagob/sotano/issues/1269
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.6.0.f1 · 2026-12-25
 

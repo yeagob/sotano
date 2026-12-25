@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, chunkKey, parseChunkKey } from '../world/world';
 import { meshChunk, type MeshData } from '../world/mesher';
+import { meshLayer } from '../world/elem-mesher';
 import type { MeshRequest } from '../world/mesher.worker';
 import { elementTextures } from './element-textures';
 import { scenicGroundFog, scenicRootContact, scenicTileSample, type ScenicRootContact } from './scenic-tile';
@@ -36,11 +37,16 @@ export function skipChunk(empty: boolean, hasMesh: boolean): boolean {
   return empty && !hasMesh;
 }
 
+const LOCAL_MESH_MS = 12;
+
+const idleMeshers: { worker: Worker; owed: number }[] = [];
+
 export class ChunkRenderer {
   private meshes: Record<Layer, Map<string, THREE.Mesh>> = { blocks: new Map(), elem: new Map() };
   private version: Record<Layer, Map<string, number>> = { blocks: new Map(), elem: new Map() };
   private inFlight: Record<Layer, Set<string>> = { blocks: new Set(), elem: new Set() };
-  private worker: Worker;
+  private worker: Worker | null;
+  private owed = 0;
   readonly material: THREE.MeshBasicMaterial;
   private elemMaterials: THREE.MeshBasicMaterial[];
   /** The water's material: it sits in the rooms' shade like the blocks (lava and fire give their own light and keep it). */
@@ -99,8 +105,16 @@ export class ChunkRenderer {
       new THREE.MeshBasicMaterial({ map: this.tex.lava, vertexColors: true, side: THREE.DoubleSide }),
       new THREE.MeshBasicMaterial({ map: this.tex.fire, transparent: true, alphaTest: 0.5, depthWrite: false, side: THREE.DoubleSide }),
     ];
-    this.worker = new Worker(new URL('../world/mesher.worker.ts', import.meta.url), { type: 'module' });
-    this.worker.onmessage = (e: MessageEvent<Reply>) => this.receive(e.data);
+    const idle = idleMeshers.pop();
+    this.worker = idle?.worker ?? new Worker(new URL('../world/mesher.worker.ts', import.meta.url), { type: 'module' });
+    this.owed = idle?.owed ?? 0;
+    let late = this.owed;
+    this.worker.onmessage = (e: MessageEvent<Reply>) => {
+      this.owed--;
+      if (late > 0) late--;
+      else this.receive(e.data);
+    };
+    this.worker.onerror = () => this.loseWorker();
   }
 
   /** The same palette and nearest magnification, but suppress shimmering in minified outside blocks. */
@@ -166,8 +180,9 @@ export class ChunkRenderer {
   private send(layer: Layer, dirty: Set<string>, max: number, include?: (key: string) => boolean) {
     let n = 0;
     let outerDeadline: number | undefined;
+    const localDeadline = this.worker ? Infinity : performance.now() + LOCAL_MESH_MS;
     for (const key of dirty) {
-      if (n >= max) break;
+      if (n >= max || (n > 0 && performance.now() >= localDeadline)) break;
       if (this.inFlight[layer].has(key)) continue; // it will be sent again once the reply arrives
       if (!this.loaded(key)) { dirty.delete(key); continue; }
       const [cx, cy, cz] = parseChunkKey(key);
@@ -186,8 +201,11 @@ export class ChunkRenderer {
         key, version: v, layer, size: CHUNK,
         padded: this.world.paddedChunk(cx, cy, cz), elem: this.world.paddedChunk(cx, cy, cz, true),
       };
-      this.inFlight[layer].add(key);
-      this.worker.postMessage(req, [req.padded.buffer, req.elem.buffer]);
+      if (this.worker) {
+        this.inFlight[layer].add(key);
+        this.owed++;
+        this.worker.postMessage(req, [req.padded.buffer, req.elem.buffer]);
+      } else this.receive(meshLayer(req));
       n++;
     }
   }
@@ -203,6 +221,15 @@ export class ChunkRenderer {
       const m = meshChunk(this.world.paddedChunk(cx, cy, cz), CHUNK, this.world.paddedChunk(cx, cy, cz, true));
       this.receive({ ...m, key, version: v, layer: 'blocks', groups: null });
     }
+  }
+
+  private loseWorker() {
+    this.worker?.terminate();
+    this.worker = null;
+    for (const key of this.inFlight.blocks) this.world.dirty.add(key);
+    for (const key of this.inFlight.elem) this.world.elemDirty.add(key);
+    this.inFlight.blocks.clear();
+    this.inFlight.elem.clear();
   }
 
   get busy() {
@@ -237,7 +264,18 @@ export class ChunkRenderer {
   }
 
   dispose() {
-    this.worker.terminate();
+    if (this.worker) {
+      const idle = { worker: this.worker, owed: this.owed };
+      idle.worker.onmessage = () => { idle.owed--; };
+      idle.worker.onerror = () => {
+        idle.worker.terminate();
+        const i = idleMeshers.indexOf(idle);
+        if (i >= 0) idleMeshers.splice(i, 1);
+      };
+      idleMeshers.push(idle);
+      this.worker = null;
+    }
+    this.held = true;
     for (const layer of ['blocks', 'elem'] as Layer[]) {
       for (const m of this.meshes[layer].values()) { m.geometry.dispose(); this.scene.remove(m); }
       this.meshes[layer].clear();

@@ -35,6 +35,7 @@ function load() {
   const renderer = new ChunkRenderer(world, new Group(), texture, 48, 3);
   renderer.streamOuter(0, -4);
   const worker = DelayedMesher.current;
+  worker.requests.length = 0;
   return { renderer, worker, dirty, elemDirty, cleanup: () => { renderer.dispose(); texture.dispose(); } };
 }
 
