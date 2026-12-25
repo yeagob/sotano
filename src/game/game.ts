@@ -9128,7 +9128,10 @@ export class Game {
       // a walking Wanderer is not met again: the walk runs on its own, and the gift comes at the end of one lap
       if (e.tags.has('walking')) continue;
       const near = Math.hypot(e.body.x - at.x, e.body.z - at.z) <= TALK_REACH && Math.abs(e.body.y - at.y) <= 2;
-      if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('mind-declined'); continue; }
+      const room = this.below ? this.roomAt(e.body.x, e.body.y + 0.1, e.body.z) : null;
+      const here = room ? room.id === this.room : near;
+      if (only || !here) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('mind-declined'); }
+      if (!near || (!only && !here)) continue;
       // The Cartographer's reply must not be overwritten while the player is still reading it.
       if (e.tags.has('offer-declined') || (id === 'cartographer' && this.hud.bannerOpen)) continue;
       this.helpPresenceExchange(e, id);
@@ -10104,8 +10107,12 @@ export class Game {
 
   /** The wheel and the D-pad step the active carried item through the hand, wrapping round. */
   private stepCarried(step: 1 | -1) {
-    const n = this.player.hand.length;
-    if (n > 1) this.chooseCarried((this.player.activeIndex + step + n) % n);
+    const p = this.player;
+    if (p.hand.length < 2) return;
+    p.cycle(step);
+    sfx.select();
+    this.hud.carriedChanged();
+    this.hud.toast('hand.active', { item: this.carriedName(p.active!) });
   }
 
   private carriedName(c: Carried): string {
@@ -10390,6 +10397,7 @@ export class Game {
       }
       this.room = r.id;
       this.player.room = r.id;
+      this.polarityHint?.entered();
       const first = !this.visited.has(r.id);
       this.visited.add(r.id);
       this.bus.emit('roomEnter', { room: r.id, floor: r.floor, type: r.type, template: r.template, firstVisit: first });

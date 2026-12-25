@@ -1078,6 +1078,7 @@ async function cartographerGame() {
   const leave = (at = g, actor = enemy) => {
     at.player.spawnAt(actor.body.x + 3, actor.body.y, actor.body.z);
     at.player.body.onGround = true;
+    at.room = -99;
     at.updatePresences();
   };
   return { ...first, live: g, hud: cartographerDialog(first.g), enemy, floor, room, store, runs, approach, leave };

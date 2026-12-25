@@ -208,13 +208,23 @@ export class Player implements Actor {
   /** The material of the active block: 0 when the hand is empty or its active item is a part. */
   get top() { const c = this.active; return typeof c === 'number' ? c : 0; }
 
-  /** Chooses a carried item by its slot; a slot out of the hand is ignored. */
-  select(slot: number) { if (slot >= 0 && slot < this.hand.length) this.activeSlot = slot; }
+  select(slot: number) {
+    if (slot >= 0 && slot < this.hand.length) this.reorder(slot, this.hand.length - 1);
+  }
 
-  /** Steps the choice through the hand, wrapping round. */
   cycle(step: 1 | -1) {
-    const n = this.hand.length;
-    if (n) this.select((this.activeIndex + step + n) % n);
+    const top = this.hand.length - 1;
+    if (top < 0) return;
+    if (step === 1) this.reorder(0, top);
+    else this.reorder(top, 0);
+  }
+
+  private reorder(from: number, to: number) {
+    const charges = this.hand.map((_, i) => this.chargeAt(i));
+    this.hand.splice(to, 0, ...this.hand.splice(from, 1));
+    charges.splice(to, 0, ...charges.splice(from, 1));
+    this.handCharges = charges;
+    this.activeSlot = -1;
   }
 
   /** A new carry goes on top and becomes the choice again. */
@@ -224,11 +234,6 @@ export class Player implements Actor {
     this.activeSlot = -1;
   }
 
-  /**
-   * Takes one carried item out of the hand (a placement, a throw, a gift, a toll). The choice stays on
-   * the same item: an item leaving before it moves the choice down one slot with it. Only losing the
-   * active item itself sends the choice back to the last valid slot, the top.
-   */
   removeAt(i: number): Carried | undefined {
     if (i < 0 || i >= this.hand.length) return undefined;
     const active = this.activeIndex;
@@ -239,15 +244,12 @@ export class Player implements Actor {
     return c;
   }
 
-  /** Release newest carried items until the effective capacity is met. A failed world drop leaves
-   * the item and its charge in hand for a later retry; selecting a different slot never changes order. */
   releaseOverflow(capacity: number, drop: (item: Carried, charge: CubeCharge) => boolean): number {
     const limit = Math.max(1, Math.floor(capacity));
     let released = 0;
     while (this.hand.length > limit) {
-      const index = this.hand.length - 1;
-      if (!drop(this.hand[index], this.chargeAt(index))) break;
-      this.removeAt(index);
+      if (!drop(this.hand[0], this.chargeAt(0))) break;
+      this.removeAt(0);
       released++;
     }
     return released;
