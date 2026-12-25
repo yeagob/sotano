@@ -167,7 +167,7 @@ describe('grounded wall contact with Exposure', () => {
         touchBlocks.call(game, 1 / 60);
       }
       expect(damageBlock).toHaveBeenCalled();
-      expect(damageBlock.mock.calls[0]).toEqual([2, 1, 1, expect.any(Number), 'crush', 'contact']);
+      expect(damageBlock.mock.calls[0]).toEqual([2, 1, 1, expect.any(Number), 'crush', 'contact', true, { x: -1, y: 0, z: 0 }]);
       expect(damageBlock.mock.calls.every((args: unknown[]) => args[0] === 2 && Number(args[1]) >= 1 && args[5] === 'contact')).toBe(true);
       expect(p.body).toMatchObject({ y: 1, onGround: true });
       expect(p.clinging).toBe(false);

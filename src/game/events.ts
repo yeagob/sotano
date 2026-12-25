@@ -47,7 +47,7 @@ export interface GameEvents {
   blockDamage: { x: number; y: number; z: number; material: number; amount: number; kind: DamageKind; source: string };
   /** The block reached 0 HP. Cancel to keep it; `spawnDebris = false` makes it vanish without a loose cube.
    *  `source` says who broke it ('intent', 'contact', 'chain', 'explosion:volatile'…). */
-  blockBreak: { x: number; y: number; z: number; material: number; kind: DamageKind; source: string; spawnDebris: boolean };
+  blockBreak: { x: number; y: number; z: number; material: number; kind: DamageKind; source: string; spawnDebris: boolean; face?: { x: number; y: number; z: number } };
   /** A damaged block was mended by a positive touch (an intention, a cut, a burn, a bomb's or a missile's love blast). Fires once
    *  per mend that found damage to repair, after the block's HP changed. `amount` is the repair asked for; `source` says
    *  who mended it ('intent', 'cut', 'burn', 'bomb', 'missile'…). React or modify only: it cannot be cancelled. */

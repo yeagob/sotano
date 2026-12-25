@@ -48,7 +48,7 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `gratitude` | Escribir lo que te pasa; una copia y efecto en la primera vuelta a una sala despejada | #1133 |
 | `grounding` | Enraizarse; revisión aprobada | #1133 |
 | `guarding-the-centre` | Frenar; revisión aprobada | #1133 |
-| `habitstack` | Cadena de favores; dos ondas conectadas y tope de dos copias | #1133 |
+| `habitstack` | Cadena de favores; 3×3 y 5×5 en plano de impacto, máximo dos copias, sin profundidad ni recursión | #1133, #1264 |
 
 | `harahachibu` | Comer sin llenarte; textos, cuenco casi vacío, una copia y hasta +78 % de salto con comidas | #1135 |
 | `herbalism` | Hidratarse; textos, botella transparente, una copia y hasta +78 % de fuerza con pociones | #1135 |
