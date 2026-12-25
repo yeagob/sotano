@@ -6,6 +6,8 @@
 
 import { AIR } from '../content/materials';
 import { EL_FIRE, EL_LAVA, EL_WATER, SOURCE, elemLevel, fluidHeight } from '../content/elements';
+import { meshChunk } from './mesher';
+import type { MeshRequest } from './mesher.worker';
 
 export interface ElemMeshData {
   positions: Float32Array;
@@ -96,4 +98,9 @@ export function meshElements(blocks: Uint8Array, elem: Uint8Array, size: number)
     positions: new Float32Array(pos), uvs: new Float32Array(uv), colors: new Float32Array(col),
     indices: new Uint32Array(all), groups,
   };
+}
+
+export function meshLayer({ key, version, layer, padded, elem, size }: MeshRequest) {
+  const m = layer === 'blocks' ? { ...meshChunk(padded, size, elem), groups: null } : meshElements(padded, elem, size);
+  return { key, version, layer, ...m };
 }
