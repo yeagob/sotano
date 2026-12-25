@@ -116,14 +116,15 @@ function place(x: Any, id: string): Any {
   return e;
 }
 
-/** Walks the player away from every presence and back, so a card that was answered may ask again (the card is asked after
- *  the player steps away and returns). */
+/** Leaves the room and walks back in, so a card that was answered may ask again. */
 function stepAwayAndBack(x: Any) {
   const b = x.player.body;
-  const at = { x: b.x, z: b.z };
+  const at = { x: b.x, z: b.z }, room = x.room;
   b.x += 30;
+  x.room = -99;
   x.updatePresences();
   b.x = at.x; b.z = at.z;
+  x.room = room;
 }
 
 const alive = (x: Any, e: Any) => e.alive && x.enemies.list.includes(e);

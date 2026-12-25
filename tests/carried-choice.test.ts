@@ -1,6 +1,3 @@
-// The active carried item (issue #144): the choice moves through the hand without moving an item,
-// and every use (place, throw, drink, the alembic, the kitchen) targets the chosen one.
-
 import { describe, expect, it } from 'vitest';
 import { Player } from '../src/entities/player';
 import { BINDING, BINDINGS, CONTROL_ROWS, contextsFor } from '../src/input/bindings';
@@ -19,12 +16,14 @@ describe('the active carried item', () => {
     expect(p.top).toBe(7);
   });
 
-  it('chooses a slot without moving or consuming anything', () => {
+  it('moves the chosen item to the front and leaves the previous one next in line', () => {
     const p = hand(3, 5, 7);
     p.select(0);
-    expect(p.activeIndex).toBe(0);
+    expect(p.hand).toEqual([5, 7, 3]);
+    expect(p.activeIndex).toBe(2);
     expect(p.top).toBe(3);
-    expect(p.hand).toEqual([3, 5, 7]);
+    expect(p.takeActive()).toBe(3);
+    expect(p.top).toBe(7);
   });
 
   it('ignores a slot the hand does not have', () => {
@@ -34,59 +33,38 @@ describe('the active carried item', () => {
     expect(p.activeIndex).toBe(1);
   });
 
-  it('steps through the hand and wraps round at both ends', () => {
+  it('rotates the queue in both directions', () => {
     const p = hand(3, 5, 7);
     p.cycle(1);
-    expect(p.activeIndex).toBe(0);
+    expect(p.hand).toEqual([5, 7, 3]);
     p.cycle(-1);
-    expect(p.activeIndex).toBe(2);
-    p.cycle(1);
-    expect(p.activeIndex).toBe(0);
+    expect(p.hand).toEqual([3, 5, 7]);
   });
 
-  it('takes the active item out of the hand, not the top, and goes back to the top', () => {
-    const p = hand(3, 5, 7);
-    p.select(1);
-    expect(p.takeActive()).toBe(5);
-    expect(p.hand).toEqual([3, 7]);
-    expect(p.activeIndex).toBe(1);
-    expect(p.top).toBe(7);
+  it('spending items follows the history of choices', () => {
+    const p = hand(3, 5, 7, 9);
+    p.select(0);
+    p.select(0);
+    expect([p.takeActive(), p.takeActive(), p.takeActive(), p.takeActive()]).toEqual([5, 3, 9, 7]);
   });
 
   it('a new carry goes on top and becomes the active item', () => {
     const p = hand(3, 5);
     p.select(0);
     p.gain(9);
-    expect(p.hand).toEqual([3, 5, 9]);
+    expect(p.hand).toEqual([5, 3, 9]);
     expect(p.activeIndex).toBe(2);
   });
 
-  it('an item leaving before the active one keeps the choice on the same item', () => {
-    const p = hand(3, 5, 7, 9);
-    p.select(2); // the 7
-    expect(p.removeAt(0)).toBe(3);
-    expect(p.active).toBe(7);
-    expect(p.activeIndex).toBe(1);
-  });
-
-  it('an item leaving after the active one leaves the choice where it is', () => {
-    const p = hand(3, 5, 7, 9);
-    p.select(1); // the 5
-    p.removeAt(3);
-    expect(p.active).toBe(5);
-    expect(p.activeIndex).toBe(1);
-  });
-
-  it('losing the active item itself sends the choice back to the last valid slot', () => {
-    const p = hand(3, 5, 7);
+  it('a cube charge travels with its item', () => {
+    const p = hand();
+    p.gain(1, 2); p.gain(2);
     p.select(0);
-    p.removeAt(0);
-    expect(p.hand).toEqual([5, 7]);
-    expect(p.activeIndex).toBe(1);
-    expect(p.active).toBe(7);
+    expect(p.chargeAt(1)).toBe(2);
+    expect(p.chargeAt(0)).toBe(0);
   });
 
-  it('removing from a hand with no choice keeps the top as the active item', () => {
+  it('removing an item behind the active one keeps the active one', () => {
     const p = hand(3, 5, 7);
     p.removeAt(0);
     expect(p.active).toBe(7);

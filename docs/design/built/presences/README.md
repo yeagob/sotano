@@ -41,3 +41,7 @@ Presences are the beings of the depths who speak: the parts of the player that a
 - **Kind (for the owner).** The Boundary is a projection in the code and a creature in the design (see its document). The shared rules above assume a presence is neither.
 - **Naming.** The design's roster names ten presences placed in the build (the Listener, the Boundary, the Trickster, the Echo, the Wanderer, the Gardener, the Elder, the Cartographer, the Child and the Mender). The rest are in [not-built/presences](../../not-built/presences/README.md).
 - **Consent.** Every delivery shows the exact part, takes it only on confirmation and keeps everything on a refusal. The Trickster's defaults (its costs, weights and places) are proposed, pending owner ruling; see its document. The Echo follows the owner's binding ruling, see [ECHO.md](ECHO.md).
+
+## Asking again
+
+Below ground, a presence speaks and asks only while you are in its room, and once you have answered or heard it, it stays quiet until you leave the room and come back, or reach it with a positive intention. Where a presence's page says it asks again after you step away, this is the rule in a room.
