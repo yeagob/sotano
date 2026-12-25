@@ -93,7 +93,7 @@ See [RNG.md](RNG.md). A 32-bit root shared as an 8-character code; structure fro
 - `floorplan.ts` — Isaac-style plans from any start cell, with a fallback. See [ROOMS.md](ROOMS.md).
 - `floor.ts` — the stacked dungeon: `createDungeonWorld`, `carveFloor`, `openHole`, `floorY`, `bandOf`, `roomOrigin`, `cellOf`.
 - `mountains.ts` — `Mountains`: the surface round the tree and its ring of mountains, a formula of the seed with exceptions, materialised per chunk into the sky's `ChunkCache` and read for every cell outside the dungeon array ([LEVELS.md](LEVELS.md) §13).
-- `mesher.ts` / `mesher.worker.ts` — visible faces, per-vertex AO and face shade baked into vertex colours, in a worker.
+- `mesher.ts` / `mesher.worker.ts` — visible faces, per-vertex AO and face shade baked into vertex colours, in a worker. The worker is downloaded once and passes from one run's `ChunkRenderer` to the next, which skips the replies still owed to the previous one, so a new run needs no network. If the worker fails to load or crashes, the renderer meshes on the page, 12 ms per layer and frame ([#1269](https://github.com/yeagob/sotano/issues/1269)).
 
 ## Physics (`physics/`)
 
