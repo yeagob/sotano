@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.6.0.f3 · 2026-12-25](#060f3--2026-12-25)
 - [0.6.0.f2 · 2026-12-25](#060f2--2026-12-25)
 - [0.6.0.f1 · 2026-12-25](#060f1--2026-12-25)
 - [0.6.0 · 2026-12-23](#060--2026-12-23)
@@ -76,6 +77,19 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.6.0.f3 · 2026-12-25
+
+### #1268 — Helix of Life adds to your build, and your shots no longer hide the view
+
+- **Helix of Life (`src/game/game.ts`, `src/combat/intents.ts`)**: the synergy now only adds. Your ordinary shots keep their aim, impact, damage and every practice's effect, and the two strands fly with them.
+- **Shots near the camera (`src/combat/near-fade.ts`)**: intentions, the strands of Helix of Life and the beam start at 20% opacity next to the camera and reach full opacity at the fourth block of distance.
+
+Issue: https://github.com/yeagob/sotano/issues/1268
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.6.0.f2 · 2026-12-25
 

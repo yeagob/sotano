@@ -2476,7 +2476,7 @@ export const ES: Catalog = {
     synergies: {
       spider_sense: { name: 'Sentido arácnido', description: 'Un halo rojo avisa de un disparo que va a alcanzarte desde fuera de tu vista. El tiempo se ralentiza: pulsa izquierda o derecha para esquivar.' },
       one_clear_cut: { name: 'Un corte claro', description: 'La claridad y la respiración se vuelven un solo gesto: carga, suelta, y una hoja de luz gigante barre todo lo que te drena.' },
-      doublehelix: { name: 'Hélice de vida', description: 'Tus intenciones salen de un mismo punto y trazan dos hebras. Cada hebra afecta a las proyecciones que toca.' },
+      doublehelix: { name: 'Hélice de vida', description: 'Tus intenciones conservan todo lo que tenían y dos hebras vuelan con ellas. Cada hebra afecta a las proyecciones que toca.' },
       kali: { name: 'Kali', description: 'La diosa que destruye la ignorancia. Revela el plano del piso actual.' },
       compound_effect: { name: 'Intenciones espectrales', description: 'Tus intenciones atraviesan los bloques destructibles y afectan a todo lo que tocan según su polaridad.' },
       flooding: { name: 'Expansión total', description: 'Al romper un bloque, rompe los contiguos del mismo material en el plano del impacto. Al sanar, alcanza a todos los vecinos del mismo material que comparten una cara. No se encadena.' },
