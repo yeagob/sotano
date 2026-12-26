@@ -12,7 +12,7 @@ describe('the 01L beings keep their pigment in play, not a new world light', () 
   const spawn = (es: Enemies, def = first, id = 1) =>
     es.spawn(def, id, 0, 0, 0, 0, 3, 0.1, 0, new Set(['creature']));
 
-  it('only grades the Lambert surfaces of the thirteen gameplay beings', () => {
+  it('only grades the Lambert surfaces of the thirteen gameplay beings and the redesigned Presences', () => {
     const es = new Enemies(new THREE.Scene(), {} as EnemyHost);
     expect(CREATURES).toHaveLength(13);
     for (const [i, def] of CREATURES.entries()) {
@@ -24,10 +24,15 @@ describe('the 01L beings keep their pigment in play, not a new world light', () 
         if (mat instanceof THREE.MeshBasicMaterial) expect(mat.customProgramCacheKey()).not.toContain('imagination-facets');
       }
     }
-    for (const [i, def] of [{ ...first, kind: 'boss' as const }, { ...first, kind: 'projection' as const }, ...PRESENCES].entries()) {
+    for (const [i, def] of [{ ...first, kind: 'boss' as const }, { ...first, kind: 'projection' as const }, ...PRESENCES.map(def => ({ ...def, surface: undefined }))].entries()) {
       const view = es.viewOf(spawn(es, def, 100 + i).id)!;
       expect(view.facetFinish).toBeUndefined();
       expect(view.mats.some(m => m.customProgramCacheKey().includes('imagination-facets'))).toBe(false);
+    }
+    for (const [i, def] of PRESENCES.entries()) {
+      const view = es.viewOf(spawn(es, { ...def, surface: '01L' }, 200 + i).id)!;
+      expect(view.facetFinish?.value, def.id).toBe(1);
+      expect(view.mats.every(m => m.customProgramCacheKey().includes('/imagination-facets-')), def.id).toBe(true);
     }
     // A reference preview uses buildModel directly: the model, materials and mesh budget aren't redesigned.
     expect(buildModel(first).facetFinish).toBeUndefined();
