@@ -1,4 +1,5 @@
-// Fixed-camera before/after, in the actual floor-0 renderer. Start with a disposable browser
+// Staged material study only. Spawned actors and a detached camera bypass live gameplay.
+// See LIGHTING.md §5 for the player-view check. Start with a disposable browser
 // profile; the only altered runtime value between each pair is this actor's skin finish.
 // CHROMIUM_PATH may name an installed Chromium. PLAYWRIGHT_BROWSERS_PATH follows Playwright.
 import { writeFileSync } from 'node:fs';
