@@ -1,7 +1,7 @@
 import { phrase, owned } from '../../enemies/choreography';
-import { pal } from '../palette';
+import { undertowLight } from './undertow-light';
 import { chase, wave } from '../../enemies/behaviours';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const swim = chase({});
 
@@ -44,16 +44,6 @@ export default defineEnemy({
         from, to: from + side * reach, speed: 4.6, y: b.y, height: 1.15, width: 0.55 } });
     }
   }),
-  model: [
-    { size: [16 * TX, 4 * TX, 8 * TX], pos: [0, 2 * TX, 0], color: pal('cold.deep'), name: 'body' },
-    { size: [9 * TX, 5 * TX, 7 * TX], pos: [-4 * TX, 5 * TX, 0], color: pal('cold.dim') },
-    { size: [9 * TX, 3 * TX, 6 * TX], pos: [-2 * TX, 8 * TX, 0], color: pal('cold.rim') },
-    { size: [7 * TX, 2 * TX, 6 * TX], pos: [2 * TX, 9 * TX, 0], color: pal('cold.body') },
-    { size: [3 * TX, 3 * TX, 6 * TX], pos: [5 * TX, 7 * TX, 0], color: pal('cold.rim') },
-    { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [-2 * TX, 4.5 * TX, 4.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-4 * TX, 4.5 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [0, 4.5 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [4 * TX, 2 * TX, 6 * TX], pos: [7 * TX, 3 * TX, 0], color: pal('cold.dim') },
-    { size: [9 * TX, TX, TX], pos: [-5 * TX, TX, 4.5 * TX], color: pal('cold.rim') },
-  ],
+  model: undertowLight,
+  surface: '01L',
 });

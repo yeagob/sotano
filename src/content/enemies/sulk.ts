@@ -1,6 +1,6 @@
 import { phrase, field } from '../../enemies/choreography';
-import { pal } from '../palette';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { sulkLight } from './sulk-light';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const under: Behaviour = {
   name: 'under',
@@ -38,16 +38,6 @@ export default defineEnemy({
       if (ctx.safe(e, x, b.y + 0.02, z)) field(e, ctx, x, z, lead, 2, 'slow', 2.8);
     }
   }),
-  model: [
-    { size: [18 * TX, 6 * TX, 8 * TX], pos: [0, 3 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [13 * TX, 3 * TX, 5 * TX], pos: [0, 2 * TX, 3 * TX], color: pal('mat.loam.hi') },
-    { size: [10 * TX, 2 * TX, 5 * TX], pos: [0, 3.5 * TX, 4 * TX], color: pal('husk.doubt.hi') },
-    { size: [9 * TX, 4 * TX, 0.5 * TX], pos: [0, 5.5 * TX, 4.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-3 * TX, 5.5 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [3 * TX, 5.5 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [5 * TX, 6 * TX, 8 * TX], pos: [-7 * TX, 5 * TX, TX], color: pal('husk.doubt.base'), rot: [0, 0, 0.15] },
-    { size: [7 * TX, 2 * TX, 2 * TX], pos: [-4 * TX, 8 * TX, 5 * TX], color: pal('cold.dim'), rot: [0, 0, -0.25] },
-    { size: [5 * TX, 6 * TX, 8 * TX], pos: [7 * TX, 5 * TX, TX], color: pal('husk.doubt.base'), rot: [0, 0, -0.15] },
-    { size: [7 * TX, 2 * TX, 2 * TX], pos: [4 * TX, 8 * TX, 5 * TX], color: pal('cold.dim'), rot: [0, 0, 0.25] },
-  ],
+  model: sulkLight,
+  surface: '01L',
 });

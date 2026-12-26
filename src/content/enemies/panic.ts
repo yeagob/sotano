@@ -1,10 +1,10 @@
-import { pal } from '../palette';
+import { panicJoints, panicLight, panicMotion } from './panic-light';
 import { burst } from '../../enemies/behaviours';
-import { defineEnemy, TX } from '../../enemies/types';
+import { defineEnemy } from '../../enemies/types';
 
 // Panic, "Something is wrong, something is wrong." (docs/art/DECISIONS.md §8.10). It wants to
 // protect you: an alarm that rings when nothing is on fire. Small, dark husk, glyph "✳": all head,
-// hands up, four quick legs, captive light inside that shows through hairline cracks. It swells in
+// hands up, four quick legs, captive light inside that shows through a stitched crack. It swells in
 // three steps and the alarm goes white; what it breaks is often the way forward. Texel units.
 export default defineEnemy({
   id: 'panic',
@@ -25,19 +25,8 @@ export default defineEnemy({
     fire: { path: 'avoid', enter: e => { if (e.state !== 'swell') { e.state = 'swell'; e.timer = 0.3; } } },
     lava: { path: 'avoid', enter: e => { if (e.state !== 'swell') { e.state = 'swell'; e.timer = 0.3; } } },
   },
-  model: [
-    { size: [11 * TX, 8 * TX, 8 * TX], pos: [0, 7 * TX, 0], color: pal('husk.panic.base'), name: 'body' },
-    { size: [8 * TX, 3 * TX, 7 * TX], pos: [-0.5 * TX, 12 * TX, 0], color: pal('husk.panic.hi') },
-    { size: [6 * TX, TX, 5 * TX], pos: [-0.5 * TX, 14 * TX, 0], color: pal('cold.rim') },
-    { size: [2 * TX, 4 * TX, 3 * TX], pos: [-4 * TX, 2 * TX, 0], color: pal('husk.panic.hi'), rot: [0, 0, -0.18], name: 'legL' },
-    { size: [2 * TX, 6 * TX, 4 * TX], pos: [-6 * TX, 10 * TX, 0], color: pal('husk.panic.hi'), rot: [0, 0, 0.4] },
-    { size: [2 * TX, 4 * TX, 3 * TX], pos: [4 * TX, 2 * TX, 0], color: pal('husk.panic.hi'), rot: [0, 0, 0.18], name: 'legR' },
-    { size: [2 * TX, 6 * TX, 4 * TX], pos: [6 * TX, 10 * TX, 0], color: pal('husk.panic.hi'), rot: [0, 0, -0.4] },
-    { size: [2 * TX, 3 * TX, 0.5 * TX], pos: [0, 5 * TX, 4.25 * TX], color: pal('captive.ember'), glow: true, name: 'core' },
-    { size: [2 * TX, TX, 0.5 * TX], pos: [2 * TX, 4 * TX, 4.25 * TX], color: pal('captive.ember'), glow: true, name: 'core' },
-    { size: [TX, 2 * TX, 0.5 * TX], pos: [-TX, 6 * TX, 4.25 * TX], color: pal('captive.ember'), glow: true, name: 'core' },
-    { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [0, 9 * TX, 4.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-2 * TX, 9 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'eye' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [2 * TX, 9 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'eye' },
-  ],
+  model: panicLight,
+  joints: panicJoints,
+  motion: panicMotion,
+  surface: '01L',
 });

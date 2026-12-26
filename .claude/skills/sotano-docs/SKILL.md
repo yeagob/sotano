@@ -76,6 +76,13 @@ Documentation is a tree, never a pile. Every level answers one question: a secti
 
 A **new document** must be added to its section `README.md` index. A **new section (folder)** must have its own `README.md` with an index, and be listed in `docs/README.md` and in the root `README.md` documentation index.
 
+### Size and contents
+
+- **Aim for at most 300 lines per document.** Split a longer one by variant or facet, following the hierarchy above. A `README.md` that outgrows it moves its detail down into documents.
+- **A document of up to 300 lines needs no contents** when its folder's `README.md` lists it. That table is the way in, so keep it complete.
+- **A longer document that is not split yet starts with `## Contents`**, after its title and introduction and inside its first 50 lines. Each entry links to its section with a Markdown anchor: `[Next action](#next-action)`. Never write line numbers: they go out of date with every edit.
+- **To read:** open the folder's `README.md` first. In a document with contents, read the first 50 lines, choose the section, search for its heading and read only that section. Read the whole document only when you need all of it.
+
 ## 2. Naming rules for game content (from STORY.md)
 
 - Items are **practices**: in-game names are generic technique/concept names or public-domain works (Marcus Aurelius, Seneca, Epictetus, Lao Tzu, Emerson, James Allen…). Modern books, courses and branded methods go only in `inspiredBy`, never as the name. Never use trademarked method names (Pomodoro®, GTD®, Wim Hof Method®, 7 Habits®…) as names.
@@ -101,6 +108,7 @@ For key architecture decisions (new core systems, cross-cutting contracts), the 
 
 - [ ] Code reads on its own; comments (English) only where the code cannot say why: a rule, a trap, a decision. Never narrate what the code does.
 - [ ] Every affected doc updated (table in §1), in this same commit.
+- [ ] Every changed document over 300 lines is split or has contents with anchors (§1, Size and contents).
 - [ ] New docs indexed in their section README; new sections indexed in `docs/README.md` and the root README.
 - [ ] Root README: "What you can do", controls, items table, roadmap and status line still true.
 - [ ] Relative links resolve (run the link check below).

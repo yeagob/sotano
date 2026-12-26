@@ -1,6 +1,6 @@
-import { pal } from '../palette';
+import { impulseJoints, impulseLight, impulseMotion } from './impulse-light';
 import { leap } from '../../enemies/behaviours';
-import { defineEnemy, TX } from '../../enemies/types';
+import { defineEnemy } from '../../enemies/types';
 
 export default defineEnemy({
   id: 'impulse',
@@ -17,16 +17,8 @@ export default defineEnemy({
   breaks: { tier: 0, power: 6 },
   climber: true,
   behaviour: leap({ every: 2.2, range: 6, crouch: 0.6, air: 0.7, commitAir: 0.82, reach: 1.1, damage: 4 }),
-  model: [
-    { size: [7 * TX, 6 * TX, 6 * TX], pos: [0, 6 * TX, 0], color: pal('husk.panic.base'), name: 'body' },
-    { size: [6 * TX, 4 * TX, 0.5 * TX], pos: [0, 6 * TX, 3.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-1.5 * TX, 6 * TX, 3.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [1.5 * TX, 6 * TX, 3.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 6 * TX, 3 * TX], pos: [-4 * TX, 3.5 * TX, 0], color: pal('husk.panic.hi'), rot: [0, 0, 0.62], name: 'legL' },
-    { size: [4 * TX, 2 * TX, 4 * TX], pos: [-4 * TX, TX, TX], color: pal('cold.dim') },
-    { size: [3 * TX, TX, 3 * TX], pos: [-2 * TX, 9 * TX, 0], color: pal('cold.rim'), rot: [0, 0, -0.42] },
-    { size: [2 * TX, 6 * TX, 3 * TX], pos: [4 * TX, 3.5 * TX, 0], color: pal('husk.panic.hi'), rot: [0, 0, -0.62], name: 'legR' },
-    { size: [4 * TX, 2 * TX, 4 * TX], pos: [4 * TX, TX, TX], color: pal('cold.dim') },
-    { size: [3 * TX, TX, 3 * TX], pos: [2 * TX, 9 * TX, 0], color: pal('cold.rim'), rot: [0, 0, 0.42] },
-  ],
+  model: impulseLight,
+  joints: impulseJoints,
+  motion: impulseMotion,
+  surface: '01L',
 });

@@ -1,8 +1,8 @@
-import { pal } from '../palette';
+import { resistanceJoints, resistanceLight, resistanceMotion } from './resistance-light';
 import { phased } from '../../enemies/behaviours';
 import { barrage, charge, combo, moveset, rocks, shockwave, slam } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
-import { defineEnemy, TX } from '../../enemies/types';
+import { defineEnemy } from '../../enemies/types';
 
 // A door that walks (docs/design/built/bosses/RESISTANCE.md). 1 Blocks: it comes at you and rams, and what it rams breaks.
 // 2 Walls in: it cuts the room with walls and rams twice, through them. 3 Sits: it will not walk any
@@ -53,14 +53,8 @@ export default defineEnemy({
       }),
     ],
   }), { kind: 'hop', dist: 3.5, tell: 0.3, seconds: 0.5, cooldown: 2.4 }),
-  model: [
-    { size: [28 * TX, 20 * TX, 14 * TX], pos: [0, 16 * TX, 0], color: pal('husk.panic.base'), name: 'body' },
-    { size: [28 * TX, 2 * TX, 14 * TX], pos: [0, 27 * TX, 0], color: pal('husk.panic.hi') },
-    { size: [4 * TX, 4 * TX, TX / 2], pos: [-6 * TX, 17 * TX, 7.25 * TX], color: pal('ink.void') },
-    { size: [4 * TX, 4 * TX, TX / 2], pos: [6 * TX, 17 * TX, 7.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-6 * TX, 17.5 * TX, 7.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [6 * TX, 17.5 * TX, 7.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [8 * TX, 8 * TX, 8 * TX], pos: [-8 * TX, 4 * TX, 0], color: pal('husk.panic.dark'), name: 'legL' },
-    { size: [8 * TX, 8 * TX, 8 * TX], pos: [8 * TX, 4 * TX, 0], color: pal('husk.panic.dark'), name: 'legR' },
-  ],
+  surface: '01L',
+  model: resistanceLight,
+  joints: resistanceJoints,
+  motion: resistanceMotion,
 });
