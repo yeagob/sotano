@@ -63,7 +63,7 @@ export const BASE_STATS: Stats = {
   run: 0,          // 0 = no running, 1 = default pace, >1 = explicit pace multiplier
   crouch: 0,       // 1 = holding the crouch control makes the body a block shorter and slower (Child's Pose; 0 = no crouch)
   lavaWalk: 0,     // seconds you may walk on lava before it burns you (Post-Traumatic Growth: 2 per copy); 0 = none
-  twinCast: 0,     // 1 = your two hands take turns casting; each shot leaves from the other hand (Bilateral Stimulation)
+  twinCast: 0,     // 1 = your two hands take turns casting; each shot leaves from the other hand (Little Dance)
   triad: 0,        // 1 = each intention flies as three strands in a widening triangle (Rule of Three)
   spiral: 0,       // 1 = each intention flies as three strands on a turning helix (Spiral Growth)
   recipes: 0,      // 1 = the Recipe Book opens (Book of Secrets, src/game/recipe-book.ts; 0 = its key and tab do nothing)

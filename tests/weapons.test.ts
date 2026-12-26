@@ -295,7 +295,7 @@ describe('Remember Breathing (beam)', () => {
     for (const r of beamRays({ volley: 3, homing: 0, homingTarget: 'block' }, eye, f, end, 0)) expect(r.origin.distanceTo(mouth)).toBeCloseTo(0);
   });
 
-  it('Bilateral Stimulation adds one beam without duplicating the strike', () => {
+  it('Little Dance adds one beam without duplicating the strike', () => {
     const cast = (twinCast: number) => {
       const { host, state } = fakeHost({ fill: 0, stats: { fireRate: 2.7, twinCast } });
       const beam = new Beam(new THREE.Scene(), host);

@@ -1649,7 +1649,7 @@ export const ES: Catalog = {
     'achievement.synergy.hearth.name': 'Junto al fuego',
     'achievement.synergy.hearth.desc': 'Lleva a la vez tres prácticas de fuego: se activa la sinergia Hogar.',
     'achievement.synergy.doublehelix.name': 'Hélice de vida',
-    'achievement.synergy.doublehelix.desc': 'Lleva a la vez Estimulación bilateral y Espiral de crecimiento: se activa la sinergia Hélice de vida.',
+    'achievement.synergy.doublehelix.desc': 'Lleva a la vez Pequeña danza y Espiral de crecimiento: se activa la sinergia Hélice de vida.',
     'achievement.presence.cartographer.name': 'Un mapa ofrecido',
     'achievement.presence.cartographer.desc': 'Conoce al Cartógrafo: termina tu primer intercambio con él.',
     'achievement.presence.child.name': 'El niño interior',
@@ -2000,9 +2000,9 @@ export const ES: Catalog = {
         effect: 'Cada disparo lanza tres intenciones en abanico; las dos extra llevan el 60 % de la fuerza y de la excavación.',
       },
       bilateral: {
-        name: 'Estimulación bilateral',
+        name: 'Pequeña danza',
         description: 'Balancéate despacio y deja que tu peso pase de un lado al otro. Así empieza la pequeña danza.',
-        effect: 'Antes de otros bonificadores, cadencia ×2. Alternas las manos y tus prácticas se aplican a cada disparo.',
+        effect: 'Antes de otros bonificadores, cadencia ×1,5. Alternas las manos y tus prácticas se aplican a cada disparo.',
       },
       ruleofthree: {
         name: 'Regla de tres',
@@ -2012,7 +2012,7 @@ export const ES: Catalog = {
       spiralgrowth: {
         name: 'Espiral de crecimiento',
         description: 'Crecer rara vez va en línea recta: gira sobre su propio centro y sigue adelante.',
-        effect: 'Cadencia ×2. Tus manos se turnan. Cada intención vuela como tres hebras en espiral (una completa y dos al 40 % de la fuerza y de la excavación), y los efectos sobre las intenciones pasan a cada hebra.',
+        effect: 'Cadencia ×1,5. Tus manos se turnan. Cada intención vuela como tres hebras en espiral (una completa y dos al 40 % de la fuerza y de la excavación), y los efectos sobre las intenciones pasan a cada hebra.',
       },
       'doom-scrolling': {
         name: "Doom Scrolling",

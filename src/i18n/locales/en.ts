@@ -1657,7 +1657,7 @@ const messages = {
   'achievement.synergy.hearth.name': 'By the Fire',
   'achievement.synergy.hearth.desc': 'Hold three fire practices at once: the synergy Hearth turns on.',
   'achievement.synergy.doublehelix.name': 'Helix of Life',
-  'achievement.synergy.doublehelix.desc': 'Hold Bilateral Stimulation and Spiral Growth together: the synergy Helix of Life turns on.',
+  'achievement.synergy.doublehelix.desc': 'Hold Little Dance and Spiral Growth together: the synergy Helix of Life turns on.',
   'achievement.presence.cartographer.name': 'A Map Offered',
   'achievement.presence.cartographer.desc': 'Meet The Cartographer: finish your first exchange with it.',
   'achievement.presence.child.name': 'The Child Within',
