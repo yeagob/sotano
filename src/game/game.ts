@@ -1404,7 +1404,7 @@ export class Game {
     this.mountainWildlife = this.newMountainWildlife(sandbox !== null);
     this.homeResidents = this.newHomeResidents(sandbox !== null);
     this.homeFittings?.dispose();
-    this.homeFittings = this.homeResidents ? new HomeFittings(this.dungeonRoot, presenceHomes(this.dw.terrain), SURFACE_Y, (x, y, z) => this.world.get(x, y, z), m => this.roomLight?.attach(m)) : null;
+    this.homeFittings = this.homeResidents ? new HomeFittings(this.dungeonRoot, presenceHomes(this.dw.terrain), SURFACE_Y, (x, y, z) => this.world.get(x, y, z), m => { this.roomLight?.attach(m); this.dynamicLights.attach(m); }) : null;
     this.homeMeetings.restore(undefined);
     this.homeLap = null;
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
@@ -11133,6 +11133,7 @@ export class Game {
       const p = this.player.body;
       addPlayerLight(cand, p.x, p.y, p.z, room.firelight(p.x, p.y + 1, p.z));
     }
+    if (this.roomLight?.enabled) this.homeFittings?.lightsInto(cand, prefersReducedMotion());
     lights.pick(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.lightScale);
   }
 
