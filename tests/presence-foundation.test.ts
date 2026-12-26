@@ -73,7 +73,7 @@ describe('the shared foundation of the ten Presences', () => {
   });
 
   it('keeps the former exit for a Presence that is not redesigned yet', () => {
-    const { set, e } = stage(PRESENCES[0]!);
+    const { set, e } = stage({ ...PRESENCES[0]!, surface: undefined });
     expect(set.farewell(e)).toBe(false);
     expect(set.viewOf(e.id)).toBeUndefined();
   });
