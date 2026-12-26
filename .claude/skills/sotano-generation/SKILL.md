@@ -32,19 +32,19 @@ Gather the changes of one release under one raise. When unsure, compare the same
 
 1. In `src/core/seed.ts`, add a named constant for the generation (`HOMES_GENERATION = 66` is the model), point `GEN_VERSION` to it, and add a `uses…(version)` function when code must ask whether a world has the new thing.
 2. Take new randomness from new forks, so what did not change stays the same for the same seed.
-3. Record a real save with the old generation **before** you raise the number. Section 4 needs it.
+3. Record a real save with the old generation **before** you raise the number: `npm run record:run`. Section 4 needs it.
 4. Update the pins in `tests/rng.test.ts` and the tests that name the number. If a golden digest changes and your change does not explain it, stop: something else moved.
 5. Add the generation to `docs/architecture/RNG.md`: what changes, which forks it uses, and what stays the same.
 
 ## 4. Older runs wake in the clouds
 
-The rules and the table of what is kept live in [RUN-SAVE.md](../../../docs/design/not-built/progression/RUN-SAVE.md) and the code in `src/save/`. At every raise:
+The migration already exists and does not name any generation: `migrateRun` in `src/save/run-migrate.ts`. Normally a raise needs a new fixture and a review of the table, not new code. The rules and their limits are in [RUN-SAVE §9.4](../../../docs/design/not-built/progression/RUN-SAVE.md). At every raise:
 
-1. **Add the fixture.** Commit a small real save of the generation you leave behind, with no personal data, beside the existing ones, and add it to the migration tests. Keep all older fixtures.
-2. **Review the table.** For each piece of the snapshot, decide whether it still means the same in the new world.
+1. **Add the fixture.** Run `npm run record:run` on the generation you leave behind and commit the two files it writes in `tests/fixtures/old-runs/` (`g<number>-fresh` and `g<number>-deep`, no personal data). If the number is already raised, extract the older commit with its `node_modules` and give its folder: `npm run record:run -- <folder>`. The migration tests read the whole folder, so there is nothing to register. Keep all older fixtures. If the run save gained something worth testing, add it to the rich run in `tests/record-run.spec.ts` first.
+2. **Review the table**, `RUN_FATES` and `REBUILT_NAMES` in `src/save/run-fates.ts`. For each piece of the snapshot, decide whether it still means the same in the new world. The type check fails until every new field has an entry; new names inside `story` and `projections.byId` are kept unless you add them to `REBUILT_NAMES`.
    - **Kept:** what belongs to the player: practices, hearts, hand, keys, bombs, potions, allies, befriended bosses, pacts, codex, story and progress.
    - **Rebuilt:** what belongs to the place: terrain, player's blocks, rooms, doors, chests, things on the ground and beings, with every position and id tied to them.
-3. **New save fields.** If this release adds a field to the snapshot, an older run must read well without it.
+3. **New save fields.** If this release adds a field to the snapshot, an older run must read well without it. A kept field is checked by the snapshot's own parser; give it a cleaner in `run-migrate.ts` (`CLEAN`) only when one bad element should not drop the whole field. A new generation rule of a run goes in `NEW_RUN_RULES` (`src/world/new-run-rules.ts`), which new and migrated runs share.
 4. **Retired content.** An id that no longer exists drops only that piece, never the run.
 5. **Nothing twice.** A rebuilt world must not hand out again a unique practice, a Covenant piece, a boss reward or a once-per-run gift that the run already has.
 6. **Safety.** The original bytes stay untouched until the new run is built and saved. If anything fails, the old run stays protected, and it is never deleted. A run from a newer build stays read-only.
@@ -55,9 +55,9 @@ An imported file with an older run follows the same path. Runs that a past build
 
 ## 5. Check it
 
-- `npm run typecheck`, then `tests/rng.test.ts`, `tests/deep-pacing.test.ts`, the save tests (`tests/save-*.test.ts`), the migration tests, and the tests of what you changed. Then the full suite.
+- `npm run typecheck`, then `tests/rng.test.ts`, `tests/deep-pacing.test.ts`, the save tests (`tests/save-*.test.ts`), the migration tests, and the tests of what you changed. Then the full suite. The migration tests are `tests/save-old-runs.test.ts` (each fixture, unknown ids, broken bytes, failed write, files) and `tests/save-old-runs-game.test.ts` (whole game: the clouds, the way down, nothing twice).
 - The same seed before and after: only what you meant to change is different.
-- In the real browser, with the fixture of the generation you leave behind: Continue, wake in the clouds, read the card, go down, reload, Continue again. Look at it on desktop and phone.
+- In the real browser, with the dev server running: `ROOTS_URL=<its address> node scripts/cloud-wake-check.mjs tests/fixtures/old-runs/g<number>-deep.rootsave`. It presses Continue, reads the card, reloads, goes down, reloads and continues, on desktop and phone. Look at its captures.
 - A failed write and a corrupt save leave the old bytes as they were.
 
 ## 6. Tell people

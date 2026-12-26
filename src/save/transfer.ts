@@ -24,7 +24,7 @@ export type ImportRefusal = 'newer' | 'readOnly';
 
 /**
  * What happens to the run part: none in the file; replaces the saved run; set aside (the file's run is newer), discarded
- * (its versions are older or its header is not valid), or not applied because the saved run here is newer than this build.
+ * (its header is not valid), or not applied because the saved run here is newer than this build.
  */
 export type RunAction = 'none' | 'replace' | 'runNewer' | 'runDiscarded' | 'localRunNewer';
 
@@ -48,8 +48,8 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object
 /**
  * Plans an import. The meta parts merge by mergeMeta (only progress is added, never lowered); the Echo's place is the
  * file's only when the file's run is the one kept, otherwise the local one (RUN-SAVE §11); the photos are the union by
- * id, the newest MAX_PHOTOS kept; the run replaces the saved run when its versions are this build's and the saved run
- * here is not newer.
+ * id, the newest MAX_PHOTOS kept; the run replaces the saved run when it is not a newer build's and the saved run
+ * here is not newer; an older run is carried into the current world (run-migrate.ts).
  */
 export function planImport(file: OkDecode, local: LocalSave): ImportPlan {
   if (isObj(file.meta) && typeof file.meta.v === 'number' && file.meta.v > META_VERSION) return { ok: false, reason: 'newer' };
@@ -76,7 +76,6 @@ function runAction(run: unknown, savedRun: RunHeader | null | undefined): RunAct
   if (!header) return 'runDiscarded';
   const cls = classifyStored(header, BUILD);
   if (cls === 'readOnly') return 'runNewer';
-  if (cls === 'discard') return 'runDiscarded';
   if (savedRun && classifyStored(savedRun, BUILD) === 'readOnly') return 'localRunNewer';
   return 'replace';
 }

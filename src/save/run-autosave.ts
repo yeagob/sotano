@@ -9,6 +9,7 @@
 import { GEN_VERSION } from '../core/seed';
 import { FILE_LIMITS, gunzip, gzip } from './file';
 import { encodeRunSnapshot, type RunSnapshot } from './run-snapshot';
+import { migrateRunText } from './run-migrate';
 import { decodeRunSnapshot } from './run-snapshot-parse';
 import { classifyStored, createRunWriter, type RunHeader, type RunStore, type RunWriter, type StoredRun } from './run-store';
 import { RUN_VERSION } from './run-version';
@@ -28,21 +29,31 @@ export async function packRun(s: RunSnapshot): Promise<StoredRun> {
 
 /** The stored bytes back to a snapshot, or null when they are not one (all or nothing, run-snapshot-parse.ts). */
 export async function unpackRun(bytes: Uint8Array): Promise<RunSnapshot | null> {
+  const text = await unpackText(bytes);
+  return text === null ? null : decodeRunSnapshot(text);
+}
+
+async function unpackText(bytes: Uint8Array): Promise<string | null> {
   try {
     const raw = await gunzip(bytes, FILE_LIMITS.maxInflated);
-    if (!raw) return null;
-    return decodeRunSnapshot(new TextDecoder('utf-8', { fatal: true }).decode(raw));
+    return raw ? new TextDecoder('utf-8', { fatal: true }).decode(raw) : null;
   } catch {
     return null;
   }
 }
 
+async function migrateStored(stored: StoredRun): Promise<RunSnapshot | null> {
+  const text = await unpackText(stored.bytes);
+  const s = text === null ? null : migrateRunText(text);
+  return s && s.header.runId === stored.header.runId ? s : null;
+}
+
 /**
  * What the store held when the game opened (RUN-SAVE §9.2):
  * - `none`: nothing saved;
- * - `resumable`: a run of this build that parses whole: Continue is offered;
+ * - `resumable`: a run of this build that parses whole, or an older run carried into the current world: Continue is offered;
  * - `discarded`: bytes of a supported generation that do not parse: deleted and reported;
- * - `unsupported`: an older version we cannot replay: kept until the player confirms replacement;
+ * - `unsupported`: an older run that cannot be read: kept until the player confirms replacement;
  * - `readOnly`: a newer build's run: never offered, never deleted, never written over; runs here are not saved.
  */
 export type SavedRun =
@@ -86,11 +97,11 @@ export class RunAutosave {
         this.newer = { ...stored.header };
         return { kind: 'readOnly', header: { ...stored.header } };
       }
-      if (cls === 'discard') {
-        // We cannot validate these bytes with our reader. Keep them intact behind the existing replace question.
+      if (cls === 'older') {
         this.saved = { ...stored.header };
         this.olderProtected = true;
-        return { kind: 'unsupported' };
+        const migrated = await migrateStored(stored);
+        return migrated ? { kind: 'resumable', snapshot: migrated } : { kind: 'unsupported' };
       }
       const snapshot = await unpackRun(stored.bytes);
       if (!snapshot || classifyStored(snapshot.header, BUILD) !== 'resumable' || snapshot.header.runId !== stored.header.runId || snapshot.header.genVersion !== stored.header.genVersion || snapshot.header.runVersion !== stored.header.runVersion) {
@@ -183,6 +194,14 @@ export class RunAutosave {
     });
     return true;
   }
+
+  woken(runId: string): boolean {
+    const s = this.lastCalm;
+    if (!s || !this.writable || s.header.runId !== runId || s.wake !== 'card') return false;
+    this.write({ ...s, wake: 'quiet' });
+    return true;
+  }
+
   private write(s: RunSnapshot): void {
     this.lastCalm = s;
     const seq = ++this.seq;
@@ -224,6 +243,7 @@ export class RunAutosave {
     if (this.newer) return null;
     await this.flush();
     const stored = await this.store.read();
-    return stored ? unpackRun(stored.bytes) : null;
+    if (!stored) return null;
+    return classifyStored(stored.header, BUILD) === 'older' ? migrateStored(stored) : unpackRun(stored.bytes);
   }
 }

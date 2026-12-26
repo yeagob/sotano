@@ -114,6 +114,12 @@ export function sanctuary(fork:Fork,n:FloorIndex,order = CLOUD_ORDER):SkyFloorPl
   return {...f,index:n,shapes};
 }
 
+export function cloudWakeCell(floor: SkyFloorPlan): [number, number, number] | null {
+  if (floor.index !== 3) return null;
+  const [x, z] = stairCell(2, BOWL_R + 4, 4);
+  return [x, floorLanding(3) + 1, z];
+}
+
 export class CloudSanctuaries {
   readonly floors:SkyFloorPlan[]=[];
   readonly halls:SkyHall[]=[];

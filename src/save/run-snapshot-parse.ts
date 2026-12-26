@@ -513,6 +513,7 @@ export function parseRunSnapshot(raw: unknown): RunSnapshot | null {
       header: header(o.header), inputs: inputs(o.inputs), world: world(o.world), rooms: rooms(o.rooms), things: things(o.things),
       projections: projections(o.projections), player: player(o.player), practices: practices(o.practices), story: story(o.story),
       extra: extra(o.extra), random: random(o.random),
+      ...(o.wake === undefined ? {} : { wake: oneOf(o.wake, 'wake', ['card', 'quiet'] as const) }),
       ...(o.ego === undefined ? {} : { ego: parseEgo(o.ego) }),
       ...(o.egoJournal===undefined?{}:{egoJournal:parseJournal(o.egoJournal)}),
       ...(o.debugAchievementsOff === undefined ? {} : { debugAchievementsOff: bool(o.debugAchievementsOff, 'debugAchievementsOff') }),
