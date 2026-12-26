@@ -26,6 +26,15 @@ Built. A dweller of care: it waits once per run in one quiet spot of a forest of
 - **Nothing it wants in hand.** Without any of the three still asked for, no card is shown. The Gardener gives its hint the first time (*Bring me leaves, living wood and grass, whatever you hold of them. When I have all three, I will plant something where you were.*), then answers each approach with the name of what the player holds, once every four seconds.
 - **Carrying.** The hand holds two blocks by default (the `carry` stat). Three at once needs a practice that raises it, such as Take Responsibility; with two, the Gardener takes two in one visit and one on a later one.
 
+## Look
+
+A kneeling figure grown from roots, under a wide canopy of leaves, that holds a clod of earth with one sprout in both hands. Bone face and robe, bark roots and arms, and the sprout as its one bright accent (`gardener-light.ts`).
+
+- **Rest.** Every seven seconds it bends to look at the sprout, which grows a little.
+- **Positive intention.** It lifts its head and smiles, and the sprout shoots up.
+- **Negative intention and silence.** The canopy bows over the sprout and covers it; it stays so until the silence lifts.
+- **Farewell.** It lowers the sprout to the ground, where it grows, and leaves.
+
 ## Checked
 
 - `tests/presence-materials.test.ts`: the three materials; the card names what the hand holds (one, two, three); one kind counts once; what was given is never asked again; both languages name the items.
@@ -34,4 +43,4 @@ Built. A dweller of care: it waits once per run in one quiet spot of a forest of
 
 ## Not built yet
 
-The Gardener's gift for the agreement (an open question: nothing is given), the teaching on floor 0 (ruled out), and the memory of how far the player went are in [not-built](../../not-built/presences/GARDENER.md). The Gardener uses its own body (defined in the code, with its bone tones and living hands); it has no new art.
+The Gardener's gift for the agreement (an open question: nothing is given), the teaching on floor 0 (ruled out), and the memory of how far the player went are in [not-built](../../not-built/presences/GARDENER.md).
