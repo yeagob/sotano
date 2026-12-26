@@ -3,8 +3,11 @@ import { AIR } from '../content/materials';
 import { pal, type PalToken } from '../content/palette';
 import { homeCell, type HomeProp, type HomePropKind, type PresenceHome } from '../world/presence-homes';
 import { flicker } from './dressing-plan';
+import type { LightCandidates } from './dynamic-lights';
 
 const T = 1 / 16;
+export const HOME_LIGHT_ENERGY = 0.8;
+const CAMP_LIGHT = 7, LAMP_LIGHT = 5;
 const REACH = 72, RELEASE = 92, CHECK_SECONDS = 0.4;
 
 export interface HomePiece {
@@ -13,8 +16,9 @@ export interface HomePiece {
   readonly tilt: readonly [number, number, number];
   readonly colour: PalToken;
   readonly flame?: true;
+  readonly light?: number;
 }
-type Box = (x: number, y: number, z: number, w: number, h: number, l: number, colour: PalToken, tilt?: readonly [number, number, number], flame?: true) => void;
+type Box = (x: number, y: number, z: number, w: number, h: number, l: number, colour: PalToken, tilt?: readonly [number, number, number], flame?: true, light?: number) => void;
 
 function vase(b: Box, x: number, y: number, body: PalToken, tall: number, seams: number) {
   b(x, y, 0, 3, 1, 3, body);
@@ -159,6 +163,7 @@ const SHAPES: Readonly<Record<HomePropKind, (b: Box) => void>> = {
     for (const s of [-1, 1]) {
       b(s * 25.4, 0.4, -19.6, 2, 47, 22.6, 'copper.hi');
       b(s * 24.6, 4, -19.6, 1.4, 17, 17, 'copper.base'); b(s * 24.6, 26, -19.6, 1.4, 17, 17, 'copper.base');
+      lamp(b, s * 28, 24, -86);
     }
     arch(b);
   },
@@ -178,7 +183,7 @@ const SHAPES: Readonly<Record<HomePropKind, (b: Box) => void>> = {
   fire: b => {
     for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; b(Math.cos(a) * 10, 16, Math.sin(a) * 10, 5, 4, 5, k % 2 ? 'mat.stone.base' : 'mat.stone.dark', [0, a, 0]); }
     b(0, 17, 0, 15, 3, 3, 'mat.rootbark.base', [0, 0.7, 0]); b(0, 18.5, 0, 15, 3, 3, 'mat.rootbark.dark', [0, -0.7, 0]);
-    b(0, 19, 0, 11, 8, 11, 'light.ember', [0, 0.4, 0], true); b(0.8, 24, 0, 7, 10, 7, 'light.gold', [0, 0.1, 0], true); b(-0.4, 30, 0.6, 3.6, 9, 3.6, 'light.hot', [0, 0.6, 0], true);
+    b(0, 19, 0, 11, 8, 11, 'light.ember', [0, 0.4, 0], true); b(0.8, 24, 0, 7, 10, 7, 'light.gold', [0, 0.1, 0], true, CAMP_LIGHT); b(-0.4, 30, 0.6, 3.6, 9, 3.6, 'light.hot', [0, 0.6, 0], true);
     b(-4, 25, 3, 3, 6, 3, 'light.gold', [0, 0.3, 0], true);
   },
   bundle: b => {
@@ -191,7 +196,14 @@ const SHAPES: Readonly<Record<HomePropKind, (b: Box) => void>> = {
   },
 };
 
+function lamp(b: Box, x: number, y: number, z: number) {
+  b(x, y - 3, z, 2, 6, 3, 'mat.rootbark.base');
+  b(x, y, z + 3, 5, 3, 5, 'copper.base'); b(x, y + 3, z + 3, 6, 1, 6, 'copper.hi');
+  b(x, y + 4, z + 3, 3, 4, 3, 'light.ember', [0, 0, 0], true, LAMP_LIGHT); b(x, y + 8, z + 3, 1.6, 3, 1.6, 'light.hot', [0, 0, 0], true);
+}
+
 function arch(b: Box) {
+  for (const s of [-1, 1]) lamp(b, s * 35, 28, 9);
   const z = 8;
   for (const s of [-1, 1]) b(s * 27, 0, z + 0.8, 5, 53, 2, 'limestone.hi');
   b(0, 48.4, z + 0.8, 59, 6, 2, 'limestone.hi');
@@ -201,11 +213,11 @@ function arch(b: Box) {
 export function homePieces(prop: HomeProp): HomePiece[] {
   const out: HomePiece[] = [], yaw = Math.atan2(prop.fx, prop.fz), cos = Math.cos(yaw), sin = Math.sin(yaw);
   const sided = prop.kind.includes('false-door') || prop.kind === 'real-door' ? (prop.fz < 0 || prop.fx > 0 ? -1 : 1) : 1;
-  SHAPES[prop.kind]((x0, y, z, w, h, l, colour, tilt = [0, 0, 0], flame) => {
+  SHAPES[prop.kind]((x0, y, z, w, h, l, colour, tilt = [0, 0, 0], flame, light) => {
     const x = x0 * sided;
     out.push({
       pos: [prop.x + 0.5 + (x * cos + z * sin) * T, prop.d + (y + h / 2) * T, prop.z + 0.5 + (-x * sin + z * cos) * T],
-      size: [w * T, h * T, l * T], tilt: [tilt[0], tilt[1] + yaw, tilt[2] * sided], colour, ...(flame ? { flame } : {}),
+      size: [w * T, h * T, l * T], tilt: [tilt[0], tilt[1] + yaw, tilt[2] * sided], colour, ...(flame ? { flame } : {}), ...(light ? { light } : {}),
     });
   });
   return out;
@@ -227,6 +239,7 @@ type Boxes = THREE.InstancedMesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
 class DressedHome {
   private body: Boxes | null = null;
   private flame: Boxes | null = null;
+  private lights: readonly HomePiece[] = [];
   private shown = '';
   private readonly parts: readonly { prop: HomeProp; pieces: HomePiece[] }[];
 
@@ -254,6 +267,7 @@ class DressedHome {
     this.dispose();
     this.shown = key;
     const pieces = live.flatMap(p => p.pieces);
+    this.lights = pieces.filter(p => p.light);
     this.body = this.build(pieces.filter(p => !p.flame), this.kit.body);
     this.flame = this.build(pieces.filter(p => p.flame), this.kit.flame);
   }
@@ -279,7 +293,12 @@ class DressedHome {
     if (this.flame && this.home.place === 'road') this.flame.scale.y = still ? 1 : 1 + 0.05 * flicker(time);
   }
 
+  lightsInto(into: LightCandidates, strength: number) {
+    for (const { pos: [x, d, z], light } of this.lights) into.add(x, this.surfaceY + d, z, light!, pal('light.ember'), HOME_LIGHT_ENERGY * strength);
+  }
+
   dispose() {
+    this.lights = [];
     for (const mesh of [this.body, this.flame]) {
       if (!mesh) continue;
       this.root.remove(mesh);
@@ -321,6 +340,11 @@ export class HomeFittings {
       }
     }
     for (const home of this.near) home.breathe(this.time, still);
+  }
+
+  lightsInto(into: LightCandidates, still = false) {
+    const strength = still ? 1 : 1 + 0.05 * flicker(this.time);
+    for (const home of this.near) home.lightsInto(into, strength);
   }
 
   dispose() {

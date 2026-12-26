@@ -17,8 +17,8 @@ Generation 66 ([#1283](https://github.com/yeagob/sotano/issues/1283)). **Propose
 | Cartographer | Mountain, the chamber inside the entrance | A chart table, a wall chart with one framed blank, two sighting stones |
 | Listener | Ice, a free western chamber | Two seats that face each other, a copper whorl on the wall between them |
 | Echo | Ice, a free north-eastern chamber | One bell three times: copper, pale stone, ice |
-| Boundary | Desert, a room carved off the hall behind the breakable gate | A carved door, and on the back wall the outline of a door that was never cut |
-| Trickster | Desert, around chest `desert:gallery-1` | Three painted doors on solid walls, a real door frame on an open passage |
+| Boundary | Desert, a room carved off the hall behind the breakable gate | A carved door between two cup lamps, and on the back wall the outline of a door that was never cut, between two more |
+| Trickster | Desert, the passages next to chest `desert:gallery-1` | Three painted doors on solid walls and a real door frame on an open passage, chosen so that one spot shows as many of the four as it can. The real way never opens on the chest's chamber |
 | Wanderer | The road, 720 to 1 040 blocks from the tree | A strip of road, a fire, a bundle, a seat and a post with ten marks |
 
 The Wanderer's way is `fork('presence', 'home', 'way')`, one of the four landmarks. The camp takes the flattest dry stretch of that way. The ice homes take the nearest chamber that has a closed wall and no chest, altar, station or entrance. If a seed had none, that home would be missing and the run would go on.
@@ -37,7 +37,7 @@ Its nine cells are closed wood in the formula. Opening it is an ordinary logged 
 
 ## Decoration
 
-`src/render/home-fittings.ts` draws the small pieces: one instanced batch for a home within 72 blocks, released beyond 92. The camp's flame and the eye over the Boundary's door are a second batch. There is no collision. A piece hides when the block that holds it is gone, checked every 0.4 seconds, and the door's leaves follow its cells. The largest home, the Mender's, has 61 boxes (732 triangles).
+`src/render/home-fittings.ts` draws the small pieces: one instanced batch for a home within 72 blocks, released beyond 92. The flames, and the eye over the Boundary's door, are a second batch. `lightsInto` offers the lit flames to the dynamic lights ([LIGHTING.md](../art/LIGHTING.md) §5). There is no collision. A piece hides when the block that holds it is gone, checked every 0.4 seconds, and the door's leaves follow its cells. The largest home, the Mender's, has 61 boxes (732 triangles).
 
 ## Checks
 
