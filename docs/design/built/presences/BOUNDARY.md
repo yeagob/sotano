@@ -20,11 +20,19 @@ The Boundary is a tall, calm column of limestone that keeps the vault it stands 
 - **Guard.** It keeps the vault chest: that chest opens through the Sanctuary, the meditation app the Boundary opens when the player walks up to it, not for keys. The player takes a quick reward at once or meditates for the better one; the ✕ on its first screen means not now (no reward, the chest stays locked, it opens again later). See [MEDITATION-APP.md](MEDITATION-APP.md).
 - **Tutorial.** The same Boundary stands directly above the unlocked treasure chest in the Roots. It has no ring there; approaching the chest opens the Sanctuary, and the Boundary dissolves when the chest opens. It faces the start room, the way the player came in (its yaw is set on placement, `e.face` in `activate` in `src/game/game.ts`).
 
+## Look
+
+A limestone arch with two closed leaves and one eye in its keystone: a door that knows when to stay shut (`boundary-light.ts`). Limestone only, with the cold eye as its accent.
+
+- **Calm.** The leaves are closed and a stone lid half covers the eye.
+- **Positive intention.** The lid lifts, the eye smiles and the leaves come ajar. **Negative intention.** The lid covers the whole eye.
+- **Awake.** The lid is up, the eye is fixed on the player and the leaves stand ajar. Before each cube the eye narrows and brightens and the leaves shut; the body never swells.
+- **Farewell.** Both leaves open wide: the way is free.
+
 ## Open questions
 
 - **Kind.** The design (approved 2026-10-29) calls the Boundary a creature that is provoked and not a projection: it does not release, it settles. The code makes it a projection with the armour that prevents any hurt, and the design's creature list does not include it. Which one? The design's wording is in [not-built/presences](../../not-built/presences/README.md) only as a note; the owner decides.
 - **Holding a door.** A woken Boundary in a vault is hostile. Check in play whether it can hold a door or a room shut; the room is cleared from the start, so the seal does not run.
 - **The ring.** Two blocks around the centre is a small sanctuary. The design asks for the ring to be the only thing the player must break, and to be put back. Check the feel of rebuilding it.
-- **Look.** The design calls its look a first draft for the art gate. It has not passed the gallery review.
 
 - **Body.** The Boundary has a body the player cannot walk through, like the presences. It answers no words, and it speaks only the one card of a broken ring: it is a guardian, not a presence that talks.
