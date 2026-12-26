@@ -32,6 +32,7 @@ import { barLove, barShare, barTop } from '../combat/polarity';
 import { addEyeGlow, hasEyeGlow } from '../render/eye-glow';
 import { attachBeingFacetLight } from '../render/being-facet-light';
 import { FRIENDLY_GLOW, FRIENDLY_LIGHT_TOKEN, friendlyBreath, givesFriendlyLight } from '../render/friendly-light';
+import { RESIDENT } from '../content/presences/castle-homes';
 import { FROST_GLOW, frostColour, isFrosted, takesFrost } from '../render/frost-tint';
 
 const GRAVITY = 26;
@@ -784,7 +785,7 @@ export class Enemies {
       // a presence with no room (the Gardener, room -1, game.ts spawnGardener) has no room to walk in, no leash and no
       // flow field: it stands where it was placed. Without this the room lookups below throw every frame and the
       // rest of the frame (debris, cracks) never runs.
-      if (!host.room(e.room)) { b.vx = 0; b.vz = 0; this.draw(e); continue; }
+      if (!host.room(e.room)) { if (!e.tags.has(RESIDENT)) { b.vx = 0; b.vz = 0; } this.draw(e); continue; }
       // a creature hidden by a hit waits for its room to clear; a projection that hides on its own
       // (Avoidance shut, Pretence) keeps thinking, or it would never come out and its room would
       // stay sealed with nothing left to shoot (issue #301)

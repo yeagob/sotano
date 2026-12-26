@@ -4,6 +4,7 @@
 // A projection (faction 'projection') never gives light, and neither does a wall (the Boundary) or a dead, hidden or
 // still-materialising body. Light is a candidate of the shared slots, so it loses to any practice or intention near the eye.
 
+import { RESIDENT } from '../content/presences/castle-homes';
 import { pal, type PalToken } from '../content/palette';
 import type { LightCandidates } from './dynamic-lights';
 
@@ -26,6 +27,7 @@ export const FRIENDLY_BREATH_RAD = 1.2;
 
 /** What the rule reads from an enemy: its side, its tags, and whether it lives, shows and has materialised. */
 export interface FriendlyBody {
+  readonly def?: string;
   readonly faction: string;
   readonly alive: boolean;
   readonly hidden: boolean;
@@ -41,7 +43,7 @@ export interface FriendlyBody {
 export function givesFriendlyLight(e: FriendlyBody): boolean {
   if (!e.alive || e.hidden || e.spawning > 0) return false;
   if (e.faction === 'self') return true;
-  return e.faction === 'neutral' && (e.tags.has('presence') || e.tags.has('creature'));
+  return e.faction === 'neutral' && (e.tags.has('presence') || (e.tags.has(RESIDENT) && e.def !== 'boundary') || e.tags.has('creature'));
 }
 
 /** The energy factor of a friend's breath at `time`, for the body `id`: between 1 − FRIENDLY_BREATH_DEPTH and 1. */

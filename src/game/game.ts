@@ -96,6 +96,8 @@ import { PortFittings } from '../render/port-fittings';
 import { HARBOUR_RAY, HarbourReefs, saltwater } from './harbour-ray';
 import { HARBOUR_SHARK, HarbourShark } from './harbour-shark';
 import { MOUNTAIN_LIFE, MountainWildlife } from './mountain-wildlife';
+import { CastleResidents, isResident, residentPlaces } from './castle-residents';
+import { RESIDENT } from '../content/presences/castle-homes';
 import { MOUNTAIN_WILDLIFE } from '../content/enemies/mountain-wildlife';
 import { poseMountainWildlife } from '../render/mountain-wildlife';
 import { wuWeiAttackKind, wuWeiDamage } from '../physics/wu-wei';
@@ -334,6 +336,7 @@ const CATALOGUE_ERRORS = validateCatalogue(ITEMS, SYNERGIES);
 for (const e of CATALOGUE_ERRORS) console.error('[items]', e);
 
 const MAX_CUBES = IS_TOUCH ? 1000 : 2000;
+const RESIDENT_AVOIDS = new Set([MAT.chest, MAT.chestopen, MAT.pedestal, MAT.kitchen, MAT.alembic]);
 const DUNGEON_FOG = new THREE.Color(pal('fog.f1'));
 const VOID_FOG = new THREE.Color(pal('fog.warm'));
 const VOID_FAR = 90;
@@ -851,6 +854,7 @@ export class Game {
   private harbourSharks: HarbourShark[] = [];
   private marineAllies = new Set<string>();
   private mountainWildlife: MountainWildlife | null = null;
+  private castleResidents: CastleResidents | null = null;
   private portFittings: PortFittings | null = null;
   private habitatSeed = 0;
   /** The genocide route was taken this run: every creature of the tree killed (HABITATS.md "The genocide route"). */
@@ -1387,6 +1391,7 @@ export class Game {
     this.harbourSharks = SHARK_LANES
       .flatMap(([offshore,along],i) => this.newHarbourShark(sandbox !== null, offshore, along, i) ?? []);
     this.mountainWildlife = this.newMountainWildlife(sandbox !== null);
+    this.castleResidents = this.newCastleResidents(sandbox !== null);
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
     this.iceGuards = this.newIceGuards(sandbox !== null);
     this.wormKnifeLaid = false;
@@ -3079,7 +3084,7 @@ export class Game {
       }),
       // runs before install: the fields still hold the world being left
       clearTransient: () => {
-        if (this.below) { this.harbour?.clear(); for (const shark of this.harbourSharks) shark.clear(); this.portFittings?.dispose(); this.mountainWildlife?.clear(); }
+        if (this.below) { this.harbour?.clear(); for (const shark of this.harbourSharks) shark.clear(); this.portFittings?.dispose(); this.mountainWildlife?.clear(); this.castleResidents?.clear(); }
         this.intents.clear(); this.particles.clear(); this.blasts.clear(); this.enemies.clearHazards(); this.missiles.clear();
         // the sky's hindrances run only in the sky: they end as it is left
         if (this.realm === 'sky') this.sky?.leave();
@@ -3922,7 +3927,7 @@ export class Game {
     const p = this.player;
     // a sky actor has no health the dungeon can take, and no Enemies entry to hurt (SKY.md §5.2)
     if (t.kind === 'sky') return false;
-    if (!t.alive || t.spawning > 0 || amount <= 0) return false;
+    if (!t.alive || t.spawning > 0 || amount <= 0 || isResident(t)) return false;
     if (t === p && p.invulnT > 0) return false;
     if (t === p && p.starT > 0 && kind !== 'toll') return false;
     if (t === p && p.shielded && kind !== 'toll') return false;
@@ -5020,6 +5025,39 @@ export class Game {
     });
   }
 
+  private newCastleResidents(sandbox: boolean): CastleResidents | null {
+    const t = this.dw.terrain;
+    if (!t || sandbox || this.backdropOnly) return null;
+    return new CastleResidents(residentPlaces(t.biomes.outerLandmarks, t.surfaceY), {
+      ground: {
+        solid: (x, y, z) => this.solid(x, y, z),
+        floor: (x, y, z) => this.solid(x, y, z) && !RESIDENT_AVOIDS.has(this.world.get(x, y, z)),
+        dry: (x, y, z) => !this.elementAt(x, y, z),
+      },
+      random: id => this.rng.fork('presence', 'castle', id),
+      spawn: (home, x, y, z) => {
+        const def = home.id === 'boundary' ? boundaryDef : PRESENCE_BY_ID.get(home.id)!;
+        const e = this.enemies.spawn(def, this.actors.newId(), -1, x, y, z, birthHp(def), def.speed, 0, new Set([RESIDENT]));
+        e.faction = 'neutral';
+        e.spawning = 0;
+        this.actors.add(e);
+        return e;
+      },
+      remove: e => this.removeHabitatMember(e),
+      sees: e => {
+        const p = this.player.body, b = e.body, y = p.y + this.player.eyeHeight;
+        const dx = b.x - p.x, dy = b.y + b.h * 0.8 - y, dz = b.z - p.z;
+        return !raycastVoxels((x, yy, z) => this.solid(x, yy, z), p.x, y, p.z, dx, dy, dz, Math.hypot(dx, dy, dz));
+      },
+      greet: (_e, home) => {
+        if (!home.greeting.length) return true;
+        if (this.hud.bannerOpen || this.input.modal || !this.player.alive) return false;
+        this.hud.presenceCard(`presence.${home.id}.name`, home.greeting);
+        return true;
+      },
+    });
+  }
+
   private updateHabitats(dt: number) {
     const b = this.player.body, t = this.biomeTerrain();
     if (t && this.dw.terrain?.voidAt(Math.floor(b.x), Math.floor(b.z)) && !this.dw.terrain.beyondEdge(b.x, b.z)) this.habitats.watchBiomes(dt, t, this.habitatSeed, b.x, b.z);
@@ -5028,6 +5066,7 @@ export class Game {
     for (const shark of this.harbourSharks) shark.update(dt, b, b.h, this.player.eyeHeight);
     this.mountainWildlife?.setFaith(this.inventory.has('selfefficacy'));
     this.mountainWildlife?.update(dt,b,b.y>=SURFACE_Y,this.player.alive&&!this.player.ghost&&!this.player.flying&&!this.player.carried);
+    this.castleResidents?.update(dt, b);
     if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
   }
 
@@ -9082,12 +9121,12 @@ export class Game {
   private hearPresences(x: number, y: number, z: number, polarity: Polarity, flight?: object) {
     this.showPresenceReactions(x, z, polarity);
     for (const e of this.enemies.list) {
-      if (!e.alive || !e.tags.has('presence') || !e.tags.has('met') || this.elderStory?.enemyId === e.id) continue;
+      if (!e.alive || !(e.tags.has('presence') || isResident(e)) || !e.tags.has('met') || this.elderStory?.enemyId === e.id) continue;
       const reaction = presenceReaction(polarity, Math.hypot(e.body.x - x, e.body.z - z));
       if (reaction === 'lift') e.tags.delete('silent');
       if (reaction !== 'silence' || e.tags.has('silent')) continue;
       e.tags.add('silent');
-      if (!e.tags.has('spoke')) {
+      if (!e.tags.has('spoke') && e.def !== boundaryDef.id) {
         e.tags.add('spoke');
         this.hud.presenceCard(PRESENCE_TALK[e.def as PresenceId].name, [PRESENCE_TALK[e.def as PresenceId].silent]);
       }
@@ -9854,7 +9893,7 @@ export class Game {
   private syncTricksterVisibility() {
     const hidden = !tricksterVisible(this.heartsHeld());
     for (const e of this.enemies.list) {
-      if (e.alive && e.def === 'trickster' && e.hidden !== hidden) this.enemies.hide(e, hidden);
+      if (e.alive && e.def === 'trickster' && !isResident(e) && e.hidden !== hidden) this.enemies.hide(e, hidden);
     }
   }
 
@@ -10060,7 +10099,7 @@ export class Game {
    *  materials are the record of its exchange (gardenGiven, kept in the save): when all three are given it has left (owner,
    *  #640), so the placed one leaves again; a partial give keeps its place, with the materials it already holds. */
   private restoreGardener(saved: readonly (readonly [number, number[]])[]) {
-    const gardener = this.enemies.list.find(e => e.alive && e.def === 'gardener' && e.room === -1);
+    const gardener = this.enemies.list.find(e => e.alive && e.def === 'gardener' && e.room === -1 && !isResident(e));
     const given = [...new Set(saved.flatMap(([, ms]) => ms))];
     if (!gardener) return;
     if (!given.length) { this.gardenGiven.clear(); return; }
@@ -10097,7 +10136,7 @@ export class Game {
   private pushPresences() {
     const b = this.player.body;
     for (const e of this.enemies.list) {
-      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary'))) continue;
+      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary') || isResident(e))) continue;
       // the box the presence is hit with, not its birth size (#102)
       if (b.y + b.h <= e.body.y || b.y >= e.body.y + e.body.h) continue;
       const at = pushedOut(b.x, b.z, e.body.x, e.body.z, e.body.hw / 2 + b.hw);

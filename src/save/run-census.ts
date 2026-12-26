@@ -112,7 +112,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   floors: R('carved again in world.floors order'), rooms: R('from the floors'), seedCode: R('from the seed'),
   dressing: R('the lamps and decals, rebuilt from the world as each floor is carved; not saved; a torch\'s shot brightness (light-steps.ts) is back at its base with each floor, run and load'),
   roomLight: R('the room light of the world, rebuilt with each world; not saved'),
-  tree: R('stories grown again in world.stories order'), habitats: R('planStoryLife on growth'), habitatSeed: R('a fork'),
+  tree: R('stories grown again in world.stories order'), habitats: R('planStoryLife on growth'), habitatSeed: R('a fork'), castleResidents: R('placed again from the castle plans and CASTLE_HOMES'),
   courses: R('on growth'), watersWoken: R('on growth'), bossUsed: R('carve order'), boundaryRing: R('activate'),
   leavesGift: R('laid at start; matched to the saved pickups'), branchGifts: R('laid at start; matched to the saved pickups'),
   rootsSpots: R('drawn at start; their pickups matched'), call: R('from the mastery level'), stoneBlock: R('hangRoots'),
