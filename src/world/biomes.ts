@@ -1,5 +1,6 @@
 import { OUTER_LANDMARK_KEYS, overlapStructures, ownOuterLandmarks, type OuterLandmarks, type Structure } from './outer-landmark';
 import { AIR, MAT } from '../content/materials';
+import type { PresenceHome } from './presence-homes';
 import { portApneaSeabed } from './port-apnea';
 import { hash3 } from '../core/rng';
 import { RELIEF_LOW, SEA, topMaterial, vnoise } from './void';
@@ -60,6 +61,8 @@ export class Biomes {
   readonly village: { x: number; z: number };
   readonly structures: Structure[];
   private landmarks?: OuterLandmarks;
+  private owned: readonly PresenceHome[] = [];
+  get homes(): readonly PresenceHome[] { return this.owned; }
   get outerLandmarks(): OuterLandmarks | undefined { return this.landmarks; }
   private readonly phase: number[];
   private readonly houses: House[];
@@ -116,6 +119,15 @@ export class Biomes {
     }
     this.structures.splice(0, this.structures.length, ...kept);
     this.landmarks = owned;
+  }
+
+  attachHomes(homes: readonly PresenceHome[], camp?: Structure): void {
+    if (camp) {
+      const crossed = this.structures.find(s => overlapStructures(camp, s));
+      if (crossed) throw new Error(`Overlapping homes: ${camp.key}, ${crossed.key}`);
+      this.structures.push(camp);
+    }
+    this.owned = homes;
   }
 
   radial(x: number, z: number): number {

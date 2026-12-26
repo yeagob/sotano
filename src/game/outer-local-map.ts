@@ -4,6 +4,7 @@ import { BIOME } from '../world/biomes';
 import type { OuterLandmarks, OuterLandmarkKey } from '../world/outer-landmark';
 
 export const OUTER_MAP_RADIUS = 15;
+const MARK_CLEAR = 2;
 export interface OuterMapCell { x: number; z: number; wall: boolean; supported: boolean }
 
 /** Prefer the nearest real structure within a viewport of its footprint (including approaches).
@@ -42,9 +43,11 @@ export function outerMapNextSample(moved: boolean): number { return moved ? 0.2 
 export interface OuterMapMark { x: number; z: number; castle: boolean; followed: boolean }
 
 export function outerMapMarks(x: number, z: number, places: readonly { id: string; castle: boolean; x: number; z: number }[], followed: string | null): OuterMapMark[] {
-  return places.map(p => {
+  const marks = places.map(p => {
     const dx = p.x - Math.floor(x), dz = p.z - Math.floor(z), reach = OUTER_MAP_RADIUS - 1, over = Math.max(Math.abs(dx), Math.abs(dz)) / reach;
     const k = over > 1 ? 1 / over : 1;
     return { x: Math.round(dx * k), z: Math.round(dz * k), castle: p.castle, followed: p.id === followed };
   }).sort((a, b) => Number(a.followed) - Number(b.followed) || Number(a.castle) - Number(b.castle));
+  const way = marks.find(q => q.followed);
+  return marks.filter(q => !way || q === way || Math.max(Math.abs(q.x - way.x), Math.abs(q.z - way.z)) > MARK_CLEAR);
 }

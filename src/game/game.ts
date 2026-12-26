@@ -93,12 +93,13 @@ import { SolidBreath } from '../physics/solid-breath';
 import { Pickups, PICKUP_GRAVITY, reachesItem, type Pickup, type PickupType } from '../entities/pickups';
 import { divingVisibility, FREEDIVING_ID } from '../content/items/freediving';
 import { PortFittings } from '../render/port-fittings';
+import { HomeFittings } from '../render/home-fittings';
 import { HARBOUR_RAY, HarbourReefs, saltwater } from './harbour-ray';
 import { HARBOUR_SHARK, HarbourShark } from './harbour-shark';
 import { MOUNTAIN_LIFE, MountainWildlife } from './mountain-wildlife';
 import { isResident, PresenceResidents, residentPlaces, type Visit } from './presence-residents';
 import { HomeMeetings } from './home-meetings';
-import { homeSites, type HomeSite } from '../world/presence-homes';
+import { homeSites, presenceHomes, type HomeSite } from '../world/presence-homes';
 import { castleEntered, followedWay, GUIDES, guidePlaces, nextWay, placeName, type GuidePlace, type WayCue } from './guides';
 import {
   echoAtHome, HOME_ASK, HOME_BUILD_REACH, HOME_CALM_REACH, HOME_GARDEN, HOME_QUESTION, HOME_WALK_CELLS, homeElderPage, homeGardenAsks, homeGift, homeGreeting,
@@ -862,6 +863,7 @@ export class Game {
   private marineAllies = new Set<string>();
   private mountainWildlife: MountainWildlife | null = null;
   private homeResidents: PresenceResidents | null = null;
+  private homeFittings: HomeFittings | null = null;
   private homeMeetings = new HomeMeetings();
   private homeLap: { lap: WanderLap; cells: number } | null = null;
   private portFittings: PortFittings | null = null;
@@ -1401,6 +1403,8 @@ export class Game {
       .flatMap(([offshore,along],i) => this.newHarbourShark(sandbox !== null, offshore, along, i) ?? []);
     this.mountainWildlife = this.newMountainWildlife(sandbox !== null);
     this.homeResidents = this.newHomeResidents(sandbox !== null);
+    this.homeFittings?.dispose();
+    this.homeFittings = this.homeResidents ? new HomeFittings(this.dungeonRoot, presenceHomes(this.dw.terrain), SURFACE_Y, (x, y, z) => this.world.get(x, y, z), m => this.roomLight?.attach(m)) : null;
     this.homeMeetings.restore(undefined);
     this.homeLap = null;
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
@@ -3104,7 +3108,7 @@ export class Game {
       }),
       // runs before install: the fields still hold the world being left
       clearTransient: () => {
-        if (this.below) { this.harbour?.clear(); for (const shark of this.harbourSharks) shark.clear(); this.portFittings?.dispose(); this.mountainWildlife?.clear(); this.homeResidents?.clear(); }
+        if (this.below) { this.harbour?.clear(); for (const shark of this.harbourSharks) shark.clear(); this.portFittings?.dispose(); this.homeFittings?.dispose(); this.mountainWildlife?.clear(); this.homeResidents?.clear(); }
         this.intents.clear(); this.particles.clear(); this.blasts.clear(); this.enemies.clearHazards(); this.missiles.clear();
         // the sky's hindrances run only in the sky: they end as it is left
         if (this.realm === 'sky') this.sky?.leave();
@@ -5084,6 +5088,7 @@ export class Game {
     this.mountainWildlife?.update(dt,b,b.y>=SURFACE_Y,this.player.alive&&!this.player.ghost&&!this.player.flying&&!this.player.carried);
     this.updateEntered();
     this.homeResidents?.update(dt, b);
+    this.homeFittings?.update(dt, b.x, b.y, b.z, prefersReducedMotion());
     if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
   }
 
@@ -9334,7 +9339,7 @@ export class Game {
 
   wayCompass(): WayCue | null {
     const id = followedWay(this.homeMeetings);
-    if (id === null || !this.outdoors()) return null;
+    if (id === null || !this.aboveRoots()) return null;
     const place = this.guidePlaces().find(q => q.id === id), { x, z } = this.player.body;
     return place ? { id, bearing: compassBearing({ x, z }, { x: place.x + 0.5, z: place.z + 0.5 }, this.player.yaw, 2) } : null;
   }
@@ -10001,14 +10006,18 @@ export class Game {
     return prescienceFrame({ x, z }, this.player.yaw, { x: terrain.cx + 0.5, z: terrain.cz + 0.5 }, terrain.biomes.outerLandmarks, this.exteriorMapZone());
   }
 
-  private outdoors(): boolean {
+  private aboveRoots(): boolean {
     const terrain = this.dw?.terrain;
     if (!terrain || this.player.dead || !this.below || this.world !== this.dw) return false;
     const { x, y, z } = this.player.body;
     // Use the local ground, not the dungeon bands: both the coast and high mountain have different elevations.
-    if (y < terrain.groundAt(Math.floor(x), Math.floor(z)) - 3) return false;
+    return y >= terrain.groundAt(Math.floor(x), Math.floor(z)) - 3 && (terrain.voidAt(x, z) || bandOf(y) === SURFACE);
+  }
+
+  private outdoors(): boolean {
+    if (!this.aboveRoots()) return false;
+    const terrain = this.dw.terrain!, { x, y, z } = this.player.body;
     if (terrain.voidAt(x, z)) return true;
-    if (bandOf(y) !== SURFACE) return false;
     const trunk = this.tree.hallSection(Math.max(0, this.tree.storyAt(y))).r;
     return Math.hypot(x - terrain.cx - 0.5, z - terrain.cz - 0.5) > trunk + 0.5;
   }

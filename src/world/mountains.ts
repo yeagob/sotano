@@ -169,7 +169,9 @@ export class Mountains {
     this.biomes = new Biomes(this.noise, cx, cz);
     if (outer) {
       const { village, temple } = this.biomes;
-      this.biomes.attachOuterLandmarks(outer({ seed: this.noise, cx, cz, village, temple, ground: (x, z) => this.heightOf(x, z) }));
+      const plans = outer({ seed: this.noise, cx, cz, village, temple, ground: (x, z) => this.heightOf(x, z) });
+      this.biomes.attachOuterLandmarks(plans);
+      if (plans.presences) this.biomes.attachHomes(plans.presences.homes, plans.presences.camp);
       if (finiteExterior) this.worldEdge = landmarkWorldEdge(this.biomes.outerLandmarks);
     }
   }

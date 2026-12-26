@@ -148,7 +148,12 @@ const EXCHANGE: Record<string, (x: Any, e: Any) => void> = {
   cartographer: x => { x.player.hand = [part('mind')]; tick(x); answer(x); },
   listener: x => { x.player.hand = [part('heart')]; tick(x); answer(x); expect(x.pendingPresenceChoice).toBeNull(); },
   echo: x => { x.startInputs.echoKept = { kind: 'bomb', count: 4 }; tick(x); },
-  boundary: x => { tick(x, 14); },
+  boundary: x => {
+    const door = homeOf(x, 'boundary').door, open = () => door.filter((c: Any) => x.world.get(c.x, c.y, c.z) === 0).length;
+    expect([door.length, open()]).toEqual([9, 0]);
+    tick(x, 14);
+    expect(open()).toBe(9);
+  },
   trickster: x => {
     const max = x.stats.get('maxHearts');
     tick(x); answer(x);
@@ -248,6 +253,13 @@ describe('the ten at home in a whole Game (#1283)', () => {
     expect(followedWay(x.homeMeetings)).not.toBe(way);
     expect(x.stats.get('prescience')).toBe(stat);
     expect(x.prescienceCompass()).toBeNull();
+    const t = x.dw.terrain;
+    for (const [dx, up] of [[0.5, 1], [60, 1]]) {
+      Object.assign(x.player.body, { x: t.cx + dx, y: t.surfaceY + up, z: t.cz + 0.5 });
+      expect(x.wayCompass()?.id).toBe(followedWay(x.homeMeetings));
+    }
+    x.player.body.y = t.surfaceY - 30;
+    expect(x.wayCompass()).toBeNull();
   });
 
   it('gives a home, not a castle, to a player who has Prescience', T, async () => {
@@ -265,10 +277,10 @@ describe('the ten at home in a whole Game (#1283)', () => {
     const plain = g.snapshot(1000) as RunSnapshot;
     expect(plain.extra.homeMeetings).toBeUndefined();
     listen(x);
-    for (const id of ['mender', 'child']) {
+    for (const id of ['mender', 'boundary', 'child']) {
       const e = arrive(x, id);
       tick(x);
-      if (id === 'mender') EXCHANGE.mender(x, e);
+      if (id !== 'child') EXCHANGE[id](x, e);
       else { tick(x); answer(x); x.bus.emit('blockPlaced', { afterPact: false }); }
       x.updateEntered();
     }
@@ -277,12 +289,13 @@ describe('the ten at home in a whole Game (#1283)', () => {
     Object.assign(x.player.body, at);
     settle(g);
     const saved = decodeRunSnapshot(encodeRunSnapshot(g.snapshot(1000) as RunSnapshot))!;
-    expect(saved.extra.homeMeetings).toMatchObject({ met: ['child', 'mender'], done: ['mender'], blocks: 1, entered: ['port'] });
+    expect(saved.extra.homeMeetings).toMatchObject({ met: ['child', 'mender', 'boundary'], done: ['mender', 'boundary'], blocks: 1, entered: ['port', 'desert'] });
     expect(saved.random).toEqual(plain.random);
     const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ'), y = h as Any;
     expect(h.resume(saved)).toEqual({ ok: true });
     expect(y.homeMeetings.snapshot()).toEqual(saved.extra.homeMeetings);
     const { cards } = listen(y);
+    for (const c of homeOf(y, 'boundary').door) expect(y.world.get(c.x, c.y, c.z)).toBe(0);
     const e = arrive(y, 'mender');
     y.player.hand = [part('heart')];
     tick(y);

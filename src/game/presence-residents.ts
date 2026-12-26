@@ -213,7 +213,7 @@ class Resident {
     const gaze = random.range(-Math.PI, Math.PI);
     enemy.face = gaze;
     this.living = {
-      enemy, random, roam: found.roam, rests: found.roam.rests, path: [], spot: 0, beat: 0, pause: random.range(1, 4), glance: 0, gaze, watched: 0,
+      enemy, random, roam: found.roam, rests: found.roam.rests, path: [], spot: -1, beat: 0, pause: random.range(1, 4), glance: 0, gaze, watched: 0,
       loop: null, walked: 0,
     };
   }

@@ -162,6 +162,8 @@ describe('the guides (#1283)', () => {
     const places: GuidePlace[] = [{ id: 'ice', castle: true, x: 900, z: 0 }, { id: 'elder', castle: false, x: 4, z: 3 }];
     const marks = outerMapMarks(0, 0, places, 'ice');
     expect(marks).toEqual([{ x: 4, z: 3, castle: false, followed: false }, { x: OUTER_MAP_RADIUS - 1, z: 0, castle: true, followed: true }]);
+    const crowd: GuidePlace[] = [{ id: 'port', castle: true, x: 900, z: 30 }, ...places, { id: 'echo', castle: false, x: 905, z: 10 }];
+    expect(outerMapMarks(0, 0, crowd, 'ice')).toEqual(marks);
     const map = { kind: 'outer' as const, cells: [], marks };
     expect(starMapSvg(map)).not.toBe(starMapSvg({ ...map, marks: [] }));
     expect(legendRows(map).map(r => r.key)).toEqual(['starmap.legend.you', 'starmap.legend.castle', 'starmap.legend.home']);
