@@ -3927,7 +3927,7 @@ export class Game {
     const p = this.player;
     // a sky actor has no health the dungeon can take, and no Enemies entry to hurt (SKY.md §5.2)
     if (t.kind === 'sky') return false;
-    if (!t.alive || t.spawning > 0 || amount <= 0 || isResident(t)) return false;
+    if (!t.alive || t.spawning > 0 || amount <= 0 || (t !== p && isResident(t))) return false;
     if (t === p && p.invulnT > 0) return false;
     if (t === p && p.starT > 0 && kind !== 'toll') return false;
     if (t === p && p.shielded && kind !== 'toll') return false;
