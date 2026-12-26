@@ -104,6 +104,6 @@ Dispatch: fire hooks run once on a cast before projectile splitting. `intentHit`
 ## Functional coverage and remaining work
 
 - Projectile field/tag propagation: every catalogue item, positive and negative, when the cast is not intentionally cancelled.
-- Targeted combinations: Rule of Three, Bilateral Stimulation, Reframing, Dowsing and Triangulation; beam scenarios for Remember Breathing alone and with Double Helix.
+- Targeted combinations: Rule of Three, Little Dance, Reframing, Dowsing and Triangulation; beam scenarios for Remember Breathing alone and with Double Helix.
 - The generic pairwise event matrix checks for crashes, stat limits and deferred-loop safety, not behavioral correctness.
 - Still needed: independently exercise and verify each relevant fire/impact/bounce/fluid hook and applicable special-weapon path with actual targets and environments; inspect order-sensitive combinations and actual on-screen behavior. Do not mark issue #313 complete on the basis of this inventory or static matrix alone.

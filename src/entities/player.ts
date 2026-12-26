@@ -25,7 +25,7 @@ import { dashCells, irimiDash, DASH_SAMPLE, DASH_TIME } from './dash';
 import { CROUCH_H, CROUCH_SPEED, EYE_CROUCH, EYE_STAND, runSpeedMultiplier, roomToStand, STAND_H, supportedAt } from './stance';
 
 export const EYE = EYE_STAND;
-/** The hand that casts: +1 is the right, -1 the left (Bilateral Stimulation and Spiral Growth take turns). */
+/** The hand that casts: +1 is the right, -1 the left (Little Dance and Spiral Growth take turns). */
 export type CastSide = 1 | -1;
 /** The hand that casts after `side` has cast (the turns of `twinCast`). */
 export const nextCastSide = (side: CastSide): CastSide => (side === 1 ? -1 : 1);
