@@ -19,7 +19,7 @@ describe('the 01L beings keep their pigment in play, not a new world light', () 
       const view = es.viewOf(spawn(es, def, i + 1).id)!;
       expect(view.facetFinish?.value, def.id).toBe(1);
       expect(view.mats.length, def.id).toBeGreaterThan(0);
-      expect(view.mats.every(m => m.customProgramCacheKey().includes('/imagination-facets-1')), def.id).toBe(true);
+      expect(view.mats.every(m => m.customProgramCacheKey().includes('/imagination-facets-2')), def.id).toBe(true);
       for (const { mat } of view.paints) {
         if (mat instanceof THREE.MeshBasicMaterial) expect(mat.customProgramCacheKey()).not.toContain('imagination-facets');
       }
@@ -53,7 +53,8 @@ describe('the 01L beings keep their pigment in play, not a new world light', () 
     expect(shader.uniforms.uBeingFacets).toBe(sw);
     expect(shader.uniforms.dynamicLightPos!.value).toBe(lights.slots.pos);
     expect(shader.uniforms.dynamicLightCol!.value).toBe(lights.slots.col);
-    const parts = ['totalEmissiveRadiance *=', 'vec3 rlN =', 'vec3 dynamicNormal =', 'vec3 pigment =', '#include <tonemapping_fragment>', '#include <fog_fragment>'];
+    const parts = ['totalEmissiveRadiance *=', 'vec3 rlN =', 'vec3 dynamicNormal =', 'vec3 pigment =',
+      'vec3 lit = gl_FragColor.rgb;', 'lit / (1.0 + 1.6 * lightPeak)', 'skin / (1.0 + peak)', '#include <tonemapping_fragment>', '#include <fog_fragment>'];
     let prior = -1;
     for (const part of parts) {
       const at = shader.fragmentShader.indexOf(part);
