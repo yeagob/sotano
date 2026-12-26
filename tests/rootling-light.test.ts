@@ -13,7 +13,7 @@ it('keeps the definition, the animated parts and a small budget', () => {
   });
   const view = buildModel(def, 'black', true, true), cost = drawn(view);
   expect(cost.calls).toBe(8);
-  expect(cost.triangles).toBeLessThanOrEqual(222);
+  expect(cost.triangles).toBeLessThanOrEqual(230); // #1279: smiling eye midpoint, no extra eye draw calls
   expect([...view.parts.keys()].sort()).toEqual(['legL', 'legR', 'tell']);
   expect(view.halos).toHaveLength(0);
   expect(drawn(buildModel({ ...def, model: entry.before, surface: undefined })).calls).toBe(6);

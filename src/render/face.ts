@@ -33,7 +33,7 @@ const BASE: Record<Mood, Expression> = {
   friend: { open: 0.88, slant: -0.25, cheek: 0.24 },
   afraid: { open: 1, slant: -0.7, cheek: 0 },
   // Joy lifts both cheeks into relaxed, level smiling eyes, never the sad inner tilt of touched.
-  happy: { open: 0.94, slant: 0, cheek: 0.54 },
+  happy: { open: 0.94, slant: 0, cheek: 0.66 },
 };
 const PACE: Record<Mood, { blink: number; glance: number; lid: number }> = {
   calm: { blink: 1, glance: 1, lid: 0.16 },
@@ -52,6 +52,7 @@ const EYE_NAMES = new Set(['eye', 'tell', 'core']);
 interface Eye {
   spot: THREE.BufferAttribute;
   from: number;
+  corners: number[];
   at: readonly [number, number, number];
   half: readonly [number, number, number];
   wide: 0 | 2;
@@ -79,6 +80,7 @@ export class Face {
   private now: Expression = { ...BASE.calm };
   private gaze = [0, 0];
   private aim = [0, 0];
+  private arch = 0;
   private lid = 0;
   private shut = 0;
   private count = 0;
@@ -93,8 +95,13 @@ export class Face {
       const room = (k: 0 | 1 | 2, sign: number) => socket ? Math.max(0, Math.min(1.5 * TX, socket.size[k]! / 2 - part.size[k]! / 2 + sign * (socket.pos[k]! - part.pos[k]!))) : 0;
       const mate = seats.filter(s => s.part !== part && s.part.joint === part.joint && Math.abs(s.part.pos[1] - part.pos[1]) <= 1.5 * TX)
         .sort((a, b) => Math.abs(a.part.pos[0] - part.pos[0]) - Math.abs(b.part.pos[0] - part.pos[0]))[0];
+      const count = mesh ? spot.count : 24;
+      const corners = Array.from({ length: count * 3 }, (_, i) => {
+        const axis = i % 3, n = from + Math.floor(i / 3);
+        return ((axis === 0 ? spot.getX(n) : axis === 1 ? spot.getY(n) : spot.getZ(n)) - at[axis]!) / (part.size[axis]! / 2);
+      });
       return {
-        spot, from, at, halo, wide, details: (mesh?.children ?? []).filter(node => node instanceof THREE.Mesh).map(node => ({ node, at: node.position.clone(), scale: node.scale.clone() })), half: [part.size[0] / 2, part.size[1] / 2, part.size[2] / 2],
+        spot, from, at, halo, wide, corners, details: (mesh?.children ?? []).filter(node => node instanceof THREE.Mesh).map(node => ({ node, at: node.position.clone(), scale: node.scale.clone() })), half: [part.size[0] / 2, part.size[1] / 2, part.size[2] / 2],
         inner: wide === 0 && mate ? Math.sign(mate.part.pos[0] - part.pos[0]) : 0,
         room: [room(wide, -1), room(wide, 1), room(1, -1), room(1, 1)],
       };
@@ -132,6 +139,7 @@ export class Face {
     this.now.open += (to.open - this.now.open) * near;
     this.now.slant += (to.slant - this.now.slant) * near;
     this.now.cheek += (to.cheek - this.now.cheek) * near;
+    this.arch += ((mood === 'happy' ? 1 : 0) - this.arch) * near;
     this.gaze[0]! += (Math.max(-1, Math.min(1, aim[0])) * (style.reach ?? 1) - this.gaze[0]!) * turn;
     this.gaze[1]! += (Math.max(-1, Math.min(1, aim[1])) * (style.reach ?? 1) - this.gaze[1]!) * turn;
     this.lid = Math.max(0, this.lid - dt);
@@ -141,18 +149,21 @@ export class Face {
 
   private draw(lid: number) {
     const open = this.now.open * (1 - lid), { slant, cheek } = this.now, [gx, gy] = this.gaze as [number, number];
-    const key = [open, slant, cheek, gx, gy].map(v => v.toFixed(2)).join();
+    const key = [open, slant, cheek, gx, gy, this.arch].map(v => v.toFixed(2)).join();
     if (key === this.last) return;
     this.last = key;
-    for (const { spot, from, at, half, wide, inner, room, halo, details } of this.eyes) {
+    for (const { spot, from, at, half, wide, inner, room, halo, details, corners } of this.eyes) {
       const hw = half[wide], hy = half[1], slim = 1 - 0.18 * Math.abs(gx);
       const dx = gx * ((gx < 0 ? room[0] : room[1]) + hw * 0.18), dy = gy * (gy < 0 ? room[2] : room[3]);
       const low = -hy + 2 * hy * Math.max(cheek, 0.28 * lid);
-      for (let i = from; i < from + 24; i++) {
-        const px = CORNER[(i - from) * 3 + (wide === 0 ? 0 : 2)]!, py = CORNER[(i - from) * 3 + 1]!;
+      // A smiling eye is a small raised arch (∧), not a sad diagonal or a sleepy flat slit.
+      // Its middle and ends lie within the original eye height.
+      const curve = (px: number) => -0.65 * hy * this.arch * Math.abs(px);
+      for (let i = from; i < from + corners.length / 3; i++) {
+        const px = corners[(i - from) * 3 + wide]!, py = corners[(i - from) * 3 + 1]!;
         const drop = inner * px * slant > 0 ? 0.62 * Math.abs(slant) : 0;
         const high = Math.max(low + 0.16 * hy, -hy + 2 * hy * open * (1 - drop));
-        const x = at[wide] + px * hw * slim + dx, y = at[1] + (py > 0 ? high : low) + dy;
+        const x = at[wide] + px * hw * slim + dx, y = at[1] + (py > 0 ? high : low) + dy + curve(px);
         if (wide === 0) spot.setX(i, x); else spot.setZ(i, x);
         spot.setY(i, y);
       }
@@ -164,7 +175,7 @@ export class Face {
         const high = Math.max(low + 0.16 * hy, -hy + 2 * hy * open * (1 - drop));
         node.position.copy(loc);
         node.position[axis] = loc[axis] * slim + dx;
-        node.position.y = low + (loc.y + hy) / (2 * hy) * (high - low) + dy;
+        node.position.y = low + (loc.y + hy) / (2 * hy) * (high - low) + dy + curve(px);
         node.scale.copy(scale);
         node.scale[axis] *= slim;
         node.scale.y *= (high - low) / (2 * hy);
@@ -174,12 +185,6 @@ export class Face {
     }
   }
 }
-
-const CORNER = (() => {
-  const box = new THREE.BoxGeometry(2, 2, 2), list = Array.from(box.getAttribute('position').array);
-  box.dispose();
-  return list;
-})();
 
 export const moodOf = (kin: 'hostile' | 'friend' | 'peace', health: number, pulse: number, hurt: number, touched: number): Mood =>
   hurt > 0 ? 'hurt' : touched > 0 ? 'touched' : kin === 'friend' ? 'friend'

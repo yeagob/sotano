@@ -317,7 +317,10 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
     paints.push({ mat, hostile: new THREE.Color(p.color), frosts });
     if (!p.glow) mats.push(mat as THREE.MeshLambertMaterial);
     else if (p.name === 'tell' || p.name === 'core') tells.push(mat as THREE.MeshBasicMaterial);
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...p.size), mat);
+    // Only the peaceful 01L eyes need a midpoint to form a smiling arch. No new mesh or material.
+    const curved = light && def.kind === 'creature' && isEye(p);
+    const acrossZ = p.size[0] < p.size[2] - 1e-6;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...p.size, curved && !acrossZ ? 2 : 1, 1, curved && acrossZ ? 2 : 1), mat);
     mesh.position.set(...p.pos);
     if (p.rot) mesh.rotation.set(...p.rot);
     else if (p.tilt) mesh.rotation.x = p.tilt;

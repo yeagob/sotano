@@ -36,7 +36,7 @@ it('batches the rigid body and keeps only the lights and sockets apart', () => {
   const view = game();
   expect(meshes(view)).toHaveLength(5);
   expect(drawn(view).calls).toBe(9);
-  expect(drawn(view).triangles).toBeLessThanOrEqual(228);
+  expect(drawn(view).triangles).toBeLessThanOrEqual(242); // #1279: smiling eye midpoint, no extra eye draw calls
   expect([...view.parts.keys()]).toEqual(['tell']);
   expect(view.parts.get('tell')).toHaveLength(2);
   expect(view.halos).toHaveLength(0);
