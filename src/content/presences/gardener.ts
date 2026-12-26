@@ -14,6 +14,7 @@ export default defineEnemy({
   contactDamage: 0,
   cost: 99,
   minFloor: 99,
+  presence: true,
   behaviour: still,
   model: [
     { size: [6 * TX, 12 * TX, 4 * TX], pos: [0, 8 * TX, 0], color: pal('bone.dim'), name: 'body' },

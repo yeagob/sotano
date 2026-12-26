@@ -185,6 +185,8 @@ export const BAR_LIFT = 0.3;
 export const BAR_REVEAL_SECONDS = 4;
 /** A released being shrinks in place. Its game actor is already gone. */
 export const CREATURE_FADE_SECONDS = 0.6;
+export const PRESENCE_FAREWELL_SECONDS = 1.4;
+export const PRESENCE_SHRINK_SECONDS = 0.35;
 const BAR_BOX = new THREE.BoxGeometry(1, 1, 1);
 const BAR_MATS = {
   track: new THREE.MeshBasicMaterial({ color: pal('ink.void') }),
@@ -394,7 +396,7 @@ export class Enemies {
   private boltCued = -1;
   private motes = new MoteBudget();
 
-  private fadingCreatures = new Map<number, { view: View; enemy: Enemy; startScale: THREE.Vector3; left: number }>();
+  private fadingCreatures = new Map<number, { view: View; enemy: Enemy; startScale: THREE.Vector3; left: number; farewell?: boolean }>();
   private carrying = new Map<number, { prizes: Prize[]; left: number }>();
   private shells = new Map<number, ShellState>();
   /** Allies walking to the door the player went through (issue #327): the door's spot in their room and the seconds left. */
@@ -629,13 +631,40 @@ export class Enemies {
     for (const [id, fade] of this.fadingCreatures) {
       const { view, enemy: e, startScale } = fade;
       fade.left = Math.max(0, fade.left - dt);
-      const factor = fade.left / CREATURE_FADE_SECONDS;
+      const factor = Math.min(1, fade.left / (fade.farewell ? PRESENCE_SHRINK_SECONDS : CREATURE_FADE_SECONDS));
       if (factor <= 0) { this.disposeView(view); this.fadingCreatures.delete(id); continue; }
       // Ease smoothly to zero from the exact scale on the last rendered frame; no collider or reward remains.
       view.group.scale.copy(startScale).multiplyScalar(factor * factor * (3 - 2 * factor));
+      if (fade.farewell) {
+        view.rig?.play(e.spec.motion, { dt, state: e.state, stage: e.stage, move: -1, act: 0, pulse: 0, speed: 0,
+          health: barShare(e.hp, e.maxHp), flash: 0, allied: false, kin: 'peace', imagination: true,
+          signs: { ...e.signs, silent: 0, met: 1, leaving: 1 - fade.left / PRESENCE_FAREWELL_SECONDS } }, this.moteOutlet(e, false));
+        continue;
+      }
       view.rig?.play(e.spec.motion, { dt, state: 'move', stage: e.stage, move: -1, act: 0, pulse: 0, speed: 0,
         health: 0, flash: 0, allied: false, kin: 'peace', imagination: true }, null);
     }
+  }
+
+  farewell(e: Enemy): boolean {
+    const view = this.views.get(e.id);
+    const plays = !!e.spec.presence && e.spec.surface === '01L' && !!view?.rig && view.group.visible;
+    this.dissolve(e, plays);
+    const fade = this.fadingCreatures.get(e.id);
+    if (plays && fade) { fade.farewell = true; fade.left = PRESENCE_FAREWELL_SECONDS; }
+    return plays;
+  }
+
+  presenceIntention(e: Enemy, positive: boolean) {
+    if (e.spec.presence) this.views.get(e.id)?.rig?.reactToIntention(positive);
+  }
+
+  private waitsForFarewell(e: Enemy): boolean {
+    if (!e.spec.presence) return false;
+    for (const { farewell, enemy } of this.fadingCreatures.values()) {
+      if (farewell && Math.hypot(enemy.body.x - e.body.x, enemy.body.z - e.body.z) < 1 && Math.abs(enemy.body.y - e.body.y) < 2) return true;
+    }
+    return false;
   }
 
   dissolve(e: Enemy, fade = false) {
@@ -1381,7 +1410,7 @@ export class Enemies {
   private buildView(def: EnemyDef, tier: Tier, seed: number): View {
     const v = buildModel(def, tier, !this.caveBatch, !this.caveBatch && (def.surface === '01L' || (def.kind ?? 'projection') === 'projection'), seed);
     // Only the gameplay bodies; the 01L reference viewer, eyes, allied inversion and frost keep their authored look.
-    if (!this.caveBatch && isImaginationBeing({ spec: def })) {
+    if (!this.caveBatch && (isImaginationBeing({ spec: def }) || (def.presence && def.surface === '01L'))) {
       v.facetFinish = { value: 1 };
       for (const m of v.mats) attachBeingFacetLight(m, v.facetFinish);
     }
@@ -1406,6 +1435,7 @@ export class Enemies {
     if (!v) return;
     const b = e.body;
     v.group.position.set(b.x, b.y, b.z);
+    if (e.spec.presence) v.group.visible = !e.hidden && !this.waitsForFarewell(e);
     // face its target (or keep the last heading)
     const you = this.still.has(e.id) ? this.escortHost?.player() : null;
     const t = you ?? (e.targetId >= 0 ? this.host.actor(e.targetId) : undefined);
@@ -1473,12 +1503,17 @@ export class Enemies {
     rig.play(e.spec.motion, {
       dt: this.lastDt, state: e.mossRestActive ? 'rest' : e.state, stage: e.stage, move: e.move, act: e.act, pulse: e.pulse,
       speed: Math.hypot(b.vx, b.vz), health: barShare(e.hp, e.maxHp), flash: e.flash, warm: !!e.flashWarm, allied,
-      imagination: isImaginationBeing(e),
-      signs: e.signs, plates: e.spec.shell ? this.shells.get(e.id)?.plates ?? e.spec.shell.plates : undefined,
+      imagination: isImaginationBeing(e) || !!e.spec.presence,
+      signs: e.spec.presence ? { ...e.signs, silent: e.tags.has('silent') ? 1 : 0, met: e.tags.has('met') ? 1 : 0, leaving: 0 } : e.signs, plates: e.spec.shell ? this.shells.get(e.id)?.plates ?? e.spec.shell.plates : undefined,
       kin: allied ? 'friend' : e.faction === 'projection' ? 'hostile' : 'peace',
-    }, this.host.mote && away <= MOTE_REACH ? m => {
+    }, this.moteOutlet(e, allied));
+  }
+
+  private moteOutlet(e: Enemy, allied: boolean) {
+    const away = this.eye ? Math.hypot(this.eye.x - e.body.x, this.eye.z - e.body.z) : 0;
+    return this.host.mote && away <= MOTE_REACH ? (m: MoteSpec) => {
       if (this.motes.take()) this.host.mote!(allied ? { ...m, color: allyColor(m.color) } : m);
-    } : null);
+    } : null;
   }
 
   /** The bar over a hostile projection: unlit, facing the player, in the fog like the body. */

@@ -5,6 +5,9 @@ import { buildModel, paintAllied } from '../../src/entities/enemies';
 import { ENEMIES } from '../../src/content/enemies';
 import { BOSSES } from '../../src/content/bosses';
 import { CREATURES } from '../../src/content/creatures';
+import { PRESENCES } from '../../src/content/presences';
+import boundary from '../../src/content/presences/boundary';
+import { ES } from '../../src/i18n/locales/es';
 import { FROST_GLOW } from '../../src/render/frost-tint';
 import catalogue from '../../docs/art/light-01l/CATALOGUE.md?raw';
 import { pal } from '../../src/content/palette';
@@ -35,11 +38,13 @@ const bg=new T.Mesh(new T.PlaneGeometry(2,2),mat); bg.frustumCulled=false; bg.re
 const sparks=new Particles(scene,200),floor=new T.Plane(new T.Vector3(0,1,0));
 renderer.localClippingEnabled=true;sparks.mesh.material.clippingPlanes=[floor];
 const entries = Object.values(import.meta.glob('./entries/*/*.ts', { eager:true })).map(m => m.default);
-const families = [ENEMIES, BOSSES, CREATURES];
+const families = [ENEMIES, BOSSES, CREATURES, [...PRESENCES, boundary]];
+const PRESENCE = 3, CYCLE = 2.4, FAREWELL = 1.4;
 const names = new Map(catalogue.split('\n').filter(line => line.startsWith('| [')).map(line => {
   const cells=line.split('|').map(x=>x.trim());
   return [cells[3].slice(1,-1),cells[4]];
 }));
+for(const d of families[PRESENCE])names.set(d.id,ES.messages['presence.'+d.id+'.name']);
 const es=!location.search.includes('lang=en'), tr=(a,b)=>es?a:b;
 const $=id=>document.getElementById(id);
 const status = {Pending:tr('Pendiente','Pending'),Reserved:tr('Reservada','Reserved'),'In progress':tr('En proceso','In progress'),'Proposed (WIP)':tr('Propuesta','Proposal'),QA:'QA',
@@ -48,7 +53,7 @@ const states = new Map(catalogue.split('\n').filter(line => line.startsWith('| `
   const cells=line.split('|').map(x=>x.trim());
   return [cells[1].slice(1,-1),cells[4]];
 }));
-const label = id => status[states.get(id) || 'Pending'];
+const label = id => status[states.get(id) || (families[PRESENCE].some(d=>d.id===id) ? 'Proposed (WIP)' : 'Pending')];
 const alive = id => families.some(row=>row.some(d=>d.id===id&&d.motion));
 const redone = id => entries.some(x=>x.id===id);
 const st={id:'distraction',s:5,older:false,t:0,yaw:.6,pitch:.25,finish:0,action:false,orbit:false,mood:0};
@@ -74,7 +79,7 @@ function select(id,finish) {
   pool=[];active=null;sparks.clear();
   function runtime(spec) {
     const root=new T.Group();
-    const view=buildModel(spec,f===0?tier:'black',f!==2&&!ally,spec.surface==='01L'||f===0);
+    const view=buildModel(spec,f===0?tier:'black',f<2&&!ally,spec.surface==='01L'||f===0);
     root.add(view.group);
     paintAllied(view,ally,finish===4);
     for(const m of view.mats){
@@ -86,6 +91,15 @@ function select(id,finish) {
       const dt=t>=last&&t-last<.25?t-last:0;last=t;
       sparks.update(dt);
       if(finish===4)return;
+      if(f===PRESENCE){
+        const at=t%CYCLE, began=dt>0&&at<dt||t===0, leaving=mood===6?Math.min(1,at/FAREWELL):0;
+        if((mood===1||mood===4)&&began)view.rig.reactToIntention(mood===4);
+        view.group.scale.setScalar(mood===6?Math.max(.001,Math.min(1,(1-leaving)*FAREWELL/.35)):1);
+        const awake=spec.kind==='projection'&&mood===7;
+        view.rig.play(spec.motion,{imagination:true,dt,stage:0,move:-1,act:0,speed:extra.state==='walk'?spec.speed:0,health:.5,flash:0,warm:false,kin:awake?'hostile':'peace',allied:false,...extra,
+          pulse:awake?Math.max(0,Math.min(1,(at-1.6)/.8)):extra.pulse??0,signs:{silent:mood===5||mood===1&&at>.45?1:0,met:1,leaving,...extra.signs}},m=>sparks.mote(m));
+        return;
+      }
       const blow=mood===1||mood===4?Math.max(0,.16-t%1.8):0;
       const imagination=f===2&&spec.surface==='01L';
       if(imagination&&(mood===1||mood===4))view.rig.reactToIntention(mood===4);
@@ -113,7 +127,7 @@ function draw({id=st.id,s=st.s,t=0,yaw=-.48,pitch=.23,pulse=0,motion=0,w=innerWi
   const {span,center,f}=current;
   const a=active.root,scale=span*zoom*Math.max(1,1.22*h/w);
   a.rotation.y=yaw;
-  a.position.y=-center*(active.view?.group.scale.y??(1+.2*pulse))+(f===1?0:.012*Math.sin(3*t));
+  a.position.y=f===PRESENCE?-center:-center*(active.view?.group.scale.y??(1+.2*pulse))+(f===1?0:.012*Math.sin(3*t));
   a.position.x=id==='distraction'?.025:0;
   floor.constant=-(f===0?Math.min(-center,-.29*span):a.position.y);
   active.life?.(t,pulse,state,mood);
@@ -121,7 +135,7 @@ function draw({id=st.id,s=st.s,t=0,yaw=-.48,pitch=.23,pulse=0,motion=0,w=innerWi
   const r=scale*.5/Math.tan(camera.fov*Math.PI/360);
   camera.position.set(0,r*Math.sin(pitch),r*Math.cos(pitch));camera.lookAt(0,0,0);
   mat.uniforms.aspect.value=w/h;mat.uniforms.height.value=.5+.5*ground.set(0,f===0?Math.min(-center,-.29*span):a.position.y,0).project(camera).y;
-  mat.uniforms.hue.value.set(...[[.67,.24,1],[.21,.64,1],[.3,.77,.48]][f]);
+  mat.uniforms.hue.value.set(...[[.67,.24,1],[.21,.64,1],[.3,.77,.48],[.86,.72,.45]][f]);
   bg.visible=!iso;renderer.render(scene,camera);
   const {calls,triangles,points}=renderer.info.render;
   return {calls,triangles,points,state};
@@ -149,7 +163,7 @@ function refresh(){
     choose(redone(st.id)?st.id:own?.find(d=>redone(d.id))?.id||'distraction');
   }
   const f=families.findIndex(row=>row.some(d=>d.id===st.id));
-  options(family,tr(['Proyecciones','Jefes','Imaginación'],['Projections','Bosses','Imagination'])
+  options(family,tr(['Proyecciones','Jefes','Imaginación','Presencias'],['Projections','Bosses','Imagination','Presences'])
     .map((v,i)=>[i,v+' · '+listed(i).length]).filter(([i])=>listed(i).length));
   family.value=f;
   const name=d=>es?names.get(d.id):d.name;
@@ -165,9 +179,9 @@ function refresh(){
   $('older').setAttribute('aria-expanded',st.older);
   const archived=st.s>0&&st.s<5;
   const finishes=tr(['Normal','Amarilla','Roja','Aliada','Hielo','Impacto'],['Normal','Yellow','Red','Ally','Frost','Hit']);
-  options(finish,finishes.map((v,i)=>[i,v]).filter(([i])=>f===0||i===0||i>=4||f===1&&i===3));
+  options(finish,finishes.map((v,i)=>[i,v]).filter(([i])=>f===0||i===0||f<PRESENCE&&(i>=4||f===1&&i===3)));
   finish.value=st.finish;finish.hidden=archived;
-  options(feeling,f===2?[[0,tr('Tranquila','Calm')],[1,tr('Recibe una intención negativa','Takes a negative intention')],[2,tr('Asustada','Scared')],[4,tr('Contenta','Happy')]]:tr(['Tranquila','Recibe daño','Furiosa','Casi amiga','Recibe amor'],['Calm','Takes harm','Furious','Almost a friend','Takes love']).map((v,i)=>[i,v]));
+  options(feeling,f===PRESENCE?[[0,tr('Tranquila','Calm')],[4,tr('Intención positiva','Positive intention')],[1,tr('Intención negativa','Negative intention')],[5,tr('En silencio','Silenced')],[6,tr('Despedida','Farewell')],...(st.id==='boundary'?[[7,tr('Despierto','Awake')]]:[])]:f===2?[[0,tr('Tranquila','Calm')],[1,tr('Recibe una intención negativa','Takes a negative intention')],[2,tr('Asustada','Scared')],[4,tr('Contenta','Happy')]]:tr(['Tranquila','Recibe daño','Furiosa','Casi amiga','Recibe amor'],['Calm','Takes harm','Furious','Almost a friend','Takes love']).map((v,i)=>[i,v]));
   feeling.value=st.mood;feeling.hidden=archived;
   $('status').textContent=[st.s===5?'01L':tr('Anterior','Previous')+' · '+looks[st.s],label(st.id),alive(st.id)?'':tr('Animación pendiente','Motion pending'),version.revision].filter(Boolean).join('  ·  ');
   $('act').textContent=tr('Acción','Action');$('act').classList.toggle('active',st.action);

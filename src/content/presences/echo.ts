@@ -1,12 +1,12 @@
 import type { Rng } from '../../core/rng';
 import { isPromised, isUnlockGift } from '../../items/pool';
 import type { ItemDef } from '../../items/types';
-import listener from './listener';
+import { presenceBase } from './base';
 
 // The Echo (docs/design/built/presences/ECHO.md). Its body is the Listener's model until it has its own art (the art
 // agent's follow-up); only its identity and words are its own.
 export default {
-  ...listener,
+  ...presenceBase,
   id: 'echo',
   name: 'The Echo',
   pattern: 'Learning from failure',

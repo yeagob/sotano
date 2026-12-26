@@ -8820,8 +8820,7 @@ export class Game {
   private releaseBoundary(room: number) {
     for (const e of [...this.enemies.list]) {
       if (!e.alive || !e.tags.has('boundary') || e.room !== room) continue;
-      this.particles.burst(e.body.x, e.body.y + 1.5, e.body.z, pal('light.gold'), 16, 2, 0.06);
-      this.enemies.dissolve(e);
+      if (!this.enemies.farewell(e)) this.particles.burst(e.body.x, e.body.y + 1.5, e.body.z, pal('light.gold'), 16, 2, 0.06);
       this.bus.off(null, `actor:${e.id}`);
       this.actors.remove(e.id);
       this.summonMender(room, { x: e.body.x, y: e.body.y, z: e.body.z });
@@ -9081,6 +9080,7 @@ export class Game {
    *  LIFT_REACH, a negative one silences those within SILENCE_REACH. A positive impact also starts the interaction of the
    *  nearest presence or Boundary it reaches (issue #1082), once per flight. */
   private hearPresences(x: number, y: number, z: number, polarity: Polarity, flight?: object) {
+    this.showPresenceReactions(x, z, polarity);
     for (const e of this.enemies.list) {
       if (!e.alive || !e.tags.has('presence') || !e.tags.has('met') || this.elderStory?.enemyId === e.id) continue;
       const reaction = presenceReaction(polarity, Math.hypot(e.body.x - x, e.body.z - z));
@@ -9093,6 +9093,16 @@ export class Game {
       }
     }
     if (polarity === 'positive') this.approachByIntention(x, y, z, flight);
+  }
+
+  private showPresenceReactions(x: number, z: number, polarity: Polarity) {
+    for (const e of this.enemies.list) {
+      if (!e.alive || e.hidden || !e.spec.presence) continue;
+      const distance = Math.hypot(e.body.x - x, e.body.z - z), reaction = presenceReaction(polarity, distance);
+      if (reaction === 'silence' || (reaction === 'lift' && (distance <= TALK_REACH || e.tags.has('silent')))) {
+        this.enemies.presenceIntention(e, reaction === 'lift');
+      }
+    }
   }
 
   /** A positive intention that reaches a presence starts its interaction, as if the player had walked into its zone: the
@@ -10038,8 +10048,7 @@ export class Game {
   /** A presence whose exchange is complete leaves (owner, #640; the Trickster also when its trade is declined): it is removed
    *  from the world, so its silence leaves with it (owner decision on #65: the room returns to normal). */
   private releasePresence(e: Enemy) {
-    this.particles.burst(e.body.x, e.body.y + 1.5, e.body.z, pal('bone.paper'), 14, 1.6, 0.06);
-    this.enemies.dissolve(e);
+    if (!this.enemies.farewell(e)) this.particles.burst(e.body.x, e.body.y + 1.5, e.body.z, pal('bone.paper'), 14, 1.6, 0.06);
     this.bus.off(null, `actor:${e.id}`);
     this.actors.remove(e.id);
     this.contacts.forget(e.id);
