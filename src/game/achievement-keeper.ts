@@ -181,6 +181,13 @@ export class AchievementKeeper {
     this.save();
   }
 
+  spendFade(item: string): void {
+    const kept = this.record.fade?.kept;
+    if (!this.live || this.record.readOnly || kept?.kind !== 'practice' || !kept.pool?.includes(item)) return;
+    kept.pool = kept.pool.filter(id => id !== item);
+    this.save();
+  }
+
   private save(): void {
     const merged = saveMeta(this.record, this.store);
     if (merged) adoptMeta(this.record, merged);

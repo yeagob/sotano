@@ -38,3 +38,13 @@ export function outerMapSlice(x: number, y: number, z: number, solid: (x: number
 /** Bound expensive voxel reads to at most 5 Hz while moving, 2 Hz when still; turning never triggers a read. */
 export function outerMapSampleDue(elapsed: number): boolean { return elapsed <= 0; }
 export function outerMapNextSample(moved: boolean): number { return moved ? 0.2 : 0.5; }
+
+export interface OuterMapMark { x: number; z: number; castle: boolean; followed: boolean }
+
+export function outerMapMarks(x: number, z: number, places: readonly { id: string; castle: boolean; x: number; z: number }[], followed: string | null): OuterMapMark[] {
+  return places.map(p => {
+    const dx = p.x - Math.floor(x), dz = p.z - Math.floor(z), reach = OUTER_MAP_RADIUS - 1, over = Math.max(Math.abs(dx), Math.abs(dz)) / reach;
+    const k = over > 1 ? 1 / over : 1;
+    return { x: Math.round(dx * k), z: Math.round(dz * k), castle: p.castle, followed: p.id === followed };
+  }).sort((a, b) => Number(a.followed) - Number(b.followed) || Number(a.castle) - Number(b.castle));
+}

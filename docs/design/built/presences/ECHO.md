@@ -27,7 +27,7 @@ When the run ends by death, the game draws at random one of three kinds of thing
 - **No deaths on floor 0.** The tutorial floor records nothing.
 - **Older records.** A record saved by an earlier build (a place with no kept thing) reads as no Echo.
 
-The save keeps it as `fade: { floor, kept }`, where `kept` is `{ kind: 'bomb' | 'key', count }` or `{ kind: 'practice', item, pool? }`. The `pool` is optional: a record saved before #518 reads as a kept practice with no pool, and gives its `item` as before. It is kept until the Echo is met.
+The save keeps it as `fade: { floor, kept }`, where `kept` is `{ kind: 'bomb' | 'key', count }` or `{ kind: 'practice', item, pool? }`. The `pool` is optional: a record saved before #518 reads as a kept practice with no pool, and gives its `item` as before. It is kept until the Echo is met. A practice given by the Echo at home ([HOMES.md](HOMES.md)) leaves the `pool`; `item` stays for the Roots.
 
 ## Where it is
 

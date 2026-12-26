@@ -32,7 +32,7 @@ import { barLove, barShare, barTop } from '../combat/polarity';
 import { addEyeGlow, hasEyeGlow } from '../render/eye-glow';
 import { attachBeingFacetLight } from '../render/being-facet-light';
 import { FRIENDLY_GLOW, FRIENDLY_LIGHT_TOKEN, friendlyBreath, givesFriendlyLight } from '../render/friendly-light';
-import { RESIDENT } from '../content/presences/castle-homes';
+import { RESIDENT } from '../content/presences/homes';
 import { FROST_GLOW, frostColour, isFrosted, takesFrost } from '../render/frost-tint';
 
 const GRAVITY = 26;

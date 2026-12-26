@@ -92,6 +92,8 @@ export const ES: Catalog = {
     'starmap.legend.boss': 'El jefe',
     'starmap.legend.cartographer': 'El lugar que marcó el Cartógrafo',
     'starmap.legend.you': 'Tú',
+  'starmap.legend.castle': 'Un castillo',
+  'starmap.legend.home': 'El hogar de una Presencia',
     'starmap.legend.leaves': 'Las Hojas: el anillo en lo alto del árbol',
     'starmap.legend.stair': 'La última escalera, hasta las estrellas',
     'starmap.legend.pad': 'Una estrella: písala y te lleva adelante',

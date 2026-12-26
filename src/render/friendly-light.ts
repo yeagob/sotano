@@ -4,7 +4,7 @@
 // A projection (faction 'projection') never gives light, and neither does a wall (the Boundary) or a dead, hidden or
 // still-materialising body. Light is a candidate of the shared slots, so it loses to any practice or intention near the eye.
 
-import { RESIDENT } from '../content/presences/castle-homes';
+import { RESIDENT } from '../content/presences/homes';
 import { pal, type PalToken } from '../content/palette';
 import type { LightCandidates } from './dynamic-lights';
 

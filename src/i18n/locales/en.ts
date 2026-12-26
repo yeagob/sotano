@@ -182,6 +182,8 @@ const messages = {
   'starmap.legend.boss': 'The boss',
   'starmap.legend.cartographer': 'The place the Cartographer marked',
   'starmap.legend.you': 'You',
+  'starmap.legend.castle': 'A castle',
+  'starmap.legend.home': 'The home of a Presence',
   'starmap.legend.leaves': 'The Leaves: the ring at the top of the tree',
   'starmap.legend.stair': 'The last stair, up to the stars',
   'starmap.legend.pad': 'A star: step on it and it carries you on',

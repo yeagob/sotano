@@ -1,3 +1,7 @@
+import { homeGardenAsks } from '../content/presences/homes';
+import { CHILD_BUILD_BLOCKS } from '../game/build-count';
+import { HOME_IDS, type HomeRecord } from '../game/home-meetings';
+import { OUTER_LANDMARK_KEYS } from '../world/outer-landmark';
 import type { CubeCharge } from '../physics/rapport-charge';
 import { validateEgoCaveEdits } from '../ego/cave-world';
 import { cleanEgoJournalSummary, decodeEgoJournalHandle } from '../ego/dialogue/journal';
@@ -316,6 +320,27 @@ function parseIceGuards(x: unknown, count: number): NonNullable<ExtraPart['iceGu
       state: oneOf(g.state,w,['standing','falling','shattered'] as const), missing };
   });
 }
+function parseHomeMeetings(x: unknown): HomeRecord {
+  const w = 'homeMeetings', o = obj(x, w);
+  const set = <T extends string>(v: unknown, of: readonly T[]) => {
+    const list = arr(v, w, (id, at) => oneOf(id, at, of));
+    return new Set(list).size === list.length ? list : bad(w);
+  };
+  const met = set(o.met, HOME_IDS), done = set(o.done, HOME_IDS);
+  if (done.some(id => !met.includes(id))) return bad(w);
+  const garden = o.garden === undefined ? undefined : arr(o.garden, w, int);
+  if (garden && (garden.some(m => !homeGardenAsks([]).includes(m)) || new Set(garden).size !== garden.length)) return bad(w);
+  const blocks = o.blocks === undefined ? undefined : int(o.blocks, w);
+  if (blocks !== undefined && (blocks < 0 || blocks > CHILD_BUILD_BLOCKS)) return bad(w);
+  const page = o.page === undefined ? undefined : obj(o.page, w);
+  return {
+    met, done, ...(garden ? { garden } : {}), ...(blocks === undefined ? {} : { blocks }),
+    ...(page ? { page: { page: str(page.page, w), block: int(page.block, w) } } : {}),
+    ...(o.entered === undefined ? {} : { entered: set(o.entered, OUTER_LANDMARK_KEYS) }),
+    ...(o.ways === undefined ? {} : { ways: set(o.ways, [...OUTER_LANDMARK_KEYS, ...HOME_IDS]) }),
+  };
+}
+
 function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
   const habitatMemory = o.habitatMemory === undefined ? undefined : (() => {
@@ -354,6 +379,7 @@ function extra(x: unknown): ExtraPart {
       return [v[0], v[1], v[2]];
     });
   })();
+  const homeMeetings = o.homeMeetings === undefined ? undefined : parseHomeMeetings(o.homeMeetings);
   const ints = (v: unknown, w: string) => arr(v, w, int);
   return {
     tunnels: arr(o.tunnels, 'tunnels', (v, w) => pair(v, w, int, ints)),
@@ -380,6 +406,7 @@ function extra(x: unknown): ExtraPart {
     ...(harbourSpent ? { harbourSpent } : {}),
     ...(exteriorPartClaims ? { exteriorPartClaims } : {}),
     ...(habitatMemory ? { habitatMemory } : {}),
+    ...(homeMeetings ? { homeMeetings } : {}),
     ...(mountainWildlife ? { mountainWildlife } : {}),
     worm: nullable(o.worm, 'worm', (v, w) => {
       const m = obj(v, w);

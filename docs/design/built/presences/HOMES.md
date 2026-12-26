@@ -45,11 +45,11 @@ The home reward is the same kind as in the Roots and is never clearly worth more
 | The Gardener | The living wood is already in the bed: it asks only for leaves and grass, and plants beside its own beds. As in the Roots, it promises nothing back |
 | The Mender | One part instead of two, for the simpler vessel: a practice of quality one or a special heart. No Thread |
 | The Child | Three blocks on the pier, beside its towers; the same gift |
-| The Elder | Another page of the same book; the same gift for hearing it to its last message |
+| The Elder | A page it has not read in the Roots this run; the same gift for hearing it to its last message |
 | The Cartographer | One part of the mind marks the outside instead of a floor: the four castles and the ten homes |
 | The Listener | The same offering and table, without a second Lesson |
-| The Echo | Something kept from an earlier journey, by its existing rule, and never the same thing twice. With nothing kept, it says so |
-| The Boundary | No fight. Staying calm at its threshold for a moment, with no negative intention, opens it. A negative intention begins the wait again, without blame |
+| The Echo | A second thing of the last death, never the one that waits in the Roots: another practice of the kept pool, or half of the kept bombs or keys. With nothing more kept, it says so |
+| The Boundary | No fight. Staying within four blocks, almost still, for 12 seconds in all, with no negative intention, opens it: a practice of the quick band of a vault (quality one or two). A negative intention or walking away begins the wait again, without blame |
 | The Trickster | The same price and the same trade. Refusing makes it laugh, and it stays |
 | The Wanderer | The same share, after a stretch of road beside it. It does not leave |
 
@@ -168,7 +168,9 @@ The Cartographer's paid gift at home, the whole outside on the map, is separate.
 - It appears as the player comes near and goes with distance.
 - A world made before the homes keeps its residents, without the new pieces of each house.
 
-Code: `src/content/presences/homes.ts` (who lives where), `src/world/presence-homes.ts` (the places), `src/game/castle-residents.ts` (the walk).
+- The save keeps who was met and what was given (`extra.homeMeetings`, optional), so Continue never gives a home gift twice. A walk with the Wanderer starts again.
+
+Code: `src/content/presences/homes.ts` (habits, offers and gifts), `src/world/presence-homes.ts` (the places), `src/game/presence-residents.ts` (the walk), `src/game/home-meetings.ts` (the record of the run), `src/game/guides.ts` (the ways), `src/game/codex.ts`.
 
 ## First pass pictures
 

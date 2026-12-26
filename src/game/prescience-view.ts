@@ -1,5 +1,6 @@
 import { locale, t } from '../i18n';
 import type { CompassBearing, PrescienceFrame } from './prescience-compass';
+import { isCastle, placeName, type WayCue } from './guides';
 import type { OuterLandmarkKey } from '../world/outer-landmark';
 
 const PLACES = ['ice', 'mountain', 'desert', 'port'] as const;
@@ -50,6 +51,7 @@ export class PrescienceView {
   private readonly markers = new Map<OuterLandmarkKey, Cue>();
   private local?: Cue;
   private tree?: Cue;
+  private way?: Cue;
   private key = '';
 
   constructor(private readonly root: HTMLElement | null) {
@@ -60,24 +62,28 @@ export class PrescienceView {
     for (const place of PLACES) this.markers.set(place, cue(markers, place, GLYPH[place], false));
     this.local = cue(context, 'local', '');
     this.tree = cue(context, 'tree', '');
+    this.way = cue(context, 'way', '✦');
     root.append(markers, context);
   }
 
-  update(frame: PrescienceFrame | null) {
-    if (!this.root || !this.local || !this.tree) return;
-    this.root.hidden = frame === null;
-    if (!frame) return;
-    const key = `${locale()}:${frame.local}:${String(frame.tree)}:${PLACES.map(p => String(frame.markers[p])).join(':')}`;
+  update(frame: PrescienceFrame | null, way: WayCue | null = null) {
+    if (!this.root || !this.local || !this.tree || !this.way) return;
+    this.root.hidden = frame === null && way === null;
+    if (this.root.hidden) return;
+    const key = `${locale()}:${way?.id}:${String(way?.bearing)}:${frame?.local}:${String(frame?.tree)}:${PLACES.map(p => String(frame?.markers[p])).join(':')}`;
     if (this.key === key) return;
     this.key = key;
+    this.way.box.querySelector('.prescience-symbol')!.textContent = way && isCastle(way.id) ? GLYPH[way.id] : '✦';
+    paint(this.way, way?.bearing, way ? t(placeName(way.id)) : '');
+    this.root.querySelector<HTMLElement>('.prescience-markers')!.hidden = frame === null;
     this.root.setAttribute('aria-label', t('map.prescience'));
     for (const place of PLACES) {
       const c = this.markers.get(place)!;
-      c.box.classList.toggle('current', place === frame.local);
-      paint(c, frame.markers[place], t(`map.prescience.${place}`));
+      c.box.classList.toggle('current', place === frame?.local);
+      paint(c, frame?.markers[place], t(`map.prescience.${place}`));
     }
-    const localName = frame.local ? t(`map.prescience.${frame.local}`) : '';
-    paint(this.local, frame.local ? frame.markers[frame.local] : undefined, localName);
-    paint(this.tree, frame.tree, t('map.prescience.tree'));
+    const localName = frame?.local ? t(`map.prescience.${frame.local}`) : '';
+    paint(this.local, frame?.local ? frame.markers[frame.local] : undefined, localName);
+    paint(this.tree, frame?.tree, t('map.prescience.tree'));
   }
 }

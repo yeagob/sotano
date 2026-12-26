@@ -1,6 +1,7 @@
 import { makePanelCard, sharePanelFile } from './panel-share';
 import { InventoryPanels } from './inventory-panels';
 import { PrescienceView } from './prescience-view';
+import { codexHtml } from './codex';
 import { statDiffers, statLegendRow } from './stat-glyphs';
 import { potionStatReadout } from './potion-stat-readout';
 // DOM HUD. Isaac-style corner: hearts, bombs and keys (capped at 99); item icons; minimap and
@@ -59,12 +60,12 @@ import { bookButtonHtml } from './book-download';
 import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, prefersReducedMotion } from './settings';
 import { CounterRise, PULSE_CLASS, PULSE_SPARKS, restartPulse, sparkCount, sparkPaths } from './counter-pulse';
 import { BRIGHTNESS_DESKTOP, BRIGHTNESS_MAX, BRIGHTNESS_MIN, BRIGHTNESS_STEP } from '../render/brightness';
-import { PRESENCE_TALK, type PresenceId } from '../content/presences';
+import type { PresenceId, RoomPresence } from '../content/presences';
 import { elderCanContinue, elderRevealed } from '../content/presences/elder-story';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapInspection, mapKeyOutcome, starMapHtml } from './star-map';
 import { clampMapSize, clampMapZoom, loadMapSize, saveMapSize, maxMapSize, MAP_SIZE_MIN, MAP_SIZE_MAX, MAP_SIZE_STEP, MAP_ZOOM_STEP, MAP_PICKUP_ZOOM } from './map-controls';
-import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTER_MAP_RADIUS, type OuterMapCell } from './outer-local-map';
+import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTER_MAP_RADIUS, type OuterMapCell, type OuterMapMark } from './outer-local-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
 import { OptionPress, backdropBacksOut, backdropClosesScreen, backdropResumes, hoverRedraws } from './menu-pointer';
@@ -275,6 +276,7 @@ export class Hud {
   private lastPresenceChoice: { nameKey: MessageKey; questionKey: MessageKey; options: readonly CardLine[]; selected: number; request?: PresenceRequestText; list: boolean } | null = null;
   /** The presences met in this run, in the order met: the codex (CODEX.md). */
   private codexIds: readonly PresenceId[] = [];
+  private codexHomes: readonly RoomPresence[] = [];
   private lastDeath: Parameters<Hud['showDeath']> | null = null;
   /** The completion percentage shown on the pause card and the death screen (COMPLETION.md). */
   private completionView: Completion | null = null;
@@ -600,19 +602,16 @@ export class Hud {
   }
 
   /** The codex (CODEX.md): the presences met this run, with what each asks and what it gives. Text only, in the language on screen. */
-  setCodex(ids: readonly PresenceId[]) {
+  setCodex(ids: readonly PresenceId[], homes: readonly RoomPresence[] = []) {
     this.codexIds = [...ids];
+    this.codexHomes = [...homes];
     this.renderCodex();
   }
 
   private renderCodex() {
     const list = document.querySelector<HTMLElement>('#codex ul');
     if (!list) return;
-    list.innerHTML = this.codexIds.length
-      ? this.codexIds.map(id => `<li><b>${th(PRESENCE_TALK[id].name)}</b>` +
-        `<span><em>${th('codex.asks')}</em> ${th(`codex.${id}.asks` as MessageKey)}</span>` +
-        `<span><em>${th('codex.gives')}</em> ${th(`codex.${id}.gives` as MessageKey)}</span></li>`).join('')
-      : `<li class="none">${th('codex.empty')}</li>`;
+    list.innerHTML = codexHtml(this.codexIds, this.codexHomes);
   }
 
   get menuShown() { return !this.screenOpen || this.screenTab === 'menu'; }
@@ -1016,8 +1015,8 @@ export class Hud {
       if(this.depthEl.textContent!==level)this.depthEl.textContent=level;
     }
     else this.updateMap(g, dt);
-    this.prescience.update(running && !this.screenOpen && !this.tollOpen && !this.sanctuaryOpen && !this.bannerOpen
-      && this.viewfinderEl.hidden ? g.prescienceCompass() : null);
+    const guided = running && !this.screenOpen && !this.tollOpen && !this.sanctuaryOpen && !this.bannerOpen && this.viewfinderEl.hidden;
+    this.prescience.update(guided ? g.prescienceCompass() : null, guided ? g.wayCompass() : null);
 
     const max = Math.floor(g.stats.get('maxHearts')), p = g.player, hp = p.hp;
     // A held body reads as frost at the edges, not damage or a white full-screen flash.
@@ -1198,6 +1197,17 @@ export class Hud {
     this.drawMap(floor, room, visited);
   }
 
+  private outerMarks(ctx: CanvasRenderingContext2D, marks: readonly OuterMapMark[], px: number) {
+    for (const q of marks) {
+      const x = COMPASS_PX + (q.x + OUTER_MAP_RADIUS) * px, y = COMPASS_PX + (q.z + OUTER_MAP_RADIUS) * px;
+      ctx.fillStyle = palCss('ink.void');
+      ctx.fillRect(x - 2, y - 2, px + 4, px + 4);
+      ctx.fillStyle = palCss(q.followed ? 'light.core' : 'light.gold');
+      if (q.castle) ctx.fillRect(x - 1, y - 1, px + 2, px + 2);
+      else ctx.fillRect(x, y, px, px);
+    }
+  }
+
   /**
    * Each frame: the floor of the band the body is in, where the arrow is, and the tunnel layer. The map is redrawn
    * only when one of them (or the view's yaw) changes; the tunnels are gathered at most every TUNNEL_REFRESH_S.
@@ -1225,7 +1235,8 @@ export class Hud {
         this.outerMapSampleKey = sampleKey; this.outerMapWait = outerMapNextSample(moved);
         this.outerMapCells = outerMapSlice(b0.x, b0.y, b0.z, (x, y, z) => g.dw.solid(x, y, z));
       }
-      const key = `${sampleKey}:${Math.round(this.mapYaw * 16)}`;
+      const marks = g.outerMarks();
+      const key = `${sampleKey}:${Math.round(this.mapYaw * 16)}:${marks.map(q => `${q.x},${q.z},${q.followed}`).join(';')}`;
       if (key !== this.mapDrawn || sample) {
         this.mapDrawn = key;
         const side = 2 * OUTER_MAP_RADIUS + 1, px = 2, lw = side * px + 2 * COMPASS_PX;
@@ -1235,6 +1246,7 @@ export class Hud {
           ctx.fillStyle = palCss(outerMapInk(tile));
           ctx.fillRect(COMPASS_PX + (tile.x + OUTER_MAP_RADIUS) * px, COMPASS_PX + (tile.z + OUTER_MAP_RADIUS) * px, px, px);
         }
+        this.outerMarks(ctx, marks, px);
         ctx.globalAlpha = 1;
         this.mapArrow(ctx, COMPASS_PX + (OUTER_MAP_RADIUS + 0.5) * px, COMPASS_PX + (OUTER_MAP_RADIUS + 0.5) * px, false);
         this.mapCompass(ctx, lw, lw);
