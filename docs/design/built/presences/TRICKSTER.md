@@ -54,6 +54,17 @@ others     = layers held + (blood heart filling ? 1 : 0) + (star active ? 1 : 0)
 
 Both are drawn from the run's `drops` stream when the trade is accepted, from `trickster-deal`, `trickster-practice` and `trickster-health-practice` in `src/content/tables/heart-gifts.ts`. After Forgiveness moved to quality four, the second branch falls back to the ordinary quality-three pool. Neither the trade cost nor the Listener's 15/75/10 odds change.
 
+## Look
+
+A lopsided figure of bone and copper: a crooked hat with a bell, a mask that is one half paper and one half copper with a crooked smile, one long coat tail and two boots that do not match. In its belly there is a small framed door, and in its open hand a coin.
+
+- **At rest** it cocks its head and tosses the coin.
+- **A positive intention** opens the door. Behind it, steps go up into the dark: the shortcut is real, and it is still a stair.
+- **A negative intention** shuts the door. It turns its face away and draws the coin in.
+- **When it leaves** it laughs, opens its own door and folds itself through it.
+
+Code: `src/content/presences/trickster-light.ts`.
+
 ## Decisions taken
 
 - **The price is one red heart container** (owner ruling). It replaces the earlier decision of one monster heart part: the Trickster no longer asks for a part, so no part kind opens it.
@@ -71,4 +82,3 @@ Both are drawn from the run's `drops` stream when the trade is accepted, from `t
 - **Costs (not built).** The design asks for the price of each quality. Only quality three is built, as one red heart container for one practice. The prices of the other qualities await the owner's costs.
 - **Bombs for keys (not built).** Needs the owner's costs.
 - **Lines.** The English and Spanish lines await owner approval.
-- **Look.** It uses the Listener's body until it has its own art (the art agent's follow-up).
