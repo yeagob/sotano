@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { Enemies, type EnemyHost } from '../src/entities/enemies';
+import { CREATURE_FADE_SECONDS, Enemies, type EnemyHost } from '../src/entities/enemies';
 import { birthHp } from '../src/enemies/types';
 import { GROWTH_MAX, GROWTH_STEP, grownScale, growsUnder, setScale } from '../src/entities/growth';
 import { claimCreatureGrowthGift } from '../src/content/tables/heart-gifts';
 import doubt from '../src/content/enemies/doubt';
-import { CREATURE_BY_ID } from '../src/content/creatures';
+import { CREATURES, CREATURE_BY_ID } from '../src/content/creatures';
 import { FlowField, reachOf, type RoomArea } from '../src/enemies/flowfield';
 import type { Actor } from '../src/entities/actors';
 import { TouchRouter } from '../src/combat/touch-router';
@@ -235,7 +235,7 @@ describe('the wiring of shots in Game (#102)', () => {
     const e = creature(en, 41, 2, CREATURE_BY_ID.get('bubbler')!);
     g.intentTouch(e.id, 4, 0, 0, 'beam', 'beam', 'negative', false);
     expect(e.scale).toBe(2);
-    expect(g.damageActor).toHaveBeenCalledTimes(1);
+    expect(g.damageActor).not.toHaveBeenCalled();
   });
 
   it('a friendly creature responds to a negative intention even if its definition used to exclude it', () => {
@@ -359,7 +359,8 @@ describe('friendly intention routing and destruction (#185)', () => {
   it('player-caused harm can release a neutral creature, environmental harm still hides it', () => {
     const en = new Enemies(new THREE.Scene(), host());
     const e = friend(en), g = wiring(en);
-    g.hurtEnemy(e, 99, 0, 0, { polarity: 'negative', warm: true }, null, true);
+    g.rooms = new Map();
+    for (let hit = 0; hit < 3; hit++) g.hurtEnemy(e, 99, 0, 0, { polarity: 'negative', warm: true }, null, true);
     expect(e.alive).toBe(false);
     const other = friend(en);
     en.hurt(other, 99, 0, 0);
@@ -372,7 +373,76 @@ describe('friendly intention routing and destruction (#185)', () => {
     g.damageActor = Game.prototype.damageActor;
     g.blasts = { current: null };
     g.bus = { emit: (_name: string, event: object) => ({ ...event, cancelled: false }) };
-    g.damageActor(e, 99, 'explosion', 'test', g.player.id);
+    g.rooms = new Map();
+    for (let hit = 0; hit < 3; hit++) g.damageActor(e, 99, 'explosion', 'test', g.player.id);
     expect(e.alive).toBe(false);
+  });
+});
+
+
+describe('three player impacts and a smooth creature release (#1279)', () => {
+  it.each(CREATURES.map(d => [d.id, d] as const))('%s survives any two player hits and shrinks on exactly the third', (_, def) => {
+    const h = host(); h.died = vi.fn();
+    const en = new Enemies(new THREE.Scene(), h), g = wiring(en);
+    g.rooms = new Map();
+    const e = en.spawn(def, 77, 0, 3, 0, 3, birthHp(def), def.speed, 0, new Set(['creature']));
+    e.faction = 'neutral'; e.spawning = 0; e.hold = 1e6;
+    setScale(e, 2.5);
+    en.update(1 / 60);
+    const view = en.viewOf(e.id)!;
+    for (let hit = 1; hit <= 3; hit++) {
+      g.hurtEnemy(e, hit === 2 ? 0.001 : 1e6, 0, 0, { polarity: 'negative', warm: true }, null, true);
+      expect(e.hp).toBeCloseTo(e.maxHp * (3 - hit) / 3);
+      expect(e.alive).toBe(hit < 3);
+      if (hit < 3) {
+        en.update(1 / 60);
+        expect(view.rig!.mood).toBe('hurt');
+        expect(h.died).not.toHaveBeenCalled();
+      }
+    }
+    expect(h.died).toHaveBeenCalledTimes(1);
+    expect(en.get(e.id)).toBeUndefined();
+    expect(en.at(e.body.x, e.body.y + e.body.h / 2, e.body.z, 1)).toBe(-1);
+    expect(en.viewOf(e.id)).toBe(view);
+    const before = view.group.scale.x;
+    en.update(CREATURE_FADE_SECONDS / 4);
+    expect(view.group.scale.x).toBeGreaterThan(0);
+    expect(view.group.scale.x).toBeLessThan(before);
+    expect(view.rig!.mood).toBe('hurt');
+    en.update(CREATURE_FADE_SECONDS / 4);
+    expect(view.group.scale.x).toBeCloseTo(before * 0.5);
+    en.update(CREATURE_FADE_SECONDS);
+    expect(en.viewOf(e.id)).toBeUndefined();
+    expect(view.group.parent).toBeNull();
+    expect(h.died).toHaveBeenCalledTimes(1);
+  });
+
+  it('a continuous negative beam stroke cannot spend three lives with its repeat ticks', () => {
+    const en = new Enemies(new THREE.Scene(), host()), g = wiring(en);
+    const e = friend(en);
+    g.rooms = new Map();
+    g.damageActor = Game.prototype.damageActor;
+    g.blasts = { current: null };
+    g.bus = { emit: (_name: string, event: object) => ({ ...event, cancelled: false }) };
+    for (let stroke = 1; stroke <= 3; stroke++) {
+      g.intentTouch(e.id, 100, 0, 0, 'beam', 'beam', 'negative', true);
+      for (let tick = 0; tick < 10; tick++) g.intentTouch(e.id, 100, 0, 0, 'beam', 'beam', 'negative', false);
+      expect(e.alive).toBe(stroke < 3);
+      expect(e.hp).toBeCloseTo(e.maxHp * (3 - stroke) / 3);
+    }
+  });
+
+  it('positive healing restores lives without changing the existing gift or growth mechanics', () => {
+    const en = new Enemies(new THREE.Scene(), host()), g = wiring(en);
+    const e = friend(en); g.rooms = new Map();
+    g.hurtEnemy(e, 100, 0, 0, { polarity: 'negative', warm: true }, null, true);
+    expect(e.hp).toBeCloseTo(e.maxHp * 2/3);
+    g.intentTouch(e.id, 100, 0, 0, 'intent', 'intent', 'positive', true);
+    expect(e.hp).toBe(e.maxHp);
+    expect(e.scale).toBe(1.25);
+    for (let hit = 1; hit <= 3; hit++) {
+      g.hurtEnemy(e, 100, 0, 0, { polarity: 'negative', warm: true }, null, true);
+      expect(e.alive).toBe(hit < 3);
+    }
   });
 });
