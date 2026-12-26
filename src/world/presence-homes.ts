@@ -242,7 +242,7 @@ function boundaryHome(gate: LandmarkPoint, z0: number): PresenceHome {
   s.prop('no-door', 0, d + 1, 6, 0, -1);
   s.point('threshold', 2, d, -1, 0, -1);
   s.point('look-out', -3, d, -1, -6, -2);
-  const inside: HomePoint = { name: 'inside', ...s.cell(0, d, 3), look: s.cell(0, d, 6), behindDoor: true };
+  const inside: HomePoint = { name: 'inside', ...s.cell(2, d, 3), look: s.cell(0, d, 6), behindDoor: true };
   const home = s.home('boundary', 'desert', s.cell(3, d, -1), [-5, 5], [d, d], [-4, 5]);
   const door = [0, 1, 2].flatMap(k => [-1, 0, 1].map(a => s.cell(a, d + k, 0)));
   return { ...home, points: [...home.points, inside], door };
@@ -250,33 +250,59 @@ function boundaryHome(gate: LandmarkPoint, z0: number): PresenceHome {
 
 const FALSE_DOORS = ['false-door', 'false-door-small', 'false-door-turned'] as const;
 
+interface DoorSpot { readonly x: number; readonly z: number; readonly fx: number; readonly fz: number }
+
+function doorsSeenTogether(cells: readonly { x: number; z: number }[], openings: readonly DoorSpot[], faces: readonly DoorSpot[], blocked: (x: number, z: number) => boolean) {
+  let best = { score: -Infinity, real: openings[0], spread: faces.slice(0, 3) };
+  for (const cell of cells) for (const [a, b] of [[1, 1], [0, 0], [3, 0], [0, 3], [3, 3]]) {
+    const ex = cell.x + a + 0.5, ez = cell.z + b + 0.5;
+    if (blocked(cell.x + a, cell.z + b)) continue;
+    const sight = (w: DoorSpot) => {
+      const mid = w.fx ? [0.5, 1] : [1, 0.5], x = w.x + mid[0] + w.fx * 0.7, z = w.z + mid[1] + w.fz * 0.7, dx = x - ex, dz = z - ez, far = Math.hypot(dx, dz);
+      if (far < 2.5 || far > 14 || -(dx * w.fx + dz * w.fz) / far < 0.2) return null;
+      for (let t = 0; t < far; t += 0.25) if (blocked(Math.floor(ex + dx * t / far), Math.floor(ez + dz * t / far))) return null;
+      return { w, far, angle: Math.atan2(dz, dx) };
+    };
+    const false3 = faces.map(sight).filter(v => v !== null);
+    for (const opening of openings) {
+      const real = sight(opening);
+      if (!real) continue;
+      const turn = (angle: number) => Math.abs(Math.atan2(Math.sin(angle - real.angle), Math.cos(angle - real.angle)));
+      const seen = false3.filter(v => turn(v.angle) < 0.75).sort((p, q) => p.far - q.far).slice(0, 3);
+      const score = seen.length * 20 - real.far - seen.reduce((n, v) => n + v.far, 0) / 3;
+      if (score > best.score) best = { score, real: opening, spread: [...seen.map(v => v.w), ...faces.filter(w => !seen.some(v => v.w === w))].slice(0, 3) };
+    }
+  }
+  return best;
+}
+
 function tricksterHome(plan: OuterLandmarkPlan): PresenceHome | null {
   const chest = plan.chests.find(c => c.id === 'desert:gallery-1')!, d = chest.d;
   const solid = (x: number, y: number, z: number) => plan.structure.at(x, y, z, -20) > AIR;
   const s = direct(0, 0);
   const start = { x: chest.x - 1, z: chest.z - 1 }, seen = new Set([`${start.x},${start.z}`]), queue = [start];
-  const faces: { x: number; z: number; fx: number; fz: number }[] = [];
-  let real: LandmarkPoint | undefined, out: readonly [number, number] = SIDES[0];
+  const faces: DoorSpot[] = [], openings: DoorSpot[] = [], tight: DoorSpot[] = [];
   for (let n = 0; n < queue.length && n < 9; n++) {
     const c = queue[n];
     for (const [dx, dz] of SIDES) {
       const wx = c.x + (dx > 0 ? 4 : dx < 0 ? -1 : 0), wz = c.z + (dz > 0 ? 4 : dz < 0 ? -1 : 0);
       const along = [0, 1, 2, 3].map(k => [wx + (dx ? 0 : k), wz + (dz ? 0 : k)] as const);
-      if (along.every(([x, z]) => [0, 1, 2, 3].every(k => solid(x, d + k, z)))) {
-        const [x, z] = along[1];
-        faces.push({ x, z, fx: -dx, fz: -dz });
+      const [x, z] = along[1], spot = { x, z, fx: -dx, fz: -dz };
+      if (along.every(([a, b]) => [0, 1, 2, 3].every(k => solid(a, d + k, b)))) {
+        faces.push(spot);
       } else {
-        if (!real && [0, 1, 2, 3].every(k => solid(wx + (dx ? 0 : k), d - 1, wz + (dz ? 0 : k)) && !solid(wx + (dx ? 0 : k), d, wz + (dz ? 0 : k)))) {
-          real = { x: along[1][0], z: along[1][1], d };
-          out = [-dx, -dz];
-        }
         const next = { x: c.x + dx * 5, z: c.z + dz * 5 }, k = `${next.x},${next.z}`;
+        const beyondChest = n > 0 && !(next.x === start.x && next.z === start.z);
+        const clear = (reach: number) => along.every(([a, b]) => Array.from({ length: reach * 2 + 1 }, (_, n) => n - reach).every(k => solid(a + dx * k, d - 1, b + dz * k) && !solid(a + dx * k, d, b + dz * k)));
+        if (beyondChest && clear(4)) openings.push(spot);
+        else if (beyondChest && clear(2)) tight.push(spot);
         if (!seen.has(k) && (Math.abs(next.x - start.x) + Math.abs(next.z - start.z)) <= 10) { seen.add(k); queue.push(next); }
       }
     }
   }
-  const spread = faces.slice(0, 3);
-  if (spread.length < 3) return null;
+  const ways = openings.length ? openings : tight;
+  if (faces.length < 3 || !ways.length) return null;
+  const { real, spread } = doorsSeenTogether(queue, ways, faces, (x, z) => solid(x, d + 1, z) || (x === chest.x && z === chest.z));
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   spread.forEach((w, i) => {
     s.prop(FALSE_DOORS[i], w.x, d, w.z, w.fx, w.fz);
@@ -285,7 +311,7 @@ function tricksterHome(plan: OuterLandmarkPlan): PresenceHome | null {
       .find(p => !solid(p.x, d, p.z) && !(p.x === chest.x && p.z === chest.z) && !(Math.abs(p.x - chest.x) + Math.abs(p.z - chest.z) < 2))!;
     s.point(`door-${i + 1}`, stand.x, d, stand.z, w.x, w.z);
   });
-  if (real) s.prop('real-door', real.x, d, real.z, out[0], out[1]);
+  s.prop('real-door', real.x, d, real.z, real.fx, real.fz);
   for (const c of queue) { x0 = Math.min(x0, c.x - 1); x1 = Math.max(x1, c.x + 4); z0 = Math.min(z0, c.z - 1); z1 = Math.max(z1, c.z + 4); }
   const p = s.points[0];
   return s.home('trickster', 'desert', { x: p.x, z: p.z, d }, [x0, x1], [d, d], [z0, z1]);

@@ -26,7 +26,7 @@ async function frame(id, open) {
     const g = window.S.game, t = g.dw.terrain;
     const { homeSites, presenceHomes } = await import('/src/world/presence-homes.ts');
     const { HomeFittings } = await import('/src/render/home-fittings.ts');
-    window.fittings ??= new HomeFittings(g.dungeonRoot, presenceHomes(t), t.surfaceY, (x, y, z) => g.world.get(x, y, z), m => g.roomLight?.attach(m));
+    window.fittings ??= new HomeFittings(g.dungeonRoot, presenceHomes(t), t.surfaceY, (x, y, z) => g.world.get(x, y, z), m => { g.roomLight?.attach(m); g.dynamicLights.attach(m); });
     const site = homeSites(t).find(s => s.id === id), home = presenceHomes(t).find(h => h.id === id);
     if (open) for (const c of site.door) g.world.set(c.x, c.y, c.z, 0);
     g.teleport(site.at.x + 0.5, site.at.y, site.at.z + 0.5);
@@ -40,6 +40,7 @@ async function frame(id, open) {
       const x = Math.floor(mid[0]) + dx + 0.5, z = Math.floor(mid[2]) + dz + 0.5, y = site.at.y + dy;
       if (!solid(x, y - 1, z) || solid(x, y, z) || solid(x, y + 1, z)) continue;
       if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => solid(x + a, y + 1.5, z + b))) continue;
+      if (id === 'boundary' && x !== Math.floor(mid[0]) + 0.5) continue;
       if (chests.some(c => Math.hypot(c.x + 0.5 - x, c.z + 0.5 - z) < 2.6)) continue;
       const eye = [x, y + 1.62, z];
       let score = 0;
@@ -55,7 +56,7 @@ async function frame(id, open) {
     const v = views[0];
     if (!v) throw Error('No view of ' + id);
     g.castleResidents?.clear(); g.castleResidents = null;
-    const spot = site.points.find(q => q.name === 'corner') ?? site.points.filter(q => !q.behindDoor || open).map(q => ({ ...q, d: Math.hypot(q.x + 0.5 - v.x, q.z + 0.5 - v.z) })).filter(q => q.d > 3).sort((a, b) => b.d - a.d)[open ? 0 : Math.min(1, site.points.length - 2)] ?? site.points[0];
+    const spot = site.points.find(q => q.name === 'corner' || (id === 'boundary' && q.name === (open ? 'inside' : 'look-out'))) ?? site.points.filter(q => !q.behindDoor || open).map(q => ({ ...q, d: Math.hypot(q.x + 0.5 - v.x, q.z + 0.5 - v.z) })).filter(q => q.d > 3).sort((a, b) => b.d - a.d)[open ? 0 : Math.min(1, site.points.length - 2)] ?? site.points[0];
     g.teleport(v.x, v.y, v.z);
     window.being && (window.being.alive = false, g.enemies.viewOf(window.being.id) && (g.enemies.viewOf(window.being.id).group.visible = false));
     const e = window.being = g.sandboxSpawn(id, spot.x + 0.5, spot.y, spot.z + 0.5);
@@ -76,6 +77,7 @@ async function frame(id, open) {
     for (let i = 0; i < 40; i++) g.enemies.draw(e);
     for (let i = 0; i < 20; i++) { g.time += 0.1; g.objectScan = 0; g.drawBackdrop(); }
     window.fittings.update(0.1, site.at.x, site.at.y, site.at.z);
+    window.fittings.lightsInto(g.dynamicLights.candidates);
     g.presentRoomLighting(); g.updateDynamicLights();
     const r = g.renderer;
     r.clear(); r.render(g.scene, g.camera);
@@ -98,7 +100,7 @@ try {
     const name = id + (open ? '-open' : '');
     const { image, info } = await frame(id, open);
     writeFileSync(proof + name + '.png', Buffer.from(image.split(',')[1], 'base64'));
-    execFileSync('convert', [proof + name + '.png', '-quality', '84', out + name + '.webp']);
+    execFileSync('convert', [proof + name + '.png', '-quality', '95', out + name + '.webp']);
     report[name] = info;
     rec.element(id, JSON.stringify(info));
     console.log(name, JSON.stringify(info));

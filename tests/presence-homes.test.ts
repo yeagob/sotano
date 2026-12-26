@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
 import { RunRandom } from '../src/core/rng';
 import { GEN_VERSION, HOMES_GENERATION, usesHomes } from '../src/core/seed';
+import { LightCandidates } from '../src/render/dynamic-lights';
 import { HomeFittings, homePieces } from '../src/render/home-fittings';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { Mountains } from '../src/world/mountains';
@@ -143,6 +144,19 @@ describe('the ten homes of the Presences', () => {
     }
   });
 
+  it('gives the Trickster three false doors on solid walls and one real way, away from the chest', () => {
+    for (const seed of SEEDS) {
+      const t = terrain(seed), home = presenceHomes(t).find(h => h.id === 'trickster')!;
+      const chest = t.biomes.outerLandmarks!.desert!.chests.find(c => c.id === 'desert:gallery-1')!;
+      const wide = (p: typeof home.props[number], out: number) => [0, 1, 2].map(k => t.block(p.x + (p.fx ? out * p.fx : k), SURFACE_Y + p.d, p.z + (p.fz ? out * p.fz : k)));
+      const real = home.props.filter(p => p.kind === 'real-door'), painted = home.props.filter(p => p.kind.startsWith('false-door'));
+      expect([real.length, painted.length]).toEqual([1, 3]);
+      for (const p of painted) expect(wide(p, 0).every(m => m !== AIR)).toBe(true);
+      for (const out of [-2, -1, 0, 1, 2]) expect(wide(real[0], out).every(m => m === AIR), `${seed} ${out}`).toBe(true);
+      expect(Math.hypot(real[0].x - chest.x, real[0].z - chest.z)).toBeGreaterThan(5);
+    }
+  });
+
   it('is built of cheap, breakable things only', () => {
     const cheap = new Set([AIR, ...['dirt', 'grass', 'loam', 'moss', 'leaves', 'youngleaf', 'log', 'skywood', 'crate', 'fencewood', 'palestone', 'wetbrick', 'stone', 'ice', 'flagstone', 'rubble'].map(k => MAT[k])]);
     for (const h of presenceHomes(terrain(7919))) for (const m of h.cells.values()) expect(cheap.has(m), `${h.id} ${m}`).toBe(true);
@@ -177,7 +191,7 @@ describe('the ten homes of the Presences', () => {
 });
 
 describe('the decoration of the homes', () => {
-  it('stays one small batch per home, plus the camp flame and the eye over the door', () => {
+  it('stays one small batch per home, plus the flames of the camp and the door', () => {
     for (const h of presenceHomes(terrain(42))) {
       const pieces = h.props.flatMap(homePieces);
       expect(pieces.length * 12, h.id).toBeLessThanOrEqual(900);
@@ -207,7 +221,14 @@ describe('the decoration of the homes', () => {
     const size = (k: string) => homePieces(kinds.find(p => p.kind === k)!).length;
     expect(closed).toBe(size('closed-door') + size('no-door'));
     expect(count('boundary')).toBe(size('open-door') + size('no-door'));
+    const lit = () => { const c = new LightCandidates(); view.lightsInto(c, true); return c; };
+    expect(lit().count).toBe(4);
+    go('wanderer');
+    const fire = lit(), at = homes.find(h => h.id === 'wanderer')!.props.find(p => p.kind === 'fire')!;
+    expect(fire.count).toBe(1);
+    expect(Math.hypot(fire.x[0] - at.x - 0.5, fire.z[0] - at.z - 0.5)).toBeLessThan(0.1);
     view.dispose();
     expect(root.children).toHaveLength(0);
+    expect(lit().count).toBe(0);
   });
 });
