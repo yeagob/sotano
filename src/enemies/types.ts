@@ -39,6 +39,8 @@ export interface ModelPart {
   /** Named parts can be animated: legL/legR/armL/armR (walk), head; 'tell' and 'core' glow brighter as
    *  it winds up or swells (the telegraph, docs/art/DECISIONS.md §8.5). */
   name?: string;
+  joint?: string;
+  eye?: boolean;
 }
 
 export type BeingKind = 'projection' | 'creature' | 'boss';
@@ -66,6 +68,11 @@ export interface EnemyDef {
   /** Extra visual clearance for tall horns or a crest; never changes the hitbox. */
   barOffset?: number;
   model: ModelPart[];
+  /** Opt in to baked facets, seated inlays and fixed, paired eye lights. */
+  surface?: '01L';
+  joints?: Readonly<Record<string, readonly [number, number, number]>>;
+  motion?: import('../render/rig').Motion;
+  face?: import('../render/face').FaceStyle;
   behaviour: Behaviour;
   /** Chance of each drop when it dissolves. */
   drops?: Partial<Record<PickupKind, number>>;
@@ -132,6 +139,7 @@ export interface Enemy extends Actor {
   flash: number;
   /** Whether the current impact flash is a positive intention. */
   flashWarm?: boolean;
+  signs?: Record<string, number>;
   pulse: number;
   hidden: boolean;
   stage: number;

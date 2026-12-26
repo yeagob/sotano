@@ -1,7 +1,7 @@
-import { pal } from '../palette';
+import { furnaceJoints, furnaceLight, furnaceMotion } from './furnace-light';
 import { emitter, phased, wobble } from '../../enemies/behaviours';
 import { evasive } from '../../enemies/evade';
-import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const blaze = (e: Enemy, ctx: EnemyCtx) => {
   const t = ctx.target(e);
@@ -34,12 +34,8 @@ export default defineEnemy({
       emitter({ follow: { speed: 0.8, keep: 4 }, every: 2.4, shot: (e, ctx) => ctx.strike(e, { lead: 0.6, live: 0.3, damage: 8, shape: { kind: 'ring', x: e.body.x, y: e.body.y, z: e.body.z, r: 0.5, grow: 4, width: 0.6, height: 1.5 } }) }),
     ],
   }), { kind: 'dash', dist: 3.5, tell: 0.3, seconds: 0.45, cooldown: 2.4 }),
-  model: [
-    { size: [22 * TX, 30 * TX, 20 * TX], pos: [0, 15 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [8 * TX, 8 * TX, TX / 2], pos: [0, 5 * TX, 10.25 * TX], color: pal('ink.void') },
-    { size: [4 * TX, 4 * TX, TX / 2], pos: [0, 5 * TX, 10.5 * TX], color: pal('cold.white'), glow: true, name: 'core' },
-    { size: [6 * TX, 8 * TX, 6 * TX], pos: [0, 34 * TX, 0], color: pal('husk.doubt.base') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-6 * TX, 17 * TX, 10.25 * TX], color: pal('cold.dim'), glow: true, name: 'core' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [6 * TX, 17 * TX, 10.25 * TX], color: pal('cold.dim'), glow: true, name: 'core' },
-  ],
+  model: furnaceLight,
+  surface: '01L',
+  joints: furnaceJoints,
+  motion: furnaceMotion,
 });

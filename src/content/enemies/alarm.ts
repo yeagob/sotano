@@ -1,6 +1,6 @@
 import { relayAlarm } from '../../enemies/commitment';
-import { pal } from '../palette';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { alarmLight } from './alarm-light';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const RADIUS = 2.2, LINK = 4, FUSE = 0.9, RUSH = 1.6, TRIGGER = 2.2;
 const KIN = ['alarm', 'panic'];
@@ -44,18 +44,6 @@ export default defineEnemy({
     lava: { path: 'avoid', enter: e => { if (e.state !== 'swell') { e.state = 'swell'; e.timer = 0.3; } } },
   },
   behaviour: relayAlarm(alarm),
-  model: [
-    { size: [9 * TX, 9 * TX, 7 * TX], pos: [0, 8 * TX, 0], color: pal('husk.panic.base'), name: 'body' },
-    { size: [13 * TX, 3 * TX, 8 * TX], pos: [0, 4 * TX, 0], color: pal('husk.panic.hi') },
-    { size: [7 * TX, 2 * TX, 6 * TX], pos: [0, 13 * TX, 0], color: pal('cold.rim') },
-    { size: [3 * TX, 2 * TX, 3 * TX], pos: [0, 15 * TX, 0], color: pal('cold.dim') },
-    { size: [2 * TX, 3 * TX, 3 * TX], pos: [-4 * TX, 1.5 * TX, 0], color: pal('husk.doubt.base'), rot: [0, 0, -0.21], name: 'legL' },
-    { size: [2 * TX, 4 * TX, 2 * TX], pos: [-6 * TX, 14 * TX, 0], color: pal('cold.rim'), rot: [0, 0, 0.63] },
-    { size: [2 * TX, 3 * TX, 3 * TX], pos: [4 * TX, 1.5 * TX, 0], color: pal('husk.doubt.base'), rot: [0, 0, 0.21], name: 'legR' },
-    { size: [2 * TX, 4 * TX, 2 * TX], pos: [6 * TX, 14 * TX, 0], color: pal('cold.rim'), rot: [0, 0, -0.63] },
-    { size: [3 * TX, 2 * TX, 0.5 * TX], pos: [0, 4 * TX, 4.25 * TX], color: pal('captive.ember'), glow: true, name: 'core' },
-    { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [0, 9 * TX, 3.75 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-2 * TX, 9 * TX, 4.25 * TX], color: pal('cold.white'), glow: true, name: 'eye' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [2 * TX, 9 * TX, 4.25 * TX], color: pal('cold.white'), glow: true, name: 'eye' },
-  ],
+  model: alarmLight,
+  surface: '01L',
 });

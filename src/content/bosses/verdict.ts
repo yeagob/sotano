@@ -1,7 +1,7 @@
-import { pal } from '../palette';
+import { verdictJoints, verdictLight, verdictMotion } from './verdict-light';
 import { charge, emitter, phased, wobble } from '../../enemies/behaviours';
 import { evasive } from '../../enemies/evade';
-import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const accuse = (e: Enemy, ctx: EnemyCtx) => {
   const t = ctx.target(e);
@@ -40,18 +40,8 @@ export default defineEnemy({
       charge({ aim: 0.5, speed: 5, run: 2, stun: 1.8, range: 12, cooldown: 1 }),
     ],
   }), { kind: 'dash', dist: 3.5, tell: 0.3, seconds: 0.4, cooldown: 2.2 }),
-  model: [
-    { size: [30 * TX, 12 * TX, 10 * TX], pos: [0, 12 * TX, 0], color: pal('paper.dark'), name: 'body' },
-    { size: [30 * TX, 2 * TX, 10 * TX], pos: [0, 19 * TX, 0], color: pal('paper.base') },
-    { size: [2 * TX, 8 * TX, 2 * TX], pos: [-12 * TX, 26 * TX, 4 * TX], color: pal('paper.base') },
-    { size: [2 * TX, 8 * TX, 2 * TX], pos: [-8 * TX, 26 * TX, 4 * TX], color: pal('paper.base') },
-    { size: [2 * TX, 8 * TX, 2 * TX], pos: [-4 * TX, 26 * TX, 4 * TX], color: pal('paper.base') },
-    { size: [2 * TX, 8 * TX, 2 * TX], pos: [0, 26 * TX, 4 * TX], color: pal('paper.base') },
-    { size: [2 * TX, 8 * TX, 2 * TX], pos: [4 * TX, 26 * TX, 4 * TX], color: pal('paper.base') },
-    { size: [2 * TX, 8 * TX, 2 * TX], pos: [8 * TX, 26 * TX, 4 * TX], color: pal('paper.base') },
-    { size: [2 * TX, 8 * TX, 2 * TX], pos: [12 * TX, 26 * TX, 4 * TX], color: pal('paper.base') },
-    { size: [4 * TX, 4 * TX, TX / 2], pos: [0, 13 * TX, 5.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-1 * TX, 13.5 * TX, 5.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [1 * TX, 13.5 * TX, 5.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-  ],
+  model: verdictLight,
+  surface: '01L',
+  joints: verdictJoints,
+  motion: verdictMotion,
 });
