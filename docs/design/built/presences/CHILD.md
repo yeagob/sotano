@@ -28,8 +28,11 @@ Built. A dweller of play: it waits in one quiet room of one seeded floor per run
 
 - The gift itself was not reached in a browser: headless placements did not register three blocks in this pass, so the path after *Take* was checked up to the progress card, and the gift path is covered only by the unit tests of the count and the gift.
 - The consent card with a gamepad and with touch.
-- The Child uses the Listener's body until it has its own art. Its look (a loose cluster of cubes, moving like a small animal) is an art need, not built.
 
 ## Look
 
-The Child uses the Listener's body until it has its own art (the art agent's follow-up): a loose cluster of cubes that moves like a small animal, always in joyful colours, never crying.
+A small toy creature of loose cubes under a crooked paper crown, beside a tower of three blocks that do not line up (`child-light.ts`). The colours are bright and few, with the copper block on top as the accent. It is much smaller than its collision box, on purpose.
+
+- **Rest.** Every five seconds it lifts the top block, puts it back crooked, watches it wobble and hops.
+- **Positive intention.** It jumps with its arm up and the top block jumps with it. **Negative intention and silence.** It pulls the crown down over its eyes and peeks out from under it. It never cries.
+- **Farewell.** It jumps while the blocks fly up.
