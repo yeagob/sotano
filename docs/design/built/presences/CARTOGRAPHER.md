@@ -30,4 +30,4 @@ The charted rooms are known on the minimap and on the star map as if they had be
 
 ## Look
 
-The Cartographer uses the Listener's body until it has its own art (the art agent's follow-up).
+The Cartographer stands on the three legs of a surveyor's tripod, with a plumb line between them, so it always knows the point it stands on. Its head is a compass dial with a blue needle. One hand holds an open chart, the other a sighting rod, and a map case hangs on its back. It reads the chart, then raises the rod to take a sight, and the needle swings and settles. A positive intention sends the needle once round the dial. After a negative one the needle turns to the ground and the chart folds. When it leaves, the tripod closes and the chart is put away.
