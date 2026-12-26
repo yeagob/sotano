@@ -5,6 +5,7 @@
 Built. A dweller of care: it waits once per run in one quiet spot of a forest of the far zones, the Outer Void's forest, beyond the flocks' edge. It asks for three living things on one card (leaves, living wood and grass). The card takes whatever of the three the player holds at that moment; the rest is asked on a later visit. When all three have been given it says its last lines and leaves (owner, #640). It gives nothing back. Code: `src/content/presences/gardener.ts` (its identity and body), `src/content/presences/gardener-spot.ts` (the seeded spot), `src/world/garden-ground.ts` (`gardenGroundOf`, the forest as the spot asks it), `src/content/presences/index.ts` (its materials, its partial offer and its question), `src/game/game.ts` (`spawnGardener`, `restoreGardener`, the offer and the exchange).
 
 - **Pattern:** care, patience, cultivation.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-gardener).
 - **Health:** one point, which nothing removes (as every presence).
 - **Kind:** a dweller that leaves once its whole agreement is given (owner, #640). A partial give keeps its place.
 - **No question afterwards.** There is no idle window, no "Have you done it?" question and no hidden counter. The owner removed them for the Gardener on 2026-12-02 (see [REQUESTS](REQUESTS.md)). Its breathing request line is removed too.

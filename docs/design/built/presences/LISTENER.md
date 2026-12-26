@@ -7,6 +7,7 @@ Built and the reference implementation for offering parts to a Presence. Floors 
 The Listener is a pale stone figure of bone, a tall column with a paper-coloured head and two small side plates. It is the first presence the player meets, and what it offers is being heard. It asks nothing and orders nothing.
 
 - **Pattern:** being heard.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-listener).
 - **Health:** one point, which nothing removes.
 - **Answers to:** positive intentions only. A negative intention cannot silence it, because it leaves with its drop; the silence rule applies to the presences that stay (see Silence).
 

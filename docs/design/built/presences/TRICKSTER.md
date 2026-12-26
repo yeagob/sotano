@@ -7,6 +7,7 @@ Built. A messenger: it comes once in a run, on one floor drawn from the run's se
 The Trickster is the shortcut that teaches. It offers a trade with a plain cost, and it says the cost plainly. The player may decline; then it laughs and is gone. Nothing is taken on a refusal.
 
 - **Pattern:** the shortcut that teaches.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-trickster).
 - **Health:** one point, which nothing removes (as the Listener).
 - **Answers to:** positive intentions. It is silenced only after it has been met, and it leaves when it is met, so the silence rule never applies to it in practice.
 - **Kind:** a messenger. It appears, says what it came to say, and goes.

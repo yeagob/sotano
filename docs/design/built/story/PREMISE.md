@@ -22,6 +22,10 @@ The way down is the work. The roots are the first layer, where every door is ope
 
 Above the roots, a giant tree rises into the sky. The depths and the tree are one journey seen from its two ends: what the depths taught reaches up into daily life, and the deepest point and the highest one meet. The tree's meaning is open in [THE-SKY-MEANING](../../not-built/story/THE-SKY-MEANING.md), and the cosmology behind both ends is in [COSMOLOGY](../../../lore/COSMOLOGY.md).
 
+## The ones who help
+
+Down there, the Presences read as the parts of the player that already know. They also have homes and histories of their own outside, and they go down into the Roots to help. A player who finds one at home is its guest. This is proposed, waiting for the owner's review: [The homes of the Presences](../presences/HOMES.md).
+
 ## The skeleton
 
 The descent and the return have the shape of the classic hero's journey, and the image of going down into the basement echoes the descent into the unconscious. Neither is named in the game. They are the skeleton of the story, and the game does not quote them.

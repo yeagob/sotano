@@ -28,7 +28,7 @@ The exterior stays unmarked until you are within 500 horizontal blocks of a land
 
 ### Residents (#1283, proposed)
 
-The ten Presences also live in these four places, two or three in each. They stroll near a fixed home and give or ask nothing. See [The Presences at home in the castles](../presences/CASTLES.md).
+Eight of the ten Presences have their home in these four places, two in each; the Gardener lives in the giant tree and the Wanderer on the road between. See [The homes of the Presences](../presences/HOMES.md) (proposed).
 
 ### Sea life and Wu Wei
 

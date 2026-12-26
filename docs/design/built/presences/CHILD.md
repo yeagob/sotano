@@ -5,6 +5,7 @@
 Built. A dweller of play: it waits in one quiet room of one seeded floor per run, from floor 1 down. It asks the player to place three blocks while it watches, and when they are placed it gives one gift, and it leaves with the gift (owner, #640). Code: `src/content/presences/child.ts` (its identity), `src/content/presences/index.ts` (the floor, the placement, its consent and its lines), `src/content/tables/heart-gifts.ts` (the gift's tables and `rollChildGift`), `src/game/build-count.ts` (the count of placed blocks), `src/game/game.ts` (`updatePresences`, `acceptChild`, the gift), `src/sandbox/scenarios/presence-child.json` (a sandbox scene). Its room, its gift weights, its lines and its consent wording are **proposed, pending owner ruling**; the open parts are in [the not-built part](../../not-built/presences/CHILD.md).
 
 - **Pattern:** permission to make something badly.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-child).
 - **Health:** one point, which nothing removes (as every presence).
 - **No Lesson (owner, #228, D8).** The one-line Lesson after the gift is discarded: the card after the gift says the Child's own lines only. The Cellar of Habits stays the Child's quiet room.
 - **Kind:** a dweller that leaves once its gift is taken (owner, #640). It is always joyful: its lines and its silence never cry.

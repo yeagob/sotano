@@ -1,7 +1,8 @@
-### #1283 — The Presences also live in the four castles
+### #1283 — The Presences have homes outside the Roots
 
-- **At home (src/content/presences/castle-homes.ts)**: the ten Presences also live in the port, the mountain temple, the ice temple and the desert castle, two or three in each. The distribution is proposed, pending the owner's review.
-- **Neighbours (src/game/castle-residents.ts)**: they stroll, look at you and some greet you. They trade nothing, give no progress and cannot be harmed. Their places in the dungeon and the forest do not change.
+- **Homes and histories (src/content/presences/homes.ts, src/i18n/locales/)**: each of the ten Presences has a home and its own story, in the giant tree, in the four castles or on the road between them. Proposed, pending the owner's review.
+- **Meeting them at home**: once per run, each one offers its exchange again with a small variation, and then tells you something about itself. They stay at home and cannot be harmed. Their places in the dungeon and the forest do not change.
+- **Presences met (the pause menu)**: a Presence you have met at home also shows where it lives.
 
 Issue: https://github.com/yeagob/sotano/issues/1283
 

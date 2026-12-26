@@ -5,6 +5,7 @@
 Built. The owner's ruling (binding) sets the rules below: the Echo works like the soul in the Souls games. When the player dies, something of what they carried is kept, and it is recovered at the place where they died, in the next run. Code: `src/content/presences/echo.ts` (its identity, the rule that keeps a thing, the release), `src/content/presences/index.ts` (the placement, the talk record), `src/game/meta.ts` and `src/game/achievement-keeper.ts` (the save's `fade` record), `src/game/game.ts` (`finishDeath` keeps the thing, `updatePresences` and `touchEcho` give it back), `src/i18n/locales/` (`presence.echo.*`).
 
 - **Pattern:** learning from failure.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-echo).
 - **Health:** one point, which nothing removes (as the Listener).
 - **Answers to:** nothing. It asks for no part and needs no consent: the touch is the exchange.
 - **Kind:** a messenger. It comes once, gives back, and goes. It may never be met at all.
