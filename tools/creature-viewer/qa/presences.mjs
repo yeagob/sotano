@@ -83,9 +83,10 @@ async function play() {
     const g = window.S.game;
     g.paused = true;
     g.frame = () => {};
-    const own = () => g.enemies.list.find(e => e.alive && e.def === id);
+    const own = () => g.enemies.list.find(e => e.alive && e.def === id && (e.room < 0 || g.rooms.get(e.room).floor > 0));
     for (let k = g.maxDepth + 1; k <= 9 && !own(); k++) g.enterFloor(k, g.player.body);
     let e = own(), native = !!e;
+    if (id === 'boundary') for (let k = g.maxDepth + 1; k <= 5; k++) g.enterFloor(k, g.player.body);
     if (!e) {
       const host = g.enemies.list.find(x => x.alive && x.def === 'listener');
       if (!host) throw Error('No quiet room found');
@@ -94,12 +95,26 @@ async function play() {
       g.enemies.viewOf(host.id).group.visible = false;
       host.hidden = true;
     }
+    const pool = id === 'boundary' ? g.enemies.list.filter(x => x.def === id && [1, 2, 3, 4, 5].includes(g.rooms.get(x.room)?.floor)) : [e];
+    const spotsAll = [];
+    for (e of pool) {
     const body = e.body, room = g.rooms.get(e.room);
     for (let i = 0; i < 6 && !g.solid(Math.floor(body.x), Math.floor(body.y) - 1, Math.floor(body.z)); i++) body.y--;
-    const open = (x, z) => !g.solid(Math.floor(x), Math.floor(body.y), Math.floor(z)) && !g.solid(Math.floor(x), Math.floor(body.y) + 1, Math.floor(z)) && g.solid(Math.floor(x), Math.floor(body.y) - 1, Math.floor(z));
-    const headings = Array.from({ length: 16 }, (_, i) => (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 8);
-    const heading = headings.find(a => [1, 2, 3, 3.6].every(r => open(body.x + Math.sin(a) * r, body.z + Math.cos(a) * r))) ?? 0;
-    g.teleport(body.x + Math.sin(heading) * 3.6, body.y, body.z + Math.cos(heading) * 3.6);
+    const solid = (x, y, z) => g.solid(Math.floor(x), Math.floor(y), Math.floor(z));
+    for (const r of id === 'gardener' ? [2] : [3.6, 3.2, 3.9, 4.2, 2.8]) for (const dy of [0, 1, -1, -2, -3]) for (let i = 0; i < 32; i++) {
+      const a = (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 16, x = Math.floor(body.x + Math.sin(a) * r) + 0.5, z = Math.floor(body.z + Math.cos(a) * r) + 0.5, y = body.y + dy;
+      if (solid(x, y, z) || solid(x, y + 1, z) || !solid(x, y - 1, z)) continue;
+      const see = (h, w) => Array.from({ length: 20 }, (_, k) => k / 20).every(k => !solid(x + (body.x + w * Math.cos(a) - x) * k, y + 1.62 + (body.y + h - y - 1.62) * k, z + (body.z - w * Math.sin(a) - z) * k));
+      if (![[0.9, -0.6], [0.9, 0.6], [2.4, -0.6], [2.4, 0.6], [0.1, 0], [1.6, 0], [0.3, -0.5], [0.3, 0.5]].every(([h, w]) => see(h, w))) continue;
+      const open = [-2.5, -2, -1.5, -1, 1, 1.5, 2, 2.5].filter(w => see(1.2, w)).length;
+      spotsAll.push({ x, y, z, e, dy, r, open, d: Math.hypot(x - body.x, z - body.z), score: open - Math.abs(dy) * 0.8 });
+    }
+    }
+    if (!spotsAll.length) throw Error('No clear view');
+    const spot = spotsAll.filter(q => id !== 'gardener' || q.d < 2.3).sort((a, b) => b.score - a.score)[0];
+    e = spot.e;
+    const body = e.body, room = g.rooms.get(e.room), heading = Math.atan2(spot.x - body.x, spot.z - body.z);
+    g.teleport(spot.x, spot.y, spot.z);
     g.room = e.room;
     e.face = heading;
     g.enemies.lastDt = 1 / 60;
@@ -107,7 +122,7 @@ async function play() {
     const aim = () => {
       const eye = g.player.eye, dx = body.x - eye.x, dz = body.z - eye.z;
       g.player.yaw = Math.atan2(-dx, -dz);
-      g.player.pitch = Math.atan2(body.y + body.h * 0.5 - eye.y, Math.hypot(dx, dz));
+      g.player.pitch = Math.atan2(body.y + body.h * (id === 'gardener' ? 0.7 : 0.5) - eye.y, Math.hypot(dx, dz));
     };
     aim();
     g.drawBackdrop();
@@ -154,11 +169,21 @@ async function play() {
     e.tags.add('silent');
     run(0.8);
     capture('game-silent.png');
+    if (id === 'boundary') {
+      e.tags.delete('silent');
+      run(1);
+      e.faction = 'projection';
+      e.pulse = 0;
+      run(0.8);
+      capture('game-awake.png');
+      for (let i = 0; i < 40; i++) { e.pulse = Math.min(0.8, i / 40); run(1 / 60); }
+      capture('game-pulse.png');
+    }
     if (render.getContext().getError()) throw Error('WebGL error');
     return { images, native, depth: room?.floor ?? null, lights: !!g.roomLight.enabled, before, after };
   }, id);
   for (const [name, data] of Object.entries(images)) save(name, data);
-  sheet('gameplay.webp', [['Antes, en juego', 'game-before.png'], ['Después, en juego', 'game-after.png'], ['Intención positiva', 'game-positive.png'], ['En silencio', 'game-silent.png']], 2);
+  sheet('gameplay.webp', [['Antes, en juego', 'game-before.png'], ['Después, en juego', 'game-after.png'], ['Intención positiva', 'game-positive.png'], ['En silencio', 'game-silent.png'], ...(id === 'boundary' ? [['Despierto', 'game-awake.png'], ['Despierto, antes de lanzar', 'game-pulse.png']] : [])], 2);
   return report;
 }
 
