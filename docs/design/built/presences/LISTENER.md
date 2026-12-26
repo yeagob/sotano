@@ -4,7 +4,7 @@
 
 Built and the reference implementation for offering parts to a Presence. Floors 1 to 5, one per floor, in a quiet room. Code: `src/content/presences/listener.ts`, placed by `src/content/presences/index.ts`; its reward is rolled by `src/content/tables/heart-gifts.ts` when the offered heart is accepted. A run meets up to five Listeners, one on each Tree floor. Each drops its reward and leaves at once, in the frame the drop appears (#65, #84, #141).
 
-The Listener is a pale stone figure of bone, a tall column with a paper-coloured head and two small side plates. It is the first presence the player meets, and what it offers is being heard. It asks nothing and orders nothing.
+The Listener is a tall robed figure of bone whose whole head is an ear: a paper-pale rim around a copper whorl, with no eyes and no mouth. One hand is cupped beside it. It turns slowly from side to side as if following a far sound, leans in when a positive intention reaches it, and covers itself with its hand after a negative one. When it leaves, the robe sinks into its base until only the ear is left, and then that goes too. It is the first presence the player meets, and what it offers is being heard. It asks nothing and orders nothing.
 
 - **Pattern:** being heard.
 - **Health:** one point, which nothing removes.
