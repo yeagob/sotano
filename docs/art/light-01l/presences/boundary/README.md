@@ -16,4 +16,4 @@ Proposal, waiting for the owner's visual review.
 ![States](motion-states.webp)
 ![In the game](gameplay.webp)
 
-**Limits.** 268 triangles, over the guide of about 250. The gameplay sheet was captured in a real vault of floor 1 with a local copy of the evidence script, because the shared one stops at the tutorial Boundary and finds no clear view of it. The awake state was checked in the viewer and in tests, not in a live fight.
+**Limits.** 268 triangles, over the guide of about 250. The gameplay sheet was captured in the real vault of floor 4, from 2.8 blocks, with a local copy of the evidence script, because the shared one stops at the tutorial Boundary. Its awake frames set the state and the wind-up (0.8) by hand; they are not a live fight.
