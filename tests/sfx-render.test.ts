@@ -53,6 +53,7 @@ const CUES: [string, () => void][] = [
   ['sfx3.shutter', () => audio.sfx3.shutter()], ['sfx3.photoGone', () => audio.sfx3.photoGone()],
   ...Object.keys(audio.sfxHeart).map(k => [`sfxHeart.${k}`, () => (audio.sfxHeart as Record<string, () => void>)[k]()] as [string, () => void]),
   ...Object.keys(audio.sfxKairos).map(k => [`sfxKairos.${k}`, () => (audio.sfxKairos as Record<string, () => void>)[k]()] as [string, () => void]),
+  ['sfxWorld.creatureJoy', () => audio.sfxWorld.creatureJoy(0, 0, 0)],
   ['sfxWorld.noiseBuzz', () => audio.sfxWorld.noiseBuzz(0, 0, 0)],
   ['sfxBoss.defeat', () => audio.sfxBoss.defeat('resistance')], ['sfxWorld.floor', () => audio.sfxWorld.floor(6)],
   ['sfxUi.confirm', () => audio.sfxUi.play('confirm')], ['sfxStat.changes', () => audio.sfxStat.changes([{ from: 0, to: 1 }])],
@@ -133,6 +134,20 @@ function brightness(buf: Float32Array) {
   for (let i = 1; i < buf.length; i++) { e += buf[i] * buf[i]; d += (buf[i] - buf[i - 1]) ** 2; }
   return Math.sqrt(d / Math.max(1e-12, e));
 }
+
+describe('creature growth joy', () => {
+  it('is short, bright, audible and within the layered voice budget', () => {
+    const cue = take(() => audio.sfxWorld.creatureJoy(0, 0, 0));
+    expect(cue.m.peak).toBeGreaterThan(-30);
+    expect(cue.m.peak).toBeLessThan(-6);
+    expect(cue.m.length).toBeLessThan(0.5);
+    expect(cue.oscs.length).toBeLessThanOrEqual(VOICE_BUDGET.oscillators);
+    expect(cue.noises.length).toBeLessThanOrEqual(VOICE_BUDGET.noises);
+    expect(cue.oscs.length).toBeGreaterThan(1);
+    expect(cue.noises.length).toBeGreaterThan(0);
+    expect(RETRIGGER['sfxWorld.creatureJoy']).toBeDefined();
+  });
+});
 
 describe('the shot, the practice, the bomb and the key (redesigned)', () => {
   const LIMITS: [string, () => void, number][] = [

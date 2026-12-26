@@ -24,3 +24,15 @@ export function setScale(e: Enemy, scale: number) {
   e.body.hw = e.spec.size[0] * e.scale;
   e.body.h = e.spec.size[1] * e.scale;
 }
+
+/** The thirteen 01L Beings of Imagination, not other wildlife or projections. */
+export const isImaginationBeing = (e: Pick<Enemy, 'spec'>) =>
+  e.spec.kind === 'creature' && e.spec.surface === '01L';
+
+/** A player-caused hit takes exactly one of three lives, however powerful it is.
+ * Retain existing hp/maxHp and healing/save semantics, including fractional old health. */
+export const IMAGINATION_HITS = 3;
+export const imaginationHpAfterHit = (hp: number, maxHp: number) => {
+  const lives = Math.max(0, Math.min(IMAGINATION_HITS, Math.ceil(hp / maxHp * IMAGINATION_HITS - 1e-9)));
+  return maxHp * Math.max(0, lives - 1) / IMAGINATION_HITS;
+};

@@ -35,6 +35,35 @@ describe('the 01L faces', () => {
     expect(moved(furious, soft)).toBeGreaterThan(0.005);
   });
 
+  it.each(CREATURES.map(d => [d.id, d] as const))('%s smiles at positive intentions and immediately switches polarity', (_, def) => {
+    const { view, run } = lit(def);
+    const rig = view.rig!;
+    expect(def.model.some(isEye)).toBe(true);
+    const neutral: Partial<RigInput> = { imagination: true, kin: 'peace', health: 0.5 };
+    const calm = run(0.1, neutral);
+    rig.reactToIntention(false);
+    const harm = run(0.12, { ...neutral, flash: 0.15 });
+    expect(rig.mood).toBe('hurt');
+    rig.reactToIntention(true);
+    const joy = run(0.2, { ...neutral, flash: 0.15, warm: true });
+    expect(rig.mood).toBe('happy');
+    expect(rig.hurt).toBe(0);
+    expect(moved(harm, joy)).toBeGreaterThan(0.001);
+    expect(moved(calm, joy)).toBeGreaterThan(0.001);
+    // Repeated shots can reset the same flash value, without any health change.
+    rig.reactToIntention(true);
+    run(0.5, { ...neutral, flash: 0.15, warm: true });
+    expect(rig.mood).toBe('happy');
+    rig.reactToIntention(false);
+    run(0.04, { ...neutral, flash: 0.15 });
+    expect(rig.mood).toBe('hurt');
+    run(1, { ...neutral, flash: 0 });
+    expect(rig.mood).toBe('calm');
+    // Environmental flashing is not a negative intention.
+    run(0.04, { ...neutral, flash: 0.15 });
+    expect(rig.mood).toBe('calm');
+  });
+
   it('reads harm, love, attack and friendship from the fight', () => {
     const { view, run } = lit(light[0]!);
     run(0.1, {});

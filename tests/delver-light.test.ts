@@ -19,7 +19,7 @@ it('retains the floor walker, two tells and a single baked shell', () => {
   expect(view.parts.get('tell')).toHaveLength(2);
   expect(view.halos).toHaveLength(0);
   expect(drawn(view).calls).toBeLessThanOrEqual(7);
-  expect(drawn(view).triangles).toBeLessThanOrEqual(232);
+  expect(drawn(view).triangles).toBeLessThanOrEqual(246); // #1279: smiling eye midpoint, no extra eye draw calls
   expect(drawn(buildModel({ ...def, model: entry.before, surface: undefined }))).toEqual({ calls: 5, triangles: 60 });
 });
 

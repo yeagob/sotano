@@ -61,7 +61,7 @@ Each projection has a **motif**: a short signature of one to four notes on one t
 
 ## Creatures
 
-Each friendly creature has a soft idle call at its place, the same shape as a motif and quieter: the Chirper's high triplet, the Bubbler's fifth, the Star-mite's bright pair, the Wonder's open chord. At most one creature calls every 3 seconds within 8 blocks, each at most once every 12 seconds.
+Each friendly creature has a soft idle call at its place, the same shape as a motif and quieter: the Chirper's high triplet, the Bubbler's fifth, the Star-mite's bright pair, the Wonder's open chord. At most one creature calls every 3 seconds within 8 blocks, each at most once every 12 seconds. The shared maximum-growth joy cue (#1279) is a soft, upward two-part chirrup with a brief filtered breath and a ringing overtone, placed near the being. It plays on a crossing to 3× size whether or not a gift is rolled, never on a hit already at maximum. It uses the effects bus and a 0.2 s retrigger gap / 0.7 s recovery; no extra music or sound on intermediate growth.
 
 ### Sand and the desert worm (#661)
 

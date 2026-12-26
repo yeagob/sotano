@@ -20,7 +20,7 @@ Converting and killing are one value, a bar. Every hostile projection and boss h
 | | To a projection (hostile) | To a converted projection (ally) | To a creature | To a presence |
 |---|---|---|---|---|
 | **Good** | Fills its bar by the whole damage. At the top it turns to the player's side, with half its maximum health, and is not destroyed. A good intention never harms a projection | Heals it: half the damage it would have done, never past its maximum; its size does not change | Heals it and a warm hit grows it up to three times its original size. A creature has a 7.5% chance to drop one special heart when it first grows to three times its birth size | Nothing to heal. A good intention near it lifts a silence; it does not speak differently yet |
-| **Bad** | Drains its bar by the whole damage. At zero it is released | Harms it. At zero it turns hostile again, its bar back in the middle. A bad intention of the Shadow turns it at once (see [Friendly fire](#friendly-fire-issue-372)) | Harms it. At zero, a player-caused hit releases it; other harm makes it hide until the room clears | Silences it: the presence turns its light away until a good intention passes near |
+| **Bad** | Drains its bar by the whole damage. At zero it is released | Harms it. At zero it turns hostile again, its bar back in the middle. A bad intention of the Shadow turns it at once (see [Friendly fire](#friendly-fire-issue-372)) | Harms it. Beings of Imagination withstand three player-caused damaging impacts from full health, independent of damage; the third releases them with a 0.6-second shrink. Other harm at zero makes them hide until the room clears | Silences it: the presence turns its light away until a good intention passes near |
 
 ## Friendly fire (issue #372)
 
@@ -44,7 +44,7 @@ The owner's text does not state these; the review's mediator added them, and the
 
 - A good intention never harms a projection, so the route of light always ends in a conversion (with the bar this holds by construction: love only fills).
 - A converted projection returns with half its maximum health. An ally that relapses starts its bar again in the middle (the bar's ruling, 2026-11-26; before, half its health).
-- A beam's repeat ticks move the bar by their own damage, each tick, as a bad beam's ticks harm. A creature grows once per stroke.
+- A beam's repeat ticks move the bar by their own damage, each tick, as a bad beam's ticks harm. A creature grows once per stroke. Against a Being of Imagination a negative beam similarly takes one life per stroke, not on repeat ticks.
 - A relapsed projection in a cleared room does not reseal the room.
 - A healthy converted projection lets positive intentions pass; a bad one always hits it. A healthy dungeon boss already allied in an earlier run can still receive a positive hit to reaffirm its alliance in the current run.
 
