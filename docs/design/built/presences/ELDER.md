@@ -42,7 +42,7 @@ The Elder no longer gives the Page. The Page has no source until the owner rules
 
 ## Look and sound
 
-- The Elder uses the Listener's body until it has its own art (the art agent's follow-up): a tall light of ledger stone, faceless until the player comes close.
+- The Elder is a bent figure of bone and ledger stone, with a deep hood, white brows and no eyes. Its beard is a written page that unrolls to its knees, and it leans on a staff with two blue bands. It reads its own page line by line, and now and then the staff knocks once on the floor. A positive intention lifts its head and its brows. After a negative one it rolls the page up and bows. It has no farewell, because it keeps its place.
 - No new sound. The reward uses the existing reveal cue. The letter reveal has no typing sound yet.
 
 ## Owed (not checked in a browser)
