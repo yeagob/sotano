@@ -45,6 +45,15 @@ Built. A messenger of lessons on the way: it waits in its own room, a loop of fl
 
 Both are drawn from the run's `drops` stream when the lap is completed, from `wanderer-gift`, `wanderer-practice` and `wanderer-heart` in `src/content/tables/heart-gifts.ts`. The Listener's 15/75/10 table is not changed.
 
+## Look
+
+A hooded traveller in a blue cloak, with a grey beard, a pack with a rolled blanket on its back and a staff taller than itself (`wanderer-light.ts`). Its copper scarf and blanket are its one accent.
+
+- **Rest.** It leans on the staff, looks up and down the road and taps the staff on the floor every eight seconds.
+- **Walk.** Its legs, its free arm and the staff follow its real speed, and its feet stay on the floor.
+- **Positive intention.** It raises the staff and smiles. **Negative intention and silence.** It bows its hood, looks down and draws its hand in.
+- **Farewell.** It nods with the staff raised, in the dust of the road.
+
 ## Not built yet
 
-The walk through a wall, the line tied to the hand, the corridor, and a notice when a lap is lost are in [not-built](../../not-built/presences/WANDERER.md). The Wanderer uses the Listener's body until it has its own art (the art agent's follow-up).
+The walk through a wall, the line tied to the hand, the corridor, and a notice when a lap is lost are in [not-built](../../not-built/presences/WANDERER.md).
