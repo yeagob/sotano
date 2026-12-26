@@ -5,6 +5,7 @@
 Built. A dweller of the lower floors: it waits in one quiet room of one seeded floor per run, from floor 5 down to the last floor. It is the opposite of the Listener. The Listener listens to the player; the Elder wants to be listened to. It reads one page of the book to the player as messages (3 to 7 per page), and a player who listens to the last message is rewarded. The player may stop listening at any time. Code: `src/content/presences/elder.ts` (identity), `src/content/presences/elder-story.ts` (the messages' rules, the clock, the place and the resume), `src/content/presences/index.ts` (the floor and its talk), `src/content/tables/heart-gifts.ts` (the reward), `src/content/book/index.ts` (the pages, their sentences and their messages), `src/game/game.ts` (the reading, the reward and the kept place), `src/game/hud.ts` (the listening card), `index.html` (its buttons' look).
 
 - **Pattern:** what was taught, and what still holds.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-elder).
 - **Health:** one point, which nothing removes (as every presence).
 - **Kind:** a dweller. It keeps its place for the floor.
 

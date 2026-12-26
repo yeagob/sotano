@@ -5,6 +5,7 @@
 Built, in part. A dweller of repair. It comes to the first vault the player opens on its floor, once the vault's Boundary has left, and it asks for two parts of different kinds on one card (owner, #228, D11). Its exchange gives a gift, the Covenant's Thread as an item (D10), and one projection the player released on its floor back as an ally (D9). Code: `src/content/presences/mender.ts` (its identity), `src/content/presences/index.ts` (its floor `menderFloorOf`, the rule `menderComesTo`, its consent and its lines), `src/content/tables/heart-gifts.ts` (`MENDER_GIFT_TABLE`, `rollMenderGift`), `src/content/presences/thread.ts` (the Thread's drop rule), `src/content/presences/mended.ts` (the releases and the one brought back), `src/content/items/menders-thread.ts` (the Thread), `src/game/game.ts` (`summonMender`, called when a vault's Boundary leaves, `dropPresenceReward`, `mendReleased` and `updateSeams`). Its weights, lines and wording are **proposed, pending owner ruling**. The open parts are in [the not-built part](../../not-built/presences/MENDER.md).
 
 - **Pattern:** repair, with the seam shown.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-mender).
 - **Health:** one point, which nothing removes (as every presence).
 - **Kind:** a dweller that leaves once its Give is complete (owner, #640). A declined card asks again after the player steps away.
 

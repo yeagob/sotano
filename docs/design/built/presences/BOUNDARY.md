@@ -7,6 +7,7 @@ Built. One per vault of a dungeon floor from floor 1 on, and above the tutorial 
 The Boundary is a tall, calm column of limestone that keeps the vault it stands in. Its sanctuary is a ring of pedestal blocks two blocks around its centre. It never moves. Breaking the ring wakes it, and it throws cubes at the player while the player stays in its room. It cannot be hurt, only calmed.
 
 - **Pattern:** boundaries.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-boundary).
 - **Health:** none that can be removed: it has 9999 and armour 1, so no intention takes any health from it.
 - **Answers to:** negative intentions reach it and are absorbed. Positive intentions pass through.
 

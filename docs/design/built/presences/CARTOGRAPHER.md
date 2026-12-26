@@ -5,6 +5,7 @@
 Built. A dweller of knowing where you stand: it waits in one quiet room of one seeded floor per run, from floor 1 down. Give it a part of the mind, of any source, and it charts the whole floor: every room is on the minimap and the star map, linked as the rooms you walked are. It stays if it still has a secret to reveal. Until then it asks a question on a card: the map of the floor, or Not now. It also keeps the pieces of a secret room (one silk and one shell). Code: `src/content/presences/cartographer.ts` (its identity), `src/content/presences/index.ts` (the floor, the placement, its key `mind`, its one choice), `src/game/game.ts` (`acceptCartographerMind`, the choice, the secret pieces), `src/game/hud.ts` (`setCharted`, the minimap), `src/game/star-map.ts` (`floorStarMap`). The floor, the wording of its card and the leaving rule are proposed, pending owner ruling (see [the not-built part](../../not-built/presences/CARTOGRAPHER.md)).
 
 - **Pattern:** knowing where you stand.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-cartographer).
 - **Health:** one point, which nothing removes (as every presence).
 - **Kind:** a dweller that leaves once its requests are resolved (owner, #640). On a floor with no secret, it leaves on the chart. On a floor with a secret, it leaves once both the chart and the secret's room are done.
 

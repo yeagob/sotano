@@ -6,6 +6,7 @@ Built, in part: the presences met. The menu (the pause card, under the controls)
 
 - **Run-scoped.** The list is kept in the run, not in the save, so a new run starts empty. Memory across runs is not built (see [MEMORY](../../not-built/presences/MEMORY.md)).
 - **Met means completed.** A presence is listed once its exchange is completed: the part given, the gift taken, the choice made, the toll paid. A declined offer is not listed, and a build that has only started (the Child) is not listed until its gift is given.
+- **At home (proposed).** Once a presence's exchange at its [home](HOMES.md) is done, its entry also says where it lives (`codex.<id>.home`).
 - **Text only.** No portrait is drawn. Art need: one small portrait per presence for the list (see the bestiary's pictures). Until then the list is words.
 - **Not built:** the projections' and creatures' entries, the bosses' release images, and the rooted mark (see [not-built CODEX](../../not-built/presences/CODEX.md)).
 
