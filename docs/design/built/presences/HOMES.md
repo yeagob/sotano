@@ -9,6 +9,7 @@
 - [The idea](#the-idea)
 - [A meeting at home](#a-meeting-at-home)
 - [Rewards at home](#rewards-at-home)
+- [Guides: a way to somewhere else](#guides-a-way-to-somewhere-else)
 - [The ten homes](#the-ten-homes)
 - [Life at home](#life-at-home)
 - [First pass pictures](#first-pass-pictures)
@@ -51,6 +52,26 @@ The home reward is the same kind as in the Roots and is never clearly worth more
 | The Boundary | No fight. Staying calm at its threshold for a moment, with no negative intention, opens it. A negative intention begins the wait again, without blame |
 | The Trickster | The same price and the same trade. Refusing makes it laugh, and it stays |
 | The Wanderer | The same share, after a stretch of road beside it. It does not leave |
+
+## Guides: a way to somewhere else
+
+The owner asked for the Cartographer to reveal at least one place to go, and for someone in every castle to open another. The Cartographer stays one being, so each castle has its own guide:
+
+| Where | Guide | How it knows the place |
+|---|---|---|
+| Port | The Child | It sees it from its tower |
+| Mountain | The Cartographer | It is a line on its map |
+| Ice | The Listener | It hears it from far away |
+| Desert | The Trickster | It knows every way out |
+| The Roots | The Cartographer | It gives one with its chart of the floor; the arrow shows once the player is outside |
+
+- **Free.** It comes with the first greeting at home, once per run for each guide, and does not depend on the exchange. A silenced guide gives it later.
+- **Which place.** The nearest castle that the player has not entered this run and that is not yet revealed; with none left, the nearest home not yet met, the nursery and the camp included. With neither, there is no arrow and no line. It is measured from the guide, or from the giant tree for the Cartographer in the Roots. Nothing is random.
+- **On the map.** The place is marked, and an arrow with its name follows the newest one. On arrival the arrow goes, or turns to an earlier place still unvisited. See [HUD](../feel/HUD.md).
+- **Not Prescience.** It uses that compass's look and gives neither the practice nor its other effects. A player who holds it already sees the castles, so a guide reveals a home instead.
+- **Older worlds.** Before generation 66, guides reveal castles only.
+
+The Cartographer's paid gift at home, the whole outside on the map, is separate.
 
 ## The ten homes
 
