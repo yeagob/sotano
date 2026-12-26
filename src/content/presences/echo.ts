@@ -2,14 +2,17 @@ import type { Rng } from '../../core/rng';
 import { isPromised, isUnlockGift } from '../../items/pool';
 import type { ItemDef } from '../../items/types';
 import { presenceBase } from './base';
+import { echoJoints, echoLight, echoMotion } from './echo-light';
 
-// The Echo (docs/design/built/presences/ECHO.md). Its body is the Listener's model until it has its own art (the art
-// agent's follow-up); only its identity and words are its own.
 export default {
   ...presenceBase,
   id: 'echo',
   name: 'The Echo',
   pattern: 'Learning from failure',
+  model: echoLight,
+  joints: echoJoints,
+  motion: echoMotion,
+  surface: '01L' as const,
 };
 
 /** What a death keeps for the Echo (ECHO.md): half the bombs or half the keys carried, or one practice of quality one or two.

@@ -53,6 +53,16 @@ The save keeps it as `fade: { floor, kept }`, where `kept` is `{ kind: 'bomb' | 
 
 The lines are a wink at the Souls games: the player has recovered a part of themselves from an earlier journey or an earlier life. They never quote how the run ended.
 
+## Look
+
+A small pale figure of bone that holds a blue thing in both hands: what a death kept. Behind it stand two larger, dimmer copies of the same figure. The figure sways to one side and to the other, and each copy repeats the same movement a moment later.
+
+- **A positive intention** lifts the kept thing, and the answer passes back from copy to copy.
+- **A negative intention** bows the figure over what it holds, and the copies draw in behind it.
+- **When it leaves** the figure goes first, then the near copy, then the far one, as an echo does.
+
+Code: `src/content/presences/echo-light.ts`.
+
 ## Decisions taken (under the owner's ruling)
 
 - **Uniform kind.** The ruling leaves the draw open; the kinds that apply are drawn evenly, so a player with bombs, keys and a quality one practice meets each kind a third of the time.
@@ -67,5 +77,4 @@ The lines are a wink at the Souls games: the player has recovered a part of them
 
 - **The practice's quality.** The ruling says one practice of quality one or two. Whether a quality three practice should also be kept is for the owner.
 - **Frequency.** The Echo may never be met. Whether a run should always carry a place is for the owner.
-- **Look.** It uses the Listener's body until it has its own art (the art agent's follow-up).
 - **Memory.** The kept thing is the Echo's only save data besides the depth. Counts, codex pages and the rest of [Memory](../../not-built/presences/MEMORY.md) are not built.
