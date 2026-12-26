@@ -38,3 +38,8 @@ Started on 2026-12-24 at the owner's request. Rules, technique and the state of 
 - **Perfectionism:** a broken plate should visibly fall off.
 
 Projections must stay on the half-texel grid (`tests/art-content.test.ts`). A new palette token needs `npm run atlas:bake`. Never merge this draft without the owner's authorization.
+
+
+## 0.6.1 test candidate · 2026-12-26
+
+The owner approved in principle the existing animation and particle proposals, and requested preparation of a test version. This is a pinned candidate, not a change to the canonical lane reservations: `1dfb6a402a69a10046c307c40367624ea0ecdb60` (art), `a4f99d086abd8ba11a4707765a3f0367e7031a18` (Develop), combined into GitHub's clean merge tree `adadd1cb9f4217ef854e0be1176eb0ad579fad53` on `feature/1259-light-integration`. All 67 catalogue models use 01L, 39 IDs have model-specific moving joints wired into the runtime (14 bosses, 10 beings, 15 projections); the remaining 28 use the shared 01L face/mood rig and existing base movement, but have no model-specific motion. The prior 8 In progress and 20 Free motion rows remain untouched and pending in #1259. The 39 existing motion proposals are the only motion work covered by this candidate; no future work is presumed approved. Model approval is already recorded in CATALOGUE. The canonical `feature/1259-light-distraction` remains unchanged for continued independent work. Combined CI and device QA remain release gates. This branch is candidate-only until the integration PR is merged; do not close #1259 or release to Main from this branch.
