@@ -30,6 +30,7 @@ import {
 import { allyColor, climbOf, FALTER_ENABLED, falterTargets, FALTER_SECONDS, tierModel, tierMultipliers, type Tier } from '../enemies/tiers';
 import { barLove, barShare, barTop } from '../combat/polarity';
 import { addEyeGlow, hasEyeGlow } from '../render/eye-glow';
+import { attachBeingFacetLight } from '../render/being-facet-light';
 import { FRIENDLY_GLOW, FRIENDLY_LIGHT_TOKEN, friendlyBreath, givesFriendlyLight } from '../render/friendly-light';
 import { FROST_GLOW, frostColour, isFrosted, takesFrost } from '../render/frost-tint';
 
@@ -149,6 +150,7 @@ const BOLT_LOVE = new THREE.Color(pal('light.gold'));
 
 export interface View {
   hoard?: THREE.InstancedMesh;
+  facetFinish?: { value: number };
   group: THREE.Group; parts: Map<string, THREE.Object3D[]>; mats: THREE.MeshLambertMaterial[];
   /** Glowing parts named 'tell' or 'core', and their idle colours. */
   tells: THREE.MeshBasicMaterial[]; tellBase: THREE.Color[];
@@ -346,6 +348,7 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
 export function paintAllied(v: View, allied: boolean, frost = v.frost) {
   v.allied = allied;
   v.frost = frost;
+  if (v.facetFinish) v.facetFinish.value = allied || frost ? 0 : 1;
   v.rigidPaint?.(allied, frost);
   for (const { mat, hostile, frosts } of v.paints) {
     mat.color.setHex(allied ? allyColor(hostile.getHex()) : hostile.getHex());
@@ -1377,6 +1380,11 @@ export class Enemies {
 
   private buildView(def: EnemyDef, tier: Tier, seed: number): View {
     const v = buildModel(def, tier, !this.caveBatch, !this.caveBatch && (def.surface === '01L' || (def.kind ?? 'projection') === 'projection'), seed);
+    // Only the gameplay bodies; the 01L reference viewer, eyes, allied inversion and frost keep their authored look.
+    if (!this.caveBatch && isImaginationBeing({ spec: def })) {
+      v.facetFinish = { value: 1 };
+      for (const m of v.mats) attachBeingFacetLight(m, v.facetFinish);
+    }
     this.group.add(v.group);
     return v;
   }
