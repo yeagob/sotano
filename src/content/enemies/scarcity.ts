@@ -1,7 +1,7 @@
 import { foot } from '../../enemies/choreography';
-import { pal } from '../palette';
+import { scarcityLight } from './scarcity-light';
 import { flee } from '../../enemies/behaviours';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const run = flee({ hover: 0, scared: 7 });
 
@@ -42,16 +42,6 @@ export default defineEnemy({
   drops: { key: 0.6, bomb: 0.4, heart: 0.3 },
   climber: true,
   behaviour: thief,
-  model: [
-    { size: [8 * TX, 5 * TX, 5 * TX], pos: [0, 4 * TX, 0], color: pal('husk.doubt.base'), name: 'body' },
-    { size: [6 * TX, 4 * TX, 0.5 * TX], pos: [0, 4.25 * TX, 2.75 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-1.5 * TX, 4.25 * TX, 3.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [1.5 * TX, 4.25 * TX, 3.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [5 * TX, 3 * TX, 3 * TX], pos: [0, 1.5 * TX, 4 * TX], color: pal('mat.crate.dark') },
-    { size: [5 * TX, TX, 4 * TX], pos: [0, 2.5 * TX, 4 * TX], color: pal('mat.crate.base') },
-    { size: [2 * TX, 4 * TX, 2 * TX], pos: [-3 * TX, 2 * TX, 4 * TX], color: pal('cold.dim'), rot: [0, 0, 0.56], name: 'armL' },
-    { size: [2 * TX, 2 * TX, 4 * TX], pos: [-4 * TX, TX, 0], color: pal('husk.doubt.hi') },
-    { size: [2 * TX, 4 * TX, 2 * TX], pos: [3 * TX, 2 * TX, 4 * TX], color: pal('cold.dim'), rot: [0, 0, -0.56], name: 'armR' },
-    { size: [2 * TX, 2 * TX, 4 * TX], pos: [4 * TX, TX, 0], color: pal('husk.doubt.hi') },
-  ],
+  model: scarcityLight,
+  surface: '01L',
 });

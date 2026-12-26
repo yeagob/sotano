@@ -335,11 +335,12 @@ describe('the tier look (DECISIONS §14.6)', () => {
   });
 
   it('an allied draw is the inverse of the hostile draw for every part, with a faint warm glow; the hostile draw is unchanged', () => {
+    const plain = { ...doubt, surface: undefined };
     for (const tier of TIERS) {
       const en = new Enemies(new THREE.Scene(), host());
-      const e = en.spawn(doubt, 1, 0, 3, 0, 3, 10, 1, 4, new Set(), tier);
+      const e = en.spawn(plain, 1, 0, 3, 0, 3, 10, 1, 4, new Set(), tier);
       e.spawning = 0;
-      e.spec = { ...doubt, behaviour: { name: 'still', update: () => {} } };
+      e.spec = { ...plain, behaviour: { name: 'still', update: () => {} } };
       const v = en.viewOf(1)!;
       const model = tierModel(doubt, tier);
       en.update(1 / 60);

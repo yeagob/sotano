@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { pal } from '../src/content/palette';
 import { ENEMY_BY_ID } from '../src/content/enemies';
 import { buildModel } from '../src/entities/enemies';
-import { EYE_GLOW_FORWARD, EYE_GLOW_OPACITY, EYE_GLOW_SIZE, eyeGlowMaterial, hasEyeGlow } from '../src/render/eye-glow';
+import { EYE_GLOW_FORWARD, EYE_GLOW_OPACITY, EYE_GLOW_SIZE, eyeGlowMaterial, seatedEyeGlowMaterial, hasEyeGlow } from '../src/render/eye-glow';
 import type { ModelPart } from '../src/enemies/types';
 import type { EnemyDef } from '../src/enemies/types';
 
@@ -46,6 +46,19 @@ describe('eye glow: which parts get a halo', () => {
 });
 
 describe('eye glow: the halo itself', () => {
+  it('seats the halo only on 01L models, with the same look', () => {
+    const hex = pal('cold.white'), stock = eyeGlowMaterial(hex), seated = seatedEyeGlowMaterial(hex);
+    expect(seated).not.toBe(stock);
+    expect(seated.opacity).toBe(stock.opacity);
+    expect(seated.map).toBe(stock.map);
+    const shader = { vertexShader: THREE.ShaderLib.sprite.vertexShader };
+    seated.onBeforeCompile(shader as never, null as never);
+    expect(shader.vertexShader).toContain('gl_Position.z = max(');
+    for (const def of ENEMY_BY_ID.values())
+      for (const h of buildModel(def as EnemyDef, 'black', true).halos)
+        if (h.material.color.getHex() === hex) expect(h.material, def.id).toBe((def as EnemyDef).surface ? seated : stock);
+  });
+
   it('is a faint, small, additive sprite child of its eye, in front of it', () => {
     const def = [...ENEMY_BY_ID.values()].find(d => (d.model ?? []).some(hasEyeGlow))!;
     const v = buildModel(def as EnemyDef, 'black', true);
@@ -68,7 +81,8 @@ describe('eye glow: the halo itself', () => {
     const a = buildModel(def as EnemyDef, 'black', true).halos;
     const b = buildModel(def as EnemyDef, 'red', true).halos;
     expect(a.length).toBeGreaterThan(0);
-    for (const h of [...a, ...b]) expect(h.material).toBe(eyeGlowMaterial(pal('cold.white')));
+    const shared = (def as EnemyDef).surface ? seatedEyeGlowMaterial : eyeGlowMaterial;
+    for (const h of [...a, ...b]) expect(h.material).toBe(shared(pal('cold.white')));
   });
 
   it('leaves the eye\'s own material untouched: still the unlit cold token, never darkened', () => {

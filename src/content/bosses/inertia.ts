@@ -1,8 +1,8 @@
-import { pal } from '../palette';
+import { inertiaJoints, inertiaLight, inertiaMotion } from './inertia-light';
 import { phased, sleep } from '../../enemies/behaviours';
 import { barrage, charge, combo, inhale, moveset, shockwave, slam } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
-import { defineEnemy, TX } from '../../enemies/types';
+import { defineEnemy } from '../../enemies/types';
 
 // A mass of packed earth, asleep (docs/design/built/bosses/INERTIA.md). 1 Sleeps: you must move it (a kick, a bomb, a hard
 // shot); awake, it rolls at you and bounces off the walls back at you. 2 Rolls: faster, more bounces,
@@ -51,12 +51,8 @@ export default defineEnemy({
       }),
     ],
   }), { kind: 'dash', dist: 4, tell: 0.3, seconds: 0.4, cooldown: 2.4 }),
-  model: [
-    { size: [22 * TX, 22 * TX, 22 * TX], pos: [0, 16 * TX, 0], color: pal('husk.doubt.base'), name: 'body' },
-    { size: [22 * TX, 2 * TX, 22 * TX], pos: [0, 27 * TX, 0], color: pal('husk.doubt.hi') },
-    { size: [4 * TX, TX, TX / 2], pos: [-4 * TX, 19 * TX, 11.25 * TX], color: pal('ink.void') },
-    { size: [4 * TX, TX, TX / 2], pos: [4 * TX, 19 * TX, 11.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, TX, TX / 2], pos: [-4 * TX, 19.5 * TX, 11.5 * TX], color: pal('cold.dim'), glow: true, name: 'tell' },
-    { size: [2 * TX, TX, TX / 2], pos: [4 * TX, 19.5 * TX, 11.5 * TX], color: pal('cold.dim'), glow: true, name: 'tell' },
-  ],
+  model: inertiaLight,
+  joints: inertiaJoints,
+  motion: inertiaMotion,
+  surface: '01L',
 });

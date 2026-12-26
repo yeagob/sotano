@@ -49,7 +49,7 @@ describe('projection model art', () => {
   });
 
   it('updates both separate and packed colours for a frozen ally and restores the hostile palette', () => {
-    const def = ENEMIES.find(e => e.id === 'undertow')!;
+    const def = { ...ENEMIES.find(e => e.id === 'undertow')!, surface: undefined };
     const batch = buildModel(def, 'black', false, true);
     const rigid = batch.group.children.find(node => node instanceof THREE.Mesh && node.material.vertexColors) as THREE.Mesh;
     const colors = rigid.geometry.getAttribute('color');
