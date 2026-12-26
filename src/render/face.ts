@@ -3,7 +3,7 @@ import { pal } from '../content/palette';
 import { TX, type ModelPart } from '../enemies/types';
 import { EYE_GLOW_SIZE } from './eye-glow';
 
-export type Mood = 'calm' | 'attack' | 'hurt' | 'touched' | 'furious' | 'soft' | 'friend' | 'afraid';
+export type Mood = 'calm' | 'attack' | 'hurt' | 'touched' | 'furious' | 'soft' | 'friend' | 'afraid' | 'happy';
 
 export interface Expression {
   open: number;
@@ -32,6 +32,8 @@ const BASE: Record<Mood, Expression> = {
   soft: { open: 0.84, slant: -0.5, cheek: 0.14 },
   friend: { open: 0.88, slant: -0.25, cheek: 0.24 },
   afraid: { open: 1, slant: -0.7, cheek: 0 },
+  // Joy lifts both cheeks into relaxed, level smiling eyes, never the sad inner tilt of touched.
+  happy: { open: 0.94, slant: 0, cheek: 0.54 },
 };
 const PACE: Record<Mood, { blink: number; glance: number; lid: number }> = {
   calm: { blink: 1, glance: 1, lid: 0.16 },
@@ -42,8 +44,9 @@ const PACE: Record<Mood, { blink: number; glance: number; lid: number }> = {
   soft: { blink: 0.8, glance: 1.5, lid: 0.5 },
   friend: { blink: 0.9, glance: 1.2, lid: 0.3 },
   afraid: { blink: 0.6, glance: 0.4, lid: 0.12 },
+  happy: { blink: 1.4, glance: 0, lid: 0.18 },
 };
-const RATE: Record<Mood, number> = { calm: 4, attack: 12, hurt: 30, touched: 12, furious: 6, soft: 3, friend: 4, afraid: 14 };
+const RATE: Record<Mood, number> = { calm: 4, attack: 12, hurt: 30, touched: 12, furious: 6, soft: 3, friend: 4, afraid: 14, happy: 20 };
 const EYE_NAMES = new Set(['eye', 'tell', 'core']);
 
 interface Eye {
@@ -55,9 +58,10 @@ interface Eye {
   inner: number;
   room: readonly [number, number, number, number];
   halo?: THREE.Sprite;
+  details: { node: THREE.Object3D; at: THREE.Vector3; scale: THREE.Vector3 }[];
 }
 
-export interface EyeSeat { part: ModelPart; spot: THREE.BufferAttribute; from: number; at: readonly [number, number, number]; halo?: THREE.Sprite }
+export interface EyeSeat { part: ModelPart; spot: THREE.BufferAttribute; from: number; at: readonly [number, number, number]; halo?: THREE.Sprite; mesh?: THREE.Mesh }
 
 export const isEye = (p: ModelPart) => p.eye ?? (!!p.glow && !!p.name && EYE_NAMES.has(p.name));
 
@@ -83,14 +87,14 @@ export class Face {
   private last = '';
 
   constructor(seats: readonly EyeSeat[], model: readonly ModelPart[], private style: FaceStyle = {}, private seed = 0) {
-    const eyes = seats.map(({ part, spot, from, at, halo }): Eye => {
+    const eyes = seats.map(({ part, spot, from, at, halo, mesh }): Eye => {
       const wide = part.size[0] < part.size[2] - 1e-6 ? 2 : 0;
       const socket = socketOf(part, model, wide);
       const room = (k: 0 | 1 | 2, sign: number) => socket ? Math.max(0, Math.min(1.5 * TX, socket.size[k]! / 2 - part.size[k]! / 2 + sign * (socket.pos[k]! - part.pos[k]!))) : 0;
       const mate = seats.filter(s => s.part !== part && s.part.joint === part.joint && Math.abs(s.part.pos[1] - part.pos[1]) <= 1.5 * TX)
         .sort((a, b) => Math.abs(a.part.pos[0] - part.pos[0]) - Math.abs(b.part.pos[0] - part.pos[0]))[0];
       return {
-        spot, from, at, halo, wide, half: [part.size[0] / 2, part.size[1] / 2, part.size[2] / 2],
+        spot, from, at, halo, wide, details: (mesh?.children ?? []).filter(node => node instanceof THREE.Mesh).map(node => ({ node, at: node.position.clone(), scale: node.scale.clone() })), half: [part.size[0] / 2, part.size[1] / 2, part.size[2] / 2],
         inner: wide === 0 && mate ? Math.sign(mate.part.pos[0] - part.pos[0]) : 0,
         room: [room(wide, -1), room(wide, 1), room(1, -1), room(1, 1)],
       };
@@ -140,7 +144,7 @@ export class Face {
     const key = [open, slant, cheek, gx, gy].map(v => v.toFixed(2)).join();
     if (key === this.last) return;
     this.last = key;
-    for (const { spot, from, at, half, wide, inner, room, halo } of this.eyes) {
+    for (const { spot, from, at, half, wide, inner, room, halo, details } of this.eyes) {
       const hw = half[wide], hy = half[1], slim = 1 - 0.18 * Math.abs(gx);
       const dx = gx * ((gx < 0 ? room[0] : room[1]) + hw * 0.18), dy = gy * (gy < 0 ? room[2] : room[3]);
       const low = -hy + 2 * hy * Math.max(cheek, 0.28 * lid);
@@ -151,6 +155,19 @@ export class Face {
         const x = at[wide] + px * hw * slim + dx, y = at[1] + (py > 0 ? high : low) + dy;
         if (wide === 0) spot.setX(i, x); else spot.setZ(i, x);
         spot.setY(i, y);
+      }
+      // Attached eye details (e.g. Wonder's catchlights) follow the same local lid and gaze.
+      // Their normalized position stays on the eye instead of floating above a closed eyelid.
+      for (const { node, at: loc, scale } of details) {
+        const axis = wide === 0 ? 'x' : 'z', px = loc[axis] / hw;
+        const drop = inner * px * slant > 0 ? 0.62 * Math.abs(slant) : 0;
+        const high = Math.max(low + 0.16 * hy, -hy + 2 * hy * open * (1 - drop));
+        node.position.copy(loc);
+        node.position[axis] = loc[axis] * slim + dx;
+        node.position.y = low + (loc.y + hy) / (2 * hy) * (high - low) + dy;
+        node.scale.copy(scale);
+        node.scale[axis] *= slim;
+        node.scale.y *= (high - low) / (2 * hy);
       }
       spot.needsUpdate = true;
       halo?.scale.setScalar(EYE_GLOW_SIZE * (0.4 + 0.6 * Math.min(1, open)));

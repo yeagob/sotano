@@ -5454,7 +5454,10 @@ export class Game {
   private healFriendlyIntention(e: Enemy, damage: number, warm: boolean): void {
     // a warm love shot grows a friendly creature (issue #51, #102); a beam's repeat ticks do not
     const oldScale = e.scale;
-    if (warm && growsUnder(e)) { this.enemies.grow(e); e.flashWarm = true; e.flash = 0.15; }
+    if (warm && growsUnder(e)) {
+      this.enemies.grow(e); e.flashWarm = true; e.flash = 0.15;
+      if (CREATURE_BY_ID.has(e.def)) this.enemies.creatureIntention(e, true, oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX);
+    }
     const heal = allyHeal(damage, e.hp, e.maxHp);
     this.enemies.revealBar(e);
     const b = e.body;
@@ -5618,6 +5621,7 @@ export class Game {
       return true;
     }
     if (r.harm > 0) {
+      if (intent?.polarity === 'negative' && CREATURE_BY_ID.has(e.def)) this.enemies.creatureIntention(e, false);
       this.enemies.hurt(e, r.harm, kx, kz, playerCaused); // at zero it dissolves: a release
       if (e.alive) this.splitOnHit(e);
     }

@@ -27,7 +27,7 @@ export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfxHeart.layerLost': 'heart', 'sfxHeart.berserkEnd': 'heart', 'sfxHeart.reflect': 'heart',
   'sfxKairos.beat': 'practice', 'sfxKairos.start': 'practice', 'sfxKairos.mark': 'practice', 'sfxKairos.release': 'practice',
   'sfxBoss.defeat': 'boss',
-  'sfxWorld.noiseBuzz': 'telegraph', 'sfxWorld.floor': 'world', 'sfxWorld.wormCut': 'world', 'sfxWorld.sandSettle': 'block',
+  'sfxWorld.creatureJoy': 'creature', 'sfxWorld.noiseBuzz': 'telegraph', 'sfxWorld.floor': 'world', 'sfxWorld.wormCut': 'world', 'sfxWorld.sandSettle': 'block',
   'sfxUi.play': 'ui',
   'sfxStat.changes': 'feedback', 'sfxStat.synergy': 'practice',
 };
@@ -48,7 +48,7 @@ export const SPATIAL_KIND: Readonly<Record<string, SpatialReach>> = {
   line: 'room', ring: 'room', field: 'room', pull: 'room', sweep: 'room', bolt: 'near', leap: 'near', hide: 'near',
   'noise-buzz': 'room', chirp: 'near', phase: 'room', windup: 'room', quake: 'heavy', falter: 'room', strike: 'heavy',
   'goat-scrape':'room', 'goat-charge':'room', 'goat-hoof':'near', 'goat-impact':'room', 'eagle-windup':'room', 'eagle-gust':'room', 'eagle-dive-tell':'room', 'eagle-dive':'room',
-  omen: 'room', breach: 'room', slam: 'heavy', motif: 'near', creature: 'near', boss: 'heavy', wormCut: 'room', sandSettle: 'near',
+  omen: 'room', breach: 'room', slam: 'heavy', motif: 'near', creature: 'near', creatureJoy: 'near', boss: 'heavy', wormCut: 'room', sandSettle: 'near',
   wardenStompWindup: 'heavy', wardenMaulWindup: 'heavy',
 };
 
@@ -253,6 +253,7 @@ export function retriggerGain(since: number, r: Retrigger): number {
 
 /** The cues that can fire in quick runs (a stream of shots, mining, a chain of blasts, a pressed key that is refused). */
 export const RETRIGGER: Readonly<Record<string, Retrigger>> = {
+  'sfxWorld.creatureJoy': { gap: 0.2, window: 0.7, floor: 0.45 },
   'sfxWorld.noiseBuzz': { gap: 0.15, window: 0.45, floor: 0.4 },
   'sfxWorld.wormCut': { gap: 0.16, window: 0.58, floor: 0.5 },
   'sfxWorld.sandSettle': { gap: 0.18, window: 0.5, floor: 0.4 },

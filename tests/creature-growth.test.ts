@@ -261,6 +261,39 @@ describe('the wiring of shots in Game (#102)', () => {
 
   });
 
+  it('positive shots at full health show joy, negative intention alone shows hurt, and max growth sounds once per crossing', () => {
+    const h = host();
+    h.cue = vi.fn();
+    const en = new Enemies(new THREE.Scene(), h);
+    const g = wiring(en);
+    const e = creature(en, 56, 1, CREATURE_BY_ID.get('mossling')!);
+    e.hp = e.maxHp;
+    const rig = en.viewOf(e.id)!.rig!;
+    for (let n = 0; n < 7; n++) {
+      g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
+      en.update(1 / 60);
+      expect(rig.mood).toBe('happy');
+    }
+    expect(h.cue).not.toHaveBeenCalled();
+    g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
+    expect(e.scale).toBe(GROWTH_MAX);
+    expect(h.cue).toHaveBeenCalledTimes(1);
+    expect(h.cue).toHaveBeenCalledWith('creatureJoy', e.body.x, e.body.y + e.body.h * 0.6, e.body.z);
+    g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
+    expect(h.cue).toHaveBeenCalledTimes(1);
+    expect(g.dropCreatureGrowthGift).toHaveBeenCalledTimes(1);
+    g.rooms = new Map();
+    g.hurtEnemy(e, 0.1, 0, 0, { polarity: 'negative', warm: true }, null, true);
+    en.update(1 / 60);
+    expect(rig.mood).toBe('hurt');
+    en.shrink(e);
+    g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
+    en.update(1 / 60);
+    expect(rig.mood).toBe('happy');
+    expect(h.cue).toHaveBeenCalledTimes(2);
+    expect(g.dropCreatureGrowthGift).toHaveBeenCalledTimes(1);
+  });
+
   it('real max-growth dispatch gives independent species gift and usable part only once', () => {
     const en = new Enemies(new THREE.Scene(), host());
     const g = wiring(en);

@@ -328,7 +328,7 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
     if (p.name) parts.set(p.name, [...(parts.get(p.name) ?? []), mesh]);
     const glow = halo && hasEyeGlow(p) ? addEyeGlow(mesh, p.color, light) : undefined;
     if (glow) halos.push(glow);
-    if (batchRigid && light && isEye(p)) seats.push({ part: p, spot: mesh.geometry.getAttribute('position') as THREE.BufferAttribute, from: 0, at: [0, 0, 0], halo: glow });
+    if (batchRigid && light && isEye(p)) seats.push({ part: p, spot: mesh.geometry.getAttribute('position') as THREE.BufferAttribute, from: 0, at: [0, 0, 0], halo: glow, mesh });
   }
   const face = seats.length ? new Face(seats, model, def.face, seed) : undefined;
   return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, frost: false, coat, halos,
@@ -459,6 +459,16 @@ export class Enemies {
 
   /** The visual of an actor, while it lives (its group's scale is the creature's size). */
   viewOf(id: number): View | undefined { return this.views.get(id); }
+
+  /** A being of imagination's face follows the actual intention. This state is presentation-only. */
+  creatureIntention(e: Enemy, positive: boolean, maximum = false) {
+    if (e.spec.kind !== 'creature' || e.spec.surface !== '01L') return;
+    this.views.get(e.id)?.rig?.reactToIntention(positive);
+    if (positive && maximum) {
+      const b = e.body;
+      this.host.cue('creatureJoy', b.x, b.y + b.h * 0.6, b.z);
+    }
+  }
 
   /** A love shot reached a friendly actor: it grows one step, up to GROWTH_MAX (entities/growth.ts). */
   grow(e: Enemy) { setScale(e, grownScale(e.scale)); }
@@ -1422,6 +1432,7 @@ export class Enemies {
     rig.play(e.spec.motion, {
       dt: this.lastDt, state: e.mossRestActive ? 'rest' : e.state, stage: e.stage, move: e.move, act: e.act, pulse: e.pulse,
       speed: Math.hypot(b.vx, b.vz), health: barShare(e.hp, e.maxHp), flash: e.flash, warm: !!e.flashWarm, allied,
+      imagination: e.spec.kind === 'creature' && e.spec.surface === '01L',
       signs: e.signs, plates: e.spec.shell ? this.shells.get(e.id)?.plates ?? e.spec.shell.plates : undefined,
       kin: allied ? 'friend' : e.faction === 'projection' ? 'hostile' : 'peace',
     }, this.host.mote && away <= MOTE_REACH ? m => {

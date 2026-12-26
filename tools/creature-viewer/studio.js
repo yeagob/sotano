@@ -87,7 +87,9 @@ function select(id,finish) {
       sparks.update(dt);
       if(finish===4)return;
       const blow=mood===1||mood===4?Math.max(0,.16-t%1.8):0;
-      view.rig.play(spec.motion,{dt,stage:0,move:-1,act:0,speed:/^(move|run|walk|charge)/.test(extra.state)?1.5:0,health:[.5,.5,.12,.88,.6][mood]??.5,flash:blow,warm:mood===4,kin:ally?'friend':f===2?'peace':'hostile',allied:ally,...extra,pulse:pulse||f===2?extra.pulse??pulse:0},
+      const imagination=f===2&&spec.surface==='01L';
+      if(imagination&&(mood===1||mood===4))view.rig.reactToIntention(mood===4);
+      view.rig.play(spec.motion,{imagination,dt,stage:0,move:-1,act:0,speed:/^(move|run|walk|charge)/.test(extra.state)?1.5:0,health:[.5,.5,.12,.88,.6][mood]??.5,flash:blow,warm:mood===4,kin:ally?'friend':f===2?'peace':'hostile',allied:ally,...extra,pulse:pulse||f===2?extra.pulse??pulse:0},
         m=>sparks.mote(ally?{...m,color:allyColor(m.color)}:m));
     });
     let last=0;
@@ -165,7 +167,7 @@ function refresh(){
   const finishes=tr(['Normal','Amarilla','Roja','Aliada','Hielo','Impacto'],['Normal','Yellow','Red','Ally','Frost','Hit']);
   options(finish,finishes.map((v,i)=>[i,v]).filter(([i])=>f===0||i===0||i>=4||f===1&&i===3));
   finish.value=st.finish;finish.hidden=archived;
-  options(feeling,(f===2?tr(['Tranquila','Recibe daño','Asustada'],['Calm','Takes harm','Scared']):tr(['Tranquila','Recibe daño','Furiosa','Casi amiga','Recibe amor'],['Calm','Takes harm','Furious','Almost a friend','Takes love'])).map((v,i)=>[i,v]));
+  options(feeling,f===2?[[0,tr('Tranquila','Calm')],[1,tr('Recibe una intención negativa','Takes a negative intention')],[2,tr('Asustada','Scared')],[4,tr('Contenta','Happy')]]:tr(['Tranquila','Recibe daño','Furiosa','Casi amiga','Recibe amor'],['Calm','Takes harm','Furious','Almost a friend','Takes love']).map((v,i)=>[i,v]));
   feeling.value=st.mood;feeling.hidden=archived;
   $('status').textContent=[st.s===5?'01L':tr('Anterior','Previous')+' · '+looks[st.s],label(st.id),alive(st.id)?'':tr('Animación pendiente','Motion pending'),version.revision].filter(Boolean).join('  ·  ');
   $('act').textContent=tr('Acción','Action');$('act').classList.toggle('active',st.action);

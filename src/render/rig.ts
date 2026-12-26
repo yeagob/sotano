@@ -30,6 +30,7 @@ export interface RigInput {
   allied: boolean;
   kin?: 'hostile' | 'friend' | 'peace';
   warm?: boolean;
+  imagination?: boolean;
   plates?: number;
   signs?: Readonly<Record<string, number>>;
 }
@@ -91,12 +92,19 @@ export class Rig implements RigInput {
     }
   }
 
+  /** Explicit polarity, not an ambiguous hit flash or a health delta. The latest intention wins. */
+  reactToIntention(positive: boolean) {
+    this.hurt = positive ? 0 : HURT_SECONDS;
+    this.touched = positive ? TOUCHED_SECONDS : 0;
+  }
+
   play(motion: Motion | undefined, input: RigInput, emit: ((m: MoteSpec) => void) | null) {
     const blow = input.flash > this.flash + 0.001, love = input.warm || input.health > this.health + 1e-4;
     Object.assign(this, input);
-    this.hurt = blow && !love ? HURT_SECONDS : Math.max(0, this.hurt - input.dt);
-    this.touched = blow && love ? TOUCHED_SECONDS : Math.max(0, this.touched - input.dt);
-    this.mood = moodOf(input.kin ?? (input.allied ? 'friend' : 'hostile'), input.health, input.pulse, this.hurt, this.touched);
+    this.hurt = !input.imagination && blow && !love ? HURT_SECONDS : Math.max(0, this.hurt - input.dt);
+    this.touched = !input.imagination && blow && love ? TOUCHED_SECONDS : Math.max(0, this.touched - input.dt);
+    this.mood = input.imagination && this.touched > 0 ? 'happy'
+      : moodOf(input.kin ?? (input.allied ? 'friend' : 'hostile'), input.health, input.pulse, this.hurt, this.touched);
     this.eyes = this.gaze = null;
     this.t += input.dt;
     this.left = Math.min(this.rate, this.left + input.dt * this.rate);

@@ -37,7 +37,7 @@ Creatures are the living things of the depths: instinct, curiosity, play, rest a
 - **Seal and clear.** When a room with projections seals, its creatures hide. When the room clears, they return at full health.
 - **Parts.** A being in the Roots or giant tree can offer a part in its one-time growth gift; this is not a defeat drop.
 - **Blasts.** Explosions push creatures gently and never hurt them.
-- **Silence.** No creature speaks. Chirpers sing; others make no sound of their own.
+- **Joy and harm (#1279).** A positive intention reaching a being of imagination lifts its cheeks into joyful eyes; every negative intention that harms it overrides joy with its hurt expression. Environmental flashes do not cause anger. No flip or additional body animation. On crossing into 3× size, a short placed joyful chirrup plays even without a gift; more hits at maximum do not replay it. Ordinary positive hits retain their existing warm particles and quiet feedback; negative hits retain existing damage feedback. The zone music is unchanged.
 - **Placement.** Ambient creatures are placed in normal and start rooms of their floors, a few per floor. They are not part of any projection roster. In the giant tree and the outer biomes they live in flocks ([HABITATS](HABITATS.md)).
 
 ## Open questions (shared)
