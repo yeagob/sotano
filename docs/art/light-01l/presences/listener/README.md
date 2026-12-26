@@ -11,7 +11,7 @@ Being heard, given a body: a robed figure of bone whose head is one large ear wi
 | Negative intention, silence | The hand closes over the ear, the head bows and turns away. It holds that pose |
 | Farewell | The robe sinks into its base until only the ear is left |
 
-4 draw calls and 322 triangles (before: 7 and 84). At most 9 motes in a farewell. The body, the reach and the exchange are unchanged.
+4 draw calls and 292 triangles (before: 7 and 84). At most 9 motes in a farewell. The body, the reach and the exchange are unchanged.
 
 ![Before and after](before-after.webp)
 

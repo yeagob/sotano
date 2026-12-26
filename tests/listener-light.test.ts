@@ -43,7 +43,7 @@ it('keeps the facts of the Presence and a small budget', () => {
   expect(isImaginationBeing({ spec: def })).toBe(false);
   const cost = drawn(buildModel(def, 'black', false, true));
   expect(cost.calls).toBeLessThanOrEqual(6);
-  expect(cost.triangles).toBeLessThanOrEqual(330);
+  expect(cost.triangles).toBeLessThanOrEqual(292);
   expect(entry.before).toHaveLength(7);
 });
 

@@ -11,11 +11,9 @@ const on = (joint: string, parts: ModelPart[]) => parts.map(p => ({ ...p, joint 
 
 export const listenerLight: ModelPart[] = [
   box([0, 1.5, -0.5], [10.5, 3, 8.5], 'bone.faded', { name: 'body' }),
-  box([0, 3.5, -0.5], [9.5, 1.5, 7.5], 'bone.dim'),
   ...on('robe', [
-    box([0, 7.5, -0.5], [8.5, 8, 6.5], 'bone.dim'),
+    box([0, 7, -0.5], [8.5, 9, 6.5], 'bone.dim'),
     box([0, 14.5, -0.5], [7, 8, 5.5], 'bone.dim'),
-    box([-1.75, 9, 2.25], [1.5, 10, 1.5], 'bone.faded'),
     box([0, 20, -0.5], [8.5, 5.5, 6], 'bone.dim'),
     box([0, 22.75, -0.5], [7, 2, 7], 'bone.paper'),
     box([-4.5, 18, 0.75], [2.5, 6.5, 4], 'bone.dim'),
@@ -23,8 +21,8 @@ export const listenerLight: ModelPart[] = [
     box([0, 25, -0.5], [3.5, 3.5, 3.5], 'bone.faded'),
   ]),
   ...on('ear', [
-    box([-0.5, 34, -0.5], [9, 7.5, 3], 'bone.dim'),
-    box([1, 28.75, -0.5], [5, 5, 2.5], 'bone.dim'),
+    box([-0.5, 34, -0.5], [9, 7.5, 3], 'bone.faded'),
+    box([1, 28.75, -0.5], [5, 5, 2.5], 'bone.faded'),
     box([-0.25, 37.75, 0.5], [6, 1.5, 4.5], 'bone.paper'),
     box([-4, 36.25, 0.25], [2.5, 2.5, 3.5], 'bone.paper'),
     box([-5.25, 33, 0.75], [2, 5, 5], 'bone.paper'),
@@ -32,13 +30,12 @@ export const listenerLight: ModelPart[] = [
     box([-1.25, 27.75, 0.5], [2.5, 2.5, 3.5], 'bone.paper'),
     box([1, 26.5, 1], [3.5, 3, 4], 'bone.paper'),
     box([3.75, 36.25, 0.5], [2.5, 2.5, 3.5], 'bone.paper'),
-    box([-0.25, 33.5, 1], [8, 6, 1], 'mat.rootbark.hi'),
-    box([1, 29.5, 1], [3, 3, 0.75], 'mat.rootbark.hi'),
-    box([-0.25, 35.75, 1.75], [5.5, 1, 1.5], 'copper.hi'),
-    box([-2.75, 33.25, 1.75], [1, 4.5, 1.75], 'copper.hi'),
-    box([-1, 31.25, 1.75], [3, 1, 1.25], 'copper.hi'),
-    box([0.75, 33.75, 1.5], [1.5, 2.5, 1.5], 'copper.base'),
-    box([0.75, 32, 1.5], [1, 1.5, 0.5], 'ink.void'),
+    box([0.25, 28.75, 1.25], [1.5, 2.5, 1.25], 'copper.dark'),
+    box([-1, 30.5, 1.25], [1.5, 2, 1.5], 'copper.dark'),
+    box([-2.25, 33.25, 1.25], [1.5, 4.5, 2], 'copper.dark'),
+    box([0, 35.5, 1.25], [4, 1.5, 1.75], 'copper.dark'),
+    box([2.25, 33.75, 1.25], [1.5, 3.5, 1.5], 'copper.dark'),
+    box([0.75, 32.5, 1.25], [2, 1.5, 2.25], 'copper.base'),
   ]),
   ...on('hand', [
     box([4.75, 20.25, 0.25], [2.5, 4.5, 2.5], 'bone.dim'),
