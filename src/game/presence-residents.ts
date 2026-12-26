@@ -344,7 +344,7 @@ class Resident {
 
   private next(live: Living): number {
     const n = live.rests.length, { order } = this.place.habit;
-    if (order === 'free' && n > 1) return live.spot = (live.spot + live.random.int(1, n - 1)) % n;
+    if (order === 'free' && n > 1 && live.spot >= 0) return live.spot = (live.spot + live.random.int(1, n - 1)) % n;
     if (order === 'late') {
       const back = live.beat++ % 3 === 1;
       return live.spot = (live.spot + (back ? n - 1 : 1)) % n;

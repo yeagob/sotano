@@ -90,7 +90,7 @@ In the coastal village and the three outer castles, the corner minimap follows t
 
 ### The way a guide opens (proposed, #1283)
 
-A [guide among the Presences](../presences/HOMES.md#guides-a-way-to-somewhere-else) marks one place on the map, and one arrow with that place's name points to it on the corner map. The arrow uses the look of the Prescience compass and follows the newest place; earlier ones keep their mark. It ends on arrival, and then follows an earlier revealed place still unvisited, if there is one. The names are `map.prescience.*` for the castles and `map.place.*` for the ten homes.
+A [guide among the Presences](../presences/HOMES.md#guides-a-way-to-somewhere-else) marks one place on the map, and one arrow with that place's name points to it on the corner map. The arrow uses the look of the Prescience compass and follows the newest place; earlier ones keep their mark. It ends on arrival, and then follows an earlier revealed place still unvisited, if there is one. The arrow shows everywhere above the Roots, the inside of the giant tree included; the marks show on the maps around the castles. Another mark too close to the followed one is not drawn. The names are `map.prescience.*` for the castles and `map.place.*` for the ten homes.
 
 ### Map size and close-up (issue #759)
 

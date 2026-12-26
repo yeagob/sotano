@@ -223,7 +223,7 @@ function echoHome(plan: OuterLandmarkPlan, x0: number, z0: number): PresenceHome
   for (const [i, a] of [-2, 0, 2].entries()) {
     s.put(a, d, 2, [MAT.stone, MAT.stone, MAT.ice][i]);
     s.prop((['bell-1', 'bell-2', 'bell-3'] as const)[i], a, d, 2, 0, -1);
-    s.point(['first', 'second', 'third'][i], a, d, 0, a, 2);
+    s.point(['first', 'second', 'third'][i], i ? a : -1, d, i ? 0 : 2, a, 2);
   }
   return s.home('echo', 'ice', s.cell(0, d, -1), [-2, 2], [d, d], [-2, 2]);
 }
