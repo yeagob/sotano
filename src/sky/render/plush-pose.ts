@@ -122,6 +122,13 @@ export class PlushRig {
     j.pos.set(p.x - q.x + by[0], p.y - q.y + by[1], p.z - q.z + by[2]).multiplyScalar(TX);
   }
 
+  about(name: string, yaw: number) {
+    const j = this.joints.get(name);
+    if (!j) return;
+    j.pos.applyAxisAngle(UP, yaw);
+    j.rot.set(j.rot.x, j.rot.y + yaw, j.rot.z, 'YXZ');
+  }
+
   hide(name: string) {
     const j = this.joints.get(name);
     if (j) j.object.visible = false;
@@ -180,4 +187,26 @@ export function perform(base: Pose, moves: Readonly<Record<string, Move>>, m: Mo
   if (m.strike <= 0) return ready;
   const hit = blend(ready, move.hit, ease((1 - m.strike) / 0.22));
   return blend(hit, base, ease(1 - m.strike / 0.45));
+}
+
+export interface Stance { pivot: Point; arms: Readonly<Record<string, number>>; held?: Readonly<Record<string, string>>; face: FaceKit; rise?: number }
+
+export function stance(rig: PlushRig, pose: Pose, m: Mood, o: Stance) {
+  rig.begin();
+  const at = pose.root ?? [0, 0, 0, 0, 0, 0], breath = 0.02 * wave(m.t, m.state === 'Asleep' || m.state === 'Dozing' ? 0.25 : 0.4);
+  rig.spin('root', o.pivot, [at[3]!, m.yaw + at[4]!, at[5]!], [at[0]!, at[1]! + (o.rise ?? 0.5) * wave(m.t, 0.4), at[2]!]);
+  for (const [name, v] of Object.entries(pose)) {
+    if (name === 'root' || name === 'look' || name.endsWith('Way')) continue;
+    if (name in o.arms) rig.reach(name, [v[0]!, v[1]!, v[2]!], [v[3]!, v[4]!, v[5]!], o.arms[name]!);
+    else if (v.length === 6) { rig.shift(name, v[0]!, v[1]!, v[2]!); rig.turn(name, v[3]!, v[4]!, v[5]!); }
+    else if (v.length === 3) rig.turn(name, v[0]!, v[1]!, v[2]!);
+    else if (v.length === 2) rig.grow(name, v[0]!, v[1]!, name === 'mouth' ? 1 : v[0]!);
+  }
+  for (const [name, arm] of Object.entries(o.held ?? {})) {
+    const way = pose[name + 'Way'];
+    if (way) rig.point(name, arm, [way[0]!, way[1]!, way[2]!]);
+  }
+  rig.grow('body', 1 - breath * 0.5, 1 + breath, 1);
+  const look = pose.look ?? [0, 0];
+  rig.face(o.face, { shut: pose.shut?.[0] ?? 0, joy: pose.joy?.[0] ?? 0, look: [look[0]!, look[1]!], wide: 0 }, m.t);
 }

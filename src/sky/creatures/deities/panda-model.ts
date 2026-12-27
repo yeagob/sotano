@@ -1,18 +1,8 @@
-import { pal, type PalToken } from '../../../content/palette';
-import { TX } from '../../../enemies/types';
-import { PlushRig, blend, ease, perform, wave, type FaceKit, type Move, type Point, type Pose } from '../../render/plush-pose';
+import { PlushRig, blend, ease, perform, wave, type Move, type Point, type Pose } from '../../render/plush-pose';
+import { FACE, arc, box, pair, side } from '../../render/plush-parts';
 import type { PlushPart } from '../../render/plush';
 import type { DeityShow, Parts } from '../../types';
 import type { Kind } from './panda';
-
-type Size = readonly [number, number, number];
-const box = (size: Size, pos: Size, t: PalToken, more: Partial<PlushPart> = {}): PlushPart => ({
-  ...more, size: [size[0] * TX, size[1] * TX, size[2] * TX], pos: [pos[0] * TX, pos[1] * TX, pos[2] * TX], color: pal(t),
-  ...(more.off ? { off: [more.off[0] * TX, more.off[1] * TX, more.off[2] * TX] as const } : {}),
-  ...(more.bevel ? { bevel: more.bevel * TX } : {}),
-});
-const pair = (make: (s: number) => PlushPart[]): PlushPart[] => [...make(-1), ...make(1)];
-const side = (s: number, name: string) => name + (s < 0 ? 'L' : 'R');
 
 const WHITE = 'plush.panda.white.base', PALE = 'plush.panda.white.hi';
 const BLACK = 'plush.panda.black.base', SOFT = 'plush.panda.black.hi', DEEP = 'plush.panda.black.dark';
@@ -72,7 +62,7 @@ export const PANDA_HEAD: readonly PlushPart[] = [
     box([1.1, 1.1, 0.6], [s * 7.8 + 1.3, -1.5, 1.1], 'plush.panda.glint', { parent: 'eyes', matte: true }),
   ]),
   ...pair(s => [
-    box([7.4, 8.2, 1.6], [s * 7.8, 4.5, 17.6], SOFT, { name: side(s, 'lid'), parent: 'head', off: [0, -4.1, 0] }),
+    box([8.2, 8.2, 1.6], [s * 7.8, 4.5, 17.6], SOFT, { name: side(s, 'lid'), parent: 'head', off: [0, -4.1, 0] }),
   ]),
   box([0, 0, 0], [0, 0.2, 17.1], WHITE, { name: 'joy', parent: 'head' }),
   ...pair(s => arc(s * 7.8, 1, PALE, 'joy')),
@@ -89,15 +79,6 @@ export const PANDA_HEAD: readonly PlushPart[] = [
   ]),
 ];
 
-function arc(x: number, s: number, t: PalToken, parent: string): PlushPart[] {
-  return [
-    box([3.4, 1.6, 1], [x, s * 1.3, 0], t, { parent, matte: true }),
-    box([3.6, 1.6, 0.9], [x - 2.7, s * 0.1, 0], t, { parent, matte: true, rot: [0, 0, s * 0.8] }),
-    box([3.6, 1.6, 0.9], [x + 2.7, s * 0.1, 0], t, { parent, matte: true, rot: [0, 0, s * -0.8] }),
-  ];
-}
-
-const FACE: FaceKit = { eyes: 'eyes', lids: ['lidL', 'lidR'], joy: 'joy', grin: 'grin', doze: 'doze', hides: ['mouth'], reach: [0.8, 0.6] };
 const ARM = 15.5;
 
 const REST: Pose = {

@@ -72,9 +72,9 @@ async function turntable() {
   for (const warning of Object.keys(NAMES[id])) far.push([NAMES[id][warning], (await shot({ warning, warn: 1, w: 200, h: 170, dist: 15, fov: 16, aim: 1.7 })).file]);
   sheet('distance.webp', far, 6);
   const frames = await p.evaluate(async ({ id, moves, rest }) => {
-    const out = [], fps = 15;
+    const out = [], fps = 12;
     let t = 1000;
-    const draw = o => { t += 1 / fps; window.deity.draw({ id, w: 400, h: 420, dist: 10.5, aim: 1.8, yaw: -0.3, pitch: 0.08, ratio: 0.5, t, ...o }); out.push(window.deity.canvas.toDataURL('image/webp', 0.9)); };
+    const draw = o => { t += 1 / fps; window.deity.draw({ id, w: 320, h: 330, dist: 10.5, aim: 1.8, yaw: -0.3, pitch: 0.08, ratio: 0.5, t, ...o }); out.push(window.deity.canvas.toDataURL('image/webp', 0.9)); };
     for (let i = 0; i < 2 * fps; i++) draw({});
     for (let i = 0; i < 1.6 * fps; i++) draw({ smile: Math.max(0, 1 - i / fps / 1.2) });
     for (let i = 0; i < 1.2 * fps; i++) draw({ block: Math.max(0, 1 - i / fps / 0.9), fromX: 1 });
@@ -87,7 +87,7 @@ async function turntable() {
     return out;
   }, { id, moves: Object.keys(NAMES[id]), rest });
   frames.forEach((data, i) => writeFileSync(proof + 'f' + String(i).padStart(4, '0') + '.webp', Buffer.from(data.split(',')[1], 'base64')));
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '15', '-i', proof + 'f%04d.webp', '-c:v', 'libwebp_anim', '-quality', '55', '-loop', '0', out + 'motion.webp']);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '12', '-i', proof + 'f%04d.webp', '-c:v', 'libwebp_anim', '-quality', '45', '-loop', '0', out + 'motion.webp']);
   return { before: before.stats, after: after.stats };
 }
 
