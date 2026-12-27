@@ -1,4 +1,4 @@
-import { palCss } from '../content/palette';
+import { palCss, type PalToken } from '../content/palette';
 import { unit } from './dressing-plan';
 
 export type Dot = readonly [number, number];
@@ -87,8 +87,10 @@ export class Sketch {
   }
 
   cap(text: string, x: number, y: number, size: number, max = this.w - 0.5): this {
-    const s = Math.min(size, size * max / textWidth(text, size)), w = Math.max(textWidth(text, s) + size * 0.9, size * 1.7) / 2, b = y - size * 0.4, t = y + size * 1.4, r = size * 0.3;
-    this.text(text, x, y + (size - s) / 2, s, max);
+    const icon = Object.hasOwn(CAP_ICONS, text) ? CAP_ICONS[text] : undefined;
+    if (icon) icon(this, x, y + size * 0.5, size * 0.62);
+    const s = icon ? size : Math.min(size, size * max / textWidth(text, size)), w = icon ? size * 0.95 : Math.max(textWidth(text, s) + size * 0.9, size * 1.7) / 2, b = y - size * 0.4, t = y + size * 1.4, r = size * 0.3;
+    if (!icon) this.text(text, x, y + (size - s) / 2, s, max);
     return this.line([[x - w + r, b], [x + w - r, b], [x + w, b + r], [x + w, t - r], [x + w - r, t], [x - w + r, t], [x - w, t - r], [x - w, b + r], [x - w + r, b]], 0.05)
       .line([[x - w + r, b - 0.07], [x + w - r, b - 0.07]], 0.05);
   }
@@ -126,6 +128,11 @@ export class Sketch {
       .line([[x + s, y + s], [x + s + d, y + s + d]]);
   }
 
+  key(x: number, y: number, r: number): this {
+    return this.arc(x - r, y, r * 0.5, r * 0.5, 0, Math.PI * 2, 0.08).line([[x - r * 0.5, y], [x + r * 1.4, y]], 0.08)
+      .line([[x + r * 0.8, y], [x + r * 0.8, y - r * 0.45]], 0.08).line([[x + r * 1.35, y], [x + r * 1.35, y - r * 0.55]], 0.08);
+  }
+
   bomb(x: number, y: number, r: number): this {
     this.arc(x, y, r, r, 0, Math.PI * 2, 0.08).arc(x, y, r * 0.65, r * 0.65, 1.9, 2.9);
     this.line([[x + r * 0.7, y + r * 0.75], [x + r * 1.05, y + r * 1.25], [x + r * 1.45, y + r * 1.2]]);
@@ -134,9 +141,15 @@ export class Sketch {
   }
 }
 
+const CAP_ICONS: Readonly<Record<string, (s: Sketch, x: number, y: number, r: number) => void>> = {
+  '@cast': (s, x, y, r) => { s.arc(x, y, r * 0.9).arc(x, y, r * 0.35); },
+  '@jump': (s, x, y, r) => { s.arrow([[x, y - r], [x, y + r]], r * 0.8); },
+  '@bomb': (s, x, y, r) => { s.bomb(x - r * 0.2, y - r * 0.2, r * 0.62); },
+};
+
 export const CHALK_SCALE = 64;
 
-export function paintSketch(g: CanvasRenderingContext2D, s: Sketch, ox: number, oy: number, seed: number) {
+export function paintSketch(g: CanvasRenderingContext2D, s: Sketch, ox: number, oy: number, seed: number, tone: PalToken = 'bone.paper') {
   const k = CHALK_SCALE, h = s.h * k;
   const trace = (stroke: Stroke, n: number, shake: number) => {
     g.beginPath();
@@ -157,9 +170,9 @@ export function paintSketch(g: CanvasRenderingContext2D, s: Sketch, ox: number, 
   g.clip();
   g.lineCap = g.lineJoin = 'round';
   g.strokeStyle = palCss('ink.line');
-  g.globalAlpha = 0.5;
-  for (const [n, stroke] of s.strokes.entries()) { g.lineWidth = (stroke.width + 0.06) * k; trace(stroke, n, 0.02); }
-  g.strokeStyle = palCss('bone.paper');
+  g.globalAlpha = tone === 'bone.paper' ? 0.5 : 0.85;
+  for (const [n, stroke] of s.strokes.entries()) { g.lineWidth = (stroke.width + (tone === 'bone.paper' ? 0.06 : 0.12)) * k; trace(stroke, n, 0.02); }
+  g.strokeStyle = palCss(tone);
   g.globalAlpha = 1;
   for (const [n, stroke] of s.strokes.entries()) { g.lineWidth = stroke.width * k; trace(stroke, n, 0.02); }
   g.globalCompositeOperation = 'destination-out';

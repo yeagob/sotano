@@ -4,18 +4,22 @@ import { ENEMY_BUDGET } from '../src/content/enemies';
 import { AIR, MAT } from '../src/content/materials';
 import { ROOM_TEMPLATES } from '../src/content/rooms';
 import { RunRandom } from '../src/core/rng';
+import type { RoomKey } from '../src/content/book';
+import { rootsLayout } from '../src/game/roots-book';
 import { roomKeyOf } from '../src/game/roots-keeper';
 import { locale, locales, setLocale } from '../src/i18n';
 import { ChalkTutorial, chalkFrame } from '../src/render/chalk';
-import { chalkLesson, type ChalkState } from '../src/render/chalk-lessons';
+import { chalkLesson, spareBlocks, type ChalkState } from '../src/render/chalk-lessons';
 import { drawable, Sketch } from '../src/render/chalk-sketch';
 import { carveFloor, createDungeonWorld, planDungeon } from '../src/world/floor';
 
 const START: ChalkState = { polarity: 'positive', carrying: false };
 
-function roots(seed: number) {
+const RING = rootsLayout().ring;
+
+function roots(seed: number, rootsHome = true) {
   const rr = new RunRandom(seed), dungeon = planDungeon(rr), w = createDungeonWorld(rr, dungeon);
-  const f = carveFloor(w, rr, 0, dungeon.plans[0]!, { templates: ROOM_TEMPLATES, pedestalItem: () => null, enemies: ENEMY_BUDGET, easyRoots: false, clearRootsDressing: true, rootsExitAltarBehind: true });
+  const f = carveFloor(w, rr, 0, dungeon.plans[0]!, { templates: ROOM_TEMPLATES, pedestalItem: () => null, enemies: ENEMY_BUDGET, easyRoots: false, clearRootsDressing: true, rootsExitAltarBehind: true, rootsHome });
   return { w, f };
 }
 
@@ -38,21 +42,40 @@ describe('the chalk lessons of floor 0', () => {
       expect(Buffer.compare(Buffer.from(w.data.buffer), Buffer.from(roots(seed).w.data.buffer))).toBe(0);
       for (const r of f.rooms) for (const [i, m] of chalkLesson(roomKeyOf(r)).entries()) {
         const { need, clear } = chalkFrame(m, r);
-        expect(need.every(c => w.solid(c.x, c.y, c.z)) && clear.every(c => !w.solid(c.x, c.y, c.z)), `${seed} ${roomKeyOf(r)} ${i}`).toBe(true);
+        expect(need.every(c => w.solid(c.x, c.y, c.z)) && clear.every(c => !w.solid(c.x, c.y, c.z)), `${seed} ${roomKeyOf(r)} ${i} ${JSON.stringify(need.filter(c => !w.solid(c.x, c.y, c.z)).concat(clear.filter(c => w.solid(c.x, c.y, c.z))).map(c => [c.x - r.x0, c.y - r.y0, c.z - r.z0]))}`).toBe(true);
       }
     }
   });
 
-  it('has a lesson for each basic action', () => {
-    const { hidden } = lessons();
-    for (const key of ['roots-hall', 'roots-step', 'roots-dig', 'roots-mend', 'roots-pit', 'roots-bridge', 'roots-seal'] as const) expect(chalkLesson(key).length - hidden(key).length, key).toBeGreaterThan(1);
+  it('has a lesson for each basic action, whichever way the player walks', () => {
+    const { chalk, room, hidden } = lessons();
+    expect(room('roots-hall')).toBeDefined();
+    for (const key of ['roots-step', 'roots-dig', 'roots-mend', 'roots-pit', 'roots-bridge', 'roots-seal'] as const) {
+      const other = RING[(RING.indexOf(key) + 1) % RING.length]!, before = RING[RING.indexOf(key) - 1]!;
+      chalk.enter(other as RoomKey, RING);
+      chalk.update(1, START);
+      expect(chalk.wayOf(key)).toBe('back');
+      const back = hidden(key);
+      expect(chalkLesson(key).length - back.length, key).toBeGreaterThan(1);
+      chalk.enter(before as RoomKey, RING);
+      chalk.update(1, START);
+      expect(chalk.wayOf(key)).toBe('on');
+      expect(chalkLesson(key).length - hidden(key).length, key).toBeGreaterThan(1);
+      expect(hidden(key)).not.toEqual(back);
+    }
+  });
+
+  it('points to the first meditation in gold', () => {
+    expect(chalkLesson('roots-hall').filter(m => m.tone === 'light.gold' && m.on === 'wall').length).toBeGreaterThan(1);
+    expect(chalkLesson('roots-gift').some(m => m.tone === 'light.gold')).toBe(true);
+    for (const key of RING.slice(2)) expect(chalkLesson(key as RoomKey).some(m => m.tone), key).toBe(false);
   });
 
   it('follows the intention and the hand', () => {
     const { chalk, hidden } = lessons();
-    const before = hidden('roots-step');
+    const before = hidden('roots-dig');
     chalk.update(1, { polarity: 'negative', carrying: true });
-    const after = hidden('roots-step');
+    const after = hidden('roots-dig');
     expect(after).toHaveLength(before.length);
     expect(after).not.toEqual(before);
   });
@@ -63,10 +86,29 @@ describe('the chalk lessons of floor 0', () => {
     set('roots-dig', 6, 2, 1, AIR);
     chalk.update(1, START);
     expect(hidden('roots-dig')).toHaveLength(before + 1);
-    const squares = hidden('roots-bridge').length;
-    set('roots-bridge', 11, -1, 3, MAT.dirt!);
+    const squares = chalk.openSquares('roots-bridge');
+    set('roots-bridge', 1, -1, 3, MAT.dirt!);
     chalk.update(1, START);
-    expect(hidden('roots-bridge')).toHaveLength(squares + 1);
+    expect(chalk.openSquares('roots-bridge')).toBe(squares - 1);
+  });
+
+  it('has a block waiting for every square, on free floor', () => {
+    const { w, chalk, room } = lessons();
+    for (const key of ['roots-pit', 'roots-bridge'] as const) for (const way of ['on', 'back'] as const) {
+      const r = room(key), spares = spareBlocks(key, way);
+      expect(spares).toHaveLength(chalk.openSquares(key));
+      for (const s of spares) {
+        const x = Math.floor(r.x0 + s.x), z = Math.floor(r.z0 + s.z);
+        expect(w.solid(x, r.y0 - 1, z) && !w.solid(x, r.y0, z), `${key} ${way} ${s.x}`).toBe(true);
+      }
+    }
+  });
+
+  it('shuts the bedroom with a door that takes a key or a bomb, only in runs that carry the home', () => {
+    const { w, f, room } = lessons(), r = room('roots-seal'), door = f.doors.at(-1)!;
+    expect(door).toMatchObject({ rooms: [r.id, r.id], locked: true, x0: r.x0 + 9, x1: r.x0 + 9 });
+    for (let y = door.y0; y <= door.y1; y++) for (let z = door.z0; z <= door.z1; z++) expect(w.solid(door.x0, y, z)).toBe(false);
+    expect(roots(12345, false).f.doors).toHaveLength(f.doors.length - 1);
   });
 
   it('writes every language and device with letters it can draw, inside the mark', () => {

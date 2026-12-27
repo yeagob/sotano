@@ -165,8 +165,8 @@ import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
 import { ChalkTutorial, chalkKeepouts } from '../render/chalk';
 import { HomeDressing } from '../render/home-dressing';
-import type { ChalkState } from '../render/chalk-lessons';
-import { HOME_MOODS, homeStyleOf } from '../render/home-rooms';
+import { spareBlocks, type ChalkState } from '../render/chalk-lessons';
+import { HOME_MOOD } from '../render/home-rooms';
 import { shotPanelFace, shotProjector } from '../render/light-steps';
 import { RoomLight, roomLightOff } from '../render/room-light';
 import { BOMB_LIGHT_ENERGY, BOMB_LIGHT_RADIUS, BURST_ENERGY, BURST_LIFE, BURST_SPILL, burstEnvelope, DynamicLights } from '../render/dynamic-lights';
@@ -184,7 +184,7 @@ import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
 import { shareSite, siteShareToast, siteUrl } from './site-share';
 import { downloadBlob } from './download';
 import { masteryStoneBlocks, masteryStoneMount, masteryStoneShown } from '../render/mastery-layout';
-import { bookMessage, bookPageMessages, elderBookPages, elderPageMessages, loadBook, type Lang } from '../content/book';
+import { type RoomKey, bookMessage, bookPageMessages, elderBookPages, elderPageMessages, loadBook, type Lang } from '../content/book';
 import { chakraWallMount, controlLabelKey, fillControls, pageStoneMount, panelMount, type Mount } from '../render/panel-layout';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
@@ -1367,13 +1367,14 @@ export class Game {
       },
       startPage: resume ? undefined : this.debugRootsPage ?? undefined,
       resumePage: resume?.rootsPage,
+      beforeHome: resume !== null && !resume?.rootsHome,
     });
     this.runDebug = !sandbox && (this.runMasteryDebug || (!resume && this.debugRootsPage !== null));
     const treeLayout = rules.treeLayout;
     this.startInputs = {
       ...(treeLayout ? { treeLayout } : {}),
       ...(lucidUnlocked === undefined ? {} : { lucidUnlocked }),
-      mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
+      mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: resume?.rootsPage ?? this.roots?.current ?? 1,
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
       rootsCurve: rootsCurveOf(rules.rootsCurve),
       ...(rules.branchMobilityOnly === undefined ? {} : { branchMobilityOnly: rules.branchMobilityOnly }),
@@ -1382,6 +1383,7 @@ export class Game {
       ...(rules.rapportTierThree === undefined ? {} : { rapportTierThree: rules.rapportTierThree }),
       // Earlier saved runs keep the exact generated pedestal and pickup location.
       ...(rules.rootsExitAltarBehind === undefined ? {} : { rootsExitAltarBehind: rules.rootsExitAltarBehind }),
+      ...(rules.rootsHome === undefined ? {} : { rootsHome: rules.rootsHome }),
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
       echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
       staircase: resume ? resume.staircase : this.keeper.staircase,
@@ -1851,7 +1853,7 @@ export class Game {
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
       lavaSpent: this.lavaSpent,
       sources: SAVED_SOURCES.flatMap(src => this.stats.modsOf(src)),
-      book: this.roots ? this.roots.book.exportState() : null,
+      book: this.roots ? this.roots.exportBook() : null,
     };
   }
 
@@ -1885,7 +1887,7 @@ export class Game {
     this.lavaSpent = x.lavaSpent;
     for (const src of SAVED_SOURCES) this.stats.removeSource(src);
     for (const m of x.sources) if ((SAVED_SOURCES as readonly string[]).includes(m.source)) this.stats.add({ stat: m.stat as StatName, layer: m.layer as StatLayer, value: m.value, source: m.source } satisfies StatMod);
-    if (x.book) this.roots?.book.importState(x.book);
+    if (x.book) this.roots?.importBook(x.book);
   }
 
   /**
@@ -2270,6 +2272,7 @@ export class Game {
       mastery: this.runMastery,
       rootsCurve: rootsCurveOf(this.startInputs.rootsCurve),
       rootsExitAltarBehind: this.startInputs.rootsExitAltarBehind,
+      rootsHome: this.startInputs.rootsHome,
       // the global difficulty (#352): more projections in each room above level 0, on the room's own roster fork
       difficulty: this.runDifficulty,
     });
@@ -2279,6 +2282,34 @@ export class Game {
   }
 
   private chalkState(): ChalkState { return { polarity: this.polarity, carrying: this.player.hand.length > 0 }; }
+
+  private guideLap(r: RoomInfo) {
+    const chalk = this.chalk, ring = this.roots?.book.layout.ring, floor = this.floors.get(FIRST_FLOOR);
+    if (!chalk || !ring || !floor || r.floor !== FIRST_FLOOR) return;
+    const key = roomKeyOf(r), at = ring.indexOf(key), n = ring.length;
+    if (at < 0) return;
+    chalk.enter(key, ring);
+    chalk.update(1, this.chalkState());
+    for (const near of floor.rooms) if ([key, ring[(at + 1) % n], ring[(at + n - 1) % n]].includes(roomKeyOf(near))) this.leaveBlocks(roomKeyOf(near), near);
+  }
+
+  private leaveBlocks(key: RoomKey, r: RoomInfo) {
+    const chalk = this.chalk!, d = this.debris;
+    let need = chalk.openSquares(key) - this.player.hand.length;
+    const loose: { x: number; z: number }[] = [];
+    for (let i = 0; i < d.max; i++) {
+      const x = d.pos[i * 3], y = d.pos[i * 3 + 1], z = d.pos[i * 3 + 2];
+      if (d.isAlive(i) && x >= r.x0 && x < r.x0 + r.w && z >= r.z0 && z < r.z0 + r.d && y >= r.y0 - 3 && y < r.y0 + r.height) loose.push({ x, z });
+    }
+    need -= loose.length;
+    for (const spare of spareBlocks(key, chalk.wayOf(key))) {
+      if (need <= 0) return;
+      const x = r.x0 + spare.x, z = r.z0 + spare.z;
+      if (loose.some(c => Math.hypot(c.x - x, c.z - z) < 1)) continue;
+      d.spawn(MAT.dirt, x, r.y0 + 0.3, z);
+      need--;
+    }
+  }
 
   /** Registers a carved floor: its rooms and their combat state. */
   private addFloor(f: FloorResult) {
@@ -2298,15 +2329,14 @@ export class Game {
       }
     }
     this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels);
-    const chalked = import.meta.env.DEV && new URLSearchParams(globalThis.location?.search).has('chalk') && f.floor === FIRST_FLOOR && this.roots?.variant === 'teaching';
-    if (chalked) {
-      this.chalk = new ChalkTutorial(this.dungeonRoot, this.dw);
-      for (const r of f.rooms) this.chalk.addRoom(roomKeyOf(r), r, this.chalkState());
-    }
-    const homeStyle = import.meta.env.DEV ? homeStyleOf(new URLSearchParams(globalThis.location?.search).get('home')) : undefined;
-    if (homeStyle && f.floor === FIRST_FLOOR && this.roots) {
-      if (this.roomLight) this.roomLight.rootsMood = HOME_MOODS[homeStyle];
-      this.home = new HomeDressing(this.dungeonRoot, homeStyle, this.roomLight);
+    if (f.floor === FIRST_FLOOR && this.roots) {
+      const chalked = this.roots.variant === 'teaching' && this.startInputs.rootsHome === true;
+      if (chalked) {
+        this.chalk = new ChalkTutorial(this.dungeonRoot, this.dw);
+        for (const r of f.rooms) this.chalk.addRoom(roomKeyOf(r), r, this.chalkState());
+      }
+      if (this.roomLight) this.roomLight.rootsMood = HOME_MOOD;
+      this.home = new HomeDressing(this.dungeonRoot, this.roomLight);
       for (const r of f.rooms) this.home.addRoom(roomKeyOf(r), r, this.dw, wallPanels.get(r.id) ?? [], chalked ? chalkKeepouts(roomKeyOf(r)) : []);
     }
     if (f.secret) this.showPortal(f.secret);
@@ -10849,6 +10879,7 @@ export class Game {
       this.runSave?.request();
       // the tutorial book turned back a page (its pages 1 to 6): ACHIEVEMENTS "Turning Back"
       const turn = this.roots?.enterRoom(r.floor === FIRST_FLOOR ? r : undefined);
+      this.guideLap(r);
       if (turn && turn.from < FIRST_BOOK_PAGE) this.bus.emit('bookBack', turn);
       this.hud.setRoom(this.floors.get(r.floor)!, r.id, this.visited, this.clearedRooms());
     }

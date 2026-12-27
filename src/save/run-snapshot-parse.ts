@@ -81,6 +81,7 @@ function inputs(x: unknown): GenInputs {
   if (o.wallSlideBranchOnly !== undefined) out.wallSlideBranchOnly = bool(o.wallSlideBranchOnly, 'wallSlideBranchOnly');
   if (o.finiteExterior !== undefined) out.finiteExterior = bool(o.finiteExterior, 'finiteExterior');
   if (o.rootsExitAltarBehind !== undefined) out.rootsExitAltarBehind = bool(o.rootsExitAltarBehind, 'rootsExitAltarBehind');
+  if (o.rootsHome !== undefined) out.rootsHome = bool(o.rootsHome, 'rootsHome');
   if (o.lucidUnlocked !== undefined) out.lucidUnlocked = bool(o.lucidUnlocked, 'lucidUnlocked');
   if (o.treeLayout !== undefined) {
     const layout = obj(o.treeLayout, 'treeLayout');

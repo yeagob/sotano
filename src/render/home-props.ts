@@ -14,7 +14,6 @@ export const INDIGO: Weave = { dark: 'cloth.cuff', base: 'cloth.base', hi: 'clot
 export const CLAY: Weave = { dark: 'mat.dirt.dark', base: 'copper.dark', hi: 'copper.base', thread: 'bone.dim' };
 export const FERN: Weave = { dark: 'mat.leaf.outline', base: 'mat.leaf.dark', hi: 'mat.leaf.base', thread: 'bone.dim' };
 export const PLUM: Weave = { dark: 'mat.darkbrick.dark', base: 'mat.darkbrick.base', hi: 'mat.slate.hi', thread: 'bone.paper' };
-export const TEAL: Weave = { dark: 'mat.wetbrick.dark', base: 'mat.wetbrick.base', hi: 'mat.wetbrick.hi', thread: 'bone.paper' };
 export const LINEN: Weave = { dark: 'mat.loam.dark', base: 'mat.loam.hi', hi: 'bone.faded', thread: 'copper.dark' };
 
 export const at = (p: Pen, x: number, y: number, z: number, scale = 1): Pen =>
@@ -94,17 +93,6 @@ export const roundDoor = (wood: Wood, trim: PalToken, vines?: Weave): Prop => p 
     p(x - s, y - s, 0.17, x + s, y + s, 0.21 + 0.05 * unit(k, 9), k % 3 ? vines.base : vines.hi);
     if (k % 5 === 2) p(x - 0.04, y - 0.04, 0.24, x + 0.04, y + 0.04, 0.3, 'bone.paper');
   }
-};
-
-export const wainscot = (wood: Wood, seed: number, h = 0.88): Prop => p => {
-  for (let i = 0; i < 4; i++) {
-    const x = -0.5 + i / 4, k = unit(seed, i);
-    p(x, 0.1, 0, x + 0.25 - 0.02, h - 0.08, 0.045, k < 0.3 ? wood.dark : k < 0.75 ? wood.base : wood.hi);
-    if (k > 0.8) p(x + 0.08, 0.3 + k * 0.2, 0.045, x + 0.14, 0.36 + k * 0.2, 0.05, wood.dark);
-  }
-  p(-0.5, 0.1, 0, 0.5, h - 0.08, 0.02, wood.line);
-  p(-0.5, 0, 0, 0.5, 0.12, 0.09, wood.dark);
-  p(-0.5, h - 0.08, 0, 0.5, h, 0.1, wood.hi);
 };
 
 export const post = (wood: Wood, h: number): Prop => p => {
@@ -284,18 +272,6 @@ export const potPlant = (leaf: Weave, s = 1): Prop => q => {
   }
 };
 
-export const armchair = (c: Weave, wood: Wood): Prop => p => {
-  for (const x of [-0.38, 0.38]) for (const z of [-0.34, 0.34]) p(x - 0.05, 0, z - 0.05, x + 0.05, 0.14, z + 0.05, wood.dark);
-  p(-0.44, 0.12, -0.4, 0.44, 0.3, 0.42, c.dark);
-  p(-0.3, 0.3, -0.24, 0.3, 0.44, 0.44, c.hi);
-  p(-0.42, 0.3, -0.42, 0.42, 1.05, -0.2, c.base);
-  p(-0.34, 1.05, -0.4, 0.34, 1.14, -0.22, c.base);
-  p(-0.26, 0.5, -0.2, 0.26, 0.96, -0.14, c.hi);
-  for (const s of [-1, 1]) { p(s * 0.3, 0.3, -0.22, s * 0.46, 0.62, 0.4, c.base); p(s * 0.29, 0.62, -0.22, s * 0.48, 0.7, 0.43, c.hi); }
-  for (const x of [-0.12, 0.12]) p(x - 0.025, 0.7, -0.14, x + 0.025, 0.75, -0.125, c.thread);
-  p(-0.31, 0.44, 0.0, -0.05, 0.47, 0.45, c.thread);
-};
-
 export const stool = (wood: Wood, load?: Prop, h = 0.5, r = 0.32): Prop => p => {
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p(x! * r * 0.6 - 0.04, 0, z! * r * 0.6 - 0.04, x! * r * 0.6 + 0.04, h - 0.07, z! * r * 0.6 + 0.04, wood.dark);
   p(-r, h - 0.07, -r * 0.66, r, h, r * 0.66, wood.base);
@@ -351,16 +327,6 @@ export const rugTile = (tone: (u: number, v: number) => PalToken | undefined, x:
 export const ovalRug = (cx: number, cz: number, rx: number, rz: number, bands: readonly PalToken[]) => (u: number, v: number): PalToken | undefined => {
   const d = Math.hypot((u - cx) / rx, (v - cz) / rz);
   return d >= 1 ? undefined : bands[Math.floor(d * bands.length)];
-};
-
-export const patchRug = (x0: number, z0: number, x1: number, z1: number, patch: readonly Weave[]) => (u: number, v: number): PalToken | undefined => {
-  if (u < x0 || u > x1 || v < z0 || v > z1) return undefined;
-  if (u - x0 < 0.125 || x1 - u < 0.125 || v - z0 < 0.125 || z1 - v < 0.125) return Math.floor((u + v) * 4) % 2 ? 'bone.dim' : 'bone.faded';
-  const i = Math.floor((u - x0) * 1.6), j = Math.floor((v - z0) * 1.6), w = patch[(i * 5 + j * 3) % patch.length]!;
-  const fu = ((u - x0) * 1.6) % 1, fv = ((v - z0) * 1.6) % 1, k = (i + j) % 3;
-  if (k === 0) return Math.abs(fu - 0.5) + Math.abs(fv - 0.5) < 0.36 ? w.thread : w.base;
-  if (k === 1) return Math.floor(fu * 4) % 2 ? w.hi : w.base;
-  return w.base;
 };
 
 export const leafRug = (seed: number, density = 0.5) => (u: number, v: number): PalToken | undefined => {
@@ -464,19 +430,6 @@ export const rootVine = (h: number, seed: number, leaf?: Weave): Prop => p => {
   }
 };
 
-export const quilt = (w: number, h: number, patch: readonly Weave[], seed: number): Prop => p => {
-  const n = Math.round(w / 0.3), m = Math.round(h / 0.3), a = w / n, b = h / m;
-  p(-w / 2 - 0.12, h, 0.02, w / 2 + 0.12, h + 0.06, 0.08, 'mat.crate.base');
-  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-    const c = patch[Math.floor(unit(seed, i, j) * patch.length)]!, x = -w / 2 + i * a, y = j * b;
-    p(x, y, 0.02, x + a, y + b, 0.05, (i + j) % 2 ? c.base : c.dark);
-    const k = Math.floor(unit(seed, i, j, 2) * 3);
-    if (k === 0) p(x + a * 0.28, y + b * 0.28, 0.05, x + a * 0.72, y + b * 0.72, 0.056, c.thread);
-    else if (k === 1) for (const s of [0.18, 0.58]) p(x, y + b * s, 0.05, x + a, y + b * (s + 0.2), 0.055, c.hi);
-    else { p(x, y, 0.05, x + a / 2, y + b / 2, 0.055, c.hi); p(x + a / 2, y + b / 2, 0.05, x + a, y + b, 0.055, c.hi); }
-  }
-};
-
 export const bunting = (w: number, patch: readonly Weave[], seed: number): Prop => p => {
   const n = Math.round(w / 0.3);
   for (let i = 0; i < n; i++) {
@@ -499,11 +452,6 @@ export const paperStar = (drop: number, tok: PalToken, lit = false): Prop => p =
   p(-0.008, -drop, -0.008, 0.008, 0, 0.008, 'bone.faded');
   const s = at(p, 0, -drop - 0.36, 0);
   art(s, ['...a...', '...a...', 'aaaaaaa', '.aaaaa.', '..aaa..', '.aa.aa.', '.a...a.'], { a: tok }, 0.052, -0.025, 0.025, lit);
-};
-
-export const paperMoon = (drop: number): Prop => p => {
-  p(-0.008, -drop, -0.008, 0.008, 0, 0.008, 'bone.faded');
-  art(at(p, 0, -drop - 0.9, 0), ['...aaaa..', '..aaa....', '.aaa.....', 'aaa......', 'aaa......', 'aaa......', 'aaaa.....', '.aaaa...a', '..aaaaaa.', '....aaa..'], { a: 'light.core' }, 0.09, -0.05, 0.05, true);
 };
 
 export const cushion = (c: Weave, s = 1): Prop => q => {

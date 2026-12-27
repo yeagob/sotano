@@ -540,6 +540,7 @@ export interface CarveOptions {
   rootsCurve?: RootsCurve;
   /** New Roots layout: a centred 3×3 shaft and pedestal beyond it; omitted on legacy worlds. */
   rootsExitAltarBehind?: boolean;
+  rootsHome?: boolean;
   /** The run's global difficulty (#352, enemies/difficulty.ts), from the mastery level the game read at run start: it
    *  adds projections to each room's roster on the same room fork. Default 1: every roster as before. */
   difficulty?: number;
@@ -1020,6 +1021,12 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       const [hx, hz] = roomOrigin(plan, cell[0], cell[1]);
       secret = carveSecretRoom(w, k, cell[0], cell[1], hx, hz, y0);
     }
+  }
+  const bedroom = opt.rootsHome ? rooms.find(rm => rm.template === 'roots-seal') : undefined;
+  if (bedroom) {
+    const x = bedroom.hx + 9, z0 = bedroom.hz + 2, z1 = z0 + 2, y1 = y0 + DOOR_H - 1;
+    fillBox(w, x, y0, z0, x, y1, z1, AIR);
+    doors.push({ id: gid(doors.length), rooms: [bedroom.id, bedroom.id], kind: 'normal', locked: true, axis: 'x', x0: x, x1: x, y0, y1, z0, z1 });
   }
   return { floor: k, boss: null, plan, rooms, doors, spawn, pedestals, chests, keys, bombs, hearts, practices, altar, hole, silence, laboratory, kitchen, extra, space, secret };
 }

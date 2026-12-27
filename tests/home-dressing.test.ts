@@ -8,7 +8,6 @@ import { roomKeyOf } from '../src/game/roots-keeper';
 import { photoBoardMount } from '../src/game/polaroid';
 import { chakraWallMount, pageStoneMount, panelMount } from '../src/render/panel-layout';
 import { DAILY_READING_KEEPOUT, HomeDressing } from '../src/render/home-dressing';
-import { HOME_STYLES, homeStyleOf, type HomeStyle } from '../src/render/home-rooms';
 import { carveFloor, createDungeonWorld, planDungeon } from '../src/world/floor';
 
 function roots(easyRoots: boolean) {
@@ -17,8 +16,8 @@ function roots(easyRoots: boolean) {
   return { w, f };
 }
 
-function dress(style: HomeStyle, easy: boolean) {
-  const { w, f } = roots(easy), scene = new THREE.Scene(), home = new HomeDressing(scene, style);
+function dress(easy: boolean) {
+  const { w, f } = roots(easy), scene = new THREE.Scene(), home = new HomeDressing(scene);
   const variant = easy ? 'easy' as const : 'teaching' as const;
   for (const r of f.rooms) {
     const key = roomKeyOf(r), at = [r.hx, r.y0, r.hz] as const;
@@ -32,15 +31,9 @@ function dress(style: HomeStyle, easy: boolean) {
 const worlds = { teaching: roots(false), easy: roots(true) };
 
 describe('the home on floor 0', () => {
-  it('reads only the known styles', () => {
-    expect(homeStyleOf('burrow')).toBe('burrow');
-    expect(homeStyleOf('other')).toBeUndefined();
-    expect(homeStyleOf(null)).toBeUndefined();
-  });
-
-  for (const style of HOME_STYLES) for (const easy of [false, true]) {
-    it(`${style}, ${easy ? 'easy' : 'teaching'}: dresses every room and changes no block`, () => {
-      const { w, home, f } = dress(style, easy);
+  for (const easy of [false, true]) {
+    it(`${easy ? 'easy' : 'teaching'}: dresses every room and changes no block`, () => {
+      const { w, home, f } = dress(easy);
       const bare = (easy ? worlds.easy : worlds.teaching).w;
       expect(Buffer.compare(Buffer.from(w.data.buffer), Buffer.from(bare.data.buffer))).toBe(0);
       expect(home.stats).toHaveLength(f.rooms.length);
@@ -49,8 +42,8 @@ describe('the home on floor 0', () => {
       home.dispose();
     });
 
-    it(`${style}, ${easy ? 'easy' : 'teaching'}: leaves the reserved entrance of the hall free`, () => {
-      const { scene, home, f } = dress(style, easy);
+    it(`${easy ? 'easy' : 'teaching'}: leaves the reserved entrance of the hall free`, () => {
+      const { scene, home, f } = dress(easy);
       const hall = f.rooms.find(r => roomKeyOf(r) === 'roots-hall')!, k = DAILY_READING_KEEPOUT;
       scene.traverse(o => {
         if (!(o instanceof THREE.Mesh)) return;
@@ -68,7 +61,7 @@ describe('the home on floor 0', () => {
   }
 
   it('takes a piece away with the block that holds it', () => {
-    const { w, f, scene, home } = dress('burrow', false);
+    const { w, f, scene, home } = dress(false);
     const hall = f.rooms.find(r => roomKeyOf(r) === 'roots-hall')!;
     const count = () => { let n = 0; scene.traverse(o => { if (o instanceof THREE.Mesh) n += o.geometry.index!.count; }); return n; };
     const before = count();

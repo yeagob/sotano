@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { RoomKey } from '../content/book';
 import { flicker, planRoomDressing, type DressingRoom, type DressingWorld, type WallSide } from './dressing-plan';
 import { RoomKit, type HomeFire, type Keepout } from './home-kit';
-import { dressHomeRoom, type HomeStyle } from './home-rooms';
+import { dressHomeRoom } from './home-rooms';
 import { ROOTS_FIXTURES } from './room-dressing';
 import type { Mount } from './panel-layout';
 import type { LightSource, RoomLight } from './room-light';
@@ -36,14 +36,14 @@ export class HomeDressing {
   private time = 0;
   private wait = 0;
 
-  constructor(parent: THREE.Object3D, readonly style: HomeStyle, private readonly light?: RoomLight) {
+  constructor(parent: THREE.Object3D, private readonly light?: RoomLight) {
     this.group.name = 'home';
     parent.add(this.group);
   }
 
   addRoom(key: RoomKey, room: HomeRoomInfo, world: DressingWorld, panels: readonly Mount[], reserved: readonly Keepout[] = []) {
     const kit = new RoomKit(room, world, [...homeKeepouts(key, room, world, panels), ...reserved]);
-    dressHomeRoom(kit, { key, doors: room.doors }, this.style);
+    dressHomeRoom(kit, { key, doors: room.doors });
     kit.build(this.group, this.light);
     this.kits.push(kit);
     for (const fire of kit.fires) this.burning.push({ fire, source: this.light?.addSource(room.id, fire.x, fire.y, fire.z, fire.weight), phase: this.burning.length * 2.7, out: false });

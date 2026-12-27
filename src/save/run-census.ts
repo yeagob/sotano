@@ -112,6 +112,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   dungeon: R('planDungeon'), world: R('the dungeon world'), dw: R('regenerated; play is the world part (voxel log)'),
   floors: R('carved again in world.floors order'), rooms: R('from the floors'), seedCode: R('from the seed'),
   dressing: R('the lamps and decals, rebuilt from the world as each floor is carved; not saved; a torch\'s shot brightness (light-steps.ts) is back at its base with each floor, run and load'),
+  home: R('the home on floor 0, rebuilt from the world as the floor is carved; not saved'), chalk: R('the chalk lessons, rebuilt from the world; the next room entered sets which way they face'),
   roomLight: R('the room light of the world, rebuilt with each world; not saved'),
   tree: R('stories grown again in world.stories order'), habitats: R('planStoryLife on growth'), habitatSeed: R('a fork'), homeResidents: R('placed again from homeSites'), homeFittings: D('a local view of the ten homes'), homeMeetings: S('extra.homeMeetings'), homeLap: D('the walk with the Wanderer at home starts again'),
   courses: R('on growth'), watersWoken: R('on growth'), bossUsed: R('carve order'), boundaryRing: R('activate'),
