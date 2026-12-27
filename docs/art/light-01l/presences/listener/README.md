@@ -27,9 +27,11 @@ Being heard, given a body: a calm robed figure of bone whose head is a heart for
 
 ![In the game](gameplay.webp)
 
+![In its ice chamber](home.webp)
+
 ## Limits
 
-- The heart is about 17.5 texels wide, and the collision box 11.2. While it tilts it reaches up to 11.5 texels from the centre, against 9 in V1. It can touch a wall that the body only stands beside.
+- The heart is about 17.5 texels wide, and the collision box 11.2 wide and 38.4 high. At rest it reaches 10.8 texels from the centre and 39.5 up; the heartbeat, 11.3 and 40.3. V1 stayed under 9 and 42. It can touch a wall that the body only stands beside.
 - A second silhouette was tried and dropped: a stepped heart without diagonals on a slim column with a raised hand. It read as a tree or a skull.
 - Seen from the front and below, the folded ears change the picture less than from the side.
-- Checked by eye in the viewer and in its room on floor 1 of the seeded run, on a software renderer. Not checked in its ice chamber, on a real GPU or on a phone.
+- Checked by eye in the viewer, in its room on floor 1 of the seeded run and in its ice chamber, on a software renderer. Not checked on a real GPU or on a phone.
