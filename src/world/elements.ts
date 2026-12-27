@@ -186,9 +186,8 @@ export class ElementSim {
     batch.sort((a, b) => a - b);
     this.lastWork = batch.length;
     const changes: Change[] = [], reactions: Reaction[] = [], catches: Catch[] = [], burnouts: Burn[] = [];
-    const sx = w.sx, sxy = w.sx * w.sy;
     for (const i of batch) {
-      const x = i % sx, y = Math.floor(i / sx) % w.sy, z = Math.floor(i / sxy);
+      const [x, y, z] = w.coords(i);
       this.read(x, y, z, i, changes, reactions, catches);
     }
     this.burnPass(catches, burnouts);

@@ -7,9 +7,10 @@ import { palCss } from '../content/palette';
 import { buildAtlas } from './atlas';
 import { hash3 } from '../core/rng';
 import type { EgoCaveWorld } from '../ego/cave-world';
-import { caveMatterAt, egoCaveProfile, egoCaveWindow, EGO_CAVE_HALF_WIDTH, type CaveMatter, type EgoCaveColumn } from '../world/ego-cave';
+import { paintMolten } from './ego-molten';
+import { caveMatterAt, egoCaveCell, egoCaveProfile, egoCaveWindow, EGO_CAVE_HALF_WIDTH, type CaveMatter, type EgoCaveColumn } from '../world/ego-cave';
 
-const LAVA_TILE=125;
+export const LAVA_TILE=125;
 const TILE:Record<CaveMatter,number>={air:0, basalt:117, ash:MAT.flagstone, slate:118, obsidian:119, ice:120,blueIce:121,lava:LAVA_TILE,ember:122,bedrock:MAT.bedrock};
 const uvCache=new Map<number,number[]>();
 function uvs(tile:number) {
@@ -20,13 +21,7 @@ function uvs(tile:number) {
 function caveAtlas() {
   const tex=buildAtlas(), ctx=(tex.image as HTMLCanvasElement).getContext('2d')!;
   const x=(LAVA_TILE%ATLAS_COLS)*TILE_PX,y=Math.floor(LAVA_TILE/ATLAS_COLS)*TILE_PX;
-  ctx.fillStyle=palCss('el.lava.molten');ctx.fillRect(x,y,16,16);
-  // A pair of rafted, angular clinker plates; a narrow incandescent seam between them.
-  for(const [color,pts] of [
-    ['el.lava.crust2',[[0,0,8,2],[0,2,6,2],[10,9,6,4],[12,13,4,3]]],
-    ['el.lava.hot',[[0,6,4,2],[3,5,4,2],[6,4,4,2],[9,6,3,2],[11,7,5,2]]],
-    ['el.lava.vein',[[5,5,3,1],[9,6,2,1]]],
-  ] as const){ctx.fillStyle=palCss(color);for(const [a,b,w,h] of pts)ctx.fillRect(x+a,y+b,w,h);}
+  paintMolten(ctx,x,y);
   // Private swatches in unused atlas cells. All 16px marks stay low contrast so
   // giant shelves read before grain (especially on mobile). Never alter the world atlas.
   const swatch=(tile:number,base:Parameters<typeof palCss>[0],line:Parameters<typeof palCss>[0],hilite:Parameters<typeof palCss>[0],style:number)=>{
@@ -140,10 +135,15 @@ function* buildCaveChunk(seed:number, chunk:number, world?:EgoCaveWorld):Generat
     const matter=(x:number,y:number,z:number):CaveMatter|number=>{
       const override=world!.editedAt(x,y,z);
       if(override!==undefined)return override===AIR?'air':override;
-      const i=(z-start+SPILL_PAD)*ROW+x+WIDTH+1;
-      const c=x>=-WIDTH-1&&x<=WIDTH+1?cols[i]:undefined;
-      return caveMatterAt(c??egoCaveProfile(seed,z)(x),y);
+      return egoCaveCell(seed,x,y,z);
     };
+    const heatAt=(x:number,y:number,z:number)=>{
+      let heat=0;
+      for(const [dx,dy,dz] of NORMALS)for(let step=1;step<=2;step++)
+        if(egoCaveCell(seed,x+dx*step,y+dy*step,z+dz*step)==='lava')heat=Math.max(heat,step===1?.8:.45);
+      return heat;
+    };
+    const low=chunk===0?-Infinity:start, high=chunk===31?Infinity:start+32;
     let done=0;
     for(const [x,y,z] of affected.values()){
       if(++done%128===0)yield;
@@ -151,11 +151,11 @@ function* buildCaveChunk(seed:number, chunk:number, world?:EgoCaveWorld):Generat
       if(m==='air')continue;
       for(let dir=0;dir<NORMALS.length;dir++){
         const [dx,dy,dz]=NORMALS[dir], ax=x+dx,ay=y+dy,az=z+dz;
-        if(az<start||az>=start+32||matter(ax,ay,az)!=='air')continue;
+        if(az<low||az>=high||matter(ax,ay,az)!=='air')continue;
         if(world!.editedAt(x,y,z)===undefined&&world!.editedAt(ax,ay,az)===undefined)continue;
         const i=(az-start+SPILL_PAD)*ROW+ax+WIDTH+1;
         const reach=ax>=-WIDTH-1&&ax<=WIDTH+1?1-pool[i]/SPILL_MAX:0;
-        emit(x,y,z,dir,m,reach*reach);
+        emit(x,y,z,dir,m,Math.max(reach*reach,heatAt(ax,ay,az)));
       }
     }
   }

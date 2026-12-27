@@ -5,7 +5,7 @@ import { boxHits } from '../physics/voxel-collide';
 export type EgoSteer = (e:Enemy,target:{x:number;y:number;z:number})=>[number,number];
 type Solid=(x:number,y:number,z:number)=>boolean;
 /** The authored cave links its three dry lanes at the beginning of each 32-cell span. */
-export function createEgoSteering(seed:number,solid?:Solid):EgoSteer {
+export function createEgoSteering(seed:number,solid?:Solid,molten?:Solid):EgoSteer {
   const crossing=new WeakMap<Enemy,{z:number;lane:number;phase:'approach'|'cross'}>();
   const laneAt=(x:number,z:number):number=>{const lanes=egoCaveLanes(seed,z);let best=0;for(let i=1;i<3;i++)if(Math.abs(x-lanes[i])<Math.abs(x-lanes[best]))best=i;return best;};
   return (e:Enemy,target:{x:number;y:number;z:number}):[number,number]=>{
@@ -31,6 +31,7 @@ export function createEgoSteering(seed:number,solid?:Solid):EgoSteer {
       if(!egoCaveSafe(seed,nx,nz))continue;
       const col=egoCaveColumn(seed,nx,nz);
       if(col.floor>feet+1 || col.floor<feet-2 || col.ceiling-col.floor<b.h+.1)continue;
+      if(molten?.(Math.floor(nx),Math.floor(b.y+.1),Math.floor(nz)))continue;
       if(solid){
         const y=e.flyY>=0?b.y:col.floor;
         const blocked=boxHits(solid,nx,y,nz,b.hw,b.h);
