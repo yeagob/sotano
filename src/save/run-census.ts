@@ -106,6 +106,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   brightnessNow: D('the graphics record, not the run'), brightnessSaved: D('the graphics record, not the run'),
   lightScale: D('the graphics record, not the run'),
   handsFrame: D('per frame'), objectScan: D('per frame'), lightBursts: D('a second of light after a love explosion'),
+  evenLight: D('fixed by the device when the page opens, not the run'),
   dynamicLights: D('the lights of this frame, rebuilt from the pickups and the intentions'),
   // regenerated from the seed and the inputs
   dungeon: R('planDungeon'), world: R('the dungeon world'), dw: R('regenerated; play is the world part (voxel log)'),

@@ -8,7 +8,7 @@ import { FACES } from '../src/world/mesher';
 import {
   bentNormal, FLOOR_MOODS, MAX_ROOMS, moodOf, nearestRooms, RoomLight, roomDistance, roomWeight, ROOM_FADE, softShade, ROOM_BEND, type LitRoom,
 } from '../src/render/room-light';
-import { brightnessMultiplier, lightSourceScale } from '../src/render/brightness';
+import { brightnessMultiplier, EVEN_AMBIENT, lightSourceScale } from '../src/render/brightness';
 import { FLICKER_DEPTH, FLICKER_LENGTH, FLICKER_PERIOD, GRAIN_DEPTH, GRAIN_RATE, HOLO_FACE, HOLO_RIM, holoFlicker, holoLight, SCAN_DEPTH, SWEEP_PERIOD } from '../src/render/panel-holo';
 
 type V = [number, number, number];
@@ -139,6 +139,19 @@ describe('room light brightness (issue #906)', () => {
     expect(uniformsOf(litAt(0)).rlMood.value.x).toBeCloseTo(FLOOR_MOODS[0]!.ambient, 12);
     expect(uniformsOf(litAt(15)).rlMood.value.x).toBeCloseTo(FLOOR_MOODS[0]!.ambient * 1.15, 12);
     expect(uniformsOf(litAt(-50)).rlMood.value.x).toBeCloseTo(FLOOR_MOODS[0]!.ambient * 0.5, 12);
+  });
+
+  it('gives every floor the same even ambient on mobile and its own mood again on PC', () => {
+    const rl = new RoomLight(-1);
+    rl.even = true;
+    for (const floor of [0, 5, 9]) {
+      const even = new RoomLight(-1);
+      even.setFloor(floor, [{ ...room, floor }]);
+      even.update(5, 3, 5);
+      expect(uniformsOf(even).rlMood.value.x).toBeCloseTo(EVEN_AMBIENT, 12);
+    }
+    rl.even = false;
+    expect(uniformsOf(litAt(0)).rlMood.value.x).toBeCloseTo(FLOOR_MOODS[0]!.ambient, 12);
   });
 
   it('dims the torch as the room gets brighter, and switches it off at the threshold', () => {

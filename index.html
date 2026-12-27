@@ -908,6 +908,8 @@
     body.dev-touch #overlay .card { width: min(920px, 100%); }
     body.dev-touch #overlay .cover img { max-height: 34vh; }
     body.dev-touch #overlay .tagline { margin: 6px 12px 8px; font-size: 14px; }
+    #overlay .home .mobile-light { position: fixed; left: calc(16px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 34vw; margin: 0; font-size: 13px; line-height: 1.35; color: var(--ui-text); text-shadow: 0 1px 2px var(--pal-ink-void), 0 0 6px var(--pal-ink-void); }
+    #overlay .home .mobile-light[hidden] { display: none; }
     body.dev-touch #overlay .menu { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 10px 20px; }
     body.dev-touch #overlay .actions button { padding: 10px 14px; }
     body.dev-touch #overlay #graphics button { width: 40px; height: 40px; padding: 0; }
@@ -1053,6 +1055,7 @@
         <section class="menu-page home" data-menu-page="home">
           <h1 class="title-lockup" aria-label="The Roots"><small>THE</small><span>ROOTS</span></h1>
           <p class="tagline" data-i18n="intro.tagline">Go deeper within, break free from what holds you back, and know yourself.</p>
+          <p class="hint title-only mobile-light" data-i18n="graphics.mobileLight" hidden>On mobile the game is brighter, so you can see well. The most authentic experience is on PC.</p>
           <div class="primary-actions">
             <button type="button" class="menu-action primary title-only" id="continue-run" hidden><span aria-hidden="true">▸</span><strong data-i18n="menu.continue">Continue</strong></button>
             <p class="continue-preview" id="continue-preview" hidden></p>
@@ -1165,6 +1168,7 @@
               <input type="range" id="brightness" min="-50" max="50" step="5" value="0" />
               <button type="button" data-act="bright-up" aria-label="Brighter">+</button>
             </div>
+            <p class="hint mobile-light" data-i18n="graphics.mobileLight" hidden>On mobile the game is brighter, so you can see well. The most authentic experience is on PC.</p>
             <div class="row"><label for="light-practice" data-i18n="graphics.practiceLight">Practice light</label><button type="button" id="light-practice" class="switch" data-act="light-practice" role="switch" aria-checked="true">On</button></div>
             <div class="row"><label for="light-intention" data-i18n="graphics.intentionLight">Intention light</label><button type="button" id="light-intention" class="switch" data-act="light-intention" role="switch" aria-checked="true">On</button></div>
             <div class="row"><label for="light-torch" data-i18n="graphics.torchLight">Torch light</label><button type="button" id="light-torch" class="switch" data-act="light-torch" role="switch" aria-checked="true">On</button></div>

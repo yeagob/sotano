@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { pal, type PalToken } from '../content/palette';
 import { zoneOf } from '../content/levels';
-import { ambientAt, brightnessMultiplier, lightSourceScale } from './brightness';
+import { ambientAt, brightnessMultiplier, EVEN_AMBIENT, EVEN_FLATTEN, lightSourceScale } from './brightness';
 
 /**
  * Rooms and torches the shader can hold at once: the rooms nearest the eye, and up to `SOURCES_PER_ROOM` torches of each in
@@ -147,6 +147,7 @@ const SHARED = {
   top: { value: -1e9 },
   on: { value: 0 },
   objects: { value: 1 },
+  even: { value: 0 },
   patched: new WeakSet<THREE.Material>(),
 };
 
@@ -191,6 +192,7 @@ export class RoomLight {
   private readonly uOn = SHARED.on;
   /** The objects' share of the light (the graphics switch "Light on objects"): off, they keep the scene's fixed light. */
   private readonly uObjects = SHARED.objects;
+  private readonly uEven = SHARED.even;
   private readonly patched = SHARED.patched;
 
   /** The Graphics page's brightness (an integer, -50 to +50): the ambient light times 1 + value / 100, and the torches' emission. */
@@ -202,6 +204,9 @@ export class RoomLight {
   /** Whether moving things (projections, the chest, pickups, loose cubes, the hands) take the rooms' light too. */
   get objects(): boolean { return this.uObjects.value > 0.5; }
   set objects(on: boolean) { this.uObjects.value = on ? 1 : 0; }
+
+  get even(): boolean { return this.uEven.value > 0.5; }
+  set even(on: boolean) { this.uEven.value = on ? 1 : 0; }
 
   constructor(top: number) { this.uTop.value = top; }
 
@@ -251,7 +256,7 @@ export class RoomLight {
     const mood = near[0]?.centralTemple ? TEMPLE_MOOD : moodOf(near[0]?.floor ?? 0);
     const k = this.moodSet ? MOOD_EASE : 1;
     this.moodSet = true;
-    this.uMood.x += (ambientAt(mood.ambient, this.multiplier) - this.uMood.x) * k;
+    this.uMood.x += (ambientAt(this.even ? EVEN_AMBIENT : mood.ambient, this.multiplier) - this.uMood.x) * k;
     this.uMood.y += (1 / (mood.reach * mood.reach) - this.uMood.y) * k;
     this.uMood.z += (mood.energy - this.uMood.z) * k;
     this.uFire.lerp(this.fireTo.set(pal(mood.fire)), k);
@@ -310,6 +315,7 @@ export class RoomLight {
     shader.uniforms.rlFire = { value: this.uFire };
     shader.uniforms.rlTop = this.uTop;
     shader.uniforms.rlOn = this.uOn;
+    shader.uniforms.rlEven = this.uEven;
   }
 
   /**
@@ -331,7 +337,12 @@ export class RoomLight {
       shader.fragmentShader = ROOM_GLSL + shader.fragmentShader.replace('#include <color_fragment>', `
         #include <color_fragment>
 
-        if (rlOn > 0.5 && vRlWorld.y < rlTop) {
+        if (rlOn > 0.5 && rlEven > 0.5 && vRlWorld.y < rlTop) {
+          #ifdef ROOM_LIGHT_BAKED
+            diffuseColor.rgb *= mix(vec3(1.0), 1.0 / max(vColor.rgb, vec3(0.05)), ${EVEN_FLATTEN.toFixed(2)});
+          #endif
+          diffuseColor.rgb *= rlMood.x;
+        } else if (rlOn > 0.5 && vRlWorld.y < rlTop) {
           vec3 rlFace = normalize(cross(dFdx(vRlWorld), dFdy(vRlWorld)));
           // first pass: the room that holds this fragment most (its box bends the normal); no local array, no dynamic index
           float best = 0.0;
@@ -393,7 +404,7 @@ export class RoomLight {
           vec3 rlN = inverseTransformDirection(normal, viewMatrix);
           ${frame ? 'rlN = normalize(mat3(rlFrame) * rlN);' : ''}
           float energy = 0.0;
-          for (int i = 0; i < ${MAX_ROOMS}; i++) {
+          for (int i = 0; i < ${MAX_ROOMS} && rlEven < 0.5; i++) {
             float m = rlMask(rlBounds[i], rlSpans[i].xy) * rlSpans[i].z;
             if (m <= 0.0) continue;
             for (int k = 0; k < ${SOURCES_PER_ROOM}; k++) {
@@ -404,7 +415,7 @@ export class RoomLight {
           }
           energy *= rlMood.z;
           vec3 albedo = diffuseColor.rgb;
-          outgoingLight = albedo * rlMood.x * rlShade(rlN)
+          outgoingLight = albedo * rlMood.x * mix(rlShade(rlN), 1.0, rlEven * ${EVEN_FLATTEN.toFixed(2)})
             + energy * (albedo * 2.3 + sqrt(albedo) * 0.54) * mix(rlFire, vec3(1.0), 0.13)
             + totalEmissiveRadiance;
         }
@@ -459,6 +470,7 @@ const ROOM_GLSL = `
         uniform vec3 rlFire;
         uniform float rlTop;
         uniform float rlOn;
+        uniform float rlEven;
 
         float rlMask(vec4 b, vec2 span) {
           if (span.y < span.x) return 0.0;

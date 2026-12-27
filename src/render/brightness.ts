@@ -16,6 +16,8 @@ export const AMBIENT_MIN = 0.01;
 export const AMBIENT_MAX = 1;
 /** The multiplier at which every light source has switched off (brightness +40): a room that bright needs no torch. */
 export const SOURCE_OFF = 1.4;
+export const EVEN_AMBIENT = 0.52;
+export const EVEN_FLATTEN = 0.6;
 
 /** A brightness value clamped to the range (a non-number reads as the desktop default). */
 export function clampBrightness(v: number): number {
