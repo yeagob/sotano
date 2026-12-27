@@ -69,7 +69,7 @@ The owner asked for the Cartographer to reveal at least one place to go, and for
 - **Which place.** The nearest castle that the player has not entered this run and that is not yet revealed; with none left, the nearest home not yet met, the nursery and the camp included. With neither, there is no arrow and no line. It is measured from the guide, or from the giant tree for the Cartographer in the Roots. Nothing is random.
 - **On the map.** The place is marked, and an arrow with its name follows the newest one. On arrival the arrow goes, or turns to an earlier place still unvisited. See [HUD](../feel/HUD.md).
 - **Not Prescience.** It uses that compass's look and gives neither the practice nor its other effects. A player who holds it already sees the castles, so a guide reveals a home instead.
-- **Older worlds.** Before generation 66, guides reveal castles only.
+- **Older runs.** A run from before the homes [wakes in the clouds](../../not-built/progression/RUN-SAVE.md#94-older-runs-wake-in-the-clouds-issue-1283-proposed) above a new world that has them all, guides included.
 
 The Cartographer's paid gift at home, the whole outside on the map, is separate.
 

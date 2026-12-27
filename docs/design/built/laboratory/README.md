@@ -14,7 +14,7 @@ Four laboratories, on floors 2, 4, 6 and 8 (`LABORATORY_FLOORS` in `src/world/fl
 
 **The giant tree (generation 55 and later):** three alembics with no brew limit: one in the first trunk hall, one in the Leaves room and, since issue #379, one on the top pad of the stars, beside the pad's centre. No kitchen is placed in the tree ([LEAVES](../levels/giant-tree/LEAVES.md), [STARS](../levels/giant-tree/STARS.md)).
 
-**Existing runs:** a saved generation-50 run retains the original one-cell condenser and one-cell kitchen, their locations and remaining uses, including floors not yet visited. Continue, the main-menu preview, export and import reproduce that generator; generation 51 and later keep the complete two-cell stations underground. A valid shared seed with `&v=50` explicitly requests the older layout.
+**Existing runs:** a run saved by an older generation is rebuilt in the current world ([RUN-SAVE §9.4](../../not-built/progression/RUN-SAVE.md)), so its laboratories and kitchens are the current ones, whole again. Every shared seed opens with the current generator.
 
 **Outer landmarks (G54, #699):** the Diamond Castle, Ice Temple and Mountain Temple each also have one working laboratory and one kitchen. In the harbour they are in separate north homes: the laboratory in the boatwright's house, the cookfire in the potter's. They use the same art, interactions and per-run limits as the underground stations and save their own charges/ingredients independently. G50–53 runs keep their original terrain, ongoing state and pose.
 

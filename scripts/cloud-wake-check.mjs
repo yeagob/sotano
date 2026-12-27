@@ -32,6 +32,31 @@ for (const { slug, lang, context } of views) {
     const g = S.game, b = g.player.body;
     return { id: g.runId, realm: g.realm, at: [b.x, b.y, b.z], hp: g.player.hp, items: g.inventory.items.map(i => i.def.id), card: g.hud.bannerOpen, depth: g.depth, ground: b.onGround };
   });
+  const visitHome = async () => {
+    await page.evaluate(async () => {
+      const { PARTS } = await import('/src/content/parts.ts');
+      const g = S.game, home = g.homes().find(h => h.id === 'mender');
+      g.player.hand = [PARTS.find(p => p.kind === 'heart')];
+      g.teleport(home.at.x + 0.5, home.at.y, home.at.z + 0.5);
+    });
+    await page.waitForFunction(() => {
+      const g = S.game, e = g.homeResidents.living.find(q => q.def === 'mender'), b = g.player.body;
+      if (!e) return false;
+      if (g.pendingPresenceOffer?.home) return true;
+      g.player.yaw = Math.atan2(b.x - e.body.x, b.z - e.body.z);
+      if (g.hud.bannerOpen) { globalThis.greeted = true; g.hud.confirmBanner(); }
+      else if (Math.hypot(e.body.x - b.x, e.body.z - b.z) > 2.2) { b.vx = -Math.sin(g.player.yaw) * 3; b.vz = -Math.cos(g.player.yaw) * 3; }
+      return false;
+    }, null, { timeout: 180000, polling: 300 });
+    await shot('07-home-offer');
+    await page.evaluate(() => document.querySelector('[data-act="presence-offer-accept"]').click());
+    await page.waitForFunction(() => S.game.homeMeetings.done.has('mender') && S.game.hud.bannerOpen, null, { timeout: 60000 });
+    await page.waitForTimeout(6000);
+    await shot('08-home-story');
+    await page.waitForFunction(() => { S.game.hud.confirmBanner(); return !S.game.hud.bannerOpen; }, null, { timeout: 60000, polling: 300 });
+    assert.equal(await page.evaluate(() => S.game.homes().length), 10);
+  };
+  const meetings = () => page.evaluate(() => S.game.homeMeetings.snapshot());
   const stored = () => page.evaluate(async () => {
     const { IndexedDbRunStore } = await import('/src/save/run-store.ts');
     const { unpackRun } = await import('/src/save/run-autosave.ts');
@@ -86,12 +111,16 @@ for (const { slug, lang, context } of views) {
     const down = await state();
     console.log(slug, 'down', down, await stored());
     assert.ok(down.hp > 0);
+    await visitHome();
+    const met = await meetings();
+    console.log(slug, 'home', met);
+    assert.deepEqual(met.done, ['mender']);
     await page.evaluate(() => S.game.runSave.request());
     await page.waitForFunction(async () => {
       const { IndexedDbRunStore } = await import('/src/save/run-store.ts');
       const { unpackRun } = await import('/src/save/run-autosave.ts');
       const kept = await new IndexedDbRunStore().read(), s = await unpackRun(kept.bytes);
-      return s && s.wake === undefined;
+      return s && s.wake === undefined && s.extra.homeMeetings?.done.includes('mender');
     }, null, { timeout: 240000, polling: 1000 });
     const saved = await state();
     await page.reload();
@@ -105,6 +134,7 @@ for (const { slug, lang, context } of views) {
     assert.equal(back.realm, 'dungeon');
     assert.equal(back.card, false);
     assert.deepEqual(back.items, saved.items);
+    assert.deepEqual(await meetings(), met);
     assert.deepEqual(errors, []);
   } catch (e) { error = e; console.error(slug, e); await shot('99-failed').catch(() => undefined); }
   await rec.finish(error ? { result: 'fail', failure: String(error) } : { result: 'pass' });

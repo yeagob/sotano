@@ -53,6 +53,7 @@ vi.mock('../src/game/book-download', async () => (await S())());
 vi.mock('../src/game/illumination-finale', async () => (await S())());
 
 import { ITEM_BY_ID } from '../src/content/items';
+import { MAT } from '../src/content/materials';
 import { GEN_VERSION } from '../src/core/seed';
 import { resumeSaved } from '../src/game/save-flow';
 import { defaultMeta, loadMeta } from '../src/game/meta';
@@ -206,6 +207,50 @@ describe('waking in the clouds in a whole Game (#1283)', () => {
     g.falling = false;
     g.trackPlace(1 / 60);
     expect(g.egoQueued).toBe(true);
+  });
+
+  it('gives an older run the ten homes, their beings, the guides with their arrow and the fire that cooks', T, async () => {
+    const { g, runs } = await wake(await oldRun(RICH));
+    expect(goDown(g)).toBeNull();
+    expect(g.homes()).toHaveLength(10);
+    expect(g.homeMeetings.snapshot()).toBeNull();
+    const [fire] = g.homeStations(), key = g.stationKey(fire.x, g.dw.terrain.surfaceY + fire.d, fire.z), at = { ...g.player.body };
+    expect(g.kitchens.get(key)).toEqual({ cooks: 3 });
+    for (const home of g.homes()) {
+      if (home.id === 'gardener' && !g.tree.isGrown(1)) g.growStory(1);
+      Object.assign(g.player.body, { x: home.at.x + 12.5, y: home.at.y, z: home.at.z + 0.5 });
+      g.homeResidents.update(1, g.player.body);
+      expect(g.homeResidents.living.some((e: Any) => e.def === home.id && e.alive), home.id).toBe(true);
+    }
+    const child = g.homes().find((h: Any) => h.id === 'child');
+    Object.assign(g.player.body, { x: child.at.x + 0.5, y: child.at.y, z: child.at.z + 0.5 });
+    g.updateEntered();
+    g.homeMeetings.met.add('child');
+    expect(g.revealWay(child.at, 'child')).toBeTruthy();
+    expect(g.wayCompass()?.id).toBe(g.homeMeetings.ways[0]);
+    g.kitchens.get(key).cooks = 1;
+    g.homeResidents.clear();
+    Object.assign(g.player.body, at);
+    for (let i = 0; i < 600 && calmRefusal(g.calmView()) !== null; i++) g.step();
+    const s = g.snapshot(8000), fresh = await open(runs);
+    expect(fresh.g.resume(JSON.parse(JSON.stringify(s)))).toEqual({ ok: true });
+    expect(fresh.g.homeMeetings.snapshot()).toEqual(g.homeMeetings.snapshot());
+    expect(fresh.g.kitchens.get(key)).toEqual({ cooks: 1 });
+  });
+
+  it('keeps what a run did at the homes, and rebuilds the place around it', T, async () => {
+    const raw = await oldRun(RICH);
+    const mine = { met: ['gardener', 'child', 'boundary'], done: ['boundary'], garden: [MAT.leaves], blocks: 1, entered: ['port'], ways: ['ice', 'mountain'] };
+    raw.extra.homeMeetings = structuredClone(mine);
+    const { g } = await wake(raw);
+    raw.things.kitchens.push({ at: g.stationKey(g.homeStations()[0].x, g.dw.terrain.surfaceY + g.homeStations()[0].d, g.homeStations()[0].z), cooks: 0 });
+    const again = (await wake(raw)).g;
+    expect(goDown(again)).toBeNull();
+    expect(again.homeMeetings.snapshot()).toMatchObject(mine);
+    expect(again.wayCompass() === null || mine.ways.includes(again.wayCompass().id)).toBe(true);
+    for (const c of again.homes().find((h: Any) => h.id === 'boundary').door) expect(again.dw.get(c.x, c.y, c.z)).toBe(0);
+    const [fire] = again.homeStations();
+    expect(again.kitchens.get(again.stationKey(fire.x, again.dw.terrain.surfaceY + fire.d, fire.z))).toEqual({ cooks: 3 });
   });
 
   it('a run that cannot be rebuilt leaves the old bytes as they were', T, async () => {

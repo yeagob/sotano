@@ -2013,6 +2013,7 @@ export class Game {
     for (const [kind, defs] of Object.entries(s.projections.allies)) for (const d of defs) this.allies.record(kind as AllyKind, d);
     this.restoreGardener(s.projections.byId.gardenGiven ?? []);
     this.restoreExtra(s.extra, [], old => old);
+    if (this.homeMeetings.done.has('boundary')) this.openHomeDoor(this.homes().find(h => h.id === 'boundary'));
     for (const name of RUNTIME_STREAMS) this.rng.setStreamState(name, s.random[name]);
     this.runId = s.header.runId;
     this.playStart = this.time - s.header.playMs / 1000;
@@ -9389,8 +9390,10 @@ export class Game {
       ? undefined : this.runItemById.get(id);
   }
 
+  private openHomeDoor(home: HomeSite | undefined) { for (const c of home?.door ?? []) this.dw.set(c.x, c.y, c.z, AIR); }
+
   private openBoundaryHome(e: Enemy, home: HomeSite) {
-    for (const c of home.door ?? []) this.world.set(c.x, c.y, c.z, AIR);
+    this.openHomeDoor(home);
     this.homeResidents!.refresh('boundary');
     const item = this.runItemById.get(this.pools.drawRuntime('treasure', this.rng.fork('presence', 'home', 'boundary', 'gift'), rewardBand('quick')));
     this.completeHome(e, 'boundary', ['presence.boundary.home.opened'], [item ? { type: 'item', item } : { type: 'heart', heart: 'stone' }]);
