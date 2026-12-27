@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.6.1 · 2026-12-27](#061--2026-12-27)
 - [0.6.0.f3 · 2026-12-25](#060f3--2026-12-25)
 - [0.6.0.f2 · 2026-12-25](#060f2--2026-12-25)
 - [0.6.0.f1 · 2026-12-25](#060f1--2026-12-25)
@@ -77,6 +78,322 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.6.1 · 2026-12-27
+
+### #1283 — Intentions sound like soft bells
+
+- **Two new bells (src/audio/assets)**: a positive intention rings clear and bright, a negative one lower and rounder.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — A bestiary inside the game
+
+- **The bestiary (src/game/bestiary-page.ts)**: The menu has a new page, on the title and in the pause, with every being you have met in any run: its picture, its name, what it does, where it lives and how it responds. Projections show the forms you have seen, and every being you have not met keeps a locked place with a question mark. It works with keyboard, mouse, gamepad and touch, in English and Spanish.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required. The save, the completion percentage and the achievements do not change.
+
+### #1283 — The Boundary is a door
+
+- **The Boundary (src/content/presences/boundary-light.ts)**: A living doorway: a limestone frame and step with two blue leaves that stand ajar over a warm light. They open for a positive intention, shut for a negative one or silence, are barred while it is awake, and show a cold seam of light before each cube. As it leaves, it goes through its own doorway.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — The Cartographer has a compass for a head and shows you its map
+
+- **The Cartographer has its own figure (src/content/presences/cartographer-light.ts)**: a large brass compass for a head and a map held open in both hands, with a coast, a route and one blank. The needle points at you and then swings away, a positive intention sends it round the dial, and a negative one rolls the map shut.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — The Presences have homes outside the Roots
+
+- **Homes and histories (src/content/presences/homes.ts, src/i18n/locales/)**: each of the ten Presences has a home and its own story, in the giant tree, in the four castles or on the road between them.
+- **Meeting them at home**: once per run, each one offers its exchange again with a small variation, and then tells you something about itself. They stay at home and cannot be harmed. Their places in the dungeon and the forest do not change.
+- **Someone who knows the way**: in each castle, one Presence shows you another place to go with a named arrow on the map. The Cartographer of the Roots does too, when it charts your floor.
+- **Presences met (the pause menu)**: a Presence you have met at home also shows where it lives.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — The Child has its own body
+
+- **The Child (src/content/presences/child-light.ts)**: A small toy creature of loose cubes under a crooked paper crown, beside three blocks that do not line up: permission to make something badly. It has its own rest, its own answer to positive and negative intentions, and its own farewell.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — Older runs wake in the clouds
+
+- **Your run is still yours (src/save/run-migrate.ts)**: a run saved by an earlier version now opens with Continue. You wake in the sky, above the rebuilt world, with your practices, hearts, hand, allies, pacts and story. Step off the clouds and the giant tree catches you.
+- **What changes below**: the land, rooms, chests and doors are built again, with the blocks you placed and what you left on the ground gone. Bosses already befriended or overcome keep their way down open.
+- **Save files too (src/save/transfer.ts)**: a file with an older run opens the same way.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required. A run is written in the new form only after it has been rebuilt without error. After a rollback, a build of an earlier generation treats the run as one from a newer build and leaves it untouched.
+
+### #1283 — The sky's guardians, sculpted again
+
+- **The Panda, redesigned (src/sky/creatures/deities/panda-model.ts)**: the same sleepy giant, now sitting with a round belly, padded paws and living eyes. It smiles for a moment when a positive intention reaches it, stays calm behind its shield, and strikes a different pose before each attack. Its size, its hit area and its fight are unchanged. Approved by the owner on 27 December 2026.
+- **The Koala, redesigned (src/sky/creatures/deities/koala-model.ts)**: fluffy ears, a big soft nose and a branch of its own to sit on. As your positive intentions reach it, it lets go of the trunk, one arm and then the other. It also smiles and warns with its whole body. Approved by the owner on 27 December 2026.
+- **The Elephant, redesigned (src/sky/creatures/deities/elephant-model.ts)**: round ears that beat, and a jointed trunk that tells you what comes next: curled for water, swung to the side for a swat, holding a stone, reaching out for you. Approved by the owner on 27 December 2026.
+- **The Lion, redesigned (src/sky/creatures/deities/lion-model.ts)**: a layered sunburst mane, big soft paws and a face that yawns, stares and smiles with a raised paw; every attack starts from its own pose, and the roar opens its mouth wide. Approved by the owner on 27 December 2026.
+- **The Horse, redesigned (src/sky/creatures/deities/horse-model.ts)**: a neck of its own, a blaze, a mane that frames the head and faceted hooves; it rears, rolls, whinnies, scrapes the ground or snakes its neck before each attack. Approved by the owner on 27 December 2026.
+- **The guardian you meet first is no longer grey (src/sky/render/creature-view.ts)**: it could be drawn with the dark of the rooms below. It now keeps its colours in the sky.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — The sky's guardians let you see the fight
+
+- **A shield against negative intentions (src/sky/render/ward-view.ts)**: a negative intention, stroke or blast now stops at a shield of pale plates in front of the guardian, and you can see that it never arrives.
+- **A warm answer to positive ones (src/sky/render/gold-bloom.ts)**: a soft gold bloom opens where your intention lands, and the guardian smiles for a moment. Its body no longer flashes in one flat colour.
+- **Attacks you can see coming (src/sky/creatures/signs.ts)**: each attack is warned with the whole body and, when it has a place, with motes where it will land or travel. No warning is shorter than before.
+- **Guardians face you (src/sky/creatures/front.ts)**: before an attack they try to come in front of you, at a readable distance. If they cannot, they attack from where they are. Hits to win and what each attack does are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — The Echo does everything three times
+
+- **The Echo has its own figure (src/content/presences/echo-light.ts)**: a small figure that holds what a death kept, with two dimmer copies behind it that repeat each movement late and leave one after the other.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — The Elder reads from the page of its own beard
+
+- **The Elder has its own figure (src/content/presences/elder-light.ts)**: a bent reader whose beard is a written page. It lifts its head when a positive intention reaches it and rolls the page up after a negative one.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — The Gardener has its own body
+
+- **The Gardener (src/content/presences/gardener-light.ts)**: A kneeling figure of roots under a canopy of leaves, holding one sprout in its hands: care and patience. It has its own rest, its own answer to positive and negative intentions, and its own farewell.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — The homes of the ten Presences
+
+- **Homes (src/world/presence-homes.ts)**: each Presence has a small place of its own outside the Roots: a nursery in the giant tree, a camp by one of the roads, and corners of the port, the mountain temple, the ice temple and the desert castle.
+- **A fire to cook on (src/game/game.ts)**: the Wanderer's campfire works as a kitchen, with three cooks per run, whether the Wanderer is there or not.
+- **New worlds (src/core/seed.ts)**: the world generator is now version 66. Runs in progress wake in the clouds above the new world, with what is yours kept and the land built again.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+The world generator moves to version 66.
+
+### #1283 — The Listener's head is a heart of two ears
+
+- **The Listener has its own figure (src/content/presences/listener-light.ts)**: a robed figure of bone whose head is a heart formed by two joined ears. Its heart beats once when a positive intention reaches it, its ears fold inwards after a negative one, and the robe sinks into its base as it leaves.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — The Mender has its own body
+
+- **The Mender (src/content/presences/mender-light.ts)**: An upright healer with a long white beard and an ivory robe mended by one gold seam. It mends a vessel at rest, its seam warms with a positive intention, the vessel opens with a negative one, and it bows as it leaves.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — The first descent is open
+
+- **The Roots' hole (src/content/levels.ts)**: the way down from the Roots is open from the start of every run and asks nothing. Floor 1 is the first to ask a toll.
+- **A gift for older runs (src/save/run-migrate.ts)**: a run that wakes in the clouds after an update has the descent from the ground to the Roots open, for that run only.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required. The world generation does not change.
+
+### #1283 — The Trickster carries its shortcut in its belly
+
+- **The Trickster has its own figure (src/content/presences/trickster-light.ts)**: a lopsided figure with a half mask, a coin and a door in its belly. It opens the door for a positive intention and laughs as it leaves through it.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — The bestiary shows only what you have really seen
+
+- **Seen for real (src/game/true-sight.ts)**: a being unlocks in the bestiary when it comes into your view, not when its floor wakes. What you had already discovered stays unlocked. The percentage and the achievements do not change.
+- **Card buttons do not shoot (src/game/hud.ts)**: pressing Continue listening with the Elder, or any button of a Presence's card, no longer fires your intention.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required. The save gains one optional field, `seen`; an older build ignores it.
+
+### #1283 — The Wanderer has its own body
+
+- **The Wanderer (src/content/presences/wanderer-light.ts)**: A hooded traveller with a grey beard, a pack and a staff taller than itself: wisdom on the way. It has its own rest, its own answer to positive and negative intentions, and its own farewell.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1283 — A better ride on the great worm, and music that lasts
+
+- **Riding holds (src/entities/worm-ride.ts, src/entities/sand-worm.ts)**: you are now attached to the plate you stand on, and it takes you with it as it advances, rises, falls and turns. You no longer slip through the back or get pushed off by the other plates, also at a low frame rate.
+- **Walk from plate to plate**: you can walk from the tail to the head without jumping. Jumping still works, and you come down on the worm.
+- **A steadier back**: while you ride it, the worm no longer takes its back under the sand between dives. When it dives, it sets you down on the sand.
+- **The music lasts as long as the worm (src/audio/outer-epic.ts, src/audio/music.ts)**: it plays from the moment the worm bursts out until it has sunk, also far from its head, while you ride it and once it is tame, without the quiet passage or the ending of the song. The ice wardens and the port dive share this change.
+
+Issue: https://github.com/yeagob/sotano/issues/1283
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1281 — Softer light on Beings of Imagination during play
+
+- The beings keep more of their colour and shading under overlapping lights, even when fully grown. They still cast the same warm light on nearby surfaces.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1281 — Readable colours on Beings of Imagination
+
+- **Creature lighting (src/render/being-facet-light.ts)**: the thirteen peaceful 01L beings keep their colours and facet detail without dimming the light they cast on the dungeon.
+
+Issue: https://github.com/yeagob/sotano/issues/1281
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1279 — Joyful Beings of Imagination
+
+- **Creature expressions (src/render/face.ts)**: positive intentions now make beings visibly happy, while negative intentions alone trigger hurt expressions.
+- **Creature joy (src/audio/sfx.ts)**: a gentle joyful sound marks reaching maximum size, even if no gift drops.
+
+- **Three impacts (src/entities/enemies.ts)**: every Being of Imagination survives two damaging impacts from the player, then shrinks smoothly and disappears on the third.
+
+Issue: https://github.com/yeagob/sotano/issues/1279
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1276 — Balance Spiral Growth and Little Dance
+
+- **Practice balance (src/content/items/spiralgrowth.ts)**: Spiral Growth and Little Dance now increase casting cadence by 50% each.
+- **Little Dance (src/content/items/bilateral.ts)**: a clearer name for the alternating-hands practice.
+- **Helix of Life (src/content/synergies.ts)**: retains both practices’ cadence bonuses, with no penalty.
+- The book was changed.
+
+Issue: https://github.com/yeagob/sotano/issues/1276
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1270 — Playtest comfort: hint, touch buttons, hand queue and presences
+
+- **Good-intention hint (src/game/polarity-hint.ts)**: after showing twice in a room, each next showing takes twice as many shots.
+- **Touch buttons (src/input/touch-layout.ts)**: the action buttons sit in two rows left of the fire button; the throw button shows only with a block active (or a flask, to drink).
+- **Carried items (src/entities/player.ts)**: choosing another item sends the previous one to the other hand; items are used in the order of your choices.
+- **Presences (src/game/game.ts)**: below ground they ask only while you are in their room, and do not ask again until you leave and return or reach them with a positive intention.
+
+Issue: https://github.com/yeagob/sotano/issues/1270
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1259 — All 67 projections, bosses and beings get a new light voxel look
+
+- **Distraction (src/content/enemies/distraction.ts)**: A stepped violet wake and inset eyes keep both sides of the mask clear as the flyer turns and swells.
+- **Resistance (src/content/bosses/resistance.ts)**: A blue-green double door with a diamond lock, inset eyes and solid feet.
+- **Cellar cricket (src/content/creatures/chirper.ts)**: Folded wings, jumping legs, dark eye sockets and bright antenna tips.
+- **Mossling, Rootling and Wonder (src/content/creatures/)**: A sleeper in a moss cap, a curious forked root and a moth made from a written page.
+- **Autopilot, Avoidance and Craving (src/content/enemies/)**: A copper automaton with a wind-up key, a stone shell that holds its own lid and a broken cup that always asks for one more.
+- **Inertia, Insatiable and Downpour (src/content/bosses/)**: A boulder that has grown a wood, a brimming cup with an open maw and a storm cloud that weeps from one eye.
+- **Leafling, Star mite and Bubbler (src/content/creatures/)**: A leaf rider under half an autumn leaf, a mite with a night sky on its back and a round fish that blows a bubble.
+- **Overwhelm, Threshold Guardian and Grudge (src/content/bosses/)**: A wave about to break with a paper boat, a stone gate that raises one hand and a clay beast that still carries its wounds.
+- **Doubt, Impulse and Panic (src/content/enemies/)**: A figure caught in its own question mark, a coiled spring with a lightning crest and a cracked head held by its own hands.
+- **Inner Critic, Hoarder and Delver (src/content/)**: New light voxel models from the parallel lanes.
+- **Ferryback, Drifter and Inkmite (src/content/creatures/)**: A calm water animal with a dock on its back, a kite nobody holds and an ink drop that eats old notes.
+- **Old Rule, Verdict and Furnace (src/content/bosses/)**: A slate stone with a huge school ruler, a faceless judge under a paper wig and a worn-out copper stove with a cold fire.
+- **Procrastination, Excuse and Lesser Excuse (src/content/enemies/)**: Boxes inside boxes; each split frees the two parcels it already carried.
+- **Cinderwalker and Huddler (src/content/creatures/)**: A charred armadillo with living green light between its plates and a penguin chick that offers half its scarf.
+- **Impostor, Many Faces and Shadow (src/content/bosses/)**: An empty brass frame held up from behind, a turning rack of six masks and your own outline in negative.
+- **Margin, Perfectionism and Resentment (src/content/enemies/)**: An endless paper roll with one suspicious eye, a stiff figure on its own plinth with one crooked plate and a squat creature that keeps every nail.
+- **Alarm, Comparison and Gloom (src/content/enemies/)**: A brass bell that runs with its own mallet, a figure on crooked boxes looking up at a better copy of itself in a mirror and a sad cloud that hides the sun.
+- **Dogma, Reactivity and Shoulds (src/content/enemies/)**: A stone hand with one raised finger, a dark red ram guarding a sprout and a clamped metronome stuck on one side.
+- **Overload, Noise and Diogenes (src/content/enemies/)**: A bath that keeps overflowing, a wasp radio with sound bars for wings and a pair of eyes packed into their own jar.
+- **Rumination, Scarcity and Second-Guessing (src/content/enemies/)**: A worm closed in a loop, a hoarding rat with a nearly empty bowl and a figure split in two under a signpost that points both ways.
+- **Sulk, Dread and Not Yet (src/content/enemies/)**: A toad sunk in its own mud with a plaster on its side, a hooded figure under the sword it fears and a walking tower that already carries its next brick.
+- **Paralysis, Tribunal and Burnout (src/content/enemies/)**: A figure tied to its own anchor, three vultures sharing one gown and a bent candle burning at both ends.
+- **Hall of Mirrors, Pretence and Shortcut (src/content/enemies/)**: Three folding fairground mirrors, a party guest behind a smile on a stick and a little door that leads to a brick wall.
+- **Startle and Cynicism (src/content/enemies/)**: A dark cat frozen mid-fright and a melted candle wearing its own snuffer as a hat.
+- **What If, Numbness and Isolation (src/content/enemies/)**: Three new 01L character models from the final parallel wave.
+- **Motion and motes (src/render/rig.ts)**: 01L models can move their own parts and shed a few motes of their own, within a limit per being and per room. 39 creature IDs have model-specific gestures in this update: all fourteen bosses, ten peaceful beings and fifteen projections (including the three Procrastination forms). All fourteen bosses have theirs and so do Distraction, Autopilot, Avoidance, Craving, Doubt, Critic, Impulse, Panic, Procrastination, Perfectionism, Cynicism, Startle and Shortcut, and ten peaceful beings.
+- **Faces (src/render/face.ts)**: Beings and projections blink, look about and change their expression when they attack, take harm, are close to defeat or are about to become friends.
+- **Eye halo (src/render/eye-glow.ts)**: On the redesigned models the socket no longer cuts the halo when the eye turns sideways.
+
+Issue: https://github.com/yeagob/sotano/issues/1259
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.6.0.f3 · 2026-12-25
 

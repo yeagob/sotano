@@ -7,6 +7,7 @@ Use the [official Umbral key art](../art/BRANDING.md) as the source for platform
 | Folder | Feature | Platforms |
 |---|---|---|
 | [berserker/](berserker/SCRIPT.md) | The berserker heart | YouTube (16:9, Shorts), X |
+| [0.6.1/](0.6.1/SCRIPT.md) | The 0.6.1 release: Presences, guardians, the worm, the bestiary | YouTube (16:9, Shorts), X |
 | [underground-pyramid/](underground-pyramid/PROPOSAL.md) | The root pyramid: the underground grows wider with each floor (proposal, #457) | YouTube (16:9, Shorts), X |
 
 ### Shorts must close on Umbral
