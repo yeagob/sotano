@@ -140,7 +140,7 @@ function* buildCaveChunk(seed:number, chunk:number, world?:EgoCaveWorld):Generat
     const heatAt=(x:number,y:number,z:number)=>{
       let heat=0;
       for(const [dx,dy,dz] of NORMALS)for(let step=1;step<=2;step++)
-        if(egoCaveCell(seed,x+dx*step,y+dy*step,z+dz*step)==='lava')heat=Math.max(heat,step===1?.8:.45);
+        if(egoCaveCell(seed,x+dx*step,y+dy*step,z+dz*step)==='lava')heat=Math.max(heat,step===1?.9:.6);
       return heat;
     };
     const low=chunk===0?-Infinity:start, high=chunk===31?Infinity:start+32;
