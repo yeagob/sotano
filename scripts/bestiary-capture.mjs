@@ -60,7 +60,7 @@ const SUBJECTS = [
   ['threshold-guardian', 5], ['verdict', 6], ['grudge', 6], ['old-rule', 6], ['furnace', 7],
   ['impostor', 7], ['many-faces', 7], ['shadow', 9],
   // presences (src/content/presences)
-  ['listener', 1], ['gardener', 1],
+  ['listener', 1], ['gardener', 1], ['trickster', 3], ['echo', 1], ['wanderer', 1], ['elder', 5], ['cartographer', 1], ['child', 1], ['mender', 3],
   // the Boundary (src/content/presences/boundary.ts): a vault's presence, staged in the sandbox
   ['boundary', 1],
 ];
@@ -118,7 +118,9 @@ mkdirSync(portrait ? portraitDir : imgDir, { recursive: true });
 // to fit in the frame.
 const BOSSES = new Set(['resistance', 'inertia', 'insatiable', 'overwhelm', 'hoard', 'downpour', 'threshold-guardian', 'verdict', 'grudge', 'old-rule', 'furnace', 'impostor', 'many-faces', 'shadow']);
 // Small subjects (the creatures and the two smallest projections) are shot from three tiles away, or they are a dot.
-const CLOSE = new Set(['wonder', 'rootling', 'mossling', 'chirper', 'delver', 'leafling', 'star-mite', 'bubbler', 'ferryback', 'drifter', 'inkmite', 'cinderwalker', 'huddler', 'noise', 'distraction', 'boundary']);
+const CLOSE = new Set(['wonder', 'rootling', 'mossling', 'chirper', 'delver', 'leafling', 'star-mite', 'bubbler', 'ferryback', 'drifter', 'inkmite', 'cinderwalker', 'huddler', 'noise', 'distraction', 'boundary',
+  'listener', 'gardener', 'trickster', 'echo', 'wanderer', 'elder', 'cartographer', 'child', 'mender']);
+const FACING = new Set(['listener', 'gardener', 'trickster', 'echo', 'wanderer', 'elder', 'cartographer', 'child', 'mender', 'boundary']);
 const rows = (cols, n) => Array.from({ length: n }, () => '.'.repeat(cols));
 const scenarioFor = (id, floor) => {
   const boss = BOSSES.has(id);
@@ -178,7 +180,7 @@ const MAX_BYTES = 60 * 1024;
 const server = await createServer({ root, logLevel: 'error', server: { port: 0 } });
 await server.listen();
 const url = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let failed = 0;
 
 /** Frames the subject: the camera on the subject's near side, levelled on its centre, the HUD and the hands removed. */
@@ -413,7 +415,7 @@ try {
         writeFileSync(join(portraitDir, `${id}.webp`), bytes);
         console.log(`+ ${id}  ${(bytes.length / 1024).toFixed(1)} KB (quality ${q}, subject ${framed.size.toFixed(2)} blocks at ${framed.dist.toFixed(2)})${errors.length ? `  (page errors: ${errors.length})` : ''}`);
       } else {
-        await page.evaluate(() => {
+        await page.evaluate(facing => {
           // the title card and the debug readout stay out of the frame: the capture is the room and the creature
           window.S.game.simulateUnlocked = true;
           document.querySelectorAll('#overlay, #debug, #toast').forEach(el => { el.style.display = 'none'; });
@@ -421,7 +423,9 @@ try {
           window.S.game.player.yaw = -Math.PI / 2;
           window.S.sb.pause(true);
           window.S.sb.step(2);
-        });
+          const g = window.S.game, e = facing && g.enemies.list.find(x => x.def === facing && x.alive);
+          if (e) g.enemies.viewOf(e.id).group.rotation.y = 0.35 - Math.PI / 2;
+        }, FACING.has(id) ? id : null);
         await page.waitForTimeout(3000);
         await page.screenshot({ path: join(imgDir, `${id}.png`) });
         console.log(`+ ${id}${errors.length ? `  (page errors: ${errors.length})` : ''}`);
