@@ -20,7 +20,7 @@ The bestiary is a page of the shared menu, beside Achievements, and each being i
 ## What it shows
 
 - **Families:** Projections, Bosses, Beings of Imagination, Presences, Beings of the sky, Outer wildlife. The list is built from the content registries (`src/game/bestiary.ts`), so a new being appears by itself; a test asks for its text in both languages.
-- **Hidden beings.** A family that still has someone to meet ends in one blank with a question mark. A family with nobody met has no tab: one blank stands for all of them. No name, place, picture, total or id of a hidden being is written in the page.
+- **Hidden beings.** Every being not met yet keeps its own locked slot, with a question mark, in its place in the family (owner, 27 Dec 2026). A family with nobody met is a locked tab without a name. No name, place, picture or id of a hidden being is written in the page.
 - **A being:** its picture, its name, its identity line, one or two sentences on what it does, where it lives and how it responds. Floors are read from the roster, the creature table, the boss zones and the presence rules.
 - **Forms.** A projection shows its six variations. A seen one can be chosen and changes the picture; the others are blanks.
 

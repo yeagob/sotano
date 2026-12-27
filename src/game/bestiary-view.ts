@@ -32,15 +32,17 @@ export function bestiaryHtml(met: readonly MetBeing[], wanted: Family | null, be
   const known = FAMILIES.filter(f => met.some(b => b.family === f));
   const tabs = known.map(f =>
     `<button type="button" data-family="${f}" aria-pressed="${f === family}">${esc(t(`bestiary.family.${f}` as MessageKey))}</button>`).join('')
-    + (known.length < FAMILIES.length ? `<span class="bst-tab-blank" role="img" aria-label="${esc(t('bestiary.unknownFamily'))}">?</span>` : '');
+    + `<span class="bst-tab-blank" role="img" aria-label="${esc(t('bestiary.unknownFamily'))}">?</span>`.repeat(FAMILIES.length - known.length);
   const shown = met.filter(b => b.family === family);
-  const cards = shown.map(b =>
-    `<button type="button" class="bst-card" data-being="${esc(b.id)}">${portrait(b.id, b.looks[0], CARD_PX)}<span class="bst-name">${esc(beingName(b))}</span></button>`).join('');
-  const more = shown.length < beings.filter(b => b.family === family).length ? blank('bestiary.unknown') : '';
+  const cards = beings.filter(b => b.family === family).map(slot => {
+    const b = shown.find(m => m.id === slot.id);
+    return b ? `<button type="button" class="bst-card" data-being="${esc(b.id)}">${portrait(b.id, b.looks[0], CARD_PX)}<span class="bst-name">${esc(beingName(b))}</span></button>`
+      : blank('bestiary.unknown');
+  }).join('');
   return `<p class="bst-note">${esc(t('bestiary.intro'))}</p>`
     + `<div class="bst-tabs" role="group" aria-label="${esc(t('bestiary.families'))}" data-grid>${tabs}</div>`
     + `<p class="bst-count">${esc(t('bestiary.met', { n: shown.length }))}</p>`
-    + `<div class="bst-grid" data-grid>${cards}${more}</div>`;
+    + `<div class="bst-grid" data-grid>${cards}</div>`;
 }
 
 const fact = (title: MessageKey, text: string | null) =>
