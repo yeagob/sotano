@@ -119,6 +119,7 @@ import { dashTouches, DASH_DAMAGE, DASH_MINING } from '../entities/dash';
 import { castOrigin, crouchedContact } from '../entities/stance';
 import { Input, activeDevice, isTouchDevice, onDeviceChange } from '../input/input';
 import { DOUBLE_TAP_MS } from '../input/bindings';
+import { TIER_FOUR_QUALITY, TierFourWelcome } from './tier-four';
 import { auraMotes, dashFovKick, streakSpawns, AURA_LIFE, AURA_SIZE, STREAK_LIFE, STREAK_THICK } from './dash-feel';
 import { PolarityHint } from './polarity-hint';
 import { hotFrom, hurtAngle, hurtKnock, hurtPan, type HurtFrom } from './hurt-feedback';
@@ -498,6 +499,7 @@ export class Game {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(FOV_DEFAULT, 1, 0.05, 200);
   private fovNow = FOV_DEFAULT;
+  readonly tierFour = new TierFourWelcome();
   /** The graphics switches: the practices' light and the intentions' light (DECISIONS §15.1); saved with the field of view. */
   private lightPractice = true;
   /** The Graphics page's torch light: the rooms' shade and torches (render/room-light.ts); off is the classic light. */
@@ -1771,6 +1773,7 @@ export class Game {
         pickups: lying.map(q => ({
           ...(q.outerRewardId ? { outerRewardId: q.outerRewardId } : {}),
           ...(q.unexpectedSpent ? { unexpectedSpent: true as const } : {}),
+          ...(q.hailed ? { hailed: true as const } : {}),
           type: q.type, x: q.x, y: q.y, z: q.z, room: q.room, item: q.item?.id ?? null,
           carried: q.carried ? carriedPlain(q.carried) : null, heart: q.heart,
         })),
@@ -2111,6 +2114,7 @@ export class Game {
       const q = same[0] ?? this.pickups.add(sp.type as PickupType, sp.x, sp.y, sp.z, sp.room, item, 0, typeof carried === 'number' ? null : carried, sp.heart as HeartKind);
       if (sp.outerRewardId) q.outerRewardId = sp.outerRewardId;
       q.unexpectedSpent = sp.unexpectedSpent;
+      q.hailed = sp.hailed;
       q.x = sp.x; q.y = sp.y; q.z = sp.z; q.vx = q.vy = q.vz = 0; q.flying = false;
       used.add(q);
       laid.push(q);
@@ -4064,7 +4068,7 @@ export class Game {
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, def.color, 30, 4, 0.08);
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.core'), 16, 3, 0.06);
-    sfx2.item();
+    if (def.quality === TIER_FOUR_QUALITY) sfx2.rareItem(); else sfx2.item();
     sfxStat.changes(r.changes);
     if (r.newSynergies.length) sfxStat.synergy();
   }
@@ -7598,7 +7602,7 @@ export class Game {
     // a pause, a death or any screen that holds the world ends the push at once: the dash's clock stops with the
     // world, so the view would stay widened; the dash itself (its way, its invulnerability) is untouched
     if (!running) p.endDashFeel();
-    const want = this.viewFov() + dashFovKick(p.dashAge, p.dashDir, prefersReducedMotion());
+    const want = this.viewFov() + dashFovKick(p.dashAge, p.dashDir, prefersReducedMotion()) + (running ? this.tierFour.fov : 0);
     if (Math.abs(this.camera.fov - want) < 1e-3) return;
     this.camera.fov = want;
     this.camera.updateProjectionMatrix();
@@ -11969,6 +11973,7 @@ export class Game {
     }
     if (this.inventory.has('comparison-burden')) updateComparison(this.stats, below ? this.room : -1, this.enemies.list);
     this.pickups.update(dt, solidObjects);
+    this.welcomeTierFour(dt);
     this.checkpointMark.update(dt);
     this.cloudLayer.place(this.tree.cloud);
     if (below) this.chestViews.update(dt, this.player.keys);
@@ -11990,8 +11995,21 @@ export class Game {
     this.drawHands(dt, active);
   }
 
+  private welcomeTierFour(dt: number) {
+    const p = this.player;
+    this.tierFour.update(dt, {
+      pickups: this.pickups.list, eye: p.eye, forward: p.forward,
+      solid: (x, y, z) => this.solid(x, y, z),
+      reducedMotion: prefersReducedMotion(), light: IS_TOUCH,
+      mote: m => this.particles.mote(m),
+      cue: style => sfx3[style === 'breath' ? 'rareBreath' : style === 'roots' ? 'rareRoots' : 'rareWonder'](),
+    });
+    this.hands.wonder(this.tierFour.hands);
+  }
+
   /** A new run: no friend, no companion, no light carried over from the last one. */
   private resetEnding() {
+    this.tierFour.stop();
     this.clearOuterEpic();
     this.allies = new AllyTally();
     this.companions = null;

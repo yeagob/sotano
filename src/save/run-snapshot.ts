@@ -90,6 +90,7 @@ export interface RoomsPart {
 export type CarriedPlain = number | { part: string; unexpectedSpent?: true } | { potion: string; iced?: true; extraSeconds?: number; echo?: string; unexpectedSpent?: true };
 
 export interface SavedPickup {
+  hailed?: true;
   unexpectedSpent?: true;
   outerRewardId?: string;
   type: string;
