@@ -828,7 +828,6 @@ export class Hud {
 
   setEvenLight(on: boolean) {
     for (const id of ['light-practice', 'light-intention', 'light-torch', 'light-object']) $(id).closest<HTMLElement>('.row')!.hidden = on;
-    for (const el of document.querySelectorAll<HTMLElement>('.mobile-light')) el.hidden = !on;
   }
 
   setPickupPreview(on: boolean) {
