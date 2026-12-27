@@ -302,6 +302,7 @@ export interface DeitySignals {
   readonly smile: number;
   readonly block: number;
   readonly blockFrom: Vec3;
+  readonly blockPoint: Vec3;
   readonly warning: string | null;
   readonly warn: number;
   readonly strike: number;
@@ -586,6 +587,7 @@ export type MinionCtor = new (actor: SkyActor, def: MinionDef, plan: SkyFloorPla
 /** Law 3.3: every touch that is not positive goes out in a small puff. */
 export interface PuffApi {
   at(p: Vec3, explain?: boolean): void;
+  teach(): void;
   /** The first puff of a run shows `toast.skyPuff`. */
   readonly shown: boolean;
 }
@@ -868,9 +870,9 @@ export interface SkyRealmCtor { create(host: SkyHost, root: THREE.Group, makeSet
 
 // ───────────────────────── the host (§5.2) ─────────────────────────
 
-export type SkyFx = 'puff' | 'shimmer' | 'hit' | 'gold' | 'motes' | 'updraft' | 'gate' | 'pop' | 'bounce';
+export type SkyFx = 'puff' | 'shimmer' | 'hit' | 'gold' | 'motes' | 'updraft' | 'gate' | 'pop' | 'bounce' | 'ward' | 'bloom';
 
-export type CoreCue = 'puff' | 'shimmer' | 'regrow' | 'hit' | 'gate' | 'updraft' | 'pop' | 'gold' | 'grumble';
+export type CoreCue = 'puff' | 'shimmer' | 'regrow' | 'hit' | 'gate' | 'updraft' | 'pop' | 'gold' | 'grumble' | 'ward';
 export type TotalityCue = 'hum';
 /** An animal's part names its own sounds, one per telegraph of its document. */
 export type SkyCue = `core.${CoreCue}` | `${Animal}.${string}` | `totality.${TotalityCue}`;
@@ -943,5 +945,9 @@ export interface TouchProvider {
   /** −1 none. */
   at(x: number, y: number, z: number, r: number): number;
   targets(): readonly TouchTarget[];
+  shieldAt?(x: number, y: number, z: number, r: number): number;
+  shieldCross?(a: Vec3, b: Vec3): { id: number; t: number } | null;
+  shieldTargets?(): readonly TouchTarget[];
+  contact?(id: number, from: Vec3): Vec3 | null;
   touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind): void;
 }

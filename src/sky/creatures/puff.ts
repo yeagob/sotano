@@ -8,11 +8,15 @@ export class Puff implements PuffApi {
 
   get shown(): boolean { return this.seen; }
 
+  teach() {
+    if (this.seen) return;
+    this.seen = true;
+    this.host.toast('toast.skyPuff');
+  }
+
   at(p: Vec3, explain = true) {
     this.host.fx('puff', p.x, p.y, p.z, 6);
     this.host.cue('core.puff', p.x, p.y, p.z);
-    if (!explain || this.seen) return;
-    this.seen = true;
-    this.host.toast('toast.skyPuff');
+    if (explain) this.teach();
   }
 }
