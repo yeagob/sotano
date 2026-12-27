@@ -15,7 +15,7 @@ export const FINALE_MAX_FRAME_S = 0.3;
 /** The prior spoken line can finish, or ease away before the first score note. */
 export const FINALE_HANDOFF = { TRACK_FADE: 1.9, VOICE_WAIT: 1.65, VOICE_FADE: 0.5, FIRST_NOTE: 2.5 } as const;
 
-export const FINALE_MORNING = { SECOND: 1.7, END: 4.4 } as const;
+export const FINALE_MORNING_S = 3;
 
 export function finaleFrame(elapsed: number) {
   const count = FINALE_LINES.filter(line => elapsed >= line.at).length;

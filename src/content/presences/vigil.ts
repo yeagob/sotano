@@ -8,7 +8,7 @@ export const VIGIL_SEAT = { x: 4.4, z: 6.5 } as const;
 export const VIGIL_REACH = 1.7;
 
 export const VIGIL_WELCOME: readonly MessageKey[] = [
-  'presence.vigil.welcome.1', 'presence.vigil.welcome.2', 'presence.vigil.welcome.3', 'presence.vigil.welcome.4', 'presence.vigil.welcome.5',
+  'presence.vigil.welcome.1', 'presence.vigil.welcome.2', 'presence.vigil.welcome.3', 'presence.vigil.welcome.4',
 ];
 export const VIGIL_FADES: readonly MessageKey[] = ['presence.vigil.fade.1', 'presence.vigil.fade.2', 'presence.vigil.fade.3'];
 

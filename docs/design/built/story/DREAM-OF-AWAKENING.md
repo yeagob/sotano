@@ -2,7 +2,7 @@
 
 Up: [built story](README.md) · Issues [#1286](https://github.com/yeagob/sotano/issues/1286), [#1285](https://github.com/yeagob/sotano/issues/1285), [#1284](https://github.com/yeagob/sotano/issues/1284)
 
-Status: the premise, approach A and the guide are decided (owner, 2026-12-27). Built: the guide, its words, the lap, the words of death, the Ego and the ending. Not built here: the opening and the two voices of the ending ([#1285](https://github.com/yeagob/sotano/issues/1285)), and the home with its chalk ([#1287](https://github.com/yeagob/sotano/issues/1287)).
+Status: the premise, approach A and the guide are decided (owner, 2026-12-27). Built: the guide, its words, the lap, the words of death, the Ego and the ending. Not built here: the opening and the voice of the ending ([#1285](https://github.com/yeagob/sotano/issues/1285)), and the home with its chalk ([#1287](https://github.com/yeagob/sotano/issues/1287)).
 
 ## 1. The premise (decided)
 
@@ -46,15 +46,27 @@ The game never says what true reality looks like. It shows the eyes opening, and
 
 ### First arrival
 
-Five cards. They play in full once per save; any key moves on and Escape closes them all.
+Four cards. They play in full once per save; any key moves on and Escape closes them all. The home and its safety are told by the guided walk of the opening, so the cards do not repeat them.
 
 | # | Español | English |
 |---|---|---|
 | 1 | Ya duermes. Soy La Vela, lo que en ti se queda despierto. | You are asleep now. I am The Vigil, the part of you that stays awake. |
-| 2 | Esta es tu casa dentro del sueño. Aquí nadie te persigue. | This is your home inside the dream. Nothing hunts you here. |
-| 3 | Si pierdes todos los corazones, abrirás los ojos en el mundo de siempre. Eso es volver, no despertar. | If you lose every heart, you will open your eyes in the same old world. That is going back, not waking up. |
-| 4 | Hay otro despertar, el verdadero. El camino baja a lo más hondo y termina en la luz. | There is another awakening, the true one. The way goes down to the deepest place and ends in the light. |
-| 5 | Hay dibujos de tiza por la casa. Los hiciste tú, otra noche. | There are chalk drawings around the house. You made them, another night. |
+| 2 | Si pierdes todos los corazones, abrirás los ojos en el mundo de siempre. Eso es volver, no despertar. | If you lose every heart, you will open your eyes in the same old world. That is going back, not waking up. |
+| 3 | Hay otro despertar, el verdadero. Te espera al final del camino, en la luz. | There is another awakening, the true one. It waits at the end of the way, in the light. |
+| 4 | Hay dibujos de tiza por la casa. Los hiciste tú, otra noche. | There are chalk drawings around the house. You made them, another night. |
+
+### The guided walk of the opening
+
+Dictated by the owner on 2026-12-27. After falling asleep, the light on the wall becomes the Vigil, which leads the view round the house to the way down. It ends at the spawn, with the menu. Any key skips it.
+
+| Español | English |
+|---|---|
+| Este es tu hogar en las raíces. Aquí estás a salvo. | This is your home in the Roots. You are safe here. |
+| Aquí te haces fuerte con cada vuelta. Date siempre una. | Here you grow stronger with every lap. Always take one. |
+| Lee lo que ponen las paredes y aprenderás mucho. | Read what the walls say and you will learn a lot. |
+| Pero el camino es hacia abajo, para conocerte a ti mismo. | But the way is down, to know yourself. |
+| Aquí está el agujero. Se abre ante ti. | Here is the hole. It opens before you. |
+| No te olvides de cultivar las prácticas del camino. Te harán más fuerte cada vez. | Remember to cultivate the practices of the way. They will make you stronger each time. |
 
 ### Who explains what (owner, 2026-12-27)
 
@@ -73,11 +85,11 @@ A lucid flight, 30 seconds at most, offered and never forced. The view leaves th
 | Stop | Español | English |
 |---|---|---|
 | Start | En un sueño, las paredes también son tuyas. Ven. | In a dream, the walls are yours too. Come. |
-| The book on the walls | Lo que hay escrito aquí es para ti. Cambia cuando vuelves. | What is written here is for you. It changes when you come back. |
+| The book on the walls | Estas páginas cambian cuando vuelves. | These pages change when you come back. |
 | The crates | Aquí hay cosas para empezar. | There are things here to start with. |
 | The spring | Los Seres de la Imaginación viven contigo. Les gusta que los traten bien. | The Beings of Imagination live with you. They like kindness. |
 | The Sanctuary | Aquí puedes sentarte. Quien guarda esta puerta tiene una práctica para ti. | You can sit down here. The one who keeps this door has a practice for you. |
-| The way down | Por aquí se baja. Quédate cuanto quieras: yo dejo la luz encendida. | This is the way down. Stay as long as you like: I will leave the light on. |
+| The way down | Quédate cuanto quieras: yo dejo la luz encendida. | Stay as long as you like: I will leave the light on. |
 
 ### Later runs
 
@@ -113,7 +125,6 @@ The four lines of [Unity](../levels/totality/ILLUMINATION.md) stay word for word
 |---|---|---|
 | The return button (`sun.finale.return`) | Abrir los ojos | Open your eyes |
 | The voice of the first night, written on the light until its recording exists | Buenos días. | Good morning. |
-| The child's voice, the same | Buenos días. | Good morning. |
 
 Then the light becomes the light of the next run, as today.
 
@@ -131,7 +142,7 @@ The tenth moment already asks "¿Cómo recibirás lo que viene?" and offers "Con
 
 ## 7. What the other lanes need from this
 
-- **Opening (#1285).** A small night light beside the bed, lit, as the last thing seen. The two voices say only "Buenas noches". The flame is the bridge: the screen is dark, the flame stays, and the start room appears round it. On Continue the flame appears without the Vigil's cards. After a death, if there is an image, it is the ceiling with the light off and no voice.
+- **Opening (#1285).** A small night light beside the bed, lit, as the last thing seen. One voice, the mother's, says only "Buenas noches" (the owner took the second one out on 2026-12-27). The flame is the bridge: the screen is dark, the flame stays, and the start room appears round it. On Continue the flame appears without the Vigil's cards. After a death, if there is an image, it is the ceiling with the light off and no voice.
 - **Home (#1287).** A place for the Vigil in the start room, in sight of the spawn and clear of the panels, the page stone, the photo wall and the entrance of #1261.
 - **Song (#1288).** The Vigil has no music of its own.
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import vigil, { VIGIL_FADES, VIGIL_WELCOME, vigilArrival, type VigilRecord } from '../src/content/presences/vigil';
 import type { Enemy } from '../src/enemies/types';
-import { LAP_SECONDS, LAP_STOPS, lapRoute, VigilLap } from '../src/game/vigil-lap';
+import { HOME_WALK, LAP_SECONDS, LAP_STOPS, lapRoute, VigilLap } from '../src/game/vigil-lap';
 import { VigilKeeper, type VigilHost } from '../src/game/vigil-keeper';
 import { defaultMeta, loadMeta, mergeMeta, resetMeta, saveMeta } from '../src/game/meta';
 import type { FloorResult } from '../src/world/floor';
@@ -64,7 +64,7 @@ describe('the words of an arrival', () => {
 });
 
 describe('the guide in the start room', () => {
-  it('reads its five cards once and offers no lap on that first run', () => {
+  it('reads its four cards once and offers no lap on that first run', () => {
     const { keeper, log, state } = table();
     keeper.arrive(quiet);
     wait(keeper, spawn);
@@ -119,6 +119,20 @@ describe('the guide in the start room', () => {
     expect(log.at(-2)).toBe('back');
     expect(log.at(-1)).toBe('fade in');
     expect(log.filter(l => l === 'fade out')).toHaveLength(still ? 6 : 1);
+  });
+
+  it.each([false, true])('guides the opening from the spawn to the way down, on any save (still views: %s)', still => {
+    const { keeper, log } = table(undefined, still);
+    expect(keeper.guide()).toBe(true);
+    const start = keeper.view!;
+    if (!still) expect([start.x, start.z]).toEqual([119.5, 92.5]);
+    let last = start, t = 0;
+    while (keeper.walking && t < 60) { last = keeper.view!; keeper.step(0.05, false); t += 0.05; }
+    expect(t).toBeLessThanOrEqual(HOME_WALK.seconds + 0.2);
+    expect(Math.hypot(last.x - 119.5, last.z - 101.5)).toBeLessThan(4.5);
+    expect(last.pitch).toBeLessThan(-0.4);
+    expect(log.filter(l => l.startsWith('presence'))).toEqual(HOME_WALK.stops.map(s => s.line));
+    expect(log).not.toContain('ask');
   });
 
   it('ends the lap with any key', () => {

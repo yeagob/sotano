@@ -6,11 +6,13 @@ import { VigilFlame } from '../render/vigil-flame';
 import type { FloorResult } from '../world/floor';
 import type { Pose } from './chakra-ceremony';
 import { standingSpot } from './checkpoint';
-import { LAP_FADE, LAP_SECONDS, lapRoute, VigilLap } from './vigil-lap';
+import { HOME_WALK, HOUSE_LAP, LAP_FADE, lapRoute, VigilLap, type LapScript } from './vigil-lap';
 
 const WELCOME_WAIT = 1.2;
 const LINE_WAIT = 1.5;
 const LAP_GRACE = 0.6;
+const WALK_EYE = 1.62;
+const WALK_AIM = 0.95;
 
 export interface VigilHost {
   readonly root: THREE.Object3D;
@@ -125,7 +127,15 @@ export class VigilKeeper {
 
   answer(accept: boolean) {
     this.asking = false;
-    if (accept) this.beginLap();
+    if (accept) this.beginLap(HOUSE_LAP, this.host.eye());
+  }
+
+  guide(): boolean {
+    const e = this.being;
+    if (!e || !this.floor || this.lap) return false;
+    const [x, floor, z] = this.floor.spawn, y = floor + WALK_EYE;
+    this.beginLap(HOME_WALK, { x, y, z, yaw: Math.atan2(x - e.body.x, z - e.body.z), pitch: Math.atan2(e.body.y + WALK_AIM - y, Math.hypot(e.body.x - x, e.body.z - z)) });
+    return this.walking;
   }
 
   step(dt: number, press: boolean) {
@@ -133,7 +143,7 @@ export class VigilKeeper {
     if (!lap) return;
     if (press && lap.seconds > LAP_GRACE && lap.stop()) this.host.fade('out', LAP_FADE);
     for (const cue of lap.step(dt)) {
-      if (cue.line) this.host.say(cue.line, undefined, LAP_SECONDS);
+      if (cue.line) this.host.say(cue.line, undefined, HOME_WALK.seconds);
       if (cue.hush) this.host.hush();
       if (cue.fade) this.host.fade(cue.fade, LAP_FADE);
       if (cue.done) { this.endLap(); this.host.fade('in', LAP_FADE); return; }
@@ -177,10 +187,10 @@ export class VigilKeeper {
     this.host.ask(VIGIL_NAME);
   }
 
-  private beginLap() {
+  private beginLap(script: LapScript, from: Pose) {
     const e = this.being, route = this.floor && lapRoute(this.floor.rooms);
     if (!e || !route) return;
-    this.lap = new VigilLap(route, e.body.y, this.host.eye(), [e.body.x, e.body.z], this.host.still());
+    this.lap = new VigilLap(route, e.body.y, from, [e.body.x, e.body.z], this.host.still(), script);
     this.flame = new VigilFlame(this.host.root);
     this.showFlame(false);
     this.host.onLap(true);
