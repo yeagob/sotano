@@ -233,7 +233,7 @@ export class SkyCreatures implements SkyCreaturesApi {
       e.deity.update(dt);
       progress = { name: `sky.deity.${e.actor.animal}`, hits: e.actor.hits, target: e.def.hits };
       const parts = this.view.parts(e.actor.id);
-      if (parts) e.def.model.progress(parts, e.actor.hits / e.def.hits);
+      if (parts) e.def.model.progress(parts, e.actor.hits / e.def.hits, e.deity);
     }
     for (const m of this.minions) {
       const on = m.floor === floor;

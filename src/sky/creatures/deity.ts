@@ -253,6 +253,13 @@ export class Deity implements DeityApi {
   get stage(): Stage { return this.level; }
   get won(): boolean { return this.wonFlag; }
 
+  get time(): number { return this.clock; }
+
+  get facing(): number {
+    const p = this.host.player().body, b = this.actor.body;
+    return Math.atan2(p.x - b.x, p.z - b.z);
+  }
+
   get frozen(): number { return this.ice.left; }
   get freezeReady(): boolean { return !this.wonFlag && this.ice.open; }
 

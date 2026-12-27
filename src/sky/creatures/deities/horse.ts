@@ -9,10 +9,7 @@
 // Nothing here takes health. Attacks push, slow or hold through ctx.hinder; three drain spirit through ctx.drain
 // (the spirit gate decides); Snaking captures (CAPTURE_TIME, one practice). Every number is a target of B9.
 
-import type * as THREE from 'three';
 import { MAT } from '../../../content/materials';
-import { pal } from '../../../content/palette';
-import { TX, type ModelPart } from '../../../enemies/types';
 import type { Shape as HazardShape, MarkPaint } from '../../../enemies/attacks';
 import { KNOCKBACK_PAINT } from '../../hindrances/knockback';
 import { hazardOwner } from '../../hindrances/runner';
@@ -24,6 +21,9 @@ import {
   type SkyActor, type SkyCue, type SkyWorldApi, type Vec3,
 } from '../../types';
 import { DEITY_WORDS } from './words';
+import { HORSE_BODY, HORSE_HEAD, poseHorse, restPose } from './horse-model';
+
+export { HORSE_DEITY_PARTS, poseHorse, restPose, type HorsePose } from './horse-model';
 
 // ───────────────────────── targets (HORSE.md B2, B3, B3b, B4, B9) ─────────────────────────
 
@@ -207,37 +207,6 @@ type Motion =
   | { k: 'walk'; to: Vec3; speed: number; stop: number; t: number; max: number }
   | { k: 'run'; to: Vec3; speed: number; trail: boolean; drain: boolean; t: number; max: number }
   | { k: 'circle'; c: Vec3; r: number; a: number; left: number; t: number; time: number; reached: boolean; last: Vec3 | null };
-
-/** What the model shows: read by the plush model (`progress`) and the gallery. */
-export interface HorsePose {
-  yaw: number;
-  /** Head pitch: positive lowers it (grazing, Gentled), negative raises it (alert, whinny). */
-  head: number;
-  /** Side swing of the head (snaking). */
-  swing: number;
-  /** 0 → 1: rearing on the hind legs. */
-  rear: number;
-  /** 0 → 1: crouched to leap, kneeling to roll. */
-  crouch: number;
-  /** Leg phase and its amplitude (0 still, 1 a gallop). */
-  stride: number; gait: number;
-  /** Tail swish 0 → 1. */
-  tail: number;
-  /** Ears: −1 pinned back, 0 easy, 1 pricked forward. */
-  ears: number;
-  /** Mane shake 0 → 1. */
-  mane: number;
-  /** Nostril flare 0 → 1. */
-  flare: number;
-  /** Trembling 0 → 1 (Herd panic). */
-  tremble: number;
-  /** Seconds, for the stepped cycles. */
-  t: number;
-  /** Seconds of the hurt flinch left. */
-  hurt: number;
-}
-
-export const restPose = (): HorsePose => ({ yaw: 0, head: 0, swing: 0, rear: 0, crouch: 0, stride: 0, gait: 0, tail: 0, ears: 0, mane: 0, flare: 0, tremble: 0, t: 0, hurt: 0 });
 
 const BRAINS = new WeakMap<SkyActor, Brain>();
 const LIVE = new Set<Brain>();
@@ -1060,87 +1029,6 @@ const RULES: readonly DeityRule[] = [{
   worth: ctx => { const b = brainOf(ctx); b.onHit(); return b.gentled ? 2 : 1; },
 }];
 
-// ───────────────────────── the plush model (docs/art/sky/horse.md) ─────────────────────────
-
-const c = {
-  coat: pal('plush.horse.coat.base'), dark: pal('plush.horse.coat.dark'), hi: pal('plush.horse.coat.hi'),
-  mane: pal('plush.horse.mane'), eye: pal('plush.horse.eye'), shine: pal('plush.horse.shine'),
-};
-const T = (n: number) => n * TX;
-
-/** A small round body under a giant head (2.2 times the body's width); about 3 blocks to the ears. */
-const BODY: readonly ModelPart[] = [
-  { size: [T(14), T(12), T(18)], pos: [0, T(13), 0], color: c.coat, name: 'body' },
-  // the hips are pivots inside the body, so the legs swing from the joint (DECISIONS §8.5)
-  ...([['FL', -4, 6], ['FR', 4, 6], ['BL', -4, -6], ['BR', 4, -6]] as const).flatMap(([n, x, z]): ModelPart[] => [
-    { size: [T(1), T(1), T(1)], pos: [T(x), T(8), T(z)], color: c.coat, name: `hip${n}` },
-    { size: [T(4), T(8), T(4)], pos: [0, T(-4), 0], color: c.dark, parent: `hip${n}`, name: `leg${n}` },
-  ]),
-  { size: [T(1), T(1), T(1)], pos: [0, T(17), T(-8)], color: c.coat, name: 'tailRoot' },
-  { size: [T(4), T(12), T(4)], pos: [0, T(-4), T(-3)], color: c.mane, parent: 'tailRoot', name: 'tail', tilt: 0.5 },
-];
-const HEAD: readonly ModelPart[] = [
-  { size: [T(1), T(1), T(1)], pos: [0, T(18), T(6)], color: c.coat, name: 'neck' },
-  { size: [T(28), T(24), T(32)], pos: [0, T(14), T(4)], color: c.coat, parent: 'neck', name: 'head' },
-  { size: [T(20), T(13), T(10)], pos: [0, T(-6), T(19)], color: c.hi, parent: 'head', name: 'muzzle' },
-  { size: [T(3), T(3), T(1)], pos: [T(-5), T(1), T(5)], color: c.eye, parent: 'muzzle', name: 'nostrilL', inlay: true },
-  { size: [T(3), T(3), T(1)], pos: [T(5), T(1), T(5)], color: c.eye, parent: 'muzzle', name: 'nostrilR', inlay: true },
-  { size: [T(6), T(7), T(1)], pos: [T(-8), T(3), T(16)], color: c.eye, parent: 'head', name: 'eyeL', inlay: true },
-  { size: [T(6), T(7), T(1)], pos: [T(8), T(3), T(16)], color: c.eye, parent: 'head', name: 'eyeR', inlay: true },
-  { size: [T(2), T(2), T(1)], pos: [T(1), T(2), T(0.5)], color: c.shine, parent: 'eyeL', inlay: true },
-  { size: [T(2), T(2), T(1)], pos: [T(1), T(2), T(0.5)], color: c.shine, parent: 'eyeR', inlay: true },
-  { size: [T(5), T(9), T(4)], pos: [T(-10), T(15), T(2)], color: c.coat, parent: 'head', name: 'earL' },
-  { size: [T(5), T(9), T(4)], pos: [T(10), T(15), T(2)], color: c.coat, parent: 'head', name: 'earR' },
-  { size: [T(8), T(6), T(30)], pos: [0, T(14), T(-3)], color: c.mane, parent: 'head', name: 'mane' },
-  { size: [T(10), T(6), T(4)], pos: [0, T(11), T(15)], color: c.mane, parent: 'head', name: 'forelock' },
-];
-
-/** Every part of the deity's model, body then head. */
-export const HORSE_DEITY_PARTS: readonly ModelPart[] = [...BODY, ...HEAD];
-
-/** Poses held at 12 fps (DECISIONS §8.5: stepped poses, smooth world position); pulses at most 2.5 Hz. */
-const step12 = (t: number) => Math.floor(t * 12) / 12;
-const wave = (t: number, hz: number) => Math.sin(2 * Math.PI * hz * step12(t));
-
-/**
- * Poses the deity's parts. `root` is the model's group (it turns to `yaw`); `ratio` is hits / target: the horse's
- * sign of progress (B4) is its wide eyes softening and its ears turning forward as the gold marks gather.
- */
-export function poseHorse(parts: Parts, root: THREE.Object3D | null, p: HorsePose, ratio: number) {
-  const g = (n: string) => parts.get(n);
-  if (root) {
-    root.rotation.y = p.yaw;
-    root.rotation.x = -0.35 * p.rear;
-    root.scale.y = 1 - 0.1 * p.crouch;
-    root.rotation.z = 0.04 * p.tremble * wave(p.t, 2.5);
-  }
-  const swing = wave(p.t * Math.max(0.5, p.gait) + p.stride * 0.1, 2.2) * 0.7 * p.gait;
-  const front = -0.9 * p.rear;
-  g('hipFL')?.rotation.set(front + swing, 0, 0);
-  g('hipFR')?.rotation.set(front - swing, 0, 0);
-  g('hipBL')?.rotation.set(-swing + 0.5 * p.crouch, 0, 0);
-  g('hipBR')?.rotation.set(swing + 0.5 * p.crouch, 0, 0);
-  g('tailRoot')?.rotation.set(0, 0.6 * p.tail * wave(p.t, 2), 0);
-  const neck = g('neck');
-  if (neck) {
-    neck.rotation.x = p.head + 0.25 * p.crouch;
-    neck.rotation.y = 0.4 * p.swing * wave(p.t, 1.5);
-    neck.rotation.z = p.hurt > 0.15 ? 0.14 : 0;
-  }
-  // ears: forward with the pricked pose and with progress; pinned back while snaking
-  const ear = Math.max(p.ears, ratio) * -0.35 + (p.ears < 0 ? 0.7 : 0);
-  g('earL')?.rotation.set(ear, 0, 0.15);
-  g('earR')?.rotation.set(ear, 0, -0.15);
-  g('mane')?.rotation.set(0, 0, 0.15 * p.mane * wave(p.t, 2.5));
-  const flare = 1 + 0.4 * p.flare;
-  g('nostrilL')?.scale.set(flare, flare, 1);
-  g('nostrilR')?.scale.set(flare, flare, 1);
-  // the wide eyes soften: their height eases from 1 to 0.65 as the marks gather (whites never shown: plush)
-  const lid = 1 - 0.35 * Math.min(1, Math.max(0, ratio)) + 0.15 * p.tremble;
-  g('eyeL')?.scale.set(1, lid, 1);
-  g('eyeR')?.scale.set(1, lid, 1);
-}
-
 /** The live brain nearest a model's holder (the view moves the holder to the body each frame). */
 function brainAt(parts: Parts): Brain | null {
   const h = parts.get(HOLDER);
@@ -1186,13 +1074,13 @@ export const horseDeity: DeityDef = {
     },
   },
   model: {
-    body: BODY, head: HEAD,
+    body: HORSE_BODY, head: HORSE_HEAD,
     // the box round the body and the giant head (ears included), within 25 % of the model's bounds
     hw: 0.9, h: 3.1,
-    progress: (parts, ratio) => {
+    progress: (parts, ratio, show) => {
       const b = brainAt(parts);
       const root = parts.get(HOLDER)?.children[0] ?? null;
-      poseHorse(parts, root, b?.pose ?? restPose(), ratio);
+      poseHorse(parts, root, b?.pose ?? restPose(), ratio, show);
     },
   },
 };
