@@ -27,6 +27,8 @@ The card on a phone: [picture](vigil/card-phone.webp).
 
 In the start room, about 3.7 blocks from the spawn and to its right, beside the door of the way down. It covers no panel and leaves the door free.
 
+The home of [#1287](https://github.com/yeagob/sotano/issues/1287) keeps an empty stump for it: beside the south door, between the door and the photo wall, at x 4.4, z 6.5 of the start room, its top 0.54 blocks above the floor. If the owner approves both, the Vigil stands there.
+
 ## Before building it
 
 - Greyscale, the three colour-blindness filters and 20 blocks of fog are not captured yet.
