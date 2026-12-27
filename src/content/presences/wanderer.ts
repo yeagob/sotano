@@ -1,12 +1,11 @@
 import { presenceBase } from './base';
 import { walkCircuit } from '../../enemies/behaviours';
 import type { Enemy, EnemyCtx } from '../../enemies/types';
+import { wandererJoints, wandererLight, wandererMotion } from './wanderer-light';
 import { WANDERER_ARRIVE, WANDERER_PACE } from './wanderer-walk';
 
 const circuit = walkCircuit({ arrive: WANDERER_ARRIVE });
 
-// The Wanderer (docs/design/built/presences/WANDERER.md). Its body is the Listener's model until it has its own art (the
-// art agent's follow-up); only its identity, its words and its walk are its own. It is the only presence that moves.
 export default {
   ...presenceBase,
   id: 'wanderer',
@@ -21,4 +20,9 @@ export default {
       circuit.update(e, ctx);
     },
   },
+  model: wandererLight,
+  joints: wandererJoints,
+  motion: wandererMotion,
+  face: { blink: 4.5, glance: 3.5, moods: { hurt: { open: 0.4, slant: -0.2 } } },
+  surface: '01L' as const,
 };
