@@ -86,13 +86,16 @@ describe('the bestiary (#1283)', () => {
       if (!shown.some(n => n.includes(beingName(b)))) expect(html, b.id).not.toContain(`>${beingName(b)}<`);
     }
     for (const f of FAMILIES.filter(x => x !== 'projections' && x !== 'creatures')) expect(html).not.toContain(`data-family="${f}"`);
-    expect(html).not.toContain(String(ENEMIES.length));
   });
 
-  it('shows one blank while a family has more, and none when it is full', () => {
+  it('locks one slot for every being not met, in its place, and none when the family is full', () => {
     const blanks = (html: string) => (html.match(/bst-blank/g) ?? []).length;
     const some = metBeings(record('wonder', 'chirper'));
-    expect(blanks(bestiaryHtml(some, 'creatures'))).toBe(1);
+    const html = bestiaryHtml(some, 'creatures');
+    expect(blanks(html)).toBe(CREATURES.length - 2);
+    expect(html.match(/bst-tab-blank/g)).toHaveLength(FAMILIES.length - 1);
+    const slots = [...html.matchAll(/bst-blank|data-being="([^"]+)"/g)].map(m => m[1] ?? null);
+    expect(slots).toEqual(CREATURES.map(c => ['wonder', 'chirper'].includes(c.id) ? c.id : null));
     const all = metBeings(everything());
     expect(all).toHaveLength(BEINGS.length);
     for (const f of FAMILIES) expect(bestiaryHtml(all, f)).not.toMatch(/bst-blank|bst-tab-blank/);
