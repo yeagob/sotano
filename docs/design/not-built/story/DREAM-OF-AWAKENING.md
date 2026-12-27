@@ -46,7 +46,7 @@ The game never says what true reality looks like. It shows the eyes opening, and
 
 ### First arrival
 
-Four cards, then a choice. They play in full once per save; any key moves on and Escape closes them all.
+Five cards. They play in full once per save; any key moves on and Escape closes them all.
 
 | # | Español | English |
 |---|---|---|
@@ -54,9 +54,19 @@ Four cards, then a choice. They play in full once per save; any key moves on and
 | 2 | Esta es tu casa dentro del sueño. Aquí nadie te persigue. | This is your home inside the dream. Nothing hunts you here. |
 | 3 | Si pierdes todos los corazones, abrirás los ojos en el mundo de siempre. Eso es volver, no despertar. | If you lose every heart, you will open your eyes in the same old world. That is going back, not waking up. |
 | 4 | Hay otro despertar, el verdadero. El camino baja a lo más hondo y termina en la luz. | There is another awakening, the true one. The way goes down to the deepest place and ends in the light. |
-| ? | ¿Te enseño la casa? · **Enséñamela** · **Ahora no** | Shall I show you the house? · **Show me** · **Not now** |
+| 5 | Hay dibujos de tiza por la casa. Los hiciste tú, otra noche. | There are chalk drawings around the house. You made them, another night. |
+
+### Who explains what (owner, 2026-12-27)
+
+The owner asked for the first lap of the Roots to be the tutorial, embedded in the surfaces: the wall to break says so, and chalk on the floor shows where a block goes. It is built with the home (#1287). The two never say the same thing:
+
+- **The rooms teach how**: moving, jumping, casting, good and bad intentions, placing, bombs. Chalk, arrows and the thing itself, where it is used.
+- **The Vigil says why**: where you are, what death means, what the goal is. It never names a control or an obstacle.
+- **The chalk is yours (proposed).** You drew it on another night of the dream, to remind yourself. This is why the house already knows what you are about to learn.
 
 ### The lap of the house
+
+Offered from the second arrival on, never on the first: the first lap is walked, and a flight would show the rooms before they are learned. The Vigil asks *¿Te enseño la casa?* · **Enséñamela** · **Ahora no** (*Shall I show you the house?* · **Show me** · **Not now**).
 
 A lucid flight, 30 seconds at most, offered and never forced. The view leaves the body and follows the flame round the ring, through the walls, and returns to the same spot. Any key ends it. With reduced motion it is six still views with a soft fade. It gives nothing, moves no clock of the run and does not count as walking the ring.
 
@@ -82,7 +92,7 @@ One line, once per run, without stopping the player. The first that applies wins
 | After a death, third line | Lo que aprendiste no se perdió al abrir los ojos. | What you learned was not lost when you opened your eyes. |
 | A negative intention reaches it | Me hago pequeña, pero no me apago. | I grow small, but I do not go out. |
 
-Coming near it again offers the lap, and nothing else.
+Coming near it again offers the lap, from the second arrival on, and nothing else.
 
 ### Death
 
@@ -136,4 +146,4 @@ The tenth moment already asks "¿Cómo recibirás lo que viene?" and offers "Con
 
 1. The approach and the guide's identity (recommended: A, The Vigil).
 2. The guide's design ([its look](../presences/VIGIL.md)).
-3. Whether the lap of the house is a lucid flight, still views or is left out (recommended: the flight, offered once and repeatable).
+3. Whether the lap of the house is a lucid flight, still views or is left out (recommended: the flight, offered from the second arrival on).
