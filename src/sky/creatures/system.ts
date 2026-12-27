@@ -127,6 +127,7 @@ export class SkyCreatures implements SkyCreaturesApi {
   }
 
   deityOf(animal: Animal) { return this.deities.find(e=>e.actor.animal===animal)?.deity; }
+  touchedOn(floor: number): boolean { return this.deities.some(e => e.def.floor === floor && e.actor.side === 'wild' && e.actor.hits > 0); }
   restoreAlly(animal: Animal) { this.deityOf(animal)?.restoreWon(); }
   owns(id: number): boolean {
     return this.byId.has(id) || this.minionById.has(id);

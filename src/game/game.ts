@@ -53,7 +53,7 @@ import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type Po
 import { SKY_ARRIVAL_NEAR, travelRefusal, type TravelRefusal, type TravelTarget } from '../content/travel';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { RUN_VERSION } from '../save/run-version';
-import { classifyRun, type EgoCheckpoint, type ExtraPart, type GenInputs, type ResumeResult, type RunSnapshot } from '../save/run-snapshot';
+import { classifyRun, type BossFlags, type EgoCheckpoint, type ExtraPart, type GenInputs, type ResumeResult, type RunSnapshot } from '../save/run-snapshot';
 import { calmRefusal, type CalmView } from '../save/run-calm';
 import type { RunAutosave } from '../save/run-autosave';
 import { captureWorld, restoreWorld } from '../save/run-world';
@@ -192,12 +192,13 @@ import { JOURNEY_ANCHOR, JOURNEY_ID, OUTER_LANDMARK_KEYS, outerChestAnchors, out
 import type { DuneFooting } from '../physics/sand-travel';
 import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
-import { ascentOf, carveStairNow, NEW_RUN_ASCENT, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
+import { NEW_RUN_RULES, type RunRules } from '../world/new-run-rules';
+import { ascentOf, carveStairNow, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
 import { BOMB_FIRE_RING_WIDTH, ElementSim, igniteFireRing } from '../world/elements';
-import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, NEW_TREE_LAYOUT, STARS_DISC_R, TREE_STORIES, TREE_ZONES } from '../world/tree';
+import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES } from '../world/tree';
 import { GROUND } from '../world/grid';
 import { BALL_R, BRANCH_PRACTICES } from '../world/branches';
 import { SKY_AXIS } from '../sky/floors/tree';
@@ -234,7 +235,7 @@ import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, SUN_FLOOR, completedCategories, 
 import { LUCID_DREAM_ID, lucidDreamPoolItems, SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, secretMeditationsOpen, type Outcome, type SequenceId } from '../content/presences/meditations';
-import { clampLevel, CRATE_CHANCE_CAP, ROOTS_CURVE, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
+import { clampLevel, CRATE_CHANCE_CAP, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
@@ -259,7 +260,7 @@ import { swapRealm } from '../sky/realm';
 import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
 import { CLOUD_JOURNEY_RAMP, cloudDuneFooting, cloudJourneyGliding } from '../sky/cloud-travel';
-import { CLOUD_ORDER } from '../sky/floors/cloud-sanctuaries';
+import { CLOUD_ORDER, cloudWakeCell } from '../sky/floors/cloud-sanctuaries';
 import { ASCENSION } from '../sky/totality/ascension';
 import { egoLaunchVelocity } from '../sky/totality/threshold';
 import { createEgoJournal } from '../ego/dialogue/journal';
@@ -337,6 +338,7 @@ function holeMarksOf(world: VoxelSpace): HoleMarks {
 // safety layer 1 at startup: report catalogue problems, and keep invalid items out of the pools
 /** One reward a presence or a creature launches (launchGiftPickups). */
 type GiftReward = { type: 'item'; item: ItemDef } | { type: 'heart'; heart: HeartKind } | { type: 'key' | 'bomb' };
+const WAKE_VIEW = 40;
 /** The whole arc, in radians, the Echo's released bombs or keys fan across (launchGiftPickups); a single gift needs none. */
 const ECHO_RELEASE_ARC = 2.4;
 const CATALOGUE_ERRORS = validateCatalogue(ITEMS, SYNERGIES);
@@ -905,6 +907,9 @@ export class Game {
   private iceGuardsView: IceGiantsView | null = null;
   /** The kill's pedestal was laid this run (once per run). */
   private wormKnifeLaid = false;
+  private waking = false;
+  private gone = new Set<string>();
+  private departed = new Set<string>();
   private journeyTaken = false;
   private journeyNeedsClear = false;
   /** The last denied intention's sound (throttled, so the sound does not stack). */
@@ -1284,9 +1289,10 @@ export class Game {
     this.phasePeak = 0;
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
-    const branchOnly = resume ? resume.branchMobilityOnly === true : true;
-    const wallSlideOnly = resume ? resume.wallSlideBranchOnly === true : true;
-    const rapportTierThree = resume ? resume.rapportTierThree === true : true;
+    const rules: RunRules = resume ?? NEW_RUN_RULES;
+    const branchOnly = rules.branchMobilityOnly === true;
+    const wallSlideOnly = rules.wallSlideBranchOnly === true;
+    const rapportTierThree = rules.rapportTierThree === true;
     const runCatalogue = rapportTierItems(branchMobilityItems(GENERATION_ITEMS, branchOnly, wallSlideOnly), rapportTierThree);
     this.runItemById.clear();
     for (const item of runCatalogue) if (ITEM_BY_ID.has(item.id)) this.runItemById.set(item.id, item);
@@ -1345,24 +1351,24 @@ export class Game {
       resumePage: resume?.rootsPage,
     });
     this.runDebug = !sandbox && (this.runMasteryDebug || (!resume && this.debugRootsPage !== null));
-    const treeLayout = resume ? resume.treeLayout : NEW_TREE_LAYOUT;
+    const treeLayout = rules.treeLayout;
     this.startInputs = {
       ...(treeLayout ? { treeLayout } : {}),
       ...(lucidUnlocked === undefined ? {} : { lucidUnlocked }),
       mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
-      rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
-      ...(resume ? (resume.branchMobilityOnly === undefined ? {} : { branchMobilityOnly: resume.branchMobilityOnly }) : { branchMobilityOnly: true }),
-      ...(resume ? (resume.wallSlideBranchOnly === undefined ? {} : { wallSlideBranchOnly: resume.wallSlideBranchOnly }) : { wallSlideBranchOnly: true }),
-      ...(resume ? (resume.finiteExterior === undefined ? {} : { finiteExterior: resume.finiteExterior }) : { finiteExterior: true }),
-      ...(resume ? (resume.rapportTierThree === undefined ? {} : { rapportTierThree: resume.rapportTierThree }) : { rapportTierThree: true }),
+      rootsCurve: rootsCurveOf(rules.rootsCurve),
+      ...(rules.branchMobilityOnly === undefined ? {} : { branchMobilityOnly: rules.branchMobilityOnly }),
+      ...(rules.wallSlideBranchOnly === undefined ? {} : { wallSlideBranchOnly: rules.wallSlideBranchOnly }),
+      ...(rules.finiteExterior === undefined ? {} : { finiteExterior: rules.finiteExterior }),
+      ...(rules.rapportTierThree === undefined ? {} : { rapportTierThree: rules.rapportTierThree }),
       // Earlier saved runs keep the exact generated pedestal and pickup location.
-      ...(resume ? (resume.rootsExitAltarBehind === undefined ? {} : { rootsExitAltarBehind: resume.rootsExitAltarBehind }) : { rootsExitAltarBehind: true }),
+      ...(rules.rootsExitAltarBehind === undefined ? {} : { rootsExitAltarBehind: rules.rootsExitAltarBehind }),
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
       echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
       staircase: resume ? resume.staircase : this.keeper.staircase,
       // the ascent the staircase carves (issue #900): the heart well for a new run, its own for a resumed run
-      ascent: resume ? ascentOf(resume.ascent) : NEW_RUN_ASCENT,
+      ascent: ascentOf(rules.ascent),
     };
     this.runId = randomRoot().toString(16).padStart(8, '0');
     if (this.runDebug) this.markDebugCommand();
@@ -1410,6 +1416,7 @@ export class Game {
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
     this.iceGuards = this.newIceGuards(sandbox !== null);
     this.wormKnifeLaid = false;
+    this.waking = false; this.gone.clear(); this.departed.clear();
     this.journeyTaken = false;
     this.journeyNeedsClear = false;
     this.motifVoices = voiceState(); this.creatureVoices = voiceState();
@@ -1791,6 +1798,7 @@ export class Game {
         lists: {
           ...(this.cloudWins.length ? {cloudWins:this.cloudWins.slice(),cloudGifts:this.cloudGifts.slice()} : {}),
           ...(this.marineAllies.size ? { marineAllies: [...this.marineAllies].sort() } : {}),
+          ...(this.gone.size ? { gone: [...this.gone] } : {}), departed: [...this.departed],
           codex: [...this.codex], covenant: [...this.covenant], secretGiven: [...this.secretGiven], rootsDrawn: [...this.rootsDrawn],
           heardThisRun: [...this.heardThisRun], elderProgress: this.elderProgress ? [this.elderProgress.page, String(this.elderProgress.block)] : [],
         },
@@ -1884,6 +1892,7 @@ export class Game {
     this.egoJournal=createEgoJournalRecorder(history,s.egoJournal?.handle,s.egoJournal?.summary);
     this.egoJournalStarted=true;
     if (!this.backdropOnly) music.runStart();
+    if (s.wake) return this.wakeInClouds(s);
     for (const k of s.world.floors) this.carve(k);
     for (const i of s.world.stories) if (Number.isInteger(i) && i >= 0 && i < TREE_STORIES.length && !this.tree.isGrown(i)) this.growStory(i);
     const world = restoreWorld(this.dw, s.world);
@@ -1973,6 +1982,97 @@ export class Game {
     this.maxDepth = r.maxDepth;
   }
 
+  private openOuterChests(ids: readonly string[] = []) {
+    const opened = new Set(ids);
+    for (const live of this.chests) {
+      const s = live.spec;
+      if (!s.outerId || !opened.has(s.outerId)) continue;
+      live.opened = true;
+      // The saved terrain delta normally already cleared it. The keyed state also guards against an
+      // opened formula chest reappearing, without deleting a block the player put there afterwards.
+      if (this.dw.get(s.x, s.y, s.z) === MAT.chest) this.dw.set(s.x, s.y, s.z, AIR);
+      this.chestViews.remove(live.view);
+    }
+  }
+
+  private wakeInClouds(s: RunSnapshot): ResumeResult {
+    const deepest = Math.min(Math.max(s.rooms.maxDepth, FIRST_FLOOR), LAST_FLOOR), body = this.player.body;
+    this.restorePractices({ ...s, practices: { ...s.practices, pools: { ...this.pools.exportState(), taken: s.practices.pools.taken } } });
+    this.clearCollected(s);
+    for (let k = FIRST_FLOOR + 1; k <= deepest + 1; k++) this.carve(k);
+    const { flags, counters, lists, numbers } = s.story;
+    this.restoreStory({ ...s, story: { flags, numbers, counters: { ...counters, rootsHearts: this.rootsHearts }, lists: { ...lists, rootsDrawn: [...this.rootsDrawn] } } });
+    for (let k = FIRST_FLOOR + 1; k <= deepest; k++) this.activate(k);
+    this.maxDepth = deepest;
+    for (const q of [...s.rooms.bosses].sort((a, b) => a.floor - b.floor)) if (q.floor <= deepest) this.reopenWay(q);
+    this.openOuterChests(s.things.openedOuterChests);
+    this.restorePlayer({ ...s, player: { ...s.player, x: body.x, y: body.y, z: body.z, hp: this.player.hp, breath: 0 } });
+    this.player.hp = s.player.hp > 0 ? Math.min(s.player.hp, this.maxHp) : this.maxHp;
+    this.player.breath = this.stats.get('breath');
+    this.nextAllyGiftSlot = s.projections.nextAllyGiftSlot ?? 0;
+    for (const [kind, defs] of Object.entries(s.projections.allies)) for (const d of defs) this.allies.record(kind as AllyKind, d);
+    this.restoreGardener(s.projections.byId.gardenGiven ?? []);
+    this.restoreExtra(s.extra, [], old => old);
+    for (const name of RUNTIME_STREAMS) this.rng.setStreamState(name, s.random[name]);
+    this.runId = s.header.runId;
+    this.playStart = this.time - s.header.playMs / 1000;
+    this.story = NaN;
+    this.stream();
+    this.hud.setItems(this.inventory.items.map(i => i.def));
+    this.waking = s.wake === 'card';
+    const bounds = this.skyBounds(), cloud = this.skyRealm().plans.floors.at(-1)!;
+    this.gate.arrive({ to: 'sky', at: cloudWakeCell(cloud) ?? bounds.deck, float: false });
+    this.skyRealm().hush();
+    this.player.yaw = this.openView(cloud.seat);
+    this.player.pitch = 0;
+    return { ok: true };
+  }
+
+  private openView(seat: { x: number; z: number }): number {
+    const b = this.player.body, toSeat = Math.atan2(b.x - seat.x - 0.5, b.z - seat.z - 0.5);
+    const clear = (yaw: number) => raycastVoxels((x, y, z) => this.solid(x, y, z), b.x, b.y + 1.6, b.z, -Math.sin(yaw), 0, -Math.cos(yaw), WAKE_VIEW)?.t ?? WAKE_VIEW;
+    let best = toSeat, score = -Infinity;
+    for (let i = 0; i < 24; i++) {
+      const yaw = toSeat + (i * Math.PI) / 12;
+      const fan = [-0.5, -0.25, 0, 0.25, 0.5].map(turn => clear(yaw + turn));
+      const value = Math.min(...fan) + fan.reduce((sum, d) => sum + d, 0) / fan.length + 12 * Math.cos(yaw - toSeat);
+      if (value > score) { score = value; best = yaw; }
+    }
+    return best;
+  }
+
+  private clearCollected(s: RunSnapshot) {
+    const taken = new Set(s.practices.pools.taken);
+    const collected = (id: string) => taken.has(id) || (this.inventory.has(id) && !this.isStackableId(id));
+    for (const id of new Set([...taken, ...this.inventory.items.map(i => i.def.id)])) if (collected(id)) this.reofferRoots(id);
+    for (const q of [...this.pickups.list]) {
+      if (q.taken || !q.item) continue;
+      const claimed = q.outerRewardId === JOURNEY_ANCHOR && s.story.flags.journeyTaken === true;
+      if (claimed || collected(q.item.id)) this.pickups.take(q);
+    }
+  }
+
+  private reopenWay(q: BossFlags) {
+    const f = this.floors.get(q.floor), arena = f?.rooms.find(r => r.type === 'boss');
+    if (!f || !arena) return;
+    const open = q.open || !f.hole;
+    this.bossRooms.set(q.floor, {
+      room: arena.id, lift: q.lift, wake: 0, spawned: true, defeated: true, t: 0, open, warned: false, dust: 0, asked: false,
+      rewarded: true, ...(q.allyThisRun ? { allyThisRun: true } : {}),
+    });
+    const room = this.roomState.get(arena.id);
+    if (room) { room.cleared = true; room.started = true; }
+    if (!open || !f.hole) return;
+    if (f.boss === 'shadow' && f.silence) openShadowExit(this.dw, f.hole, arena, f.silence);
+    else openHole(this.dw, f.hole);
+  }
+
+  private welcomeBack(ctx: string) {
+    if (ctx !== 'play' || this.gate.busy || this.hud.bannerOpen) return;
+    this.waking = false;
+    this.hud.presenceCard('wake.name', ['wake.line.world', 'wake.line.run', 'wake.line.down'], undefined, 'wake.kicker', () => this.runSave?.woken(this.runId));
+  }
+
   private restoreThings(s: RunSnapshot): Pickup[] {
     const t = s.things;
     const dungeonChests = this.chests.filter(c => !c.spec.outerId);
@@ -1983,16 +2083,7 @@ export class Game {
       // an opened chest has dispensed: its model leaves the scene, the opened block comes from the voxel log
       if (c.opened) this.chestViews.remove(live.view);
     });
-    const opened = new Set(t.openedOuterChests);
-    for (const live of this.chests) {
-      const s = live.spec;
-      if (!s.outerId || !opened.has(s.outerId)) continue;
-      live.opened = true;
-      // The saved terrain delta normally already cleared it. The keyed state also guards against an
-      // opened formula chest reappearing, without deleting a block the player put there afterwards.
-      if (this.dw.get(s.x, s.y, s.z) === MAT.chest) this.dw.set(s.x, s.y, s.z, AIR);
-      this.chestViews.remove(live.view);
-    }
+    this.openOuterChests(t.openedOuterChests);
     t.doors.forEach((d, i) => {
       const live = this.doors.list[i];
       if (!live) return;
@@ -2090,6 +2181,7 @@ export class Game {
     this.spirit = c.spirit ?? this.spirit; this.captures = c.captures ?? 0; this.elderEncounters = c.elderEncounters ?? 0;
     this.rootsHearts = c.rootsHearts ?? 0;
     for (let i = this.builds.mark(); i < (c.builds ?? 0); i++) this.builds.record();
+    this.gone = new Set(l.gone); this.departed = new Set(l.departed);
     this.codex = (l.codex ?? []) as PresenceId[];
     this.showCodex();
     this.covenant = (l.covenant ?? []) as Covenant;
@@ -2676,6 +2768,7 @@ export class Game {
         this.boundaryRing.set(e.id, ring);
         continue;
       }
+      if (this.gone.has(r.presence)) continue;
       const def = PRESENCE_BY_ID.get(r.presence)!;
       // the Wanderer starts on the first cell of its circuit and walks the loop from there (WANDERER.md)
       const start = def.id === 'wanderer' ? this.circuitOf(r)?.[0] : undefined;
@@ -3459,7 +3552,7 @@ export class Game {
     this.hud.setMinimap(true);
     // the HUD names this place again on the next frame (updateLoop writes the zone label when it differs)
     if (t.to === 'dungeon') this.zone = 'sky';
-    this.hud.toast(t.to === 'sky' ? 'toast.skyEnter' : !fell ? 'toast.skyLeave' : this.fallLost ? 'toast.spiritFall' : 'toast.spiritFallNothing');
+    if (!this.waking) this.hud.toast(t.to === 'sky' ? 'toast.skyEnter' : !fell ? 'toast.skyLeave' : this.fallLost ? 'toast.spiritFall' : 'toast.spiritFallNothing');
     this.fallLost = 0;
     sfx3.rumble();
   }
@@ -10318,6 +10411,7 @@ export class Game {
   /** A presence whose exchange is complete leaves (owner, #640; the Trickster also when its trade is declined): it is removed
    *  from the world, so its silence leaves with it (owner decision on #65: the room returns to normal). */
   private releasePresence(e: Enemy) {
+    if (!isResident(e)) this.departed.add(e.def);
     if (!this.enemies.farewell(e)) this.particles.burst(e.body.x, e.body.y + 1.5, e.body.z, pal('bone.paper'), 14, 1.6, 0.06);
     this.bus.off(null, `actor:${e.id}`);
     this.actors.remove(e.id);
@@ -10693,6 +10787,7 @@ export class Game {
       this.hud.setRoom(this.floors.get(r.floor)!, r.id, this.visited, this.clearedRooms());
     }
     // A fast fall can already have registered this room; start the fight only when the fall is over.
+    if (r?.type === 'boss' && r.floor === LAST_FLOOR && !this.falling && !this.egoQueued && !this.egoPhase && this.egoGateReady) this.egoQueued = true;
     if (r?.type === 'boss' && !this.bossRooms.has(r.floor) && !this.falling) {
       this.activate(r.floor + 1);
       this.enterBossRoom(r);
@@ -11352,7 +11447,7 @@ export class Game {
     // time stays stopped only while the game is running or paused; any other screen ends it, nothing fired
     if (this.kairos.stopped && ((ctx !== 'play' && ctx !== 'paused') || this.transitioning || this.player.dead)) this.cancelKairos();
     this.beginRite(ctx);
-    this.showAchievement(ctx);
+    if (this.waking) this.welcomeBack(ctx); else this.showAchievement(ctx);
     const running = this.worldRuns(playing);
     this.frameZoom(ctx === 'play');
     this.hud.viewfinder(!!this.photo && ctx === 'play');

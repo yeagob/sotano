@@ -92,9 +92,9 @@ function settle(): Promise<void> {
 describe('classifyStored (RUN-SAVE §9.2)', () => {
   it.each([
     ['same versions', { runVersion: 1, genVersion: 46 }, 'resumable'],
-    ['lower run version', { runVersion: 0, genVersion: 46 }, 'discard'],
-    ['lower generator version', { runVersion: 1, genVersion: 45 }, 'discard'],
-    ['both lower', { runVersion: 0, genVersion: 40 }, 'discard'],
+    ['lower run version', { runVersion: 0, genVersion: 46 }, 'older'],
+    ['lower generator version', { runVersion: 1, genVersion: 45 }, 'older'],
+    ['both lower', { runVersion: 0, genVersion: 40 }, 'older'],
     ['higher run version', { runVersion: 2, genVersion: 46 }, 'readOnly'],
     ['higher generator version', { runVersion: 1, genVersion: 47 }, 'readOnly'],
     ['both higher', { runVersion: 2, genVersion: 47 }, 'readOnly'],
