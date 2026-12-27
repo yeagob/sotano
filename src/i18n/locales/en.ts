@@ -3,6 +3,7 @@
 // synergies, enemies, materials) are not repeated here: their English lives in their definitions.
 
 import type { Catalog } from '.';
+import { BESTIARY_EN } from './bestiary.en';
 import { SKY_PARTS_EN } from './sky';
 import { TEST_BENCH_EN } from './test-bench.en';
 
@@ -1510,6 +1511,7 @@ const messages = {
   'unit.crushTier': 'tier ≤ {n}',
   'unit.crushRate': '{n} per second',
   // ── the sky realm (docs/architecture/SKY.md §12): one part per package, never edited here ──
+  ...BESTIARY_EN,
   ...SKY_PARTS_EN.core,
   ...SKY_PARTS_EN.panda,
   ...SKY_PARTS_EN.koala,

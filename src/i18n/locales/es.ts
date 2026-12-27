@@ -5,6 +5,7 @@
 // Spanish name of the technique or public-domain work (docs/architecture/LOCALIZATION.md §5).
 
 import type { Catalog } from '.';
+import { BESTIARY_ES } from './bestiary.es';
 import { SKY_PARTS_ES } from './sky';
 import { TEST_BENCH_ES } from './test-bench.es';
 
@@ -1502,6 +1503,7 @@ export const ES: Catalog = {
     'unit.crushNone': 'ninguno',
     'unit.crushTier': 'nivel ≤ {n}',
     'unit.crushRate': '{n} por segundo',
+    ...BESTIARY_ES,
     ...SKY_PARTS_ES.core,
     ...SKY_PARTS_ES.panda,
     ...SKY_PARTS_ES.koala,
