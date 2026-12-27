@@ -10,7 +10,6 @@ Only the Elder keeps its place after its exchange; the other dwellers leave once
 
 | Document | Presence or system | Kind | Status |
 |---|---|---|---|
-| [VIGIL.md](VIGIL.md) | The Vigil, the guide of floor 0 (issue #1286) | Dweller | proposal |
 | [GARDENER.md](GARDENER.md) | The Gardener, on one seeded floor from 1 | Dweller | partly built |
 | WITNESS.md (deleted) | The Witness, the last conversation below floor 9 (built on the ninth floor) | Dweller | Removed by the owner, 2026-12-02 |
 | [ELDER.md](ELDER.md) | The Elder, on one seeded floor from 1 (the Ledger Halls are not built) | Dweller | partly built |

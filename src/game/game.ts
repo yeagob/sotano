@@ -9315,7 +9315,7 @@ export class Game {
         this.hud.presenceCard(`presence.${id}.name`, [id === 'boundary' ? 'presence.boundary.home.silent' : PRESENCE_TALK[id].silent]);
       }
     }
-    const light = this.vigil.where();
+    const light = this.vigil?.where();
     if (light && Math.abs(light.y - y) <= 2) {
       const away = Math.hypot(light.x - x, light.z - z);
       this.vigil.hear(polarity === 'positive', away, presenceReaction(polarity, away) === 'silence', !this.hud.bannerOpen && !this.input.modal);

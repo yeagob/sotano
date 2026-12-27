@@ -26,7 +26,7 @@ export const LAP_STOPS: readonly { at: number; for: number; view: number; line: 
 ];
 
 type Spot = readonly [number, number];
-export interface LapCue { line?: MessageKey; seconds?: number; fade?: 'out' | 'in'; done?: true }
+export interface LapCue { line?: MessageKey; hush?: true; fade?: 'out' | 'in'; done?: true }
 
 const eased = (x: number) => x < EDGE ? x * x / (2 * EDGE * (1 - EDGE)) : x > 1 - EDGE ? 1 - (1 - x) ** 2 / (2 * EDGE * (1 - EDGE)) : (x - EDGE / 2) / (1 - EDGE);
 const smooth = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
@@ -66,6 +66,7 @@ export class VigilLap {
   private t = 0;
   private spoken = -1;
   private leaving = -1;
+  private words = Infinity;
   private dark = false;
 
   constructor(route: readonly Spot[], private readonly floor: number, private readonly from: Pose, private readonly seat: Spot, private readonly still: boolean) {
@@ -96,7 +97,8 @@ export class VigilLap {
       if (shown !== this.spoken) {
         this.spoken = shown;
         this.dark = false;
-        cues.push({ fade: 'in' }, { line: LAP_STOPS[shown].line, seconds: STILL - LAP_FADE });
+        cues.push({ fade: 'in' }, { line: LAP_STOPS[shown].line });
+        this.words = (shown + 1) * STILL - LAP_FADE;
       }
       if (left <= LAP_FADE && !this.dark && shown < LAP_STOPS.length - 1) { this.dark = true; cues.push({ fade: 'out' }); }
     } else {
@@ -104,9 +106,11 @@ export class VigilLap {
       while (next + 1 < LAP_STOPS.length && this.t >= LAP_STOPS[next + 1].at) next++;
       if (next !== this.spoken) {
         this.spoken = next;
-        cues.push({ line: LAP_STOPS[next].line, seconds: LAP_STOPS[next].for });
+        cues.push({ line: LAP_STOPS[next].line });
+        this.words = LAP_STOPS[next].at + LAP_STOPS[next].for;
       }
     }
+    if (this.t >= this.words) { this.words = Infinity; cues.push({ hush: true }); }
     if (this.t >= LAP_SECONDS - LAP_FADE && this.stop()) cues.push({ fade: 'out' });
     return cues;
   }

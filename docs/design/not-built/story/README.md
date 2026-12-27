@@ -8,7 +8,6 @@ Every document here is undecided or an idea. The owner decides the open ones; th
 
 | Document | Status | Contents |
 |---|---|---|
-| [DREAM-OF-AWAKENING.md](DREAM-OF-AWAKENING.md) | Status: premise decided, the rest proposed (issue #1286) | The dream, the guide of floor 0 and its words, what death and the ending mean, and the lines the Ego changes |
 | [ENDGAME.md](ENDGAME.md) | Status: open question | How the run ends, what the bottom and the top connect to, and the place or event of the endgame |
 | [THE-SKY-MEANING.md](THE-SKY-MEANING.md) | Status: open question | What the sky above the tree means, and how silence connects with heaven |
 | [PROTAGONIST.md](PROTAGONIST.md) | Status: open question (story question 1) | Who the player is, and whether the person is ever shown |

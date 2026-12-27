@@ -1,8 +1,8 @@
 # The dream of awakening
 
-Up: [not-built story](README.md) · Issues [#1286](https://github.com/yeagob/sotano/issues/1286), [#1285](https://github.com/yeagob/sotano/issues/1285), [#1284](https://github.com/yeagob/sotano/issues/1284)
+Up: [built story](README.md) · Issues [#1286](https://github.com/yeagob/sotano/issues/1286), [#1285](https://github.com/yeagob/sotano/issues/1285), [#1284](https://github.com/yeagob/sotano/issues/1284)
 
-Status: the premise is decided (owner, 2026-12-27). The approach, the guide and every line below are **proposed, waiting for the owner**. Nothing here is in the game.
+Status: the premise, approach A and the guide are decided (owner, 2026-12-27). Built: the guide, its words, the lap, the words of death, the Ego and the ending. Not built here: the opening and the two voices of the ending ([#1285](https://github.com/yeagob/sotano/issues/1285)), and the home with its chalk ([#1287](https://github.com/yeagob/sotano/issues/1287)).
 
 ## 1. The premise (decided)
 
@@ -12,7 +12,7 @@ The protagonist falls asleep in the world they already know and enters a dream. 
 
 | Approach | The guide | For | Against |
 |---|---|---|---|
-| **A. The light left on** (recommended) | **The Vigil** (La Vela): the night light by the bed, which stays lit while you sleep | One object joins the bedroom, the home, death and the ending. The ending already says "The light doesn't stay here. Carry it with you", and the Ego already says "The light is the same on either side" | It needs a small new being |
+| **A. The light left on** (chosen) | **The Vigil** (La Vela): the night light by the bed, which stays lit while you sleep | One object joins the bedroom, the home, death and the ending. The ending already says "The light doesn't stay here. Carry it with you", and the Ego already says "The light is the same on either side" | It needs a small new being |
 | **B. The house speaks** | No body: the Roots talk through their walls | No new model | The walls already carry the book, so the guide would be one more text. No face for the goal |
 | **C. The one who already woke** | The protagonist, awake, waiting inside the dream | A strong turn at the end | It shows a protagonist who is faceless by rule, and steps on the Shadow, which is already the player's silhouette |
 
@@ -36,7 +36,7 @@ The game never says what true reality looks like. It shows the eyes opening, and
 ## 4. The guide: The Vigil
 
 - **Name.** ES **La Vela**, EN **The Vigil**. In Spanish *vela* is a candle, and *estar en vela* is to stay awake; in English a vigil is a night spent awake, often by a light.
-- **Who it is.** The part of you that does not sleep. It is a Presence in the sense of [the presences](../../built/presences/README.md): it offers and never orders, and it is not a god, a spirit of the dead or a person. It is neither the mother nor the child of the opening.
+- **Who it is.** The part of you that does not sleep. It is a Presence in the sense of [the presences](../presences/README.md): it offers and never orders, and it is not a god, a spirit of the dead or a person. It is neither the mother nor the child of the opening.
 - **How it speaks.** Short sentences, calm, a little humour. It never explains controls: the walls do.
 - **Where it is.** In the start room, in sight of the spawn, off the path to the way down. It is the only being met on every run.
 - **What it does.** It says the goal, offers a lap of the house and keeps the light on. It gives no items and asks for nothing.
@@ -107,13 +107,13 @@ Coming near it again offers the lap, from the second arrival on, and nothing els
 
 ### The true awakening
 
-The four lines of [Unity](../../built/levels/totality/ILLUMINATION.md) stay word for word. Only what follows them changes.
+The four lines of [Unity](../levels/totality/ILLUMINATION.md) stay word for word. Only what follows them changes.
 
 | Moment | Español | English |
 |---|---|---|
 | The return button (`sun.finale.return`) | Abrir los ojos | Open your eyes |
-| The voice of the first night | Buenos días. | Good morning. |
-| The child's voice | Buenos días. | Good morning. |
+| The voice of the first night, written on the light until its recording exists | Buenos días. | Good morning. |
+| The child's voice, the same | Buenos días. | Good morning. |
 
 Then the light becomes the light of the next run, as today.
 
@@ -141,9 +141,3 @@ The tenth moment already asks "¿Cómo recibirás lo que viene?" and offers "Con
 - The awakening is a metaphor. No line tells a player to seek death to wake up: death is always the way back to the old world, never the way out.
 - The dream does not cancel what happens in it. The friends, the practices and the lessons are real for the player.
 - Public notes and the changelog do not tell the arc.
-
-## 9. Open questions
-
-1. The approach and the guide's identity (recommended: A, The Vigil).
-2. The guide's design ([its look](../presences/VIGIL.md)).
-3. Whether the lap of the house is a lucid flight, still views or is left out (recommended: the flight, offered from the second arrival on).

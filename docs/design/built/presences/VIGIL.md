@@ -1,0 +1,38 @@
+# The Vigil
+
+Up: [built presences](README.md) · Its story and its words: [the dream of awakening](../story/DREAM-OF-AWAKENING.md)
+
+La Vela in Spanish. The guide of floor 0: the night light of the bedroom, awake inside the dream. The owner chose [the little house with the flame inside](vigil/lantern.webp) on 2026-12-27 over [a candlestick](vigil/candlestick.webp) and [a blanket keeper](vigil/keeper.webp) (issue [#1286](https://github.com/yeagob/sotano/issues/1286)).
+
+## Where it stands
+
+In the start room, beside the south door, at x 4.4, z 6.5 of the room, facing the spawn. If that cell is taken it stands on the nearest free one. It covers no panel and leaves the door free. It has a body the player cannot walk through, takes no damage, and is not counted in the bestiary, the codex or the achievements. It is not written in the run save: it is placed again with the floor.
+
+## How it moves
+
+- **At rest** the flame breathes slowly and nods, as if it were about to fall asleep.
+- **A good intention** makes it rise and brighten, and the house tips its roof like a hat.
+- **A bad intention** within two blocks makes it small, with the shutters half closed, until a good one passes within eight blocks. It says one line about it, once a run. It never goes out.
+- **In the lap of the house** the flame leaves the house and flies ahead of the view.
+
+## When it speaks
+
+| Moment | What it does |
+|---|---|
+| The first new run of a save | Five cards, one after another. Confirm reads on; Escape or B closes them all. Read or closed, they do not come back |
+| A later new run | At most one line, on a notice that does not stop the player |
+| Continue | Nothing |
+| The player stands within 1.7 blocks, from the second run on | It offers the lap, once a run |
+| A good intention lands within 1.7 blocks | It offers the lap again |
+
+## The lap
+
+30 seconds round the ring, through the walls, and back to the same spot. The run does not move while it lasts: no clock, no room visited, nothing saved. Any key, button or tap ends it. With reduced motion it is six still views, five seconds each, with a soft fade between them.
+
+## Code and tests
+
+`src/content/presences/vigil.ts` and `vigil-light.ts` (its definition, words and model), `src/game/vigil-keeper.ts` (when it speaks), `src/game/vigil-lap.ts` (the path), `src/render/vigil-flame.ts` (the flame in flight), `tests/vigil.test.ts`. The save keeps `vigil` in [the record](../progression/SAVE.md).
+
+## Not built
+
+The home of [#1287](https://github.com/yeagob/sotano/issues/1287) keeps a stump for it on the same spot, 0.54 blocks above the floor.

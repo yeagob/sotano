@@ -6,7 +6,7 @@ import { VigilFlame } from '../render/vigil-flame';
 import type { FloorResult } from '../world/floor';
 import type { Pose } from './chakra-ceremony';
 import { standingSpot } from './checkpoint';
-import { LAP_FADE, lapRoute, VigilLap } from './vigil-lap';
+import { LAP_FADE, LAP_SECONDS, lapRoute, VigilLap } from './vigil-lap';
 
 const WELCOME_WAIT = 1.2;
 const LINE_WAIT = 1.5;
@@ -133,7 +133,8 @@ export class VigilKeeper {
     if (!lap) return;
     if (press && lap.seconds > LAP_GRACE && lap.stop()) this.host.fade('out', LAP_FADE);
     for (const cue of lap.step(dt)) {
-      if (cue.line) this.host.say(cue.line, undefined, cue.seconds);
+      if (cue.line) this.host.say(cue.line, undefined, LAP_SECONDS);
+      if (cue.hush) this.host.hush();
       if (cue.fade) this.host.fade(cue.fade, LAP_FADE);
       if (cue.done) { this.endLap(); this.host.fade('in', LAP_FADE); return; }
     }

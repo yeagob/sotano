@@ -1,6 +1,6 @@
 # The first page: the house and its pictures
 
-Up: [planned Roots work](README.md) · The house: `HOME.md`, on the branch of issue #1287 · The dream: [DREAM-OF-AWAKENING](../../story/DREAM-OF-AWAKENING.md) (issue #1286)
+Up: [planned Roots work](README.md) · The house: `HOME.md`, on the branch of issue #1287 · The dream: [DREAM-OF-AWAKENING](../../../built/story/DREAM-OF-AWAKENING.md) (issue #1286)
 
 Status: the page is decided (owner, 2026-12-27); its words are **proposed, waiting for the owner**. Nothing here is in the game.
 
