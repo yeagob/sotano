@@ -110,13 +110,30 @@ async function play() {
     const s = r.plans.floors[floor].seat;
     b.x = s.x + 0.5; b.y = s.y + (d.def.hover ?? 0); b.z = s.z + 0.5;
     const clear = (x, y, z) => { let hit = 0; const nx = (z - b.z), nz = (b.x - x), n = Math.hypot(nx, nz); for (const h of [0.1, 1.2, 2.3, 3.4]) for (const s of [-2, -1.2, 0, 1.2, 2]) for (let k = 0; k < 40; k++) { const u = k / 40, tx = b.x + nx / n * s, tz = b.z + nz / n * s; if (w.solid(Math.floor(x + (tx - x) * u), Math.floor(y + (b.y + h - y) * u), Math.floor(z + (tz - z) * u))) hit++; } return hit; };
-    let best = null;
+    const home = { x: b.x, y: b.y, z: b.z }, solid = (x, y, z) => w.solid(Math.floor(x), Math.floor(y), Math.floor(z));
+    const find = () => { let best = null;
     for (const dist of [8.5, 7.5, 6.5]) for (const dy of [1.2, 0.4, 2.2, 3.2]) for (let k = 0; k < 48; k++) {
       const a = k / 48 * 2 * Math.PI, x = b.x + Math.sin(a) * dist, z = b.z + Math.cos(a) * dist, y = b.y + dy;
       const free = !w.solid(Math.floor(x), Math.floor(y), Math.floor(z)) && !w.solid(Math.floor(x), Math.floor(y + 1.6), Math.floor(z));
       const cost = clear(x, y + 1.6, z) + (free ? 0 : 99) + Math.abs(dy - 1.2);
       if (!best || cost < best.cost) best = { x, y, z, a, cost };
     }
+    return best; };
+    let best = find();
+    const spots = [];
+    for (let dx = -9; dx <= 9; dx++) for (let dz = -9; dz <= 9; dz++) for (let dy = -4; dy <= 4; dy++) spots.push([dx, dy, dz]);
+    spots.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
+    for (const [dx, dy, dz] of best.cost > 5 ? spots : []) {
+      const x = home.x + dx, y = home.y + dy, z = home.z + dz;
+      let flat = true;
+      for (let i = -1; i <= 1 && flat; i++) for (let j = -1; j <= 1 && flat; j++) { if (!solid(x + i, y - 0.5, z + j)) flat = false; for (let h = 0; h < 4; h++) if (solid(x + i, y + h + 0.1, z + j)) flat = false; }
+      if (!flat) continue;
+      b.x = x; b.y = y; b.z = z;
+      const spot = find();
+      if (spot.cost < best.cost) best = { ...spot, moved: [dx, dy, dz] };
+      if (best.cost <= 1) break;
+    }
+    b.x = home.x + (best.moved?.[0] ?? 0); b.y = home.y + (best.moved?.[1] ?? 0); b.z = home.z + (best.moved?.[2] ?? 0);
     const at = { x: b.x, y: b.y, z: b.z };
     g.teleport(best.x, best.y, best.z);
     c.update = () => {};

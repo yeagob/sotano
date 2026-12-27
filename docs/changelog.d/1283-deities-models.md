@@ -4,6 +4,7 @@
 - **The Koala, redesigned (src/sky/creatures/deities/koala-model.ts)**: fluffy ears, a big soft nose and a branch of its own to sit on. As your positive intentions reach it, it lets go of the trunk, one arm and then the other. It also smiles and warns with its whole body. Proposed, waiting for the owner's review.
 - **The Elephant, redesigned (src/sky/creatures/deities/elephant-model.ts)**: round ears that beat, and a jointed trunk that tells you what comes next: curled for water, swung to the side for a swat, holding a stone, reaching out for you. Proposed, waiting for the owner's review.
 - **The Lion, redesigned (src/sky/creatures/deities/lion-model.ts)**: a layered sunburst mane, big soft paws and a face that yawns, stares and smiles with a raised paw; every attack starts from its own pose. Proposed, waiting for the owner's review.
+- **The Horse, redesigned (src/sky/creatures/deities/horse-model.ts)**: a neck of its own, a blaze, a mane that frames the head and faceted hooves; it rears, rolls, whinnies, scrapes the ground or snakes its neck before each attack. Proposed, waiting for the owner's review.
 - **The guardian you meet first is no longer grey (src/sky/render/creature-view.ts)**: it could be drawn with the dark of the rooms below. It now keeps its colours in the sky.
 
 Issue: https://github.com/yeagob/sotano/issues/1283
