@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`panda, the redesigned deity > keeps the part names the frozen model had, or lists the ones it replaced 1`] = `[]`;

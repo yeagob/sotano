@@ -19,7 +19,6 @@
 
 import { KNOCKBACK_PAINT } from '../../hindrances/knockback';
 import { hazardOwner } from '../../hindrances/runner';
-import { HOLDER } from '../../render/creature-view';
 import { RALLY } from '../deity';
 import {
   type ChaseSpec,
@@ -29,7 +28,7 @@ import {
 import { DEITY_WORDS } from './words';
 import { PANDA_BODY, PANDA_HEAD, posePanda } from './panda-model';
 
-export { PANDA_BODY, PANDA_HEAD, atRest, posePanda, type PandaPose } from './panda-model';
+export { PANDA_BODY, PANDA_HEAD, posePanda, type PandaPose } from './panda-model';
 
 export const PANDA_CHASE: ChaseSpec = {
   keep: 8, near: 4.5, lift: 3.5, speed: 3.5, dash: 9, orbit: 0.3, dodge: 3.5, cool: 1.5, counter: 1, answer: 5,
@@ -792,18 +791,6 @@ function progress(parts: Parts, ratio: number, show?: DeityShow) {
     core: m.core, tell: tell?.id ?? null, u: tell ? (m.clock - tell.start) / len : 0,
     still: m.ctx.still() > 0.3, won: m.won,
   }, m.clock, show);
-  // the body turns slowly to the player (the inner group, so the gold marks on the holder stay where they landed)
-  const inner = parts.get(HOLDER)?.children[0];
-  if (!inner) return;
-  const dt = Math.max(0, Math.min(0.1, m.clock - m.drawn));
-  m.drawn = m.clock;
-  const p = m.ctx.host.player().body, d = m.ctx.deity.body;
-  let diff = Math.atan2(p.x - d.x, p.z - d.z) - m.yaw;
-  while (diff > Math.PI) diff -= 2 * Math.PI;
-  while (diff < -Math.PI) diff += 2 * Math.PI;
-  m.yaw += diff * Math.min(1, dt * (m.core === 'Idle' ? 0.5 : 1.5));
-  const lean = m.core === 'Recovering' ? -0.22 : m.core === 'Napping' ? 0.12 : 0;
-  inner.rotation.set(lean, m.yaw, 0, 'YXZ');
 }
 
 // ───────────────────────── the def ─────────────────────────
