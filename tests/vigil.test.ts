@@ -121,18 +121,37 @@ describe('the guide in the start room', () => {
     expect(log.filter(l => l === 'fade out')).toHaveLength(still ? 6 : 1);
   });
 
-  it.each([false, true])('guides the opening from the spawn to the way down, on any save (still views: %s)', still => {
+  it.each([false, true])('guides the opening west round the house, to the way down and back to the spawn (still views: %s)', still => {
     const { keeper, log } = table(undefined, still);
-    expect(keeper.guide()).toBe(true);
-    const start = keeper.view!;
-    if (!still) expect([start.x, start.z]).toEqual([119.5, 92.5]);
-    let last = start, t = 0;
-    while (keeper.walking && t < 60) { last = keeper.view!; keeper.step(0.05, false); t += 0.05; }
+    const said: string[] = [];
+    expect(keeper.guide({ say: line => said.push(line), done: () => said.push('done') })).toBe(true);
+    if (!still) expect(keeper.view).toEqual(keeper.greeting);
+    let last = keeper.view!, t = 0, west = Infinity, south = -Infinity;
+    while (keeper.walking && t < 60) {
+      last = keeper.view!;
+      if (t < 8) west = Math.min(west, last.x);
+      south = Math.max(south, last.z);
+      keeper.step(0.05, false);
+      t += 0.05;
+    }
     expect(t).toBeLessThanOrEqual(HOME_WALK.seconds + 0.2);
-    expect(Math.hypot(last.x - 119.5, last.z - 101.5)).toBeLessThan(4.5);
-    expect(last.pitch).toBeLessThan(-0.4);
-    expect(log.filter(l => l.startsWith('presence'))).toEqual(HOME_WALK.stops.map(s => s.line));
-    expect(log).not.toContain('ask');
+    expect(west).toBeLessThan(110);
+    expect(south).toBeGreaterThan(96.5);
+    expect(Math.hypot(last.x - 119.5, last.z - 92.5)).toBeLessThan(0.01);
+    expect(last.pitch).toBeCloseTo(0, 2);
+    expect(said).toEqual([...HOME_WALK.stops.map(s => s.line), 'done']);
+    expect(log.filter(l => !l.startsWith('fade'))).toEqual([]);
+  });
+
+  it('leaves the walk at once when the opening is skipped', () => {
+    const { keeper, log } = table();
+    const said: string[] = [];
+    keeper.guide({ say: line => said.push(line), done: () => said.push('done') });
+    keeper.step(0.5, false);
+    keeper.endLap();
+    expect(keeper.walking).toBe(false);
+    expect(said).toEqual([HOME_WALK.stops[0].line]);
+    expect(log).toEqual([]);
   });
 
   it('ends the lap with any key', () => {

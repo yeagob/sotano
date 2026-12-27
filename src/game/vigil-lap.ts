@@ -18,7 +18,7 @@ const SINK = 2.6;
 const ROUTE = ['roots-hall', 'roots-step', 'roots-dig', 'roots-mend', 'roots-pit', 'roots-bridge', 'roots-seal', 'roots-crates', 'roots-spring', 'roots-gift', 'roots-hall', 'roots-door'];
 
 export interface LapStop { at: number; for: number; view: number; line: MessageKey }
-export interface LapScript { seconds: number; travel: number; stops: readonly LapStop[]; hole?: true }
+export interface LapScript { seconds: number; travel: number; stops: readonly LapStop[]; back?: number }
 
 export const LAP_STOPS: readonly LapStop[] = [
   { at: 0, for: 4.6, view: 2, line: 'presence.vigil.lap.start' },
@@ -31,7 +31,7 @@ export const LAP_STOPS: readonly LapStop[] = [
 export const HOUSE_LAP: LapScript = { seconds: LAP_SECONDS, travel: LAP_SECONDS, stops: LAP_STOPS };
 
 export const HOME_WALK: LapScript = {
-  seconds: 38, travel: 28, hole: true,
+  seconds: 38, travel: 28, back: 31.6,
   stops: [
     { at: 0.4, for: 4, view: 0, line: 'presence.vigil.walk.home' },
     { at: 5, for: 5, view: 5, line: 'presence.vigil.walk.lap' },
@@ -50,9 +50,11 @@ const smooth = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
-export function lapRoute(rooms: readonly Pick<RoomInfo, 'template' | 'x0' | 'z0'>[]): Spot[] | null {
+const WEST_ROUTE = [...ROUTE.slice(0, -1).reverse(), ROUTE[ROUTE.length - 1]];
+
+export function lapRoute(rooms: readonly Pick<RoomInfo, 'template' | 'x0' | 'z0'>[], west = false): Spot[] | null {
   const out: Spot[] = [];
-  for (const name of ROUTE) {
+  for (const name of west ? WEST_ROUTE : ROUTE) {
     const r = rooms.find(q => q.template.startsWith(name));
     if (!r) return null;
     out.push([r.x0 + 6.5, r.z0 + 3.5]);
@@ -86,7 +88,7 @@ export class VigilLap {
   private words = Infinity;
   private dark = false;
 
-  constructor(route: readonly Spot[], private readonly floor: number, private readonly from: Pose, private readonly seat: Spot, private readonly still: boolean, private readonly script: LapScript = HOUSE_LAP) {
+  constructor(route: readonly Spot[], private readonly floor: number, private readonly from: Pose, private readonly seat: Spot, private readonly still: boolean, private readonly script: LapScript = HOUSE_LAP, private readonly to: Pose = from) {
     this.path = softened(route);
     for (let i = 1; i < this.path.length; i++) {
       this.run.push(this.run[i - 1] + Math.hypot(this.path[i][0] - this.path[i - 1][0], this.path[i][1] - this.path[i - 1][1]));
@@ -130,6 +132,7 @@ export class VigilLap {
       }
     }
     if (this.t >= this.words) { this.words = Infinity; cues.push({ hush: true }); }
+    if (this.script.back !== undefined) return this.t >= this.script.seconds ? [...cues, { done: true }] : cues;
     if (this.t >= this.script.seconds - LAP_FADE && this.stop()) cues.push({ fade: 'out' });
     return cues;
   }
@@ -146,9 +149,21 @@ export class VigilLap {
 
   private get gone(): number { return eased(Math.min(1, this.clock / this.script.travel)) * (this.run[this.run.length - 1] - LEAD); }
 
-  private get sunk(): number { return this.script.hole ? smooth((this.clock - this.script.travel + SINK) / SINK) : 0; }
+  private get sunk(): number { return this.script.back === undefined ? 0 : smooth((this.clock - this.script.travel + SINK) / SINK); }
+
+  private get returned(): number {
+    const { back, seconds } = this.script;
+    return back === undefined ? 0 : smooth((this.clock - back) / (seconds - back));
+  }
 
   get flame(): { x: number; y: number; z: number; face: number } {
+    const out = this.flight, k = this.returned;
+    if (!k) return out;
+    const [x, z] = this.seat;
+    return { x: mix(out.x, x, k), y: mix(out.y, this.floor + 0.4, k), z: mix(out.z, z, k), face: turn(out.face, Math.atan2(this.to.x - x, this.to.z - z), k) };
+  }
+
+  private get flight(): { x: number; y: number; z: number; face: number } {
     const s = this.clock, d = this.gone;
     const [ax, az] = this.place(d), [bx, bz] = this.place(d + LEAD), k = this.still ? 1 : smooth(s / JOIN);
     const lift = this.still ? 0 : 0.16 * Math.sin(this.t * 2.1);
@@ -159,8 +174,14 @@ export class VigilLap {
   }
 
   get view(): Pose {
+    const out = this.gaze, to = this.to, k = this.returned;
+    if (!k) return out;
+    return { x: mix(out.x, to.x, k), y: mix(out.y, to.y, k), z: mix(out.z, to.z, k), yaw: turn(out.yaw, to.yaw, k), pitch: mix(out.pitch, to.pitch, k) };
+  }
+
+  private get gaze(): Pose {
     const s = this.clock, d = this.gone;
-    const [x, z] = this.place(d), [tx, tz] = this.place(d + LEAD), flame = this.flame;
+    const [x, z] = this.place(d), [tx, tz] = this.place(d + LEAD), flame = this.flight;
     const y = this.floor + EYE + (this.still ? 0 : 0.12 * Math.sin(s * 1.3));
     const yaw = Math.atan2(x - tx, z - tz), pitch = Math.atan2(flame.y + AIM * (1 - this.sunk) - y, Math.hypot(tx - x, tz - z));
     if (this.still) return { x, y, z, yaw, pitch };

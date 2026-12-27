@@ -31,7 +31,7 @@ In the start room, beside the south door, at x 4.4, z 6.5 of the room, facing th
 
 ## The guided walk of the opening
 
-38 seconds, for the opening of [#1285](https://github.com/yeagob/sotano/issues/1285): the flame leaves the house, takes the view round the same ring, and sinks until it hovers over the way down. Then the view returns to the spawn. `VigilKeeper.guide()` starts it and any key ends it. With reduced motion it is six still views. Nothing calls it yet: the opening is on its own branch.
+38 seconds, for the opening of [#1285](https://github.com/yeagob/sotano/issues/1285): the flame leaves the house, takes the view round the ring by the west, as the chalk footprints go, and sinks until it hovers over the way down. Then the view backs to the spawn and the flame sits in its house again, with no fade. `VigilKeeper.guide()` starts it and hands each line to the opening as it is due; `endLap()` leaves it at once. With reduced motion it is six still views. Nothing calls it yet: the opening is on its own branch.
 
 ## Code and tests
 

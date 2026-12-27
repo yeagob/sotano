@@ -6,13 +6,14 @@ import { VigilFlame } from '../render/vigil-flame';
 import type { FloorResult } from '../world/floor';
 import type { Pose } from './chakra-ceremony';
 import { standingSpot } from './checkpoint';
-import { HOME_WALK, HOUSE_LAP, LAP_FADE, lapRoute, VigilLap, type LapScript } from './vigil-lap';
+import { HOME_WALK, HOUSE_LAP, LAP_FADE, LAP_SECONDS, lapRoute, VigilLap, type LapScript } from './vigil-lap';
 
 const WELCOME_WAIT = 1.2;
 const LINE_WAIT = 1.5;
 const LAP_GRACE = 0.6;
 const WALK_EYE = 1.62;
 const WALK_AIM = 0.95;
+const WALK_HOME = 4;
 
 export interface VigilHost {
   readonly root: THREE.Object3D;
@@ -36,6 +37,8 @@ export interface VigilHost {
   onLap(on: boolean): void;
 }
 
+export interface WalkCues { say(line: MessageKey): void; done(): void }
+
 export class VigilKeeper {
   private being: Enemy | null = null;
   private floor: FloorResult | null = null;
@@ -46,6 +49,7 @@ export class VigilKeeper {
   private hushed = false;
   private page = -1;
   private lap: VigilLap | null = null;
+  private cues: WalkCues | null = null;
   private flame: VigilFlame | null = null;
   asking = false;
 
@@ -127,14 +131,23 @@ export class VigilKeeper {
 
   answer(accept: boolean) {
     this.asking = false;
-    if (accept) this.beginLap(HOUSE_LAP, this.host.eye());
+    if (accept) this.beginLap(HOUSE_LAP);
   }
 
-  guide(): boolean {
+  get greeting(): Pose | null {
     const e = this.being;
-    if (!e || !this.floor || this.lap) return false;
+    if (!e || !this.floor) return null;
     const [x, floor, z] = this.floor.spawn, y = floor + WALK_EYE;
-    this.beginLap(HOME_WALK, { x, y, z, yaw: Math.atan2(x - e.body.x, z - e.body.z), pitch: Math.atan2(e.body.y + WALK_AIM - y, Math.hypot(e.body.x - x, e.body.z - z)) });
+    return { x, y, z, yaw: Math.atan2(x - e.body.x, z - e.body.z), pitch: Math.atan2(e.body.y + WALK_AIM - y, Math.hypot(e.body.x - x, e.body.z - z)) };
+  }
+
+  guide(cues: WalkCues): boolean {
+    const from = this.greeting;
+    if (!from || this.lap) return false;
+    const eye = this.host.eye();
+    this.cues = cues;
+    this.beginLap(HOME_WALK, from, Math.hypot(eye.x - from.x, eye.y - from.y, eye.z - from.z) <= WALK_HOME ? eye : from);
+    if (!this.lap) this.cues = null;
     return this.walking;
   }
 
@@ -143,10 +156,15 @@ export class VigilKeeper {
     if (!lap) return;
     if (press && lap.seconds > LAP_GRACE && lap.stop()) this.host.fade('out', LAP_FADE);
     for (const cue of lap.step(dt)) {
-      if (cue.line) this.host.say(cue.line, undefined, HOME_WALK.seconds);
-      if (cue.hush) this.host.hush();
+      if (cue.line) { if (this.cues) this.cues.say(cue.line); else this.host.say(cue.line, undefined, LAP_SECONDS); }
+      if (cue.hush && !this.cues) this.host.hush();
       if (cue.fade) this.host.fade(cue.fade, LAP_FADE);
-      if (cue.done) { this.endLap(); this.host.fade('in', LAP_FADE); return; }
+      if (cue.done) {
+        const cues = this.cues;
+        this.endLap();
+        if (cues) cues.done(); else this.host.fade('in', LAP_FADE);
+        return;
+      }
     }
     this.flame?.update(dt, lap.flame);
   }
@@ -157,6 +175,7 @@ export class VigilKeeper {
     this.flame?.dispose();
     this.flame = null;
     this.showFlame(true);
+    if (this.cues) { this.cues = null; return; }
     this.host.hush();
     this.host.onLap(false);
   }
@@ -187,13 +206,13 @@ export class VigilKeeper {
     this.host.ask(VIGIL_NAME);
   }
 
-  private beginLap(script: LapScript, from: Pose) {
-    const e = this.being, route = this.floor && lapRoute(this.floor.rooms);
+  private beginLap(script: LapScript, from = this.host.eye(), to = from) {
+    const e = this.being, route = this.floor && lapRoute(this.floor.rooms, script === HOME_WALK);
     if (!e || !route) return;
-    this.lap = new VigilLap(route, e.body.y, from, [e.body.x, e.body.z], this.host.still(), script);
+    this.lap = new VigilLap(route, e.body.y, from, [e.body.x, e.body.z], this.host.still(), script, to);
     this.flame = new VigilFlame(this.host.root);
     this.showFlame(false);
-    this.host.onLap(true);
+    if (!this.cues) this.host.onLap(true);
   }
 
   private showFlame(on: boolean) {
