@@ -1717,8 +1717,8 @@ export class Game {
       projectiles: this.enemies.pressure().projectiles,
       blasts: this.blasts.pending,
       delayed: this.spits.length + (this.returning ? 1 : 0),
-      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo || this.pendingShed || !!this.pendingHeldChoice || this.vigil.asking,
-      rite: this.rite.active || this.vigil.walking || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
+      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo || this.pendingShed || !!this.pendingHeldChoice || !!this.vigil?.asking,
+      rite: this.rite.active || this.vigil?.walking || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
       timeScale: this.timeScale,
     };
   }
@@ -2561,7 +2561,7 @@ export class Game {
   }
 
   private riteMayBegin(ctx: string): boolean {
-    if (ctx !== 'play' || this.rite.active || this.vigil.walking || !this.rite.waiting || !this.keeper.live || !this.below) return false;
+    if (ctx !== 'play' || this.rite.active || this.vigil?.walking || !this.rite.waiting || !this.keeper.live || !this.below) return false;
     // The frame's input context predates Tab/Escape and touch actions. Check current overlays before taking control.
     if (this.paused || !this.worldRuns() || this.hud.bannerOpen || this.gate.busy || this.restartT > 0 || this.revealT >= 0) return false;
     return !this.player.dead && !this.kairos.stopped && !this.photo && this.startRoom() !== null;
@@ -2621,7 +2621,7 @@ export class Game {
   }
 
   private ritePose(): Pose | null {
-    if (this.vigil.view) return this.vigil.view;
+    if (this.vigil?.view) return this.vigil?.view;
     const start = this.startRoom();
     if (!this.rite.active || !start) return null;
     const p = this.player, e = p.eye;
@@ -9830,7 +9830,7 @@ export class Game {
 
   private resolvePresenceOffer(accept: boolean) {
     if (this.pendingRebirth) { this.resolveRebirth(accept); return; }
-    if (this.vigil.asking) { this.resolveLap(accept); return; }
+    if (this.vigil?.asking) { this.resolveLap(accept); return; }
     if (this.pendingLetGo) { this.resolveLetGo(accept); return; }
     if (this.pendingShed) { this.resolveShed(accept); return; }
     if (this.pendingTravel) { this.resolveTravel(accept); return; }
@@ -11420,8 +11420,8 @@ export class Game {
     }
     this.deadT = this.player.dead ? this.deadT + dt : 0;
     const playing = inp.playing || this.simulateUnlocked;
-    if (this.vigil.walking && !playing) this.vigil.endLap();
-    const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.vigil.walking ? 'rite' : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
+    if (this.vigil?.walking && !playing) this.vigil.endLap();
+    const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.vigil?.walking ? 'rite' : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
     if(ctx==='play') this.updateEgoJournal(dt);
     // the press that closed the practice card on its release is the card's: its actions wait until it is up, so the
     // click (a mouse press, or a touch tap that came with it) fires nothing in the play that follows (#552)
@@ -11512,7 +11512,7 @@ export class Game {
     } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {
       // Back in the middle of one of the Elder's pages: the encounter ends with nothing given (ELDER.md)
       this.leaveElder();
-    } else if (ctx === 'prompt' && this.vigil.talking && inp.hit('back')) this.vigil.leaveWords();
+    } else if (ctx === 'prompt' && this.vigil?.talking && inp.hit('back')) this.vigil.leaveWords();
     if (ctx === 'play' || ctx === 'paused' || ctx === 'inventory') {
       const by = inp.hitBy('inventory');
       if (by) this.hud.screenKey(this, by);
@@ -11571,7 +11571,7 @@ export class Game {
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
     // the sandbox moves in fixed steps, one per frame, so a session can be replayed
     if (this.rite.active) this.guard('simulate', () => this.riteFrame(dt));
-    else if (this.vigil.walking) this.guard('simulate', () => this.vigil.step(dt, inp.pressedAny));
+    else if (this.vigil?.walking) this.guard('simulate', () => this.vigil.step(dt, inp.pressedAny));
     else if (running && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
     // Walk Slowly: the sound follows the slowed world; menus, pauses and Kairos's stop sound as they always did
     setWorldTimeScale(running && !this.paused && !this.kairos.stopped ? this.timeScale : 1);
@@ -11958,7 +11958,7 @@ export class Game {
     this.updateMissiles(dt);
     this.enemyElements(dt);
     if (below && !this.sandbox) this.updateHabitats(dt);
-    this.vigil.update(dt, this.player.body, this.vigilCalm());
+    this.vigil?.update(dt, this.player.body, this.vigilCalm());
     // the room the enemies read as the player's (issue #471), read now so the projections act on the room the body is in
     // this frame: trackPlace counts the room change later in the frame. It also covers a loaded run, which enters its
     // room without a room change and would leave the player with no room.
