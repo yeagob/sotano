@@ -132,7 +132,7 @@ import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items
 import { validateCatalogue, validateItem } from '../items/validate';
 import { CUBE_HIT_SPEED, DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
 import { RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight, rapportSparkColor, unpackCharge } from '../physics/rapport-charge';
-import { raycastVoxels, type VoxelHit } from '../physics/raycast';
+import { rayBox, raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { castHook, HOOK_RANGE, hookMiss, missPoint, ropeHolds, TIE_Y } from '../physics/grapple';
 import { rightButtonVerb } from '../input/context-button';
 import { GrappleRopeView } from '../render/grapple-rope';
@@ -188,7 +188,7 @@ import {
   type DungeonPlan,
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
-import { JOURNEY_ANCHOR, JOURNEY_ID, OUTER_LANDMARK_KEYS, outerChestAnchors, outerPracticeAnchors, stationWidth } from '../world/outer-landmark';
+import { JOURNEY_ANCHOR, JOURNEY_ID, OUTER_LANDMARK_KEYS, outerChestAnchors, outerPracticeAnchors, stationWidth, type StationAnchor } from '../world/outer-landmark';
 import type { DuneFooting } from '../physics/sand-travel';
 import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
@@ -3018,6 +3018,22 @@ export class Game {
         this.kitchenViews.add(x, y, z);
       }
     }
+    for (const a of this.homeStations()) this.kitchens.set(this.stationKey(a.x, t.surfaceY + a.d, a.z), newKitchen());
+  }
+
+  private homeStations(): StationAnchor[] { return presenceHomes(this.dw.terrain).flatMap(h => h.station ?? []); }
+
+  private residentBefore(from: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, reach: number): boolean {
+    return !!this.homeResidents?.living.some(({ body: b }) => {
+      const t = rayBox(from, d, b);
+      return t !== null && t < reach;
+    });
+  }
+
+  private looksAtHomeFire(): boolean {
+    const e = this.player.eye, d = this.player.forward;
+    const hit = raycastVoxels((x, y, z) => this.solid(x, y, z), e.x, e.y, e.z, d.x, d.y, d.z, this.stats.get('reach'));
+    return !!hit && this.homeStations().some(a => a.x === hit.x && a.z === hit.z && SURFACE_Y + a.d === hit.y) && !this.residentBefore(e, d, hit.t);
   }
 
   private registerOuterChests() {
@@ -4221,8 +4237,8 @@ export class Game {
   /** The worm keeps the new station footprint and its one solid support course; other diamond is still diggable. */
   private desertStationFoundation(x: number, y: number, z: number): boolean {
     const terrain = this.dw.terrain;
-    const stations = terrain?.biomes.outerLandmarks?.desert?.stations;
-    return !!(terrain && stations?.some(a => (y === terrain.surfaceY + a.d || y === terrain.surfaceY + a.d - 1) &&
+    const stations = [...terrain?.biomes.outerLandmarks?.desert?.stations ?? [], ...this.homeStations()];
+    return !!(terrain && stations.some(a => (y === terrain.surfaceY + a.d || y === terrain.surfaceY + a.d - 1) &&
       z === a.z && x >= a.x && x < a.x + stationWidth(a.kind)));
   }
 
@@ -8287,7 +8303,11 @@ export class Game {
     const e = this.camera.position, d = tap ? this.tapDirection(tap) : p.forward;
     const hit = raycastVoxels((x, y, z) => this.solid(x, y, z), e.x, e.y, e.z, d.x, d.y, d.z, this.stats.get('reach'));
     if (hit && this.world.get(hit.x, hit.y, hit.z) === MAT.alembic) { this.feedLab(hit.x, hit.y, hit.z); return; }
-    if (hit && this.world.get(hit.x, hit.y, hit.z) === MAT.kitchen) { this.cookAt(hit.x, hit.y, hit.z); return; }
+    if (hit && this.world.get(hit.x, hit.y, hit.z) === MAT.kitchen) {
+      if (this.residentBefore(e, d, hit.t)) sfx.denied();
+      else this.cookAt(hit.x, hit.y, hit.z);
+      return;
+    }
     const x = hit ? hit.x + hit.nx : 0, y = hit ? hit.y + hit.ny : 0, z = hit ? hit.z + hit.nz : 0;
     // a cell the world stores: inside its array, or outside it where the world can dig (the Outer Void's formula ground)
     const stores = this.world.inside(x, y, z) || !!this.world.breakable?.(x, y, z);
@@ -9211,7 +9231,7 @@ export class Game {
       if (near && !e.tags.has('answering')) return say(['presence.boundary.home.wait']);
       return away <= HOME_CALM_REACH;
     }
-    if (!near) return false;
+    if (!near || (id === 'wanderer' && this.looksAtHomeFire())) return false;
     if (!m.met.has(id)) {
       m.met.add(id);
       e.tags.add('met');

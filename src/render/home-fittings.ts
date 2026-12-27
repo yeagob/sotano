@@ -181,10 +181,13 @@ const SHAPES: Readonly<Record<HomePropKind, (b: Box) => void>> = {
   'false-door-small': b => falseDoor(b, 8, 0, 12, 20, 'cloth.base'),
   'false-door-turned': b => falseDoor(b, 8, 12, 24, 40, 'mat.wetbrick.base', true),
   fire: b => {
-    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; b(Math.cos(a) * 10, 16, Math.sin(a) * 10, 5, 4, 5, k % 2 ? 'mat.stone.base' : 'mat.stone.dark', [0, a, 0]); }
-    b(0, 17, 0, 15, 3, 3, 'mat.rootbark.base', [0, 0.7, 0]); b(0, 18.5, 0, 15, 3, 3, 'mat.rootbark.dark', [0, -0.7, 0]);
-    b(0, 19, 0, 11, 8, 11, 'light.ember', [0, 0.4, 0], true); b(0.8, 24, 0, 7, 10, 7, 'light.gold', [0, 0.1, 0], true, CAMP_LIGHT); b(-0.4, 30, 0.6, 3.6, 9, 3.6, 'light.hot', [0, 0.6, 0], true);
-    b(-4, 25, 3, 3, 6, 3, 'light.gold', [0, 0.3, 0], true);
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; b(Math.cos(a) * 10, 0, Math.sin(a) * 10, 5, 4, 5, k % 2 ? 'mat.stone.base' : 'mat.stone.dark', [0, a, 0]); }
+    b(0, 1, 0, 15, 3, 3, 'mat.rootbark.base', [0, 0.7, 0]); b(0, 2.5, 0, 15, 3, 3, 'mat.rootbark.dark', [0, -0.7, 0]);
+    b(0, 3, 0, 11, 8, 11, 'light.ember', [0, 0.4, 0], true); b(0.8, 8, 0, 7, 10, 7, 'light.gold', [0, 0.1, 0], true, CAMP_LIGHT); b(-0.4, 14, 0.6, 3.6, 9, 3.6, 'light.hot', [0, 0.6, 0], true);
+    b(-4, 9, 3, 3, 6, 3, 'light.gold', [0, 0.3, 0], true);
+    for (const x of [-11, 11]) b(x, 0, 0, 2, 34, 2, 'mat.rootbark.base');
+    b(0, 33, 0, 26, 2, 2, 'mat.rootbark.dark'); b(0, 28, 0, 1, 5, 1, 'copper.dark');
+    b(0, 20, 0, 8, 7, 8, 'copper.dark'); b(0, 27, 0, 9.4, 1.4, 9.4, 'copper.base');
   },
   bundle: b => {
     b(0, 16, 0, 13, 10, 12, 'cloth.base'); b(0, 26, 0, 9, 3, 8, 'cloth.base'); b(0, 29, 0, 4, 3, 4, 'cloth.cuff');

@@ -56,7 +56,7 @@ import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
 import { calmRefusal } from '../src/save/run-calm';
 import { RESIDENT } from '../src/content/presences/homes';
 import { PARTS } from '../src/content/parts';
-import { MAT } from '../src/content/materials';
+import { mat, MAT } from '../src/content/materials';
 import { HOME_IDS } from '../src/game/home-meetings';
 import { followedWay } from '../src/game/guides';
 import type { Game as GameT } from '../src/game/game';
@@ -305,6 +305,115 @@ describe('the ten at home in a whole Game (#1283)', () => {
     expect(cards.at(-1)).toMatchObject({ lines: ['presence.child.more'], params: { n: 2 } });
     expect(h.resume({ ...saved, extra: { ...saved.extra, homeMeetings: undefined } })).toEqual({ ok: true });
     expect(y.homeMeetings.snapshot()).toBeNull();
+  });
+
+  describe('the fire of the camp cooks', () => {
+    const fireOf = (x: Any) => { const [s] = x.homeStations(); return { x: s.x, y: x.dw.terrain.surfaceY + s.d, z: s.z }; };
+    const look = (x: Any, to: { x: number; y: number; z: number }) => {
+      const b = x.player.body, dx = to.x - b.x, dy = to.y - b.y - x.player.eyeHeight, dz = to.z - b.z;
+      x.player.yaw = Math.atan2(-dx, -dz);
+      x.player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+      x.camera.position.copy(x.player.eye);
+    };
+    const press = (x: Any) => {
+      const input = x.input;
+      x.input = new Proxy(input, { get: (t, k) => k === 'hit' ? (a: string) => a === 'place' : k === 'hitBy' ? () => 'keyboard' : t[k], set: (t, k, v) => { t[k] = v; return true; } });
+      x.tryPlace();
+      x.input = input;
+    };
+    const stand = (x: Any, dx: number, dz: number) => {
+      const f = fireOf(x);
+      Object.assign(x.player.body, { x: f.x + 0.5 + dx, y: f.y, z: f.z + 0.5 + dz, vx: 0, vy: 0, vz: 0 });
+      look(x, { x: f.x + 0.5, y: f.y + 0.5, z: f.z + 0.5 });
+    };
+    const cooks = (x: Any) => { const f = fireOf(x); return x.kitchens.get(x.stationKey(f.x, f.y, f.z)).cooks; };
+    const open = (x: Any) => [[0, -2], [2, -1], [-2, -1], [2, 0], [-2, 0], [0, 2]].find(([dx, dz]) => {
+      const f = fireOf(x), cx = f.x + dx, cz = f.z + dz;
+      return !x.solid(cx, f.y, cz) && !x.solid(cx, f.y + 1, cz) && x.solid(cx, f.y - 1, cz);
+    })!;
+
+    it('on several seeds, three times, with nobody met or near, and refuses blocks and a fourth part', T, async () => {
+      for (const seed of ['4EAAAZGP', 'ZZZZ-ZZZZ', '0000-0001']) {
+        const x = await calmGame(seed) as Any, f = fireOf(x);
+        listen(x);
+        const emit = vi.spyOn(x.bus, 'emit');
+        expect(x.world.get(f.x, f.y, f.z)).toBe(MAT.kitchen);
+        const [dx, dz] = open(x);
+        stand(x, dx, dz);
+        x.player.hand = [MAT.stone]; press(x);
+        expect([x.player.hand, cooks(x)]).toEqual([[MAT.stone], 3]);
+        for (const [i, kind] of ['heart', 'mind', 'flesh'].entries()) {
+          x.player.hand = [part(kind)]; press(x);
+          expect(x.player.hand, seed).toEqual([{ potion: kind === 'flesh' ? 'meal-small' : 'meal-hearty' }]);
+          expect(cooks(x)).toBe(2 - i);
+        }
+        x.player.hand = [part('heart')]; press(x);
+        expect([x.player.hand, cooks(x)]).toEqual([[part('heart')], 0]);
+        expect(emit.mock.calls.filter(c => c[0] === 'cook')).toHaveLength(3);
+        expect(x.homeMeetings.met.size).toBe(0);
+        expect(x.world.get(f.x, f.y, f.z)).toBe(MAT.kitchen);
+      }
+    });
+
+    it('answers to what the player looks at: the fire, the Wanderer, or the Wanderer before the fire', T, async () => {
+      const x = await calmGame() as Any, { cards } = listen(x), e = arrive(x, 'wanderer'), f = fireOf(x), b = e.body;
+      const place = (dx: number, dz: number, px: number, pz: number) => {
+        Object.assign(b, { x: f.x + 0.5 + dx, y: f.y, z: f.z + 0.5 + dz });
+        stand(x, px, pz);
+      };
+      const [dx, dz] = open(x), beside: [number, number] = dx ? [Math.sign(dx), dz === 0 ? -1 : dz] : [1, dz / 2];
+      cards.length = 0;
+      place(beside[0], beside[1], dx, dz);
+      expect(x.looksAtHomeFire()).toBe(true);
+      tick(x);
+      expect(cards).toHaveLength(0);
+      x.player.hand = [part('heart')]; press(x);
+      expect(cooks(x)).toBe(2);
+      expect(cards).toHaveLength(0);
+      place(dx / 2, dz / 2, dx, dz);
+      expect(x.looksAtHomeFire()).toBe(false);
+      x.player.hand = [part('heart')]; press(x);
+      expect([cooks(x), x.player.hand]).toEqual([2, [part('heart')]]);
+      place(beside[0], beside[1], dx, dz);
+      look(x, { x: b.x, y: b.y + 1.6, z: b.z });
+      expect(x.looksAtHomeFire()).toBe(false);
+      tick(x);
+      expect(cards.map(c => c.lines[0])).toEqual(['presence.wanderer.home.greet1']);
+    });
+
+    it('keeps its cooks on Continue, and starts whole in a save without it', T, async () => {
+      const { Game } = await import('../src/game/game');
+      const g = await calmGame(), x = g as Any, at = { ...x.player.body }, [dx, dz] = open(x);
+      listen(x);
+      stand(x, dx, dz);
+      x.player.hand = [part('heart')]; press(x);
+      x.player.hand = [];
+      Object.assign(x.player.body, at);
+      settle(g);
+      const saved = decodeRunSnapshot(encodeRunSnapshot(g.snapshot(1000) as RunSnapshot))!, f = fireOf(x), key = x.stationKey(f.x, f.y, f.z);
+      expect(saved.things.kitchens.find(k => k.at === key)).toEqual({ at: key, cooks: 2 });
+      const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+      expect(h.resume(saved)).toEqual({ ok: true });
+      expect(cooks(h)).toBe(2);
+      expect(h.resume({ ...saved, things: { ...saved.things, kitchens: saved.things.kitchens.filter(k => k.at !== key) } })).toEqual({ ok: true });
+      expect(cooks(h)).toBe(3);
+    });
+
+    it('cannot be dug, blown up or walked into', T, async () => {
+      const x = await calmGame() as Any, f = fireOf(x), e = arrive(x, 'wanderer');
+      expect(mat(MAT.kitchen).tier).toBe(Infinity);
+      const other = await calmGame() as Any;
+      other.explode(f.x + 0.5, f.y + 1.5, f.z + 0.5, 3, 1e6, 'test');
+      for (const kind of ['cut', 'melee', 'crush', 'intent']) other.damageBlock(f.x, f.y, f.z, 1e9, kind, 'test');
+      expect(other.world.get(f.x, f.y, f.z)).toBe(MAT.kitchen);
+      expect(lying(other)).toHaveLength(lying(x).length);
+      expect(x.desertStationFoundation(f.x, f.y, f.z)).toBe(true);
+      Object.assign(x.player.body, { x: f.x + 8, y: f.y, z: f.z - 4 });
+      for (let i = 0; i < 30 * 120; i++) {
+        tick(x);
+        expect(Math.floor(e.body.x) === f.x && Math.floor(e.body.z) === f.z).toBe(false);
+      }
+    });
   });
 
   it('refuses a broken home record', T, async () => {

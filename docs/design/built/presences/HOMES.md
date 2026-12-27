@@ -159,6 +159,7 @@ The Cartographer's paid gift at home, the whole outside on the map, is separate.
 - **History:** nine marks on its post are houses where it was given supper. It does not remember making the tenth.
 - **Why it goes down:** every road it knows passes through the Roots, and there is always someone halfway along their own.
 - **Habit:** fire, bundle, a few steps along the road, and back.
+- **The fire cooks.** Requested by the owner: the campfire is a [kitchen](../laboratory/README.md#the-kitchen) like the others, with three cooks per run. A pot hangs over it. It works from the start, met or not, and while the Wanderer is away. When both are close, what the player looks at answers: the fire cooks and the Wanderer talks.
 - **Neighbours:** the other nine. Its bundle holds something from each.
 
 ## Life at home

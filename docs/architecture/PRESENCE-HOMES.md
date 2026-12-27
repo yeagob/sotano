@@ -19,7 +19,7 @@ Generation 66 ([#1283](https://github.com/yeagob/sotano/issues/1283)). **Propose
 | Echo | Ice, a free north-eastern chamber | One bell three times: copper, pale stone, ice |
 | Boundary | Desert, a room carved off the hall behind the breakable gate | A carved door between two cup lamps, and on the back wall the outline of a door that was never cut, between two more |
 | Trickster | Desert, the passages next to chest `desert:gallery-1` | Three painted doors on solid walls and a real door frame on an open passage, chosen so that one spot shows as many of the four as it can. The real way never opens on the chest's chamber |
-| Wanderer | The road, 720 to 1 040 blocks from the tree | A strip of road, a fire, a bundle, a seat and a post with ten marks |
+| Wanderer | The road, 720 to 1 040 blocks from the tree | A strip of road, a fire with a pot that cooks, a bundle, a seat and a post with ten marks |
 
 The Wanderer's way is `fork('presence', 'home', 'way')`, one of the four landmarks. The camp takes the flattest dry stretch of that way. The ice homes take the nearest chamber that has a closed wall and no chest, altar, station or entrance. If a seed had none, that home would be missing and the run would go on.
 
@@ -34,6 +34,10 @@ The Wanderer's way is `fork('presence', 'home', 'way')`, one of the four landmar
 ## The Boundary's door
 
 Its nine cells are closed wood in the formula. Opening it is an ordinary logged edit of those cells to air, so the terrain log keeps it. The room behind has no chest and no route, and the hall in front keeps its width. A player can also dig through the door.
+
+## The camp's kitchen
+
+The fire's cell is `MAT.kitchen`, and `PresenceHome.station` (`wanderer:kitchen`) names it. `Game.registerOuterStations` gives it the same record as the kitchens of the landmarks, under its exterior coordinate key, so its cooks are in `things.kitchens`; a save without it reads as a whole kitchen. No kitchen model is added: `home-fittings.ts` draws the fire and the pot in that cell. It cannot be broken, and the worm leaves its cell and support. `Game.looksAtHomeFire` keeps the Wanderer quiet while the player looks at the fire, and a being in front of a kitchen stops the cooking ray. The outer maps show no kitchens, so this one is not marked either.
 
 ## Decoration
 

@@ -25,8 +25,7 @@ async function frame(id, open) {
   return p.evaluate(async ({ id, open }) => {
     const g = window.S.game, t = g.dw.terrain;
     const { homeSites, presenceHomes } = await import('/src/world/presence-homes.ts');
-    const { HomeFittings } = await import('/src/render/home-fittings.ts');
-    window.fittings ??= new HomeFittings(g.dungeonRoot, presenceHomes(t), t.surfaceY, (x, y, z) => g.world.get(x, y, z), m => { g.roomLight?.attach(m); g.dynamicLights.attach(m); });
+    window.fittings = g.homeFittings;
     const site = homeSites(t).find(s => s.id === id), home = presenceHomes(t).find(h => h.id === id);
     if (open) for (const c of site.door) g.world.set(c.x, c.y, c.z, 0);
     g.teleport(site.at.x + 0.5, site.at.y, site.at.z + 0.5);
@@ -55,7 +54,7 @@ async function frame(id, open) {
     views.sort((a, b) => b.score - a.score);
     const v = views[0];
     if (!v) throw Error('No view of ' + id);
-    g.castleResidents?.clear(); g.castleResidents = null;
+    g.homeResidents.clear();
     const spot = site.points.find(q => q.name === 'corner' || (id === 'boundary' && q.name === (open ? 'inside' : 'look-out'))) ?? site.points.filter(q => !q.behindDoor || open).map(q => ({ ...q, d: Math.hypot(q.x + 0.5 - v.x, q.z + 0.5 - v.z) })).filter(q => q.d > 3).sort((a, b) => b.d - a.d)[open ? 0 : Math.min(1, site.points.length - 2)] ?? site.points[0];
     g.teleport(v.x, v.y, v.z);
     window.being && (window.being.alive = false, g.enemies.viewOf(window.being.id) && (g.enemies.viewOf(window.being.id).group.visible = false));
@@ -77,7 +76,6 @@ async function frame(id, open) {
     for (let i = 0; i < 40; i++) g.enemies.draw(e);
     for (let i = 0; i < 20; i++) { g.time += 0.1; g.objectScan = 0; g.drawBackdrop(); }
     window.fittings.update(0.1, site.at.x, site.at.y, site.at.z);
-    window.fittings.lightsInto(g.dynamicLights.candidates);
     g.presentRoomLighting(); g.updateDynamicLights();
     const r = g.renderer;
     r.clear(); r.render(g.scene, g.camera);

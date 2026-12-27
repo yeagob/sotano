@@ -35,3 +35,17 @@ export function raycastVoxels(
   }
   return null;
 }
+
+export function rayBox(
+  from: { x: number; y: number; z: number }, d: { x: number; y: number; z: number },
+  b: { x: number; y: number; z: number; hw: number; h: number },
+): number | null {
+  let near = 0, far = Infinity;
+  for (const [o, way, low, high] of [[from.x, d.x, b.x - b.hw, b.x + b.hw], [from.y, d.y, b.y, b.y + b.h], [from.z, d.z, b.z - b.hw, b.z + b.hw]]) {
+    if (!way) { if (o < low || o > high) return null; continue; }
+    const p = (low - o) / way, q = (high - o) / way;
+    near = Math.max(near, Math.min(p, q));
+    far = Math.min(far, Math.max(p, q));
+  }
+  return near <= far ? near : null;
+}

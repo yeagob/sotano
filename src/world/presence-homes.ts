@@ -1,6 +1,6 @@
 import { AIR, MAT } from '../content/materials';
 import type { RoomPresence } from '../content/presences';
-import type { LandmarkPoint, OuterLandmarkKey, OuterLandmarkPlan, OuterLandmarks, Structure } from './outer-landmark';
+import type { LandmarkPoint, OuterLandmarkKey, OuterLandmarkPlan, OuterLandmarks, StationAnchor, Structure } from './outer-landmark';
 import { stationWidth } from './outer-landmark';
 
 export type HomeOwner = RoomPresence;
@@ -31,6 +31,7 @@ export interface PresenceHome {
   readonly props: readonly HomeProp[];
   readonly cells: ReadonlyMap<string, number>;
   readonly plant?: LandmarkPoint;
+  readonly station?: StationAnchor;
   readonly door?: readonly LandmarkPoint[];
 }
 export interface HomeSite {
@@ -349,7 +350,8 @@ function wandererHome(cx: number, cz: number, entrance: LandmarkPoint, ground: (
     for (let k = top + 1; k <= Math.max(g, top + 5); k++) s.put(a, k, b, AIR);
   }
   s.put(0, level, 4, MAT.rubble);
-  s.prop('fire', 0, level, 4, 0, -1);
+  s.put(0, d, 4, MAT.kitchen);
+  s.prop('fire', 0, d, 4, 0, -1);
   s.put(-1, d, 6, MAT.log); s.put(0, d, 6, MAT.log);
   s.put(-3, d, 4, MAT.log);
   s.prop('bundle', -3, d, 4, 1, 0);
@@ -362,7 +364,7 @@ function wandererHome(cx: number, cz: number, entrance: LandmarkPoint, ground: (
   s.point('road-2', 0, d, 0, 8, 0);
   s.point('road-3', 8, d, 0, 12, 0);
   const home = s.home('wanderer', 'road', s.cell(1, d, 2), [-CAMP_HALF + 2, CAMP_HALF - 2], [d, d], [-1, 6]);
-  return { home, camp: homeStructure('wanderer-camp', s.cells) };
+  return { home: { ...home, station: { id: 'wanderer:kitchen', kind: 'kitchen', ...s.cell(0, d, 4) } }, camp: homeStructure('wanderer-camp', s.cells) };
 }
 
 function homeStructure(key: string, cells: ReadonlyMap<string, number>): Structure {

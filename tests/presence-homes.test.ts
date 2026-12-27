@@ -159,7 +159,7 @@ describe('the ten homes of the Presences', () => {
 
   it('is built of cheap, breakable things only', () => {
     const cheap = new Set([AIR, ...['dirt', 'grass', 'loam', 'moss', 'leaves', 'youngleaf', 'log', 'skywood', 'crate', 'fencewood', 'palestone', 'wetbrick', 'stone', 'ice', 'flagstone', 'rubble'].map(k => MAT[k])]);
-    for (const h of presenceHomes(terrain(7919))) for (const m of h.cells.values()) expect(cheap.has(m), `${h.id} ${m}`).toBe(true);
+    for (const h of presenceHomes(terrain(7919))) for (const [k, m] of h.cells) if (!h.station || k !== homeCell(h.station.x, h.station.d, h.station.z)) expect(cheap.has(m), `${h.id} ${m}`).toBe(true);
   });
 
   it('puts the camp beside the way the run has drawn, on level ground a walk from everything', () => {
@@ -177,6 +177,21 @@ describe('the ten homes of the Presences', () => {
       for (const dx of [-14, 14]) for (const dz of [-14, 14]) expect(Math.abs(t.height(camp.at.x + dx, camp.at.z + dz) - (camp.at.y - 1 - SURFACE_Y))).toBeLessThanOrEqual(6);
     }
     expect(ways.size).toBe(4);
+  });
+
+  it('sets one kitchen in the fire of the camp, on solid ground with air above, where nobody stands', () => {
+    for (const seed of [...SEEDS, 5, 6, 7, 8, 9, 10]) {
+      const t = terrain(seed), homes = presenceHomes(t), stations = homes.flatMap(h => h.station ?? []);
+      expect(stations.map(s => [s.id, s.kind])).toEqual([['wanderer:kitchen', 'kitchen']]);
+      const [s] = stations, y = SURFACE_Y + s.d, camp = homeSites(t).find(h => h.id === 'wanderer')!;
+      expect([t.block(s.x, y, s.z), t.block(s.x, y + 1, s.z)]).toEqual([MAT.kitchen, AIR]);
+      expect(t.block(s.x, y - 1, s.z)).not.toBe(AIR);
+      expect([...homes.flatMap(h => [...h.cells.values()])].filter(m => m === MAT.kitchen)).toHaveLength(1);
+      const fire = homes.find(h => h.id === 'wanderer')!.props.find(p => p.kind === 'fire')!;
+      expect([fire.x, fire.d, fire.z]).toEqual([s.x, s.d, s.z]);
+      for (const p of [camp.at, ...camp.points]) expect(p.x === s.x && p.z === s.z).toBe(false);
+    }
+    expect(presenceHomes(terrain(42, 65)).flatMap(h => h.station ?? [])).toEqual([]);
   });
 
   it('keeps an opened door and a dug bed after the edits are written to a fresh world', () => {
