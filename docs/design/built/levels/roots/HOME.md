@@ -1,6 +1,6 @@
 # The dream's home (#1287)
 
-Up: [planned Roots work](README.md). Status: chosen by the owner on 2026-12-27 and playable on its branch; waiting for the owner's word to integrate.
+Up: [the Roots](README.md). Chosen and approved by the owner on 2026-12-27.
 
 Floor 0 is the dreamer's home inside the dream. Every room keeps its plan, blocks, doors, panels and lesson, and gains a domestic purpose.
 
@@ -51,11 +51,11 @@ The way is west, the way that turns the pages. White footprints and yellow arrow
 - A player who walks east instead finds each room's marks turned to face them, and the full text of "Break me" in the library, the first of the two on that way.
 - Marks read the control of the active device, and follow the intention and the hand. A mark goes when its block breaks, when its square is filled, or when a chest or pedestal takes its cell. Marks take no room light.
 - **The waiting blocks.** Where a block has to be placed, loose ones wait on the floor, one for each empty square the hand cannot fill. They fade like any loose cube and are laid again when the player comes near.
-- **The bedroom door.** The earth plug of the inner side is a locked door. A key opens it and a bomb with a bad intention breaks it.
+- **The bedroom door.** The earth plug of the inner side is a locked door. A key opens it and any bomb breaks it, whatever its intention: that lesson comes later. No other door opens to a good bomb.
 
 ## The paintings
 
-In the first run the panels are not tutorials. Page 1 of the book holds 22 paintings: north the room, south a place below, as a metaphor. They hang as real paintings, opaque in a wooden frame, with no projector (`hangPainting` in `src/render/panel-holo.ts`). The old pages follow one page later ([TUTORIAL-PAGES](../../../built/levels/roots/TUTORIAL-PAGES.md)).
+In the first run the panels are not tutorials. Page 1 of the book holds 22 paintings: north the room, south a place below, as a metaphor. They hang as real paintings, opaque in a wooden frame, with no projector (`hangPainting` in `src/render/panel-holo.ts`). The old pages follow one page later ([TUTORIAL-PAGES](TUTORIAL-PAGES.md)).
 
 ## Saves
 
@@ -63,7 +63,6 @@ A new run carries `rootsHome` in its inputs. A run saved before it regenerates w
 
 ## Open
 
-- The owner's word on the paintings and their captions.
 - Whether the large furniture should block the way.
 - Performance on a real phone. In software rendering frames took about a third longer.
 

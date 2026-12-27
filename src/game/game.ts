@@ -7668,6 +7668,7 @@ export class Game {
         if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r), source); this.loveLava(bx, by, bz); }
       }
     }
+    if (!beingsOnly && this.below) this.blastDoors(x, y, z, r, source, true);
     // Gather Around the Fire extends only healing, not terrain effects, conversion, growth or other blast hooks.
     const healRadius = r + (this.inventory?.has('controlledburn') ? BOMB_FIRE_RING_WIDTH : 0);
     // Route one blast per target; the deity, not the radius or damage, sets its alliance worth (SKY.md §5.7).
@@ -8728,9 +8729,9 @@ export class Game {
   }
 
   /** A blast that reaches a door blows it apart for good (`doorBreak`): Isaac's bombed doors. */
-  private blastDoors(x: number, y: number, z: number, r: number, source: string) {
+  private blastDoors(x: number, y: number, z: number, r: number, source: string, bedroomOnly = false) {
     for (const d of this.doors.list) {
-      if (d.broken) continue;
+      if (d.broken || (bedroomOnly && d.rooms[0] !== d.rooms[1])) continue;
       // distance from the blast to the nearest point of the doorway
       const nx = Math.max(d.x0, Math.min(d.x1 + 1, x)), ny = Math.max(d.y0, Math.min(d.y1 + 1, y)), nz = Math.max(d.z0, Math.min(d.z1 + 1, z));
       if (Math.hypot(nx - x, ny - y, nz - z) > r) continue;

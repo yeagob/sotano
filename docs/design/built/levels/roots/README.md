@@ -12,6 +12,7 @@ Every panel is short, warm and concrete, and true to what the room holds.
 
 | Document | Contents |
 |---|---|
+| [HOME.md](HOME.md) | Floor 0 as the home inside the dream: its look, the chalk tutorial of the first run, the bedroom door and the page of paintings |
 | [PAGES.md](PAGES.md) | The current page, when it advances, browsing by laps of the ring, the rule that keeps a change out of sight, the page stone |
 | [TUTORIAL-PAGES.md](TUTORIAL-PAGES.md) | The seven tutorial pages (the prologue), slot by slot, and the fact in the code each one rests on |
 | [EASY-LAYOUT.md](EASY-LAYOUT.md) | The easy layout from page 2 on: the six changed templates, the remembered panels, the panel mounts, how the layout is chosen |

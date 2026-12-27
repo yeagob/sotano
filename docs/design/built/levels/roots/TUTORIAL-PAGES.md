@@ -6,7 +6,7 @@ The tutorial is a prologue to the book. It opens with the dream's home (page 1, 
 
 ## How the pages are built
 
-- **Page 1 fills all 22 slots with paintings** (issue #1287), teaching layout. The north one shows the room and the south one a place below, as a metaphor. Nothing on it teaches: the chalk on the floors and walls does ([HOME](../../../not-built/levels/roots/HOME.md)).
+- **Page 1 fills all 22 slots with paintings** (issue #1287), teaching layout. The north one shows the room and the south one a place below, as a metaphor. Nothing on it teaches: the chalk on the floors and walls does ([HOME](HOME.md)).
 - **Page 2 fills all 22 slots**, easy layout. The validator makes pages 1 and 2 full; its texts are the ones the owner kept, plus the new lesson on taking and placing a block (`2-place-jump-s`).
 - **Page 3 fills 14 slots**: potion sources and effects, the four parts, stations, the active hand, allies and the two recipe books (not individual recipes). Its other eight slots show page 2's panel, or in the easy layout the remembered one.
 - **Pages 4, 5 and 7 fill all 22 slots, page 6 all but one**, so no slot of theirs shows a panel of an earlier page (owner's rule, 2026-11-13; tested in both languages). Page 6 is prose only.
