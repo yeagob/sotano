@@ -23,6 +23,7 @@ export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx3.hiss': 'world', 'sfx3.catch': 'world', 'sfx3.splash': 'world', 'sfx3.emerge': 'world', 'sfx3.gulp': 'world', 'sfx3.creak': 'world', 'sfx3.spit': 'feedback',
   'sfx3.restart': 'ui', 'sfx3.fov': 'ui', 'sfx3.shutter': 'feedback', 'sfx3.photoGone': 'ui',
   'sfx3.chakraOpen': 'practice', 'sfx3.chakraLine': 'practice', 'sfx3.serpentLand': 'practice', 'sfx3.wormRise': 'world',
+  'sfxWorld.ascend': 'world', 'sfxWorld.ascendCut': 'world',
   'sfxHeart.blue': 'heart', 'sfxHeart.black': 'heart', 'sfxHeart.blackAura': 'heart', 'sfxHeart.stone': 'heart', 'sfxHeart.stoneHit': 'heart',
   'sfxHeart.blood': 'heart', 'sfxHeart.bloodEnd': 'heart', 'sfxHeart.star': 'heart', 'sfxHeart.starEnd': 'heart', 'sfxHeart.berserk': 'heart',
   'sfxHeart.layerLost': 'heart', 'sfxHeart.berserkEnd': 'heart', 'sfxHeart.reflect': 'heart',

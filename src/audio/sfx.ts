@@ -9,6 +9,7 @@ import { OuterWindVoice } from './outer-wind';
 import { AchievementSound } from './achievement-sound';
 import practiceRewardUrl from './assets/practice-brote.mp3?url';
 import rarePracticeUrl from './assets/practice-nebulosa.mp3?url';
+import ascendUrl from './assets/ascend-expansion.mp3?url';
 import positiveShotUrl from './assets/intention-positive.mp3?url';
 import negativeShotUrl from './assets/intention-negative.mp3?url';
 import { IntentionShots } from './intention-shots';
@@ -31,6 +32,7 @@ const intentionShots = new IntentionShots(positiveShotUrl, negativeShotUrl);
 const achievementSound = new AchievementSound();
 const practiceSound = new AchievementSound(practiceRewardUrl, 0.4);
 const rarePracticeSound = new AchievementSound(rarePracticeUrl, 0.31);
+const ascendSound = new AchievementSound(ascendUrl, 0.4);
 /** No autoplay attempt: this quiet bed uses the running game's existing effects context and noise. */
 export function updateOuterWindSound(weight: number, phase: number) {
   if (!ctx || !noiseBuf) return;
@@ -56,7 +58,7 @@ export function suspendAudio() { if (ctx && ctx.state === 'running') void ctx.su
 export function resumeAudio() { if (ctx && ctx.state === 'suspended') void ctx.resume(); }
 
 export function unlockAudio() {
-  if (ctx) { intentionShots.preload(ctx); if (ctx.state === 'suspended') ctx.resume(); achievementSound.preload(ctx); practiceSound.preload(ctx); rarePracticeSound.preload(ctx); return; }
+  if (ctx) { intentionShots.preload(ctx); if (ctx.state === 'suspended') ctx.resume(); achievementSound.preload(ctx); practiceSound.preload(ctx); rarePracticeSound.preload(ctx); ascendSound.preload(ctx); return; }
   ctx = new AudioContext();
   master = ctx.createGain();
   master.gain.value = 0.35;
@@ -73,6 +75,7 @@ export function unlockAudio() {
   achievementSound.preload(ctx);
   practiceSound.preload(ctx);
   rarePracticeSound.preload(ctx);
+  ascendSound.preload(ctx);
   intentionShots.preload(ctx);
   const len = Math.ceil(ctx.sampleRate * NOISE_SECONDS);
   noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -942,6 +945,14 @@ export const sfxBoss = {
 
 /** The world's own moments. */
 export const sfxWorld = {
+  ascend: () => {
+    if (!ctx || silent()) return;
+    if (!ascendSound.play(ctx, master, voicePitch)) {
+      swept(2.3, 0.2, 220, 2600, 0.9, 'bandpass', 1.1);
+      shaped(98, 2.6, 'sine', 0.2, [[1, 0], [2, 2.3]], 0.5);
+    }
+  },
+  ascendCut: () => { if (ctx) ascendSound.stop(ctx, 0.15); },
   creatureJoy: (x: number, y: number, z: number) => spatial.cue('creatureJoy', x, y, z),
   /** These short one-shots remain positioned in the terrain, like the material they describe. */
   noiseBuzz: (x: number, y: number, z: number) => spatial.cue('noise-buzz', x, y, z),

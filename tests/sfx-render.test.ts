@@ -54,6 +54,7 @@ const CUES: [string, () => void][] = [
   ['sfx3.shutter', () => audio.sfx3.shutter()], ['sfx3.photoGone', () => audio.sfx3.photoGone()],
   ...Object.keys(audio.sfxHeart).map(k => [`sfxHeart.${k}`, () => (audio.sfxHeart as Record<string, () => void>)[k]()] as [string, () => void]),
   ...Object.keys(audio.sfxKairos).map(k => [`sfxKairos.${k}`, () => (audio.sfxKairos as Record<string, () => void>)[k]()] as [string, () => void]),
+  ['sfxWorld.ascend', () => audio.sfxWorld.ascend()],
   ['sfxWorld.creatureJoy', () => audio.sfxWorld.creatureJoy(0, 0, 0)],
   ['sfxWorld.noiseBuzz', () => audio.sfxWorld.noiseBuzz(0, 0, 0)],
   ['sfxBoss.defeat', () => audio.sfxBoss.defeat('resistance')], ['sfxWorld.floor', () => audio.sfxWorld.floor(6)],

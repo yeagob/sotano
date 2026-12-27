@@ -10787,11 +10787,13 @@ export class Game {
       if (b.y >= top || (this.ridingLift !== k && b.vy < -2)) this.liftSpent = k;
       if (this.liftSpent === k || b.y >= top) continue;
       if (this.ridingLift !== k && (!b.onGround || b.y > bottom + 0.55)) continue;
+      if (this.ridingLift !== k) sfxWorld.ascend();
       this.ridingLift = k;
       b.vy = 7;
       b.onGround = false;
       return;
     }
+    if (this.ridingLift !== null && this.liftSpent !== this.ridingLift) sfxWorld.ascendCut();
     this.ridingLift = null;
   }
 
