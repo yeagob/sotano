@@ -262,7 +262,7 @@ import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
 import { CLOUD_JOURNEY_RAMP, cloudDuneFooting, cloudJourneyGliding } from '../sky/cloud-travel';
 import { CLOUD_ORDER, cloudWakeView } from '../sky/floors/cloud-sanctuaries';
-import { ASCENSION } from '../sky/totality/ascension';
+import { ASCENSION, onLast } from '../sky/totality/ascension';
 import { egoLaunchVelocity } from '../sky/totality/threshold';
 import { createEgoJournal } from '../ego/dialogue/journal';
 import { createEgoJournalRecorder, startEgoJournalRecorder } from '../ego/dialogue/journal-recorder';
@@ -294,7 +294,7 @@ import { AscentCompanions, roster } from './ascent-companions';
 import { CompanionView } from '../render/companion-view';
 import { MeditationAudio } from '../audio/meditation';
 import { clipUrl, htmlPlayer } from '../audio/meditation-voice';
-import { ASCENT_BLOCKS, AscentBlocks } from './ascent-blocks';
+import { ASCENT_BLOCKS, AscentBlocks, type BlockMusic } from './ascent-blocks';
 import { MeditationSky, STAR_DIM } from '../sky/render/meditation-sky';
 import { mixColour } from '../sky/atmosphere';
 import { loadPrefs } from './meditation-view';
@@ -606,9 +606,11 @@ export class Game {
   /** The meditations of the ascent (ILLUMINATION.md §3a): the 40-second blocks of sky and sound, from the first checkpoint on. */
   private ascentBlocks: AscentBlocks | null = null;
   private ascentSky: MeditationSky | null = null;
-  /** The blocks' two music players (one fades while the other rises) and their voice, made once and reused by every run. */
-  private readonly blockAudio: readonly [MeditationAudio, MeditationAudio] = [new MeditationAudio(), new MeditationAudio()];
   private readonly blockVoice = htmlPlayer();
+  private readonly climbMusic: BlockMusic = {
+    start() {}, stop() {}, pause() {}, tick() {},
+    setLevel: (level, easeS = 0.6) => music.songLevel(level, Math.max(0.4, easeS)),
+  };
   /** The meditations completed in this run (meditationComplete), for the companions' sounds. */
   private heardThisRun: string[] = [];
   /** The ending of illumination: the card is shown; once it is gone the run ends. */
@@ -12019,6 +12021,7 @@ export class Game {
   }
 
   private clearEgo() {
+    if (this.egoRuntime && !this.backdropOnly) { music.cave(false); music.hold('pause', false); }
     this.egoQueued = this.egoPreparing = this.egoSunPending = this.egoGodsVisual = false;
     if(this.egoTestPanelOpen){this.egoTestPanelOpen=false;this.input.modal=false;}
     this.egoOverlay?.dispose(); this.egoOverlay = null;
@@ -12291,6 +12294,13 @@ export class Game {
 
   private egoGodsVisual = false;
 
+  private tickEgoMusic() {
+    if (this.backdropOnly || !this.egoRuntime || !this.egoEncounter) return;
+    const phase = this.egoEncounter.phase, playing = this.input.playing || this.simulateUnlocked;
+    music.hold('pause', phase === 'approach' && !this.player.dead && (this.egoTestPanelOpen || !playing));
+    music.cave(!this.player.dead && phase !== 'release' && phase !== 'sun', phase === 'dialogue' ? ASCENT_BLOCKS.DUCK_LEVEL : 1);
+  }
+
   private egoFrame(dt: number): boolean {
     this.prepareEgo();
     if (this.egoSunPending && this.realm === 'sky' && !this.gate.busy) {
@@ -12306,6 +12316,7 @@ export class Game {
     }
     if (this.egoPreparing) { this.player.look(this.input); this.drawWorld(dt,false); return true; }
     if (!this.egoScene) return false;
+    this.tickEgoMusic();
     if (!this.backdropOnly && !this.egoCollapse && !this.egoArrival) easeMaster(dt); // Only combat and release own the new score.
     const inp=this.input, b=this.player.body;
     const posture = this.egoEncounter?.phase;
@@ -12626,6 +12637,7 @@ export class Game {
       this.beginAscentBlocks();
     }
     this.ascentBlocks?.setAway(!inTotality);
+    this.tickClimbMusic(sky, inTotality);
     this.ascentBlocks?.update(dt);
     const won = sky.creatures.all().filter(a => a.role === 'deity' && a.side === 'ally').map(a => a.animal);
     this.allies.syncDeities(sky.plans.floors.map(f => f.animal).filter(a => won.includes(a)));
@@ -12639,16 +12651,23 @@ export class Game {
     this.companionView!.update(dt, this.companions.companions, b);
   }
 
+  private tickClimbMusic(sky: SkyRealm, inTotality: boolean) {
+    if (this.backdropOnly || sky.ascension.phase !== 'waiting') return;
+    if (!inTotality || this.player.dead) { music.climbLeave(); return; }
+    const { platforms, checkpoints } = sky.plans.totality;
+    const on = checkpoints.findIndex(i => onLast(platforms[i], this.player.body));
+    music.climb(on < 0 ? null : on);
+  }
+
   /**
    * The ascent's blocks begin with the companions (ILLUMINATION.md §3a): the sky and the sound share one clock. The
    * Sanctuary's own mute silences them and the friends' chimes; its voice switch does not, the ascent speaks.
    */
   private beginAscentBlocks() {
     const muted = loadPrefs().mute;
-    for (const m of this.blockAudio) m.setMuted(muted);
     this.companionAudio.setMuted(muted);
     this.companionAudio.setLevel(ASCENT_BLOCKS.FRIENDS_LEVEL);
-    this.ascentBlocks = new AscentBlocks(this.blockAudio, this.blockVoice, key => clipUrl(import.meta.env.BASE_URL, locale(), key), muted);
+    this.ascentBlocks = new AscentBlocks([this.climbMusic, this.climbMusic], this.blockVoice, key => clipUrl(import.meta.env.BASE_URL, locale(), key), muted);
     this.ascentSky = new MeditationSky(this.scene);
     this.ascentSky.warm(this.renderer, this.camera);
   }

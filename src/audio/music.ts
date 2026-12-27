@@ -10,6 +10,8 @@ import { busShare, isMuted, onMixChange } from './mix';
 import { MusicPlanner, type Cue, type Mood, type Plan, type Segment, type Situation } from './music-plan';
 import { audioContext } from './sfx';
 import { IlluminationPlayer } from './illumination-score';
+import { RequiemPlayer } from './requiem';
+import type { SongMode } from './song-chain';
 
 /** The music bus level (the effects' master sits at 0.35). */
 export const MUSIC_LEVEL = 0.32;
@@ -63,6 +65,28 @@ const holds = new Set<Hold>();
 let frozen = false;
 let ending = false;
 let journey: { media:HTMLAudioElement; gain:GainNode; source:MediaElementAudioSourceNode } | null = null;
+let requiem: RequiemPlayer | null = null;
+let climbedOn: number | null = null;
+function startRequiem(mode: SongMode): boolean {
+  if (requiem?.mode === mode) return true;
+  if (ending || meditating || !outputReady() || !ctx || ctx.state !== 'running' || !bus) return false;
+  endRequiem(STOP_FADE, false);
+  endJourney(false);
+  gen++; pending = null; heldByMute = false;
+  dungeonBossActive = outerOwnsBoss = false;
+  outerRelease++;
+  fadeOut(STOP_FADE);
+  mood = 'ambient';
+  requiem = new RequiemPlayer(ctx, bus, mode);
+  return true;
+}
+function endRequiem(seconds: number, resume: boolean) {
+  climbedOn = null;
+  if (!requiem) return;
+  requiem.stop(seconds);
+  requiem = null;
+  if (resume && !meditating && !ending) { mood = 'ambient'; ask('enter'); }
+}
 function endJourney(resume:boolean) {
   const j=journey; if (!j || !ctx) return;
   journey=null; const t=now();
@@ -73,7 +97,7 @@ function endJourney(resume:boolean) {
 }
 function startJourney() {
   if (journey) return true; // Another departure while the full track is still playing must not restart it.
-  if (ending || meditating || dungeonBossActive || outerEpic || outerOwnsBoss || !outputReady() || !ctx || !bus) return false;
+  if (requiem || ending || meditating || dungeonBossActive || outerEpic || outerOwnsBoss || !outputReady() || !ctx || !bus) return false;
   gen++; pending=null; heldByMute=false; fadeOut(STOP_FADE);
   const media=new Audio(), source=ctx.createMediaElementSource(media), gain=ctx.createGain();
   media.preload='none'; media.loop=false;
@@ -125,7 +149,7 @@ function ready(): boolean {
 
 /** Ask for `kind` now, or as soon as the audio and the manifest are ready. */
 function ask(kind: Kind) {
-  if (journey || ending || (meditating && kind !== 'meditation-end')) return;
+  if (journey || requiem || ending || (meditating && kind !== 'meditation-end')) return;
   if (!ready()) {
     if (kind !== 'next' && kind !== 'enter') pending = kind;
     // locked audio is retried by the next call (place() runs every frame); a manifest on its way, by a timer
@@ -271,6 +295,7 @@ function mixChanged() {
 export const music = {
   /** A new run begins (the landing's play or a new run). The first boss of the run will always play. */
   runStart() {
+    endRequiem(STOP_FADE, false);
     endJourney(false);
     music.endIllumination();
     firstBossDone = false;
@@ -288,8 +313,21 @@ export const music = {
     endJourney(true);
     return true;
   },
+  cave(on: boolean, level = 1) {
+    if (on) { if (startRequiem('loop')) { requiem!.level(level, 0.6); requiem!.update(); } }
+    else if (requiem?.mode === 'loop') endRequiem(STOP_FADE, false);
+  },
+  climb(checkpoint: number | null) {
+    if (!startRequiem('climb')) return;
+    if (checkpoint !== null && checkpoint !== climbedOn) requiem!.reach(checkpoint);
+    climbedOn = checkpoint;
+    requiem!.update();
+  },
+  climbLeave() { if (requiem?.mode === 'climb') endRequiem(STOP_FADE, true); },
+  songLevel(level: number, seconds: number) { requiem?.level(level, seconds); },
   /** A stitched-in scene, not a zone. Invalidate queued cues without resetting the player's music settings. */
   illumination(elapsed: number, afterlightClock: number | null = null) {
+    endRequiem(1.9, false);
     endJourney(false);
     if (!ending) {
       ending = true;
@@ -320,6 +358,7 @@ export const music = {
   combat() { if (!journey && mood === 'ambient') ask('combat'); },
   /** A boss room seals with its boss. */
   boss() {
+    endRequiem(STOP_FADE, false);
     endJourney(false);
     dungeonBossActive = true;
     // A real dungeon boss takes over an already-playing copy of the same theme without restarting it.
@@ -384,6 +423,7 @@ export const music = {
   },
   /** The Sanctuary opens: the music stops. */
   meditationOpen() {
+    endRequiem(STOP_FADE, false);
     endJourney(false);
     meditating = true;
     outerOwnsBoss = false;

@@ -63,3 +63,13 @@ Something on the Horizon starts on a continuous surface departure, crossing a ra
 Once the full 177-second recording starts, turning back, stopping, and repeatedly crossing the radius do not fade or restart it. Pause and mute retain their existing handling; leaving the surface context and taking over with a boss, ending or meditation use the normal music priority. A refused start can retry on the same eligible departure until it is accepted or the player returns inside the radius.
 
 The exterior Prescience panel uses that same horizontal radius, but not the music playback state: if the practice is active and the player is in its existing exterior context, the panel appears at the boundary and hides inside it even while the recording keeps playing.
+
+## Requiem CADE (#1288)
+
+The original song by Santiago and Anxo (4:06.7, 144 BPM, 148 bars of 1.667 s). It is cut on its own bars into 18 blocks, as many as Totality has checkpoints: eight bars each (13.33 s), except the breakdown (block 12, twelve bars, 20 s) and the ending (block 18). The composition is not edited. The cut points are in `src/content/music/requiem.json`; the blocks are fetched when needed, at most three decoded in memory.
+
+- **The Ego cave.** The song starts at block 1 when the cave is entered and goes round until the encounter is resolved. The end of bar 146, where the song itself falls quiet, meets the first beat again while its last echo still rings. The conversation lowers it to 0.6. The pause card holds it on the exact sample; death, the release and leaving fade it out. Continue starts it from the beginning.
+- **The climb to the Sun (on trial).** Landing on a checkpoint opens its block. When the next checkpoint is reached before the block ends, the next one follows on the exact beat, with no gap. Checkpoints reached early are kept. Otherwise the song fades over the last 3 s; a landing during that fade brings it back in 0.3 s and links it. After it has gone quiet, landing on a checkpoint, the next one or the one a fall led back to, starts that checkpoint's block.
+- **Priority and mix.** It uses the music bus, with its volumes and mute, and holds back the zone's music while it plays. The Sanctuary, a dungeon boss and Unity take over from it. The meditation voices lower it while they speak.
+
+Code: `src/audio/song-chain.ts` (the order and the links, pure), `src/audio/requiem.ts` (the player), `src/audio/music.ts` (`cave`, `climb`). Cutting: `scripts/music/requiem.mjs`. Tests: `tests/song-chain.test.ts`; browser check: `scripts/requiem-check.mjs`. Not yet heard on a device.
