@@ -8,8 +8,8 @@
 import * as THREE from 'three';
 import { MATERIALS } from '../../content/materials';
 import { pal, palCss, type PalToken } from '../../content/palette';
-import { buildModel } from '../../entities/enemies';
-import type { EnemyDef, ModelPart } from '../../enemies/types';
+import { buildCreature } from '../../sky/render/plush';
+import type { ModelPart } from '../../enemies/types';
 import { Rng } from '../../core/rng';
 import { HORSE_DEITY_PARTS, poseHorse, restPose, type HorsePose } from '../../sky/creatures/deities/horse';
 import { HORSE_MINION_PARTS, poseHerd, type HerdPose } from '../../sky/creatures/minions/horse';
@@ -92,7 +92,7 @@ function render(parts: readonly ModelPart[], pose: (p: Map<string, THREE.Object3
   const sun = new THREE.DirectionalLight(pal('sky.albedo'), 1.0);
   sun.position.set(0.4, 1, 0.3);
   scene.add(sun);
-  const built = buildModel({ model: [...parts] } as unknown as EnemyDef);
+  const built = buildCreature(parts);
   const named = new Map<string, THREE.Object3D>();
   for (const [k, v] of built.parts) if (v[0]) named.set(k, v[0]);
   const turn = new THREE.Group();

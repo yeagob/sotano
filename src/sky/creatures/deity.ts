@@ -8,6 +8,7 @@ import { Freeze, FREEZE_CADENCE } from '../../core/freeze';
 import type { Rng } from '../../core/rng';
 import { HINDRANCES } from '../hindrances';
 import { waterPace, worldOf } from '../laws/water';
+import { wardPoint } from './ward';
 import { Chaser, type ChaseView } from './chase';
 import {
   MIN_TELEGRAPH, type AttackDef, type CreatureDeps, type CustomState, type DeityApi, type DeityCtx, type DeityDef,
@@ -40,6 +41,13 @@ export const FREEZE = 2;
 export const FREEZE_GAP = FREEZE_CADENCE;
 export const SHOT_FOR = 4;
 export const SETTLE_SPEED = 3;
+export const SMILE = 1.2;
+export const BLOCK = 0.9;
+export const STRIKE = 0.5;
+export const WARD_SPARK_GAP = 0.12;
+export const TURN_RATE = 2.4;
+export const DIVE_WARNING = 'dive';
+export const FADE_WARNING = 'fade';
 
 /** stage = min(2, ⌊3·hits / target⌋). */
 export const stageOf = (hits: number, target: number): Stage => Math.min(2, Math.floor(3 * hits / target)) as Stage;
@@ -79,6 +87,19 @@ export class Deity implements DeityApi {
   /** False while the animal's files move the body themselves (the horse's leap, the tower knock). */
   anchored = true;
   onWon: ((d: SkyActor) => void) | null = null;
+
+  smile = 0;
+  block = 0;
+  readonly blockFrom: Vec3 = { x: 0, y: 0, z: 1 };
+  readonly blockPoint: Vec3 = { x: 0, y: 0, z: 0 };
+  warning: string | null = null;
+  warn = 0;
+  strike = 0;
+  yaw = 0;
+  private sparkAt = -Infinity;
+  private warnAt = 0;
+  private warnFor = 1;
+  private warnRuns: number[] = [];
 
   private level: Stage = 0;
   private wonFlag = false;
@@ -134,8 +155,11 @@ export class Deity implements DeityApi {
       rng,
       get stage() { return self.level; },
       get minions() { return self.minionsOfFloor(); },
-      hinder: <K extends HindranceId>(id: K, p: HindranceParams[K], source?: number) =>
-        deps.runner.start(HINDRANCES[id], p, MIN_TELEGRAPH, source ?? actor.id),
+      hinder: <K extends HindranceId>(id: K, p: HindranceParams[K], source?: number) => {
+        const run = deps.runner.start(HINDRANCES[id], p, MIN_TELEGRAPH, source ?? actor.id);
+        if (self.warning && self.strike === 0) self.warnRuns.push(run);
+        return run;
+      },
       go: name => self.go(name),
       still: () => self.stillFor,
       distance: () => self.distanceToPlayer(),
@@ -143,6 +167,7 @@ export class Deity implements DeityApi {
       drain: n => self.drain(n),
       get attack() { return self.attack; },
       pace: () => self.paceNow,
+      signals: self,
     };
     this.coreRecs = {
       Idle: { next: () => (this.inSight() ? 'Watching' : null) },
@@ -167,6 +192,7 @@ export class Deity implements DeityApi {
           this.runDrained = false;
           this.lastAttack = a.id;
           this.telegraphing = a.telegraph;
+          this.beginWarn(a.id, this.telegraphLength() + (a.tail ?? 0));
           const b = actor.body;
           host.cue(a.telegraph.cue, b.x, b.y + b.h, b.z);
         },
@@ -191,6 +217,7 @@ export class Deity implements DeityApi {
         enter: () => {
           const b = actor.body;
           this.telegraphing = { tell: 'body', pose: 'fade', cue: 'core.shimmer' };
+          this.beginWarn(FADE_WARNING, this.telegraphLength());
           host.fx('shimmer', b.x, b.y + b.h / 2, b.z);
           host.cue('core.shimmer', b.x, b.y + b.h / 2, b.z);
         },
@@ -229,6 +256,8 @@ export class Deity implements DeityApi {
   }
   get stage(): Stage { return this.level; }
   get won(): boolean { return this.wonFlag; }
+
+  get time(): number { return this.clock; }
 
   get frozen(): number { return this.ice.left; }
   get freezeReady(): boolean { return !this.wonFlag && this.ice.open; }
@@ -269,7 +298,61 @@ export class Deity implements DeityApi {
     return !this.telegraphing;
   }
 
+  private beginWarn(id: string, seconds: number) {
+    this.warning = id;
+    this.warn = 0;
+    this.strike = 0;
+    this.warnAt = this.clock;
+    this.warnFor = seconds;
+    this.warnRuns = [];
+  }
+
+  private endWarn() {
+    this.warning = null;
+    this.warn = 0;
+    this.strike = 0;
+    this.warnRuns = [];
+  }
+
+  private fadeSignals(dt: number) {
+    this.smile = Math.max(0, this.smile - dt / SMILE);
+    this.block = Math.max(0, this.block - dt / BLOCK);
+  }
+
+  private stepWarn(dt: number) {
+    if (this.wonFlag) { this.endWarn(); return; }
+    const dive = this.chaser?.diving ? this.chaser.warning : null;
+    if (dive !== null) {
+      if (this.warning !== DIVE_WARNING || this.strike > 0) this.beginWarn(DIVE_WARNING, 1);
+      this.warn = dive;
+      return;
+    }
+    if (this.warning === null) return;
+    if (this.strike > 0) {
+      this.strike = Math.max(0, this.strike - dt / STRIKE);
+      if (this.strike === 0) this.endWarn();
+      return;
+    }
+    if (this.warning === DIVE_WARNING) { this.warn = 1; this.strike = 1; return; }
+    this.warn = Math.min(1, Math.max(0, (this.clock - this.warnAt) / this.warnFor));
+    if (this.warn < 1 - 1e-6 || this.core === 'Attacking' || this.core === TELEPORTING) return;
+    if (this.deps.runner.active().some(r => r.phase === 'telegraph' && this.warnRuns.includes(r.run))) return;
+    this.warn = 1;
+    this.strike = 1;
+  }
+
+  private stepYaw(dt: number) {
+    const p = this.host.player().body, b = this.actor.body;
+    const dx = p.x - b.x, dz = p.z - b.z;
+    if (Math.hypot(dx, dz) < 0.05) return;
+    const want = Math.atan2(dx, dz) - this.yaw;
+    const diff = Math.atan2(Math.sin(want), Math.cos(want));
+    const step = Math.min(Math.abs(diff), Math.min(TURN_RATE, Math.abs(diff) * 5 + 0.1) * dt);
+    this.yaw = Math.atan2(Math.sin(this.yaw + Math.sign(diff) * step), Math.cos(this.yaw + Math.sign(diff) * step));
+  }
+
   update(dt: number) {
+    this.fadeSignals(dt);
     if (this.ice.frozen) {
       this.clock += dt;
       this.moveClock += dt;
@@ -297,22 +380,41 @@ export class Deity implements DeityApi {
     }
     if (this.chaser) this.chaser.tick(move, this.chaseView(), this.chaseFree());
     if (this.wonFlag) this.settle(move);
+    this.stepWarn(dt);
+    this.stepYaw(dt);
     this.placeBody(dt);
     this.sync();
   }
 
+  private blockAt(p: Vec3) {
+    const b = this.actor.body, cy = b.y + b.h / 2;
+    const from = Math.hypot(p.x - b.x, p.y - cy, p.z - b.z) > 0.3 ? p : this.host.player().eye;
+    const at = wardPoint(b, from);
+    const dx = at.x - b.x, dy = at.y - cy, dz = at.z - b.z, d = Math.hypot(dx, dy, dz) || 1;
+    this.blockFrom.x = dx / d; this.blockFrom.y = dy / d; this.blockFrom.z = dz / d;
+    this.blockPoint.x = at.x; this.blockPoint.y = at.y; this.blockPoint.z = at.z;
+    this.block = 1;
+    this.deps.puff.teach();
+    if (this.clock - this.sparkAt < WARD_SPARK_GAP) return;
+    this.sparkAt = this.clock;
+    this.host.fx('ward', at.x, at.y, at.z, 9);
+    this.host.cue('core.ward', at.x, at.y, at.z);
+  }
+
   /** A warm positive touch adds hits. A beam's cold repeat ticks add nothing. A negative touch only puffs (law 3.3). */
   touch(polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
-    if (polarity === 'negative') { this.deps.puff.at(p); return; }
+    if (polarity === 'negative') { this.blockAt(p); return; }
+    if (this.wonFlag && warm) this.smile = 1;
     if (this.wonFlag || !warm) return;
     if (this.warded() || this.def.guard?.(this.actor, this.ctx)) { this.deps.puff.at(p, false); return; }
     // The touch carries no weapon id here; R2 may pass one later (only a rule's worth reads it).
     const hit: PositiveHit = { x: p.x, y: p.y, z: p.z, cell: -1, actor: this.actor.id, weapon: 'intent', warm };
     const alliance = this.worth(hit) * (kind === 'explosion' ? POSITIVE_BLAST_ALLIANCE_MULTIPLIER : 1);
     this.actor.hits = Math.min(this.def.hits, this.actor.hits + alliance);
-    this.host.fx('gold', p.x, p.y, p.z, 12);
+    this.host.fx('gold', p.x, p.y, p.z, 3);
     this.host.cue('core.gold', p.x, p.y, p.z);
     this.hurtLeft = HURT;
+    this.smile = 1;
     if (this.actor.hits >= this.def.hits) {
       this.win();
     } else {

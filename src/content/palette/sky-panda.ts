@@ -9,4 +9,5 @@ export const SKY_PANDA_PALETTE = {
   'plush.panda.eye': '#151214',
   'plush.panda.glint': '#BDB6A8',
   'plush.panda.mouth': '#5E504B',
+  'plush.panda.iris': '#7C5F48', 'plush.panda.pad': '#8F7C74', 'plush.panda.cheek': '#C9A396',
 } as const;

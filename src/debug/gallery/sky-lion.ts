@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import { pal, palCss, type PalToken } from '../../content/palette';
 import { SKY_LION_PALETTE } from '../../content/palette/sky-lion';
-import { buildModel } from '../../entities/enemies';
-import type { EnemyDef, ModelPart } from '../../enemies/types';
+import { buildCreature } from '../../sky/render/plush';
+import type { ModelPart } from '../../enemies/types';
 import { LION_BODY, LION_HEAD, poseLion, type LionPose } from '../../sky/creatures/deities/lion';
 import { LION_MINION_PARTS, posePride } from '../../sky/creatures/minions/lion';
 import { Rng } from '../../core/rng';
@@ -81,7 +81,7 @@ function shot(parts: readonly ModelPart[], pose: (p: Map<string, THREE.Object3D>
   const ground = new THREE.Mesh(new THREE.BoxGeometry(12, 1, 12), new THREE.MeshLambertMaterial({ color: pal('mat.palestone.base') }));
   ground.position.set(0, -0.5, 0);
   scene.add(ground);
-  const built = buildModel({ model: [...parts] } as unknown as EnemyDef);
+  const built = buildCreature(parts);
   const named = new Map<string, THREE.Object3D>();
   for (const [k, v] of built.parts) if (v[0]) named.set(k, v[0]);
   pose(named);

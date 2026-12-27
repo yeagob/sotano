@@ -5,17 +5,17 @@
 // away and drains spirit only when it is full. Nothing here takes health: every act is a hindrance, a drain
 // through the spirit gate or a capture. Every number is the document's target, provisional until the owner tunes it.
 
-import type * as THREE from 'three';
-import { pal, type PalToken } from '../../../content/palette';
-import type { ModelPart } from '../../../enemies/types';
 import { BOB, BOB_HZ, deityOf, reachOf, type Deity } from '../deity';
 import { HELP_RANGE } from '../minion';
 import {
   type ChaseSpec,
   CAPTURE_TIME, ExceptionKind, MIN_TELEGRAPH, TELEGRAPH, type AttackDef, type CustomState, type DeityCtx, type DeityDef,
-  type DeityRule, type Parts, type Place, type SkyActor, type TelegraphSpec, type Vec3,
+  type DeityRule, type Place, type SkyActor, type TelegraphSpec, type Vec3,
 } from '../../types';
 import { DEITY_WORDS } from './words';
+import { LION_BODY, LION_HEAD, poseLion } from './lion-model';
+
+export { LION_BODY, LION_HEAD, poseLion, type LionPose } from './lion-model';
 
 export const LION_CHASE: ChaseSpec = {
   keep: 9, near: 5, lift: 4, speed: 4, dash: 10, orbit: 0.3, dodge: 4, cool: 1.5, counter: 0.8, answer: 5,
@@ -579,96 +579,6 @@ export function lionReadout(d: SkyActor): { stare: number; faced: number; soothe
   return m ? { stare: m.stare, faced: m.faced, soothed: m.soothed, away: m.away !== null || m.glide !== null } : null;
 }
 
-// ───────────────────────── the model (docs/art/sky/lion.md, pending owner review) ─────────────────────────
-
-const T = 1 / 16;
-const c = (t: PalToken) => pal(t);
-
-/** A plush lion: a small soft body (16 texels wide) under a giant head whose mane is 36 texels across (2.25 times),
- *  framed as a sunburst by four rays. Everything hangs from `body`, so the whole lion turns to face the player.
- *  About 3 blocks tall. */
-export const LION_BODY: readonly ModelPart[] = [
-  { name: 'body', size: [16 * T, 14 * T, 20 * T], pos: [0, 12 * T, 0], color: c('plush.lion.felt.base') },
-  { name: 'belly', parent: 'body', size: [12 * T, 4 * T, 16 * T], pos: [0, -6 * T, 0], color: c('plush.lion.felt.hi') },
-  { name: 'legFL', parent: 'body', size: [5 * T, 6 * T, 5 * T], pos: [-5 * T, -9 * T, 7 * T], color: c('plush.lion.felt.dark') },
-  { name: 'legFR', parent: 'body', size: [5 * T, 6 * T, 5 * T], pos: [5 * T, -9 * T, 7 * T], color: c('plush.lion.felt.dark') },
-  { name: 'legHL', parent: 'body', size: [5 * T, 6 * T, 5 * T], pos: [-5 * T, -9 * T, -7 * T], color: c('plush.lion.felt.dark') },
-  { name: 'legHR', parent: 'body', size: [5 * T, 6 * T, 5 * T], pos: [5 * T, -9 * T, -7 * T], color: c('plush.lion.felt.dark') },
-  { name: 'tail', parent: 'body', size: [2 * T, 2 * T, 10 * T], pos: [0, 2 * T, -15 * T], color: c('plush.lion.felt.dark') },
-  { name: 'tuft', parent: 'tail', size: [4 * T, 4 * T, 4 * T], pos: [0, 0, -6 * T], color: c('plush.lion.mane.dark') },
-];
-
-export const LION_HEAD: readonly ModelPart[] = [
-  { name: 'head', parent: 'body', size: [24 * T, 22 * T, 20 * T], pos: [0, 18 * T, 8 * T], color: c('plush.lion.felt.base') },
-  { name: 'mane', parent: 'head', size: [36 * T, 34 * T, 10 * T], pos: [0, T, -7 * T], color: c('plush.lion.mane.base') },
-  { name: 'ray', parent: 'mane', size: [8 * T, 8 * T, 8 * T], pos: [-16 * T, 15 * T, 0], rot: [0, 0, Math.PI / 4], color: c('plush.lion.mane.dark') },
-  { name: 'ray', parent: 'mane', size: [8 * T, 8 * T, 8 * T], pos: [16 * T, 15 * T, 0], rot: [0, 0, Math.PI / 4], color: c('plush.lion.mane.dark') },
-  { name: 'ray', parent: 'mane', size: [8 * T, 8 * T, 8 * T], pos: [-16 * T, -15 * T, 0], rot: [0, 0, Math.PI / 4], color: c('plush.lion.mane.dark') },
-  { name: 'ray', parent: 'mane', size: [8 * T, 8 * T, 8 * T], pos: [16 * T, -15 * T, 0], rot: [0, 0, Math.PI / 4], color: c('plush.lion.mane.dark') },
-  { name: 'earL', parent: 'head', size: [6 * T, 6 * T, 4 * T], pos: [-8 * T, 12 * T, 2 * T], color: c('plush.lion.felt.dark') },
-  { name: 'earR', parent: 'head', size: [6 * T, 6 * T, 4 * T], pos: [8 * T, 12 * T, 2 * T], color: c('plush.lion.felt.dark') },
-  { name: 'muzzle', parent: 'head', size: [14 * T, 8 * T, 4 * T], pos: [0, -6 * T, 12 * T], color: c('plush.lion.muzzle') },
-  { name: 'nose', parent: 'muzzle', size: [6 * T, 3 * T, 2 * T], pos: [0, 2 * T, 2 * T], color: c('plush.lion.nose'), inlay: true },
-  { name: 'eyeL', parent: 'head', size: [4 * T, 4 * T, T], pos: [-6 * T, 3 * T, 10 * T + T / 2], color: c('plush.lion.eye'), inlay: true },
-  { name: 'eyeR', parent: 'head', size: [4 * T, 4 * T, T], pos: [6 * T, 3 * T, 10 * T + T / 2], color: c('plush.lion.eye'), inlay: true },
-];
-
-/** What the model shows: the telegraph's pose, the state, the stare and the hits. */
-export interface LionPose {
-  /** hits / target, 0 → 1: the mane, wide and bristling, lies softer and softer (B4). */
-  ratio: number;
-  /** The telegraph's pose (`TelegraphSpec.pose`), or null. */
-  pose: string | null;
-  state: string;
-  /** 0 → 1 of the stare; in its last warning the eyes flare and the mane brightens. */
-  stare: number;
-  blink: number;
-  yaw: number;
-  clock: number;
-}
-
-const BODY_Y = 12 * T;
-
-/** Poses the parts of a lion model (pure: the same pose gives the same parts). */
-export function poseLion(parts: Parts, p: LionPose) {
-  const body = parts.get('body'), head = parts.get('head'), mane = parts.get('mane'), tail = parts.get('tail');
-  if (!body || !head || !mane || !tail) return;
-  let maneK = 1.12 - 0.14 * Math.min(1, Math.max(0, p.ratio));
-  let bodyY = BODY_Y, bodySy = 1, headTilt = 0, tailYaw = 0, tailPitch = 0.3, legRake = 0;
-  // slow motions only: nothing here moves faster than 2 Hz
-  const flick = Math.sin(p.clock * 2 * Math.PI * 0.8);
-  switch (p.pose) {
-    case 'lift': maneK *= 1.2; break;
-    case 'fluff': maneK *= 1.3; break;
-    case 'lash': tailYaw = 0.7 * Math.sin(p.clock * 2 * Math.PI * 1.8); break;
-    case 'crouch': bodySy = 0.82; bodyY -= 2 * T; headTilt = 0.15; tailPitch = 0.6; break;
-    case 'sink': bodyY -= 4 * T; tailYaw = 0.25 * flick; break;
-    case 'rake': legRake = -0.6 * Math.abs(Math.sin(p.clock * 2 * Math.PI)); break;
-    case 'chest': bodySy = 1.1; maneK *= 1.1; headTilt = -0.15; break;
-    case 'yawn': headTilt = -0.4; break;
-    default:
-      if (p.state === 'Basking') { headTilt = 0.3; tailYaw = 0.35 * flick; }
-      else if (p.state === 'Recovering') headTilt = 0.25;
-      else if (p.state === 'Hurt') maneK *= 1.15;
-  }
-  const warn = STARE.warn / STARE.build;
-  const flare = Math.max(0, (p.stare - (1 - warn)) / warn);
-  if (p.stare > 0) maneK *= 1 + 0.08 * p.stare;
-  body.position.y = bodyY;
-  body.scale.set(1, bodySy, 1);
-  body.rotation.y = p.state === 'Basking' ? 0 : p.yaw;
-  head.rotation.x = headTilt;
-  mane.scale.set(maneK, maneK, 1);
-  tail.rotation.set(tailPitch, tailYaw, 0);
-  parts.get('legHL')?.rotation.set(legRake, 0, 0);
-  parts.get('legHR')?.rotation.set(legRake, 0, 0);
-  const eyeH = p.blink > 0 ? 0.2 : 1 + 0.5 * flare;
-  for (const e of [parts.get('eyeL'), parts.get('eyeR')]) e?.scale.set(1 + 0.5 * flare, eyeH, 1);
-  // the mane brightens in the stare's last warning: the mane's own lighter felt, never the light's gold
-  const mat = (mane as THREE.Mesh).material as THREE.MeshLambertMaterial | undefined;
-  mat?.color?.setHex(pal(flare > 0 ? 'plush.lion.mane.hi' : 'plush.lion.mane.base'));
-}
-
 // ───────────────────────── the deity ─────────────────────────
 
 export const lionDeity: DeityDef = {
@@ -703,9 +613,9 @@ export const lionDeity: DeityDef = {
   model: {
     body: LION_BODY,
     head: LION_HEAD,
-    hw: 18 * T,
+    hw: 18 / 16,
     h: 3,
-    progress: (parts, ratio) => {
+    progress: (parts, ratio, show) => {
       const m = ticked;
       ticked = null;
       poseLion(parts, {
@@ -716,7 +626,7 @@ export const lionDeity: DeityDef = {
         blink: m?.blink ?? 0,
         yaw: m?.yaw ?? 0,
         clock: m?.clock ?? 0,
-      });
+      }, show);
     },
   },
 };

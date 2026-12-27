@@ -16,19 +16,17 @@
 // Nothing here takes health. Drains go through ctx.drain (the spirit gate); the capture holds the player and takes
 // one practice. Everything is stepped by dt, with no randomness of its own, so a fixed dt repeats exactly.
 
-import type * as THREE from 'three';
 import { MAT } from '../../../content/materials';
-import { pal } from '../../../content/palette';
 import type { MarkPaint, Shape as HazardShape } from '../../../enemies/attacks';
-import type { ModelPart } from '../../../enemies/types';
 import type { MessageKey } from '../../../i18n/locales/en';
 import { hazardOwner } from '../../hindrances/runner';
 import {
   type ChaseSpec,
   CAPTURE_TIME, ExceptionKind, TELEGRAPH, type AttackDef, type Cell, type Channel, type CustomState, type DeityCtx,
-  type DeityDef, type DeityRule, type Parts, type SkyActor, type SkyCue, type Vec3,
+  type DeityDef, type DeityRule, type DeityShow, type Parts, type SkyActor, type SkyCue, type Vec3,
 } from '../../types';
 import { DEITY_WORDS } from './words';
+import { ELEPHANT_BODY, ELEPHANT_HEAD, poseElephant } from './elephant-model';
 
 export const ELEPHANT_CHASE: ChaseSpec = {
   keep: 10, near: 5, lift: 3, speed: 2.8, dash: 7, orbit: 0.2, dodge: 3, cool: 2, counter: 1.2, answer: 5,
@@ -708,77 +706,8 @@ function settle(ctx: DeityCtx) {
   ctx.host.cue('elephant.settle', b.x, b.y + b.h, b.z);
 }
 
-// ───────────────────────── the model (docs/art/sky/elephant.md, pending owner review) ─────────────────────────
-
-const part = (name: string, size: ModelPart['size'], pos: ModelPart['pos'], color: number, more: Partial<ModelPart> = {}): ModelPart =>
-  ({ name, size, pos, color, ...more });
-
-/**
- * A small plush body (one block wide) under a head 2.2 times as wide, ears like sails with a mauve felt inside, a
- * trunk of three segments hanging from a pivot under the face, two short ivory tusks, small dark eyes. Feet at the
- * origin; the face toward +z; every part is a child of the body, so turning the body turns the elephant. Every box
- * is a whole number of texels (1/16).
- */
-const BODY: ModelPart[] = [
-  part('body', [1, 0.875, 1.125], [0, 0.6875, 0], pal('plush.elephant.body')),
-  part('legFL', [0.3125, 0.3125, 0.3125], [-0.3125, -0.4375, 0.375], pal('plush.elephant.dark'), { parent: 'body' }),
-  part('legFR', [0.3125, 0.3125, 0.3125], [0.3125, -0.4375, 0.375], pal('plush.elephant.dark'), { parent: 'body' }),
-  part('legBL', [0.3125, 0.3125, 0.3125], [-0.3125, -0.4375, -0.375], pal('plush.elephant.dark'), { parent: 'body' }),
-  part('legBR', [0.3125, 0.3125, 0.3125], [0.3125, -0.4375, -0.375], pal('plush.elephant.dark'), { parent: 'body' }),
-];
-const HEAD: ModelPart[] = [
-  part('head', [2.1875, 1.6875, 1.5], [0, 1.3125, 0.25], pal('plush.elephant.body'), { parent: 'body' }),
-  part('brow', [1.875, 0.25, 0.0625], [0, 0.5, 0.78125], pal('plush.elephant.hi'), { parent: 'head', inlay: true }),
-  part('earL', [0.1875, 1.875, 1.5], [-1.1875, -0.0625, -0.25], pal('plush.elephant.body'), { parent: 'head' }),
-  part('earInL', [0.0625, 1.5, 1.125], [-0.125, 0, 0.0625], pal('plush.elephant.ear'), { parent: 'earL', inlay: true }),
-  part('earR', [0.1875, 1.875, 1.5], [1.1875, -0.0625, -0.25], pal('plush.elephant.body'), { parent: 'head' }),
-  part('earInR', [0.0625, 1.5, 1.125], [0.125, 0, 0.0625], pal('plush.elephant.ear'), { parent: 'earR', inlay: true }),
-  part('eyeL', [0.1875, 0.1875, 0.0625], [-0.5625, 0.25, 0.78125], pal('plush.elephant.eye'), { parent: 'head', inlay: true }),
-  part('eyeR', [0.1875, 0.1875, 0.0625], [0.5625, 0.25, 0.78125], pal('plush.elephant.eye'), { parent: 'head', inlay: true }),
-  part('tuskL', [0.125, 0.125, 0.4375], [-0.375, -0.625, 0.9375], pal('plush.elephant.tusk'), { parent: 'head', tilt: 0.35 }),
-  part('tuskR', [0.125, 0.125, 0.4375], [0.375, -0.625, 0.9375], pal('plush.elephant.tusk'), { parent: 'head', tilt: 0.35 }),
-  part('trunk', [0.5, 0.25, 0.5], [0, -0.5, 0.8125], pal('plush.elephant.body'), { parent: 'head' }),
-  part('trunk2', [0.4375, 0.5625, 0.4375], [0, -0.375, 0], pal('plush.elephant.body'), { parent: 'trunk' }),
-  part('trunk3', [0.375, 0.5, 0.375], [0, -0.5, 0], pal('plush.elephant.hi'), { parent: 'trunk2' }),
-  part('tip', [0.3125, 0.25, 0.3125], [0, -0.375, 0.0625], pal('plush.elephant.dark'), { parent: 'trunk3' }),
-];
-
-/** Radians the ears stand open from the head at rest. */
-const EAR_OUT = 0.5;
-
-/** Trunk angles round x by pose (negative raises it forward and up). */
-const TRUNK: Readonly<Record<string, number>> = {
-  'curl-up': -2.2, raise: -2.7, 'lift-stone': -1.8, 'swing-back': 0.7, blow: 0.15, sweep: -0.4,
-  press: 0.05, lower: 0.1, reach: -0.7, beat: -0.2, Won: 0.2,
-};
-
-/** Each frame: the pose of the state or the telegraph on show, then the sign of progress (the ears hang looser). */
-export function poseModel(parts: Parts, ratio: number, m: ElephantMind | null = LIVE) {
-  const t = m?.clock ?? 0, pt = m?.poseT ?? 0, name = m?.pose ?? 'Idle';
-  const set = (n: string, f: (o: THREE.Object3D) => void) => {
-    const o = parts.get(n);
-    if (o) f(o);
-  };
-  // the ears open to listen, to rally and to trumpet; beat to fan (1.5 Hz, under the 3 Hz rule); flap once when hurt
-  let open = 0;
-  if (name === LISTENING || name === 'Rallying' || name === 'raise') open = 0.7;
-  else if (name === 'beat') open = 0.35 + 0.35 * Math.sin(2 * Math.PI * 1.5 * pt);
-  else if (name === 'Hurt') open = 0.5 * Math.sin(Math.PI * Math.min(1, pt / 0.3));
-  // at rest the ears stand out from the head like sails, swung forward by EAR_OUT
-  const hang = 0.35 * ratio;
-  set('earL', o => { o.rotation.y = EAR_OUT + open; o.rotation.z = hang; });
-  set('earR', o => { o.rotation.y = -(EAR_OUT + open); o.rotation.z = -hang; });
-  // the trunk: its telegraph's pose, the long drink, a slow swing at rest
-  let trunk = TRUNK[name] ?? 0.12 * Math.sin(2 * Math.PI * 0.4 * t);
-  if (name === 'sweep') trunk += 0.4 * Math.sin(2 * Math.PI * 1.2 * pt);
-  if (name === 'Recovering') trunk = 0.05 + 0.05 * Math.sin(2 * Math.PI * 0.5 * t);
-  set('trunk', o => { o.rotation.x = trunk; });
-  set('trunk2', o => { o.rotation.x = trunk < -1 ? -0.4 : 0.1; });
-  // the head lowers for the heavy water and the rumble; the body sways from foot to foot while it waits
-  const low = name === 'lower' ? 0.3 : name === 'press' ? 0.15 : name === 'Won' ? 0.12 : 0;
-  set('head', o => { o.rotation.x = low; });
-  const sway = name === 'Idle' || name === 'Watching' ? 0.05 * Math.sin(2 * Math.PI * 0.5 * t) : 0;
-  set('body', o => { o.rotation.z = sway; o.rotation.y = m?.yaw ?? 0; });
+export function poseModel(parts: Parts, ratio: number, m: ElephantMind | null = LIVE, show?: DeityShow) {
+  poseElephant(parts, ratio, m, show);
 }
 
 // ───────────────────────── the deity ─────────────────────────
@@ -802,5 +731,5 @@ export const elephantDeity: DeityDef = {
   knock: 'sweep',
   chase: ELEPHANT_CHASE,
   won: { toast: WON_TOAST, gift: 'like-water', words: DEITY_WORDS.elephant, play: settle },
-  model: { body: BODY, head: HEAD, hw: 1.1, h: 3, progress: (parts, ratio) => poseModel(parts, ratio) },
+  model: { body: ELEPHANT_BODY, head: ELEPHANT_HEAD, hw: 1.1, h: 3, progress: (parts, ratio, show) => poseModel(parts, ratio, LIVE, show) },
 };

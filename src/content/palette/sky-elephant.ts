@@ -8,6 +8,7 @@ export const SKY_ELEPHANT_PALETTE = {
   'plush.elephant.ear': '#A88F8A',
   'plush.elephant.tusk': '#E6DCC6',
   'plush.elephant.eye': '#2E2924',
+  'plush.elephant.iris': '#7C5F48', 'plush.elephant.line': '#4A443D', 'plush.elephant.mouth': '#5E504B', 'plush.elephant.cheek': '#C9A396',
   'sky.elephant.heavy': '#7D776B',
   'sky.elephant.mark': '#C9B48E',
 } as const;
