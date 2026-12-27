@@ -227,6 +227,7 @@ const messages = {
   'starmap.loot.bomb': 'Bomb',
   'starmap.loot.part': 'Part',
   'starmap.loot.flask': 'Potion',
+  'graphics.mobileLight': 'On mobile the game is brighter, so you can see well. The most authentic experience is on PC.',
   'graphics.practiceLight': 'Practice light',
   'graphics.intentionLight': 'Intention light',
   'graphics.torchLight': 'Torch light',
