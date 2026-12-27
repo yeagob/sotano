@@ -366,13 +366,23 @@ export interface DeityWords {
 /** Named parts animate (tell, core, lids, ears, mane, trunk, legs). */
 export type Parts = ReadonlyMap<string, THREE.Object3D>;
 
+export interface DeityShow {
+  readonly actor: SkyActor;
+  readonly telegraphing: TelegraphSpec | null;
+  readonly time: number;
+  readonly facing: number;
+  readonly warn?: number;
+  readonly smile?: number;
+  readonly block?: number;
+  readonly blockFrom?: Vec3 | null;
+}
 export interface DeityModel {
   body: readonly ModelPart[];
   /** About 2.2 times the body's width. */
   head: readonly ModelPart[];
   hw: number; h: number;
   /** The animal's sign of progress at hits / target. */
-  progress(parts: Parts, ratio: number): void;
+  progress(parts: Parts, ratio: number, show?: DeityShow): void;
 }
 export interface MinionModel {
   parts: readonly ModelPart[];
