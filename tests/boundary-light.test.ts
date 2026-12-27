@@ -31,8 +31,8 @@ it('keeps its facts, its body and a small budget', () => {
     contactDamage: 0, cost: 99, minFloor: 99, swells: false, presence: true, surface: '01L',
   });
   const view = buildModel(def, 'black', false, true), cost = drawn(view);
-  expect(cost.calls).toBeLessThanOrEqual(5);
-  expect(cost.triangles).toBeLessThanOrEqual(268);
+  expect(cost.calls).toBeLessThanOrEqual(10);
+  expect(cost.triangles).toBeLessThanOrEqual(432);
   expect(drawn(buildModel({ ...def, model: entry.before, joints: undefined, motion: undefined, surface: undefined })).calls).toBe(entry.before.length);
   view.group.traverse(o => { if (o instanceof Mesh) expect(o.geometry.getAttribute('position').count).toBeGreaterThan(0); });
 });
@@ -50,21 +50,61 @@ it('stays on the floor and near its box in every mood', () => {
   }
 });
 
-it('covers its eye for a negative intention and lifts the lid for a positive one', () => {
-  expect(perform(1, false, { signs: { silent: 1 } }).pivots.get('lid')!.scale.y).toBeGreaterThan(0.95);
-  expect(perform(0.6, true).pivots.get('lid')!.scale.y).toBeLessThan(0.25);
-  expect(perform(6).pivots.get('lid')!.scale.y).toBeGreaterThan(0.38);
+const swing = (pose: ReturnType<typeof perform>) => pose.pivots.get('left')!.rotation.y;
+const size = (pose: ReturnType<typeof perform>, name: string) => pose.pivots.get(name)!.scale;
+
+it('rests ajar with a little warm light between its leaves', () => {
+  const rest = perform(6);
+  expect(swing(rest)).toBeGreaterThan(0.35);
+  expect(swing(rest)).toBeLessThan(0.5);
+  expect(rest.pivots.get('right')!.rotation.y).toBeCloseTo(-swing(rest));
+  expect(size(rest, 'warm').y).toBeGreaterThan(0.95);
+  expect(size(rest, 'bolt').x).toBeLessThan(0.05);
+  expect(size(rest, 'cold').x).toBeLessThan(0.01);
 });
 
-it('wakes with the lid up and the leaves ajar, and closes them as it winds up a cube', () => {
-  const awake = perform(1.5, undefined, { kin: 'hostile' }).pivots, wound = perform(1.5, undefined, { kin: 'hostile', pulse: 1 }).pivots;
-  expect(awake.get('lid')!.scale.y).toBeLessThan(0.15);
-  expect(awake.get('right')!.rotation.y).toBeGreaterThan(0.45);
-  expect(wound.get('right')!.rotation.y).toBeLessThan(0.02);
+it('opens for a positive intention and leaves a way through', () => {
+  const open = perform(0.6, true);
+  expect(swing(open)).toBeGreaterThan(1.1);
+  expect(size(open, 'warm').y).toBeLessThan(0.02);
+  expect(size(open, 'spill').x).toBeGreaterThan(2.5);
+  expect(size(open, 'lid').y).toBeLessThan(0.25);
 });
 
-it('opens its leaves wide as it leaves', () => {
-  const { pivots } = perform(1.4, undefined, {}, true);
-  expect(pivots.get('left')!.rotation.y).toBeLessThan(-1.5);
-  expect(pivots.get('right')!.rotation.y).toBeGreaterThan(1.5);
+it('closes firmly for a negative intention and stays closed in silence', () => {
+  for (const shut of [perform(0.3, false), perform(3, false, { signs: { silent: 1 } })]) {
+    expect(swing(shut)).toBeLessThan(0.02);
+    expect(size(shut, 'spill').x).toBeLessThan(0.02);
+    expect(size(shut, 'lid').y).toBeGreaterThan(0.95);
+  }
+});
+
+it('wakes shut and barred without warm light, and shows a cold seam before each cube', () => {
+  const awake = perform(1.5, undefined, { kin: 'hostile' }), wound = perform(1.5, undefined, { kin: 'hostile', pulse: 1 });
+  expect(swing(awake)).toBeLessThan(0.02);
+  expect(size(awake, 'cold').x).toBeLessThan(0.01);
+  for (const pose of [awake, wound]) {
+    expect(size(pose, 'bolt').x).toBeGreaterThan(0.98);
+    expect(size(pose, 'lid').y).toBeLessThan(0.15);
+    for (const light of ['warm', 'spill']) expect(size(pose, light).x).toBeLessThan(0.01);
+    expect(pose.motes).toEqual([]);
+  }
+  expect(swing(wound)).toBeGreaterThan(0.5);
+  expect(size(wound, 'cold').x).toBeGreaterThan(0.98);
+});
+
+it('never lets its leaves or handles cross the middle, at any angle', () => {
+  const { view, pivots } = perform(0.1), right = pivots.get('right')!;
+  for (let angle = 0; angle <= 1.5; angle += 0.05) {
+    right.rotation.y = -angle;
+    view.group.updateMatrixWorld(true);
+    expect(new Box3().setFromObject(right, true).min.x).toBeGreaterThan(0);
+  }
+});
+
+it('opens wide as it leaves, then goes through its own doorway', () => {
+  const wide = perform(0.7, undefined, { signs: { leaving: 0.45 } }), gone = perform(1.4, undefined, {}, true);
+  expect(swing(wide)).toBeGreaterThan(1.4);
+  expect(size(wide, 'frame').x).toBeGreaterThan(0.98);
+  expect(size(gone, 'frame').x).toBeLessThan(0.1);
 });

@@ -4,7 +4,7 @@
 
 Built. One per vault of a dungeon floor from floor 1 on, and above the tutorial treasure chest. Code: `src/content/presences/boundary.ts`; vault and tutorial placement in `src/world/floor.ts` and `src/game/game.ts`.
 
-The Boundary is a tall, calm column of limestone that keeps the vault it stands in. Its sanctuary is a ring of pedestal blocks two blocks around its centre. It never moves. Breaking the ring wakes it, and it throws cubes at the player while the player stays in its room. It cannot be hurt, only calmed.
+The Boundary is a calm, living doorway of limestone that keeps the vault it stands in. Its sanctuary is a ring of pedestal blocks two blocks around its centre. It never moves. Breaking the ring wakes it, and it throws cubes at the player while the player stays in its room. It cannot be hurt, only calmed.
 
 - **Pattern:** boundaries.
 - **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-boundary).
@@ -23,12 +23,14 @@ The Boundary is a tall, calm column of limestone that keeps the vault it stands 
 
 ## Look
 
-A limestone arch with two closed leaves and one eye in its keystone: a door that knows when to stay shut (`boundary-light.ts`). Limestone only, with the cold eye as its accent.
+Second proposal, waiting for the owner's review. The doorway is the being: jambs, a lintel with a cornice, a threshold step and two panelled leaves with handles that open on a real way through (`boundary-light.ts`). A small cold eye sits in the keystone. Its leaves are night blue in pale limestone, so it is the living sibling of the carved wooden door of its home and is not taken for it. A no can hold a yes: this is what its light tells.
 
-- **Calm.** The leaves are closed and a stone lid half covers the eye.
-- **Positive intention.** The lid lifts, the eye smiles and the leaves come ajar. **Negative intention.** The lid covers the whole eye.
-- **Awake.** The lid is up, the eye is fixed on the player and the leaves stand ajar. Before each cube the eye narrows and brightens and the leaves shut; the body never swells.
-- **Farewell.** Both leaves open wide: the way is free.
+- **Calm.** The leaves stand ajar with a little warm light between them, and a stone lid half covers the eye.
+- **Positive intention.** The leaves open, one can see through, and the light lies on the step. The eye opens. **Negative intention or silence.** The leaves shut, the light goes and the lid covers the whole eye.
+- **Awake.** The warm light is out, the leaves are shut and two iron bars cross them; the eye is bare and fixed on the player. Before each cube the leaves strain against the bars, a cold seam of light opens between them and the eye narrows; the body never swells.
+- **Farewell.** The leaves open wide, light fills the doorway and the frame goes through it: the way is free.
+
+[Pictures, numbers and limits](../../../art/light-01l/presences/boundary/README.md).
 
 ## Open questions
 
