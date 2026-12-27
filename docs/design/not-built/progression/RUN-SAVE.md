@@ -213,7 +213,7 @@ A saved run from any older generation opens in the current world. It is the same
 2. The result carries `wake: 'card'`. `Game.resume` sees it, builds the world of the seed with the rules of a new run (`NEW_RUN_RULES`), opens the ways already won, removes what the run already took and places the player in the sky.
 3. The rebuilt run is saved only after it has been built without error. Until then the original bytes are not touched; a failed write leaves them as they were.
 4. The sky never saves (it is not a calm place), so the slot keeps the run with its `wake`. Closing the game in the clouds and pressing Continue wakes the player there again; once the card is read, `wake` is `quiet` and it is not shown again. The first normal save below has no `wake`.
-5. The guardian of the sanctuary and its followers stay still until the player moves two blocks away or touches the guardian. On the third sanctuary the player wakes on the rim of the basin, not at its bottom.
+5. The guardian of the sanctuary and its followers stay still until the player moves two blocks away or touches the guardian. Each sanctuary has its own waking place and direction (`cloudWakeView`), chosen for the view: its landmark and guardian ahead, open sky, the edge of the cloud, and no wall within five blocks in front or beside.
 6. **The way down** is the sky's own: step off the cloud, fall, and the gate sets the player down on the crown of the giant tree without damage.
 
 **What is kept and what is rebuilt**

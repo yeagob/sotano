@@ -4,6 +4,11 @@
 
 The issue is the only state ledger. One branch per ID, `feature/1283-presence-<id>`, on top of the shared foundation. Nothing merges or deploys before the owner's visual review.
 
+
+## Presence-only model budget
+
+The owner approved a guide of **500 triangles per Presence** on 2026-12-27. The ten current proposals fit within it (maximum 412). Keep the 10 draw-call limit and existing low-cost material, particle and animation requirements; this is not a change to the lightweight budget for Projections, bosses or Beings of Imagination. Actual device performance and visual approval remain necessary.
+
 ## Files of one Presence
 
 | File | Content |

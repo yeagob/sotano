@@ -25,8 +25,9 @@ for (const { slug, lang, context } of views) {
   });
   const { page } = rec;
   const url = `${base}?test&lang=${lang}`;
+  const clean = () => page.addStyleTag({ content: '#test-fps,#testbench-tab{display:none!important}' });
   const ready = () => page.waitForFunction(() => globalThis.S?.game?.floors.has(0), null, { timeout: 180000 });
-  const shot = name => rec.shot(name.slice(3));
+  const shot = async name => { await clean(); return rec.shot(name.slice(3)); };
   const press = id => page.locator(id).click({ timeout: 90000 });
   const state = () => page.evaluate(() => {
     const g = S.game, b = g.player.body;
@@ -99,6 +100,7 @@ for (const { slug, lang, context } of views) {
     await page.waitForFunction(() => S.game.realm === 'sky' && !S.game.gate.busy, null, { timeout: 180000 });
     await page.waitForTimeout(800);
     assert.equal((await state()).card, false);
+    await page.evaluate(() => { S.game.player.yaw += Math.PI; });
     if (context.hasTouch) await page.evaluate(() => { const g = S.game; globalThis.push = setInterval(() => { const b = g.player.body; if (g.realm === 'sky') { b.vx = -Math.sin(g.player.yaw) * 6; b.vz = -Math.cos(g.player.yaw) * 6; } }, 16); });
     else await page.keyboard.down('KeyW');
     await page.waitForFunction(() => S.game.realm === 'dungeon' && !S.game.gate.busy, null, { timeout: 240000 });
