@@ -31,7 +31,7 @@ export type Situation =
   | { kind: 'boss'; zone: ZoneMusic; first: boolean }
   | { kind: 'fight-end'; zone: ZoneMusic }
   | { kind: 'meditation-end'; zone: ZoneMusic }
-  | { kind: 'next'; zone: ZoneMusic; mood: Mood };
+  | { kind: 'next'; zone: ZoneMusic; mood: Mood; steady?: boolean };
 
 /** A segment to play: `silence` seconds after the plan (the current music fades out meanwhile), from `offset` seconds
  *  into the segment, fading in over `fadeIn` and out over the last `fadeOut` seconds. */
@@ -42,6 +42,7 @@ export interface Cue {
   fadeIn: number;
   fadeOut: number;
   silence: number;
+  steady?: boolean;
 }
 
 /** `keep`: change nothing. `quiet`: fade out and ask again (`next`) after `wait` seconds. `play`: the cue. */
@@ -100,6 +101,10 @@ export class MusicPlanner {
     return this.pools.get(id) ?? [];
   }
 
+  following(pool: readonly Segment[]): Segment | null {
+    return pool[(pool.findIndex(p => p.id === this.last?.id) + 1) % pool.length] ?? null;
+  }
+
   plan(s: Situation): Plan {
     const z = s.zone;
     switch (s.kind) {
@@ -128,6 +133,11 @@ export class MusicPlanner {
       case 'next': {
         if (s.mood !== 'ambient') {
           const pool = this.pool(s.mood === 'boss' ? z.boss.pool : z.combat.pool);
+          const steady = s.steady ? this.following(pool) : null;
+          if (steady) {
+            this.last = steady;
+            return { kind: 'play', cue: { segment: steady, mood: s.mood, offset: 0, fadeIn: FIGHT_FADE_OUT, fadeOut: FIGHT_FADE_OUT, silence: 0, steady: true } };
+          }
           const follow = this.last && this.rand() < FIGHT_FOLLOW_CHANCE ? pool.find(p => p.track === this.last!.track && Math.abs(p.start - this.last!.end) < 0.05) : undefined;
           const seg = follow ?? this.pick(pool.filter(p => !p.opening));
           if (!seg) return { kind: 'quiet', fadeOut: FIGHT_FADE_OUT, wait: this.range(LONG_SILENCE) };
@@ -186,5 +196,5 @@ export class MusicPlanner {
 }
 
 function fits(s: Segment, p: PoolDef): boolean {
-  return p.tracks.includes(s.track) && (!p.energy || p.energy.includes(s.energy));
+  return p.tracks.includes(s.track) && (!p.energy || p.energy.includes(s.energy)) && (!p.loop || s.loop);
 }

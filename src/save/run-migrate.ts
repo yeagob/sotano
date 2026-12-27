@@ -64,7 +64,7 @@ function blankRun(seed: number, runId: string): RunSnapshot {
   return {
     wake: 'card',
     header: { runVersion: RUN_VERSION, genVersion: GEN_VERSION, runId, savedAt: 0, floor: FIRST_FLOOR, seedLabel: `${formatSeed(encodeSeed(seed))} · v${GEN_VERSION}`, playMs: 0 },
-    inputs: { ...structuredClone(NEW_RUN_RULES), seed, mastery: 0, difficulty: 1, rootsPage: 1, echoFloor: null, echoKept: null, staircase: false, lucidUnlocked: false },
+    inputs: { ...structuredClone(NEW_RUN_RULES), seed, mastery: 0, difficulty: 1, rootsPage: 1, echoFloor: null, echoKept: null, staircase: true, lucidUnlocked: false },
     world: { floors: [], fingerprints: [], stories: [], voxels: packVoxels([]), terrain: [] },
     rooms: { visited: [], activated: [], rooms: [], challenges: [], bosses: [], room: -1, depth: FIRST_FLOOR, maxDepth: FIRST_FLOOR },
     things: { chests: [], doors: [], pickups: [], respawn: null, labs: [], kitchens: [] },
@@ -100,6 +100,7 @@ const CLEAN: Readonly<Record<string, (value: unknown, raw: Obj) => unknown>> = {
   'header.playMs': v => whole(v, 0, Number.MAX_SAFE_INTEGER, 0),
   'inputs.mastery': v => whole(v, 0, MASTERY_MAX, 0),
   'inputs.difficulty': (v, raw) => (typeof v === 'number' && v >= 1 && v <= 2 ? v : difficultyOf(clampLevel(Number(objOf(raw.inputs).mastery)))),
+  'inputs.staircase': () => true,
   'inputs.rootsPage': v => whole(v, 1, COUNT_MAX, 1),
   'inputs.echoFloor': v => (v === null ? null : whole(v, FIRST_FLOOR, LAST_FLOOR, FIRST_FLOOR)),
   'inputs.echoKept': v => {

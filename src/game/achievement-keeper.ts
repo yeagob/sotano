@@ -219,6 +219,17 @@ export class AchievementKeeper {
     const have = this.record.firsts?.[kind] ?? [];
     if (have.includes(id)) return false;
     this.record.firsts = { ...emptyFirsts(), ...this.record.firsts, [kind]: [...have, id] };
+    if (kind === 'bestiary') this.record.seen ??= [];
+    const merged = saveMeta(this.record, this.store);
+    if (merged) adoptMeta(this.record, merged);
+    return true;
+  }
+
+  recordSeen(ids: readonly string[]): boolean {
+    if (this.debugRun || !this.live || this.record.readOnly) return false;
+    const have = this.record.seen ?? [], fresh = ids.filter(id => !have.includes(id));
+    if (!fresh.length) return false;
+    this.record.seen = [...have, ...fresh];
     const merged = saveMeta(this.record, this.store);
     if (merged) adoptMeta(this.record, merged);
     return true;

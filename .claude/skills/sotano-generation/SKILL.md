@@ -49,7 +49,7 @@ The migration already exists and does not name any generation: `migrateRun` in `
 5. **Nothing twice.** A rebuilt world must not hand out again a unique practice, a Covenant piece, a boss reward or a once-per-run gift that the run already has.
 6. **Safety.** The original bytes stay untouched until the new run is built and saved. If anything fails, the old run stays protected, and it is never deleted. A run from a newer build stays read-only.
 7. **The welcome.** The player wakes in the current cloud sanctuary, or in the first one, and reads one short card, once. Reuse it. Change the words only if the owner asks.
-8. **The way down.** Check that they can go down to the new world, and that Continue works both in the clouds and below.
+8. **The way down.** The descent from the ground to the Roots is open in every migrated run, as a gift for that run only, even when the save has not unlocked it (owner, 27 Dec 2026). `migrateRun` sets `inputs.staircase`; never write `meta.staircase`. Check that they can go down to the new world, and that Continue works both in the clouds and below.
 
 An imported file with an older run follows the same path. Runs that a past build already deleted cannot come back: never promise them.
 

@@ -46,8 +46,8 @@ The keys, sticks and buttons of the menu. Up and down move by rows inside a grid
 
 ## Gaps
 
-- **Outer wildlife has no full record.** A ray, a shark, a goat or an eagle stays in the save only when it becomes an ally. One released, or an ice giant, appears only during the run in which it left a part. The worm appears once ridden or slain (its two achievements). Proposal: record the first sighting of the six in `firsts.bestiary`, for this page only and outside the percentage. It needs the owner's decision, since it writes to the save.
-- **Met is the record's own moment.** A presence or a creature counts when its floor wakes, which can be before the player sees it. The rule is not changed here.
+- **Outer wildlife has no full record.** A ray, a shark, a goat or an eagle stays in the save only when it becomes an ally. One released, or an ice giant, appears only during the run in which it left a part. The worm appears once ridden or slain (its two achievements). The bestiary itself unlocks the ice giant and the worm at first sight (see below).
+- **Seen for real.** A being unlocks when it is in the player's view, near enough and with a clear line to it (owner, 27 Dec 2026): `src/game/true-sight.ts`, five times a second, up to 48 blocks, or 96 for the sky, the ice giants and the worm. It is kept in the optional save field `seen`, apart from `firsts.bestiary`, which still counts when a floor wakes and still feeds the percentage and the achievements. A save from before the field keeps everything it had discovered.
 - **The Ego** is not in the bestiary's record and is not listed.
 - **The home of a presence** is not shown: only the run remembers that it was found.
 

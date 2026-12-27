@@ -46,6 +46,7 @@ export interface MetaState {
   fade?: FadeRecord;
   /** The first-time records of the completion percentage (COMPLETION.md): ids only, each kept once. Optional: absent means none yet. */
   firsts?: Firsts;
+  seen?: string[];
   /** How many requests the player has answered "yes" to (REQUESTS.md, safety rule 6: the only request data kept). Never
    *  what was done, never the trust meter's step (that is kept for the run only). Optional: absent means none yet. */
   requests?: number;
@@ -163,6 +164,8 @@ function clean(input: unknown): MetaState {
     const any = unionFirsts(f, undefined);
     if (any) s.firsts = any;
   }
+  const seen = Array.isArray(o.seen) ? o.seen.filter((id): id is string => typeof id === 'string') : s.firsts?.bestiary;
+  if (seen && (Array.isArray(o.seen) || seen.length)) s.seen = [...new Set(seen)];
   return s;
 }
 
@@ -254,6 +257,7 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
   if (books.length) out.openedRecipeBooks = books;
   const firsts = unionFirsts(stored.firsts, mine.firsts);
   if (firsts) out.firsts = firsts;
+  if (stored.seen || mine.seen) out.seen = [...new Set([...(stored.seen ?? []), ...(mine.seen ?? [])])];
   // a boss's disposition is the later word about it, from either tab (issue #537)
   const bosses: Record<string, BossStance> = {};
   for (const source of [stored.bosses, mine.bosses]) {
@@ -296,6 +300,7 @@ export function adoptMeta(target: LoadedMeta, from: MetaState): void {
   if (from.requests) target.requests = from.requests; else delete target.requests;
   if (from.fade) target.fade = copyFade(from.fade); else delete target.fade;
   if (from.firsts) target.firsts = unionFirsts(from.firsts, undefined); else delete target.firsts;
+  if (from.seen) target.seen = [...from.seen]; else delete target.seen;
   if (from.openedRecipeBooks) target.openedRecipeBooks = [...from.openedRecipeBooks]; else delete target.openedRecipeBooks;
   if (from.alliedRooms) target.alliedRooms = [...from.alliedRooms]; else delete target.alliedRooms;
   if (from.bosses) target.bosses = copyBosses(from.bosses); else delete target.bosses;

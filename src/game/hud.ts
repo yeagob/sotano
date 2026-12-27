@@ -1475,6 +1475,8 @@ export class Hud {
   private panelShareButton: HTMLButtonElement | null = null;
   private panelClose: (() => void) | null = null;
   get readingPanel(): boolean { return this.panelClose !== null; }
+
+  get cardHasButtons(): boolean { return this.listenOpen || this.presenceOfferOpen || this.presenceChoiceOpen || this.readingPanel; }
   selectPanelShare(selected: boolean) {
     if (selected) this.panelShareButton?.focus({ preventScroll: true });
     else this.panelShareButton?.blur();

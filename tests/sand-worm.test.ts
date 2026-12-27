@@ -223,23 +223,27 @@ describe('the worm of the deep desert (#354)', () => {
     expect(body.y).toBeGreaterThan(GROUND + 1);
   });
 
-  it('stops a body against a plate that rises above its step, so the back is climbed by jumps', () => {
+  it('lets a rider walk up onto a plate that rides above their own, without a jump and without being pushed back', () => {
     const { worm, body } = rig();
     swimLevel(worm, body);
     // wait for the wave to lift plate 3 more than a step over plate 4
     for (let i = 0; i < 600 && worm.segments[3].top - worm.segments[4].top < WORM.land + 0.2; i++) worm.update(DT, null, true);
     const s = worm.segments[3], back = worm.segments[4];
     expect(s.top - back.top).toBeGreaterThan(WORM.land);
-    // standing on plate 4, walking into the end of plate 3
     standOn(worm, body, 4);
-    body.x = s.x - s.hx * (WORM.plate / 2 - 0.1); body.z = s.z - s.hz * (WORM.plate / 2 - 0.1); body.y = back.top;
-    body.vx = s.hx * 4; body.vz = s.hz * 4; body.vy = 0;
-    worm.support(body, false);
-    // held back on plate 4, its walk into plate 3 stopped
-    expect(worm.rider?.seg).toBe(4);
-    const [u] = [(body.x - s.x) * s.hx + (body.z - s.z) * s.hz];
-    expect(u).toBeLessThanOrEqual(-WORM.plate / 2);
-    expect(body.vx * s.hx + body.vz * s.hz).toBeLessThanOrEqual(1e-9);
+    let highest = 0;
+    for (let i = 0; i < 240 && worm.rider?.seg !== 3; i++) {
+      const to = worm.segments[3], l = Math.hypot(to.x - body.x, to.z - body.z), from = body.y;
+      worm.update(DT, body, true);
+      worm.carry(body, DT);
+      body.x += (to.x - body.x) / l * 4.6 * DT; body.z += (to.z - body.z) / l * 4.6 * DT;
+      expect(worm.support(body, false)).toBe('none');
+      expect(worm.rider).not.toBeNull();
+      highest = Math.max(highest, Math.abs(body.y - from));
+    }
+    expect(worm.rider?.seg).toBe(3);
+    expect(body.y).toBeGreaterThanOrEqual(worm.segments[3].top - 1e-6);
+    expect(highest).toBeLessThan(0.4);
   });
 
   it('only a positive intention on the head, from a rider on the head, counts; nothing else does anything', () => {

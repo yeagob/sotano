@@ -15,7 +15,7 @@ The game's music is the owner's songs, cut into short segments of about 25 to 30
 |---|---|---|---|---|---|
 | Weightless Dawn (`weightless-dawn`) | Initial, quite soft | ambient, stereo 48 kb/s | 8 | 1 283 KB | `dawn`, `dawnSoft`, `deep` |
 | The Quiet Before Dawn (`quiet-before-dawn`) | Emotional strong | combat, stereo 48 kb/s | 8 | 1 252 KB | `beforeDawn`, `deep` |
-| The Weight of Silence (`weight-of-silence`) | Boss Fight | boss, stereo 48 kb/s | 7 | 1 100 KB | `weight` |
+| The Weight of Silence (`weight-of-silence`) | Boss Fight | boss, stereo 48 kb/s | 7 | 1 100 KB | `weight`, `epic`, `bossFight` |
 | Between the Roots (`between-the-roots`) | Sparse piano growing into chamber layers | ambient, stereo 48 kb/s | 1 | 141 KiB | `dawn` |
 | What Faces You (`what-faces-you`) | Moving, small encounter | combat, stereo 48 kb/s | 1 | 122 KiB | `beforeDawn` |
 | The Weight of the Threshold (`weight-of-the-threshold`) | Epic boss statement | boss, stereo 48 kb/s | 1 | 154 KiB | `bossFight` |

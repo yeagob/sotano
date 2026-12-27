@@ -32,7 +32,7 @@ Breaking a block gives nothing except a crate's chance. Keys come only from the 
 
 - **Chests.** Opening a chest spends its cost.
 - **The locked vault door.** Walking up to a locked door spends one key. The door opens and stays open.
-- **The way down.** The toll may ask for keys on floors 0 to 4 (see [TOLL](../levels/floors/TOLL.md)).
+- **The way down.** The toll may ask for keys on floors 1 to 4 (see [TOLL](../levels/floors/TOLL.md)).
 
 ## The cap
 
