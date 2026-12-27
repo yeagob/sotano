@@ -57,7 +57,7 @@ vi.mock('../src/core/seed', async (orig) => ({
   canReplayGeneration: (saved: number, build = 67) => saved === build,
 }));
 
-import { GEN_VERSION, HOMES_GENERATION, TREE_WAKE_GENERATION, wakesAtTree } from '../src/core/seed';
+import { GEN_VERSION, HOMES_GENERATION } from '../src/core/seed';
 import { resumeSaved } from '../src/game/save-flow';
 import { defaultMeta, loadMeta } from '../src/game/meta';
 import { raycastVoxels } from '../src/physics/raycast';
@@ -68,7 +68,7 @@ import { MemoryRunStore } from '../src/save/run-store';
 import { SURFACE_Y } from '../src/world/floor';
 import { HEART_WELL } from '../src/world/staircase';
 import { TREE_STORIES } from '../src/world/tree';
-import { treeWakeView } from '../src/world/tree-wake';
+import { TREE_WAKE_GENERATION, treeWakeView, wakesAtTree } from '../src/world/tree-wake';
 import { OLD_RUNS, oldRun, oldRunPart, stored } from './helpers/old-runs';
 
 type Any = any;

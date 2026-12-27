@@ -21,14 +21,9 @@ export const QUIET_DEEP_GENERATION = 64;
 export const PRACTICES_REVIEW_GENERATION = 65;
 export const HOMES_GENERATION = 66;
 export const GEN_VERSION = HOMES_GENERATION;
-export const TREE_WAKE_GENERATION = 67;
 
 export function usesHomes(version: number): boolean {
   return version >= HOMES_GENERATION;
-}
-
-export function wakesAtTree(version: number): boolean {
-  return version >= TREE_WAKE_GENERATION;
 }
 
 /** Does this generation pace the deep circles with quiet rooms and Listeners (issue #488)? */

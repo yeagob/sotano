@@ -1,5 +1,11 @@
 import { TREE_STORIES } from './tree';
 
+export const TREE_WAKE_GENERATION = 67;
+
+export function wakesAtTree(version: number): boolean {
+  return version >= TREE_WAKE_GENERATION;
+}
+
 export interface TreeFoot { readonly cx: number; readonly cz: number; readonly base: number }
 export interface GroundProbe {
   readonly firm: (x: number, y: number, z: number) => boolean;

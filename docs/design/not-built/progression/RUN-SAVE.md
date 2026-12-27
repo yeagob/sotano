@@ -213,7 +213,7 @@ A saved run from any older generation opens in the current world. It is the same
 - The card has its own words (`wake.tree.*`). It is shown again after a reload until it is read, and the player wakes at the tree again until the first normal save, which can be taken there.
 - The descent to the Roots, inside the trunk, is open in that run.
 - The arrival counts as reaching the surface, and gives that achievement if the player did not have it. It gives nothing of the crown or the clouds, nor the crown's piece of the Covenant. Everything already earned stays.
-- `wakesAtTree` (`src/core/seed.ts`) decides by the generation of the build, which is still 66. `tests/save-old-runs-tree.test.ts` and `GEN=67 node scripts/cloud-wake-check.mjs` try it as 67 without changing the constant.
+- `wakesAtTree` (`src/world/tree-wake.ts`) decides by the generation of the build, which is still 66. `tests/save-old-runs-tree.test.ts` and `GEN=67 node scripts/cloud-wake-check.mjs` try it as 67 without changing the constant.
 
 **How it works**
 

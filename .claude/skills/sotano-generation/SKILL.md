@@ -7,7 +7,7 @@ description: What to do every time The Roots raises its world generation version
 
 **The owner's rule (2026-12-26, #1283):** a new generation never costs a player their run. Every saved run from an earlier generation opens in the new world. Its player wakes on the grass at the foot of the giant tree, with everything that can be kept. The world is rebuilt. That is their run from then on. It is a wink to those who live through the development, and we do the same at every raise.
 
-**Where they wake (2026-12-27, #1292):** generation 66 woke its players in the clouds, once, as an exceptional gift. From generation 67 on (`TREE_WAKE_GENERATION` in `src/core/seed.ts`) they wake at the foot of the tree. The arrival never gives the achievements of the crown or the clouds. Reaching the surface gives its own, and everything already earned stays.
+**Where they wake (2026-12-27, #1292):** generation 66 woke its players in the clouds, once, as an exceptional gift. From generation 67 on (`TREE_WAKE_GENERATION` in `src/world/tree-wake.ts`) they wake at the foot of the tree. The arrival never gives the achievements of the crown or the clouds. Reaching the surface gives its own, and everything already earned stays.
 
 This replaces the part of #944 that refused older saved runs. The rest of #944 stands: the game keeps one generator, and every seed link opens with the current one.
 

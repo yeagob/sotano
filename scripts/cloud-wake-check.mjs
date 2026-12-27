@@ -106,7 +106,7 @@ for (const { slug, lang, context } of views) {
     await page.waitForTimeout(1500);
     await shot('01-menu');
     await press('#continue-run');
-    atTree = await page.evaluate(async () => (await import('/src/core/seed.ts')).wakesAtTree(S.game.rng.genVersion));
+    atTree = await page.evaluate(async () => (await import('/src/world/tree-wake.ts')).wakesAtTree(S.game.rng.genVersion));
     await awake();
     await page.waitForFunction(() => S.game.hud.bannerOpen, null, { timeout: 180000 });
     await page.waitForTimeout(1500);
