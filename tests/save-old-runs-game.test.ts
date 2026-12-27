@@ -135,16 +135,22 @@ describe('waking in the clouds in a whole Game (#1283)', () => {
     expect(fresh.g.realm).toBe('dungeon');
   });
 
-  it.each([0, 1, 2, 3, 4, 5])('after %i clouds won, wakes on open cloud, left in peace until it moves', T, async won => {
+  it.each([0, 1, 2, 3, 4, 5].flatMap(won => [42, 7, 3].map(seed => [won, seed])))('after %i clouds won (seed %i), wakes facing the guardian over open cloud, left in peace until it moves', T, async (won, seed) => {
     const raw = await oldRun(RICH.replace('deep', 'fresh'));
+    raw.inputs.seed = seed;
     raw.story.lists.cloudWins = CLOUD_ORDER.slice(0, won);
     raw.story.lists.cloudGifts = [];
     const { g } = await wake(raw), b = g.player.body, at = [b.x, b.y, b.z];
     g.gate.cancel();
     expect(g.solid(Math.floor(b.x), Math.floor(b.y) - 1, Math.floor(b.z))).toBe(true);
     for (const h of [0, 1]) expect(g.solid(Math.floor(b.x), Math.floor(b.y) + h, Math.floor(b.z))).toBe(false);
-    const ahead = raycastVoxels((x, y, z) => g.solid(x, y, z), b.x, b.y + 1.6, b.z, -Math.sin(g.player.yaw), 0, -Math.cos(g.player.yaw), 40);
-    expect(ahead?.t ?? 40).toBeGreaterThan(12);
+    const look = (turn: number, height: number) => raycastVoxels((x, y, z) => g.solid(x, y, z), b.x, b.y + height, b.z, -Math.sin(g.player.yaw + turn), 0, -Math.cos(g.player.yaw + turn), 40)?.t ?? 40;
+    for (let i = -9; i <= 9; i++) for (const height of [0.6, 1.6]) expect(look(i * Math.PI / 18, height)).toBeGreaterThan(5);
+    g.step();
+    const seen = g.skyRealm().creatures.all().find((c: Any) => c.role === 'deity' && !c.parked).body;
+    const to = [seen.x - b.x, seen.y + seen.h / 2 - b.y - 1.6, seen.z - b.z], far = Math.hypot(...to);
+    expect(far).toBeGreaterThan(12);
+    expect(raycastVoxels((x, y, z) => g.solid(x, y, z), b.x, b.y + 1.6, b.z, to[0], to[1], to[2], far)?.t ?? far).toBeGreaterThan(far - 4);
     const deity = g.skyRealm().creatures.all().find((c: Any) => c.role === 'deity' && !c.parked && c.side === 'wild');
     for (let i = 0; i < 1800; i++) g.step();
     expect([b.x, b.y, b.z].map(n => Math.round(n * 2) / 2)).toEqual(at.map(n => Math.round(n * 2) / 2));

@@ -92,7 +92,7 @@ export type CardLine = MessageKey | (() => string);
 /** A Presence card with the listening option (issue #470, the Elder): its text is revealed letter by letter, and it has two
  *  buttons, Stop listening (always) and Continue listening (enabled after ELDER_CONTINUE_MS). `text` gives the message. */
 interface ListenSpec { text: () => string }
-interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void; listen?: ListenSpec }
+interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void; low?: boolean; listen?: ListenSpec }
 /** A heart's name in the toll window, with its quarters when it is not whole (the window's tiles show them). */
 const tollHeartLabel = (name: string, quarters: number) => (quarters >= 4 ? name : t('toll.heartPart', { name, q: quarters }));
 
@@ -533,7 +533,7 @@ export class Hud {
   }
 
   private applyMapSize() {
-    this.map.style.setProperty('--map-size', `${(activeDevice() === 'touch' ? 130 : 180) * this.mapSizeShown / 100}px`);
+    document.body.style.setProperty('--map-size', `${(activeDevice() === 'touch' ? 130 : 180) * this.mapSizeShown / 100}px`);
     this.mapDrawn = ''; // the canvas is drawn at the size it is shown (sizeMapCanvas): a new size is a new drawing
   }
 
@@ -1528,8 +1528,8 @@ export class Hud {
     }).catch(() => { if (isCurrent()) { button.textContent = t('panel.shareError'); } });
   }
 
-  presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void) {
-    this.openCard({ nameKey, lineKeys, params, kicker, onRead });
+  presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void, low = false) {
+    this.openCard({ nameKey, lineKeys, params, kicker, onRead, low });
   }
 
   /**
@@ -1557,6 +1557,7 @@ export class Hud {
     this.lastBanner = null;
     this.lastCard = card;
     this.clearPresenceOfferState();
+    if (card.low) this.bannerEl.dataset.low = 'true';
     this.renderCard(card);
     this.bannerEl.classList.remove('show');
     void this.bannerEl.offsetWidth;
@@ -1734,6 +1735,7 @@ export class Hud {
     }
     delete this.bannerEl.dataset.bookPanel;
     delete this.bannerEl.dataset.listen;
+    delete this.bannerEl.dataset.low;
     this.bannerEl.removeAttribute('role');
     this.bannerEl.removeAttribute('aria-modal');
     this.bannerEl.removeAttribute('aria-labelledby');

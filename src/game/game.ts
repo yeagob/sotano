@@ -260,7 +260,7 @@ import { swapRealm } from '../sky/realm';
 import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
 import { CLOUD_JOURNEY_RAMP, cloudDuneFooting, cloudJourneyGliding } from '../sky/cloud-travel';
-import { CLOUD_ORDER, cloudWakeCell } from '../sky/floors/cloud-sanctuaries';
+import { CLOUD_ORDER, cloudWakeView } from '../sky/floors/cloud-sanctuaries';
 import { ASCENSION } from '../sky/totality/ascension';
 import { egoLaunchVelocity } from '../sky/totality/threshold';
 import { createEgoJournal } from '../ego/dialogue/journal';
@@ -338,7 +338,6 @@ function holeMarksOf(world: VoxelSpace): HoleMarks {
 // safety layer 1 at startup: report catalogue problems, and keep invalid items out of the pools
 /** One reward a presence or a creature launches (launchGiftPickups). */
 type GiftReward = { type: 'item'; item: ItemDef } | { type: 'heart'; heart: HeartKind } | { type: 'key' | 'bomb' };
-const WAKE_VIEW = 40;
 /** The whole arc, in radians, the Echo's released bombs or keys fan across (launchGiftPickups); a single gift needs none. */
 const ECHO_RELEASE_ARC = 2.4;
 const CATALOGUE_ERRORS = validateCatalogue(ITEMS, SYNERGIES);
@@ -2021,25 +2020,12 @@ export class Game {
     this.stream();
     this.hud.setItems(this.inventory.items.map(i => i.def));
     this.waking = s.wake === 'card';
-    const bounds = this.skyBounds(), cloud = this.skyRealm().plans.floors.at(-1)!;
-    this.gate.arrive({ to: 'sky', at: cloudWakeCell(cloud) ?? bounds.deck, float: false });
+    const cloud = this.skyRealm().plans.floors.at(-1)!, view = cloudWakeView(cloud);
+    this.gate.arrive({ to: 'sky', at: view.at, float: false });
     this.skyRealm().hush();
-    this.player.yaw = this.openView(cloud.seat);
-    this.player.pitch = 0;
+    this.player.yaw = Math.atan2(body.x - cloud.seat.x - 0.5, body.z - cloud.seat.z - 0.5);
+    this.player.pitch = view.pitch;
     return { ok: true };
-  }
-
-  private openView(seat: { x: number; z: number }): number {
-    const b = this.player.body, toSeat = Math.atan2(b.x - seat.x - 0.5, b.z - seat.z - 0.5);
-    const clear = (yaw: number) => raycastVoxels((x, y, z) => this.solid(x, y, z), b.x, b.y + 1.6, b.z, -Math.sin(yaw), 0, -Math.cos(yaw), WAKE_VIEW)?.t ?? WAKE_VIEW;
-    let best = toSeat, score = -Infinity;
-    for (let i = 0; i < 24; i++) {
-      const yaw = toSeat + (i * Math.PI) / 12;
-      const fan = [-0.5, -0.25, 0, 0.25, 0.5].map(turn => clear(yaw + turn));
-      const value = Math.min(...fan) + fan.reduce((sum, d) => sum + d, 0) / fan.length + 12 * Math.cos(yaw - toSeat);
-      if (value > score) { score = value; best = yaw; }
-    }
-    return best;
   }
 
   private clearCollected(s: RunSnapshot) {
@@ -2071,7 +2057,7 @@ export class Game {
   private welcomeBack(ctx: string) {
     if (ctx !== 'play' || this.gate.busy || this.hud.bannerOpen) return;
     this.waking = false;
-    this.hud.presenceCard('wake.name', ['wake.line.world', 'wake.line.run', 'wake.line.down'], undefined, 'wake.kicker', () => this.runSave?.woken(this.runId));
+    this.hud.presenceCard('wake.name', ['wake.line.world', 'wake.line.run', 'wake.line.down'], undefined, 'wake.kicker', () => this.runSave?.woken(this.runId), true);
   }
 
   private restoreThings(s: RunSnapshot): Pickup[] {
