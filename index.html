@@ -966,6 +966,7 @@
   </style>
   <link rel="stylesheet" href="/src/game/interface.css" />
   <link rel="stylesheet" href="/src/game/achievements-page.css" />
+  <link rel="stylesheet" href="/src/game/bestiary-page.css" />
   <link rel="stylesheet" href="/src/game/news-panel.css" />
   <!-- Vercel Web Analytics: counts page views only, no game events -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -1060,6 +1061,7 @@
             <button type="button" class="menu-action" data-page-link="saves"><strong data-i18n="menu.saves">Save and load</strong></button>
             <button type="button" class="menu-action" data-page-link="options"><strong data-i18n="menu.options">Options</strong></button>
             <button type="button" class="menu-action" data-page-link="achievements"><strong data-i18n="menu.achievements">Achievements</strong></button>
+            <button type="button" class="menu-action" data-page-link="bestiary"><strong data-i18n="menu.bestiary">Bestiary</strong></button>
           </div>
           <nav class="community-links title-only" data-i18n-aria-label="menu.community" aria-label="The Roots community">
             <a href="https://www.youtube.com/channel/UChdR71cIrj4k2QVwG3y6WEw" target="_blank" rel="noopener noreferrer">
@@ -1197,6 +1199,12 @@
           </section>
           <section class="menu-page" data-menu-page="achievements" hidden>
             <h2 data-i18n="menu.achievements">Achievements</h2><div id="achievements"></div>
+          </section>
+          <section class="menu-page" data-menu-page="bestiary" hidden>
+            <h2 data-i18n="menu.bestiary">Bestiary</h2><div id="bestiary"></div>
+          </section>
+          <section class="menu-page" data-menu-page="bestiary-entry" hidden>
+            <div id="bestiary-entry"></div>
           </section>
         </div>
       </div>

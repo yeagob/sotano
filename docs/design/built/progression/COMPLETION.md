@@ -54,6 +54,8 @@ An omen alone, a projection still announcing itself, is not a sighting. The sand
 
 **Older saves.** Before the tiers every projection was Black, and the game kept it under its bare id when it spawned. A bare projection id reads as its Black hostile variation; the game no longer writes a bare projection id, so the reading stays true.
 
+The player reads this record in the menu's [bestiary](../bestiary/IN-GAME.md), which only shows it.
+
 **Completing the bestiary is an achievement**: "Know Thyself" (`bestiary.full`, [ACHIEVEMENTS](ACHIEVEMENTS.md) §1), unlocked once when the bestiary part of the percentage reaches 100 (`completionPart` with `part` `bestiary`): every creature, presence, guardian and herd, and every variation of every projection. It follows the same rule as the percentage's bestiary part, so the achievement and the menu agree (issue #361).
 
 Not counted, on purpose:
