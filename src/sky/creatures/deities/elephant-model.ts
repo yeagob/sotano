@@ -121,10 +121,15 @@ const STATES: Readonly<Record<string, Pose>> = {
 };
 const SMILE: Pose = { joy: [1], ...trunk(-2.2, -0.35, 0.2, 0.7, 0.14), root: [0, 3, 0, -0.08, 0, 0], legFL: [-0.55, 0, 0], legFR: [-0.25, 0, 0], shut: [0] };
 
+const BY_POSE: Readonly<Record<string, string>> = {
+  'curl-up': 'trunk-spray', 'swing-back': 'trunk-swat', blow: 'mud-wallow', sweep: 'dust-bath', 'lift-stone': 'memory-stone', beat: 'ear-fan', press: 'low-rumble', raise: 'trumpet', lower: 'heavy-water', reach: 'trunk-lift',
+};
+
 export function poseElephant(parts: Parts, ratio: number, mind: ElephantMind | null, show?: DeityShow) {
   const own = mind?.pose === 'Listening' || mind?.pose === 'Rallying' || mind?.pose === 'Recovering' || mind?.pose === 'Won' ? mind.pose : undefined;
-  const rig = PlushRig.of(parts), m = rig.mood(ratio, show, own, mind?.clock ?? 0), t = m.t, id = m.warning;
-  if (!show && mind) m.yaw = mind.yaw;
+  const rig = PlushRig.of(parts), m = rig.mood(ratio, show, own, mind?.clock ?? 0), t = m.t;
+  if (!show && mind) { m.yaw = mind.yaw; m.warning = BY_POSE[mind.pose ?? ''] ?? null; if (m.warning) m.warn = 1; }
+  const id = m.warning;
   let pose = blend(REST, { ...ears(0.42, -0.35 * m.ratio), shut: [0.42 - 0.34 * m.ratio] }, 1);
   pose = blend(pose, STATES[m.state] ?? {}, 1);
   if (m.state === 'Watching' || m.state === 'Idle' || m.won) {
