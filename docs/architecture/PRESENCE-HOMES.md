@@ -27,7 +27,7 @@ The Wanderer's way is `fork('presence', 'home', 'way')`, one of the four landmar
 
 - `HOMES_GENERATION` = 66. `outerLandmarkFactoryForRun` leaves the plans of an older generation untouched. `TreeLayout.nursery` does the same for the tree, and the run save keeps it.
 - No existing stream is drawn from. Chests, rewards, stations and entrances keep their cells.
-- The rule of #944 stands: only the current generation can be resumed. A run saved with generation 65 is not continued by this build.
+- A run saved with an older generation is rebuilt in the current world, with its ten homes ([RUN-SAVE §9.4](../design/not-built/progression/RUN-SAVE.md)). At a later generation, `extra.homeMeetings` is kept: who was met, what was given, the castles entered and the places revealed. The place is rebuilt: the camp's kitchen is whole again, and the Boundary's door is opened again if it had opened.
 - The castle homes wrap their plan's `Structure.at`, so chunks, edits and distant meshes read one formula. The camp is a `Structure` of its own (`wanderer-camp`). The nursery is written when the rings story grows.
 - Player edits are ordinary terrain exceptions and win over the dressing, on Continue too.
 

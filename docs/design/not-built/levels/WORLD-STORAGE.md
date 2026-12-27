@@ -158,7 +158,7 @@ A save holds the seed and the exceptions, nothing else of the voxels:
 | Element exceptions | not saved (decision 5): flowing water, lava and fire settle again on load |
 | Damage | not saved (decision 5): cracks on damaged blocks are not kept |
 
-On load, a save whose version or formula hash does not match the current generator is discarded, never merged silently (decision 6). Entity state, the inventory and the floors' progress belong to the run save as a whole (`TECHNICAL.md:259`); this document covers only the voxels.
+On load, a save whose version or formula hash does not match the current generator never merges its voxels with the new ones (decision 6). Entity state, the inventory and the floors' progress belong to the run save as a whole (`TECHNICAL.md:259`); this document covers only the voxels.
 
 ## 6. Repeated content: runs and chunks
 
@@ -236,7 +236,7 @@ The owner decided the nine questions this proposal left open. Each question is k
 3. **Growth.** Should the whole tree exist from the start of the run, or appear story by story? Decision: the whole tree is generated at the start of the run.
 4. **Regrowth below the sky.** Should broken blocks stay broken below the sky for the whole run? Decision: confirmed, no regrowth below the sky.
 5. **What a save remembers.** Should saves keep cracks and flowing elements? Decision: no. Saves keep only the player's changes, not cracks or flowing elements.
-6. **Saves across versions.** What happens to old saves when the generator changes? Decision: old saves are discarded when the generator changes, and the save version is bumped.
+6. **Saves across versions.** What happens to old saves when the generator changes? First decision: old saves were discarded when the generator changed. Replaced (#1283, proposed): the run is kept and only its voxels are dropped ([RUN-SAVE §9.4](../progression/RUN-SAVE.md)).
 7. **Memory ceiling.** Decision: 40 MB for the voxels, cache included (raised from 16 MB with the root pyramid, owner decision 2026-12-01).
 8. **Breakable mountains.** Should the mountains be breakable and buildable? Decision (2026-11-09): not breakable for now. **Superseded 2026-11-28 by the owner:** yes, every block of the surface's soil breaks; the soil ends six blocks under the grass and the air under it lets a hole fall.
 9. **Engine.** One engine for both realms, or a separate formula world for the dungeon? Decision: one engine, the one the sky realm already uses (`src/sky/world/sky-world.ts`).

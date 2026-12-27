@@ -59,7 +59,7 @@ export function buildMetadata(o) {
 
 /**
  * Opens a recorded browser context and its page. Options: feature, slug, title, description (required); issue, url,
- * seed, designDoc, viewport, marketing (also copy the video to .local/marketing/gameplay/), root (the folder that holds
+ * seed, designDoc, viewport, context (a Playwright device, for a phone), marketing (also copy the video to .local/marketing/gameplay/), root (the folder that holds
  * .local; the repository by default), navigate (false: do not open `url`).
  */
 export async function startRecording(browser, opts) {
@@ -69,8 +69,8 @@ export async function startRecording(browser, opts) {
   const name = runFolderName(start, opts.slug);
   const dir = join(root, '.local', 'recordings', opts.feature, name);
   mkdirSync(dir, { recursive: true });
-  const viewport = opts.viewport ?? { width: 1280, height: 720 };
-  const context = await browser.newContext({ viewport, recordVideo: { dir, size: viewport } });
+  const viewport = opts.viewport ?? opts.context?.viewport ?? { width: 1280, height: 720 };
+  const context = await browser.newContext({ ...opts.context, viewport, recordVideo: { dir, size: viewport } });
   const page = await context.newPage();
   const t0 = Date.now();
   const at = () => Math.round((Date.now() - t0) / 100) / 10;
