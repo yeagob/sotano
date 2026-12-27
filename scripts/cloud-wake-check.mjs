@@ -9,6 +9,7 @@ const file = process.argv[2] ?? 'tests/fixtures/old-runs/g64-deep.rootsave';
 const raw = readFileSync(file);
 const start = raw.indexOf(Buffer.from([0x1f, 0x8b]));
 const { run } = JSON.parse(gunzipSync(raw.subarray(start)).toString('utf8'));
+const generation = Number(process.env.GEN ?? 0);
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
 const views = [
@@ -19,12 +20,20 @@ const views = [
 for (const { slug, lang, context } of views) {
   if (process.env.VIEW && process.env.VIEW !== slug) continue;
   const rec = await startRecording(browser, {
-    feature: 'cloud-wake', slug, title: `An older run wakes in the clouds (${slug})`,
+    feature: 'cloud-wake', slug, title: `An older run wakes in the current world (${slug})`,
     description: 'Puts a recorded run of an older generation in the run store, presses Continue, reads the card, goes down, reloads and continues. A pass means the same run stands in the new world.',
     issue: 1283, seed: String(run.snapshot.inputs.seed), context,
   });
   const { page } = rec;
   const url = `${base}?test&lang=${lang}`;
+  if (generation) await rec.context.route(/\/src\/core\/seed\.ts/, async route => {
+    const answer = await route.fetch(), body = await answer.text();
+    const raised = body.replace(/const GEN_VERSION = [^;\n]+/, `const GEN_VERSION = ${generation}`);
+    assert.notEqual(raised, body);
+    await route.fulfill({ response: answer, body: raised });
+  });
+  let atTree = false;
+  const awake = () => page.waitForFunction(tree => (tree ? S.game.realm === 'dungeon' && S.game.player.body.y > 160 : S.game.realm === 'sky') && !S.game.gate.busy, atTree, { timeout: 180000 });
   const clean = () => page.addStyleTag({ content: '#test-fps,#testbench-tab{display:none!important}' });
   const ready = () => page.waitForFunction(() => globalThis.S?.game?.floors.has(0), null, { timeout: 180000 });
   const shot = async name => { await clean(); return rec.shot(name.slice(3)); };
@@ -57,6 +66,21 @@ for (const { slug, lang, context } of views) {
     await page.waitForFunction(() => { S.game.hud.confirmBanner(); return !S.game.hud.bannerOpen; }, null, { timeout: 60000, polling: 300 });
     assert.equal(await page.evaluate(() => S.game.homes().length), 10);
   };
+  const walkToHeart = () => page.evaluate(() => {
+    const g = S.game;
+    const mouth = [[2, 0], [-2, 0], [0, 2], [0, -2]].find(([x, z]) => !g.solid(g.tree.cx + x, g.tree.base - 1, g.tree.cz + z));
+    let nearest = Infinity, moved = g.time, side = 1, aside = 0;
+    globalThis.push = setInterval(() => {
+      const b = g.player.body, dx = g.tree.cx + mouth[0] + 0.5 - b.x, dz = g.tree.cz + mouth[1] + 0.5 - b.z, far = Math.hypot(dx, dz), now = g.time;
+      if (far < nearest - 0.3) { nearest = far; moved = now; }
+      else if (now - moved > 1) { side = -side; aside = now + 1; moved = now + 1; nearest = far + 6; }
+      g.player.yaw = Math.atan2(-dx, -dz);
+      if (far < 0.4) return;
+      const turn = now < aside ? side : 0;
+      b.vx = (dx - dz * turn * 2) / far * 5;
+      b.vz = (dz + dx * turn * 2) / far * 5;
+    }, 16);
+  });
   const meetings = () => page.evaluate(() => S.game.homeMeetings.snapshot());
   const stored = () => page.evaluate(async () => {
     const { IndexedDbRunStore } = await import('/src/save/run-store.ts');
@@ -82,7 +106,9 @@ for (const { slug, lang, context } of views) {
     await page.waitForTimeout(1500);
     await shot('01-menu');
     await press('#continue-run');
-    await page.waitForFunction(() => S.game.realm === 'sky' && S.game.hud.bannerOpen, null, { timeout: 180000 });
+    atTree = await page.evaluate(async () => (await import('/src/core/seed.ts')).wakesAtTree(S.game.rng.genVersion));
+    await awake();
+    await page.waitForFunction(() => S.game.hud.bannerOpen, null, { timeout: 180000 });
     await page.waitForTimeout(1500);
     await shot('02-card');
     const woke = await state();
@@ -90,21 +116,22 @@ for (const { slug, lang, context } of views) {
     assert.deepEqual(await stored(), { gen: await page.evaluate(() => S.game.rng.genVersion), wake: 'card' });
     await page.evaluate(() => S.game.hud.confirmBanner());
     await page.waitForTimeout(1500);
-    await shot('03-clouds');
+    await shot('03-awake');
     assert.equal((await stored()).wake, 'quiet');
     console.log(slug, 'woke', woke);
 
     await page.reload();
     await ready();
     await press('#continue-run');
-    await page.waitForFunction(() => S.game.realm === 'sky' && !S.game.gate.busy, null, { timeout: 180000 });
+    await awake();
     await page.waitForTimeout(800);
     assert.equal((await state()).card, false);
-    await page.evaluate(() => { S.game.player.yaw += Math.PI; });
-    if (context.hasTouch) await page.evaluate(() => { const g = S.game; globalThis.push = setInterval(() => { const b = g.player.body; if (g.realm === 'sky') { b.vx = -Math.sin(g.player.yaw) * 6; b.vz = -Math.cos(g.player.yaw) * 6; } }, 16); });
+    if (!atTree) await page.evaluate(() => { S.game.player.yaw += Math.PI; });
+    if (atTree) await walkToHeart();
+    else if (context.hasTouch) await page.evaluate(() => { const g = S.game; globalThis.push = setInterval(() => { const b = g.player.body; if (g.realm === 'sky') { b.vx = -Math.sin(g.player.yaw) * 6; b.vz = -Math.cos(g.player.yaw) * 6; } }, 16); });
     else await page.keyboard.down('KeyW');
-    await page.waitForFunction(() => S.game.realm === 'dungeon' && !S.game.gate.busy, null, { timeout: 240000 });
-    if (!context.hasTouch) await page.keyboard.up('KeyW');
+    await page.waitForFunction(tree => (tree ? S.game.player.body.y < 166 : S.game.realm === 'dungeon' && !S.game.gate.busy), atTree, { timeout: atTree ? 120000 : 240000 });
+    if (!atTree && !context.hasTouch) await page.keyboard.up('KeyW');
     await page.evaluate(() => { clearInterval(globalThis.push); });
     await shot('04-falling');
     await page.waitForFunction(() => S.game.player.body.onGround, null, { timeout: 240000 });
@@ -134,7 +161,7 @@ for (const { slug, lang, context } of views) {
     const back = await state();
     console.log(slug, 'continued', back);
     assert.equal(back.realm, 'dungeon');
-    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /The world below has changed|El mundo de abajo ha cambiado/i);
+    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /The world (below )?has changed|El mundo (de abajo )?ha cambiado/i);
     assert.equal(await page.evaluate(() => S.game.pendingPresenceOffer), null);
     assert.deepEqual(back.items, saved.items);
     assert.deepEqual(await meetings(), met);

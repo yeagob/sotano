@@ -82,7 +82,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot } from '../core/seed';
+import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, wakesAtTree } from '../core/seed';
 import { ROOM_CLEAR, rollRoomClearReward } from '../content/tables/rewards';
 import { BASE_STATS, StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -194,6 +194,7 @@ import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { NEW_RUN_RULES, type RunRules } from '../world/new-run-rules';
 import { ascentOf, carveStairNow, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
+import { treeWakeView } from '../world/tree-wake';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
@@ -1716,7 +1717,7 @@ export class Game {
 
   /** The run as this calm moment holds it (RUN-SAVE §6), or null when the moment is not calm (§4). Writes nothing. */
   snapshot(now = Date.now()): RunSnapshot | null {
-    if(this.isolatedEgoTest)return null;
+    if(this.isolatedEgoTest||(this.waking&&wakesAtTree(this.rng.genVersion)))return null;
     if (this.egoPhase && this.egoBase) return this.player.dead ? null : this.egoSnapshot(now);
     if (calmRefusal(this.calmView()) !== null) return null;
     const p = this.player, b = p.body;
@@ -1897,7 +1898,7 @@ export class Game {
     this.egoJournal=createEgoJournalRecorder(history,s.egoJournal?.handle,s.egoJournal?.summary);
     this.egoJournalStarted=true;
     if (!this.backdropOnly) music.runStart();
-    if (s.wake) return this.wakeInClouds(s);
+    if (s.wake) return this.wakeCarried(s);
     for (const k of s.world.floors) this.carve(k);
     for (const i of s.world.stories) if (Number.isInteger(i) && i >= 0 && i < TREE_STORIES.length && !this.tree.isGrown(i)) this.growStory(i);
     const world = restoreWorld(this.dw, s.world);
@@ -2000,7 +2001,7 @@ export class Game {
     }
   }
 
-  private wakeInClouds(s: RunSnapshot): ResumeResult {
+  private wakeCarried(s: RunSnapshot): ResumeResult {
     const deepest = Math.min(Math.max(s.rooms.maxDepth, FIRST_FLOOR), LAST_FLOOR), body = this.player.body;
     this.restorePractices({ ...s, practices: { ...s.practices, pools: { ...this.pools.exportState(), taken: s.practices.pools.taken } } });
     this.clearCollected(s);
@@ -2026,12 +2027,30 @@ export class Game {
     this.stream();
     this.hud.setItems(this.inventory.items.map(i => i.def));
     this.waking = s.wake === 'card';
+    if (wakesAtTree(this.rng.genVersion)) this.wakeAtTree(); else this.wakeInClouds();
+    return { ok: true };
+  }
+
+  private wakeAtTree() {
+    if (!this.tree.isGrown(0)) this.growStory(0);
+    const view = treeWakeView(this.tree, {
+      firm: (x, y, z) => this.solid(x, y, z),
+      open: (x, y, z) => !this.solid(x, y, z) && !elemDef(this.world.elemAt(x, y, z)),
+    });
+    if (!view) throw new Error('No safe ground at the foot of the tree');
+    this.teleport(...view.at);
+    this.player.yaw = view.yaw;
+    this.player.pitch = view.pitch;
+    this.stream();
+  }
+
+  private wakeInClouds() {
+    const body = this.player.body;
     const cloud = this.skyRealm().plans.floors.at(-1)!, view = cloudWakeView(cloud);
     this.gate.arrive({ to: 'sky', at: view.at, float: false });
     this.skyRealm().hush();
     this.player.yaw = Math.atan2(body.x - cloud.seat.x - 0.5, body.z - cloud.seat.z - 0.5);
     this.player.pitch = view.pitch;
-    return { ok: true };
   }
 
   private clearCollected(s: RunSnapshot) {
@@ -2063,7 +2082,10 @@ export class Game {
   private welcomeBack(ctx: string) {
     if (ctx !== 'play' || this.gate.busy || this.hud.bannerOpen) return;
     this.waking = false;
-    this.hud.presenceCard('wake.name', ['wake.line.world', 'wake.line.run', 'wake.line.down'], undefined, 'wake.kicker', () => this.runSave?.woken(this.runId), true);
+    const [name, lines]: [MessageKey, MessageKey[]] = wakesAtTree(this.rng.genVersion)
+      ? ['wake.tree.name', ['wake.line.world', 'wake.tree.run', 'wake.tree.down']]
+      : ['wake.name', ['wake.line.world', 'wake.line.run', 'wake.line.down']];
+    this.hud.presenceCard(name, lines, undefined, 'wake.kicker', () => this.runSave?.woken(this.runId), true);
   }
 
   private restoreThings(s: RunSnapshot): Pickup[] {
