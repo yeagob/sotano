@@ -1,0 +1,19 @@
+#dream {
+  position: fixed;
+  inset: 0;
+  z-index: 51;
+  touch-action: none;
+  font-family: "Pixelify Sans", system-ui, sans-serif;
+  color: var(--pal-bone-paper);
+  text-shadow: 2px 0 var(--pal-ink-void), -2px 0 var(--pal-ink-void), 0 2px var(--pal-ink-void), 0 -2px var(--pal-ink-void);
+}
+#dream p { position: absolute; margin: 0; opacity: 0; transition: opacity .25s ease; }
+#dream p.on { opacity: 1; }
+#dream .line { left: 0; right: 0; bottom: 11%; text-align: center; font-size: clamp(22px, 4.7vh, 44px); }
+#dream .skip {
+  right: max(3%, env(safe-area-inset-right));
+  bottom: max(4.5%, env(safe-area-inset-bottom));
+  font-size: clamp(14px, 2.6vh, 24px);
+  color: var(--pal-bone-dim);
+}
+body.dreaming > :not(canvas#game, #dream, #rotate, #loading) { visibility: hidden !important; }

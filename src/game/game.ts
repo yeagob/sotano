@@ -9,6 +9,7 @@ import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-hab
 
 import * as THREE from 'three';
 import { BuildCount, CHILD_BUILD_BLOCKS } from './build-count';
+import { preloadDream } from '../audio/dream-audio';
 import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxBoss, sfxKairos, sfxStat, sfxUi, sfxWorld, spatial, suspendAudio, unlockAudio, updateOuterWindSound } from '../audio/sfx';
 import { CREATURE_RULE, MOTIF_RULE, pickVoice, uiCueFor, voiceState } from '../audio/cues';
 import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
@@ -283,6 +284,7 @@ import { EgoScorePlayer, EgoScoreDirector } from '../ego/score-player';
 import { SeparationFace } from '../ego/separation-face';
 import { EGO_SUMMON_CAP, EGO_SUMMON_TAG, egoSummonBand } from '../ego/summon-band';
 import { localEgoReflection, mountEgoDialogue, type EgoDialogueOverlay } from '../ego/dialogue';
+import { DreamIntro } from './dream-intro';
 import { IlluminationFinale } from './illumination-finale';
 import { FINALE_MAX_FRAME_S } from '../sky/totality/finale-timing';
 import { ALLY_KINDS, AllyTally, allyKindOf, type AllyKind } from './ally-tally';
@@ -615,6 +617,9 @@ export class Game {
   /** The ending of illumination: the card is shown; once it is gone the run ends. */
   private illuminated = false;
   private finale: IlluminationFinale | null = null;
+  private dream: DreamIntro | null = null;
+  private dreamLive = false;
+  private dreamDue = false;
   private lightShown = 0;
   /** Every non-projection actor an intention, stroke or blast can reach (SKY.md §5.7): the sky's creatures while the sky is active. */
   private readonly router = new TouchRouter();
@@ -11341,6 +11346,7 @@ export class Game {
     const inp = this.input;
     inp.practiceCardOpen = this.hud.practiceOpen;
     inp.poll(dt);
+    if (this.dreamFrame(presentationDt, dt)) return;
     if (this.egoFrame(dt)) { inp.endFrame(); return; }
     if (this.finale) {
       this.presentIllumination(presentationDt);
@@ -11389,7 +11395,7 @@ export class Game {
       if (this.restartT <= 0) {
         this.hud.restartHoldProgress(0);
         if (this.sandbox) this.newSandbox(this.sandbox);
-        else { const keep = this.rebirthKeep ?? undefined; this.rebirthKeep = null; this.newRun(undefined, keep); }
+        else { const keep = this.rebirthKeep ?? undefined; this.rebirthKeep = null; this.newRun(undefined, keep); this.dreamDue = this.dreamLive && !keep; }
         this.revealT = 0;
       }
     } else if (this.revealT >= 0) {
@@ -11649,7 +11655,7 @@ export class Game {
     if (below) this.presentRoomLighting();
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     this.updateDynamicLights();
-    if (!this.hud.sanctuary.covering) {
+    if (!this.hud.sanctuary.covering && !this.dream?.covering) {
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
       this.renderer.clearDepth();
@@ -12604,6 +12610,50 @@ export class Game {
     this.input.modal = true;
     this.input.unlockFor();
     this.finale = new IlluminationFinale(elapsed, platinum && this.keeper.unlocked(PLATINUM_ACHIEVEMENT));
+  }
+
+  enableDream() {
+    this.dreamLive = this.dreamDue = true;
+    preloadDream(locale());
+  }
+
+  private get worldReady() { return !this.chunks.busy && !this.wallsLoading; }
+
+  private dreamFrame(realDt: number, dt: number): boolean {
+    const inp = this.input;
+    if (!this.dream) {
+      if (!this.dreamDue || !inp.playing || this.player.dead || this.hud.newsOpen || this.restartT > 0 || this.expelT > 0 || this.gate.busy) return false;
+      this.dreamDue = false;
+      music.hold('pause', false);
+      this.dream = new DreamIntro(this.atlas, this.brightnessNow, prefersReducedMotion(), this.revealT < 0);
+      this.revealT = -1;
+      this.hud.fadeCut(false);
+      realDt = 0;
+    } else if (inp.anyPress || this.dream.skipped || !inp.playing) {
+      this.endDream(true);
+      return false;
+    }
+    const dream = this.dream, away = !!this.egoScene || this.egoPreparing || this.egoQueued;
+    dream.step(realDt, this.worldReady);
+    if (dream.done || (away && !dream.covering)) {
+      this.endDream(false);
+      return false;
+    }
+    if (!away) this.drawWorld(dt, false);
+    dream.render(this.renderer);
+    this.hud.update(this, true, 0);
+    inp.endFrame();
+    return true;
+  }
+
+  private endDream(cut: boolean) {
+    const hidden = !this.dream!.built;
+    this.dream!.close(cut);
+    this.dream = null;
+    this.input.swallowPresses();
+    if (!hidden || this.egoScene || this.egoPreparing || this.egoQueued) return;
+    this.revealT = 0;
+    this.hud.fadeCut(true);
   }
 
   private presentIllumination(dt: number) {

@@ -1177,6 +1177,12 @@ export class Hud {
     this.fadeEl.style.opacity = k > 0 ? String(k) : '';
   }
 
+  fadeCut(dark: boolean) {
+    this.fadeEl.style.setProperty('--fade-t', '0s');
+    this.fadeEl.style.opacity = '';
+    this.fadeEl.classList.toggle('on', dark);
+  }
+
   setFloor(floor: FloorResult, depth: number) {
     this.lastDepth = depth;
     this.depthEl.textContent = floorLabel(depth);

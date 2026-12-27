@@ -59,6 +59,7 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
     game.attachRunSave(autosave);
     // #839: a saved run keeps the live title backdrop; no second Game or WebGL context rebuilds it before Continue
     initSaveMenu({ game, autosave, metaStore: browserStore, photoStore }, opened);
+    game.enableDream();
   }
   // the menu's Achievements section reads the same record the game keeps (issue #503); it never writes it
   initAchievementsPage(game.hud.menu, save.meta);

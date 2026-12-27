@@ -63,3 +63,7 @@ Something on the Horizon starts on a continuous surface departure, crossing a ra
 Once the full 177-second recording starts, turning back, stopping, and repeatedly crossing the radius do not fade or restart it. Pause and mute retain their existing handling; leaving the surface context and taking over with a boss, ending or meditation use the normal music priority. A refused start can retry on the same eligible departure until it is accepted or the player returns inside the radius.
 
 The exterior Prescience panel uses that same horizontal radius, but not the music playback state: if the practice is active and the player is in its existing exterior context, the panel appears at the boundary and hides inside it even while the recording keeps playing.
+
+## The opening's song (#1285)
+
+A 20 s cut of "Requiem CADE" (`public/audio/intro/requiem-cade-intro.mp3`, 96 kb/s) plays under the [opening cinematic](../../story/DREAM-INTRO.md), on the music bus. It is not in the segment catalogue. Nothing else plays until it ends; then the run's own start follows. A skip fades it in 0.6 s.

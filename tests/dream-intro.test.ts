@@ -1,0 +1,59 @@
+import { existsSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { DREAM, DreamClock, dreamFrame, dreamLids } from '../src/content/dream-intro';
+import { locales } from '../src/i18n';
+
+describe('the opening cinematic (#1285)', () => {
+  it('opens the eyes, blinks twice and closes them', () => {
+    const shut: number[] = [];
+    let was = false;
+    for (let t = 2; t < DREAM.end; t += 0.01) {
+      const now = dreamLids(t) < 0.01;
+      if (now && !was) shut.push(t);
+      was = now;
+    }
+    expect(dreamLids(0)).toBe(0);
+    expect(dreamLids(4)).toBe(1);
+    expect(shut).toHaveLength(3);
+    expect(shut[2]).toBeLessThan(DREAM.close[1]);
+  });
+
+  it('never jumps', () => {
+    for (let t = 0; t < DREAM.end; t += 0.01) expect(Math.abs(dreamLids(t + 0.01) - dreamLids(t))).toBeLessThan(0.06);
+  });
+
+  it('keeps the world covered until the hit and clear at the end', () => {
+    expect(dreamFrame(DREAM.hit).veil).toBe(1);
+    expect(dreamFrame(DREAM.hit - 0.1).flame).toBe(1);
+    const end = dreamFrame(DREAM.end);
+    expect(end.veil).toBe(0);
+    expect(end.flame).toBe(0);
+  });
+
+  it('shows each voice as a subtitle, the mother first', () => {
+    expect(dreamFrame(DREAM.mother + 0.1).line).toBe('mother');
+    expect(dreamFrame(DREAM.child + 0.1).line).toBe('child');
+    expect(dreamFrame(1).line).toBeNull();
+  });
+
+  it('holds still with reduced motion', () => {
+    expect(dreamFrame(10, true).turn).toBe(0);
+    expect(dreamFrame(DREAM.hit, true).flare).toBe(0);
+  });
+
+  it('waits for the world at the hit, and not for ever', () => {
+    const c = new DreamClock();
+    for (let i = 0; i < 60 * 15; i++) c.step(1 / 60, false);
+    expect(c.t).toBe(DREAM.hit);
+    c.step(1 / 60, true);
+    expect(c.t).toBeGreaterThan(DREAM.hit);
+    const stuck = new DreamClock();
+    for (let i = 0; i < 60 * 60 && !stuck.done; i++) stuck.step(1 / 60, false);
+    expect(stuck.done).toBe(true);
+  });
+
+  it('has the song and both voices in every language', () => {
+    expect(existsSync('public/audio/intro/requiem-cade-intro.mp3')).toBe(true);
+    for (const { code } of locales()) for (const who of ['mother', 'child']) expect(existsSync(`public/audio/intro/${code}/${who}.mp3`)).toBe(true);
+  });
+});

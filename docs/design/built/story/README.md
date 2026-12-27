@@ -14,5 +14,6 @@ The naming rules and the story text win on names and tone; the mechanics documen
 | [NAMING.md](NAMING.md) | The naming rules in force, the good and bad intentions, the tone, and the winks at other games |
 | [VOCABULARY.md](VOCABULARY.md) | The words the player reads: intention, projection, practice, path, and the rest |
 | [PATHS.md](PATHS.md) | The five paths as built: what each develops, how its tag is used, and its glyph |
+| [DREAM-INTRO.md](DREAM-INTRO.md) | The opening cinematic: storyboard and timing, the song, the voices, when it plays and how it is skipped |
 
 The practices themselves are in [built/practices](../practices/README.md). The enemies (projections) are in the bestiary: [BESTIARY](../README.md) (design) and the built projection and boss documents under the built branch.
