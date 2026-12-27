@@ -112,6 +112,7 @@ function select(id,finish) {
   pool[0]=!entry&&old>=0&&!finish?make(id,0):runtime(entry?{...def,model:entry.before,surface:undefined,joints:undefined,motion:undefined}:def);
   if(old>=0)for(let s=1;s<=4;s++)pool[s]=make(id,s);
   if(entry)pool[5]=runtime(def);
+  if(entry?.v1)pool[6]=runtime({...def,...entry.v1});
   for(const obj of pool)if(obj){scene.add(obj.root);obj.root.visible=false}
   const bounds=new T.Box3().setFromObject(pool[0].root), size=bounds.getSize(new T.Vector3());
   current={id,f,finish,entry,span:entry?.span || [1.29,3.55,.99][old] || size.length()*1.34,
@@ -123,7 +124,7 @@ function draw({id=st.id,s=st.s,t=0,yaw=-.48,pitch=.23,pulse=0,motion=0,w=innerWi
   if(active)active.root.visible=false;
   active=pool[s]||pool[0];active.root.visible=true;
   const state=active.pose(t,pulse,motion,reduced);
-  if(s===5)active.view.group.scale.setScalar(1);
+  if(s>=5)active.view.group.scale.setScalar(1);
   const {span,center,f}=current;
   const a=active.root,scale=span*zoom*Math.max(1,1.22*h/w);
   a.rotation.y=yaw;

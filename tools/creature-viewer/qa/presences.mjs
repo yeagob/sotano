@@ -5,8 +5,8 @@ import { createServer } from 'vite';
 import { startRecording } from '../../../scripts/recording.mjs';
 
 const [id, mode = 'viewer'] = process.argv.slice(2);
-if (!id || !['viewer', 'game'].includes(mode)) throw Error('Usage: node tools/creature-viewer/qa/presences.mjs <id> [viewer|game]');
-const viewer = mode === 'viewer', seed = '4EAAAZGP';
+if (!id || !['viewer', 'game', 'compare'].includes(mode)) throw Error('Usage: node tools/creature-viewer/qa/presences.mjs <id> [viewer|game|compare]');
+const viewer = mode !== 'game', seed = '4EAAAZGP';
 if (viewer) await import('../prepare.mjs');
 const server = await createServer({ cacheDir: '.local/vite-presence-' + mode, server: { host: '127.0.0.1', port: 0, hmr: false }, logLevel: 'error' });
 await server.listen();
@@ -70,6 +70,24 @@ async function turntable() {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '15', '-i', proof + 'f%04d.png', '-c:v', 'libwebp_anim', '-quality', '68', '-loop', '0', out + 'motion.webp']);
   for (let i = 0; i < frames.length; i++) rmSync(proof + 'f' + String(i).padStart(4, '0') + '.png');
   return { stats };
+}
+
+async function compare() {
+  await p.goto(url, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.lab);
+  const versions = [['Original', 0], ['V1', 6], ['V2', 5]], views = [['frente', 0, 0], ['tres-cuartos', -0.5, 0.16]];
+  const shots = [];
+  for (const [view, yaw, pitch] of views) for (const [name, s] of versions) {
+    const file = 'compare-' + view + '-' + name + '.png';
+    save(file, await p.evaluate(o => {
+      lab.draw({ w: 560, h: 640, t: 0, finish: 0, mood: 0, zoom: 1.1, ...o });
+      lab.draw({ w: 560, h: 640, t: 0.1, finish: 0, mood: 0, zoom: 1.1, ...o });
+      return lab.canvas.toDataURL();
+    }, { id, s, yaw, pitch }));
+    shots.push([name, file]);
+  }
+  sheet('three-versions.webp', shots, 3);
+  return { stats: await p.evaluate(id => [0, 6, 5].map(s => ({ s, ...lab.draw({ id, s, finish: 0, w: 480, h: 480, iso: true }) })), id) };
 }
 
 async function play() {
@@ -159,6 +177,17 @@ async function play() {
     view.group.visible = false;
     const before = capture('game-before.png');
     base.group.removeFromParent();
+    if (entry.v1) {
+      const old = buildModel({ ...e.spec, ...entry.v1 }, 'black', false, true);
+      old.mats.forEach((m, i) => m.emissive.copy((view.mats[i] ?? view.mats[0]).emissive));
+      if (old.facetFinish) old.facetFinish.value = 1;
+      old.group.position.copy(view.group.position);
+      old.group.rotation.copy(view.group.rotation);
+      old.rig?.play(entry.v1.motion, { imagination: true, dt: 0, stage: 0, move: -1, act: 0, speed: 0, health: 0.5, flash: 0, warm: false, kin: 'peace', allied: false, pulse: 0, signs: { silent: 0, met: 0, leaving: 0 } }, () => {});
+      view.group.parent.add(old.group);
+      capture('game-v1.png');
+      old.group.removeFromParent();
+    }
     view.group.visible = true;
     g.enemies.draw = drawn;
     g.enemies.presenceIntention(e, true);
@@ -183,12 +212,13 @@ async function play() {
     return { images, native, depth: room?.floor ?? null, lights: !!g.roomLight.enabled, before, after };
   }, id);
   for (const [name, data] of Object.entries(images)) save(name, data);
+  if (images['game-v1.png']) sheet('three-versions-game.webp', [['Original', 'game-before.png'], ['V1', 'game-v1.png'], ['V2', 'game-after.png']], 3);
   sheet('gameplay.webp', [['Antes, en juego', 'game-before.png'], ['Después, en juego', 'game-after.png'], ['Intención positiva', 'game-positive.png'], ['En silencio', 'game-silent.png'], ...(id === 'boundary' ? [['Despierto', 'game-awake.png'], ['Despierto, antes de lanzar', 'game-pulse.png']] : [])], 2);
   return report;
 }
 
 try {
-  const report = await (viewer ? turntable() : play());
+  const report = await (mode === 'compare' ? compare() : viewer ? turntable() : play());
   if (errors.length) throw Error(errors.join('\n'));
   rec.element(id, JSON.stringify(report));
   await rec.finish({ result: 'pass', run: report });
