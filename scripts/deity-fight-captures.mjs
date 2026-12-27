@@ -168,7 +168,7 @@ try {
     }
     rec.element(scene, await page.evaluate(() => `${window.fight.e.actor.state} hits ${window.fight.e.actor.hits}`));
     rec.step(`${scene} saved`);
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', kind === 'attack' ? '10' : '10', '-i', join(tmp, '%03d.png'), '-vf', 'scale=640:-1', '-loop', '0', '-c:v', 'libwebp_anim', '-quality', '62', join(folder, `${kind}-${side}.webp`)]);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '10', '-i', join(tmp, '%03d.png'), '-vf', 'scale=480:-1', '-loop', '0', '-c:v', 'libwebp_anim', '-quality', '50', join(folder, `${kind}-${side}.webp`)]);
     const picks = kind === 'attack' ? [0, 5, 10, 15, 22, 30] : [4, 7, 9, 12, 18, 24];
     const inputs = picks.flatMap(k => ['-i', files[k]]);
     const cells = picks.map((_, k) => `[${k}:v]scale=640:-1[c${k}]`).join(';');

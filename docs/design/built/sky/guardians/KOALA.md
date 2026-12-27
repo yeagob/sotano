@@ -15,6 +15,8 @@ The second deity: a koala head on a small plush body, its arms round an upright 
 
 ## Attacks
 
+How each one warns, in the body and in the world: [FIGHT.md](FIGHT.md#warnings).
+
 | # | Attack | Phase | What it does | Answer |
 |---|---|---|---|---|
 | 1 | Let-go | 1 | The thin branch under the player, or the next one on their way, turns to mist for 4 s | Move on, or a positive shot holds the branch |

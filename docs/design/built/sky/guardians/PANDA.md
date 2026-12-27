@@ -13,6 +13,8 @@ The first deity: a giant panda head on a small plush body, floating over the Bam
 
 ## Attacks
 
+How each one warns, in the body and in the world: [FIGHT.md](FIGHT.md#warnings).
+
 | # | Attack | Phase | What it does | Answer |
 |---|---|---|---|---|
 | 1 | Bamboo toss | 1 | A lob that stands as a one-block bamboo stump for 6 s; a stump on the player is a soft push of one block | Step off the mark; a stump is also a step to climb |
