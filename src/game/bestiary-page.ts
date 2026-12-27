@@ -7,7 +7,7 @@ import type { LandingMenu } from './landing-menu';
 
 export interface BestiarySource {
   readonly renderer: WebGLRenderer;
-  readonly recipeDiscoveries: readonly string[];
+  readonly bestiarySightings: readonly string[];
 }
 
 export function initBestiaryPage(menu: LandingMenu, record: { readonly achievements: Readonly<Record<string, number>> }, source: BestiarySource) {
@@ -47,7 +47,7 @@ export function initBestiaryPage(menu: LandingMenu, record: { readonly achieveme
     portraits.release();
   };
   const drawIndex = () => {
-    met = metBeings({ sightings: source.recipeDiscoveries, achievements: record.achievements });
+    met = metBeings({ sightings: source.bestiarySightings, achievements: record.achievements });
     family = familyOf(met, family);
     index.innerHTML = bestiaryHtml(met, family);
     watch(index);

@@ -61,6 +61,7 @@ import { isStackable } from '../src/items/types';
 import { calmRefusal } from '../src/save/run-calm';
 import { RUN_FATES } from '../src/save/run-fates';
 import { RunAutosave } from '../src/save/run-autosave';
+import { packVoxels } from '../src/save/run-snapshot';
 import { MemoryRunStore } from '../src/save/run-store';
 import { raycastVoxels } from '../src/physics/raycast';
 import { CLOUD_ORDER } from '../src/sky/floors/cloud-sanctuaries';
@@ -130,6 +131,8 @@ describe('waking in the clouds in a whole Game (#1283)', () => {
       if (['story', 'random'].includes(section)) continue;
       for (const field of Object.keys(s[section])) expect(fields, `${section}.${field}`).toHaveProperty(field);
     }
+    expect(s.inputs.staircase).toBe(true);
+    expect(g.meta.staircase).toBe(false);
     const fresh = await open(runs);
     expect(fresh.g.resume(JSON.parse(JSON.stringify(s)))).toEqual({ ok: true });
     expect(fresh.g.realm).toBe('dungeon');
@@ -276,5 +279,40 @@ describe('waking in the clouds in a whole Game (#1283)', () => {
     const { g } = await open(new MemoryRunStore());
     const { seed: _s, mastery: _m, difficulty: _d, rootsPage: _r, echoFloor: _e, echoKept: _k, staircase: _c, lucidUnlocked: _l, ...rules } = { seed: 0, ...g.startInputs };
     expect(rules).toEqual(NEW_RUN_RULES);
+  });
+
+  it('a run that already woke in the clouds without the way down gets it too', T, async () => {
+    const { runs } = await wake(await oldRun(RICH)), { g, saved: kept } = await open(runs), saved = JSON.parse(JSON.stringify(kept.snapshot));
+    expect(saved.wake).toBeDefined();
+    saved.inputs.staircase = false;
+    expect(g.resume(saved)).toEqual({ ok: true });
+    expect(g.startInputs.staircase).toBe(true);
+    expect(g.meta.staircase).toBe(false);
+  });
+});
+
+describe('the hole of the Roots is open from the start (#1283)', () => {
+  const shaft = (g: Any) => {
+    const h = g.floors.get(0).hole, cells: number[] = [];
+    for (let y = h.yBottom; y <= h.yTop; y++) for (let x = 0; x < h.size; x++) for (let z = 0; z < h.size; z++) cells.push(g.world.get(h.x + x, y, h.z + z));
+    return cells;
+  };
+
+  it('in a new run, and in a run saved while it was still shut', T, async () => {
+    const { g } = await open(new MemoryRunStore());
+    expect(shaft(g).every(m => m === 0)).toBe(true);
+    const { runs } = await wake(await oldRun(RICH)), base = await open(runs);
+    expect(base.g.resume(JSON.parse(JSON.stringify(base.saved.snapshot)))).toEqual({ ok: true });
+    base.g.gate.cancel();
+    expect(goDown(base.g)).toBeNull();
+    const s = JSON.parse(JSON.stringify(base.g.snapshot(9000)));
+    const w = base.g.world, h = base.g.floors.get(0).hole, inShaft = new Set<number>();
+    for (let y = h.yBottom; y <= h.yTop; y++) for (let x = 0; x < h.size; x++) for (let z = 0; z < h.size; z++) inShaft.add(w.idx(h.x + x, y, h.z + z));
+    s.world.voxels = JSON.parse(JSON.stringify(packVoxels(w.loggedCells().filter(([i]: [number, number]) => !inShaft.has(i)))));
+    s.rooms.bosses = s.rooms.bosses.map((b: Any) => (b.floor === 0 ? { ...b, open: false } : b));
+    const again = await open(new MemoryRunStore());
+    expect(again.g.resume(s)).toEqual({ ok: true });
+    expect(shaft(again.g).every(m => m === 0)).toBe(true);
+    for (const st of again.g.bossRooms.entries()) if (st[0] === 0) expect(st[1].open).toBe(true);
   });
 });

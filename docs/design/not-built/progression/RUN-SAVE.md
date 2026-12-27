@@ -214,7 +214,7 @@ A saved run from any older generation opens in the current world. It is the same
 3. The rebuilt run is saved only after it has been built without error. Until then the original bytes are not touched; a failed write leaves them as they were.
 4. The sky never saves (it is not a calm place), so the slot keeps the run with its `wake`. Closing the game in the clouds and pressing Continue wakes the player there again; once the card is read, `wake` is `quiet` and it is not shown again. The first normal save below has no `wake`.
 5. The guardian of the sanctuary and its followers stay still until the player moves two blocks away or touches the guardian. Each sanctuary has its own waking place and direction (`cloudWakeView`), chosen for the view: its landmark and guardian ahead, open sky, the edge of the cloud, and no wall within five blocks in front or beside.
-6. **The way down** is the sky's own: step off the cloud, fall, and the gate sets the player down on the crown of the giant tree without damage.
+6. **The way down** is the sky's own: step off the cloud, fall, and the gate sets the player down on the crown of the giant tree without damage. The descent from the ground to the Roots is open in that run as a gift, even if the save has not unlocked it (`inputs.staircase`; the save's own unlock does not change).
 
 **What is kept and what is rebuilt**
 

@@ -2,14 +2,14 @@
 
 Up: [floors](README.md) · Status: built.
 
-Every floor's boss room holds the way down: a hole in its floor that leads to the next floor's start room. The hole is shut until you pay its toll. Floors 0 to 4 ask for things from your hands and your pockets; floors 5 to 8 ask for practices. The way down from floor 9 is free, into silence.
+Every floor's boss room holds the way down: a hole in its floor that leads to the next floor's start room. On the Roots (floor 0) it is open from the start of the run and asks nothing (owner, 27 Dec 2026). Below, the hole is shut until you pay its toll. Floors 1 to 4 ask for things from your hands and your pockets; floors 5 to 8 ask for practices. The way down from floor 9 is free, into silence.
 
 ## What the toll asks
 
 | Floor | Asks for | Count |
 |---|---|---|
-| 0 | things: a block or a monster part from your hand, a key, a bomb or a heart | 1 |
-| 1 | things | 2 |
+| 0 | none: the hole is open from the start | 0 |
+| 1 | things: a block or a monster part from your hand, a key, a bomb or a heart | 2 |
 | 2 | things | 3 |
 | 3 | things | 4 |
 | 4 | things | 5 |
@@ -19,7 +19,7 @@ Every floor's boss room holds the way down: a hole in its floor that leads to th
 | 8 | practices | 4 |
 | 9 | none: the hole drops into silence | 0 |
 
-On floors 0 to 4 the things you may give are a block or a monster part in your hand, a key, a bomb, or a heart. A monster part is one of the four kinds a projection leaves (flesh, heart, mind or essence, see [PARTS](../../projections/PARTS.md)); it is given away like a block. On floors 5 to 8 only practices you carry are accepted. Each eligible copy is a separate choice: matching copies show 1/2, 2/2 and so on, and each selected copy (with its own stacks) is given exactly once. Promised, harmful and companion practices stay bound to the run. The same opened hole cannot charge a second time.
+On floors 1 to 4 the things you may give are a block or a monster part in your hand, a key, a bomb, or a heart. A monster part is one of the four kinds a projection leaves (flesh, heart, mind or essence, see [PARTS](../../projections/PARTS.md)); it is given away like a block. On floors 5 to 8 only practices you carry are accepted. Each eligible copy is a separate choice: matching copies show 1/2, 2/2 and so on, and each selected copy (with its own stacks) is given exactly once. Promised, harmful and companion practices stay bound to the run. The same opened hole cannot charge a second time.
 
 The hearts are listed one by one, each with its own tile: every base heart that holds health (a part-filled one shows its quarters), then every bonus heart by its type (blue, stone, berserker). You choose exactly the number the floor asks, and each tile once. The window says what the choice costs before you pay: the bonus hearts given, the base hearts given, and the health left. Paying opens the hole at once, and a particle burst marks the place. Staying spends nothing.
 

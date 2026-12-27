@@ -26,7 +26,7 @@ Built. A dweller of the lower floors: it waits in one quiet room of one seeded f
 
 ## Controls
 
-The card uses the verbs of the Presence card (sotano-controls): **Continue listening** is the confirm verb (Enter or the mouse, the pad's A, a tap), once enabled; **Stop listening** is the back verb (Escape, the pad's B) and its own button for the mouse and touch. A pointer acts on its own button only, so a click on the text does nothing. No new action is added.
+The card uses the verbs of the Presence card (sotano-controls): **Continue listening** is the confirm verb (Enter or the mouse, the pad's A, a tap), once enabled; **Stop listening** is the back verb (Escape, the pad's B) and its own button for the mouse and touch. A pointer acts on its own button only, so a click on the text does nothing. No new action is added. While a card with buttons is open (this one, or a Presence's offer, choice or panel), the press on a button never fires, places, throws or jumps (`cardHasButtons` in `src/game/hud.ts`).
 
 ## The reward
 

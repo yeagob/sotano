@@ -232,6 +232,7 @@ import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../cont
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type RoomPresence, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
 import { CHAKRAS, chakraAchievementId, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
 import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, SUN_FLOOR, completedCategories, seenId } from './completion';
+import { SIGHT_EVERY_S, trulySeen, type SightCandidate, type SightEyes } from './true-sight';
 import { LUCID_DREAM_ID, lucidDreamPoolItems, SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, secretMeditationsOpen, type Outcome, type SequenceId } from '../content/presences/meditations';
@@ -1002,6 +1003,9 @@ export class Game {
   private rootsBoxes = new Map<string, THREE.Box3>();
   private readonly frustum = new THREE.Frustum();
   private readonly frustumM = new THREE.Matrix4();
+  private readonly sightFrustum = new THREE.Frustum();
+  private readonly sightBox = new THREE.Box3();
+  private sightT = 0;
   /** The shown page's pictures are loading: the run's start fade waits for them (PANELS §8). */
   private wallsLoading = false;
   private wallsToken = 0;
@@ -1542,6 +1546,7 @@ export class Game {
     if (!box) this.placeKundalini();
     if (!box) this.spawnGardener();
     this.carve(FIRST_FLOOR + 1);
+    if (!box && roots0?.hole) openHole(this.dw, roots0.hole);
     p.spawnAt(...this.floors.get(k)!.spawn);
     p.yaw = box ? 0 : arrivalYaw(this.floors.get(k)!); p.pitch = 0;
     this.stream();
@@ -1885,7 +1890,7 @@ export class Game {
     const unknown = this.unknownIds(s);
     if (unknown) return { ok: false, reason: 'invalid', detail: unknown };
     this.cancelKairos();
-    this.resumeInputs = s.inputs;
+    this.resumeInputs = s.wake ? { ...s.inputs, staircase: true } : s.inputs;
     this.begin(s.inputs.seed >>> 0, null, s.header.genVersion);
     this.keeper.debugRun = s.debugAchievementsOff === true;
     const history=localHistoryEnabled()&&!this.backdropOnly?createEgoJournal(userJournalStorage()):null;
@@ -1974,7 +1979,7 @@ export class Game {
       const room = this.floors.get(q.floor)?.rooms.find(x => x.type === 'boss');
       const boss = this.floors.get(q.floor)?.boss;
       const lift = q.lift ?? (treeFloor(q.floor) && q.defeated && !!boss && this.keeper.bossAllied(boss));
-      if (room) this.bossRooms.set(q.floor, { room: room.id, lift, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open, warned: q.warned, dust: 0, asked: q.asked, rewarded: q.rewarded, ...(q.allyThisRun ? { allyThisRun: true } : {}) });
+      if (room) this.bossRooms.set(q.floor, { room: room.id, lift, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open || q.floor === FIRST_FLOOR, warned: q.warned, dust: 0, asked: q.asked, rewarded: q.rewarded, ...(q.allyThisRun ? { allyThisRun: true } : {}) });
     }
     this.visited = new Set(r.visited);
     this.room = r.room;
@@ -2043,7 +2048,7 @@ export class Game {
   private reopenWay(q: BossFlags) {
     const f = this.floors.get(q.floor), arena = f?.rooms.find(r => r.type === 'boss');
     if (!f || !arena) return;
-    const open = q.open || !f.hole;
+    const open = q.open || !f.hole || q.floor === FIRST_FLOOR;
     this.bossRooms.set(q.floor, {
       room: arena.id, lift: q.lift, wake: 0, spawned: true, defeated: true, t: 0, open, warned: false, dust: 0, asked: false,
       rewarded: true, ...(q.allyThisRun ? { allyThisRun: true } : {}),
@@ -4021,6 +4026,38 @@ export class Game {
    */
   get recipeDiscoveries(): readonly string[] {
     return [...(this.meta.firsts?.bestiary ?? []), ...this.exteriorPartClaims];
+  }
+
+  get bestiarySightings(): readonly string[] {
+    return [...(this.meta.seen ?? []), ...this.exteriorPartClaims];
+  }
+
+  private *sightCandidates(): Generator<SightCandidate> {
+    if (!this.below) {
+      for (const a of this.sky?.creatures.all() ?? []) if (a.alive && a.spawning <= 0) yield { id: `${a.role === 'deity' ? 'guardian' : 'herd'}-${a.animal}`, body: a.body, range: 96 };
+      return;
+    }
+    for (const e of this.enemies.list) if (e.alive && e.spawning <= 0 && !e.hidden) yield { id: seenId(e.spec, e.tier, e.faction === 'self'), body: e.body };
+    for (const g of this.iceGuards?.active ? this.iceGuards.guards : []) yield { id: 'ice-giant', body: { x: g.x, y: g.y, z: g.z, hw: g.coreHalf, h: g.height }, range: 96 };
+    if (this.worm && !['hidden', 'telegraph', 'gone'].includes(this.worm.state)) yield { id: 'worm', body: { ...this.worm.head, hw: 2, h: 4 }, range: 96 };
+  }
+
+  private lookAround(dt: number) {
+    this.sightT -= dt;
+    if (this.sightT > 0) return;
+    this.sightT = SIGHT_EVERY_S;
+    if (!this.keeper.live || this.keeper.debugRun) return;
+    const { x, y, z } = this.camera.position;
+    this.sightFrustum.setFromProjectionMatrix(this.frustumM.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+    const eyes: SightEyes = {
+      x, y, z,
+      inFrame: b => this.sightFrustum.intersectsBox(this.sightBox.set(this.sightBox.min.set(b.x - b.hw, b.y, b.z - b.hw), this.sightBox.max.set(b.x + b.hw, b.y + b.h, b.z + b.hw))),
+      clear: (tx, ty, tz) => {
+        const d = Math.hypot(tx - x, ty - y, tz - z);
+        return d < 0.01 || !raycastVoxels((a, b, c) => this.world.solid(a, b, c), x, y, z, (tx - x) / d, (ty - y) / d, (tz - z) / d, d);
+      },
+    };
+    this.keeper.recordSeen(trulySeen(eyes, this.sightCandidates(), new Set(this.meta.seen ?? [])));
   }
 
   /**
@@ -10842,7 +10879,7 @@ export class Game {
 
   private enterBossRoom(r: RoomInfo) {
     const f = this.floors.get(r.floor)!;
-    const st: BossRoom = { room: r.id, wake: BOSS_WAKE, spawned: false, defeated: false, t: HOLE_DELAY, open: !f.hole, warned: false, dust: 0, asked: false, rewarded: false };
+    const st: BossRoom = { room: r.id, wake: BOSS_WAKE, spawned: false, defeated: false, t: HOLE_DELAY, open: !f.hole || r.floor === FIRST_FLOOR, warned: false, dust: 0, asked: false, rewarded: false };
     this.bossRooms.set(r.floor, st);
     if (!f.boss) { st.spawned = true; st.defeated = true; return; }
     // a boss the player left on their side is met friendly (issue #537): its room does not seal and no fight music starts
@@ -11314,6 +11351,7 @@ export class Game {
     // The world keeps simulating while a practice card is open. Intercept the down/held phase too,
     // otherwise a gesture can fire before its release is identified as the dismissing click.
     if (this.hud.practiceOpen) inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity');
+    if (ctx === 'prompt' && this.hud.cardHasButtons) inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity');
     if (this.hud.takePracticeClosedByPress()) inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     // with the camera out, the pad's down zooms the photo out: it does not open the recipe book (#499)
     if (this.photo) inp.suppress('recipes');
@@ -11709,6 +11747,7 @@ export class Game {
     this.time += dt;
     this.patience?.tick(realDt, this.inventory?.has('kaizen') ?? false);
     this.settleTollPhoto();
+    this.lookAround(realDt);
     this.potionsEnded(this.potions.tick(realDt));
     this.simFrame++;
     this.breakSfx = this.breakFx = this.elemFx = this.elemSfx = 0;
