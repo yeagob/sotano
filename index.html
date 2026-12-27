@@ -267,6 +267,8 @@
     @keyframes bannerIn { 0% { opacity: 0; transform: translate(-50%, -14px) scale(.96); } 60% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
       100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
     @media (prefers-reduced-motion: reduce) { #banner.show { animation: none; opacity: 1; transform: translate(-50%, 0); } }
+    #banner[data-low="true"], body.dev-touch #banner[data-low="true"] { top: auto; bottom: 6%; }
+    body:has(#banner[data-low="true"].show) #corner { visibility: hidden; }
     #banner .dismiss { margin: 8px 0 0; font-size: 14px; color: var(--ui-faded); text-align: right; }
     /* the practice card (#375): it takes the pointer, its text scrolls (touch pans it, the wheel and the keys scroll it),
        and a drag never reaches the game or closes it */
