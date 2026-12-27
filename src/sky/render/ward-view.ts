@@ -35,7 +35,7 @@ export function wardPlates(): readonly Plate[] {
     }
     const t = near.clone().sub(v);
     t.addScaledVector(v, -t.dot(v)).normalize();
-    return { x: v.x, y: v.y, z: v.z, tx: t.x, ty: t.y, tz: t.z, size: Math.sqrt(best) / Math.sqrt(3) };
+    return { x: v.x, y: v.y, z: v.z, tx: t.x, ty: t.y, tz: t.z, size: 1.1 * Math.sqrt(best) / Math.sqrt(3) };
   });
   return cached;
 }
@@ -97,7 +97,7 @@ export class WardView {
     const n = this.plates.length;
     this.rim = new THREE.InstancedMesh(rimGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), n);
     this.pane = new THREE.InstancedMesh(paneGeometry(), new THREE.MeshBasicMaterial({
-      vertexColors: true, transparent: true, opacity: 0.46, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, transparent: true, opacity: 0.56, depthWrite: false, side: THREE.DoubleSide,
     }), n);
     this.start = new Float32Array(n).fill(-1);
     this.until = new Float32Array(n).fill(-1);
@@ -126,7 +126,7 @@ export class WardView {
       const angle = Math.acos(Math.max(-1, Math.min(1, p.x * dx + p.y * dy + p.z * dz)));
       if (angle > WARD_REACH) continue;
       const far = angle / WARD_REACH, arrive = this.clock + far * WARD_SPREAD;
-      const power = 1 - 0.55 * far * far;
+      const power = 1 - 0.4 * far * far;
       if (this.until[i] <= this.clock) { this.start[i] = arrive; this.power[i] = power; }
       else this.power[i] = Math.max(this.power[i], power);
       this.until[i] = Math.max(this.until[i], arrive + WARD_HOLD + WARD_FALL);

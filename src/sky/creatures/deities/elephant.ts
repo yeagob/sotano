@@ -522,7 +522,7 @@ export const ELEPHANT_ATTACKS: readonly AttackDef[] = [
     },
   },
   {
-    id: 'dust-bath', stage: 0, spirit: DUST_SPIRIT, telegraph: tell('trunk', 'sweep', 'hiss'),
+    id: 'dust-bath', tail: DRAIN_EXTRA, stage: 0, spirit: DUST_SPIRIT, telegraph: tell('trunk', 'sweep', 'hiss'),
     act(ctx) {
       const run = runOf(ctx);
       mindOf(ctx.deity).pending.push({ kind: 'dust-bath', at: run?.aim ?? groundOf(ctx), left: DRAIN_EXTRA, owner: run?.owner ?? hazardOwner() });
@@ -548,7 +548,7 @@ export const ELEPHANT_ATTACKS: readonly AttackDef[] = [
     },
   },
   {
-    id: 'low-rumble', stage: 1, spirit: RUMBLE_SPIRIT, telegraph: tell('trunk', 'press', 'rumble'),
+    id: 'low-rumble', tail: DRAIN_EXTRA, stage: 1, spirit: RUMBLE_SPIRIT, telegraph: tell('trunk', 'press', 'rumble'),
     act(ctx) {
       if (runOf(ctx)?.answered) { foldBack(ctx); return; }
       const p = groundOf(ctx);
@@ -577,7 +577,7 @@ export const ELEPHANT_ATTACKS: readonly AttackDef[] = [
     },
   },
   {
-    id: 'heavy-water', stage: 2, spirit: HEAVY_SPIRIT, telegraph: tell('head', 'lower', 'toll'),
+    id: 'heavy-water', tail: DRAIN_EXTRA, stage: 2, spirit: HEAVY_SPIRIT, telegraph: tell('head', 'lower', 'toll'),
     act(ctx) {
       const run = runOf(ctx);
       const bed = run?.bed?.bed ?? [];
@@ -586,7 +586,7 @@ export const ELEPHANT_ATTACKS: readonly AttackDef[] = [
     },
   },
   {
-    id: 'trunk-lift', stage: 2, telegraph: tell('tip', 'reach', 'note'),
+    id: 'trunk-lift', tail: CAPTURE_EXTRA, stage: 2, telegraph: tell('tip', 'reach', 'note'),
     act(ctx) {
       const m = mindOf(ctx.deity), run = runOf(ctx);
       const owner = run?.owner ?? hazardOwner();

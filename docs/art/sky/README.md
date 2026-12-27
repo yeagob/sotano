@@ -36,6 +36,8 @@ A positive hit on a sky creature leaves a **gold mark**: a small quad of `light.
 
 A hit that changes nothing (a neutral or warm intention on a sky creature, SKY.md §5.7) shows the **puff**: a small pale cloud of `bone.paper` and `bone.dim` motes with a few of `sky.day`, rising slowly and fading. Never gold (gold would say the light landed), never `cold.*` (the cold is the projections'), never red. On cloud the puff is nearly the cloud's own colour: it shows by its motion, which is right: nothing happened.
 
+**On a deity, the shield takes the puff's place** (issue #1283, proposed, waits for the owner's review). Six-sided plates on a curved lattice, unlit, in `sky.ward.rim` (dark, so it reads on sky and cloud), `sky.ward.body` and `sky.ward.hi`. These are sky tokens: never `cold.*`, never red, never gold. A plate lights at most once in 0.34 s, under 3 Hz. A positive touch adds a soft bloom of `light.gold` and `light.core` at the spot ([captures](../light-01l/deities/fight/README.md)).
+
 ### 6. Sky matter is pale: a stated exception to pillar 1 (OWNER to confirm)
 
 Pillar 1 (DECISIONS §1.1) keeps found matter dull: OKL ≤ 0.62, chroma ≤ 0.06. Below the surface that is the husk: dark matter that the light must earn. **The sky is the vessel in daylight.** As above, so below (`emerald-tablet`, `kybalion` correspondence): under bedrock the source is the albedo, the white crack (DECISIONS §4); above the world the matter itself is pale. So in the sky:

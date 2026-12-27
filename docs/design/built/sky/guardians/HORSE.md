@@ -17,6 +17,8 @@ The fifth deity: a giant horse head on a small plush body, standing on the paddo
 
 ## Attacks
 
+How each one warns, in the body and in the world: [FIGHT.md](FIGHT.md#warnings).
+
 | # | Attack | Phase | What it does | Answer |
 |---|---|---|---|---|
 | 1 | Rear and stamp | 1 | The hooves land: a push along the shown arc, and two flickering segments fade for 3 s | Keep out of reach, or a block behind you; move off the segments |

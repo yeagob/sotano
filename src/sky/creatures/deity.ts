@@ -8,6 +8,8 @@ import { Freeze, FREEZE_CADENCE } from '../../core/freeze';
 import type { Rng } from '../../core/rng';
 import { HINDRANCES } from '../hindrances';
 import { waterPace, worldOf } from '../laws/water';
+import { FRONT_WAIT, FRONT_WAIT_WALKER } from './front';
+import { SIGN_EVERY, signOf } from './signs';
 import { wardPoint } from './ward';
 import { Chaser, type ChaseView } from './chase';
 import {
@@ -97,6 +99,8 @@ export class Deity implements DeityApi {
   strike = 0;
   yaw = 0;
   private sparkAt = -Infinity;
+  private signLeft = 0;
+  private signStep = 0;
   private warnAt = 0;
   private warnFor = 1;
   private warnRuns: number[] = [];
@@ -180,6 +184,7 @@ export class Deity implements DeityApi {
         next: () => {
           if (this.distanceToPlayer() > def.sight * LOSE) return 'Idle';
           if (this.restLeft > 0 || !this.inSight() || this.chaser?.busy) return null;
+          if (this.seeking()) return null;
           this.attack = this.choose();
           return this.attack ? 'Attacking' : null;
         },
@@ -192,11 +197,14 @@ export class Deity implements DeityApi {
           this.runDrained = false;
           this.lastAttack = a.id;
           this.telegraphing = a.telegraph;
+          this.signLeft = 0;
+          this.signStep = 0;
           this.beginWarn(a.id, this.telegraphLength() + (a.tail ?? 0));
           const b = actor.body;
           host.cue(a.telegraph.cue, b.x, b.y + b.h, b.z);
         },
-        tick: () => {
+        tick: dt => {
+          this.sign(dt);
           if (!this.acted && this.attack && this.t >= this.telegraphLength()) {
             this.acted = true;
             this.attack.act(this.ctx);
@@ -285,6 +293,7 @@ export class Deity implements DeityApi {
     return {
       core: this.core,
       restLeft: this.core === 'Watching' ? this.restLeft : 0,
+      warned: this.warning !== null && this.strike === 0,
       cutRest: s => { if (this.core === 'Watching') this.restLeft = Math.min(this.restLeft, s); else this.pendingCounter = s; },
     };
   }
@@ -296,6 +305,22 @@ export class Deity implements DeityApi {
     if (c === 'Idle' || c === 'Attacking' || c === TELEPORTING || c === WON) return false;
     if (this.def.chase?.still?.includes(c)) return false;
     return !this.telegraphing;
+  }
+
+  private seeking(): boolean {
+    if (this.chaser) return this.restLeft > -FRONT_WAIT && !this.chaser.settled;
+    const at = this.def.settled?.(this.ctx) ?? true;
+    return at === 'airborne' || (this.restLeft > -FRONT_WAIT_WALKER && !at);
+  }
+
+  private sign(dt: number) {
+    if (!this.attack || this.acted) return;
+    this.signLeft -= dt;
+    if (this.signLeft > 0) return;
+    this.signLeft += SIGN_EVERY;
+    const sign = signOf(this.def.animal, this.attack.id);
+    if (!sign) return;
+    for (const p of sign(this.ctx, this.signStep++)) this.host.fx('motes', p.x, p.y, p.z, 1);
   }
 
   private beginWarn(id: string, seconds: number) {

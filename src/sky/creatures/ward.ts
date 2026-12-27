@@ -1,7 +1,7 @@
 import type { Body } from '../../physics/voxel-collide';
 import type { Vec3 } from '../types';
 
-export const WARD_GAP = 1;
+export const WARD_GAP = 1.4;
 export const WARD_ROUND = 1.3;
 
 export interface WardShape { x: number; y: number; z: number; rx: number; ry: number }

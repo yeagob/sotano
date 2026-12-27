@@ -365,7 +365,7 @@ export function inSun(ctx: DeityCtx, place: Place): boolean {
 
 /** 9. Noon sun: the glare on the player's ledge; whoever is still in the sun when it ends drains. */
 export const noonSun: AttackDef = {
-  id: 'noon-sun', stage: 2, spirit: NOON.spirit, telegraph: tell('head', 'yawn', 'hum'),
+  id: 'noon-sun', tail: NOON.glare, stage: 2, spirit: NOON.spirit, telegraph: tell('head', 'yawn', 'hum'),
   act(ctx) {
     const m = mindOf(ctx);
     // played only where a drop, a shade or a neighbouring ledge is open: on the plain there is no drop to take

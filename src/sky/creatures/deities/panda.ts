@@ -557,6 +557,7 @@ function begin(m: Mind, id: Kind) {
 function toAttack(s: Spec): AttackDef {
   return {
     id: s.id,
+    tail: TAIL_SECONDS[s.id] ?? 0,
     stage: s.phase === 1 ? 0 : 1,
     ...(s.spirit !== undefined ? { spirit: s.spirit } : {}),
     get telegraph() {
