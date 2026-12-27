@@ -5,13 +5,13 @@ import { createServer } from 'vite';
 import { startRecording } from '../../../scripts/recording.mjs';
 
 const NAMES = {
-  panda: { toss: 'Lanza el bambú', press: 'Aplasta', sit: 'Se deja caer', yawn: 'Bostezo', shove: 'Empujón', thicket: 'Planta bambú', chew: 'Mastica despacio', peekaboo: 'Cucú', tumble: 'Voltereta', cradle: 'Abrazo', dive: 'Se lanza', fade: 'Se desvanece' },
+  panda: { toss: 'Lanza el bambú', press: 'Aplasta', sit: 'Se deja caer', yawn: 'Bostezo', shove: 'Empujón', thicket: 'Planta bambú', chew: 'Mastica despacio', peekaboo: 'Cucú', tumble: 'Voltereta', cradle: 'Abrazo', dive: 'Se lanza' },
   koala: { 'let-go': 'Suelta la rama', 'leaf-drop': 'Lluvia de hojas', 'scent-mark': 'Marca la rama', haze: 'Bruma de eucalipto', hug: 'Jaula de abrazo', joey: 'Salta la cría', bellow: 'Bramido', sigh: 'Suspiro', lullaby: 'Nana', 'hold-fast': 'Garras que cierran', dive: 'Se lanza', fade: 'Se desvanece' },
   elephant: { 'trunk-spray': 'Chorro de agua', 'trunk-swat': 'Trompazo', 'mud-wallow': 'Barro', 'dust-bath': 'Baño de polvo', 'memory-stone': 'Piedra', 'ear-fan': 'Abanico', 'low-rumble': 'Temblor', trumpet: 'Trompeta', 'heavy-water': 'Agua pesada', 'trunk-lift': 'Te levanta', dive: 'Se lanza' },
   lion: { roar: 'Rugido', crosswind: 'Viento cruzado', 'long-grass': 'Hierba alta', pounce: 'Salto', scrape: 'Zarpazo al suelo', 'dusk-call': 'Llamada', 'mane-flare': 'Melena al sol', 'noon-sun': 'Bostezo de mediodía', 'scruff-hold': 'Te agarra', dive: 'Se lanza' },
   horse: { stamp: 'Pisotón', gust: 'Coletazo', send: 'Llama a la manada', dust: 'Se revuelca', snort: 'Resoplido', leap: 'Gran salto', shake: 'Sacude la crin', gallop: 'Galope', wave: 'Relincho', panic: 'Estampida', snaking: 'Te rodea' },
 };
-const RESTS = { panda: ['Napping', 'Siesta'], koala: ['Asleep', 'Dormido'], elephant: ['Recovering', 'Bebe'], lion: ['Basking', 'Al sol'], horse: ['Grazing', 'Pasta'] };
+const RESTS = { panda: ['Napping', 'Siesta'], koala: ['Asleep', 'Dormido'], elephant: ['Listening', 'Escucha'], lion: ['Basking', 'Al sol'], horse: ['Grazing', 'Pasta'] };
 
 const [id, mode = 'viewer'] = process.argv.slice(2);
 if (!NAMES[id] || !['viewer', 'game'].includes(mode)) throw Error('Usage: node tools/creature-viewer/qa/deities.mjs <id> [viewer|game]');

@@ -1,5 +1,19 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`elephant, the redesigned deity > keeps the part names the frozen model had, or lists the ones it replaced 1`] = `
+[
+  "brow",
+  "earInL",
+  "earInR",
+  "eyeL",
+  "eyeR",
+  "legBL",
+  "legBR",
+  "tuskL",
+  "tuskR",
+]
+`;
+
 exports[`koala, the redesigned deity > keeps the part names the frozen model had, or lists the ones it replaced 1`] = `
 [
   "chest",

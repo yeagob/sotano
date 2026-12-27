@@ -6,6 +6,7 @@ import { buildModel, type View } from '../../entities/enemies';
 
 export interface PlushPart extends ModelPart {
   bevel?: number;
+  cut?: number;
   taper?: readonly [number, number];
   off?: readonly [number, number, number];
   matte?: boolean;
@@ -38,7 +39,18 @@ export function plushGeometry(p: PlushPart): THREE.BufferGeometry {
     q[axis] = s * h[axis]!; q[i] = u * (h[i]! - du); q[j] = v * (h[j]! - dv);
     return q;
   };
-  for (let axis = 0; axis < 3; axis++) for (const s of SIGNS) {
+  const cut = Math.min(p.cut ?? 0, h[0] * 0.98, h[1] * 0.98);
+  if (cut > EPS) {
+    const rim: [number, number][] = [[1, -1], [1, 1], [-1, 1], [-1, -1]].flatMap(([x, y], i) => {
+      const a: [number, number] = [x! * h[0], y! * (h[1] - cut)], c: [number, number] = [x! * (h[0] - cut), y! * h[1]];
+      return i % 2 ? [a, c] : [c, a];
+    });
+    rim.forEach((a, i) => {
+      const c = rim[(i + 1) % rim.length]!;
+      quad([...a, -h[2]], [...c, -h[2]], [...c, h[2]], [...a, h[2]]);
+      if (i > 0 && i < rim.length - 1) for (const s of SIGNS) tri([...rim[0]!, s * h[2]], [...a, s * h[2]], [...c, s * h[2]]);
+    });
+  } else for (let axis = 0; axis < 3; axis++) for (const s of SIGNS) {
     quad(at(axis, s, -1, -1, b, b), at(axis, s, 1, -1, b, b), at(axis, s, 1, 1, b, b), at(axis, s, -1, 1, b, b));
   }
   if (b > EPS) {
@@ -67,7 +79,7 @@ function holds(p: PlushPart, v: THREE.Vector3): boolean {
   if (u < 0 || u > 1) return false;
   const [tx, tz] = p.taper ?? [1, 1];
   const d = [Math.abs(v.x) / (1 + (tx - 1) * u) - h[0]!, Math.abs(v.y) - h[1]!, Math.abs(v.z) / (1 + (tz - 1) * u) - h[2]!];
-  if (d.some(n => n > -EPS)) return false;
+  if (d.some(n => n > -EPS) || (p.cut && d[0]! + d[1]! > -p.cut - EPS)) return false;
   return d[0]! + d[1]! < -b - EPS && d[0]! + d[2]! < -b - EPS && d[1]! + d[2]! < -b - EPS && d[0]! + d[1]! + d[2]! < -2 * b - EPS;
 }
 
@@ -160,4 +172,4 @@ export function buildPlush(list: readonly PlushPart[]): View {
 }
 
 export const buildCreature = (list: readonly PlushPart[]): View =>
-  list.some(p => p.bevel) ? buildPlush(list) : buildModel({ model: [...list] } as unknown as EnemyDef);
+  list.some(p => p.bevel || p.cut) ? buildPlush(list) : buildModel({ model: [...list] } as unknown as EnemyDef);
