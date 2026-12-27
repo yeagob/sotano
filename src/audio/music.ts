@@ -136,10 +136,10 @@ function ask(kind: Kind) {
   const current = zoneMusic(kind === 'meditation-end' ? 'sanctuary' : zone);
   // The recurring outer cue includes a non-boss port dive. Keep it on its original theme.
   const exteriorCue = kind === 'outer-boss' || (kind === 'next' && outerOwnsBoss && !dungeonBossActive);
-  const z = exteriorCue ? { ...current, boss: { ...current.boss, pool: 'weight' as const } } : current;
+  const z = exteriorCue ? { ...current, boss: { ...current.boss, pool: 'epic' as const } } : current;
   const s: Situation = (kind === 'outer-boss' || kind === 'boss-resume') ? { kind: 'boss', zone: z, first: true }
     : kind === 'boss' ? { kind, zone: z, first: !firstBossDone }
-    : kind === 'next' ? { kind, zone: z, mood } : { kind, zone: z };
+    : kind === 'next' ? { kind, zone: z, mood, steady: exteriorCue } : { kind, zone: z };
   const plan = planner!.plan(s);
   if (plan.kind === 'play') {
     if (kind === 'boss' || kind === 'boss-resume') { firstBossDone = true; outerOwnsBoss = false; }
@@ -160,7 +160,7 @@ function apply(plan: Plan) {
   const cue = plan.cue;
   mood = cue.mood;
   // the music playing gives way: over the new fade when it comes at once, over a stop fade before a silence
-  fadeOut(cue.silence > 0 ? STOP_FADE : Math.max(cue.fadeIn, 0.8));
+  if (!cue.steady) fadeOut(cue.silence > 0 ? STOP_FADE : Math.max(cue.fadeIn, 0.8));
   const delayUntil = cue.mood === 'boss' ? bossReentryAfter : 0;
   at(Math.max(now() + cue.silence, delayUntil), g, () => void start(cue, g, delayUntil));
 }
@@ -171,12 +171,15 @@ async function start(cue: Cue, g: number, notBefore: number) {
   try { buffer = await load(cue.segment); } catch { if (g === gen) at(now() + 10, g, () => ask('next')); return; }
   if (g !== gen || !ctx || !bus) return;
   const t = Math.max(now(), notBefore), offset = Math.min(cue.offset, Math.max(0, buffer.duration - 1));
-  const play = buffer.duration - offset, fadeIn = Math.min(cue.fadeIn, play / 3), fadeOut = Math.min(cue.fadeOut, play / 3);
+  const play = buffer.duration - offset, fadeIn = Math.min(cue.fadeIn, play / 3), tail = Math.min(cue.fadeOut, play / 3);
   const src = ctx.createBufferSource(), gain = ctx.createGain();
   src.buffer = buffer;
-  gain.gain.setValueAtTime(0, t);
-  gain.gain.linearRampToValueAtTime(1, t + fadeIn);
-  gain.gain.setValueAtTime(1, t + play - fadeOut);
+  if (cue.steady) { fadeOut(fadeIn, true); evenPower(gain.gain, t, fadeIn, 1, true); }
+  else {
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(1, t + fadeIn);
+  }
+  gain.gain.setValueAtTime(1, t + play - tail);
   gain.gain.linearRampToValueAtTime(0, t + play);
   src.connect(gain).connect(bus);
   src.start(t, offset);
@@ -184,17 +187,30 @@ async function start(cue: Cue, g: number, notBefore: number) {
   src.onended = () => { src.disconnect(); gain.disconnect(); if (voice?.src === src) voice = null; };
   voice = { src, gain, cue };
   // the next extract is planned as this one starts to fade, so a fight's music runs on without a gap
-  at(t + play - fadeOut, g, () => ask('next'));
+  at(t + play - tail, g, () => ask('next'));
+  if (outerOwnsBoss && planner) {
+    const next = planner.following(planner.pool('epic'));
+    if (next) at(t + play / 2, g, () => { void load(next).catch(() => {}); });
+  }
 }
 
-function fadeOut(seconds: number) {
+function evenPower(param: AudioParam, t: number, seconds: number, level: number, rising: boolean) {
+  param.setValueAtTime(rising ? 0 : level, t);
+  for (let i = 1; i <= 8; i++) {
+    const a = i / 8 * Math.PI / 2;
+    param.linearRampToValueAtTime(level * (rising ? Math.sin(a) : Math.cos(a)), t + seconds * i / 8);
+  }
+}
+
+function fadeOut(seconds: number, even = false) {
   const v = voice;
   if (!v || !ctx) return;
   voice = null;
   const t = now(), g = v.gain.gain;
+  const level = g.value;
   g.cancelScheduledValues(t);
-  g.setValueAtTime(g.value, t);
-  g.linearRampToValueAtTime(0, t + seconds);
+  if (even) evenPower(g, t, seconds, level, false);
+  else { g.setValueAtTime(level, t); g.linearRampToValueAtTime(0, t + seconds); }
   const stop = t + seconds + 0.05;
   if (v.cue.mood === 'boss') bossTailUntil = Math.max(bossTailUntil, stop);
   try { v.src.stop(stop); } catch { /* already stopped */ }

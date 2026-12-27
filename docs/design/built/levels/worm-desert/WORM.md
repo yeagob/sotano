@@ -2,7 +2,7 @@
 
 # The great worm
 
-Status: built (issue #354). Code: `src/entities/sand-worm.ts` (its rules), `src/render/worm-view.ts` (its look), `Game.wormBefore`, `Game.wormAfter`, `Game.wormIntention` (`src/game/game.ts`). Tests: `tests/sand-worm.test.ts`.
+Status: built (issue #354). Code: `src/entities/sand-worm.ts` (its rules), `src/entities/worm-ride.ts` (the back as a floor that moves), `src/render/worm-view.ts` (its look), `Game.wormBefore`, `Game.wormAfter`, `Game.wormIntention` (`src/game/game.ts`). Tests: `tests/sand-worm.test.ts`, `tests/worm-ride.test.ts`.
 
 A worm as wide as a house lives under the sand of the deep desert ([README](README.md)). No intention hurts it. It can be calmed, and it can be killed only by three explosions in its mouth. The player reads the sand, dodges the cobra that rises first (and, later, the cobra or a leap), climbs onto its back as it swims, walks it plate by plate to the head, and calms it with good intentions. A calm worm can be steered. Stepping off it gives Prescience and the achievement *Rider of the Sands*; killing it leaves its corpse lying in the sand and lays the practice *Cut Ties with Toxic Relationships*, the knife of its tooth, on a pedestal by its mouth, with the achievement *Bane of the Deep*. Each reward is unique per run.
 
@@ -16,7 +16,7 @@ It is not a projection: it is no pattern of the mind and has no colour tier. It 
    - **The cobra.** The head **rises like a cobra** (1.6 s) from under the sand to 22 blocks over it, short of the player; the body follows it up out of the same hole. Then it aims, locks and crushes (pattern C below). The body stays arched out of the hole for some seconds after it, until its swim draws it level.
    - **The leap.** The head leaps **toward the player** along the line, arching up to 18 blocks over its path, and comes down 44 blocks ahead (2.6 s). The body follows the head out of the same hole. A body in the head's way is struck once (one heart) and thrown aside (12 across, 7 up). A body **behind** the leap point, on the cracked line, is safe: that is where the rider waits.
 3. **It swims, and bites (pattern B).** After the opening the worm swims through the sand with its back three blocks over it, wandering within the desert in gentle arches that rise above and dip below the sand, in **bite mode** for a **bite window** of **25 to 45 seconds** (counted from when it swims, after the opening), drawn for each surfacing from the worm's seeded stream (the same seed, the same windows; each surfacing its own). This is the player's time to climb its back and reach its head. When the window closes, it sinks, rider or not (a tame worm never sinks this way).
-4. **It sinks and tunnels (pattern A, the burrow ambush).** It dives into the sand, breaking a track as it goes (the sand falls into the holes and settles lower), then stops breaking blocks and is gone: not drawn, not in the world. After the next 30 seconds of vibration budget it rises again near the player, with the same tremor and crack telegraph, and opens with the cobra or the leap.
+4. **It sinks and tunnels (pattern A, the burrow ambush).** It dives into the sand, breaking a track as it goes (the sand falls into the holes and settles lower), and once its whole body is under (#1283; a tail that dipped early used to end the dive with the rest still in sight) stops breaking blocks and is gone: not drawn, not in the world. After the next 30 seconds of vibration budget it rises again near the player, with the same tremor and crack telegraph, and opens with the cobra or the leap.
 
 ## Its three patterns (owner, after PR #412)
 
@@ -39,11 +39,12 @@ All three are read without text: the tremor, the cracks, the jaws, the ring. No 
 
 ## Riding it
 
-- **Climbing on.** The back is a platform the whole width of the body. A body that lands on it, or walks on to it where it meets the sand, is attached: while it touches the back it moves with the worm.
-- **Plate to plate.** The plates rise and fall in a slow wave that runs along the back (1.5 blocks each way). A plate more than a step higher than the one you stand on is a wall: you jump to it when the wave brings it low enough. The way to the head is a run of timed jumps from segment to segment.
-- **Jumping on its back.** A body that jumps from a plate keeps that plate's motion in the air, as from a moving train, so a jump from segment to segment lands on the worm, not behind it.
+- **Climbing on.** The back is a platform the whole width of the body. A body that lands on it, or walks on to it where it meets the sand, is attached to the plate under it (#1283): it keeps its place in that plate's own frame, and each frame the plate's whole movement (forward, up, down and its turn) is applied to it before its own walking. The view is never turned by the worm. A fast fall is caught between two frames, so a landing holds at 20 frames a second as at 60, also just after a bite or a shove threw the player up.
+- **Plate to plate.** The plates rise and fall in a slow wave that runs along the back (1.5 blocks each way). Walking carries the rider over the joint to the next plate (#1283, replacing the timed jumps): the last blocks of the lower plate lift the feet to the height of the higher one, and stepping down eases them onto the lower one. Only a neighbour more than 5 blocks higher, in the arc of the cobra, is still a wall. No other plate pushes or holds a rider.
+- **Jumping on its back.** A body that jumps from a plate keeps its place over it in the air, turn included, and adds the plate's rise to the jump, so it comes down on the worm. Out over a flank or an end it keeps the speed it left with and falls to the sand.
+- **A steady back.** While somebody rides it, a swimming worm holds its arches to a fifth of their height (eased over 1.2 s), so its back stays over the sand instead of going under it with the rider. Where a dune is higher than the plate, the rider goes over the sand, a block at a time, and is not put inside it.
 - **The head.** The front segment is the head. Standing on it, the rider can calm the worm.
-- **Falling off.** A rider who falls or jumps off an untamed worm lands on the sand, with no harm, and can climb on again while it swims.
+- **Falling off.** A rider who walks or jumps off the side of an untamed worm lands on the sand, with no harm, and can climb on again while it swims. When it dives, the plate lets go as it reaches the level of the sand and does not take the rider again on that dive. A solid wall holds the rider back while the worm goes on underneath.
 
 ## Calming it
 

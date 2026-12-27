@@ -313,7 +313,7 @@ import { SandFall } from '../world/sand-fall';
 import { inWormDesert, WORM_CALL_MARGIN, wormDesertCentre } from '../world/worm-desert';
 import { BIOME } from '../world/biomes';
 import { music } from '../audio/music';
-import { OuterEpicCue, portWaterColumn, wormBattle } from '../audio/outer-epic';
+import { OuterEpicCue, portWaterColumn, wormSurfaced } from '../audio/outer-epic';
 import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
 import { branchGifts, branchSwapCandidates, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
@@ -10569,7 +10569,7 @@ export class Game {
       return;
     }
     const w = this.worm, h = w?.head;
-    const worm = !!(w && h && wormBattle(w.state, w.tamed, !!w.rider, this.wormSurface(b.x, b.y, b.z),
+    const worm = !!(w && h && wormSurfaced(w.visible, !!w.rider, this.wormSurface(b.x, b.y, b.z),
       Math.hypot(b.x - h.x, b.y + p.eyeHeight - h.y, b.z - h.z)));
     const port = t.biomes.village;
     const inPort = portWaterColumn(b.x, b.z, port, t.biomes.coastAxis) && t.biomeAt(b.x, b.z) === BIOME.sea;
