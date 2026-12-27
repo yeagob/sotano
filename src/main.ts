@@ -16,7 +16,6 @@ import { initAchievementsPage } from './game/achievements-page';
 import { initBestiaryPage } from './game/bestiary-page';
 import { isolatedEgoOn, testBenchOn } from './debug/test-bench';
 import { mountFpsCounter, type FpsCounter } from './debug/fps-counter';
-import type { TierFourStyle } from './game/tier-four';
 import type { HeartKind } from './content/heart-art';
 
 import { prepareBootAtlas } from './render/atlas';
@@ -112,7 +111,6 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
       if (best) game.setFaction(best, 'self', 'console');
       return best ? `${best.id}:${best.def} is now an ally` : 'no projection';
     }),
-    tierFour: (style: TierFourStyle) => { game.tierFour.style = style; },
     room: () => game.rooms.get(game.room),
     hooks: () => game.bus.dump(),
     synergies: () => game.inventory.synergiesActive.map(s => s.id),

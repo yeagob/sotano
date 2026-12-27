@@ -1,5 +1,6 @@
 // Issue #306: the feel of Irimi's dash beyond its trail. Speed streaks only on a forward dash, an aura on
 // every side of the body while it runs, and a camera push that lasts through the dash and ends after it.
+import { TierFourWelcome } from '../src/game/tier-four';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Player, type PlayerHooks, type PlayerMedium } from '../src/entities/player';
 import { computeStats, type Stats } from '../src/core/stats';
@@ -58,6 +59,7 @@ function gameRig(player: Player) {
   const motes: any[] = [];
   const camera = { fov: 75, updateProjectionMatrix: vi.fn() };
   const g: Rig = Object.assign(Object.create(Game.prototype), {
+    tierFour: new TierFourWelcome(),
     player, particles: { mote: (m: unknown) => motes.push(m), burst: vi.fn() }, camera, fovNow: 75,
     input: { playing: true }, simulateUnlocked: false, restartT: 0, expelT: 0, revealT: -1, gate: { busy: false },
     hud: { screenOpen: false, tollOpen: false, sanctuaryOpen: false },

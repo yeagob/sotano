@@ -1,6 +1,7 @@
 import { fx } from '../core/fx';
 import { pal } from '../content/palette';
 import type { Pickup } from '../entities/pickups';
+import type { ItemDef } from '../items/types';
 import { raycastVoxels } from '../physics/raycast';
 import type { MoteSpec } from '../render/particles';
 
@@ -11,6 +12,13 @@ export const TIER_FOUR_VIEW = 0.72;
 export const TIER_FOUR_STYLES = ['breath', 'roots', 'wonder'] as const;
 export type TierFourStyle = typeof TIER_FOUR_STYLES[number];
 export const TIER_FOUR_SECONDS: Readonly<Record<TierFourStyle, number>> = { breath: 2.4, roots: 3, wonder: 2.2 };
+
+const STYLE_OF_BODY: Readonly<Record<string, TierFourStyle>> = { body: 'roots', will: 'roots', mind: 'breath', emotion: 'wonder', milagros: 'wonder' };
+
+export function tierFourStyles(def: Pick<ItemDef, 'tags'>): readonly TierFourStyle[] {
+  const own = new Set((def.tags ?? []).map(tag => STYLE_OF_BODY[tag]).filter(Boolean));
+  return own.size ? [...own] : TIER_FOUR_STYLES;
+}
 
 interface Vec3 { x: number; y: number; z: number }
 type Solid = (x: number, y: number, z: number) => boolean;
@@ -83,7 +91,7 @@ const smooth = (a: number, b: number, t: number) => {
 const swell = (up: number, top: number, down: number, end: number, t: number) => smooth(up, top, t) * (1 - smooth(down, end, t));
 
 export class TierFourWelcome {
-  style: TierFourStyle = 'roots';
+  private style: TierFourStyle = 'roots';
   hands = 0;
   fov = 0;
   private pickup: Pickup | null = null;
@@ -107,6 +115,8 @@ export class TierFourWelcome {
       if (!next) return;
       next.hailed = true;
       this.pickup = next;
+      const styles = tierFourStyles(next.item!);
+      this.style = styles[Math.floor(fx.random() * styles.length)];
       this.t = this.grown = this.flow = 0;
       this.path = this.style === 'roots' ? growRoots(next, s.solid, s.light) : [];
       s.cue(this.style);

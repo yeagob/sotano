@@ -10,4 +10,3 @@ The art, the sound and the screens that are decided or proposed and are not in t
 | [ART-AND-SAFETY-NOTES.md](ART-AND-SAFETY-NOTES.md) | Status: proposal (the owner's art rulings are needed) | The rulings for the new beings: the living side, presences on the light, the ice, the omen particles, the negative intention; the safety rules of the cards |
 | [AUDIO-NOT-BUILT.md](AUDIO-NOT-BUILT.md) | Status: proposal | The sounds still missing after sound pass 2: element loops, ambience per floor, creature movement, the inventory's sounds, the lion's own voice; volume sliders decided against |
 | [HEXAGRAM.md](HEXAGRAM.md) | Status: decided (in the cosmology), not built | The run's reading as a hexagram: where it shows, and what its changing lines do |
-| [TIER-FOUR.md](TIER-FOUR.md) | Status: proposal (issue #1291) | Three versions of the welcome for a Tier 4 practice: light, sound and gesture, and the sample proposed for taking it |

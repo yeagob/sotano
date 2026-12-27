@@ -8,6 +8,7 @@ import { busShare, isMuted, onMixChange } from './mix';
 import { OuterWindVoice } from './outer-wind';
 import { AchievementSound } from './achievement-sound';
 import practiceRewardUrl from './assets/practice-brote.mp3?url';
+import rarePracticeUrl from './assets/practice-nebulosa.mp3?url';
 import positiveShotUrl from './assets/intention-positive.mp3?url';
 import negativeShotUrl from './assets/intention-negative.mp3?url';
 import { IntentionShots } from './intention-shots';
@@ -29,6 +30,7 @@ let exteriorWind: OuterWindVoice | null = null;
 const intentionShots = new IntentionShots(positiveShotUrl, negativeShotUrl);
 const achievementSound = new AchievementSound();
 const practiceSound = new AchievementSound(practiceRewardUrl, 0.4);
+const rarePracticeSound = new AchievementSound(rarePracticeUrl, 0.31);
 /** No autoplay attempt: this quiet bed uses the running game's existing effects context and noise. */
 export function updateOuterWindSound(weight: number, phase: number) {
   if (!ctx || !noiseBuf) return;
@@ -54,7 +56,7 @@ export function suspendAudio() { if (ctx && ctx.state === 'running') void ctx.su
 export function resumeAudio() { if (ctx && ctx.state === 'suspended') void ctx.resume(); }
 
 export function unlockAudio() {
-  if (ctx) { intentionShots.preload(ctx); if (ctx.state === 'suspended') ctx.resume(); achievementSound.preload(ctx); practiceSound.preload(ctx); return; }
+  if (ctx) { intentionShots.preload(ctx); if (ctx.state === 'suspended') ctx.resume(); achievementSound.preload(ctx); practiceSound.preload(ctx); rarePracticeSound.preload(ctx); return; }
   ctx = new AudioContext();
   master = ctx.createGain();
   master.gain.value = 0.35;
@@ -70,6 +72,7 @@ export function unlockAudio() {
   slowScale = 1;
   achievementSound.preload(ctx);
   practiceSound.preload(ctx);
+  rarePracticeSound.preload(ctx);
   intentionShots.preload(ctx);
   const len = Math.ceil(ctx.sampleRate * NOISE_SECONDS);
   noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -409,6 +412,7 @@ export const sfx2 = {
     shaped(130.8 * k, 0.9, 'sine', 0.11, [], 0.03, 0.04);
     noise(0.6, 0.03, 7000, 0.7, master, 0.08, 0.12, 'highpass');
   }),
+  rareItem: () => { if (ctx && !silent() && !rarePracticeSound.play(ctx, master, voicePitch)) sfx2.item(); },
   /** A step down (kept for its callers): a low tone that sinks and a rumble. The floor's own entry is sfxWorld.floor. */
   descend: () => { tone(330, 0.5, 'sine', 0.22, 0.3); noise(0.6, 0.2, 200, 0.7, master, 0.05); },
   /** A short, dry strand breaking: distinct from selection or an intentional release. */

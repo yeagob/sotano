@@ -119,7 +119,7 @@ import { dashTouches, DASH_DAMAGE, DASH_MINING } from '../entities/dash';
 import { castOrigin, crouchedContact } from '../entities/stance';
 import { Input, activeDevice, isTouchDevice, onDeviceChange } from '../input/input';
 import { DOUBLE_TAP_MS } from '../input/bindings';
-import { TierFourWelcome } from './tier-four';
+import { TIER_FOUR_QUALITY, TierFourWelcome } from './tier-four';
 import { auraMotes, dashFovKick, streakSpawns, AURA_LIFE, AURA_SIZE, STREAK_LIFE, STREAK_THICK } from './dash-feel';
 import { PolarityHint } from './polarity-hint';
 import { hotFrom, hurtAngle, hurtKnock, hurtPan, type HurtFrom } from './hurt-feedback';
@@ -4013,7 +4013,7 @@ export class Game {
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, def.color, 30, 4, 0.08);
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.core'), 16, 3, 0.06);
-    sfx2.item();
+    if (def.quality === TIER_FOUR_QUALITY) sfx2.rareItem(); else sfx2.item();
     sfxStat.changes(r.changes);
     if (r.newSynergies.length) sfxStat.synergy();
   }
