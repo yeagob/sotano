@@ -1,11 +1,11 @@
-# Lion · proposed
+# Lion · approved
 
-[Up](../README.md) · [Art rulings](../../../sky/lion.md) · **Waiting for the owner's review**
+[Up](../README.md) · [Art rulings](../../../sky/lion.md) · **Approved by the owner on 27 December 2026**
 
 | At rest | Before | After |
 |---|---|---|
-| Triangles | 240 | 1,361 |
-| Draws | 20 | 13 |
+| Triangles | 240 | 1,369 |
+| Draws | 20 | 14 |
 
 In any pose the limit is 1,400 triangles and 14 draws. Size, touch box, eye height, hits to win and attacks are the same.
 
@@ -24,6 +24,8 @@ The real game with the seed `S2AA-AABL`. For the picture the deity is held still
 ## Warnings, from the front and from the side
 
 ![Warnings](warnings.webp)
+
+The open mouth of the roar was added after the approval, at the review's request.
 
 ## The moment of each attack
 

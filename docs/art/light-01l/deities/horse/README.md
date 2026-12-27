@@ -1,6 +1,6 @@
-# Horse · proposed
+# Horse · approved
 
-[Up](../README.md) · [Art rulings](../../../sky/horse.md) · **Waiting for the owner's review**
+[Up](../README.md) · [Art rulings](../../../sky/horse.md) · **Approved by the owner on 27 December 2026**
 
 | At rest | Before | After |
 |---|---|---|
