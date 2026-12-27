@@ -331,7 +331,7 @@ describe('a save from before the seven paths (#362)', () => {
     let written = '';
     const meta = loadMeta({ read: () => old, write: s => { written = s; } });
     expect(meta.readOnly).toBeFalsy();
-    expect(meta.roots.page).toBe(4);
+    expect(meta.roots.page).toBe(5);
     expect(meta.counts['blocks.placed']).toBe(12);
     expect(mastery(meta)).toBe(1);
     expect(chakrasRevealed(id => id in meta.achievements).size).toBe(0);

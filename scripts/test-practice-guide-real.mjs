@@ -16,7 +16,7 @@ try {
     const requested = new Set();
     page.on('request', request => { if (request.url().includes('/book/practices/')) requested.add(request.url()); });
     await page.addInitScript(() => localStorage.setItem('the-roots.meta', JSON.stringify({
-      v:3, staircase:false, roots:{page:6}, achievements:{}, counts:{}
+      v:4, staircase:false, roots:{page:7}, achievements:{}, counts:{}
     })));
     await page.goto(server.resolvedUrls.local[0] + `?lang=${lang}&seed=S2AA-AABL`, { waitUntil: 'domcontentloaded' });
     await page.locator('#loading.hide').waitFor({ state: 'attached', timeout: 120000 });
@@ -62,11 +62,11 @@ try {
       const last = book.shown;
       const lastImage = await wall('practice-guide-lend-a-hand');
       lap();
-      assertTarget(book.authoredPage(book.shown), 7);
+      assertTarget(book.authoredPage(book.shown), 8);
       return { first, last, authored: book.authoredPage(book.shown), firstImage, lastImage };
     });
     assert.equal(measurements.last - measurements.first, 4);
-    assert.equal(measurements.authored, 7);
+    assert.equal(measurements.authored, 8);
     for (const [k, data] of Object.entries({ first: measurements.firstImage, last: measurements.lastImage })) {
       writeFileSync(`${out}/${k}-${lang}.png`, Buffer.from(data.split(',')[1], 'base64'));
     }
@@ -74,7 +74,7 @@ try {
     assert.ok([...requested].every(url => url.includes(`/book/practices/${lang}/`)));
     await page.close();
   }
-  console.log('PASS real walls: tutorial → achievement guide → first/last practice → authored page 7; only 5 current-language atlases requested.');
+  console.log('PASS real walls: tutorial → achievement guide → first/last practice → authored page 8; only 5 current-language atlases requested.');
 } finally {
   await browser.close();
   server.httpServer.closeAllConnections();

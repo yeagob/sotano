@@ -440,30 +440,29 @@ describe('the walls: sight sets and the out-of-sight swap', () => {
 
 describe('the page stone', () => {
   it('shows nothing on a tutorial page and the page number from the first book page on', () => {
-    expect(FIRST_BOOK_PAGE).toBe(7);
-    expect(makeBook(6, 9).pageStone()).toBeNull();
-    expect(makeBook(7, 9).pageStone()).toBe(7);
+    expect(FIRST_BOOK_PAGE).toBe(8);
+    expect(makeBook(7, 9).pageStone()).toBeNull();
     expect(makeBook(8, 9).pageStone()).toBe(8);
     expect(makeBook(9, 9).pageStone()).toBe(9);
-    expect(makeBook(6, 6).pageStone()).toBeNull();
+    expect(makeBook(7, 7).pageStone()).toBeNull();
   });
 
   it('changes under the start room rule: it keeps its number while the player is in sight, and turns after', () => {
+    const book = makeBook(9, 9);
+    reverseLapFrom(book, 0);
+    expect(book.shown).toBe(8);
+    expect(book.pageStone()).toBe(9);
+    book.enterRoom(GIFT);
+    expect(book.pageStone()).toBe(9);
+    book.enterRoom(SPRING);
+    expect(book.pageStone()).toBe(8);
+  });
+
+  it('the stone goes blank when the walls turn to a tutorial page', () => {
     const book = makeBook(8, 9);
     reverseLapFrom(book, 0);
     expect(book.shown).toBe(7);
     expect(book.pageStone()).toBe(8);
-    book.enterRoom(GIFT);
-    expect(book.pageStone()).toBe(8);
-    book.enterRoom(SPRING);
-    expect(book.pageStone()).toBe(7);
-  });
-
-  it('the stone goes blank when the walls turn to a tutorial page', () => {
-    const book = makeBook(7, 9);
-    reverseLapFrom(book, 0);
-    expect(book.shown).toBe(6);
-    expect(book.pageStone()).toBe(7);
     book.enterRoom(SPRING);
     expect(book.pageStone()).toBeNull();
   });

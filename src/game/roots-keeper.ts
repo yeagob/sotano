@@ -8,7 +8,7 @@ import { GUIDE_FIRST, GUIDE_PAGES } from '../content/book/achievement-guide';
 import { TOTAL_GUIDE_PAGES } from '../content/book/practice-guide';
 import { rootsRoomKey } from '../content/rooms';
 import { adoptMeta, saveMeta, type LoadedMeta, type MetaStore } from './meta';
-import { RootsBook } from './roots-book';
+import { RootsBook, type RootsBookState } from './roots-book';
 
 /** The name the book gives every room that is not one of the Roots. */
 export const OUTSIDE = 'outside';
@@ -44,6 +44,7 @@ export interface RootsKeeperOptions {
   /** The resume of a saved run (RUN-SAVE §6.1): the page that run started on. Unlike `startPage` it is not a debug
    *  override, so the resumed run advances the save at its end as the run would have. */
   readonly resumePage?: number;
+  readonly beforeHome?: boolean;
 }
 
 /**
@@ -80,9 +81,11 @@ export class RootsKeeper {
   private stoneNow: number | null | undefined;
   /** Set by `forget` (the debug reset): this run was started on progress that was then forgotten, so it advances nothing. */
   private forgotten = false;
+  private readonly shift: number;
 
   constructor(private readonly o: RootsKeeperOptions) {
-    const start = o.startPage ?? o.resumePage ?? o.record.roots.page;
+    this.shift = o.beforeHome ? 1 : 0;
+    const start = o.startPage ?? (o.resumePage === undefined ? o.record.roots.page : o.resumePage + this.shift);
     const authored = o.book();
     const legacy = bookProgressRanges(authored);
     this.book = new RootsBook({
@@ -95,11 +98,20 @@ export class RootsKeeper {
       current: start,
       inView: room => o.inView(room as RoomKey),
     });
-    this.variant = start >= 2 ? 'easy' : 'teaching';
+    this.variant = start - this.shift >= 2 ? 'easy' : 'teaching';
   }
 
   /** Floor 0's carve option for this run: the easy layout from page 2 on, read from the current page, never the shown one. */
   get easyRoots(): boolean { return this.variant === 'easy'; }
+
+  exportBook(): RootsBookState {
+    const s = this.book.exportState();
+    return { ...s, shown: s.shown - this.shift, painted: s.painted.map(([room, page]) => [room, page - this.shift]) };
+  }
+
+  importBook(s: RootsBookState): void {
+    this.book.importState({ ...s, shown: s.shown + this.shift, painted: s.painted.map(([room, page]) => [room, page + this.shift]) });
+  }
 
   /** The page the player has reached (the save's page, advanced only by `endRun`). */
   get current(): number { return this.book.current; }
