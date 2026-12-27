@@ -132,7 +132,6 @@ export const ES: Catalog = {
   'starmap.loot.bomb': 'Bomba',
   'starmap.loot.part': 'Parte',
   'starmap.loot.flask': 'Poción',
-    'graphics.mobileLight': 'En móvil el juego es más claro, para que se vea bien. La experiencia más auténtica está en PC.',
     'graphics.practiceLight': 'Luz de las prácticas',
     'graphics.intentionLight': 'Luz de las intenciones',
     'graphics.torchLight': 'Luz de las antorchas',
