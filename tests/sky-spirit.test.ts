@@ -79,7 +79,7 @@ interface Rig {
 function rig(attacks: AttackDef[], h = fakeHost(), recover = 1): Rig {
   const actors = new ActorRegistry();
   actors.setRealm('sky');
-  const runner = { start: () => 1 } as unknown as HindranceRunnerApi;
+  const runner = { start: () => 1, active: () => [] } as unknown as HindranceRunnerApi;
   const spirit = new SpiritLaw(h.host);
   const deps: CreatureDeps = {
     actors, runner, effects: {} as SkyEffectsApi, puff: new Puff(h.host), knock: {} as TowerKnockApi, spirit,
