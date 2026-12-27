@@ -516,6 +516,7 @@ export class Game {
   /** The rooms' torch light below ground (docs/art/LIGHTING.md §3), rebuilt with each run; none in the sandbox. */
   private roomLight?: RoomLight;
   private lightIntention = true;
+  private readonly evenLight = isTouchDevice();
   /** The light the practices and the intentions give off, read by the chunk and door materials (render/dynamic-lights.ts). */
   private dynamicLights = new DynamicLights();
   readonly input: Input;
@@ -1184,7 +1185,8 @@ export class Game {
     this.hud.setPickupPreview(this.pickupPreview);
     this.brightnessSaved = saved.brightness;
     this.brightnessNow = brightnessOf(saved, isTouchDevice());
-    this.lightScale = lightSourceScale(brightnessMultiplier(this.brightnessNow));
+    this.lightScale = this.emissionAt(this.brightnessNow);
+    this.hud.setEvenLight(this.evenLight);
     this.hud.setLights(this.lightPractice, this.lightIntention, this.lightTorch, this.lightObject);
     this.hud.setFov(this.fovNow);
     this.hud.setBrightness(this.brightnessNow);
@@ -1322,7 +1324,7 @@ export class Game {
     const classic = new URLSearchParams(globalThis.location?.search).get('lighting') === 'classic';
     this.roomLight = !sandbox && !classic ? new RoomLight(SURFACE_Y - 0.5) : undefined;
     if (!this.roomLight) roomLightOff();
-    if (this.roomLight) { this.roomLight.enabled = this.lightTorch; this.roomLight.objects = this.lightObject; this.roomLight.brightness = this.brightnessNow; }
+    if (this.roomLight) { this.roomLight.even = this.evenLight; this.roomLight.enabled = this.evenLight || this.lightTorch; this.roomLight.objects = this.evenLight || this.lightObject; this.roomLight.brightness = this.brightnessNow; }
     this.dressing = new RoomDressing(this.dungeonRoot, this.roomLight);
     this.objectScan = 0;
     this.pageStone?.dispose();
@@ -11305,10 +11307,14 @@ export class Game {
     sfx3.fov(value > this.brightnessNow);
     this.brightnessNow = value;
     this.brightnessSaved = value;
-    this.lightScale = lightSourceScale(brightnessMultiplier(value));
+    this.lightScale = this.emissionAt(value);
     if (this.roomLight) this.roomLight.brightness = value;
     this.hud.setBrightness(value);
     this.saveGraphics(this.fovNow);
+  }
+
+  private emissionAt(brightness: number) {
+    return this.evenLight ? 0 : lightSourceScale(brightnessMultiplier(brightness));
   }
 
   setFov(v: number) {
