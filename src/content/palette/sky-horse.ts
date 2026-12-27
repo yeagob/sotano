@@ -9,9 +9,10 @@ export const SKY_HORSE_PALETTE = {
   // (warmer than the paddocks' pale stone, ΔE 11, so the body does not melt into the stone it stands on)
   'plush.horse.coat.base': '#D0AE8C', 'plush.horse.coat.dark': '#A0846C', 'plush.horse.coat.hi': '#E6D4BC',
   // the mane, tail and forelock, shared by the herd
-  'plush.horse.mane': '#5A4A40',
+  'plush.horse.mane': '#5A4A40', 'plush.horse.mane.hi': '#6E5C50',
   // wide felt eyes and nostrils, with one pale shine each
   'plush.horse.eye': '#2B2224', 'plush.horse.shine': '#EAE2D6',
+  'plush.horse.iris': '#7A5E4A', 'plush.horse.mouth': '#665550', 'plush.horse.cheek': '#CFA598',
   // the herd's coat (the minions): a darker bay of the same felt
   'plush.horse.herd.base': '#8C7462', 'plush.horse.herd.dark': '#6C5A4D', 'plush.horse.herd.hi': '#BCA68E',
 } as const;

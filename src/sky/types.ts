@@ -378,15 +378,10 @@ export interface DeityWords {
 /** Named parts animate (tell, core, lids, ears, mane, trunk, legs). */
 export type Parts = ReadonlyMap<string, THREE.Object3D>;
 
-export interface DeityShow {
+export interface DeityShow extends DeitySignals {
   readonly actor: SkyActor;
   readonly telegraphing: TelegraphSpec | null;
   readonly time: number;
-  readonly facing: number;
-  readonly warn?: number;
-  readonly smile?: number;
-  readonly block?: number;
-  readonly blockFrom?: Vec3 | null;
 }
 export interface DeityModel {
   body: readonly ModelPart[];

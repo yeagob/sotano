@@ -11,4 +11,5 @@ export const SKY_KOALA_PALETTE = {
   'plush.koala.nose': '#2C2825',
   'plush.koala.lid': '#4A4540',
   'plush.koala.claw': '#514840',
+  'plush.koala.iris': '#7C5F48', 'plush.koala.mouth': '#5E504B', 'plush.koala.cheek': '#C9A396', 'plush.koala.pad': '#8F7C74',
 } as const;

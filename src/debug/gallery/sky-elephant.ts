@@ -1,7 +1,7 @@
 // ?gallery=sky-elephant (docs/architecture/SKY.md §11). Owned by: F3, B3. Rulings: docs/art/sky/elephant.md.
 //
 // B3 (the beings, pending owner review): the elephant deity and a calf of its herd, built from the game's own
-// models (buildModel) and posed by their own functions, over the floor's pale stone and the day sky: the turntable,
+// models (buildCreature) and posed by their own functions, over the floor's pale stone and the day sky: the turntable,
 // every telegraph's pose, the sign of progress (the ears hang looser) and the calf's reactions.
 //
 // The floor as the generator makes it (the hall's origin of the tree, seed 1): the plan from above with each
@@ -13,8 +13,8 @@
 import * as THREE from 'three';
 import { AIR, MATERIALS } from '../../content/materials';
 import { pal, palCss } from '../../content/palette';
-import { buildModel } from '../../entities/enemies';
-import type { EnemyDef, ModelPart } from '../../enemies/types';
+import { buildCreature } from '../../sky/render/plush';
+import type { ModelPart } from '../../enemies/types';
 import { ELEPHANT_ATTACKS, LISTENING, elephantDeity, mindOf, poseModel } from '../../sky/creatures/deities/elephant';
 import { elephantMinion, reactModel } from '../../sky/creatures/minions/elephant';
 import { Rng } from '../../core/rng';
@@ -158,7 +158,7 @@ function being(list: readonly ModelPart[], posing: (parts: Parts) => void, angle
   const floor = new THREE.Mesh(new THREE.BoxGeometry(40, 1, 40), new THREE.MeshLambertMaterial({ color: pal('mat.palestone.base') }));
   floor.position.set(0, -0.5, 0);
   scene.add(floor);
-  const built = buildModel({ model: [...list] } as unknown as EnemyDef);
+  const built = buildCreature(list);
   scene.add(built.group);
   const parts = new Map<string, THREE.Object3D>();
   for (const [name, objs] of built.parts) if (objs[0]) parts.set(name, objs[0]);

@@ -3,11 +3,11 @@
 // the creature is parked (another floor). The holder is also a named part, so marks ride with the body.
 
 import * as THREE from 'three';
-import { buildModel, paintAllied, type View } from '../../entities/enemies';
+import { paintAllied, type View } from '../../entities/enemies';
 import { FROST_GLOW } from '../../render/frost-tint';
 import { pal } from '../../content/palette';
 import type { Polarity } from '../../combat/polarity';
-import type { EnemyDef } from '../../enemies/types';
+import { buildCreature } from './plush';
 import type { CreatureViewApi, DeityModel, MinionModel, Parts, SkyActor } from '../types';
 
 /** The part name of a creature's holder (its feet are the holder's origin). */
@@ -23,11 +23,10 @@ export class CreatureView implements CreatureViewApi {
   constructor(private root: THREE.Object3D) {}
 
   add(a: SkyActor, model: DeityModel | MinionModel) {
-    const list = 'parts' in model ? model.parts : [...model.body, ...model.head];
-    // buildModel reads only the def's model list; the rest of an EnemyDef is not used for a creature.
-    const built = buildModel({ model: [...list] } as unknown as EnemyDef);
+    const built = buildCreature('parts' in model ? model.parts : [...model.body, ...model.head]);
     const holder = new THREE.Group();
     holder.add(built.group);
+    built.group.traverse(o => { o.userData.roomLight = false; });
     this.root.add(holder);
     const parts = new Map<string, THREE.Object3D>();
     for (const [name, objs] of built.parts) if (objs[0]) parts.set(name, objs[0]);
