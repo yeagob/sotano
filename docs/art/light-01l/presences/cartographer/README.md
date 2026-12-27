@@ -2,7 +2,7 @@
 
 [Up](../README.md) · [Design](../../../../design/built/presences/CARTOGRAPHER.md) · [Ledger: issue #1283](https://github.com/yeagob/sotano/issues/1283)
 
-Proposed, waiting for the owner's review. Knowing where you stand: a compass for a head, and a map held open towards you in both hands. The map has a coast, an island, a mark, a route and one blank square where the route ends, because every map leaves one blank.
+Approved by the owner on 27 December 2026. Knowing where you stand: a compass for a head, and a map held open towards you in both hands. The map has a coast, an island, a mark, a route and one blank square where the route ends, because every map leaves one blank.
 
 | Moment | What it does |
 |---|---|

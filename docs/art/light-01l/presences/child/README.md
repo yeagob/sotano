@@ -2,7 +2,7 @@
 
 [Up](../README.md) · [Design](../../../../design/built/presences/CHILD.md) · [Issue #1283](https://github.com/yeagob/sotano/issues/1283)
 
-Proposal, waiting for the owner's visual review.
+Approved by the owner on 27 December 2026.
 
 **Concept.** A small toy creature of loose cubes under a crooked paper crown, beside three blocks that do not line up: permission to make something badly.
 

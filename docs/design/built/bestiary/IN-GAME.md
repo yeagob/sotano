@@ -2,7 +2,7 @@
 
 # The bestiary inside the game
 
-Built, proposed, and waiting for the owner's review (issue #1283). The player opens it from the menu, on the title or paused, and reads the beings they have met in any run.
+Built (issue #1283). The player opens it from the menu, on the title or paused, and reads the beings they have met in any run.
 
 ![A bestiary with a few beings, in Spanish](ui/partial-desktop-es.webp)
 

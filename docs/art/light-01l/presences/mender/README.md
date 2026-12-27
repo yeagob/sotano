@@ -2,7 +2,7 @@
 
 [Up](../README.md) · [Design](../../../../design/built/presences/MENDER.md) · [Issue #1283](https://github.com/yeagob/sotano/issues/1283)
 
-Second version, proposed and waiting for the owner's visual review.
+Second version, approved by the owner on 27 December 2026.
 
 **Concept.** An upright healer in a long ivory robe, with a long white beard and rolled-up sleeves. One gold seam mends the robe from belt to hem, and a smaller one crosses its bare clay brow. It holds up the vessel it is mending, half teal and half pale: the jar that was its whole body in the first version. A satchel of herbs and one vial hang from its belt. No sign comes from a real religion, culture or medical emblem.
 

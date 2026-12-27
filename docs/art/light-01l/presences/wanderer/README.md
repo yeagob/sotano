@@ -2,7 +2,7 @@
 
 [Up](../README.md) · [Design](../../../../design/built/presences/WANDERER.md) · [Issue #1283](https://github.com/yeagob/sotano/issues/1283)
 
-Proposal, waiting for the owner's visual review.
+Approved by the owner on 27 December 2026.
 
 **Concept.** A hooded traveller with a grey beard, a pack and a staff taller than itself: wisdom on the way.
 

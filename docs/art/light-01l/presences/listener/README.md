@@ -2,7 +2,7 @@
 
 [Up](../README.md) · [Design](../../../../design/built/presences/LISTENER.md) · [Ledger: issue #1283](https://github.com/yeagob/sotano/issues/1283)
 
-Being heard, given a body: a calm robed figure of bone whose head is a heart formed by two ears joined. The upper curves of the ears are the lobes of the heart, and the earlobes meet in the point. Copper folds inside each rim make them ears. It has no face. Proposed, waiting for the owner's review.
+Being heard, given a body: a calm robed figure of bone whose head is a heart formed by two ears joined. The upper curves of the ears are the lobes of the heart, and the earlobes meet in the point. Copper folds inside each rim make them ears. It has no face. Approved by the owner on 27 December 2026.
 
 | Moment | What it does |
 |---|---|

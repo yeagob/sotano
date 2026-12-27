@@ -2,7 +2,7 @@
 
 [Up](../README.md) · [Design](../../../../design/built/presences/BOUNDARY.md) · [Issue #1283](https://github.com/yeagob/sotano/issues/1283)
 
-Second proposal (V2), waiting for the owner's visual review.
+Second version (V2), approved by the owner on 27 December 2026.
 
 **Concept.** The doorway is the being: a limestone frame on a threshold step, with two night-blue panelled leaves and brass handles that open on a real way through. The eye is small, in the keystone of the lintel, so the door comes first.
 

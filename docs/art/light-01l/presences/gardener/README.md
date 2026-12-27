@@ -2,7 +2,7 @@
 
 [Up](../README.md) · [Design](../../../../design/built/presences/GARDENER.md) · [Issue #1283](https://github.com/yeagob/sotano/issues/1283)
 
-Proposal, waiting for the owner's visual review.
+Approved by the owner on 27 December 2026.
 
 **Concept.** A kneeling figure of roots under a canopy of leaves, holding one sprout in its hands: care and patience.
 

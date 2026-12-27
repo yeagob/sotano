@@ -699,7 +699,7 @@ Ten presences: the nine of `PRESENCES` (`src/content/presences/index.ts`) and th
 ![The Boundary](img/boundary.png)
 
 - **Kind and floors:** presence in the design, projection kind in the code; one per vault of a dungeon floor from floor 1 on, and above the tutorial treasure chest (`src/world/floor.ts`).
-- **What it is:** boundaries. A tall, calm column of limestone that keeps the vault it stands in.
+- **What it is:** boundaries. A calm limestone doorway that keeps the vault it stands in.
 - **Document:** [BOUNDARY.md](../presences/BOUNDARY.md). Its picture is the Boundary alone, without its vault or its ring of blocks: the sandbox has no chest, so no ring is built.
 
 ---

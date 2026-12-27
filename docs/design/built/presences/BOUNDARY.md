@@ -23,7 +23,7 @@ The Boundary is a calm, living doorway of limestone that keeps the vault it stan
 
 ## Look
 
-Second proposal, waiting for the owner's review. The doorway is the being: jambs, a lintel with a cornice, a threshold step and two panelled leaves with handles that open on a real way through (`boundary-light.ts`). A small cold eye sits in the keystone. Its leaves are night blue in pale limestone, so it is the living sibling of the carved wooden door of its home and is not taken for it. A no can hold a yes: this is what its light tells.
+Second version, approved by the owner on 27 December 2026. The doorway is the being: jambs, a lintel with a cornice, a threshold step and two panelled leaves with handles that open on a real way through (`boundary-light.ts`). A small cold eye sits in the keystone. Its leaves are night blue in pale limestone, so it is the living sibling of the carved wooden door of its home and is not taken for it. A no can hold a yes: this is what its light tells.
 
 - **Calm.** The leaves stand ajar with a little warm light between them, and a stone lid half covers the eye.
 - **Positive intention.** The leaves open, one can see through, and the light lies on the step. The eye opens. **Negative intention or silence.** The leaves shut, the light goes and the lid covers the whole eye.

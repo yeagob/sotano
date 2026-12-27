@@ -33,7 +33,7 @@ The Covenant's Thread is an inventory item, held like the other practices, not a
 
 ## Look
 
-Proposed, waiting for the owner's review. An upright healer in a long ivory robe, with a long white beard, a bare clay brow and sleeves rolled up over working hands (`mender-light.ts`). One gold seam mends the robe from belt to hem and another crosses its brow. One hand holds up a mended vessel, half teal and half pale, the other a gold needle. A satchel of herbs and a vial hang from its belt. The gold of repair and the teal of its tunic are its accents (DECISIONS.md §14.4). It stands open and active where the Elder is bent and still, and it carries no staff and no scroll. [Pictures](../../../art/light-01l/presences/mender/README.md).
+Approved by the owner on 27 December 2026. An upright healer in a long ivory robe, with a long white beard, a bare clay brow and sleeves rolled up over working hands (`mender-light.ts`). One gold seam mends the robe from belt to hem and another crosses its brow. One hand holds up a mended vessel, half teal and half pale, the other a gold needle. A satchel of herbs and a vial hang from its belt. The gold of repair and the teal of its tunic are its accents (DECISIONS.md §14.4). It stands open and active where the Elder is bent and still, and it carries no staff and no scroll. [Pictures](../../../art/light-01l/presences/mender/README.md).
 
 - **Rest.** It mends the vessel: the needle touches it and draws away, and the beard sways.
 - **Positive intention.** The seam of its robe warms, gold rises from it, it lifts the vessel and smiles with its eyes. **Negative intention and silence.** The vessel opens a little while its gold holds, the hands drop and it bows its head.
