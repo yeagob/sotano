@@ -5,6 +5,7 @@
 Built. A dweller of the lower floors: it waits in one quiet room of one seeded floor per run, from floor 5 down to the last floor. It is the opposite of the Listener. The Listener listens to the player; the Elder wants to be listened to. It reads one page of the book to the player as messages (3 to 7 per page), and a player who listens to the last message is rewarded. The player may stop listening at any time. Code: `src/content/presences/elder.ts` (identity), `src/content/presences/elder-story.ts` (the messages' rules, the clock, the place and the resume), `src/content/presences/index.ts` (the floor and its talk), `src/content/tables/heart-gifts.ts` (the reward), `src/content/book/index.ts` (the pages, their sentences and their messages), `src/game/game.ts` (the reading, the reward and the kept place), `src/game/hud.ts` (the listening card), `index.html` (its buttons' look).
 
 - **Pattern:** what was taught, and what still holds.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-elder).
 - **Health:** one point, which nothing removes (as every presence).
 - **Kind:** a dweller. It keeps its place for the floor.
 
@@ -25,7 +26,7 @@ Built. A dweller of the lower floors: it waits in one quiet room of one seeded f
 
 ## Controls
 
-The card uses the verbs of the Presence card (sotano-controls): **Continue listening** is the confirm verb (Enter or the mouse, the pad's A, a tap), once enabled; **Stop listening** is the back verb (Escape, the pad's B) and its own button for the mouse and touch. A pointer acts on its own button only, so a click on the text does nothing. No new action is added.
+The card uses the verbs of the Presence card (sotano-controls): **Continue listening** is the confirm verb (Enter or the mouse, the pad's A, a tap), once enabled; **Stop listening** is the back verb (Escape, the pad's B) and its own button for the mouse and touch. A pointer acts on its own button only, so a click on the text does nothing. No new action is added. While a card with buttons is open (this one, or a Presence's offer, choice or panel), the press on a button never fires, places, throws or jumps (`cardHasButtons` in `src/game/hud.ts`).
 
 ## The reward
 
@@ -42,7 +43,7 @@ The Elder no longer gives the Page. The Page has no source until the owner rules
 
 ## Look and sound
 
-- The Elder uses the Listener's body until it has its own art (the art agent's follow-up): a tall light of ledger stone, faceless until the player comes close.
+- The Elder is a bent figure of bone and ledger stone, with a deep hood, white brows and no eyes. Its beard is a written page that unrolls to its knees, and it leans on a staff with two blue bands. It reads its own page line by line, and now and then the staff knocks once on the floor. A positive intention lifts its head and its brows. After a negative one it rolls the page up and bows. It has no farewell, because it keeps its place.
 - No new sound. The reward uses the existing reveal cue. The letter reveal has no typing sound yet.
 
 ## Owed (not checked in a browser)

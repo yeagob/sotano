@@ -15,6 +15,8 @@ The third deity: a great grey elephant head on a small plush body, floating one 
 
 ## Attacks
 
+How each one warns, in the body and in the world: [FIGHT.md](FIGHT.md#warnings).
+
 | # | Attack | Phase | What it does | Answer |
 |---|---|---|---|---|
 | 1 | Trunk spray | 1 | Water runs down a channel bed from its head for 6 s and carries the player down at 3 blocks a second | Step up onto a bank, or dam the bed above you; a positive shot at the head stops it for 3 s |

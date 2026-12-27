@@ -1,7 +1,8 @@
 import { clearLine, phrase, lane } from '../../enemies/choreography';
 import { pal } from '../palette';
+import { noiseLight } from './noise-light';
 import { flit } from './distraction';
-import { defineEnemy, TX, type Behaviour, type Enemy } from '../../enemies/types';
+import { defineEnemy, type Behaviour, type Enemy } from '../../enemies/types';
 
 const passes = new WeakMap<Enemy, { x: number; z: number; remaining: number }>();
 const channel = phrase('one-buzz', flit, {
@@ -50,16 +51,6 @@ export default defineEnemy({
   maxFloor: 9,
   drops: { heart: 0.03 },
   behaviour: oneBuzz,
-  model: [
-    { size: [6 * TX, 4 * TX, 5 * TX], pos: [0, 2 * TX, 0], color: pal('husk.doubt.hi') },
-    { size: [6 * TX, 4 * TX, 0.5 * TX], pos: [0, 2 * TX, 2.75 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-1.5 * TX, 2 * TX, 3.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [1.5 * TX, 2 * TX, 3.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [TX, 3 * TX, 3 * TX], pos: [-4 * TX, 2 * TX, 0], color: pal('cold.dim') },
-    { size: [TX, 5 * TX, 3 * TX], pos: [-5 * TX, TX, 0], color: pal('cold.rim') },
-    { size: [TX, 2 * TX, 3 * TX], pos: [-6 * TX, 3 * TX, 0], color: pal('cold.dim') },
-    { size: [TX, 3 * TX, 3 * TX], pos: [4 * TX, 2 * TX, 0], color: pal('cold.dim') },
-    { size: [TX, 5 * TX, 3 * TX], pos: [5 * TX, 3 * TX, 0], color: pal('cold.rim') },
-    { size: [TX, 2 * TX, 3 * TX], pos: [6 * TX, TX, 0], color: pal('cold.dim') },
-  ],
+  model: noiseLight,
+  surface: '01L',
 });

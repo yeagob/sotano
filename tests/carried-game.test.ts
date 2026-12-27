@@ -73,16 +73,15 @@ describe('the game chooses and uses the active carried item', () => {
   it('chooseCarried makes a slot active, announces it once, and ignores slots out of the hand', () => {
     const g = rig([1, 2, 3]);
     (g as Rig).chooseCarried(0);
-    expect(g.player.activeIndex).toBe(0);
+    expect(g.player.top).toBe(1);
     expect(g.hud.toast).toHaveBeenCalledWith('hand.active', expect.anything());
     expect(g.hud.carriedChanged).toHaveBeenCalledTimes(1);
     g.hud.toast.mockClear();
-    g.chooseCarried(0);
+    g.chooseCarried(2);
     expect(g.hud.toast).not.toHaveBeenCalled();
     g.chooseCarried(5);
     g.chooseCarried(-1);
-    expect(g.player.activeIndex).toBe(0);
-    expect(g.player.hand).toEqual([1, 2, 3]);
+    expect(g.player.hand).toEqual([2, 3, 1]);
   });
 
   it('re-announces an explicitly reselected occupied slot without changing inventory', () => {
@@ -104,7 +103,7 @@ describe('the game chooses and uses the active carried item', () => {
     g.chooseCarried(1);
     expect(g.hud.toast).toHaveBeenLastCalledWith('hand.active', { item: flaskName(hearty) });
     expect(g.hud.toast.mock.calls.at(-1)?.[1].item).not.toContain(flaskEffect(hearty));
-    g.chooseCarried(2);
+    g.chooseCarried(1);
     expect(g.hud.toast).toHaveBeenLastCalledWith('hand.active', { item: flaskName(flask) });
     expect(g.hud.toastDrinkHint).not.toHaveBeenCalled();
   });
@@ -112,11 +111,9 @@ describe('the game chooses and uses the active carried item', () => {
   it('stepCarried steps the choice and wraps round, and does nothing with one carried item', () => {
     const g = rig([1, 2, 3]);
     g.stepCarried(1);
-    expect(g.player.activeIndex).toBe(0);
+    expect(g.player.hand).toEqual([2, 3, 1]);
     g.stepCarried(-1);
-    expect(g.player.activeIndex).toBe(2);
-    g.stepCarried(1);
-    expect(g.player.activeIndex).toBe(0);
+    expect(g.player.hand).toEqual([1, 2, 3]);
     const one = rig([4]);
     one.stepCarried(1);
     expect(one.player.activeIndex).toBe(0);
@@ -141,7 +138,7 @@ describe('the game chooses and uses the active carried item', () => {
     });
     g.tryPlace();
     expect(g.world.set).not.toHaveBeenCalled();
-    expect(g.player.hand).toEqual([MAT.stone, MAT.dirt]);
+    expect(g.player.hand).toEqual([MAT.dirt, MAT.stone]);
   });
 
   it('throw sends the active part out and keeps the top block in hand', () => {
@@ -160,7 +157,7 @@ describe('the game chooses and uses the active carried item', () => {
     const refusing = rig([MAT.stone, flask], 0);
     refusing.drink();
     expect(refusing.potions.drink).not.toHaveBeenCalled();
-    expect(refusing.player.hand).toEqual([MAT.stone, flask]);
+    expect(refusing.player.hand).toEqual([flask, MAT.stone]);
   });
 
   it('the alembic takes the active item, not the top', () => {

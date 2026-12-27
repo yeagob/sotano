@@ -11,12 +11,15 @@ The detail is written once, in that document: behaviour, numbers, pickups, growt
 | Kind | Count | Section | What it is |
 |---|---|---|---|
 | Projections | 40 | [1](#1-projections) | Patterns that block intention, given a body of the room's own matter. Hostile until warmed to the player's side |
-| Creatures | 13 | [2](#2-creatures) | The living things of the depths. Neutral: they never fight and never die |
+| Creatures | 13 | [2](#2-creatures) | The living things of the depths. Neutral: they never fight |
 | Bosses | 14 | [3](#3-bosses) | One per floor from a zone's pool, plus the Threshold Guardian and the Shadow as keystones |
-| Presences | 3 | [4](#4-presences) | Immortal archetypes who speak in cards: the Listener, the Gardener (placed in a far forest) and the Boundary |
+| Presences | 10 | [4](#4-presences) | Immortal archetypes who speak in cards: nine in `PRESENCES`, and the Boundary |
 | Voices | 1 | [5](#5-voices) | Speech with no body of its own: the Sanctuary's guided meditations |
 | Sky guardians | 5 | [6](#6-the-sky-guardians) | The five deities of the sky tree, won by positive hits |
 | Sky minions | 5 herds | [7](#7-the-sky-minions) | The animals of each sky floor, embodied as smaller creatures |
+| Outer wildlife | 6 | [8](#8-the-outer-wildlife) | The animals and guardians of the harbour, the mountain, the ice and the desert |
+
+The player reads this catalogue inside the game as well, with only what they have met: [IN-GAME.md](IN-GAME.md).
 
 Sky entities live in the sky realm above the built tree; they are reached only after the giant tree is climbed. The hindrances of the sky (the kick, the gust, the fading platforms and so on) are attacks and terrain, not creatures, and are described in [sky/abilities](../sky/abilities/README.md).
 
@@ -43,7 +46,7 @@ An entity without a picture says so, with the reason, in its entry or under [Gap
 ## How the pictures were taken
 
 - **Method.** `npm run bestiary` (`scripts/bestiary-capture.mjs`) serves the game with Vite and opens it in headless Chromium through Playwright. Each picture is the game canvas saved as `img/<id>.png`, from a fixed seed, so the same build gives the same pictures. There are two routes.
-- **The sandbox** (`?sandbox=<scenario>`) is used for the projections, creatures, bosses, presences and the Boundary. For each entity it builds a plain room on one of its floors, spawns the entity in front of the player, faces the player at it, pauses the world, steps it two fixed ticks (enough for the room to build, few enough that the creature stays where it was placed), waits three seconds for the room mesh, and saves the canvas. The sandbox has a fixed seed and a fixed step. Bosses stand in a larger room, eight blocks away, so that the whole body is in the frame.
+- **The sandbox** (`?sandbox=<scenario>`) is used for the projections, creatures, bosses, presences and the Boundary. For each entity it builds a plain room on one of its floors, spawns the entity in front of the player, faces the player at it (a presence is also turned toward the player), pauses the world, steps it two fixed ticks (enough for the room to build, few enough that the creature stays where it was placed), waits three seconds for the room mesh, and saves the canvas. The sandbox has a fixed seed and a fixed step. Bosses stand in a larger room, eight blocks away, so that the whole body is in the frame.
 - **The sky** is not in the sandbox, which does not build the sky realm. It is taken in the real game: `?sky` starts the run on the sky deck, on the seed `SKYBARK7`, and the capture pauses the world and steps it itself. The player stands on the subject's floor, out of the deity's sight, and the world is stepped until the creature settles into a rest state; the capture's log names that state (Watching, Asleep, Basking, Grazing, Idle, Wild). Then the camera moves to a clear line to the creature, and the world is not stepped again, so the picture shows that rest. A herd's picture is one member of its floor's herd, once it is out of its spawn warning. The horse startles at a player who moves within six blocks, so its picture is taken still from seven blocks. Each sky subject has its camera side set in the script, chosen by eye so that its face shows, because the paddock fences and the herds' wandering hide the other sides.
 - **Framing.** The title card, the debug readout and the toasts are hidden for the capture. The HUD (hearts, counters, minimap, zone name) and the held hand are part of the player's view and are left in.
 - **Not shown.** An entity with no body has no picture and says so in its entry. An entity the sandbox cannot spawn is listed in the gaps at the end of this document with the reason.
@@ -617,13 +620,13 @@ Fourteen bosses in `src/content/bosses/`. Each floor draws its boss from its zon
 
 ## 4. Presences
 
-Three presences. They are immortal, never gods or people, and never give orders. Shared rules: [presences](../presences/README.md).
+Ten presences: the nine of `PRESENCES` (`src/content/presences/index.ts`) and the Boundary. They are immortal, never gods or people, and never give orders. Shared rules: [presences](../presences/README.md).
 
 ### The Listener
 
 ![The Listener](img/listener.png)
 
-- **Kind and floors:** presence; one per floor from 1 to 5, in a quiet normal room with no projections (floor 0 has none).
+- **Kind and floors:** presence; one per floor from 1 to 9, in a quiet normal room (floors 6 to 9 since generation 64; floor 0 has none).
 - **What it is:** being heard. A pale stone figure of bone, a tall column with a paper-coloured head and two small side plates.
 - **Document:** [LISTENER.md](../presences/LISTENER.md).
 
@@ -635,12 +638,68 @@ Three presences. They are immortal, never gods or people, and never give orders.
 - **What it is:** care, patience and cultivation. A bone-coloured figure with its arms held out and a few living tones on its hands.
 - **Document:** [GARDENER.md](../presences/GARDENER.md).
 
+### The Trickster
+
+![The Trickster](img/trickster.png)
+
+- **Kind and floors:** presence; one seeded floor per run, from 3 down (`tricksterFloorOf`).
+- **What it is:** the shortcut that teaches. It trades a red heart container for a practice of quality three.
+- **Document:** [TRICKSTER.md](../presences/TRICKSTER.md).
+
+### The Echo
+
+![The Echo](img/echo.png)
+
+- **Kind and floors:** presence; the floor where the last run ended, once, when that death kept something.
+- **What it is:** learning from failure. It gives back part of what was lost.
+- **Document:** [ECHO.md](../presences/ECHO.md).
+
+### The Wanderer
+
+![The Wanderer](img/wanderer.png)
+
+- **Kind and floors:** presence; one or two seeded floors per run, from 1 down (`wandererFloorsOf`), in a room of its own.
+- **What it is:** wisdom on the way. It walks a loop, and gives something to whoever follows it for one lap.
+- **Document:** [WANDERER.md](../presences/WANDERER.md).
+
+### The Elder
+
+![The Elder](img/elder.png)
+
+- **Kind and floors:** presence; one seeded floor per run, from 5 down (`elderFloorOf`).
+- **What it is:** what was taught, and what still holds. It reads a page aloud and rewards whoever listens to the end.
+- **Document:** [ELDER.md](../presences/ELDER.md).
+
+### The Cartographer
+
+![The Cartographer](img/cartographer.png)
+
+- **Kind and floors:** presence; one seeded floor per run, from 1 down (`dwellerFloorOf`).
+- **What it is:** knowing where you stand. It draws the whole floor for a part of the mind.
+- **Document:** [CARTOGRAPHER.md](../presences/CARTOGRAPHER.md).
+
+### The Child
+
+![The Child](img/child.png)
+
+- **Kind and floors:** presence; one seeded floor per run, from 1 down (`dwellerFloorOf`).
+- **What it is:** permission to make something badly. It watches the player place three blocks.
+- **Document:** [CHILD.md](../presences/CHILD.md).
+
+### The Mender
+
+![The Mender](img/mender.png)
+
+- **Kind and floors:** presence; one seeded floor of 3, 4 or 5 (`MENDER_FLOORS`), at the first vault opened there.
+- **What it is:** repair, with the seam shown. It asks for parts and mends.
+- **Document:** [MENDER.md](../presences/MENDER.md).
+
 ### The Boundary
 
 ![The Boundary](img/boundary.png)
 
 - **Kind and floors:** presence in the design, projection kind in the code; one per vault of a dungeon floor from floor 1 on, and above the tutorial treasure chest (`src/world/floor.ts`).
-- **What it is:** boundaries. A tall, calm column of limestone that keeps the vault it stands in.
+- **What it is:** boundaries. A calm limestone doorway that keeps the vault it stands in.
 - **Document:** [BOUNDARY.md](../presences/BOUNDARY.md). Its picture is the Boundary alone, without its vault or its ring of blocks: the sandbox has no chest, so no ring is built.
 
 ---
@@ -764,13 +823,32 @@ Five herds, one per sky floor: the animals of each floor, embodied as smaller cr
 ---
 
 
+## 8. The outer wildlife
+
+Six beings of the Outer Void. They are not part of the completion percentage. Their pictures are the ones the in-game bestiary draws ([IN-GAME.md](IN-GAME.md)): the capture script stages the sandbox and the sky, not the exterior.
+
+![The six beings of the outer wildlife](ui/exterior-desktop-en.webp)
+
+| Being | Where | What it does | Document |
+|---|---|---|---|
+| Harbour ray (`src/game/harbour-ray.ts`) | The reefs of the harbour | Glides around its reef; positive intentions make it an ally | [EXTERIOR-CREATURES](../encounters/EXTERIOR-CREATURES.md) |
+| Harbour shark (`src/game/harbour-shark.ts`) | The deep water off the harbour | Patrols, then commits to one straight charge | [EXTERIOR-CREATURES](../encounters/EXTERIOR-CREATURES.md) |
+| Mountain goat (`src/content/enemies/mountain-wildlife.ts`) | The ledges of the mountain | Scrapes the gravel, then charges straight | [MOUNTAIN-WILDLIFE](../levels/MOUNTAIN-WILDLIFE.md) |
+| Golden eagle (same file) | The air over the mountain | Circles, pushes or pulls with its wings, dives after a call | [MOUNTAIN-WILDLIFE](../levels/MOUNTAIN-WILDLIFE.md) |
+| Ice giant (`src/entities/ice-giants.ts`) | Around the ice castle | Stamps, strikes and sweeps with its eyes; its ice breaks | [ICE-WARDENS](../levels/ICE-WARDENS.md) |
+| The great worm (`src/entities/sand-worm.ts`) | The deep desert | Swims under the sand; positive intentions calm it, and it can be ridden | [WORM](../levels/worm-desert/WORM.md) |
+
+---
+
+
 ## Gaps
 
 These are the entities this bestiary cannot yet describe fully or picture. Each entry above says the same thing where it applies.
 
 ### Screenshots not taken
 
-- **None for a creature, presence, projection or sky entity.** Every entity listed above has a picture from the game, taken as described in [How the pictures were taken](#how-the-pictures-were-taken).
+- **None for a creature, presence, projection or sky entity.** Every one has a picture from the game, taken as described in [How the pictures were taken](#how-the-pictures-were-taken). The ten Presences were taken again with their second bodies (issue #1283); the other pictures are older.
+- **The outer wildlife** (section 8) has no staged picture, only the ones of the in-game bestiary.
 - **The Sanctuary's guidance** (section 5) has no body, so it has no picture by design: it is words, a scene and a sound on the app's own screen.
 
 ### Meaning not yet documented

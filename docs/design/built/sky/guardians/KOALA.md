@@ -10,9 +10,12 @@ The second deity: a koala head on a small plush body, its arms round an upright 
 - **Asleep, then Stirring.** At the start the koala sleeps. When the player comes within 12 blocks, or lands a positive hit, it stirs for 1.5 s and then watches the whole floor.
 - **Clinging, its guard.** From the second phase on, after each attack, the koala clings to its branch for 2.5 s: a positive hit then bounces off softly and does not count. An ally koala hugging the deity lifts the guard for as long as it stays. Then it dozes for 2 s, its recovery.
 - **Teleport.** When the player comes within 3 blocks of it, the koala warns for one telegraph and reappears at the place of the floor farthest from the player that is still within its sight, so it keeps attacking, at most once every 20 s.
+- **Warnings.** Each attack has its own warning pose (issue #1283, proposed): [the Koala sheets](../../../../art/light-01l/deities/koala/README.md).
 - **Three phases**, at a third and two thirds of its 30 hits, each opened by a rally; the rest between attacks is 3 s, then 2.5 s, then 2 s.
 
 ## Attacks
+
+How each one warns, in the body and in the world: [FIGHT.md](FIGHT.md#warnings).
 
 | # | Attack | Phase | What it does | Answer |
 |---|---|---|---|---|
@@ -36,7 +39,6 @@ At 30 positive hits the koala lets go of its branch ("The koala lets go of its b
 ## Not built
 
 - The body does not float in to the player for Hold fast, nor back to the Fork after a teleport.
-- The telegraph poses are not drawn: the model does not take its attack poses yet.
 - The sounds (cues named `koala.*`; the koala's sound part is silent).
 - The tower trigger (the shared gaps in [README](README.md)).
 - The art gate is pending owner review ([koala art](../../../../art/sky/koala.md)).

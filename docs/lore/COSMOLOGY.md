@@ -18,6 +18,8 @@ The Hermetic principle of correspondence ("that which is below is like that whic
 
 Each floor of the depth has a counterpart above, and what you do in one should echo in the other (a room you clear below opens a window above; a practice found below changes something in the house). The details are for the surface layer of the game; the principle guides every place we add.
 
+**Who crosses between the two (proposed, #1283).** The Presences live outside: in the giant tree, in the four castles and on the road between them. They go down into the Roots to help, each for its own reason. So a being has two sides, as the world does: below it is the visitor, and above the player is. See [The homes of the Presences](../design/built/presences/HOMES.md).
+
 ## 2. The seven principles as systems
 
 The seven Hermetic principles (as summarised in *The Kybalion*, 1908) map onto systems the game already has or plans:

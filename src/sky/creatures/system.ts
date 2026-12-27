@@ -12,9 +12,12 @@ import type {
   SkyHost, TouchTarget, Vec3,
 } from '../types';
 import { HitMarks } from '../render/hit-marks';
+import { GoldBloom } from '../render/gold-bloom';
+import { WardView } from '../render/ward-view';
 import { CreatureView, HOLDER } from '../render/creature-view';
 import { isFrosted } from '../../render/frost-tint';
 import { Deity } from './deity';
+import { bodyPoint, inWard, wardCross, wardOf } from './ward';
 import { Minion } from './minion';
 import { pushSkyMinion } from './knockback';
 
@@ -25,6 +28,8 @@ interface DeityEntry {
   marks: SkyHitMarksApi;
   /** Hits the marks already show. */
   seen: number;
+  bloom: GoldBloom;
+  ward: WardView;
 }
 
 interface MinionEntry {
@@ -85,7 +90,7 @@ export class SkyCreatures implements SkyCreaturesApi {
     this.view.add(actor, def.model);
     const holder = this.view.parts(actor.id)?.get(HOLDER) ?? this.root;
     const deity = new Deity(actor, def, plan, this.deps, this.host, this.host.fork('sky', 'floor', plan.index, 'creature', this.seq++), giftAtSeat);
-    const entry: DeityEntry = { deity, actor, def, marks: new HitMarks(holder, def.hits), seen: 0 };
+    const entry: DeityEntry = { deity, actor, def, marks: new HitMarks(holder, def.hits), seen: 0, bloom: new GoldBloom(holder), ward: new WardView(this.root) };
     deity.onWon = d => this.onWon?.(d, def.floor);
     this.deities.push(entry);
     this.byId.set(actor.id, entry);
@@ -127,6 +132,7 @@ export class SkyCreatures implements SkyCreaturesApi {
   }
 
   deityOf(animal: Animal) { return this.deities.find(e=>e.actor.animal===animal)?.deity; }
+  touchedOn(floor: number): boolean { return this.deities.some(e => e.def.floor === floor && e.actor.side === 'wild' && e.actor.hits > 0); }
   restoreAlly(animal: Animal) { this.deityOf(animal)?.restoreWon(); }
   owns(id: number): boolean {
     return this.byId.has(id) || this.minionById.has(id);
@@ -165,6 +171,33 @@ export class SkyCreatures implements SkyCreaturesApi {
     return out;
   }
 
+  shieldAt(x: number, y: number, z: number, r: number): number {
+    for (const e of this.deities) if (!e.actor.parked && inWard(e.actor.body, x, y, z, r)) return e.actor.id;
+    return -1;
+  }
+
+  shieldCross(a: Vec3, b: Vec3): { id: number; t: number } | null {
+    let best: { id: number; t: number } | null = null;
+    for (const e of this.deities) {
+      if (e.actor.parked) continue;
+      const t = wardCross(e.actor.body, a, b);
+      if (t !== null && (!best || t < best.t)) best = { id: e.actor.id, t };
+    }
+    return best;
+  }
+
+  shieldTargets(): readonly TouchTarget[] {
+    return this.deities.filter(e => !e.actor.parked).map(e => {
+      const w = wardOf(e.actor.body);
+      return { id: e.actor.id, x: w.x, y: w.y - w.ry, z: w.z, hw: w.rx, h: 2 * w.ry };
+    });
+  }
+
+  contact(id: number, from: Vec3): Vec3 | null {
+    const b = this.byId.get(id)?.actor.body;
+    return b ? bodyPoint(b, from) : null;
+  }
+
   /** A touch on a creature: a warm positive one may count a hit (and leaves a gold mark); anything else puffs or does nothing. */
   touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
     const m = this.minionById.get(id);
@@ -182,18 +215,27 @@ export class SkyCreatures implements SkyCreaturesApi {
     }
     const e = this.byId.get(id);
     if (!e) return;
-    if (!e.actor.parked) this.view.flash(id, polarity);
     if (e.actor.side === 'ally' && polarity === 'positive' && warm) {
       this.growAlly(e.actor);
-      this.host.fx('gold', p.x, p.y, p.z, 12);
+      this.bloomAt(e, p);
     }
     e.deity.markShot();
     e.deity.touch(polarity, warm, p, kind);
     const a = e.actor;
+    if (polarity === 'negative') { if (!a.parked) e.ward.hit(a, e.deity.blockPoint); return; }
     if (a.hits > e.seen) {
-      e.marks.add({ x: p.x - a.body.x, y: p.y - a.body.y, z: p.z - a.body.z });
+      this.bloomAt(e, p);
+      const inside = kind !== 'explosion';
+      e.marks.add(inside ? { x: 0, y: a.body.h / 2, z: 0 } : { x: p.x - a.body.x, y: p.y - a.body.y, z: p.z - a.body.z });
       e.seen = a.hits;
     }
+  }
+
+  private bloomAt(e: DeityEntry, p: Vec3) {
+    const b = e.actor.body, s = e.actor.scale ?? 1;
+    const at = { x: (p.x - b.x) / s, y: (p.y - b.y) / s, z: (p.z - b.z) / s };
+    const out = { x: at.x, y: (p.y - b.y - b.h / 2) / s, z: at.z };
+    if (e.bloom.hit(at, out)) this.host.fx('bloom', p.x, p.y, p.z, 6);
   }
 
   /** A sky ally's visible size and physical box share a single scale. */
@@ -228,11 +270,13 @@ export class SkyCreatures implements SkyCreaturesApi {
     for (const e of this.deities) {
       const on = e.def.floor === floor;
       e.actor.parked = !on;
+      e.ward.update(dt, e.actor);
       if (!on) continue;
       e.deity.update(dt);
+      e.bloom.update(dt);
       progress = { name: `sky.deity.${e.actor.animal}`, hits: e.actor.hits, target: e.def.hits };
       const parts = this.view.parts(e.actor.id);
-      if (parts) e.def.model.progress(parts, e.actor.hits / e.def.hits);
+      if (parts) e.def.model.progress(parts, e.actor.hits / e.def.hits, e.deity);
     }
     for (const m of this.minions) {
       const on = m.floor === floor;
@@ -278,6 +322,8 @@ export class SkyCreatures implements SkyCreaturesApi {
   dispose() {
     for (const e of this.deities) {
       e.marks.dispose();
+      e.bloom.dispose();
+      e.ward.dispose();
       this.deps.actors.remove(e.actor.id);
     }
     for (const m of this.minions) {

@@ -1,7 +1,7 @@
 import { clearLine, lane } from '../../enemies/choreography';
-import { pal } from '../palette';
+import { distractionJoints, distractionLight, distractionMotion } from './distraction-light';
 import { wobble } from '../../enemies/behaviours';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 /** Seconds between darts, the swell-and-flare telegraph before one, the dart's reach in speed, and the rest after it. */
 const DART_EVERY = 3;
@@ -81,14 +81,8 @@ export default defineEnemy({
   maxFloor: 5,
   drops: { heart: 0.05 },
   behaviour: flit,
-  model: [
-    { size: [6 * TX, 4 * TX, 4 * TX], pos: [0, 2 * TX, 0], color: pal('husk.doubt.hi'), name: 'body' },
-    { size: [6 * TX, 4 * TX, 0.5 * TX], pos: [0, 2 * TX, 2.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-1.25 * TX, 2 * TX, 2.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [1.75 * TX, 2 * TX, 2.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [3 * TX, 4 * TX, 3 * TX], pos: [-4 * TX, 4 * TX, 0], color: pal('cold.dim'), rot: [0, 0, 0.6] },
-    { size: [3 * TX, 2 * TX, 3 * TX], pos: [-5 * TX, 6 * TX, 0], color: pal('cold.rim'), rot: [0, 0, 0.6] },
-    { size: [3 * TX, 2 * TX, 3 * TX], pos: [4 * TX, TX, 0], color: pal('cold.dim'), rot: [0, 0, 0.6] },
-    { size: [2 * TX, 2 * TX, 2 * TX], pos: [5 * TX, 0, 0], color: pal('cold.rim'), rot: [0, 0, 0.6] },
-  ],
+  model: distractionLight,
+  joints: distractionJoints,
+  motion: distractionMotion,
+  surface: '01L',
 });

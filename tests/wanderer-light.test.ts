@@ -1,0 +1,74 @@
+import { expect, it } from 'vitest';
+import { Box3, Mesh, type Object3D } from 'three';
+import def from '../src/content/presences/wanderer';
+import { buildModel } from '../src/entities/enemies';
+import type { RigInput } from '../src/render/rig';
+import type { MoteSpec } from '../src/render/particles';
+import { WANDERER_PACE } from '../src/content/presences/wanderer-walk';
+import entry from '../tools/creature-viewer/entries/presences/wanderer';
+import { drawn, loose, lowest, shimmers } from './helpers/light-model';
+
+function perform(seconds: number, react?: boolean, input: Partial<RigInput> = {}, leave = false) {
+  const view = buildModel(def, 'black', false, true), motes: MoteSpec[] = [];
+  const pivots = new Map(Object.keys(def.joints!).map((name, i) => [name, view.group.children[i] as Object3D]));
+  const turned = new Map([...pivots.keys()].map(name => [name, 0]));
+  if (react !== undefined) view.rig!.reactToIntention(react);
+  let low = Infinity, wide = 0;
+  for (let i = 0; i < seconds * 60; i++) {
+    view.rig!.play(def.motion!, { dt: 1 / 60, state: 'move', stage: 0, move: -1, act: 0, pulse: 0, speed: 0, health: 0.5, flash: 0, allied: false,
+      kin: 'peace', imagination: true, ...input, signs: { silent: 0, met: 0, leaving: leave ? i / seconds / 60 : 0, ...input.signs } }, m => motes.push(m));
+    for (const [name, pivot] of pivots) turned.set(name, Math.max(turned.get(name)!, Math.abs(pivot.rotation.x) + Math.abs(pivot.rotation.y) + Math.abs(pivot.rotation.z)));
+    if (i % 4) continue;
+    low = Math.min(low, lowest(view));
+    const box = new Box3().setFromObject(view.group, true);
+    wide = Math.max(wide, box.max.x, -box.min.x, box.max.z, -box.min.z);
+  }
+  return { view, pivots, turned, motes, low, wide };
+}
+
+it('keeps its facts, its body and a small budget', () => {
+  expect(def).toMatchObject({
+    id: 'wanderer', kind: 'creature', responds: 'positive', behaviour: { name: 'circuit' }, hp: 1, speed: WANDERER_PACE, size: [0.35, 2.4],
+    contactDamage: 0, cost: 99, minFloor: 99, presence: true, surface: '01L',
+  });
+  const view = buildModel(def, 'black', false, true), cost = drawn(view);
+  expect(cost.calls).toBeLessThanOrEqual(9);
+  expect(cost.triangles).toBeLessThanOrEqual(300);
+  expect(drawn(buildModel({ ...def, model: entry.before, joints: undefined, motion: undefined, surface: undefined })).calls).toBe(entry.before.length);
+  view.group.traverse(o => { if (o instanceof Mesh) expect(o.geometry.getAttribute('position').count).toBeGreaterThan(0); });
+});
+
+it('is one connected body with no faces fighting for the same plane', () => {
+  expect(loose(def)).toEqual([]);
+  expect(shimmers(def)).toEqual([]);
+});
+
+it('stays on the floor and near its box in every mood', () => {
+  for (const pose of [perform(15), perform(3, true), perform(3, false), perform(3, false, { signs: { silent: 1 } }), perform(1.4, undefined, {}, true)]) {
+    expect(pose.low).toBeGreaterThan(-0.02);
+    expect(pose.wide).toBeLessThan(def.size[0] + 0.2);
+    expect(pose.motes.length).toBeLessThanOrEqual(12);
+  }
+});
+
+it('walks only when it moves, with its feet on the floor', () => {
+  const rest = perform(9), walk = perform(9, undefined, { speed: WANDERER_PACE });
+  expect(rest.turned.get('left')).toBeLessThan(0.01);
+  expect(walk.turned.get('left')).toBeGreaterThan(0.5);
+  expect(walk.turned.get('right')).toBeGreaterThan(0.5);
+  expect(walk.low).toBeGreaterThan(-0.02);
+  expect(walk.low).toBeLessThan(0.02);
+  expect(walk.wide).toBeLessThan(def.size[0] + 0.25);
+});
+
+it('raises its staff for a positive intention and bows for a negative one', () => {
+  const rest = def.joints!.staff![1];
+  expect(perform(0.6, true).pivots.get('staff')!.position.y).toBeGreaterThan(rest + 0.15);
+  const hushed = perform(2, false, { signs: { silent: 1 } }).pivots;
+  expect(hushed.get('staff')!.position.y).toBeCloseTo(rest, 2);
+  expect(hushed.get('head')!.rotation.x).toBeGreaterThan(0.3);
+});
+
+it('raises its staff as it leaves', () => {
+  expect(perform(1.4, undefined, {}, true).pivots.get('staff')!.position.y).toBeGreaterThan(def.joints!.staff![1] + 0.2);
+});

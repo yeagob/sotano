@@ -235,12 +235,12 @@ describe('Rapport loose-cube electrical charge', () => {
     const snapshot = sampleSnapshot();
     snapshot.player.hand = [...p.hand];
     Object.assign(snapshot.player, p.storeHandCharges());
-    expect(parseRunSnapshot(snapshot)?.player.handCharges).toEqual([2, 0]);
+    expect(parseRunSnapshot(snapshot)?.player.handCharges).toEqual([0, 2]);
     const resumed = new Player();
     resumed.hand = [...p.hand];
     resumed.restoreHandCharges(parseRunSnapshot(snapshot)?.player.handCharges);
-    expect(resumed.chargeAt(0)).toBe(2);
-    resumed.removeAt(0);
+    expect(resumed.chargeAt(1)).toBe(2);
+    resumed.removeAt(1);
     expect(resumed.chargeAt(0)).toBe(0);
     snapshot.player.handCharges = [2];
     expect(parseRunSnapshot(snapshot)).toBeNull();

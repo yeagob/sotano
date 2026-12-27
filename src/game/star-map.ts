@@ -11,7 +11,7 @@ import { t, type MessageKey } from '../i18n';
 import { forDevice } from '../input/labels';
 import type { Device } from '../input/bindings';
 import type { RoomType } from '../world/floorplan';
-import { OUTER_MAP_RADIUS, outerMapInk, type OuterMapCell } from './outer-local-map';
+import { OUTER_MAP_RADIUS, outerMapInk, type OuterMapCell, type OuterMapMark } from './outer-local-map';
 
 import type { OuterLandmarkKey } from '../world/outer-landmark';
 import { ROUND_MAP, roundMapPixels, roundHere, type RoundMap } from './round-map';
@@ -62,6 +62,7 @@ export interface OuterStarMap {
   kind: 'outer';
   zone?: OuterLandmarkKey;
   cells: OuterMapCell[];
+  marks?: OuterMapMark[];
 }
 
 export type StarMap = FloorStarMap | CrownStarMap | OuterStarMap | { kind: 'round'; map: RoundMap; x: number; z: number; sky: boolean } | { kind: 'uncharted' };
@@ -143,6 +144,8 @@ class Pixels {
 
 /** The glyphs, 5 × 5 or smaller (docs/art/DECISIONS.md §14.3): shape before colour, never a ✗. */
 export const GLYPHS = {
+  castle: ['mmm', 'm.m', 'mmm'],
+  home: ['.m.', 'mmm'],
   /** A room you have been in: a four-point star, a bright core and dim tips. */
   visited: ['..d..', '..p..', 'dpppd', '..p..', '..d..'],
   /** A room whose door you have seen: a small dim star. */
@@ -180,6 +183,8 @@ const CELL = 12;
 const glyphOf = (s: MapStar): readonly string[] =>
   s.type === 'start' || s.type === 'treasure' || s.type === 'vault' || s.type === 'boss' ? GLYPHS[s.type]
     : s.state === 'here' || s.state === 'visited' ? GLYPHS.visited : s.state === 'known' ? GLYPHS.known : GLYPHS.told;
+
+const MARKED = { m: 'light.gold' } as Record<string, PalToken>, FOLLOWED = { m: 'light.core' } as Record<string, PalToken>;
 
 /** A faint field of background stars, the same every time (a fixed hash, never the run's seed). */
 function field(px: Pixels, w: number, h: number) {
@@ -233,6 +238,7 @@ export function starMapSvg(m: StarMap, scale = 4, zoom = 1, focusedRoom: number 
   if (m.kind === 'outer') {
     const side = OUTER_MAP_RADIUS * 2 + 1;
     for (const cell of m.cells) px.dot(cell.x + OUTER_MAP_RADIUS, cell.z + OUTER_MAP_RADIUS, outerMapInk(cell));
+    for (const m2 of m.marks ?? []) px.glyph(m2.x + OUTER_MAP_RADIUS, m2.z + OUTER_MAP_RADIUS, m2.castle ? GLYPHS.castle : GLYPHS.home, m2.followed ? FOLLOWED : MARKED);
     px.glyph(OUTER_MAP_RADIUS, OUTER_MAP_RADIUS, GLYPHS.you, INKS);
     return px.svg(side, side, starMapTitle(m), 3 * scale, zoom, [OUTER_MAP_RADIUS, OUTER_MAP_RADIUS]);
   }
@@ -285,7 +291,12 @@ export function legendRows(m: StarMap): { glyph: readonly string[]; inks?: Recor
     return rows;
   }
   if (m.kind === 'uncharted') return [];
-  if (m.kind === 'round' || m.kind === 'outer') return [{ glyph: GLYPHS.you, key: 'starmap.legend.you' }];
+  if (m.kind === 'round') return [{ glyph: GLYPHS.you, key: 'starmap.legend.you' }];
+  if (m.kind === 'outer') return [
+    { glyph: GLYPHS.you, key: 'starmap.legend.you' },
+    ...(m.marks?.some(q => q.castle) ? [{ glyph: GLYPHS.castle, inks: MARKED, key: 'starmap.legend.castle' as const }] : []),
+    ...(m.marks?.some(q => !q.castle) ? [{ glyph: GLYPHS.home, inks: MARKED, key: 'starmap.legend.home' as const }] : []),
+  ];
   const rows: { glyph: readonly string[]; inks?: Record<string, PalToken>; key: MessageKey }[] = [
     { glyph: GLYPHS.you, key: 'starmap.legend.you' },
     { glyph: GLYPHS.ring, key: 'starmap.legend.leaves' },

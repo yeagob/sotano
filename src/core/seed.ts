@@ -14,12 +14,17 @@ export const SEED_LENGTH = 8;
 export const QUIET_DEEP_GENERATION = 64;
 /**
  * Bumped by hand when generation changes enough that old codes produce different runs. It is shown next to the code
- * ("ABCD EFGH · v65"); it is not mixed into the root. Until 1.0 only this generator exists (issue #944): an older
+ * ("ABCD EFGH · v66"); it is not mixed into the root. Until 1.0 only this generator exists (issue #944): an older
  * saved run is discarded and an older seed link opens the same seed with this generator (RUN-SAVE.md §9).
  */
 /** Generation 65: the 0.6 priority practice review changes tier-gated reservations (not layout). */
 export const PRACTICES_REVIEW_GENERATION = 65;
-export const GEN_VERSION = PRACTICES_REVIEW_GENERATION;
+export const HOMES_GENERATION = 66;
+export const GEN_VERSION = HOMES_GENERATION;
+
+export function usesHomes(version: number): boolean {
+  return version >= HOMES_GENERATION;
+}
 
 /** Does this generation pace the deep circles with quiet rooms and Listeners (issue #488)? */
 export function usesQuietDeep(version: number): boolean {

@@ -1,4 +1,4 @@
-// The three multishot practices: Bilateral Stimulation (the hands take turns), Rule of Three (a triangle
+// The three multishot practices: Little Dance (the hands take turns), Rule of Three (a triangle
 // of strands that widens) and Spiral Growth (a helix of strands that turns), and the Helix of Life synergy.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
@@ -63,28 +63,28 @@ describe('the three practices are in the catalogue', () => {
   });
 });
 
-describe('Bilateral Stimulation: the hands take turns', () => {
-  it('doubles the fire rate and turns the hands on', () => {
+describe('Little Dance: the hands take turns', () => {
+  it('increases fire rate by 50% and turns the hands on', () => {
     const { stats, inv } = setup();
+    inv.gain('bilateral');
+    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 1.5);
+    expect(stats.get('twinCast')).toBe(1);
+  });
+
+  // STACKING-DEFAULT: a second copy adds its step to the multiplier (x1.5 then x2), it does not multiply the whole (x2.25)
+  it('two copies add their steps to the rate (x2) and the turns stay a single flag', () => {
+    const { stats, inv } = setup();
+    inv.gain('bilateral');
     inv.gain('bilateral');
     expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 2);
     expect(stats.get('twinCast')).toBe(1);
   });
 
-  // STACKING-DEFAULT: a second copy adds its step to the multiplier (x2 then x3), it does not double the whole (x4)
-  it('two copies add their steps to the rate (x3) and the turns stay a single flag', () => {
-    const { stats, inv } = setup();
-    inv.gain('bilateral');
-    inv.gain('bilateral');
-    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 3);
-    expect(stats.get('twinCast')).toBe(1);
-  });
-
-  it('adds one base fire-rate step per copy, then respects the overall cap', () => {
+  it('adds half a base fire-rate step per copy, then respects the overall cap', () => {
     const { stats, inv } = setup([]);
-    for (let count = 1; count <= 15; count++) {
+    for (let count = 1; count <= 25; count++) {
       expect(inv.gain('bilateral')).not.toBeNull();
-      expect(stats.get('fireRate')).toBeCloseTo(Math.min(BASE_STATS.fireRate * (1 + count), STAT_LIMITS.fireRate[1]));
+      expect(stats.get('fireRate')).toBeCloseTo(Math.min(BASE_STATS.fireRate * (1 + count * 0.5), STAT_LIMITS.fireRate[1]));
       expect(stats.get('twinCast')).toBe(1);
     }
   });
@@ -105,10 +105,10 @@ describe('Bilateral Stimulation: the hands take turns', () => {
 });
 
 describe('Spiral Growth and Rule of Three: the stats', () => {
-  it('Spiral Growth doubles the rate, turns the hands on and makes a helix', () => {
+  it('Spiral Growth increases the rate by 50%, turns the hands on and makes a helix', () => {
     const { stats, inv } = setup();
     inv.gain('spiralgrowth');
-    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 2);
+    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 1.5);
     expect(stats.get('twinCast')).toBe(1);
     expect(stats.get('spiral')).toBe(1);
     expect(stats.get('triad')).toBe(0);
@@ -121,15 +121,15 @@ describe('Spiral Growth and Rule of Three: the stats', () => {
     expect(stats.get('fireRate')).toBe(BASE_STATS.fireRate);
   });
 
-  it('the Helix of Life holds the pair at twice the base rate without changing damage', () => {
+  it('the Helix of Life preserves both rate increases (×2.25 together) without changing damage', () => {
     const { stats, inv } = setup();
     inv.gain('bilateral');
     const r = inv.gain('spiralgrowth')!;
     expect(r.newSynergies.map(s => s.id)).toContain('doublehelix');
-    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 2);
+    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 2.25);
     expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage);
     inv.lose('spiralgrowth');
-    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 2);
+    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 1.5);
     expect(stats.get('damage')).toBeCloseTo(BASE_STATS.damage);
   });
 });

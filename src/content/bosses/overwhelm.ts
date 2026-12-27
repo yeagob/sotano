@@ -1,8 +1,8 @@
-import { pal } from '../palette';
+import { overwhelmJoints, overwhelmLight, overwhelmMotion } from './overwhelm-light';
 import { phased } from '../../enemies/behaviours';
 import { charge, combo, fan, moveset, nova, shockwave, tide } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
-import { defineEnemy, TX } from '../../enemies/types';
+import { defineEnemy } from '../../enemies/types';
 
 // A tide with a face of foam (docs/design/built/bosses/OVERWHELM.md). 1 Rises: it surges at you and sends a wave across the
 // room. 2 Breaks: the room floods and the waves come from every side, one after another (jump them).
@@ -50,13 +50,8 @@ export default defineEnemy({
       }),
     ],
   }), { kind: 'dash', dist: 4.5, tell: 0.25, seconds: 0.35, cooldown: 2.2 }),
-  model: [
-    { size: [24 * TX, 30 * TX, 10 * TX], pos: [0, 15 * TX, 0], color: pal('husk.doubt.base'), name: 'body' },
-    { size: [24 * TX, 4 * TX, 12 * TX], pos: [0, 30 * TX, 0], color: pal('husk.doubt.hi') },
-    { size: [6 * TX, 2 * TX, TX / 2], pos: [-4 * TX, 19 * TX, 5.25 * TX], color: pal('ink.void') },
-    { size: [6 * TX, 2 * TX, TX / 2], pos: [4 * TX, 19 * TX, 5.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-4 * TX, 19 * TX, 5.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [4 * TX, 19 * TX, 5.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [6 * TX, 3 * TX, 6 * TX], pos: [0, 3 * TX, 0], color: pal('husk.doubt.dark'), name: 'core' },
-  ],
+  model: overwhelmLight,
+  surface: '01L',
+  joints: overwhelmJoints,
+  motion: overwhelmMotion,
 });

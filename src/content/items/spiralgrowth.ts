@@ -2,12 +2,12 @@ import { pal } from '../palette';
 import { defineItem } from '../../items/types';
 
 // Each intention becomes a helix of three strands 120 degrees apart (combat/intents.ts `strandOrbit`).
-// Alone it works on its own; with Bilateral Stimulation the pair is tuned by the `doublehelix` synergy.
+// Alone it works on its own; with Little Dance it is joined by the `doublehelix` synergy.
 export default defineItem({
   id: 'spiralgrowth',
   name: 'Spiral Growth',
   description: 'Growth rarely goes in a straight line. It turns around its own centre and moves on.',
-  effect: 'Fire rate ×2. Your hands take turns. Each intention flies as three spiralling strands (one full, two at 40% force and mining), and intention effects carry over to each strand.',
+  effect: 'Fire rate ×1.5. Your hands take turns. Each intention flies as three spiralling strands (one full, two at 40% force and mining), and intention effects carry over to each strand.',
   pools: { boss: 1, vault: 1 },
   tags: ['crown', 'body', 'intent'],
   color: pal('path.body.glow'),
@@ -66,7 +66,7 @@ export default defineItem({
     palette: { 'a': 0x211d32, 'b': 0x28615b, 'c': 0x40baab, 'd': 0x458b88, 'e': 0x84d9b0 },
   },
   stats: [
-    { stat: 'fireRate', layer: 'mul', value: 2 },
+    { stat: 'fireRate', layer: 'mul', value: 1.5 },
     { stat: 'twinCast', layer: 'add', value: 1 },
     { stat: 'spiral', layer: 'add', value: 1 },
   ],

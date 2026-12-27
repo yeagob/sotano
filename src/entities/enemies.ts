@@ -3,20 +3,24 @@ import { EgoProjectionBatch } from '../render/ego-projection-batch';
 import { isMarine } from '../game/marine-habitats';
 // could care about goes back to the game through `EnemyHost`, which emits the events.
 
+import { jointed, MoteBudget, MOTE_REACH, MOTION_REACH, Rig } from '../render/rig';
+import { Face, isEye, type EyeSeat } from '../render/face';
+import type { MoteSpec } from '../render/particles';
 import { fx } from '../core/fx';
 import { FREEZE_CADENCE } from '../core/freeze';
 import { tickFearRest } from '../core/fear';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { batchRigidProjectionParts } from '../render/projection-static';
 import { pal } from '../content/palette';
 import { ROOM_D, ROOM_W } from '../content/rooms';
 import { FlowField, reachOf, type RoomArea } from '../enemies/flowfield';
 import { Hazards, shapePoint, type FieldEffect, type HazardHost, type Shape, type Strike } from '../enemies/attacks';
-import { birthHp, type Enemy, type EnemyCtx, type EnemyDef, type TargetView } from '../enemies/types';
+import { type ModelPart, birthHp, type Enemy, type EnemyCtx, type EnemyDef, type TargetView } from '../enemies/types';
 import type { Pickup, PickupType } from './pickups';
 import { shellHit, shellStart, type ShellState } from '../enemies/shell';
 import { hostile, type Actor } from './actors';
-import { grownScale, setScale, shrunkScale } from './growth';
+import { grownScale, imaginationHpAfterHit, isImaginationBeing, setScale, shrunkScale } from './growth';
 import { stepDash } from '../enemies/vault';
 import { boxHits, freeBody, moveBody } from '../physics/voxel-collide';
 import {
@@ -26,7 +30,9 @@ import {
 import { allyColor, climbOf, FALTER_ENABLED, falterTargets, FALTER_SECONDS, tierModel, tierMultipliers, type Tier } from '../enemies/tiers';
 import { barLove, barShare, barTop } from '../combat/polarity';
 import { addEyeGlow, hasEyeGlow } from '../render/eye-glow';
+import { attachBeingFacetLight } from '../render/being-facet-light';
 import { FRIENDLY_GLOW, FRIENDLY_LIGHT_TOKEN, friendlyBreath, givesFriendlyLight } from '../render/friendly-light';
+import { RESIDENT } from '../content/presences/homes';
 import { FROST_GLOW, frostColour, isFrosted, takesFrost } from '../render/frost-tint';
 
 const GRAVITY = 26;
@@ -106,6 +112,7 @@ export interface EnemyHost {
   burst(e: Enemy, radius: number): void;
   died(e: Enemy): void;
   particles(x: number, y: number, z: number, color: number, n: number, speed: number, size: number): void;
+  mote?(m: MoteSpec): void;
   hurtActor(target: Actor, amount: number, cause: string, owner: number, from?: { x: number; z: number }): void;
   affectActor(target: Actor, effect: FieldEffect, seconds: number): void;
   arena(e: Enemy, what: string): void;
@@ -144,6 +151,7 @@ const BOLT_LOVE = new THREE.Color(pal('light.gold'));
 
 export interface View {
   hoard?: THREE.InstancedMesh;
+  facetFinish?: { value: number };
   group: THREE.Group; parts: Map<string, THREE.Object3D[]>; mats: THREE.MeshLambertMaterial[];
   /** Glowing parts named 'tell' or 'core', and their idle colours. */
   tells: THREE.MeshBasicMaterial[]; tellBase: THREE.Color[];
@@ -158,6 +166,7 @@ export interface View {
   halos: THREE.Sprite[];
   /** Vertex-coloured rigid detail, recoloured with the same ally and frost rules as separate boxes. */
   rigidPaint?: (allied: boolean, frost: boolean) => void;
+  rig?: Rig;
 }
 
 const TELL_HOT = new THREE.Color(pal('cold.white'));
@@ -175,6 +184,10 @@ const BAR_W = 12 * (1 / 16), BAR_H = 2 * (1 / 16);
 export const BAR_LIFT = 0.3;
 /** Seconds an impacted projection keeps its overhead bar visible. */
 export const BAR_REVEAL_SECONDS = 4;
+/** A released being shrinks in place. Its game actor is already gone. */
+export const CREATURE_FADE_SECONDS = 0.6;
+export const PRESENCE_FAREWELL_SECONDS = 1.4;
+export const PRESENCE_SHRINK_SECONDS = 0.35;
 const BAR_BOX = new THREE.BoxGeometry(1, 1, 1);
 const BAR_MATS = {
   track: new THREE.MeshBasicMaterial({ color: pal('ink.void') }),
@@ -236,7 +249,7 @@ export function barFills(hp: number, maxHp: number) {
 
 /** Builds a model's view. `halo` adds the family eyes' halos (only a projection's view asks for them: a friend's cold
  *  eye would read as a projection's light, eye-glow.ts). */
-export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, batchRigid = false): View {
+export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, batchRigid = false, seed = 0): View {
   const group = new THREE.Group();
   const parts = new Map<string, THREE.Object3D[]>();
   const mats: THREE.MeshLambertMaterial[] = [];
@@ -248,34 +261,89 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
   // A body without attachments and unnamed solid detail share one rigid mesh; never merge
   // an animated limb, light, inlay, shell plate or any part used as a parent.
   const hasBodyAttachments = model.some(p => p.parent === 'body');
-  const rigid = batchRigid ? model.filter(p => (!p.name || (p.name === 'body' && !hasBodyAttachments))
+  const pivots = new Map<string, THREE.Object3D>();
+  for (const [name, at] of Object.entries(def.joints ?? {})) {
+    const pivot = new THREE.Object3D();
+    pivot.position.set(...at);
+    group.add(pivot);
+    pivots.set(name, pivot);
+  }
+  const rigid = batchRigid ? model.filter(p => !p.joint && (!p.name || (p.name === 'body' && !hasBodyAttachments))
     && !p.parent && !p.glow && !p.inlay) : [];
-  const packed = rigid.length > 1 ? batchRigidProjectionParts(rigid) : undefined;
+  const light = def.surface === '01L';
+  const packed = rigid.length > 1 ? batchRigidProjectionParts(rigid, light) : undefined;
   if (packed) {
     group.add(packed.mesh);
     mats.push(packed.mesh.material);
     coat.add(packed.mesh.material);
   }
+  const packs = packed ? [packed] : [];
+  const folded = new Set<ModelPart>();
+  if (batchRigid && light) for (const [name, pivot] of pivots) {
+    const at = def.joints![name]!;
+    const list = jointed(model, name);
+    if (!list.length) continue;
+    const pack = batchRigidProjectionParts(list.map(p => ({ ...p, pos: [p.pos[0] - at[0], p.pos[1] - at[1], p.pos[2] - at[2]] as [number, number, number] })), true);
+    list.forEach(p => folded.add(p));
+    pivot.add(pack.mesh);
+    mats.push(pack.mesh.material);
+    coat.add(pack.mesh.material);
+    packs.push(pack);
+  }
+  // Paired, fixed tells share one draw. Keep separate anchors for the two stock halos.
+  // Independent joints, differently coloured lights and raw cave boxes stay separate.
+  const eyes = packed && light ? model.filter(p => p.name === 'tell' && p.glow && hasEyeGlow(p)
+    && !p.parent && !p.joint && !p.rot && !p.tilt) : [];
+  const seats: EyeSeat[] = [];
+  const paired = eyes.length === 2 && eyes[0].color === eyes[1].color;
+  if (paired) {
+    const mat = new THREE.MeshBasicMaterial({ color: eyes[0].color });
+    const boxes = eyes.map(p => new THREE.BoxGeometry(...p.size).translate(...p.pos));
+    const pair = mergeGeometries(boxes);
+    group.add(new THREE.Mesh(pair, mat));
+    boxes.forEach(box => box.dispose());
+    paints.push({ mat, hostile: mat.color.clone(), frosts: false });
+    tells.push(mat);
+    parts.set('tell', eyes.map((p, i) => {
+      const anchor = new THREE.Object3D();
+      anchor.position.set(...p.pos);
+      group.add(anchor);
+      const glow = halo ? addEyeGlow(anchor, p.color, light) : undefined;
+      if (glow) halos.push(glow);
+      if (isEye(p)) seats.push({ part: p, spot: pair.getAttribute('position') as THREE.BufferAttribute, from: i * 24, at: p.pos, halo: glow });
+      return anchor;
+    }));
+  }
   for (const p of model) {
-    if (packed && rigid.includes(p)) continue;
+    if ((packed && rigid.includes(p)) || (paired && eyes.includes(p)) || folded.has(p)) continue;
     const mat = p.glow ? new THREE.MeshBasicMaterial({ color: p.color }) : new THREE.MeshLambertMaterial({ color: p.color });
     // an inlay shares a face with its host: pull its depth toward the camera so the two never fight
-    if (p.inlay) { mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -4; }
+    if (p.inlay && !light) { mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -4; }
     const frosts = takesFrost(p);
     if (frosts) coat.add(mat);
     paints.push({ mat, hostile: new THREE.Color(p.color), frosts });
     if (!p.glow) mats.push(mat as THREE.MeshLambertMaterial);
     else if (p.name === 'tell' || p.name === 'core') tells.push(mat as THREE.MeshBasicMaterial);
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...p.size), mat);
+    // Only the peaceful 01L eyes need a midpoint to form a smiling arch. No new mesh or material.
+    const curved = light && def.kind === 'creature' && isEye(p);
+    const acrossZ = p.size[0] < p.size[2] - 1e-6;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...p.size, curved && !acrossZ ? 2 : 1, 1, curved && acrossZ ? 2 : 1), mat);
     mesh.position.set(...p.pos);
     if (p.rot) mesh.rotation.set(...p.rot);
     else if (p.tilt) mesh.rotation.x = p.tilt;
-    const parent = p.parent ? parts.get(p.parent)?.[0] : undefined;
+    const pivot = p.joint && !p.parent ? pivots.get(p.joint) : undefined;
+    if (pivot) mesh.position.sub(pivot.position);
+    const parent = p.parent ? parts.get(p.parent)?.[0] : pivot;
     (parent ?? group).add(mesh);
     if (p.name) parts.set(p.name, [...(parts.get(p.name) ?? []), mesh]);
-    if (halo && hasEyeGlow(p)) halos.push(addEyeGlow(mesh, p.color));
+    const glow = halo && hasEyeGlow(p) ? addEyeGlow(mesh, p.color, light) : undefined;
+    if (glow) halos.push(glow);
+    if (batchRigid && light && isEye(p)) seats.push({ part: p, spot: mesh.geometry.getAttribute('position') as THREE.BufferAttribute, from: 0, at: [0, 0, 0], halo: glow, mesh });
   }
-  return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, frost: false, coat, halos, rigidPaint: packed?.paint };
+  const face = seats.length ? new Face(seats, model, def.face, seed) : undefined;
+  return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, frost: false, coat, halos,
+    rigidPaint: packs.length ? (allied, frost) => { for (const pack of packs) pack.paint(allied, frost); } : undefined,
+    rig: def.motion || face ? new Rig(group, pivots, seed, def.kind === 'boss', face) : undefined };
 }
 
 /** Draws a view as an ally (every part in `allyColor`) or back as its hostile self, under the frost coat while
@@ -283,6 +351,7 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
 export function paintAllied(v: View, allied: boolean, frost = v.frost) {
   v.allied = allied;
   v.frost = frost;
+  if (v.facetFinish) v.facetFinish.value = allied || frost ? 0 : 1;
   v.rigidPaint?.(allied, frost);
   for (const { mat, hostile, frosts } of v.paints) {
     mat.color.setHex(allied ? allyColor(hostile.getHex()) : hostile.getHex());
@@ -326,7 +395,9 @@ export class Enemies {
   /** Stones on their way down from the ceiling: each becomes a loose cube `t` seconds before it lands. */
   private drops: { owner: number; x: number; y: number; z: number; t: number }[] = [];
   private boltCued = -1;
+  private motes = new MoteBudget();
 
+  private fadingCreatures = new Map<number, { view: View; enemy: Enemy; startScale: THREE.Vector3; left: number; farewell?: boolean }>();
   private carrying = new Map<number, { prizes: Prize[]; left: number }>();
   private shells = new Map<number, ShellState>();
   /** Allies walking to the door the player went through (issue #327): the door's spot in their room and the seconds left. */
@@ -368,6 +439,7 @@ export class Enemies {
     for (const bar of this.bars.values()) this.group.remove(bar.group);
     this.bars.clear();
     this.barUntil.clear();
+    this.fadingCreatures.clear();
     this.group.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
   }
 
@@ -392,14 +464,24 @@ export class Enemies {
       hidden: false, stage: 0, hold: 0, frozen: 0, thaw: 0, fear: 0, fearRest: 0, aimX: 0, aimZ: 0, flyY: -1, hover: -1, ghost: false, choke: 0, seq: 0, clock: 0, volley: 2, move: -1, act: 0,
     };
     this.list.push(e);
-    this.views.set(id, this.buildView(def, tier));
+    this.views.set(id, this.buildView(def, tier, id));
     return e;
   }
 
   get(id: number) { return this.list.find(e => e.id === id && e.alive); }
 
   /** The visual of an actor, while it lives (its group's scale is the creature's size). */
-  viewOf(id: number): View | undefined { return this.views.get(id); }
+  viewOf(id: number): View | undefined { return this.views.get(id) ?? this.fadingCreatures.get(id)?.view; }
+
+  /** A being of imagination's face follows the actual intention. This state is presentation-only. */
+  creatureIntention(e: Enemy, positive: boolean, maximum = false) {
+    if (!isImaginationBeing(e)) return;
+    this.views.get(e.id)?.rig?.reactToIntention(positive);
+    if (positive && maximum) {
+      const b = e.body;
+      this.host.cue('creatureJoy', b.x, b.y + b.h * 0.6, b.z);
+    }
+  }
 
   /** A love shot reached a friendly actor: it grows one step, up to GROWTH_MAX (entities/growth.ts). */
   grow(e: Enemy) { setScale(e, grownScale(e.scale)); }
@@ -434,6 +516,7 @@ export class Enemies {
   }
 
   hurt(e: Enemy, amount: number, kx: number, kz: number, playerCaused = false) {
+    if (!e.alive || amount <= 0) return false;
     this.revealBar(e);
     e.flashWarm = false;
     const shell = e.spec.shell;
@@ -442,13 +525,14 @@ export class Enemies {
       this.shells.set(e.id, next.state);
       if (next.shielded) { e.clock = 0; e.flash = 0.15; e.body.vx += kx; e.body.vz += kz; return false; }
     }
-    e.hp -= amount * (1 - (e.spec.armor ?? 0));
+    const gentleRelease = playerCaused && isImaginationBeing(e);
+    e.hp = gentleRelease ? imaginationHpAfterHit(e.hp, e.maxHp) : e.hp - amount * (1 - (e.spec.armor ?? 0));
     e.clock = 0;
     e.flash = 0.15;
     e.body.vx += kx; e.body.vz += kz;
     if (e.hp > 0) return false;
     if (e.spec.kind === 'creature' && !playerCaused) { e.hp = 1; this.hide(e, true); return false; }
-    this.kill(e);
+    this.kill(e, gentleRelease);
     return true;
   }
 
@@ -522,10 +606,15 @@ export class Enemies {
     return who.length;
   }
 
-  kill(e: Enemy) {
+  kill(e: Enemy, shrinkAway = false) {
     if (!e.alive) return;
     e.alive = false;
     const b = e.body;
+    if (shrinkAway) {
+      this.dissolve(e, true);
+      this.host.died(e);
+      return;
+    }
     // release (docs/art/DECISIONS.md §8.6): host chips fall, light rises; no gore, no flash
     for (const p of e.spec.model.slice(0, 8)) if (!p.glow) this.host.particles(b.x + p.pos[0], b.y + p.pos[1], b.z + p.pos[2], p.color, 3, 3, 0.12);
     this.host.particles(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 12, 1.6, 0.05);
@@ -533,7 +622,53 @@ export class Enemies {
     this.host.died(e);
   }
 
-  dissolve(e: Enemy) {
+  private disposeView(v: View) {
+    v.hoard?.dispose();
+    this.group.remove(v.group);
+    v.group.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
+  }
+
+  private updateCreatureFades(dt: number) {
+    for (const [id, fade] of this.fadingCreatures) {
+      const { view, enemy: e, startScale } = fade;
+      fade.left = Math.max(0, fade.left - dt);
+      const factor = Math.min(1, fade.left / (fade.farewell ? PRESENCE_SHRINK_SECONDS : CREATURE_FADE_SECONDS));
+      if (factor <= 0) { this.disposeView(view); this.fadingCreatures.delete(id); continue; }
+      // Ease smoothly to zero from the exact scale on the last rendered frame; no collider or reward remains.
+      view.group.scale.copy(startScale).multiplyScalar(factor * factor * (3 - 2 * factor));
+      if (fade.farewell) {
+        view.rig?.play(e.spec.motion, { dt, state: e.state, stage: e.stage, move: -1, act: 0, pulse: 0, speed: 0,
+          health: barShare(e.hp, e.maxHp), flash: 0, allied: false, kin: 'peace', imagination: true,
+          signs: { ...e.signs, silent: 0, met: 1, leaving: 1 - fade.left / PRESENCE_FAREWELL_SECONDS } }, this.moteOutlet(e, false));
+        continue;
+      }
+      view.rig?.play(e.spec.motion, { dt, state: 'move', stage: e.stage, move: -1, act: 0, pulse: 0, speed: 0,
+        health: 0, flash: 0, allied: false, kin: 'peace', imagination: true }, null);
+    }
+  }
+
+  farewell(e: Enemy): boolean {
+    const view = this.views.get(e.id);
+    const plays = !!e.spec.presence && e.spec.surface === '01L' && !!view?.rig && view.group.visible;
+    this.dissolve(e, plays);
+    const fade = this.fadingCreatures.get(e.id);
+    if (plays && fade) { fade.farewell = true; fade.left = PRESENCE_FAREWELL_SECONDS; }
+    return plays;
+  }
+
+  presenceIntention(e: Enemy, positive: boolean) {
+    if (e.spec.presence) this.views.get(e.id)?.rig?.reactToIntention(positive);
+  }
+
+  private waitsForFarewell(e: Enemy): boolean {
+    if (!e.spec.presence) return false;
+    for (const { farewell, enemy } of this.fadingCreatures.values()) {
+      if (farewell && Math.hypot(enemy.body.x - e.body.x, enemy.body.z - e.body.z) < 1 && Math.abs(enemy.body.y - e.body.y) < 2) return true;
+    }
+    return false;
+  }
+
+  dissolve(e: Enemy, fade = false) {
     e.alive = false;
     for (const p of this.carrying.get(e.id)?.prizes ?? []) p.pickup?.obj.removeFromParent();
     this.hazards.clear(e.id);
@@ -542,10 +677,9 @@ export class Enemies {
     this.still.delete(e.id);
     const v = this.views.get(e.id);
     if (v) {
-      v.hoard?.dispose();
-      this.group.remove(v.group);
-      // free its GPU memory: every part has its own geometry and material
-      v.group.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
+      if (fade && v.group.visible) {
+        this.fadingCreatures.set(e.id, { view: v, enemy: e, startScale: v.group.scale.clone(), left: CREATURE_FADE_SECONDS });
+      } else this.disposeView(v);
       this.views.delete(e.id);
     }
     const bar = this.bars.get(e.id);
@@ -564,6 +698,7 @@ export class Enemies {
   update(dt: number) {
     this.time += dt;
     this.lastDt = dt;
+    this.motes.refill(dt);
     const host = this.host;
     const actors = [...host.actors()];
     const you = actors.find(a => a.kind === 'player');
@@ -650,7 +785,7 @@ export class Enemies {
       // a presence with no room (the Gardener, room -1, game.ts spawnGardener) has no room to walk in, no leash and no
       // flow field: it stands where it was placed. Without this the room lookups below throw every frame and the
       // rest of the frame (debris, cracks) never runs.
-      if (!host.room(e.room)) { b.vx = 0; b.vz = 0; this.draw(e); continue; }
+      if (!host.room(e.room)) { if (!e.tags.has(RESIDENT)) { b.vx = 0; b.vz = 0; } this.draw(e); continue; }
       // a creature hidden by a hit waits for its room to clear; a projection that hides on its own
       // (Avoidance shut, Pretence) keeps thinking, or it would never come out and its room would
       // stay sealed with nothing left to shoot (issue #301)
@@ -740,6 +875,7 @@ export class Enemies {
       this.draw(e);
     }
     this.caveBatch?.end();
+    this.updateCreatureFades(dt);
     // what an enemy left behind in another room cannot follow the player into this one (issue #471)
     this.hazards.update(dt, you?.room);
     this.updateProjectiles(dt, actors, you?.room);
@@ -1272,8 +1408,13 @@ export class Enemies {
 
   // ───────────────────────── visuals ─────────────────────────
 
-  private buildView(def: EnemyDef, tier: Tier): View {
-    const v = buildModel(def, tier, !this.caveBatch, !this.caveBatch && (def.kind ?? 'projection') === 'projection');
+  private buildView(def: EnemyDef, tier: Tier, seed: number): View {
+    const v = buildModel(def, tier, !this.caveBatch, !this.caveBatch && (def.surface === '01L' || (def.kind ?? 'projection') === 'projection'), seed);
+    // Only the gameplay bodies; the 01L reference viewer, eyes, allied inversion and frost keep their authored look.
+    if (!this.caveBatch && (isImaginationBeing({ spec: def }) || (def.presence && def.surface === '01L'))) {
+      v.facetFinish = { value: 1 };
+      for (const m of v.mats) attachBeingFacetLight(m, v.facetFinish);
+    }
     this.group.add(v.group);
     return v;
   }
@@ -1295,6 +1436,7 @@ export class Enemies {
     if (!v) return;
     const b = e.body;
     v.group.position.set(b.x, b.y, b.z);
+    if (e.spec.presence) v.group.visible = !e.hidden && !this.waitsForFarewell(e);
     // face its target (or keep the last heading)
     const you = this.still.has(e.id) ? this.escortHost?.player() : null;
     const t = you ?? (e.targetId >= 0 ? this.host.actor(e.targetId) : undefined);
@@ -1317,6 +1459,7 @@ export class Enemies {
     for (const l of v.parts.get('legR') ?? []) l.rotation.x = -walk;
     for (const l of v.parts.get('armL') ?? []) l.rotation.x = -walk * 0.6;
     for (const l of v.parts.get('armR') ?? []) l.rotation.x = walk * 0.6;
+    if (v.rig) this.animate(e, v.rig);
     if (e.swimTail !== undefined) for (const fin of v.parts.get('shark-tail') ?? []) fin.rotation.y = e.swimTail;
     // an ally of any tier is the full inversion of its colours, and a relapse paints it back (DECISIONS §14.6)
     const allied = e.faction === 'self';
@@ -1350,6 +1493,28 @@ export class Enemies {
       const bar=this.bars.get(e.id);
       if(bar) this.caveBatch.add(bar.group);
     }
+  }
+
+  private animate(e: Enemy, rig: Rig) {
+    if (this.caveBatch || e.spawning > 0 || e.hidden || isFrosted(e)) return;
+    const b = e.body;
+    const away = this.eye ? Math.hypot(this.eye.x - b.x, this.eye.z - b.z) : 0;
+    if (away > MOTION_REACH) return;
+    const allied = e.faction === 'self';
+    rig.play(e.spec.motion, {
+      dt: this.lastDt, state: e.mossRestActive ? 'rest' : e.state, stage: e.stage, move: e.move, act: e.act, pulse: e.pulse,
+      speed: Math.hypot(b.vx, b.vz), health: barShare(e.hp, e.maxHp), flash: e.flash, warm: !!e.flashWarm, allied,
+      imagination: isImaginationBeing(e) || !!e.spec.presence,
+      signs: e.spec.presence ? { ...e.signs, silent: e.tags.has('silent') ? 1 : 0, met: e.tags.has('met') ? 1 : 0, leaving: 0 } : e.signs, plates: e.spec.shell ? this.shells.get(e.id)?.plates ?? e.spec.shell.plates : undefined,
+      kin: allied ? 'friend' : e.faction === 'projection' ? 'hostile' : 'peace',
+    }, this.moteOutlet(e, allied));
+  }
+
+  private moteOutlet(e: Enemy, allied: boolean) {
+    const away = this.eye ? Math.hypot(this.eye.x - e.body.x, this.eye.z - e.body.z) : 0;
+    return this.host.mote && away <= MOTE_REACH ? (m: MoteSpec) => {
+      if (this.motes.take()) this.host.mote!(allied ? { ...m, color: allyColor(m.color) } : m);
+    } : null;
   }
 
   /** The bar over a hostile projection: unlit, facing the player, in the fog like the body. */

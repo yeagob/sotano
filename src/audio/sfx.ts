@@ -515,6 +515,17 @@ export const spatial = {
    *  a strike without a boss voice is silent, since a projection's act already has its own cue. */
   cue(kind: string, x: number, y: number, z: number, who?: string) {
     if (!ctx || silent()) return;
+    if (kind === 'creatureJoy') {
+      voice('sfxWorld.creatureJoy', () => {
+        const to = panner(x, y, z, SPATIAL_KIND.creatureJoy), root = jitter(740);
+        // A little delighted upward chirrup, with a bright breath and a soft ringing tail.
+        noise(0.026, 0.06, 3000, 1.4, to);
+        tone(root, 0.105, 'triangle', 0.13, 1.36, to);
+        tone(root * 1.25, 0.19, 'sine', 0.16, 1.23, to, 0.075);
+        tone(root * 2.5, 0.2, 'sine', 0.042, 1.03, to, 0.095);
+      });
+      return;
+    }
     if (kind === 'wormCut' || kind === 'sandSettle') {
       voice('sfxWorld.' + kind, () => {
         const to = panner(x, y, z, SPATIAL_KIND[kind]);
@@ -889,6 +900,7 @@ export const sfxBoss = {
 
 /** The world's own moments. */
 export const sfxWorld = {
+  creatureJoy: (x: number, y: number, z: number) => spatial.cue('creatureJoy', x, y, z),
   /** These short one-shots remain positioned in the terrain, like the material they describe. */
   noiseBuzz: (x: number, y: number, z: number) => spatial.cue('noise-buzz', x, y, z),
   wormCut: (x: number, y: number, z: number) => spatial.cue('wormCut', x, y, z),

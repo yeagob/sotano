@@ -1,3 +1,4 @@
+import { gardenerHome } from './presence-homes';
 import { AIR, MAT } from '../content/materials';
 import { CELL_STACK, ROCK, ROOM_D, ROOM_H, ROOM_W, ceilingAt } from '../content/rooms';
 import { CROWN_PALETTE, LEAVES_OCULUS, LEAVES_ROOM } from '../content/crown';
@@ -12,8 +13,8 @@ import type { VoxelWorld } from './world';
 
 /** Generation choices local to the tree. Absence on a saved run means the
  * original shape, even for storeys that have not grown yet. */
-export interface TreeLayout { readonly taperedTrunk?: boolean; readonly stagedStairs?: boolean }
-export const NEW_TREE_LAYOUT: TreeLayout = Object.freeze({ taperedTrunk: true, stagedStairs: true });
+export interface TreeLayout { readonly taperedTrunk?: boolean; readonly stagedStairs?: boolean; readonly nursery?: boolean }
+export const NEW_TREE_LAYOUT: TreeLayout = Object.freeze({ taperedTrunk: true, stagedStairs: true, nursery: true });
 
 export type TreeZone = 'trunk' | 'branches' | 'leaves' | 'heaven';
 
@@ -443,7 +444,10 @@ export class GiantTree {
     const fy = this.base + s.y0 + (i === 0 ? 0 : 2), ceil = this.base + s.y0 + s.h - 1;
     if (s.r > 0) this.trunk(i, put, fy, ceil, rng);
     if (s.key === 'roots') this.roots(put, fy, ceil, rng);
-    if (s.key === 'rings') this.rings(i, put, fy, ceil, rng);
+    if (s.key === 'rings') {
+      this.rings(i, put, fy, ceil, rng);
+      if (this.layout.nursery) this.nursery(put);
+    }
     if (s.key === 'galleries') this.galleries(i, put, fy, ceil, rng);
     if (s.key === 'hollows') this.hollows(i, put, fy, ceil, rng);
     if (s.key === 'branches') this.branches(i, put, fy, ceil, rng);
@@ -689,6 +693,13 @@ export class GiantTree {
       }
     }
     if (!this.nearStairs(i, cx, cz, 3)) column(put, cx, cz, fy, ceil, 1.6, BARK);
+  }
+
+  private nursery(put: Put) {
+    for (const [k, m] of gardenerHome(this.cx, this.cz).cells) {
+      const [x, d, z] = k.split(',').map(Number);
+      put(x, this.base - 1 + d, z, m);
+    }
   }
 
   private galleries(i: number, put: Put, fy: number, ceil: number, rng: Rng) {

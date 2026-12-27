@@ -1,0 +1,56 @@
+#bestiary { display: flex; flex-direction: column; gap: 12px; }
+#bestiary .bst-note { margin: 0; color: var(--ui-text-2); font-size: 16px; line-height: 1.4; }
+#bestiary .bst-count { margin: 0; color: var(--ui-gold); font: 16px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
+#bestiary .bst-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+#bestiary .bst-tabs button, #bestiary .bst-tab-blank, #bestiary-entry .bst-turn button, #bestiary-entry .bst-look {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 6px 14px;
+  font: 16px/1.15 var(--ui-display); color: var(--ui-text-2); background: var(--ui-panel); border: 1px solid var(--ui-edge); border-radius: 0; clip-path: var(--cut);
+}
+#bestiary .bst-tabs button, #bestiary-entry button { cursor: pointer; }
+#bestiary .bst-tabs [aria-pressed="true"], #bestiary-entry [aria-pressed="true"] { color: var(--ui-text); background: var(--ui-raised); box-shadow: inset 0 -3px 0 var(--ui-gold); }
+#bestiary .bst-tab-blank, #bestiary-entry .bst-look-blank { background: var(--ui-line); cursor: default; }
+#bestiary .bst-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+#bestiary .bst-card {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 3px 12px; cursor: pointer;
+  color: var(--ui-text); background: var(--ui-raised); border: 1px solid var(--ui-edge); border-radius: 0; clip-path: var(--cut);
+  box-shadow: inset 2px 2px 0 var(--ui-bevel-hi);
+}
+#bestiary .bst-card .bst-portrait { width: 100%; max-width: 128px; aspect-ratio: 1; }
+#bestiary .bst-name { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 14 6 4; font: 16px/1.1 var(--ui-display); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+#bestiary .bst-blank { justify-content: center; min-height: 172px; background: var(--ui-line); color: var(--ui-text-2); box-shadow: none; cursor: default; }
+#bestiary .bst-blank span { font: 56px/1 var(--ui-display); opacity: .6; }
+#bestiary-entry { padding-top: 12px; }
+#bestiary-entry .bst-turn { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 10px; }
+#bestiary-entry .bst-entry { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
+#bestiary-entry .bst-stage {
+  display: grid; place-items: center; padding: 10px; border: 1px solid var(--ui-edge); clip-path: var(--cut);
+  background: radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--ui-text-2) 26%, var(--ui-raised)), var(--ui-line) 82%);
+}
+#bestiary-entry .bst-portrait { width: 100%; max-width: 384px; aspect-ratio: 1; }
+#bestiary-entry .bst-family { margin: 0; color: var(--ui-gold); font: 16px/1.2 var(--ui-display); }
+#bestiary-entry h2 { margin: 2px 0 4px; }
+#bestiary-entry .bst-identity { margin: 0 0 12px; color: var(--ui-text-2); font: italic 17px/1.4 Georgia, serif; }
+#bestiary-entry h3 { margin: 0 0 3px; color: var(--ui-text-2); font: 15px/1.2 var(--ui-display); letter-spacing: 0; text-transform: none; }
+#bestiary-entry .bst-facts { display: flex; flex-direction: column; gap: 12px; }
+#bestiary-entry .bst-facts p { margin: 0; color: var(--ui-text); font-size: 16px; line-height: 1.45; }
+#bestiary-entry .bst-looks { margin-top: 16px; }
+#bestiary-entry .bst-look-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+#overlay #bestiary [data-focus]:focus-visible, #overlay #bestiary-entry [data-focus]:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 4px; }
+@media (max-width: 560px) {
+  #bestiary .bst-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #bestiary .bst-tabs button { padding-inline: 6px; }
+  #bestiary .bst-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #bestiary-entry .bst-entry { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #bestiary-entry .bst-portrait { max-width: 240px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #bestiary .bst-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  #bestiary .bst-card .bst-portrait { max-width: 96px; }
+  #bestiary .bst-name { font-size: 15px; }
+  #bestiary .bst-blank { min-height: 132px; }
+  #bestiary .bst-tabs { gap: 4px; }
+  #bestiary .bst-tabs button, #bestiary .bst-tab-blank { padding-inline: 9px; font-size: 15px; }
+  #bestiary-entry { padding-top: 10px; }
+  #bestiary-entry .bst-turn { width: fit-content; margin: -54px 0 10px auto; }
+  #bestiary-entry .bst-entry { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
+}

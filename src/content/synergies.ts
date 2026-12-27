@@ -142,8 +142,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
     id: 'doublehelix',
     name: 'Helix of Life',
     description: 'Your intentions keep everything they had, and two strands fly with them. Each strand can affect projections it touches.',
-    // Bilateral Stimulation and Spiral Growth each double the fire rate; this halves the pair back to ×2
+    // Additive synergy: retain the two independent ×1.5 fire-rate modifiers (×2.25 together).
     requires: ['bilateral', 'spiralgrowth'],
-    stats: [{ stat: 'fireRate', layer: 'mul', value: 0.5 }],
   }),
 ];

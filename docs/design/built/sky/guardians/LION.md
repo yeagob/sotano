@@ -15,6 +15,8 @@ The fourth deity: a golden lion head with a full mane on a small plush body, flo
 
 ## Attacks
 
+How each one warns, in the body and in the world: [FIGHT.md](FIGHT.md#warnings).
+
 | # | Attack | Phase | What it does | Answer |
 |---|---|---|---|---|
 | 1 | Roar | 1 | A ring of paralysis spreads at the level of the player's ground, 8 blocks a second out to 12; a grounded player it passes is held 1.5 s | Jump as it passes; face the lion to halve it |

@@ -41,6 +41,15 @@ export class RealmGate implements RealmGateApi {
     this.t = 0;
   }
 
+  arrive(t: Travel) {
+    this.cancel();
+    this.host.fade(1);
+    this.host.pass(t);
+    this.travel = t;
+    this.phase = 'hold';
+    this.t = 0;
+  }
+
   /** Drops a travel in progress (a new run starts from the dungeon's own state). */
   cancel() {
     if (!this.busy) return;

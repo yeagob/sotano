@@ -46,6 +46,7 @@ const LOAD_ABOVE = 96;
 /** A cell to stand in is searched in rings up to PLACE_RING away, and PLACE_DROP up and down. */
 const PLACE_RING = 6;
 const PLACE_DROP = 8;
+const HUSH_REACH = 2;
 /** Provisional: the floors' nests hold this material until the floor generators choose theirs (F1–F5). */
 const NEST_MATERIAL = 31;
 
@@ -266,6 +267,22 @@ export class SkyRealm implements SkyRealmApi {
   // Render-only delta, consumed once for each live draw. Backdrop rendering never adds time.
   private pendingSunTime = 0;
 
+  private hushed: Vec3 | null = null;
+
+  hush() {
+    const { x, y, z } = this.host.player().body;
+    this.hushed = { x, y, z };
+  }
+
+  private quiet(floor: number): boolean {
+    const at = this.hushed;
+    if (!at) return false;
+    const b = this.host.player().body;
+    if (!this.creatures.touchedOn(floor) && Math.hypot(b.x - at.x, b.y - at.y, b.z - at.z) < HUSH_REACH) return true;
+    this.hushed = null;
+    return false;
+  }
+
   update(dt: number) {
     if (Number.isFinite(dt) && dt > 0) this.pendingSunTime = Math.min(.05, this.pendingSunTime + dt);
     const body = this.host.player().body;
@@ -282,8 +299,9 @@ export class SkyRealm implements SkyRealmApi {
     this.spirit.update();
     const floor = this.floorAt(body.y);
     // only the player's floor spawns (once a frame, here); the deck (0) and Totality (6) have no herd
-    if (floor >= 1 && floor <= this.spawners.length) this.spawners[floor - 1].update(dt);
-    this.creatures.update(dt, floor);
+    const quiet = this.quiet(floor);
+    if (!quiet && floor >= 1 && floor <= this.spawners.length) this.spawners[floor - 1].update(dt);
+    this.creatures.update(quiet ? dt / 1000 : dt, floor);
     if(this.frontier) {
       const e = this.creatures.deityOf('elephant');
       const inBasin = Math.abs(body.x-SKY_AXIS.x)<28 && Math.abs(body.z-SKY_AXIS.z)<28;

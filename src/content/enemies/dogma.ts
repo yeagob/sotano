@@ -1,8 +1,8 @@
 import { phrase, field } from '../../enemies/choreography';
-import { pal } from '../palette';
+import { dogmaLight } from './dogma-light';
 import { barRest } from '../../combat/polarity';
 import { emitter } from '../../enemies/behaviours';
-import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const decree = (e: Enemy, ctx: EnemyCtx) => {
   const share = barRest(e.hp, e.maxHp);
@@ -32,19 +32,6 @@ export default defineEnemy({
       if (ctx.safe(e, x, b.y + 0.02, z)) field(e, ctx, x, z, lead, 1.75, effect, 2.5, 2);
     }
   }),
-  model: [
-    { size: [15 * TX, 34 * TX, 10 * TX], pos: [0, 18 * TX, 0], color: pal('paper.dark'), name: 'body' },
-    { size: [22 * TX, 4 * TX, 13 * TX], pos: [0, 2 * TX, 0], color: pal('paper.base') },
-    { size: [24 * TX, 4 * TX, 12 * TX], pos: [0, 34 * TX, 0], color: pal('paper.dark') },
-    { size: [26 * TX, 4 * TX, 14 * TX], pos: [0, 38 * TX, 0], color: pal('paper.base') },
-    { size: [4 * TX, 28 * TX, 8 * TX], pos: [-8 * TX, 18 * TX, 2 * TX], color: pal('paper.base') },
-    { size: [TX, 24 * TX, TX], pos: [-5 * TX, 20 * TX, 6 * TX], color: pal('ink.line') },
-    { size: [4 * TX, 28 * TX, 8 * TX], pos: [8 * TX, 18 * TX, 2 * TX], color: pal('paper.base') },
-    { size: [TX, 24 * TX, TX], pos: [5 * TX, 20 * TX, 6 * TX], color: pal('ink.line') },
-    { size: [8 * TX, 2 * TX, 2 * TX], pos: [0, 9 * TX, 5.5 * TX], color: pal('paper.base') },
-    { size: [8 * TX, 2 * TX, 2 * TX], pos: [0, 13 * TX, 5.5 * TX], color: pal('paper.base') },
-    { size: [8 * TX, 2 * TX, 2 * TX], pos: [0, 17 * TX, 5.5 * TX], color: pal('paper.base') },
-    { size: [8 * TX, 8 * TX, TX], pos: [0, 25 * TX, 5.5 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, TX], pos: [0, 25 * TX, 6.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-  ],
+  model: dogmaLight,
+  surface: '01L',
 });

@@ -11,6 +11,7 @@ export type Energy = 1 | 2 | 3;
 export interface PoolDef {
   readonly tracks: readonly string[];
   readonly energy?: readonly Energy[];
+  readonly loop?: boolean;
 }
 
 export const POOLS = {
@@ -24,6 +25,7 @@ export const POOLS = {
   deep: { tracks: ['quiet-before-dawn', 'weightless-dawn'], energy: [1, 2] },
   /** The Weight of Silence, the boss song. */
   weight: { tracks: ['weight-of-silence'] },
+  epic: { tracks: ['weight-of-silence'], energy: [2], loop: true },
   /** The epic alternative is for boss fights, not a guardian floor's ambience or port diving. */
   bossFight: { tracks: ['weight-of-silence', 'weight-of-the-threshold'] },
 } as const satisfies Record<string, PoolDef>;

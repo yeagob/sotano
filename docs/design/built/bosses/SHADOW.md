@@ -90,7 +90,7 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 | Apprenticeship | `apprenticeship` | skipped | Crafting: brews and meals |
 | Art Therapy | `arttherapy` | skipped | World: placing blocks heals |
 | Child's Pose | `balasana` | skipped | Body: its body does not change height |
-| Bilateral Stimulation | `bilateral` | copied | Fire rate ×2; the hand that casts has no meaning for its bolts |
+| Little Dance | `bilateral` | copied | Fire rate ×1.5; the hand that casts has no meaning for its bolts |
 | Bolt from the Blue | `boltfromtheblue` | adapted | Its bomb blasts hurt 6 more points (your arc, before converting) |
 | Book of Secrets | `bookofsecrets` | skipped | Crafting: the recipe book |
 | Bounce Back | `bounceback` | skipped | Shot: its bolts end on blocks |
@@ -163,7 +163,7 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 | Socratic Questioning | `socratic` | skipped | Loot: keys |
 | Solve et Coagula | `solvecoagula` | skipped | Miracle: turns lava and water |
 | Spagyric Art | `spagyric` | skipped | Potions |
-| Spiral Growth | `spiralgrowth` | copied | Fire rate ×2, two more strands at 40% |
+| Spiral Growth | `spiralgrowth` | copied | Fire rate ×1.5, two more strands at 40% |
 | Stoic Resolve | `stoic` | copied | Damage +2, size ×1.4 |
 | Stretch | `stretch` | skipped | Loot: pulls keys, bombs and hearts on the floor to you; the Shadow picks nothing up |
 | Tao Te Ching | `taoteching` | skipped | World: piercing blocks |

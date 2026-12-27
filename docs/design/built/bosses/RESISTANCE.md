@@ -4,7 +4,7 @@
 
 Built. Floors 1 and 2, from the Zone I pool. Code: `src/content/bosses/resistance.ts`.
 
-Resistance is a door that walks: a great slab of the floor's brick on two short legs, with two dim eyes under its lintel. It comes at the player and rams, and what it rams breaks.
+Resistance is a door that walks: a great blue-green double door on two short legs, with a diamond lock where its leaves meet and two cold eyes under its lintel. It comes at the player and rams, and what it rams breaks.
 
 - **Pattern:** the force that stops creative work. It is named for an everyday idea, not a person.
 - **Need:** that nothing changes.

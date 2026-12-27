@@ -9,8 +9,7 @@
 import * as THREE from 'three';
 import { AIR, MATERIALS } from '../../content/materials';
 import { pal, palCss } from '../../content/palette';
-import type { EnemyDef } from '../../enemies/types';
-import { buildModel } from '../../entities/enemies';
+import { buildCreature } from '../../sky/render/plush';
 import { PANDA_KINDS, pandaDeity, posePanda, type Kind, type PandaPose } from '../../sky/creatures/deities/panda';
 import { pandaMinion } from '../../sky/creatures/minions/panda';
 import type { ModelPart } from '../../enemies/types';
@@ -136,7 +135,7 @@ function being(list: readonly ModelPart[], yaw: number, pose: ((parts: Parts) =>
   const sun = new THREE.DirectionalLight(pal('sky.albedo'), 1.0);
   sun.position.set(0.4, 1, 0.3);
   scene.add(sun);
-  const built = buildModel({ model: [...list] } as unknown as EnemyDef);
+  const built = buildCreature(list);
   const holder = new THREE.Group();
   holder.add(built.group);
   built.group.rotation.y = yaw;

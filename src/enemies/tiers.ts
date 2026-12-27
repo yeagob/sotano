@@ -164,7 +164,7 @@ export function tierMarks(def: Pick<EnemyDef, 'size' | 'model'>, tier: Tier): Mo
   // its foot one texel sunk into the top (pointed and straight-edged: never round, never a heart)
   const thorn = (x: number, h: number): ModelPart => ({
     size: [2 * TX, h * TX, 2 * TX], pos: [ax + x * TX, ay + (h / 2 - 1) * TX, az], color,
-    rot: [0, Math.PI / 4, 0], name: 'tier', ...(head ? { parent: 'head' } : {}),
+    rot: [0, Math.PI / 4, 0], name: 'tier', ...(head ? { parent: 'head' } : top?.joint ? { joint: top.joint } : {}),
   });
   if (tier === 'yellow') return [thorn(-3, 4), thorn(3, 4)];
   return [thorn(-4, 4), thorn(0, 7), thorn(4, 4)];

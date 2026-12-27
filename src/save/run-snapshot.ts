@@ -186,6 +186,7 @@ export interface ExtraPart {
   exteriorPartClaims?: string[];
   /** Spent v52 reef slots, never an ambient ray entity or its transient motion. */
   harbourSpent?: number[];
+  homeMeetings?: import('../game/home-meetings').HomeRecord;
   /** Optional, durable mountain territory outcomes without positions, actor IDs or active attacks. */
   mountainWildlife?: import('../game/mountain-wildlife').MountainMemory;
   /** Optional, only the ice temple's world-generation path owns these guardians. */
@@ -234,7 +235,10 @@ export interface EgoCheckpoint {
   edits?: import('../ego/cave-world').EgoCaveEdits;
 }
 
+export type Wake = 'card' | 'quiet';
+
 export interface RunSnapshot {
+  wake?: Wake;
   /** The plain header the store keeps beside the bytes (RUN-SAVE §5), defined in run-store.ts. */
   header: RunHeader;
   /** Whether debug commands disabled new achievements for this run (older snapshots omit it). */

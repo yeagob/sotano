@@ -1,6 +1,6 @@
 import { againAndAgain } from '../../enemies/variations';
-import { pal } from '../palette';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { ruminationLight } from './rumination-light';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const loop: Behaviour = {
   name: 'loop',
@@ -34,15 +34,6 @@ export default defineEnemy({
   drops: { bomb: 0.1, heart: 0.06 },
   breaks: { tier: 1, power: 4 },
   behaviour: againAndAgain(loop),
-  model: [
-    { size: [10 * TX, 4 * TX, 4 * TX], pos: [0, 8 * TX, 0], color: pal('husk.doubt.hi'), name: 'body' },
-    { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [0, 8 * TX, 2.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-2 * TX, 8 * TX, 2.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [2 * TX, 8 * TX, 2.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [3 * TX, 8 * TX, 4 * TX], pos: [-5 * TX, 5 * TX, 0], color: pal('husk.doubt.base') },
-    { size: [10 * TX, 2 * TX, 4 * TX], pos: [0, TX, 0], color: pal('cold.dim') },
-    { size: [3 * TX, 6 * TX, 4 * TX], pos: [5 * TX, 3 * TX, 0], color: pal('husk.doubt.hi') },
-    { size: [5 * TX, 2 * TX, 3 * TX], pos: [3 * TX, 5 * TX, TX], color: pal('cold.rim') },
-    { size: [2 * TX, 2 * TX, 3 * TX], pos: [TX, 4 * TX, TX], color: pal('cold.rim') },
-  ],
+  model: ruminationLight,
+  surface: '01L',
 });

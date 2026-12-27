@@ -1,8 +1,8 @@
-import { pal } from '../palette';
+import { hoardJoints, hoardLight, hoardMotion } from './hoard-light';
 import { phased } from '../../enemies/behaviours';
 import { barrage, bars, charge, combo, inhale, moveset, nova, rocks, tide } from '../../enemies/moves';
 import { evasive } from '../../enemies/evade';
-import { defineEnemy, TX } from '../../enemies/types';
+import { defineEnemy } from '../../enemies/types';
 
 // A mound of everything kept (docs/design/built/bosses/HOARD.md). 1 Pushes weights: great weights roll across the room
 // and it rams after them. 2 Clutches: it pulls everything back to its pile and throws what it holds.
@@ -49,12 +49,8 @@ export default defineEnemy({
       }),
     ],
   }), { kind: 'dash', dist: 3.5, tell: 0.3, seconds: 0.45, cooldown: 2.4 }),
-  model: [
-    { size: [22 * TX, 20 * TX, 22 * TX], pos: [0, 10 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [14 * TX, 14 * TX, 14 * TX], pos: [0, 24 * TX, 0], color: pal('husk.doubt.base') },
-    { size: [6 * TX, 4 * TX, 6 * TX], pos: [-6 * TX, 4 * TX, 7 * TX], color: pal('mat.crate.dark') },
-    { size: [6 * TX, 4 * TX, 6 * TX], pos: [6 * TX, 4 * TX, 7 * TX], color: pal('mat.crate.base') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-2 * TX, 22 * TX, 7.25 * TX], color: pal('cold.white'), glow: true, name: 'core' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [2 * TX, 22 * TX, 7.25 * TX], color: pal('cold.white'), glow: true, name: 'core' },
-  ],
+  surface: '01L',
+  model: hoardLight,
+  joints: hoardJoints,
+  motion: hoardMotion,
 });

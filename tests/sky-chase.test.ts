@@ -161,7 +161,8 @@ describe('the deities hunt the player (#357)', () => {
       const low = d.body.y - r.body.y;
       expect(low < DIVE_OVER + (DEITIES[a].hover ?? 0) + 1 || low < pre - 1, `${a} came down from ${pre} to ${low}`).toBe(true);
       r.run(4 * slow, at);
-      expect(d.body.y - r.body.y, `${a} rose again`).toBeGreaterThan(low);
+      if (low < DIVE_OVER + (DEITIES[a].hover ?? 0) + 1) expect(d.body.y - r.body.y, `${a} rose again`).toBeGreaterThan(low);
+      expect(m.chaser!.counts.landed, `${a} ended its dive`).toBeGreaterThan(0);
     });
 
     it(`the ${a} is warded while it winds up: a hit from afar puffs, one from close counts`, () => {

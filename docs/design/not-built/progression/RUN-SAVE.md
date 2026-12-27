@@ -17,7 +17,7 @@ The first full persistence of The Roots: the run in progress is saved so that a 
 
 1. **Scope**: save the run in progress, export it to a file and import it (issue #186 asks for both).
 2. **No encryption.** The file is plain; compression and base64 are allowed; no XOR, no key in the client. The issue's "light encryption" is dropped.
-3. **Another generator**: a save made with another `GEN_VERSION` (`src/core/seed.ts`, today 46) is discarded when the generator changes, and the save version is bumped ([WORLD-STORAGE](../levels/WORLD-STORAGE.md) decision 6).
+3. **Another generator** (replaced on 2026-12-26, #1283): a new `GEN_VERSION` never costs a player their run. A run saved by an older generation opens in the new world and its player wakes in the clouds (§9.4, **proposed**). The first decision was to discard it ([WORLD-STORAGE](../levels/WORLD-STORAGE.md) decision 6).
 4. **What the world keeps**: only the player's changes, never cracks or flowing elements (WORLD-STORAGE decision 5). The tree is whole from the run's start (decision 3).
 5. **The meta part**: the save record v3 is built; the export carries it, and on import the meta part merges by the rules of [SAVE](../../built/progression/SAVE.md) §3; the run part is replaced.
 
@@ -154,7 +154,8 @@ One line: **`ROOTSAVE` magic, a 16-bit file version, then a gzip stream of one U
 | Inflation fails or passes the cap, the bytes are not UTF-8, the JSON does not parse, the top is not an object, `meta` is missing | `corrupt` |
 | `meta.v` higher than `META_VERSION` | `newer` (the whole import is refused, as a newer record is never merged: SAVE §2) |
 | `run` with a higher run version or `GEN_VERSION` | the run part is set aside (`runNewer`); the meta part is still imported |
-| `run` with a lower schema or an unsupported generator (excluding compatible v50/v51 on v52 and v50 on v51), or any run field invalid | the run part is dropped (`runDiscarded`); the meta part is still imported |
+| `run` with a lower schema or an older generator that can still be read | it is rebuilt for this build (§9.4) and offered as any run: a question first when it would replace one (`replace`) |
+| `run` that cannot be read | the run part is dropped (`runDiscarded` for an invalid header, or the "could not be read" answer when the run is opened); the meta part is still imported |
 
 The meta part is read by the same per-field cleaning as `loadMeta` (older versions 1 and 2 migrated, bad fields at their default); photos are checked one by one. A run part is all or nothing: a run with one bad field cannot be resumed safely.
 
@@ -168,7 +169,7 @@ The meta part is read by the same per-field cleaning as `loadMeta` (older versio
 | `META_VERSION` | the save record, in `localStorage` and in the file | 3 (unchanged) |
 | `PHOTOS_VERSION` | the album | 1 (unchanged) |
 | `RUN_VERSION` | the run snapshot's layout | 1 |
-| `GEN_VERSION` | the generator, stored beside `RUN_VERSION` | 64 (issue #488; runs of generation 63 and older are unsupported on it: issue #944) |
+| `GEN_VERSION` | the generator, stored beside `RUN_VERSION` | see `src/core/seed.ts`; an older one is migrated (§9.4) |
 
 They stay separate: the record is long-lived and migrates forward; a run lives for an hour and is never migrated.
 
@@ -177,18 +178,18 @@ They stay separate: the record is long-lived and migrates forward; a run lives f
 | Stored run | Result |
 |---|---|
 | Same `RUN_VERSION` and same `GEN_VERSION`, every field valid, fingerprints match | Resumable |
-| Lower schema or any older `GEN_VERSION` (issue #944: no older generator is kept before 1.0) | No Continue. Keep the local bytes untouched until the player accepts the existing replacement prompt for New game or a compatible imported run. An unsupported file run is set aside; the original file stays untouched. |
+| Lower schema or any older `GEN_VERSION` | **Continue**, with no warning. The run is rebuilt for this build and its player wakes in the clouds (§9.4). The stored bytes stay as they were until the rebuilt run is saved. If it cannot be read, no Continue, and the bytes stay behind the replacement prompt of New game. |
 | Higher `RUN_VERSION` or higher `GEN_VERSION` (a newer build wrote it; an older build was opened) | **Read-only**: not offered, not deleted, never written over. Runs played in this build are not saved; a toast says so once. An older build never destroys a newer save (the rule of SAVE §2) |
 
 Decision 3's "the save version is bumped" is met by storing `GEN_VERSION` in the run part: a generator bump is a run-save bump.
 
-**Obsolete runs and old seed links before 1.0 (issue #944).** Until 1.0 the game keeps one generator, the current `GEN_VERSION`; no code path rebuilds an older world (`canReplayGeneration` in `src/core/seed.ts` accepts only the build's own generation). What a player sees with something older:
+**Older runs and old seed links before 1.0 (issues #944 and #1283).** Until 1.0 the game keeps one generator, the current `GEN_VERSION`; no code path rebuilds an older world (`canReplayGeneration` in `src/core/seed.ts` accepts only the build's own generation). What a player sees with something older:
 
-- **A run saved by an older generation (the IndexedDB slot).** Continue is not offered (`RunAutosave.open` answers `unsupported`). The stored bytes are not deleted at once: they stay behind the replace question, and the first New game the player agrees to replaces them. Progress (`the-roots.meta`, the photos) is untouched.
-- **A `.rootsave` file whose run is older.** Its progress and photos are merged as for any file (never lowered); its run part is discarded (`runDiscarded`, the line `save.runDiscarded`), and no question is asked because nothing would be replaced. The file on disk is untouched.
+- **A run saved by an older generation (the IndexedDB slot).** Continue is offered and the player wakes in the clouds, above the current world (§9.4).
+- **A `.rootsave` file whose run is older.** Its progress and photos are merged as for any file (never lowered), and its run follows the same path as a stored one, with the usual question when it would replace a run. The file on disk is untouched.
 - **A seed link with an older `v` (`?seed=ABCD-EFGH&v=52`).** The `v` is ignored (`sharedGeneration`): the same seed opens with the current generator, so it builds the current world for that seed, not the world the link was shared from.
 
-A generator change that alters the world for a current seed still bumps `GEN_VERSION` by hand; from then on the previous generation is obsolete in the same way. `RUN_VERSION` itself is bumped by hand when the snapshot's layout changes (a field an older reader would misread).
+A generator change that alters the world for a current seed still bumps `GEN_VERSION` by hand; the steps are in the [generation skill](../../../../.claude/skills/sotano-generation/SKILL.md). `RUN_VERSION` itself is bumped by hand when the snapshot's layout changes (a field an older reader would misread).
 
 ### 9.3 The fingerprint: a safety net for a forgotten bump
 
@@ -197,6 +198,47 @@ A generator change that alters the world for a current seed still bumps `GEN_VER
 Incidental Roots dressing retired for clear sightlines (#568) is removed outside the generator's layout. Its old materials still count in fingerprints, and the cleanup is not a recorded play edit. Old or new player placements are replayed over that clean default.
 
 **A shape change without a bump: the blood field (#498).** The snapshot's `blood` changed from `{ left, t }` (the old healing charge, #146) to `{ t }` (the provisional container's seconds charged), and `RUN_VERSION` stays 1. This is decided, not an oversight: the game writes no run save yet, so no older save can exist in the wild. An old `{ left, t }` would load as a charge with its old seconds, because the parser reads only `t`; that is accepted for that reason. Any later change of this kind bumps `RUN_VERSION` by hand as above.
+
+### 9.4 Older runs wake in the clouds (issue #1283, proposed)
+
+Status: **proposed**, built on its branch and pending the owner's review.
+
+![The player wakes on the first cloud with the welcome card](cloud-wake.webp)
+
+A saved run from any older generation opens in the current world. It is the same run (same id, seed and play time). Its player wakes on the current cloud sanctuary, or on the first one when no guardian is won yet, and reads one short Presence card (`wake.*`). From then on it is an ordinary run.
+
+**How it works**
+
+1. `migrateRun` (`src/save/run-migrate.ts`, pure) starts from a blank run of this build and copies field by field what `RUN_FATES` (`src/save/run-fates.ts`) marks as kept. Every value passes the same checks as a normal save. A value that fails, or an id that no longer exists, drops only that piece. It needs only a header, a player, the practices and a seed; without them it answers null and the old run stays protected.
+2. The result carries `wake: 'card'`. `Game.resume` sees it, builds the world of the seed with the rules of a new run (`NEW_RUN_RULES`), opens the ways already won, removes what the run already took and places the player in the sky.
+3. The rebuilt run is saved only after it has been built without error. Until then the original bytes are not touched; a failed write leaves them as they were.
+4. The sky never saves (it is not a calm place), so the slot keeps the run with its `wake`. Closing the game in the clouds and pressing Continue wakes the player there again; once the card is read, `wake` is `quiet` and it is not shown again. The first normal save below has no `wake`.
+5. The guardian of the sanctuary and its followers stay still until the player moves two blocks away or touches the guardian. Each sanctuary has its own waking place and direction (`cloudWakeView`), chosen for the view: its landmark and guardian ahead, open sky, the edge of the cloud, and no wall within five blocks in front or beside.
+6. **The way down** is the sky's own: step off the cloud, fall, and the gate sets the player down on the crown of the giant tree without damage. The descent from the ground to the Roots is open in that run as a gift, even if the save has not unlocked it (`inputs.staircase`; the save's own unlock does not change).
+
+**What is kept and what is rebuilt**
+
+| Kept | Rebuilt or lost |
+|---|---|
+| Run id, seed, play time, difficulty, mastery, Roots page | Terrain and every block broken or placed |
+| Practices, their memory, and the pools of what was already offered | Rooms, doors, chests, stations, challenges |
+| Hearts, layers, blood, hand, keys, bombs, potions in effect, polarity | Position, statuses, breath |
+| Deepest floor, and each boss already befriended or overcome, with its way down open | A boss fight in progress |
+| Allies tally and gifts already given | Bodies in the world, allies beside the player included |
+| Pacts, Covenant, codex, story flags and lists, meetings at home | Marks tied to one place (`REBUILT_NAMES`) |
+| Clouds won and their gifts | A guardian's trial in progress |
+| Rewards of the exterior already opened | Things left lying on the ground. A practice there goes back to the pools; the Mender's Thread goes to the player |
+| Random streams | The Ego's cave checkpoint. The ninth floor's boss room opens it again |
+
+Dead or empty hearts read as full hearts, because a dead run has no save and such a value is damage in the file.
+
+**Nothing twice.** A practice already taken is not laid again, a boss already rewarded lays nothing, a guardian's gift is not repeated, an opened exterior chest stays open, and a Presence that had taken its leave does not come back (`story.lists.gone`, with `story.lists.departed` recorded from now on).
+
+**Known limits.** A boss reward left on the ground is lost. In a run from before `departed` existed, a Presence counts as gone when the codex has it and no body of it was saved; with the Wanderer, who has two places, both count. The normal chests of the dungeon are full again. Landing on the crown counts as reaching the surface, and gives its achievement and, after the Listener's lesson, the crown's piece of the Covenant.
+
+**What can be read.** Runs exist since generation 46. The fixtures in `tests/fixtures/old-runs/` are real saves recorded with the code of generations 46, 48, 49, 50, 52, 53, 54 and 56 to 65; real files of 50 and 51 are also in `tests/fixtures/`. Generations 47 and 55 were steps inside a branch and have no recorded save. Before 46 there was no run save.
+
+**At the next generation** nothing here needs new code unless a field changes its meaning: record a save of the outgoing generation (`npm run record:run`) and review `RUN_FATES`, where the type check asks for an entry for every new field.
 
 ## 10. When the run is saved, and when the save ends
 

@@ -561,7 +561,7 @@ export class TouchControls {
     if (!this.paint.changed(key)) return;
     const bomb = this.buttons.get('bomb')!;
     // a contextual button is there only while it can act (issue #376): nothing in hand, no use button; no seed, no bomb
-    this.updateUse(p.hand.length > 0, drink, hook);
+    this.updateUse(typeof p.active === 'number' || drink.show, drink, hook);
     this.showContext('bomb', p.bombs > 0);
     bomb.querySelector('span')!.textContent = String(p.bombs);
     // the bomb has its own palette: the white seed in a light frame when positive, the black seed in a black frame when negative

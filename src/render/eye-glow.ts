@@ -62,9 +62,29 @@ export function eyeGlowMaterial(hex: number): THREE.SpriteMaterial {
   return m;
 }
 
+const seatedMaterials = new Map<number, THREE.SpriteMaterial>();
+
+export function seatedEyeGlowMaterial(hex: number): THREE.SpriteMaterial {
+  let m = seatedMaterials.get(hex);
+  if (!m) {
+    m = eyeGlowMaterial(hex).clone();
+    m.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <logdepthbuf_vertex>', `
+        vec3 facing = normalize( modelViewMatrix[ 2 ].xyz );
+        float reach = ${(EYE_GLOW_SIZE / 2).toFixed(4)} * length( facing.xy ) * smoothstep( 0.0, 0.15, facing.z );
+        vec4 seated = projectionMatrix * ( mvPosition + vec4( 0.0, 0.0, reach, 0.0 ) );
+        if ( seated.w > 0.0 ) gl_Position.z = max( seated.z / seated.w, -1.0 ) * gl_Position.w;
+        #include <logdepthbuf_vertex>`);
+    };
+    m.customProgramCacheKey = () => 'seated-eye-glow';
+    seatedMaterials.set(hex, m);
+  }
+  return m;
+}
+
 /** Adds the halo to an eye's mesh (the sprite is its child, so it follows the eye and the body's scale). */
-export function addEyeGlow(eye: THREE.Object3D, hex: number): THREE.Sprite {
-  const s = new THREE.Sprite(eyeGlowMaterial(hex));
+export function addEyeGlow(eye: THREE.Object3D, hex: number, seated = false): THREE.Sprite {
+  const s = new THREE.Sprite(seated ? seatedEyeGlowMaterial(hex) : eyeGlowMaterial(hex));
   s.scale.setScalar(EYE_GLOW_SIZE);
   s.position.set(0, 0, EYE_GLOW_FORWARD);
   eye.add(s);

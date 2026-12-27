@@ -157,8 +157,6 @@ describe('Beginning the Ascent (#1136)', () => {
     expect(hole).toBeTruthy();
     expect(hole.size).toBe(3);
     live.enterBossRoom(roots.rooms.find((r: Any) => r.id === hole.room));
-    g.player.bombs = 1;
-    expect(g.payToll(0, ['bomb:0'])).toBe(true);
     const x = hole.x + hole.size / 2, z = hole.z + hole.size / 2, top = hole.yTop + 1;
     const setBody = (atX: number, y: number, onGround: boolean, vy = 0) => {
       Object.assign(g.player.body, { x: atX, y, z, vy, vx: 0, vz: 0, onGround });
@@ -166,7 +164,7 @@ describe('Beginning the Ascent (#1136)', () => {
     const ascents = vi.fn();
     live.bus.on('bossCurrentAscent', { priority: 1, source: 'test', fn: ascents });
     expect(st.lift).toBeFalsy();
-    // Pay the normal toll, then let the actual player fall from the 3×3 centre to the landing below.
+    // Let the actual player fall from the 3×3 centre to the landing below.
     const hp = g.player.hp;
     setBody(x, top + .01, false);
     for (let i = 0; i < 250 && (!g.player.body.onGround || bandOf(g.player.body.y) !== 1); i++) g.step();

@@ -1,7 +1,7 @@
 import { phrase, lane } from '../../enemies/choreography';
-import { pal } from '../palette';
+import { sparkJoints, sparkLight, sparkMotion } from './spark-light';
 import { chase } from '../../enemies/behaviours';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const walk = chase({ hesitate: { every: 2, pause: 0.6 } });
 
@@ -34,12 +34,8 @@ export default defineEnemy({
     reach: 4.7, tell: 0.36, recover: 2.25, move: 'cross', queued: true,
     action(e, ctx, { t }, lead) { lane(e, ctx, t, lead, ctx.dist(e, { ...t, id: -1 }) + 0.2, 4, 0.22, 0.15, 0.8); }
   }),
-  model: [
-    { size: [5 * TX, 5 * TX, 4 * TX], pos: [0, 3 * TX, 0], color: pal('husk.panic.hi'), name: 'body' },
-    { size: [4 * TX, 4 * TX, 0.5 * TX], pos: [0, 3 * TX, 2.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [0, 3 * TX, 2.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 3 * TX, 2 * TX], pos: [-TX, 6 * TX, 0], color: pal('cold.dim'), rot: [0, 0, -0.44] },
-    { size: [2 * TX, 3 * TX, 2 * TX], pos: [0.5 * TX, 8 * TX, 0], color: pal('cold.rim'), rot: [0, 0, -0.66] },
-    { size: [TX, 2 * TX, TX], pos: [-3 * TX, 6 * TX, 0], color: pal('cold.body'), rot: [0, 0, 0.6] },
-  ],
+  model: sparkLight,
+  surface: '01L',
+  joints: sparkJoints,
+  motion: sparkMotion,
 });

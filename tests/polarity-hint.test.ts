@@ -11,16 +11,17 @@ describe('the polarity hint on a phone', () => {
     expect(run(new PolarityHint(), 3, 7, 'touch', false)).toEqual([false, false, true]);
   });
 
-  it('shows again each time three more intentions find nothing to mend on that block', () => {
+  it('after two showings in a room, each next one takes twice as many intentions', () => {
     const h = new PolarityHint();
-    const shown = run(h, 9, 7, 'touch', false).map((v, i) => (v ? i + 1 : 0)).filter(Boolean);
-    expect(shown).toEqual([3, 6, 9]);
+    const shown = run(h, 24, 7, 'touch', false).map((v, i) => (v ? i + 1 : 0)).filter(Boolean);
+    expect(shown).toEqual([3, 6, 12, 24]);
   });
 
-  it('repeats without a limit underground', () => {
+  it('a new room starts the count over', () => {
     const h = new PolarityHint();
-    const shown = run(h, 300, 7, 'touch', false).filter(Boolean).length;
-    expect(shown).toBe(100);
+    run(h, 12, 7, 'touch', false);
+    h.entered();
+    expect(run(h, 6, 7, 'touch', false)).toEqual([false, false, true, false, false, true]);
   });
 
   it('counts one block at a time', () => {

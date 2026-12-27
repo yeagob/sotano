@@ -26,6 +26,10 @@ Before the new world mode ships: test every route in the real game, open chests 
 
 The exterior stays unmarked until you are within 500 horizontal blocks of a landmark's authored entrance. In that last stretch the real seeded silhouette can emerge through the haze above intervening ground. If a grove or ridge hides it, or it is too far to one side to read, a few low amber glimmers lead from the cardinal approach toward the actual path. These disappear as you approach the existing entrance; there is no HUD arrow, compass override or permanent horizon beacon. The G52 east shore and west mountain stay on their original sides on Continue. No landmarks, terrain, collisions, seeds or saves move.
 
+### Residents (#1283, proposed)
+
+Eight of the ten Presences have their home in these four places, two in each; the Gardener lives in the giant tree and the Wanderer on the road between. See [The homes of the Presences](../presences/HOMES.md) (proposed).
+
 ### Sea life and Wu Wei
 
 New harbours (G56+) distribute rays between six paired reefs and giant sharks between five distinct nearshore/offshore patrol lanes. Proximity activates only nearby fish. Older world versions retain their original roster and all old reef home IDs. Wild fish use the same midpoint release/conversion bar as projections; Wu Wei befriends the entire sea. See [Exterior creatures](../encounters/EXTERIOR-CREATURES.md) for ecology and persistence.

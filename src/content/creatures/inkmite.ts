@@ -1,6 +1,6 @@
-import { pal } from '../palette';
+import { inkmiteLight } from './inkmite-light';
 import { wander } from '../../enemies/behaviours';
-import { defineEnemy, TX } from '../../enemies/types';
+import { defineEnemy } from '../../enemies/types';
 
 export default defineEnemy({
   id: 'inkmite',
@@ -15,9 +15,6 @@ export default defineEnemy({
   minFloor: 5,
   maxFloor: 6,
   behaviour: wander({ hover: 0.5, near: 1.5, far: 4 }),
-  model: [
-    { size: [3 * TX, 2 * TX, 3 * TX], pos: [0, 2 * TX, 0], color: pal('ink.void'), name: 'body' },
-    { size: [TX, TX, TX / 2], pos: [-0.5 * TX, 3 * TX, 1.75 * TX], color: pal('living.glow'), glow: true, name: 'tell' },
-    { size: [TX, TX, TX / 2], pos: [0.5 * TX, 3 * TX, 1.75 * TX], color: pal('living.glow'), glow: true, name: 'tell' },
-  ],
+  model: inkmiteLight,
+  surface: '01L',
 });

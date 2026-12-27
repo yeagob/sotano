@@ -1,7 +1,7 @@
 import { phrase, lane } from '../../enemies/choreography';
-import { pal } from '../palette';
+import { shouldsLight } from './shoulds-light';
 import { emitter } from '../../enemies/behaviours';
-import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const rule = (e: Enemy, ctx: EnemyCtx) => {
   const t = ctx.target(e);
@@ -32,17 +32,6 @@ export default defineEnemy({
       lane(e, ctx, aim, lead, 8.5, 4);
     }
   }),
-  model: [
-    { size: [4 * TX, 12 * TX, 4 * TX], pos: [0, 6 * TX, 0], color: pal('paper.dark'), name: 'body' },
-    { size: [10 * TX, 2 * TX, 6 * TX], pos: [0, TX, 0], color: pal('paper.base') },
-    { size: [13 * TX, 2 * TX, 4 * TX], pos: [0, 12 * TX, 0], color: pal('paper.base') },
-    { size: [6 * TX, 5 * TX, 5 * TX], pos: [0, 9 * TX, 0], color: pal('paper.hi') },
-    { size: [2 * TX, 4 * TX, 4 * TX], pos: [-5 * TX, 10 * TX, 0], color: pal('paper.base') },
-    { size: [TX, 2 * TX, TX], pos: [-3 * TX, 12.5 * TX, 2 * TX], color: pal('ink.line') },
-    { size: [2 * TX, 4 * TX, 4 * TX], pos: [5 * TX, 10 * TX, 0], color: pal('paper.base') },
-    { size: [TX, 2 * TX, TX], pos: [3 * TX, 12.5 * TX, 2 * TX], color: pal('ink.line') },
-    { size: [6 * TX, 4 * TX, 0.5 * TX], pos: [0, 9 * TX, 2.75 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-1.5 * TX, 9 * TX, 3.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [1.5 * TX, 9 * TX, 3.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-  ],
+  model: shouldsLight,
+  surface: '01L',
 });

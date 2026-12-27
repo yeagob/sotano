@@ -181,9 +181,9 @@ describe('the hand: a choice among six or more carried items', () => {
     p.select(5);
     expect(p.active).toBe(rebirth);
     p.cycle(1);
-    expect(p.activeIndex).toBe(0);
+    expect(p.active).toBe(MAT.stone);
     p.cycle(-1);
-    expect(p.activeIndex).toBe(5);
+    expect(p.active).toBe(rebirth);
   });
 
   it('keeps the choice on its item when an item before it leaves the hand', () => {

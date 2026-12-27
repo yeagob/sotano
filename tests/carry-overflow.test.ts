@@ -13,12 +13,12 @@ describe('capacity reductions', () => {
     expect(stats.reach).toBeCloseTo(4 * 0.85);
     expect(stats.throw).toBeCloseTo(0.85);
   });
-  it('drops the newest excess regardless of the selected slot and retains charge', () => {
+  it('drops the excess from the back of the queue, keeps the active item and retains charge', () => {
     const p = new Player();
     p.gain(1); p.gain(2, 1); p.gain(3, 2); p.select(0);
     const out: [unknown, number][] = [];
     expect(p.releaseOverflow(1, (item, charge) => { out.push([item, charge]); return true; })).toBe(2);
-    expect(out).toEqual([[3,2],[2,1]]);
+    expect(out).toEqual([[2,1],[3,2]]);
     expect(p.hand).toEqual([1]);
     expect(p.activeIndex).toBe(0);
   });
@@ -29,6 +29,6 @@ describe('capacity reductions', () => {
     expect(p.chargeAt(1)).toBe(2);
     const out: unknown[] = [];
     expect(p.releaseOverflow(1, item => { out.push(item); return true; })).toBe(1);
-    expect(out).toEqual([2]);
+    expect(out).toEqual([1]);
   });
 });

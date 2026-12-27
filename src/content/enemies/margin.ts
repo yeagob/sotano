@@ -1,7 +1,7 @@
 import { phrase, field, clearLine } from '../../enemies/choreography';
-import { pal } from '../palette';
+import { marginLight } from './margin-light';
 import { emitter } from '../../enemies/behaviours';
-import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const note = (e: Enemy, ctx: EnemyCtx) => {
   const t = ctx.target(e);
@@ -42,21 +42,6 @@ export default defineEnemy({
       if (ctx.safe(e, x, b.y + 0.02, z)) field(e, ctx, x, z, lead, 1.05, 'slow', 2.6);
     }
   }),
-  model: [
-    { size: [8 * TX, 24 * TX, 5 * TX], pos: [0, 14 * TX, 0], color: pal('paper.base'), name: 'body' },
-    { size: [10 * TX, 5 * TX, 5 * TX], pos: [-TX, 27 * TX, 0], color: pal('paper.hi') },
-    { size: [2 * TX, 29 * TX, 2 * TX], pos: [-4 * TX, 15 * TX, 3 * TX], color: pal('paper.dark') },
-    { size: [9 * TX, 4 * TX, 6 * TX], pos: [0, 2 * TX, 0], color: pal('paper.dark') },
-    { size: [4 * TX, 4 * TX, 0.5 * TX], pos: [0, 27 * TX, 2.75 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [0, 27 * TX, 3.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [5 * TX, TX, 0.5 * TX], pos: [0.5 * TX, 8 * TX, 3 * TX], color: pal('ink.line') },
-    { size: [3 * TX, 2 * TX, 3 * TX], pos: [4.5 * TX, 9 * TX, 0], color: pal('paper.dark') },
-    { size: [5 * TX, TX, 0.5 * TX], pos: [0.5 * TX, 12 * TX, 3 * TX], color: pal('ink.line') },
-    { size: [3 * TX, 2 * TX, 3 * TX], pos: [4.5 * TX, 13 * TX, 0], color: pal('paper.dark') },
-    { size: [5 * TX, TX, 0.5 * TX], pos: [0.5 * TX, 16 * TX, 3 * TX], color: pal('ink.line') },
-    { size: [3 * TX, 2 * TX, 3 * TX], pos: [4.5 * TX, 17 * TX, 0], color: pal('paper.dark') },
-    { size: [5 * TX, TX, 0.5 * TX], pos: [0.5 * TX, 20 * TX, 3 * TX], color: pal('ink.line') },
-    { size: [3 * TX, 2 * TX, 3 * TX], pos: [4.5 * TX, 21 * TX, 0], color: pal('paper.hi') },
-    { size: [TX, 21 * TX, 0.5 * TX], pos: [-2 * TX, 15 * TX, 3 * TX], color: pal('ink.line') },
-  ],
+  model: marginLight,
+  surface: '01L',
 });

@@ -22,8 +22,12 @@ describe('the way down asks a toll', () => {
     expect(handTollIds([])).toEqual([]);
   });
 
-  it('asks one thing from the first level, one more each level, five from floor 4', () => {
-    for (let k = 0; k <= 4; k++) expect(tollOf(k), `floor ${k}`).toEqual({ count: k + 1, practices: false });
+  it('asks nothing on the Roots, whose hole is open from the start', () => {
+    expect(tollOf(0)).toBeNull();
+  });
+
+  it('asks two things on floor 1, one more each level, five from floor 4', () => {
+    for (let k = 1; k <= 4; k++) expect(tollOf(k), `floor ${k}`).toEqual({ count: k + 1, practices: false });
   });
 
   it('asks practices from floor 5 on: one, two, three and four', () => {

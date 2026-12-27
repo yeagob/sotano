@@ -2,7 +2,7 @@
 
 Up: [not-built levels](README.md) · Status: open.
 
-The way down from each floor has a toll (see [TOLL](../../built/levels/floors/TOLL.md)). The build asks floors 0 to 4 for things from the hand, keys, bombs and hearts, and floors 5 to 8 for practices. The owner's text puts the first practice on the sixth level, which the build reads as floor 5. A sentence elsewhere in the same text says "on the fifth, one practice", which would move it to floor 4.
+The way down from each floor has a toll (see [TOLL](../../built/levels/floors/TOLL.md)). The build asks nothing on floor 0, floors 1 to 4 for things from the hand, keys, bombs and hearts, and floors 5 to 8 for practices. The owner's text puts the first practice on the sixth level, which the build reads as floor 5. A sentence elsewhere in the same text says "on the fifth, one practice", which would move it to floor 4.
 
 ## The two readings
 
@@ -18,4 +18,4 @@ The way down from each floor has a toll (see [TOLL](../../built/levels/floors/TO
 
 1. Does practice-tolling begin on floor 4 (the fifth level) or on floor 5 (the sixth level)?
 2. Does floor 5's great pit ask one practice (the build) or none?
-3. Is the count of floors 0 to 4 (one to five things) the owner's intent, or should it match the practice count?
+3. Is the count of floors 1 to 4 (two to five things) the owner's intent, or should it match the practice count?

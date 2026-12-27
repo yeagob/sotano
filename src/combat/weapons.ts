@@ -53,7 +53,8 @@ export interface WeaponHost {
   targets(): WeaponTarget[];
   /** Optional placement on a beam contact; returning true ends this activation's copy budget. */
   affirmBeam?(hit: VoxelHit): boolean;
-  hit(id: number, damage: number, kx: number, kz: number, source: string, intent?: IntentSpec): void;
+  shield?(from: THREE.Vector3, to: THREE.Vector3): { id: number; at: THREE.Vector3 } | null;
+  hit(id: number, damage: number, kx: number, kz: number, source: string, intent?: IntentSpec, at?: THREE.Vector3): void;
   /** Transform a reflected beam with the same rebound hooks as a projectile. */
   bounced?(event: IntentBounce): void;
   /** Notify the first contact with a block during this cast. */
@@ -319,6 +320,20 @@ export function beamRays(shape: BeamShape, eye: THREE.Vector3, _forward: THREE.V
 }
 
 export interface BeamPath { points: THREE.Vector3[]; hit: VoxelHit | null }
+
+export function clipAtShield(path: BeamPath, shield: (a: THREE.Vector3, b: THREE.Vector3) => { id: number; at: THREE.Vector3 } | null): { id: number; at: THREE.Vector3 } | null {
+  const pts = path.points;
+  for (let k = 0; k + 1 < pts.length; k++) {
+    const met = shield(pts[k], pts[k + 1]);
+    if (!met) continue;
+    pts.length = k + 1;
+    const last = pts[k];
+    pts.push(met.at.distanceToSquared(last) > 1e-6 ? met.at.clone() : last.clone().add(new THREE.Vector3(0, 0, 1e-3)));
+    path.hit = null;
+    return met;
+  }
+  return null;
+}
 
 export function beamPath(
   origin: THREE.Vector3, dir: THREE.Vector3, reach: number, homing: number, speed: number,
@@ -665,6 +680,7 @@ export class Beam implements Weapon {
         (x, y, z) => !current.ignore.has(`${x},${y},${z}`) && (solid(x, y, z) ||
           (current.spec.tags.has(SPECTRAL_INTENT) && !!this.host.spectralBoundary?.(x, y, z))),
         (p, d) => this.aimAt(p, d, targets));
+      const ward = this.positive ? null : clipAtShield(actual, (a, b) => this.host.shield?.(a, b) ?? null);
       const pts = actual.points, hit = actual.hit;
       // Match intention pierce: classify the struck material before burn or aura mutates it.
       const pierceable = hit && current.spec.pierce > 0 &&
@@ -698,6 +714,11 @@ export class Beam implements Weapon {
             }
           }
         }
+      }
+      if (ward && !current.seen.has(ward.id)) {
+        current.seen.add(ward.id);
+        const impact = current.spec.flightDamage ? { ...current.spec, damage: flightDamage(current.spec, current.flown + distance) } : current.spec;
+        this.host.hit(ward.id, impact.damage, tangent.x, tangent.z, 'beam', impact, ward.at);
       }
       for (const t of targets) {
         if (current.seen.has(t.id)) continue;
@@ -1067,12 +1088,14 @@ export class GreatCut implements Weapon {
     const eye = this.host.eye(), d = this.dir(this.angle);
     const from = eye.clone().addScaledVector(UP, -0.45);
     const w = 0.2 * Math.max(1, this.spec.reach / 9);
+    const met = this.spec.polarity === 'positive' ? null : this.host.shield?.(eye, eye.clone().addScaledVector(d, this.spec.reach)) ?? null;
+    const long = met ? Math.max(0.6, eye.distanceTo(met.at)) : this.spec.reach;
     for (const [m, k] of [[this.blade, 1], [this.halo, 1.8]] as const) {
       m.position.copy(from);
       m.lookAt(from.clone().add(d));
       m.rotateY(Math.PI);
       // a long edge seen from just above: narrow across, a little thicker up and down
-      m.scale.set(w * k, w * 0.5 * k, this.spec.reach);
+      m.scale.set(w * k, w * 0.5 * k, long);
       m.visible = true;
     }
   }

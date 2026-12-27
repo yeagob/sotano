@@ -6,8 +6,8 @@
 
 import * as THREE from 'three';
 import { pal } from '../../content/palette';
-import { buildModel } from '../../entities/enemies';
-import type { EnemyDef, ModelPart } from '../../enemies/types';
+import { buildCreature } from '../../sky/render/plush';
+import type { ModelPart } from '../../enemies/types';
 import { koalaDeity } from '../../sky/creatures/deities/koala';
 import { koalaMinion } from '../../sky/creatures/minions/koala';
 import type { Parts } from '../../sky/types';
@@ -30,7 +30,7 @@ function render(s: Shot, w: number, h: number): HTMLCanvasElement {
   slab.position.set(0, -0.5, 0);
   scene.add(slab);
 
-  const built = buildModel({ model: [...s.parts] } as unknown as EnemyDef);
+  const built = buildCreature(s.parts);
   const parts = new Map<string, THREE.Object3D>();
   for (const [name, objs] of built.parts) if (objs[0]) parts.set(name, objs[0]);
   s.pose(parts);

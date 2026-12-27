@@ -5,9 +5,9 @@ import { defineItem } from '../../items/types';
 // Game.fire() starts each shot from that side. Every hook on `fire` still applies to every shot.
 export default defineItem({
   id: 'bilateral',
-  name: 'Bilateral Stimulation',
+  name: 'Little Dance',
   description: 'Sway slowly and let your weight shift from side to side. That is how the small dance begins.',
-  effect: 'Before other bonuses, fire rate ×2. Your hands take turns and your practices apply to every shot.',
+  effect: 'Before other bonuses, fire rate ×1.5. Your hands take turns and your practices apply to every shot.',
   pools: { treasure: 1 },
   tags: ['sacral', 'body', 'intent'],
   color: pal('path.body.glow'),
@@ -66,7 +66,7 @@ export default defineItem({
     palette: { 'a': 0x3b3043, 'b': 0xb074fa, 'c': 0xd5b3ff, 'd': 0xede4d0 },
   },
   stats: [
-    { stat: 'fireRate', layer: 'mul', value: 2 },
+    { stat: 'fireRate', layer: 'mul', value: 1.5 },
     { stat: 'twinCast', layer: 'add', value: 1 },
   ],
 });

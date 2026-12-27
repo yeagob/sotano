@@ -14,7 +14,7 @@ const SEEDS = [13, 7932, 15851];
 describe('deep pacing (#488)', () => {
   it('is enabled in the current generation, and leaves generation 63 untouched', () => {
     expect(QUIET_DEEP_GENERATION).toBe(64);
-    expect(GEN_VERSION).toBe(PRACTICES_REVIEW_GENERATION);
+    expect(GEN_VERSION).toBeGreaterThan(PRACTICES_REVIEW_GENERATION);
     expect(usesQuietDeep(GEN_VERSION)).toBe(true);
     expect(usesQuietDeep(QUIET_DEEP_GENERATION - 1)).toBe(false);
     for (const seed of SEEDS) {

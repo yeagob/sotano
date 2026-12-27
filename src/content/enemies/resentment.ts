@@ -1,7 +1,7 @@
 import { grudgeTrail } from '../../enemies/variations';
-import { pal } from '../palette';
+import { resentmentLight } from './resentment-light';
 import { chase } from '../../enemies/behaviours';
-import { birthHp, defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { birthHp, defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const GROWTH_EVERY = 6;
 const walk = chase({});
@@ -40,19 +40,6 @@ export default defineEnemy({
   maxFloor: 4,
   drops: { heart: 0.1 },
   behaviour: grudgeTrail(grudge),
-  model: [
-    { size: [11 * TX, 9 * TX, 7 * TX], pos: [0, 5 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [10 * TX, 6 * TX, 6 * TX], pos: [-TX, 10 * TX, 0], color: pal('husk.doubt.base') },
-    { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [-TX, 10 * TX, 3.25 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-3 * TX, 10 * TX, 3.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [TX, 10 * TX, 3.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [10 * TX, 2 * TX, 8 * TX], pos: [0, 6 * TX, TX], color: pal('husk.doubt.hi') },
-    { size: [2 * TX, 5 * TX, 3 * TX], pos: [5 * TX, 8 * TX, 0], color: pal('cold.dim'), rot: [0, 0, -0.52] },
-    { size: [12 * TX, 2 * TX, 9 * TX], pos: [TX, 3.5 * TX, TX], color: pal('husk.doubt.base') },
-    { size: [2 * TX, 5 * TX, 3 * TX], pos: [6 * TX, 6 * TX, 0], color: pal('cold.dim'), rot: [0, 0, -0.52] },
-    { size: [14 * TX, 2 * TX, 10 * TX], pos: [2 * TX, TX, TX], color: pal('cold.dim') },
-    { size: [2 * TX, 5 * TX, 3 * TX], pos: [7 * TX, 4 * TX, 0], color: pal('cold.dim'), rot: [0, 0, -0.52] },
-    { size: [2 * TX, 6 * TX, 3 * TX], pos: [3 * TX, 10 * TX, 0], color: pal('cold.rim'), rot: [0, 0, -0.37] },
-    { size: [3 * TX, 7 * TX, 4 * TX], pos: [-6 * TX, 4 * TX, TX], color: pal('husk.doubt.hi'), rot: [0, 0, 0.45] },
-  ],
+  model: resentmentLight,
+  surface: '01L',
 });

@@ -370,21 +370,22 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(Math.hypot(w.emerge[0] - b.x, w.emerge[1] - b.z)).toBeCloseTo(24);
   });
 
-  it('imports an obsolete v50 file: its progress merges, its run is discarded, and play stays on the current generation (issue #944)', T, async () => {
+  it('imports a v50 file: its progress merges and its run wakes in the clouds of the current generation (#1283)', T, async () => {
     const { readFileSync } = await import('node:fs');
     const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v50.rootsave'));
     if (!decoded.ok) throw Error('historical fixture must decode');
-    expect(runFromPart(decoded.run)!.header.genVersion).toBe(50);
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(9), store, runs);
     const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
     if (step.kind !== 'ready') throw Error('the v50 file must still merge its progress');
-    expect(step.run).toBeNull();
-    expect(step.plan.run).toBe('runDiscarded');
-    expect(step.ask).toBe(false);
-    expect(applyImport(step, { game: first.g, metaStore: store, autosave: first.autosave, runUnderWay: false })).toEqual({ key: 'save.runDiscarded' });
+    expect(step.plan.run).toBe('replace');
+    expect(step.run!.header.genVersion).toBe(GEN_VERSION);
+    expect(applyImport(step, { game: first.g, metaStore: store, autosave: first.autosave, runUnderWay: false })).toEqual({ run: step.run });
+    expect(await resumeSaved(step.run!, { game: first.g, autosave: first.autosave, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
     expect(first.g.seedLabel).toMatch(new RegExp(`v${GEN_VERSION}$`));
-    expect(await runs.read()).toBeNull();
+    expect((first.g as Any).realm).toBe('sky');
+    await first.autosave.flush();
+    expect((await runs.read())!.header).toMatchObject({ genVersion: GEN_VERSION, runId: step.run!.header.runId });
   });
 
   it('checkpoints a tame ride only after dismount and safe exit, keeping tame state on Continue', T, async () => {
@@ -908,7 +909,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(await runs.read()).toBeNull();
   });
 
-  it('an obsolete-generation run is not offered as Continue and stays behind the replace question (issue #944)', T, async () => {
+  it('an older header over a body that disagrees is not offered, and its bytes stay behind the replace question (#944, #1283)', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();
     const { g, autosave } = await game('ABCD-EFGH', store, runs);
@@ -1078,6 +1079,7 @@ async function cartographerGame() {
   const leave = (at = g, actor = enemy) => {
     at.player.spawnAt(actor.body.x + 3, actor.body.y, actor.body.z);
     at.player.body.onGround = true;
+    at.room = -99;
     at.updatePresences();
   };
   return { ...first, live: g, hud: cartographerDialog(first.g), enemy, floor, room, store, runs, approach, leave };

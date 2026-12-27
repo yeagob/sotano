@@ -187,6 +187,7 @@ export const PALETTE = {
   'el.ember.hot': '#FFD070', 'el.ember.dead': '#5A1A0A', 'el.smoke': '#2B2522',
 
   // Projection husks (DECISIONS §8.8–8.10): dark husks near-black with a cold rim; the Lectern's cold paper.
+  'husk.distraction.dark': '#6027B5', 'husk.distraction.base': '#9148E8', 'husk.distraction.hi': '#BD89FF',
   'husk.doubt.dark': '#1A1520', 'husk.doubt.base': '#262030', 'husk.doubt.hi': '#352C42',
   'husk.panic.dark': '#16100E', 'husk.panic.base': '#1F1714', 'husk.panic.hi': '#2E2219',
   'paper.dark': '#8C93A0', 'paper.base': '#C9CFD8', 'paper.hi': '#E4E8EE',

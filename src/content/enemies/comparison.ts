@@ -1,6 +1,6 @@
 import { phrase, lane } from '../../enemies/choreography';
-import { pal } from '../palette';
-import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { comparisonLight } from './comparison-light';
+import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const keep: Behaviour = {
   name: 'keep',
@@ -38,22 +38,6 @@ export default defineEnemy({
     reach: 7.5, tell: 0.64, recover: 1.45, move: 'orbit', queued: true,
     action(e, ctx, { t }, lead) { lane(e, ctx, t, lead, 7.5, 4, 0.19); }
   }),
-  model: [
-    { size: [12 * TX, 6 * TX, 7 * TX], pos: [0, 3 * TX, 0], color: pal('mat.obsidian.dark'), name: 'body' },
-    { size: [5 * TX, 18 * TX, 6 * TX], pos: [-3 * TX, 11 * TX, 0], color: pal('mat.obsidian.hi') },
-    { size: [6 * TX, TX, 7 * TX], pos: [-3 * TX, 20 * TX, 0], color: pal('cold.dim') },
-    { size: [4 * TX, 4 * TX, 0.5 * TX], pos: [-3 * TX, 17 * TX, 3.75 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-3 * TX, 17 * TX, 4.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [3 * TX, TX, 0.5 * TX], pos: [-4 * TX, 5 * TX, 3.5 * TX], color: pal('cold.dim') },
-    { size: [3 * TX, TX, 0.5 * TX], pos: [-4 * TX, 10 * TX, 3.5 * TX], color: pal('cold.dim') },
-    { size: [5 * TX, 30 * TX, 6 * TX], pos: [3 * TX, 17 * TX, 0], color: pal('mat.obsidian.hi') },
-    { size: [6 * TX, TX, 7 * TX], pos: [3 * TX, 32 * TX, 0], color: pal('cold.dim') },
-    { size: [4 * TX, 4 * TX, 0.5 * TX], pos: [3 * TX, 29 * TX, 3.75 * TX], color: pal('ink.void') },
-    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [3 * TX, 29 * TX, 4.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [3 * TX, TX, 0.5 * TX], pos: [4 * TX, 5 * TX, 3.5 * TX], color: pal('cold.dim') },
-    { size: [3 * TX, TX, 0.5 * TX], pos: [4 * TX, 10 * TX, 3.5 * TX], color: pal('cold.dim') },
-    { size: [3 * TX, TX, 0.5 * TX], pos: [4 * TX, 15 * TX, 3.5 * TX], color: pal('cold.dim') },
-    { size: [3 * TX, TX, 0.5 * TX], pos: [4 * TX, 20 * TX, 3.5 * TX], color: pal('cold.dim') },
-    { size: [3 * TX, TX, 0.5 * TX], pos: [4 * TX, 25 * TX, 3.5 * TX], color: pal('cold.dim') },
-  ],
+  model: comparisonLight,
+  surface: '01L',
 });

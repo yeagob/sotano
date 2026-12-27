@@ -158,14 +158,14 @@ describe('a positive intention that reaches a presence starts its interaction (i
     expect(far.tags.has('answering')).toBe(false);
   });
 
-  it('a declined offer is not restarted by an intention (the approach guard holds)', T, async () => {
+  it('a declined offer is asked again when a positive intention reaches the presence', T, async () => {
     const g = await freshGame(), x = g as Any;
     const e = spawnPresence(x, 'mender', 1.0, 0);
     giveMenderParts(x);
     walkFar(x);
     e.tags.add('offer-declined');
     x.hearPresences(e.body.x + 1.0, e.body.y, e.body.z, 'positive', {});
-    expect(x.pendingPresenceOffer).toBeNull();
+    expect(x.pendingPresenceOffer?.enemyId).toBe(e.id);
   });
 });
 

@@ -4,9 +4,10 @@
 
 Built and the reference implementation for offering parts to a Presence. Floors 1 to 5, one per floor, in a quiet room. Code: `src/content/presences/listener.ts`, placed by `src/content/presences/index.ts`; its reward is rolled by `src/content/tables/heart-gifts.ts` when the offered heart is accepted. A run meets up to five Listeners, one on each Tree floor. Each drops its reward and leaves at once, in the frame the drop appears (#65, #84, #141).
 
-The Listener is a pale stone figure of bone, a tall column with a paper-coloured head and two small side plates. It is the first presence the player meets, and what it offers is being heard. It asks nothing and orders nothing.
+The Listener is a calm robed figure of bone whose head is a heart formed by two ears joined (V2, approved by the owner on 27 December 2026). The upper curve of each ear is one lobe of the heart, and the two earlobes meet in the point below. Warm copper folds inside each rim, with the small flap over the canal beside the seam, make them read as ears. It has no eyes and no mouth. Its hands rest folded in its sleeves. At rest it tilts its head and turns one ear, then the other. When a positive intention reaches it, it leans in and the heart beats once, softly. After a negative one it bows, turns a little away and folds both ears inwards. When it leaves, the robe sinks into its base until only the heart is left, and then that goes too. It is the first presence the player meets, and what it offers is being heard. It asks nothing and orders nothing.
 
 - **Pattern:** being heard.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-listener).
 - **Health:** one point, which nothing removes.
 - **Answers to:** positive intentions only. A negative intention cannot silence it, because it leaves with its drop; the silence rule applies to the presences that stay (see Silence).
 

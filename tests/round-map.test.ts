@@ -12,6 +12,7 @@ import { BALL_R } from '../src/world/branches';
 import { floorY, SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TRUNK_WALL } from '../src/world/tree';
 import { VoxelWorld } from '../src/world/world';
+import { HomeMeetings } from '../src/game/home-meetings';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -155,7 +156,7 @@ describe('which map shows (Game.roundMap)', () => {
     const port = terrain.biomes.village;
     for (const offset of [-15, 15]) {
       const g = game(port.x - 45, SURFACE_Y - 4, port.z + offset);
-      Object.assign(g, { dw, world: dw });
+      Object.assign(g, { dw, world: dw, homeMeetings: new HomeMeetings() });
       Object.assign(g.player, { eyeHeight: 1.5 });
       expect(terrain.voidAt(g.player.body.x, g.player.body.z)).toBe(true);
       expect(g.elementAt(g.player.body.x, g.player.body.y + g.player.eyeHeight, g.player.body.z)?.key).toBe('water');

@@ -1,7 +1,7 @@
-import { pal } from '../palette';
+import { impostorJoints, impostorLight, impostorMotion } from './impostor-light';
 import { charge, emitter, phased, wobble } from '../../enemies/behaviours';
 import { evasive } from '../../enemies/evade';
-import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
+import { defineEnemy, type Enemy, type EnemyCtx } from '../../enemies/types';
 
 const pretend = (e: Enemy, ctx: EnemyCtx) => {
   const ids = ['doubt', 'critic', 'panic'];
@@ -30,12 +30,8 @@ export default defineEnemy({
       emitter({ follow: { speed: 1.2, keep: 4 }, every: 2.4, shot: (e, ctx) => ctx.strike(e, { lead: 0.6, live: 0.3, damage: 8, shape: { kind: 'ring', x: e.body.x, y: e.body.y, z: e.body.z, r: 0.5, grow: 4, width: 0.6, height: 1.5 } }) }),
     ],
   }), { kind: 'blink', dist: 7, tell: 0.35, seconds: 0.45, cooldown: 2.2 }),
-  model: [
-    { size: [18 * TX, 30 * TX, 4 * TX], pos: [0, 16 * TX, 0], color: pal('brass.dark'), name: 'body' },
-    { size: [14 * TX, 26 * TX, 2 * TX], pos: [0, 16 * TX, 2 * TX], color: pal('ink.void') },
-    { size: [10 * TX, 2 * TX, TX / 2], pos: [0, 10 * TX, 2.25 * TX], color: pal('paper.base') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-2 * TX, 22 * TX, 2.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [2 * TX, 22 * TX, 2.5 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [4 * TX, 6 * TX, 4 * TX], pos: [0, 12 * TX, -1 * TX], color: pal('husk.doubt.hi') },
-  ],
+  model: impostorLight,
+  joints: impostorJoints,
+  motion: impostorMotion,
+  surface: '01L',
 });

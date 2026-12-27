@@ -1,4 +1,5 @@
 import { MAT } from '../content/materials';
+import type { PresenceHome } from './presence-homes';
 
 /** Integer, inclusive world bounds. d is a cell offset from SURFACE_Y; -1 in at() leaves base terrain alone. */
 export interface Structure {
@@ -42,7 +43,8 @@ export interface OuterLandmarkContext {
   ground(x: number, z: number): number;
 }
 
-export type OuterLandmarkFactory = (ctx: OuterLandmarkContext) => OuterLandmarks;
+export interface LandmarkHomes { readonly homes: readonly PresenceHome[]; readonly camp?: Structure }
+export type OuterLandmarkFactory = (ctx: OuterLandmarkContext) => OuterLandmarks & { readonly presences?: LandmarkHomes };
 
 const cellKey = ({ x, d, z }: LandmarkPoint) => `${x},${d},${z}`;
 export const isOuterAnchorId = (id: string) => /^(port|desert|mountain|ice):[a-z0-9][a-z0-9:-]{0,62}$/.test(id);
