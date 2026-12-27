@@ -52,6 +52,7 @@ From the tree above, through the nine circles in their order, down to the silenc
 
 The pictures name the rooms and hint at the depths. The Vigil says that this is a dream, what death means and what the goal is. The chalk shows how to play. No line is said twice.
 
-## Owed
+## The images
 
-The twenty-two pictures: eleven views of the finished rooms and eleven paintings.
+- **The eleven paintings** are drawn by `python3 tools/home-paintings/paint.py <folder>`: 192 x 108 pixels scaled by five, palette tokens only, one small warm light in almost every one. Proposed, waiting for the owner.
+- **The eleven views of the rooms** come from the finished house (#1287). Owed.
