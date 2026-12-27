@@ -40,6 +40,7 @@ const out = n => { const d = path.join(__dirname, process.env.DIR ?? 'f', n); fs
           for (let i = 0; i < 3000 && w.state === 'telegraph'; i++) g.step(1 / 60);
           return [n, w.state, g.player.yaw];
         }));
+        await ev(async () => { const g = S.game, b = g.player.body, p = [b.x, b.y, b.z]; for (let i = 0; i < 90; i++) { [b.x, b.y, b.z] = cam; const h = g.worm.head; look(h.x, h.y + 3, h.z); g.frame(0.0001); [b.x, b.y, b.z] = p; await new Promise(q => setTimeout(q, 60)); } });
         let file = out('worm-breach');
         for (let i = 0; i < Math.min(LIMIT, 150); i++) await grab(file(i), `(g)=>{g.player.hp=g.maxHp;for(let k=0;k<2;k++)g.step(1/60);const b=g.player.body,p=[b.x,b.y,b.z];b.x=cam[0];b.y=cam[1];b.z=cam[2];const h=g.worm.segments[0]??g.worm.head;look(h.x,h.y+3,h.z,${i}?.12:1);g.frame(0.0001);b.x=p[0];b.y=p[1];b.z=p[2]}`);
         console.log('ride', await ev(() => {

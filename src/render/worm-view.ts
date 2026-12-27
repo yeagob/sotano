@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { pal, type PalToken } from '../content/palette';
 import { WORM, type SandWorm } from '../entities/sand-worm';
 import {
-  BODY, GAP, HEAD, JOINT, JOINT_INSET, JOINT_TOKEN, LIP, MOUTH_HALF, MOUTH_RECESS, MOUTH_TOKEN, PLATE_DRAWN,
+  BODY, GAP, HEAD, JOINT, JOINT_INSET, JOINT_TOKEN, LIP, MOUTH_HALF, MOUTH_RECESS, MOUTH_TOKEN, PLATE_DRAWN, plateScale,
   TOOTH_TOKEN, mouthTeeth, jawShut, MARKER_BORDER, MARKER_FILL, MARKER_RING, MARKER_DOT, MARKER_LIFT, MARKER_PULSE_HZ,
 } from './worm-model';
 import { blastRedden, wormCalmShade } from '../game/worm-feedback';
@@ -61,6 +61,7 @@ export class WormView {
         j.position.x = -L / 2 - JOINT / 2;
         g.add(j);
       }
+      g.scale.set(...plateScale(k));
       g.visible = false;
       this.segs.push(g);
       this.group.add(g);

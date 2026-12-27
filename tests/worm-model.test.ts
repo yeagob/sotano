@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE, type PalToken } from '../src/content/palette';
 import { WORM } from '../src/entities/sand-worm';
-import { BODY, GAP, HEAD, JOINT, JOINT_INSET, LIP, MOUTH_HALF, PLATE_DRAWN, TEETH_PER_SIDE, mouthTeeth } from '../src/render/worm-model';
+import { BODY, GAP, HEAD, JOINT, JOINT_INSET, LIP, MOUTH_HALF, PLATE_DRAWN, TEETH_PER_SIDE, mouthTeeth, plateScale } from '../src/render/worm-model';
 import { SandWorm, type WormBody } from '../src/entities/sand-worm';
 
 function lab(hex: string): [number, number, number] {
@@ -59,6 +59,17 @@ describe('the worm\'s look (#354, owner review)', () => {
     expect(PLATE_DRAWN + JOINT).toBe(WORM.segLen);
     expect(JOINT_INSET).toBeGreaterThan(0.1);
     expect(GAP).toBeGreaterThan(0);
+  });
+
+  it('plates that overlap while it rears share no flank, back or front: each is a little narrower than the one ahead, and the feet stay on it', () => {
+    const plates = Array.from({ length: WORM.segments }, (_, k) => plateScale(k));
+    expect(plates[0]).toEqual([1, 1, 1]);
+    for (let k = 1; k < plates.length; k++) {
+      expect((plates[k - 1][2] - plates[k][2]) * WORM.radius).toBeGreaterThanOrEqual(0.049);
+      expect((plates[k - 1][1] - plates[k][1]) * WORM.radius).toBeGreaterThanOrEqual(0.014);
+      expect((plates[k - 1][0] - plates[k][0]) * PLATE_DRAWN / 2).toBeGreaterThanOrEqual(0.014);
+    }
+    expect((1 - plates[WORM.segments - 1][1]) * WORM.radius).toBeLessThan(0.2);
   });
 
   it('the mouth the explosives enter is where it was: the head\'s front, 1.5 blocks either side of the face, inside a rim of 1', () => {

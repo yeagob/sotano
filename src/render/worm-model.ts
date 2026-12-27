@@ -18,6 +18,13 @@ export const JOINT_INSET = 0.6;
 /** A hair kept between faces that would otherwise touch, so no two faces are ever coplanar. */
 export const GAP = 0.02;
 
+export const TAPER = { flank: 0.05, back: 0.015, length: 0.015 } as const;
+
+export function plateScale(k: number): [number, number, number] {
+  const half = PLATE_DRAWN / 2, R = WORM.radius;
+  return [1 - TAPER.length * k / half, 1 - TAPER.back * k / R, 1 - TAPER.flank * k / R];
+}
+
 /** The body's colours: the pale stone of the desert, a lighter top (ART-GUIDE §2, the world's side). */
 export const BODY = { top: 'limestone.hi', flank: 'limestone.base', belly: 'limestone.dark' } as const satisfies Record<string, PalToken>;
 /** The head's colours: a dark copper, so the head reads apart from the body by hue and value (sotano-art, owner

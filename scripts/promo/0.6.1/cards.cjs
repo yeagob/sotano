@@ -30,6 +30,20 @@ const art = (k, wide, lang) => {
   if (k === 'bestiary') return img(`${wide ? D.h : D.v}/bestiary-${lang}/0000.jpg`, wide ? 'background-size:112% auto;background-position:50% 0' : 'background-size:78% auto;background-position:50% 128px;background-repeat:no-repeat');
   return `<div class="grid ${wide ? 'g5' : 'g2'}">${order.map(w => `<div class="cell">${img(`${D.v}/home-${w}/0010.jpg`, `background-size:100% auto;background-position:50% ${Y[w]}%`)}<b>${J.names[lang][w]}</b></div>`).join('')}</div>`;
 };
+const EDGE = {
+  es: { opening: ['THE ROOTS', 'Presencias', 'Versión 0.6.1'], closing: ['Juega gratis', 'en tu navegador', 'theroots.localplayer.dev'] },
+  en: { opening: ['THE ROOTS', 'Presences', 'Version 0.6.1'], closing: ['Play free', 'in your browser', 'theroots.localplayer.dev'] },
+};
+const edge = (kind, lang, w, h) => {
+  const [a, c, d] = EDGE[lang][kind], u = w / (w > h ? 1920 : 1080), m = kind === 'opening';
+  return `<!doctype html><meta charset=utf8><style>
+@font-face{font-family:P;src:url('${url('fonts/pixelify.ttf')}')}@font-face{font-family:I;src:url('${url('fonts/Inter-Bold.otf')}')}
+*{box-sizing:border-box;margin:0}body{width:${w}px;height:${h}px;background:#0e0b10;overflow:hidden;position:relative;color:#ede4d0;text-align:center}
+.bg{position:absolute;inset:${-20 * u}px;background:url('${url('umbral-bg.png')}') 50% 100%/cover;filter:blur(${5 * u}px) brightness(.6)}
+.box{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${30 * u}px;padding:${60 * u}px}
+.a{font:400 ${(m ? 70 : w > h ? 150 : 130) * u}px/1 P;color:${m ? '#ede4d0' : '#f2c14e'};letter-spacing:${m ? 10 * u : 0}px}.c{font:400 ${(m ? (w > h ? 190 : 160) : 84) * u}px/1 P;color:${m ? '#f2c14e' : '#ede4d0'}}.l{width:${220 * u}px;height:${7 * u}px;background:#f2c14e}.d{font:700 ${(m ? 50 : 58) * u}px/1.2 I;color:#ede4d0}
+</style><div class=bg></div><div class=box><div class=a>${a}</div><div class=c>${c}</div><div class=l></div><div class=d>${d}</div></div>`;
+};
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--allow-file-access-from-files'] });
   for (const lang of ['es', 'en']) for (const [s, [w, h]] of Object.entries(SZ)) {
@@ -47,6 +61,12 @@ const art = (k, wide, lang) => {
 .foot{display:flex;justify-content:space-between;margin-top:${wide ? 18 : 26}px;font:700 ${wide ? 23 : 26}px I;color:#c4b8a3}.ver{position:absolute;top:${wide ? 36 : 44}px;left:${wide ? 70 : 60}px;font:400 ${wide ? 32 : 38}px P;background:#0e0b10d9;color:#ede4d0;padding:9px 18px;border-left:6px solid #f2c14e}
 </style><div class=art>${art(k, wide, lang)}</div>${k === 'presences' || k === 'sky' ? '' : '<div class=shade></div>'}${k === 'presences' ? '' : `<div class=ver>THE ROOTS · ${T[lang].ver}</div>`}<div class=txt><h1>${title}</h1><p>${text}</p><div class=foot><span>${k === 'presences' ? 'THE ROOTS · ' + T[lang].ver : T[lang].free}</span><span>theroots.localplayer.dev</span></div></div>`);
       await p.goto(url('card.html')); await p.waitForTimeout(400); await p.screenshot({ path: `cards/${lang}/${s}/${i + 1}-${k}.png` });
+    }
+  }
+  for (const lang of ['es', 'en']) for (const [dir, w, h] of [['x-16x9', 1600, 900], ['instagram-4x5', 1080, 1350], ['video-h', 1920, 1080], ['video-v', 1080, 1920]]) {
+    fs.mkdirSync(`cards/${lang}/${dir}`, { recursive: true }); const p = await b.newPage({ viewport: { width: w, height: h } });
+    for (const [kind, n] of [['opening', 0], ['closing', 7]]) {
+      fs.writeFileSync('edge.html', edge(kind, lang, w, h)); await p.goto(url('edge.html')); await p.waitForTimeout(300); await p.screenshot({ path: `cards/${lang}/${dir}/${n}-${kind}.png` });
     }
   }
   await b.close();

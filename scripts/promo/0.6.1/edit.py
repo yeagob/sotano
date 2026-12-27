@@ -6,21 +6,26 @@ if not os.path.isdir(F): F = os.environ.get('SRC', 'f')
 def dur(f): return float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]))
 vo = [f'vo/{lang}-{i}.wav' for i in range(8)]; voiced = all(map(os.path.exists, vo))
 order = ['gardener', 'mender', 'child', 'elder', 'cartographer', 'listener', 'echo', 'boundary', 'trickster', 'wanderer']
-clips = [('worm-breach', 0, 96, 0), ('worm-cruise', 0, 84, 1), ('worm-ride', 4, 48, 1), ('worm-steer', 8, 48, 1)]
-clips += [('home-' + w, 3, 42, 2 if i < 5 else 3) for i, w in enumerate(order)]
-clips += [('lion-attack', 60, 48, 4), ('elephant-shield', 4, 66, 4), ('panda-positive', 4, 72, 4), ('cloud', 0, 72, 5), ('fall', 14, 54, 5), ('bestiary-' + lang, 0, 60, 6), ('bestiary-' + lang, 1, 54, 6), ('end', 0, 105, 7)]
+clips = [('opening', 0, 66, -1), ('worm-breach', 0, 96, 0), ('worm-cruise', 0, 84, 1), ('worm-ride', 4, 48, 1), ('worm-steer', 8, 48, 1)]
+clips += [('home-' + w, 0, 42, 2 if i < 5 else 3) for i, w in enumerate(order)]
+clips += [('lion-attack', 60, 48, 4), ('elephant-shield', 4, 66, 4), ('panda-positive', 4, 72, 4), ('cloud', 0, 72, 5), ('fall', 4, 54, 5), ('bestiary-' + lang, 0, 60, 6), ('bestiary-' + lang, 1, 54, 6), ('closing', 7, 84, 7), ('end', 0, 75, 7)]
+CAP = {'worm-breach': 150, 'worm-cruise': 120, 'worm-ride': 60, 'worm-steer': 105, 'lion-attack': 150, 'elephant-shield': 90, 'panda-positive': 90, 'cloud': 100, 'fall': 100}
 if voiced:
     for s in range(8):
-        need = dur(vo[s]) + .45; mine = [k for k, c in enumerate(clips) if c[3] == s]; have = sum(clips[k][2] for k in mine) / 30
-        if need > have and s in (6, 7):
-            k = mine[-1]; clips[k] = (*clips[k][:2], clips[k][2] + int((need - have) * 30) + 1, s)
-        elif need > have: print('LONG', s, need, have)
+        need = int((dur(vo[s]) + .45) * 30) + 1; mine = [k for k, c in enumerate(clips) if c[3] == s]
+        while sum(clips[k][2] for k in mine) < need:
+            free = [k for k in mine if clips[k][1] + clips[k][2] < CAP.get(clips[k][0], 48) or s > 5]
+            if not free: print('LONG', s, need / 30, sum(clips[k][2] for k in mine) / 30); break
+            for k in free: clips[k] = (*clips[k][:2], clips[k][2] + 1, s)
 inp, fl, t, starts, names, shots = [], [], 0, {}, [], []
 for k, (n, a, c, s) in enumerate(clips):
     starts.setdefault(s, t); d = c / 30
     if n == 'end':
         inp += ['-loop', '1', '-framerate', '30', '-t', f'{d}', '-i', f"{R}/{'docs/art/img/branding/the-roots-umbral-master.png' if fmt == 'h' else 'public/marketing/header-9x16-en.png'}"]
         fl.append(f"[{k}:v]scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x0E0B10,fade=t=in:d=0.4,setsar=1,fps=30,format=yuv420p[c{k}]")
+    elif n in ('opening', 'closing'):
+        inp += ['-loop', '1', '-framerate', '30', '-t', f'{d}', '-i', f"cards/{lang}/video-{fmt}/{a}-{n}.png"]
+        fl.append(f"[{k}:v]scale={W*2}:{H*2},zoompan=z='1+.0006*on':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s={W}x{H}:fps=30,fade=t=in:d=0.3,setsar=1,format=yuv420p[c{k}]")
     elif n.startswith('bestiary'):
         inp += ['-loop', '1', '-framerate', '30', '-t', f'{d}', '-i', f"{F}/{n}/{a:04d}.jpg"]
         z = f"zoompan=z='1+.0009*on':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s={W}x{H}:fps=30"
@@ -52,7 +57,7 @@ Format: Layer,Start,End,Style,Text
 """
 ass += ''.join(f'Dialogue: 0,{T(a)},{T(b)},C,{x}\n' for a, b, x in cap)
 ass += ''.join(f'Dialogue: 1,{T(a)},{T(b)},N,{x}\n' for a, b, x in names)
-ass += f"Dialogue: 0,{T(starts[7]+.5)},{T(end)},U,{S['tag'][lang]}\n"
+ass += f"Dialogue: 0,{T(end - 2.2)},{T(end)},U,{S['tag'][lang]}\n"
 open(f'{lang}-{fmt}.ass', 'w').write(ass)
 name = f"the-roots-0.6.1-{'youtube-x' if fmt == 'h' else 'shorts'}-{lang}{'' if voiced else '-sin-voz'}"
 open(f'out/the-roots-0.6.1-{lang}.srt', 'w').write(''.join(f'{i+1}\n{T(a, ",")} --> {T(b, ",")}\n{x}\n\n' for i, (a, b, x) in enumerate(cap + [(starts[7] + .3, end - .2, L[7])])))
