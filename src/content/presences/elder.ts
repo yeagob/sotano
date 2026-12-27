@@ -1,10 +1,13 @@
 import { presenceBase } from './base';
+import { elderJoints, elderLight, elderMotion } from './elder-light';
 
-// The Elder (docs/design/built/presences/ELDER.md). Its body is the Listener's model until it has its own art (the art
-// agent's follow-up); only its identity and words are its own.
 export default {
   ...presenceBase,
   id: 'elder',
   name: 'The Elder',
   pattern: 'What was taught, and what still holds',
+  model: elderLight,
+  joints: elderJoints,
+  motion: elderMotion,
+  surface: '01L' as const,
 };
