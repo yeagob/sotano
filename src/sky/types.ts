@@ -298,7 +298,18 @@ export type CoreState = 'Idle' | 'Watching' | 'Attacking' | 'Recovering' | 'Hurt
 /** Three channels at once (docs/art/DECISIONS.md §8.5): a named part to its extreme pose, a sound. */
 export interface TelegraphSpec { tell: string; pose: string; cue: SkyCue }
 
+export interface DeitySignals {
+  readonly smile: number;
+  readonly block: number;
+  readonly blockFrom: Vec3;
+  readonly warning: string | null;
+  readonly warn: number;
+  readonly strike: number;
+  readonly yaw: number;
+}
+
 export interface AttackDef {
+  tail?: number;
   id: string;
   /** The first stage it is used in. */
   stage: Stage;
@@ -456,6 +467,7 @@ export interface DeityCtx {
   /** The attack being telegraphed or acted now, null between attacks (B3 addition: an animal's rules draw its marks and pose its body during the telegraph). */
   readonly attack?: AttackDef | null;
   pace?(): number;
+  readonly signals?: DeitySignals;
 }
 
 export interface Gait {
@@ -542,7 +554,7 @@ export interface SpiritApi {
 }
 export type SkyCreaturesCtor = new (root: THREE.Group, host: SkyHost, deps: CreatureDeps) => SkyCreaturesApi;
 
-export interface DeityApi {
+export interface DeityApi extends DeitySignals {
   readonly actor: SkyActor;
   readonly def: DeityDef;
   readonly stage: Stage;
