@@ -76,6 +76,7 @@ function rig(over: Partial<DeityDef> = {}, places: Place[] = []): Rig {
   const runnerCalls: { telegraph: number; source: number }[] = [];
   const runner = {
     start: (_h: unknown, _p: unknown, telegraph: number, source: number) => { runnerCalls.push({ telegraph, source }); return runnerCalls.length; },
+    active: () => [],
   } as unknown as HindranceRunnerApi;
   const deps: CreatureDeps = {
     actors, runner, effects: {} as SkyEffectsApi, puff: new Puff(h.host), knock: {} as TowerKnockApi,

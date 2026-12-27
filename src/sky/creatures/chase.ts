@@ -66,6 +66,7 @@ export class Chaser {
   }
 
   get diving(): boolean { return this.phase === 'dive'; }
+  get warning(): number { return this.phase === 'dive' ? Math.min(1, Math.max(0, 1 - this.phaseLeft / this.tell)) : 0; }
   get busy(): boolean { return this.phase !== 'free'; }
 
   hit(view: ChaseView) {
