@@ -10793,7 +10793,7 @@ export class Game {
       b.onGround = false;
       return;
     }
-    if (this.ridingLift !== null && this.liftSpent !== this.ridingLift) sfxWorld.ascendCut();
+    if (this.ridingLift !== null && b.y < floorY(this.ridingLift - 1) - 0.5) sfxWorld.ascendCut();
     this.ridingLift = null;
   }
 
