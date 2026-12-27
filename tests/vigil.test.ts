@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import vigil, { VIGIL_FADES, VIGIL_WELCOME, vigilArrival, type VigilRecord } from '../src/content/presences/vigil';
 import type { Enemy } from '../src/enemies/types';
-import { LAP_SECONDS, LAP_STOPS, lapRoute, VigilLap } from '../src/game/vigil-lap';
+import { HOME_WALK, LAP_SECONDS, LAP_STOPS, lapRoute, VigilLap } from '../src/game/vigil-lap';
 import { VigilKeeper, type VigilHost } from '../src/game/vigil-keeper';
 import { defaultMeta, loadMeta, mergeMeta, resetMeta, saveMeta } from '../src/game/meta';
 import type { FloorResult } from '../src/world/floor';
@@ -64,7 +64,7 @@ describe('the words of an arrival', () => {
 });
 
 describe('the guide in the start room', () => {
-  it('reads its five cards once and offers no lap on that first run', () => {
+  it('reads its four cards once and offers no lap on that first run', () => {
     const { keeper, log, state } = table();
     keeper.arrive(quiet);
     wait(keeper, spawn);
@@ -119,6 +119,39 @@ describe('the guide in the start room', () => {
     expect(log.at(-2)).toBe('back');
     expect(log.at(-1)).toBe('fade in');
     expect(log.filter(l => l === 'fade out')).toHaveLength(still ? 6 : 1);
+  });
+
+  it.each([false, true])('guides the opening west round the house, to the way down and back to the spawn (still views: %s)', still => {
+    const { keeper, log } = table(undefined, still);
+    const said: string[] = [];
+    expect(keeper.guide({ say: line => said.push(line), done: () => said.push('done') })).toBe(true);
+    if (!still) expect(keeper.view).toEqual(keeper.greeting);
+    let last = keeper.view!, t = 0, west = Infinity, south = -Infinity;
+    while (keeper.walking && t < 60) {
+      last = keeper.view!;
+      if (t < 8) west = Math.min(west, last.x);
+      south = Math.max(south, last.z);
+      keeper.step(0.05, false);
+      t += 0.05;
+    }
+    expect(t).toBeLessThanOrEqual(HOME_WALK.seconds + 0.2);
+    expect(west).toBeLessThan(110);
+    expect(south).toBeGreaterThan(96.5);
+    expect(Math.hypot(last.x - 119.5, last.z - 92.5)).toBeLessThan(0.01);
+    expect(last.pitch).toBeCloseTo(0, 2);
+    expect(said).toEqual([...HOME_WALK.stops.map(s => s.line), 'done']);
+    expect(log.filter(l => !l.startsWith('fade'))).toEqual([]);
+  });
+
+  it('leaves the walk at once when the opening is skipped', () => {
+    const { keeper, log } = table();
+    const said: string[] = [];
+    keeper.guide({ say: line => said.push(line), done: () => said.push('done') });
+    keeper.step(0.5, false);
+    keeper.endLap();
+    expect(keeper.walking).toBe(false);
+    expect(said).toEqual([HOME_WALK.stops[0].line]);
+    expect(log).toEqual([]);
   });
 
   it('ends the lap with any key', () => {

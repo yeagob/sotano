@@ -1,7 +1,7 @@
 // Typography, timing and controls of the ending only. The leap, ride and achievement stay in Totality/Game.
 import { onLocaleChange, t } from '../i18n';
 import { CARD_AT } from '../sky/totality/ascension';
-import { finaleFrame, FINALE_LINES, FINALE_MORNING } from '../sky/totality/finale-timing';
+import { finaleFrame, FINALE_LINES, FINALE_MORNING_S } from '../sky/totality/finale-timing';
 import { afterlightEngraving, AFTERLIGHT_LINES, afterlightFrame } from './platinum-afterlight';
 import './illumination-finale.css';
 
@@ -34,7 +34,7 @@ export class IlluminationFinale {
   private readonly lines = FINALE_LINES.map(() => document.createElement('p'));
   private engraving = ornament();
   private pageStart: number | null = null;
-  private readonly morning = [0, 1].map(() => document.createElement('p'));
+  private readonly morning = document.createElement('p');
   private wokeAt: number | null = null;
   private unlisten: (() => void) | null = null;
   private shown = 0;
@@ -84,15 +84,13 @@ export class IlluminationFinale {
     const page = coda ? AFTERLIGHT_LINES : FINALE_LINES;
     for (let i = 0; i < page.length; i++) this.lines[i].textContent = t(page[i].key);
     if (this.shown) this.spoken.textContent = this.lines[this.shown - 1].textContent;
-    for (const p of this.morning) p.textContent = t('sun.finale.morning');
+    this.morning.textContent = t('sun.finale.morning');
   }
 
   step(dt: number) {
     this.t += Math.max(0, dt);
     if (this.wokeAt !== null) {
-      const since = this.t - this.wokeAt;
-      if (since >= FINALE_MORNING.SECOND) this.morning[1].classList.add('drawn');
-      if (since >= FINALE_MORNING.END) this.confirmed = true;
+      if (this.t - this.wokeAt >= FINALE_MORNING_S) this.confirmed = true;
       return;
     }
     const f = this.pageStart === null ? finaleFrame(this.t) : afterlightFrame(this.t - this.pageStart);
@@ -152,11 +150,9 @@ export class IlluminationFinale {
     }
     this.wokeAt = this.t;
     const page = this.chapter.parentElement!;
-    page.replaceChildren(...this.morning, this.spoken);
-    page.classList.add('sun-finale__morning');
-    for (const p of this.morning) p.className = 'sun-finale__line';
-    this.morning[0].classList.add('drawn');
-    this.spoken.textContent = this.morning[0].textContent;
+    page.replaceChildren(this.morning, this.spoken);
+    this.morning.className = 'sun-finale__line drawn';
+    this.spoken.textContent = this.morning.textContent;
     this.root.focus({ preventScroll: true });
     return true;
   }

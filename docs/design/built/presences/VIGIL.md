@@ -19,7 +19,7 @@ In the start room, beside the south door, at x 4.4, z 6.5 of the room, facing th
 
 | Moment | What it does |
 |---|---|
-| The first new run of a save | Five cards, one after another. Confirm reads on; Escape or B closes them all. Read or closed, they do not come back |
+| The first new run of a save | Four cards, one after another. Confirm reads on; Escape or B closes them all. Read or closed, they do not come back |
 | A later new run | At most one line, on a notice that does not stop the player |
 | Continue | Nothing |
 | The player stands within 1.7 blocks, from the second run on | It offers the lap, once a run |
@@ -28,6 +28,10 @@ In the start room, beside the south door, at x 4.4, z 6.5 of the room, facing th
 ## The lap
 
 30 seconds round the ring, through the walls, and back to the same spot. The run does not move while it lasts: no clock, no room visited, nothing saved. Any key, button or tap ends it. With reduced motion it is six still views, five seconds each, with a soft fade between them.
+
+## The guided walk of the opening
+
+38 seconds, for the opening of [#1285](https://github.com/yeagob/sotano/issues/1285): the flame leaves the house, takes the view round the ring by the west, as the chalk footprints go, and sinks until it hovers over the way down. Then the view backs to the spawn and the flame sits in its house again, with no fade. `VigilKeeper.guide()` starts it and hands each line to the opening as it is due; `endLap()` leaves it at once. With reduced motion it is six still views. Nothing calls it yet: the opening is on its own branch.
 
 ## Code and tests
 

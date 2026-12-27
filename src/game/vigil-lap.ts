@@ -12,11 +12,15 @@ const EYE = 2.32;
 const FLAME = 1.5;
 const AIM = 0.55;
 const EDGE = 0.08;
-const STILL = LAP_SECONDS / 6;
+const HOLE_HOVER = 0.5;
+const SINK = 2.6;
 
 const ROUTE = ['roots-hall', 'roots-step', 'roots-dig', 'roots-mend', 'roots-pit', 'roots-bridge', 'roots-seal', 'roots-crates', 'roots-spring', 'roots-gift', 'roots-hall', 'roots-door'];
 
-export const LAP_STOPS: readonly { at: number; for: number; view: number; line: MessageKey }[] = [
+export interface LapStop { at: number; for: number; view: number; line: MessageKey }
+export interface LapScript { seconds: number; travel: number; stops: readonly LapStop[]; back?: number }
+
+export const LAP_STOPS: readonly LapStop[] = [
   { at: 0, for: 4.6, view: 2, line: 'presence.vigil.lap.start' },
   { at: 6, for: 5, view: 8, line: 'presence.vigil.lap.walls' },
   { at: 16, for: 2.8, view: 17.3, line: 'presence.vigil.lap.crates' },
@@ -24,6 +28,19 @@ export const LAP_STOPS: readonly { at: number; for: number; view: number; line: 
   { at: 22.7, for: 3.2, view: 24, line: 'presence.vigil.lap.sanctuary' },
   { at: 26, for: 3.8, view: 28, line: 'presence.vigil.lap.down' },
 ];
+export const HOUSE_LAP: LapScript = { seconds: LAP_SECONDS, travel: LAP_SECONDS, stops: LAP_STOPS };
+
+export const HOME_WALK: LapScript = {
+  seconds: 38, travel: 28, back: 31.6,
+  stops: [
+    { at: 0.4, for: 4, view: 0, line: 'presence.vigil.walk.home' },
+    { at: 5, for: 5, view: 5, line: 'presence.vigil.walk.lap' },
+    { at: 11, for: 5.2, view: 9, line: 'presence.vigil.walk.walls' },
+    { at: 20.5, for: 5, view: 25, line: 'presence.vigil.walk.down' },
+    { at: 27, for: 4, view: 31, line: 'presence.vigil.walk.hole' },
+    { at: 31.6, for: 5.8, view: 38, line: 'presence.vigil.walk.practices' },
+  ],
+};
 
 type Spot = readonly [number, number];
 export interface LapCue { line?: MessageKey; hush?: true; fade?: 'out' | 'in'; done?: true }
@@ -33,9 +50,11 @@ const smooth = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
-export function lapRoute(rooms: readonly Pick<RoomInfo, 'template' | 'x0' | 'z0'>[]): Spot[] | null {
+const WEST_ROUTE = [...ROUTE.slice(0, -1).reverse(), ROUTE[ROUTE.length - 1]];
+
+export function lapRoute(rooms: readonly Pick<RoomInfo, 'template' | 'x0' | 'z0'>[], west = false): Spot[] | null {
   const out: Spot[] = [];
-  for (const name of ROUTE) {
+  for (const name of west ? WEST_ROUTE : ROUTE) {
     const r = rooms.find(q => q.template.startsWith(name));
     if (!r) return null;
     out.push([r.x0 + 6.5, r.z0 + 3.5]);
@@ -69,7 +88,7 @@ export class VigilLap {
   private words = Infinity;
   private dark = false;
 
-  constructor(route: readonly Spot[], private readonly floor: number, private readonly from: Pose, private readonly seat: Spot, private readonly still: boolean) {
+  constructor(route: readonly Spot[], private readonly floor: number, private readonly from: Pose, private readonly seat: Spot, private readonly still: boolean, private readonly script: LapScript = HOUSE_LAP, private readonly to: Pose = from) {
     this.path = softened(route);
     for (let i = 1; i < this.path.length; i++) {
       this.run.push(this.run[i - 1] + Math.hypot(this.path[i][0] - this.path[i - 1][0], this.path[i][1] - this.path[i - 1][1]));
@@ -92,26 +111,29 @@ export class VigilLap {
     }
     this.t += dt;
     if (this.still) {
-      const shown = Math.min(LAP_STOPS.length - 1, Math.floor(this.t / STILL));
-      const left = (shown + 1) * STILL - this.t;
+      const stops = this.script.stops, each = this.script.seconds / stops.length;
+      const shown = Math.min(stops.length - 1, Math.floor(this.t / each));
+      const left = (shown + 1) * each - this.t;
       if (shown !== this.spoken) {
         this.spoken = shown;
         this.dark = false;
-        cues.push({ fade: 'in' }, { line: LAP_STOPS[shown].line });
-        this.words = (shown + 1) * STILL - LAP_FADE;
+        cues.push({ fade: 'in' }, { line: stops[shown].line });
+        this.words = (shown + 1) * each - LAP_FADE;
       }
-      if (left <= LAP_FADE && !this.dark && shown < LAP_STOPS.length - 1) { this.dark = true; cues.push({ fade: 'out' }); }
+      if (left <= LAP_FADE && !this.dark && shown < stops.length - 1) { this.dark = true; cues.push({ fade: 'out' }); }
     } else {
+      const { stops } = this.script;
       let next = this.spoken;
-      while (next + 1 < LAP_STOPS.length && this.t >= LAP_STOPS[next + 1].at) next++;
+      while (next + 1 < stops.length && this.t >= stops[next + 1].at) next++;
       if (next !== this.spoken) {
         this.spoken = next;
-        cues.push({ line: LAP_STOPS[next].line });
-        this.words = LAP_STOPS[next].at + LAP_STOPS[next].for;
+        cues.push({ line: stops[next].line });
+        this.words = stops[next].at + stops[next].for;
       }
     }
     if (this.t >= this.words) { this.words = Infinity; cues.push({ hush: true }); }
-    if (this.t >= LAP_SECONDS - LAP_FADE && this.stop()) cues.push({ fade: 'out' });
+    if (this.script.back !== undefined) return this.t >= this.script.seconds ? [...cues, { done: true }] : cues;
+    if (this.t >= this.script.seconds - LAP_FADE && this.stop()) cues.push({ fade: 'out' });
     return cues;
   }
 
@@ -123,23 +145,45 @@ export class VigilLap {
     return [mix(this.path[lo - 1][0], this.path[lo][0], k), mix(this.path[lo - 1][1], this.path[lo][1], k)];
   }
 
-  private get clock(): number { return this.still ? LAP_STOPS[Math.max(0, this.spoken)].view : Math.min(LAP_SECONDS, this.t); }
+  private get clock(): number { return this.still ? this.script.stops[Math.max(0, this.spoken)].view : Math.min(this.script.seconds, this.t); }
+
+  private get gone(): number { return eased(Math.min(1, this.clock / this.script.travel)) * (this.run[this.run.length - 1] - LEAD); }
+
+  private get sunk(): number { return this.script.back === undefined ? 0 : smooth((this.clock - this.script.travel + SINK) / SINK); }
+
+  private get returned(): number {
+    const { back, seconds } = this.script;
+    return back === undefined ? 0 : smooth((this.clock - back) / (seconds - back));
+  }
 
   get flame(): { x: number; y: number; z: number; face: number } {
-    const s = this.clock, d = eased(s / LAP_SECONDS) * (this.run[this.run.length - 1] - LEAD);
+    const out = this.flight, k = this.returned;
+    if (!k) return out;
+    const [x, z] = this.seat;
+    return { x: mix(out.x, x, k), y: mix(out.y, this.floor + 0.4, k), z: mix(out.z, z, k), face: turn(out.face, Math.atan2(this.to.x - x, this.to.z - z), k) };
+  }
+
+  private get flight(): { x: number; y: number; z: number; face: number } {
+    const s = this.clock, d = this.gone;
     const [ax, az] = this.place(d), [bx, bz] = this.place(d + LEAD), k = this.still ? 1 : smooth(s / JOIN);
     const lift = this.still ? 0 : 0.16 * Math.sin(this.t * 2.1);
     return {
-      x: mix(this.seat[0], bx, k), y: this.floor + mix(0.4, FLAME, k) + lift * k, z: mix(this.seat[1], bz, k),
+      x: mix(this.seat[0], bx, k), y: this.floor + mix(mix(0.4, FLAME, k), HOLE_HOVER, this.sunk) + lift * k * (1 - this.sunk / 2), z: mix(this.seat[1], bz, k),
       face: Math.atan2(ax - bx, az - bz),
     };
   }
 
   get view(): Pose {
-    const s = this.clock, d = eased(s / LAP_SECONDS) * (this.run[this.run.length - 1] - LEAD);
-    const [x, z] = this.place(d), [tx, tz] = this.place(d + LEAD), flame = this.flame;
+    const out = this.gaze, to = this.to, k = this.returned;
+    if (!k) return out;
+    return { x: mix(out.x, to.x, k), y: mix(out.y, to.y, k), z: mix(out.z, to.z, k), yaw: turn(out.yaw, to.yaw, k), pitch: mix(out.pitch, to.pitch, k) };
+  }
+
+  private get gaze(): Pose {
+    const s = this.clock, d = this.gone;
+    const [x, z] = this.place(d), [tx, tz] = this.place(d + LEAD), flame = this.flight;
     const y = this.floor + EYE + (this.still ? 0 : 0.12 * Math.sin(s * 1.3));
-    const yaw = Math.atan2(x - tx, z - tz), pitch = Math.atan2(flame.y + AIM - y, Math.hypot(tx - x, tz - z));
+    const yaw = Math.atan2(x - tx, z - tz), pitch = Math.atan2(flame.y + AIM * (1 - this.sunk) - y, Math.hypot(tx - x, tz - z));
     if (this.still) return { x, y, z, yaw, pitch };
     const k = smooth(s / JOIN), from = this.from;
     return { x: mix(from.x, x, k), y: mix(from.y, y, k), z: mix(from.z, z, k), yaw: turn(from.yaw, yaw, k), pitch: mix(from.pitch, pitch, k) };

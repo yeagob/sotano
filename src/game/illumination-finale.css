@@ -61,9 +61,6 @@
   to { opacity: 1; clip-path: inset(0); transform: translateY(0); }
 }
 
-.sun-finale__morning { gap: 1.1em; }
-.sun-finale__morning .sun-finale__line:nth-of-type(2) { font-size: clamp(15px, 2.3vw, 32px); font-style: italic; }
-
 .sun-finale button {
   min-height: 44px;
   max-width: 100%;

@@ -74,8 +74,8 @@ The return button appears after the final line has had time to be read. Keyboard
 confirm it; mouse and touch have their own 44-pixel button. The translated lines are announced
 as they appear. Narrow and landscape devices use the same content, with line wrapping.
 
-Confirming “Open your eyes” clears the page and writes “Good morning.” twice on the light, the second
-1.7 seconds after the first. At 4.4 seconds, or on another confirm, the run ends.
+Confirming “Open your eyes” clears the page and writes “Good morning.” once on the light.
+After 3 seconds, or on another confirm, the run ends.
 ## 5. The end of the run
 
 Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the player acknowledges the epilogue, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. The Roots' book page advances at the start of the next run, as it does after any run. On an ordinary completion nothing follows the epilogue inside the Sun.
