@@ -5,8 +5,8 @@ import { createServer } from 'vite';
 import { startRecording } from '../../../scripts/recording.mjs';
 
 const [id, mode = 'viewer'] = process.argv.slice(2);
-if (!id || !['viewer', 'game'].includes(mode)) throw Error('Usage: node tools/creature-viewer/qa/presences.mjs <id> [viewer|game]');
-const viewer = mode === 'viewer', seed = '4EAAAZGP';
+if (!id || !['viewer', 'game', 'compare'].includes(mode)) throw Error('Usage: node tools/creature-viewer/qa/presences.mjs <id> [viewer|game|compare]');
+const viewer = mode !== 'game', seed = '4EAAAZGP';
 if (viewer) await import('../prepare.mjs');
 const server = await createServer({ cacheDir: '.local/vite-presence-' + mode, server: { host: '127.0.0.1', port: 0, hmr: false }, logLevel: 'error' });
 await server.listen();
@@ -72,13 +72,30 @@ async function turntable() {
   return { stats };
 }
 
+async function compare() {
+  await p.goto(url, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.lab);
+  const versions = [['Original', 0], ['V1', 6], ['V2', 5]], views = [['frente', 0, 0], ['tres-cuartos', -0.5, 0.16]];
+  const shots = [];
+  for (const [view, yaw, pitch] of views) for (const [name, s] of versions) {
+    const file = 'compare-' + view + '-' + name + '.png';
+    save(file, await p.evaluate(o => {
+      lab.draw({ w: 560, h: 640, t: 0, finish: 0, mood: 0, zoom: 1.1, ...o });
+      lab.draw({ w: 560, h: 640, t: 0.1, finish: 0, mood: 0, zoom: 1.1, ...o });
+      return lab.canvas.toDataURL();
+    }, { id, s, yaw, pitch }));
+    shots.push([name, file]);
+  }
+  sheet('three-versions.webp', shots, 3);
+  return { stats: await p.evaluate(id => [0, 6, 5].map(s => ({ s, ...lab.draw({ id, s, finish: 0, w: 480, h: 480, iso: true }) })), id) };
+}
+
 async function play() {
   await p.goto(url, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => window.S?.game?.floors.has(0));
   await p.locator('#play').first().click();
   if (await p.locator('#play-new').first().isVisible().catch(() => false)) await p.locator('#play-new').first().click();
   const { images, ...report } = await p.evaluate(async id => {
-    const { buildModel } = await import('/src/entities/enemies.ts');
     const { default: entry } = await import('/tools/creature-viewer/entries/presences/' + id + '.ts');
     const g = window.S.game;
     g.paused = true;
@@ -148,19 +165,22 @@ async function play() {
     };
     run(1);
     const after = capture('game-after.png');
-    const base = buildModel({ ...e.spec, model: entry.before, surface: undefined, joints: undefined, motion: undefined }, 'black', false, false);
-    base.mats.forEach(m => m.emissive.copy(view.mats[0].emissive));
-    base.group.position.copy(view.group.position);
-    base.group.rotation.copy(view.group.rotation);
-    view.group.parent.add(base.group);
-    view.group.scale.setScalar(1);
-    const drawn = g.enemies.draw;
-    g.enemies.draw = () => {};
-    view.group.visible = false;
-    const before = capture('game-before.png');
-    base.group.removeFromParent();
-    view.group.visible = true;
-    g.enemies.draw = drawn;
+    const spec = e.spec, es = g.enemies;
+    const wear = (look, name) => {
+      const old = es.buildView({ ...spec, ...look }, 'black', e.id);
+      view.group.visible = false;
+      e.spec = { ...spec, ...look };
+      es.views.set(e.id, old);
+      run(1);
+      const cost = capture(name);
+      old.group.removeFromParent();
+      es.views.set(e.id, view);
+      e.spec = spec;
+      view.group.visible = true;
+      return cost;
+    };
+    const before = wear({ model: entry.before, surface: undefined, joints: undefined, motion: undefined }, 'game-before.png');
+    if (entry.v1) wear(entry.v1, 'game-v1.png');
     g.enemies.presenceIntention(e, true);
     run(0.35);
     capture('game-positive.png');
@@ -183,12 +203,13 @@ async function play() {
     return { images, native, depth: room?.floor ?? null, lights: !!g.roomLight.enabled, before, after };
   }, id);
   for (const [name, data] of Object.entries(images)) save(name, data);
+  if (images['game-v1.png']) sheet('three-versions-game.webp', [['Original', 'game-before.png'], ['V1', 'game-v1.png'], ['V2', 'game-after.png']], 3);
   sheet('gameplay.webp', [['Antes, en juego', 'game-before.png'], ['Después, en juego', 'game-after.png'], ['Intención positiva', 'game-positive.png'], ['En silencio', 'game-silent.png'], ...(id === 'boundary' ? [['Despierto', 'game-awake.png'], ['Despierto, antes de lanzar', 'game-pulse.png']] : [])], 2);
   return report;
 }
 
 try {
-  const report = await (viewer ? turntable() : play());
+  const report = await (mode === 'compare' ? compare() : viewer ? turntable() : play());
   if (errors.length) throw Error(errors.join('\n'));
   rec.element(id, JSON.stringify(report));
   await rec.finish({ result: 'pass', run: report });
