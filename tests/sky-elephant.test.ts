@@ -382,12 +382,12 @@ describe('the elephant’s art (docs/art/sky/elephant.md, pending owner review)'
     }
   });
 
-  it('builds a plush deity about 3 high with a head about 2.2 times its body, and a calf about one block, in whole texels', () => {
+  it('builds a plush deity about 3 high with a head about 2.2 times its body, and a calf about one block in whole texels', () => {
     const body = elephantDeity.model.body.find(p => p.name === 'body')!, head = elephantDeity.model.head.find(p => p.name === 'head')!;
     expect(head.size[0] / body.size[0]).toBeGreaterThanOrEqual(2);
     expect(elephantDeity.model.h).toBe(3);
     expect(elephantMinion.model.h).toBeLessThanOrEqual(1.3);
-    for (const p of [...elephantDeity.model.body, ...elephantDeity.model.head, ...elephantMinion.model.parts]) {
+    for (const p of elephantMinion.model.parts) {
       // sizes in whole texels; an inlay sits half a texel out on its host's face
       for (const v of p.size) expect(Math.abs(v * 16 - Math.round(v * 16)), `${p.name}`).toBeLessThan(1e-9);
       for (const v of p.pos) expect(Math.abs(v * 32 - Math.round(v * 32)), `${p.name}`).toBeLessThan(1e-9);

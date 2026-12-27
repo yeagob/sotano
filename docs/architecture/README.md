@@ -18,6 +18,7 @@ How the code that exists today works.
 | [SANDBOX.md](SANDBOX.md) | The sandbox and the lab: one room built from a scenario (any layout, blocks, elements, projections, practices), the creative room (`?sandbox`, `S.sb`) and the deterministic lab (`npm run sandbox`) with its text reports |
 | [SANDBOX-DRIFT.md](SANDBOX-DRIFT.md) | Why saved lab reports differ from the code: each group's cause (bisected), its verdict, and which reports were regenerated (issue #645) |
 | [LEVELS.md](LEVELS.md) | Levels: the ten floors and the tutorial roots (L1, built), and the milestones to the Tree-of-Life maps, multi-cell rooms, the circles, silence and heaven, and the giant tree (L2–L6) |
+| [PRESENCE-HOMES.md](PRESENCE-HOMES.md) | The ten homes of the Presences in the world: data, generation 66, the Boundary's door, decoration and checks |
 | [REALMS.md](REALMS.md) | Realms: one world in memory, the realm loader (release before build), the spinner as the only loading screen, the dimension's frame and its link, the round-trip test |
 | [SKY.md](SKY.md) | The upper world (accepted with changes, [review](../reviews/sky.md); not built): two worlds in one run, the sky realm as a formula world with exceptions, the sky laws as systems, the deity and minion frameworks, the eight hindrances, the five guardian floors, Totality and the Triple Jump, the staircase and the saved unlock, work packages |
 

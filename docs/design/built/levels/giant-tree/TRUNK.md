@@ -18,6 +18,8 @@ The first story is the widest, a hall 68 blocks across, at the foot of the tree.
 
 The second story is a hollow of rings: a series of living-wood rings laid across the floor of the hall, each five blocks further out than the one before. Each ring has two to four gaps, so you walk around them and through them. A column stands at the centre. The rings give the story its look: a floor you cross in steps.
 
+**The nursery** (generation 66, #1283, proposed). Between two rings, on the side away from the stairs, a small oval of grass holds four raised beds, from bare soil to a little tree. It is the Gardener's home ([code](../../../../architecture/PRESENCE-HOMES.md)).
+
 ## Galleries
 
 The third story has a walkway. A ring of living-wood gallery runs round the inside wall about eight blocks above the floor, and two stepped ramps of logs climb up to it from opposite sides. Strands of leaves hang from the ceiling, two to six blocks long, up to fourteen of them through the hall. You can walk the gallery and look down on the floor.

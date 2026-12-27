@@ -18,6 +18,7 @@ Choose the rows whose triggers match the task. Open only those `SKILL.md` files 
 | Exterior fauna, habitats, hostility, shared bars, taming or persistence | [Exterior creatures](sotano-exterior-creatures/SKILL.md). |
 | Floors, room templates, vertical layout or zones | [Levels](sotano-levels/SKILL.md). |
 | Realms, dimensions, loading or realm lifecycle | [Realms](sotano-realms/SKILL.md): run the round-trip disposal check. |
+| The same seed builds a different world, or a release raises `GEN_VERSION` | [Generation](sotano-generation/SKILL.md): reserve the number, and older runs wake in the clouds. |
 | Save, Continue, export/import, versions or migrations | [Persistence](sotano-persistence/SKILL.md). |
 | Achievement criteria, persistence or mastery | [Achievements](sotano-achievements/SKILL.md): use the catalogue and register, not guessed criteria. |
 | Naming, metaphors, owner references or story | [Lore](sotano-lore/SKILL.md). |

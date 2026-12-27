@@ -36,7 +36,7 @@ export interface Missile {
 export interface MissileWorld {
   solid(x: number, y: number, z: number): boolean;
   /** Whether something other than a block (an actor, a loose bomb) stands at this point. */
-  meets(x: number, y: number, z: number): boolean;
+  meets(x: number, y: number, z: number, polarity: Polarity): boolean;
 }
 
 /** Where and why a missile ended: on a block (placed just in front of it), on an actor or a bomb, or at its range. */
@@ -90,7 +90,7 @@ export class Missiles {
       m.x = nx; m.y = ny; m.z = nz;
       m.travelled += s;
       dist -= s;
-      if (m.travelled >= MISSILE_ARM && w.meets(m.x, m.y, m.z)) return { missile: m, x: m.x, y: m.y, z: m.z, why: 'meet' };
+      if (m.travelled >= MISSILE_ARM && w.meets(m.x, m.y, m.z, m.polarity)) return { missile: m, x: m.x, y: m.y, z: m.z, why: 'meet' };
       if (m.travelled >= m.range - 1e-9) return { missile: m, x: m.x, y: m.y, z: m.z, why: 'range' };
     }
     return null;

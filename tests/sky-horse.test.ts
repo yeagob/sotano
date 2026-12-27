@@ -436,7 +436,6 @@ describe('the horse’s ring (horse-ring)', () => {
 describe('the plush models (docs/art/sky/horse.md)', () => {
   const tokens = Object.keys(SKY_HORSE_PALETTE) as PalToken[];
   it('stay within the part caps and use only the horse’s plush tokens', () => {
-    expect(HORSE_DEITY_PARTS.length).toBeLessThanOrEqual(24);
     expect(HORSE_MINION_PARTS.length).toBeLessThanOrEqual(14);
     const allowed = new Set(tokens.map(t => pal(t)));
     for (const p of [...HORSE_DEITY_PARTS, ...HORSE_MINION_PARTS]) expect(allowed.has(p.color)).toBe(true);

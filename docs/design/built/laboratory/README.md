@@ -14,7 +14,7 @@ Four laboratories, on floors 2, 4, 6 and 8 (`LABORATORY_FLOORS` in `src/world/fl
 
 **The giant tree (generation 55 and later):** three alembics with no brew limit: one in the first trunk hall, one in the Leaves room and, since issue #379, one on the top pad of the stars, beside the pad's centre. No kitchen is placed in the tree ([LEAVES](../levels/giant-tree/LEAVES.md), [STARS](../levels/giant-tree/STARS.md)).
 
-**Existing runs:** a saved generation-50 run retains the original one-cell condenser and one-cell kitchen, their locations and remaining uses, including floors not yet visited. Continue, the main-menu preview, export and import reproduce that generator; generation 51 and later keep the complete two-cell stations underground. A valid shared seed with `&v=50` explicitly requests the older layout.
+**Existing runs:** a run saved by an older generation is rebuilt in the current world ([RUN-SAVE §9.4](../../not-built/progression/RUN-SAVE.md)), so its laboratories and kitchens are the current ones, whole again. Every shared seed opens with the current generator.
 
 **Outer landmarks (G54, #699):** the Diamond Castle, Ice Temple and Mountain Temple each also have one working laboratory and one kitchen. In the harbour they are in separate north homes: the laboratory in the boatwright's house, the cookfire in the potter's. They use the same art, interactions and per-run limits as the underground stations and save their own charges/ingredients independently. G50–53 runs keep their original terrain, ongoing state and pose.
 
@@ -24,6 +24,7 @@ One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), 
 
 - **Cook.** Right-click the kitchen with a part on top of the hand: the part is consumed and a meal goes to the hand. A flesh part makes a Small Meal (half a heart); a heart, mind or essence part makes a Hearty Meal (one heart). Blocks and flasks are refused. The meal is held up in both hands, as a dropped part is when taken (issue #290), and the toast names it: "Cooked: Small Meal. 1 of 3 cooks used · Drink it with G" (English and Spanish, the `kitchen.cooked` message).
 - **Meal icons.** Each cookable meal has its own icon and in-hand card (issue #291), so it reads as food at a glance: a chicken drumstick for the Small Meal, a bowl of broth for the Hearty Meal. Every other flask keeps the potion bottle. The icons are in `src/content/potions.ts` (`MEAL_ICONS`), tested in `tests/meal-icons.test.ts`.
+- **The Wanderer's campfire** (generation 66, [#1283](https://github.com/yeagob/sotano/issues/1283)) is one more kitchen, on the road between the giant tree and a castle, drawn as a fire with a pot. See [HOMES](../presences/HOMES.md).
 - **Three cooks per run** per kitchen, then it is out of fire (`src/game/kitchen.ts`, tested in `tests/kitchen.test.ts`).
 - **Eat.** Meals are instant flasks of the potion system (`meal-small`, `meal-hearty`): the same drink key (G, X, the use button on touch, which drinks while a flask or meal is on top of the hand).
 - Cooking has no polarity and no effect on projections. The kitchen will later give other heart kinds; the owner will decide them (not designed yet). See [stations](../../not-built/stations/README.md).

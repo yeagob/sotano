@@ -117,6 +117,8 @@
 }
 .prescience-markers { display: flex; justify-content: center; gap: 7px; color: var(--pal-bone-dim); }
 .prescience-context { display: grid; gap: 3px; margin-top: 5px; padding-top: 4px; border-top: 1px solid var(--ui-edge); }
+.prescience-markers[hidden] + .prescience-context { margin-top: 0; padding-top: 0; border-top: 0; }
+.prescience-cue[data-destination="way"] { color: var(--pal-light-gold); }
 .prescience-cue { display: flex; min-width: 0; align-items: center; gap: 5px; min-height: 12px; }
 .prescience-cue.current, .prescience-cue[data-destination="local"] { color: var(--pal-path-mind-glow); }
 .prescience-cue[data-destination="tree"] { color: var(--pal-light-gold); }
@@ -208,10 +210,10 @@ body.dev-touch .prescience-markers { gap: 4px; }
   #overlay[data-phase="title"] .title-lockup { margin-bottom: 8px; }
   #overlay[data-phase="title"] .title-lockup span { font-size: 36px; }
   #overlay[data-phase="title"] .tagline { margin-bottom: 8px; font-size: 14px; }
-  #overlay[data-phase="title"] .primary-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  #overlay[data-phase="title"] .primary-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
   #overlay[data-phase="title"] .menu-action { min-width: 0; min-height: 44px; padding: 6px 8px; }
-  #overlay[data-phase="title"] .menu-action strong { font-size: 17px; }
-  #overlay[data-phase="title"] .continue-preview { grid-column: 1 / -1; }
+  #overlay[data-phase="title"] .menu-action strong { font-size: 16px; line-height: 1; }
+  #overlay[data-phase="title"] .continue-preview { grid-column: 2 / -1; align-self: center; }
   #overlay[data-phase="title"] .community-links { margin-top: 2px; }
   .build-stamp { margin-top: 7px; }
 }

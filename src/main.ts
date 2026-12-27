@@ -13,6 +13,7 @@ import { startNews } from './game/news-panel';
 import { IndexedDbRunStore } from './save/run-store';
 import { RunAutosave } from './save/run-autosave';
 import { initAchievementsPage } from './game/achievements-page';
+import { initBestiaryPage } from './game/bestiary-page';
 import { isolatedEgoOn, testBenchOn } from './debug/test-bench';
 import { mountFpsCounter, type FpsCounter } from './debug/fps-counter';
 import type { HeartKind } from './content/heart-art';
@@ -61,6 +62,7 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   }
   // the menu's Achievements section reads the same record the game keeps (issue #503); it never writes it
   initAchievementsPage(game.hud.menu, save.meta);
+  initBestiaryPage(game.hud.menu, save.meta, game);
   // ?sky: the run starts on the sky's deck (docs/architecture/SKY.md §15; R2 adds the floors)
   if (params.has('sky')) game.debugSky();
   // ?sandbox[=scenario]: the creative room; &lab runs the scenario's script and prints its report

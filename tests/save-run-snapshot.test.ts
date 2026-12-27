@@ -176,13 +176,13 @@ describe('version rules (RUN-SAVE §9.2)', () => {
     expect(classifyRun(at(RUN_VERSION, GEN_VERSION), build)).toBe('resumable');
   });
 
-  it('a lower run version or generator is discarded', () => {
-    expect(classifyRun(at(RUN_VERSION - 1, GEN_VERSION), build)).toBe('discard');
-    expect(classifyRun(at(RUN_VERSION, 49), build)).toBe('discard');
+  it('a lower run version or generator is older', () => {
+    expect(classifyRun(at(RUN_VERSION - 1, GEN_VERSION), build)).toBe('older');
+    expect(classifyRun(at(RUN_VERSION, 49), build)).toBe('older');
   });
 
-  it('every older generation is unsupported on generation 65 (0.6 practice lottery and #944)', () => {
-    for (const old of [50, 62, 63, 64]) expect(classifyRun(at(RUN_VERSION, old), { runVersion: RUN_VERSION, genVersion: 65 })).toBe('discard');
+  it('every older generation is carried into the current one, never replayed (#944, #1283)', () => {
+    for (const old of [50, 62, 63, 64]) expect(classifyRun(at(RUN_VERSION, old), { runVersion: RUN_VERSION, genVersion: 65 })).toBe('older');
   });
 
   it('a higher run version or generator is read-only, even when the other number is lower', () => {

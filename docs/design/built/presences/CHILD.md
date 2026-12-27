@@ -5,6 +5,7 @@
 Built. A dweller of play: it waits in one quiet room of one seeded floor per run, from floor 1 down. It asks the player to place three blocks while it watches, and when they are placed it gives one gift, and it leaves with the gift (owner, #640). Code: `src/content/presences/child.ts` (its identity), `src/content/presences/index.ts` (the floor, the placement, its consent and its lines), `src/content/tables/heart-gifts.ts` (the gift's tables and `rollChildGift`), `src/game/build-count.ts` (the count of placed blocks), `src/game/game.ts` (`updatePresences`, `acceptChild`, the gift), `src/sandbox/scenarios/presence-child.json` (a sandbox scene). Its room, its gift weights, its lines and its consent wording are **proposed, pending owner ruling**; the open parts are in [the not-built part](../../not-built/presences/CHILD.md).
 
 - **Pattern:** permission to make something badly.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-child).
 - **Health:** one point, which nothing removes (as every presence).
 - **No Lesson (owner, #228, D8).** The one-line Lesson after the gift is discarded: the card after the gift says the Child's own lines only. The Cellar of Habits stays the Child's quiet room.
 - **Kind:** a dweller that leaves once its gift is taken (owner, #640). It is always joyful: its lines and its silence never cry.
@@ -28,8 +29,11 @@ Built. A dweller of play: it waits in one quiet room of one seeded floor per run
 
 - The gift itself was not reached in a browser: headless placements did not register three blocks in this pass, so the path after *Take* was checked up to the progress card, and the gift path is covered only by the unit tests of the count and the gift.
 - The consent card with a gamepad and with touch.
-- The Child uses the Listener's body until it has its own art. Its look (a loose cluster of cubes, moving like a small animal) is an art need, not built.
 
 ## Look
 
-The Child uses the Listener's body until it has its own art (the art agent's follow-up): a loose cluster of cubes that moves like a small animal, always in joyful colours, never crying.
+A small toy creature of loose cubes under a crooked paper crown, beside a tower of three blocks that do not line up (`child-light.ts`). The colours are bright and few, with the copper block on top as the accent. It is much smaller than its collision box, on purpose.
+
+- **Rest.** Every five seconds it lifts the top block, puts it back crooked, watches it wobble and hops.
+- **Positive intention.** It jumps with its arm up and the top block jumps with it. **Negative intention and silence.** It pulls the crown down over its eyes and peeks out from under it. It never cries.
+- **Farewell.** It jumps while the blocks fly up.

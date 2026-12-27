@@ -2,8 +2,12 @@
 // first so the import plan (transfer.ts, runHeader) judges the run without reading the snapshot; the snapshot is read
 // whole by its own validator (run-snapshot-parse.ts). Pure: no DOM, no three.js. Never throws.
 
+import { GEN_VERSION } from '../core/seed';
 import type { RunSnapshot } from './run-snapshot';
+import { migrateRun } from './run-migrate';
 import { parseRunSnapshot } from './run-snapshot-parse';
+import { classifyStored } from './run-store';
+import { RUN_VERSION, runHeader } from './run-version';
 
 /** The file's extension and MIME type. `.rootsave` is the owner's name for it (#186, #504); `.roots` is read too. */
 export const SAVE_EXTENSION = '.rootsave';
@@ -30,9 +34,10 @@ export function runPart(s: RunSnapshot): RunPart {
 export function runFromPart(run: unknown): RunSnapshot | null {
   try {
     if (!isObj(run)) return null;
-    const s = parseRunSnapshot(run.snapshot);
-    if (!s || s.header.runVersion !== run.runVersion || s.header.genVersion !== run.genVersion) return null;
-    return s;
+    const versions = runHeader(run), header = isObj(run.snapshot) ? runHeader(run.snapshot.header) : undefined;
+    if (!versions || !header || header.runVersion !== versions.runVersion || header.genVersion !== versions.genVersion) return null;
+    if (classifyStored(versions, { runVersion: RUN_VERSION, genVersion: GEN_VERSION }) === 'older') return migrateRun(run.snapshot);
+    return parseRunSnapshot(run.snapshot);
   } catch {
     return null;
   }

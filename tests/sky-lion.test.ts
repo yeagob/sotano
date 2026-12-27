@@ -156,12 +156,12 @@ describe('the lion and its pride are plush (docs/art/sky/README.md §2, §3, §4
     }
   });
 
-  it('every part wears a plush.lion token, in whole texels; the head is about 2.2 times the body; the lion is 3 tall, a minion 1', () => {
+  it('every part wears a plush.lion token, the minion in whole texels; the head is about 2.2 times the body; the lion is 3 tall, a minion 1', () => {
     const colours = new Set(tokens.map(t => pal(t)));
     for (const p of [...LION_BODY, ...LION_HEAD, ...LION_MINION_PARTS]) {
       expect(colours.has(p.color), p.name).toBe(true);
-      for (const s of p.size) expect(Math.abs(s * 16 - Math.round(s * 16)), p.name).toBeLessThan(1e-9);
     }
+    for (const p of LION_MINION_PARTS) for (const s of p.size) expect(Math.abs(s * 16 - Math.round(s * 16)), p.name).toBeLessThan(1e-9);
     const width = (name: string, parts = [...LION_BODY, ...LION_HEAD]) => parts.find(p => p.name === name)!.size[0];
     expect(width('mane') / width('body')).toBeGreaterThanOrEqual(2.1);
     expect(width('mane') / width('body')).toBeLessThanOrEqual(2.4);

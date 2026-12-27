@@ -1,7 +1,19 @@
 import { locale, t } from '../i18n';
 import { isMuted } from '../audio/mix';
 
-export type Page = 'home' | 'options' | 'controls' | 'graphics' | 'language' | 'sound' | 'journal' | 'credits' | 'restart' | 'saves' | 'replace-save' | 'achievements';
+export type Page = 'home' | 'options' | 'controls' | 'graphics' | 'language' | 'sound' | 'journal' | 'credits' | 'restart' | 'saves' | 'replace-save' | 'achievements' | 'bestiary' | 'bestiary-entry';
+
+export interface Spot { readonly left: number; readonly top: number; readonly width: number; readonly height: number }
+
+export function gridTarget(spots: readonly Spot[], at: number, step: number): number {
+  const from = spots[at], middle = (s: Spot) => s.left + s.width / 2;
+  const ahead = spots.map((s, i) => ({ s, i })).filter(({ s }) =>
+    step > 0 ? s.top >= from.top + from.height * 0.5 : s.top + s.height <= from.top + from.height * 0.5);
+  if (!ahead.length) return -1;
+  const row = ahead.reduce((a, b) => (step > 0 ? b.s.top < a.s.top : b.s.top > a.s.top) ? b : a).s.top;
+  return ahead.filter(({ s }) => Math.abs(s.top - row) < 2)
+    .reduce((a, b) => Math.abs(middle(b.s) - middle(from)) < Math.abs(middle(a.s) - middle(from)) ? b : a).i;
+}
 
 /** The title and pause share one menu. Back returns focus to the control which opened a section. */
 export class LandingMenu {
@@ -10,6 +22,7 @@ export class LandingMenu {
   private entered = false;
   /** Called each time a page is shown, before it takes focus: a section that draws from live data draws here (achievements-page.ts). */
   private shownHooks = new Map<Page, () => void>();
+  private leftHooks: { pages: readonly Page[]; fn: () => void }[] = [];
 
   constructor(private overlay: HTMLElement) {
     overlay.addEventListener('click', e => {
@@ -28,6 +41,8 @@ export class LandingMenu {
 
   /** Runs `fn` each time `page` is shown. */
   whenShown(page: Page, fn: () => void) { this.shownHooks.set(page, fn); }
+
+  whenLeft(pages: readonly Page[], fn: () => void) { this.leftHooks.push({ pages, fn }); }
 
   enteredPlay() {
     if (!this.entered) {
@@ -62,12 +77,14 @@ export class LandingMenu {
   }
 
   private show(page: Page) {
+    const left = this.leftHooks.filter(h => h.pages.includes(this.page) && !h.pages.includes(page));
     this.page = page;
     this.overlay.dataset.page = page;
     this.overlay.querySelector<HTMLElement>('.section-pages')!.hidden = page === 'home';
     for (const section of this.overlay.querySelectorAll<HTMLElement>('[data-menu-page]')) {
       section.hidden = section.dataset.menuPage !== page;
     }
+    for (const hook of left) hook.fn();
     this.shownHooks.get(page)?.();
     this.overlay.scrollTop = 0;
   }
@@ -110,6 +127,10 @@ export class LandingMenu {
     const controls = this.controls();
     const at = controls.indexOf(document.activeElement as HTMLElement);
     if (at < 0 && !this.inSection) { this.focusPlay(); return; }
+    if (!horizontal && at >= 0 && controls[at].closest('[data-grid]')) {
+      const next = gridTarget(controls.map(el => el.getBoundingClientRect()), at, step);
+      if (next >= 0) { controls[next].focus(); return; }
+    }
     controls[(at + step + controls.length) % controls.length]?.focus();
   }
 

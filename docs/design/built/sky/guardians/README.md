@@ -14,14 +14,17 @@ The five deities of the sky tree's first five floors are in the code: each one i
 | [LION.md](LION.md) | Lion | 4, the plain | 42 | 3 |
 | [HORSE.md](HORSE.md) | Horse | 5, the meadow | 48 | 3 |
 
+How they answer the player's intentions, warn of each attack and look for the front is in [FIGHT.md](FIGHT.md).
+
 ## What every deity does
 
 - **A plush body under a giant head.** Each deity is a small, round, soft body of cube parts under its animal's giant head, cute, not threatening. Every deity levitates over its seat with a slow bob, except the horse, which walks and leaps.
 - **One deity at a time.** All five exist from the moment the player first rises into the sky; only the deity of the player's floor moves. A won deity stays won for the run, across every passage down and back.
 - **The cycle.** Idle (or the animal's own rest), Watching once the player is in sight, Attacking (one attack, its telegraph first), Recovering (the best moment for a hit), then Watching again. A positive hit plays a short flinch that never cancels a telegraph already shown. At each change of phase the deity rallies for 2 s, and the next phase adds its attacks. An attack is not repeated back to back when another is available.
 - **Telegraphs** use the animal's own parts (lids, ears, trunk, mane, hind legs) and last the floor's length: 1.4 s on the panda's floor, 1.2, 1.1, 1.0, and 0.9 s on the horse's, never under 0.8 s. A special attack that drains shows 0.2 s more, a capture 0.5 s more.
+- **The front.** Before an attack, a deity tries to be in front of the player, in sight; if it cannot in a short time, it attacks from where it is ([FIGHT](FIGHT.md)).
 - **Attacks never take health.** They push, slow or hold the player through the hindrances ([abilities](../abilities/README.md)); special attacks drain spirit or capture ([SPIRIT](../laws/SPIRIT.md)).
-- **Positive hits.** A positive intention or stroke that touches the body or head, while the deity is not guarded, is one hit: a gold mark stays where it landed, and the animal shows its own sign of progress. Negative touches are puffs ([TOUCH](../laws/TOUCH.md)).
+- **Positive hits.** A positive intention or stroke that touches the body or head, while the deity is not guarded, is one hit: a gold mark stays where it landed, and the animal shows its own sign of progress. A negative touch stops at a shield in front of the body ([FIGHT](FIGHT.md)).
 - **Won.** At its hit count the deity is won to the player's side: it changes its attitude (provisional), a toast says so, its gift is left on its seat, it speaks its words (below), and only then the floor's way up opens ([WAY-UP](../laws/WAY-UP.md)).
 - **Teleport.** The koala and the horse teleport (provisional). The koala gives one telegraph of warning, then reappears at the place of its floor farthest from the player that is still within its sight, never within 12 blocks (the farthest of all only when no place lies in that band), so it keeps fighting after it lands. The horse vanishes into a paddock beyond its leap, at least 12 blocks from the player ([HORSE](HORSE.md)).
 - **Allies help.** A minion turned ally that stands by its deity adds positive hits on a timer, up to its floor's cap ([minions](../minions/README.md)); on the horse's floor allies bring calm instead of hits.

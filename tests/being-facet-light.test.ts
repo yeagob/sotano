@@ -12,22 +12,27 @@ describe('the 01L beings keep their pigment in play, not a new world light', () 
   const spawn = (es: Enemies, def = first, id = 1) =>
     es.spawn(def, id, 0, 0, 0, 0, 3, 0.1, 0, new Set(['creature']));
 
-  it('only grades the Lambert surfaces of the thirteen gameplay beings', () => {
+  it('only grades the Lambert surfaces of the thirteen gameplay beings and the redesigned Presences', () => {
     const es = new Enemies(new THREE.Scene(), {} as EnemyHost);
     expect(CREATURES).toHaveLength(13);
     for (const [i, def] of CREATURES.entries()) {
       const view = es.viewOf(spawn(es, def, i + 1).id)!;
       expect(view.facetFinish?.value, def.id).toBe(1);
       expect(view.mats.length, def.id).toBeGreaterThan(0);
-      expect(view.mats.every(m => m.customProgramCacheKey().includes('/imagination-facets-1')), def.id).toBe(true);
+      expect(view.mats.every(m => m.customProgramCacheKey().includes('/imagination-facets-2')), def.id).toBe(true);
       for (const { mat } of view.paints) {
         if (mat instanceof THREE.MeshBasicMaterial) expect(mat.customProgramCacheKey()).not.toContain('imagination-facets');
       }
     }
-    for (const [i, def] of [{ ...first, kind: 'boss' as const }, { ...first, kind: 'projection' as const }, ...PRESENCES].entries()) {
+    for (const [i, def] of [{ ...first, kind: 'boss' as const }, { ...first, kind: 'projection' as const }, ...PRESENCES.map(def => ({ ...def, surface: undefined }))].entries()) {
       const view = es.viewOf(spawn(es, def, 100 + i).id)!;
       expect(view.facetFinish).toBeUndefined();
       expect(view.mats.some(m => m.customProgramCacheKey().includes('imagination-facets'))).toBe(false);
+    }
+    for (const [i, def] of PRESENCES.entries()) {
+      const view = es.viewOf(spawn(es, { ...def, surface: '01L' }, 200 + i).id)!;
+      expect(view.facetFinish?.value, def.id).toBe(1);
+      expect(view.mats.every(m => m.customProgramCacheKey().includes('/imagination-facets-')), def.id).toBe(true);
     }
     // A reference preview uses buildModel directly: the model, materials and mesh budget aren't redesigned.
     expect(buildModel(first).facetFinish).toBeUndefined();
@@ -53,7 +58,8 @@ describe('the 01L beings keep their pigment in play, not a new world light', () 
     expect(shader.uniforms.uBeingFacets).toBe(sw);
     expect(shader.uniforms.dynamicLightPos!.value).toBe(lights.slots.pos);
     expect(shader.uniforms.dynamicLightCol!.value).toBe(lights.slots.col);
-    const parts = ['totalEmissiveRadiance *=', 'vec3 rlN =', 'vec3 dynamicNormal =', 'vec3 pigment =', '#include <tonemapping_fragment>', '#include <fog_fragment>'];
+    const parts = ['totalEmissiveRadiance *=', 'vec3 rlN =', 'vec3 dynamicNormal =', 'vec3 pigment =',
+      'vec3 lit = gl_FragColor.rgb;', 'lit / (1.0 + 1.6 * lightPeak)', 'skin / (1.0 + peak)', '#include <tonemapping_fragment>', '#include <fog_fragment>'];
     let prior = -1;
     for (const part of parts) {
       const at = shader.fragmentShader.indexOf(part);

@@ -5,6 +5,7 @@
 Built, in part. A dweller of repair. It comes to the first vault the player opens on its floor, once the vault's Boundary has left, and it asks for two parts of different kinds on one card (owner, #228, D11). Its exchange gives a gift, the Covenant's Thread as an item (D10), and one projection the player released on its floor back as an ally (D9). Code: `src/content/presences/mender.ts` (its identity), `src/content/presences/index.ts` (its floor `menderFloorOf`, the rule `menderComesTo`, its consent and its lines), `src/content/tables/heart-gifts.ts` (`MENDER_GIFT_TABLE`, `rollMenderGift`), `src/content/presences/thread.ts` (the Thread's drop rule), `src/content/presences/mended.ts` (the releases and the one brought back), `src/content/items/menders-thread.ts` (the Thread), `src/game/game.ts` (`summonMender`, called when a vault's Boundary leaves, `dropPresenceReward`, `mendReleased` and `updateSeams`). Its weights, lines and wording are **proposed, pending owner ruling**. The open parts are in [the not-built part](../../not-built/presences/MENDER.md).
 
 - **Pattern:** repair, with the seam shown.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-mender).
 - **Health:** one point, which nothing removes (as every presence).
 - **Kind:** a dweller that leaves once its Give is complete (owner, #640). A declined card asks again after the player steps away.
 
@@ -30,9 +31,16 @@ The Covenant's Thread is an inventory item, held like the other practices, not a
 - **Promised.** No capture of the sky, no toll and no other rule can take it: the toll card does not offer it and refuses it, and a capture draws from the other practices only. It is in no pool: no pedestal, chest or presence table gives it, and it has no recipe (a second source would break the Covenant's rule of one source each). The pedestals and every presence's table are as they were.
 - **Code.** `src/content/items/menders-thread.ts`, `src/items/pool.ts` (`isPromised`), `src/content/presences/thread.ts`. Tested in `tests/menders-thread.test.ts`.
 
+## Look
+
+Approved by the owner on 27 December 2026. An upright healer in a long ivory robe, with a long white beard, a bare clay brow and sleeves rolled up over working hands (`mender-light.ts`). One gold seam mends the robe from belt to hem and another crosses its brow. One hand holds up a mended vessel, half teal and half pale, the other a gold needle. A satchel of herbs and a vial hang from its belt. The gold of repair and the teal of its tunic are its accents (DECISIONS.md §14.4). It stands open and active where the Elder is bent and still, and it carries no staff and no scroll. [Pictures](../../../art/light-01l/presences/mender/README.md).
+
+- **Rest.** It mends the vessel: the needle touches it and draws away, and the beard sways.
+- **Positive intention.** The seam of its robe warms, gold rises from it, it lifts the vessel and smiles with its eyes. **Negative intention and silence.** The vessel opens a little while its gold holds, the hands drop and it bows its head.
+- **Farewell.** The vessel closes and it bows with the seam warm.
+
 ## Owed (not checked)
 
 - Checked for #228 in headless Chromium (Playwright, a sandbox room with the Mender, two parts of different kinds in hand and one release recorded on the floor), English at 1280 px and Spanish at 375 px: the card names both parts in one sentence with Give and Keep; a click on Give takes both parts, drops the gift and the Mender's Thread, brings the released Doubt back as a mended ally, and the card adds the return line; walking onto the Thread puts it in the practices and keeps the Covenant's Thread. No page errors, no horizontal scroll. Not checked: the mended ally's look on screen (the camera faced away), the gamepad and touch paths of the two-part card.
 - Checked in headless Chromium (Playwright, the sandbox scenario `presence-mender`, the Mender two blocks from the player with one part in hand): the card opens near the Mender in Spanish at 1280 px and at 375 px, with Give and Keep, and no page errors; Enter (Give) closes the card.
-- Not checked: the gift's pickup and its look (the reward is launched; no capture of it), the English text in the card, the gamepad and touch paths of the card, the Mender's look (the Listener's model is used), and a real run's vault opening (the sandbox spawns the Mender directly; the vault path is covered by the rule's tests only).
-- The body uses the Listener's model until it has its own art (an art need: a figure with gold seams, see the not-built part).
+- Not checked: the gift's pickup and its look (the reward is launched; no capture of it), the English text in the card, the gamepad and touch paths of the card, and a real run's vault opening (the sandbox spawns the Mender directly; the vault path is covered by the rule's tests only).

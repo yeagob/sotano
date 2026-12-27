@@ -34,15 +34,16 @@ export interface RunStore {
   remove(): Promise<boolean>;
 }
 
-export type RunClass = 'resumable' | 'discard' | 'readOnly';
+export type RunClass = 'resumable' | 'older' | 'readOnly';
 
 /**
  * RUN-SAVE §9.2. A stored run from a newer build (higher version in either number) is read-only, even when
- * the other number is lower: a mixed run is never destroyed. Only the build's own generator and run schema can resume; any older run is discarded (issue #944: no older generator is kept before 1.0).
+ * the other number is lower: a mixed run is never destroyed. Only the build's own generator and run schema rebuild a run
+ * as it was; an older run is carried into the current world (run-migrate.ts, issue #1283).
  */
 export function classifyStored(header: RunVersions, build: RunVersions): RunClass {
   if (header.runVersion > build.runVersion || header.genVersion > build.genVersion) return 'readOnly';
-  if (header.runVersion < build.runVersion || !canReplayGeneration(header.genVersion, build.genVersion)) return 'discard';
+  if (header.runVersion < build.runVersion || !canReplayGeneration(header.genVersion, build.genVersion)) return 'older';
   return 'resumable';
 }
 

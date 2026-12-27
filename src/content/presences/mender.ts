@@ -1,10 +1,14 @@
-import listener from './listener';
+import { presenceBase } from './base';
+import { menderJoints, menderLight, menderMotion } from './mender-light';
 
-// The Mender (docs/design/built/presences/MENDER.md). Its body is the Listener's model until it has its own art (the art
-// agent's follow-up, gold seams); only its identity and words are its own. It waits where the player opened a vault.
 export default {
-  ...listener,
+  ...presenceBase,
   id: 'mender',
   name: 'The Mender',
   pattern: 'Repair, with the seam shown',
+  model: menderLight,
+  joints: menderJoints,
+  motion: menderMotion,
+  face: { blink: 5.5, glance: 4, moods: { calm: { cheek: 0.3 } } },
+  surface: '01L' as const,
 };

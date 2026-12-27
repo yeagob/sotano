@@ -9,10 +9,8 @@
 // Nothing here takes health. Attacks push, slow or hold through ctx.hinder; three drain spirit through ctx.drain
 // (the spirit gate decides); Snaking captures (CAPTURE_TIME, one practice). Every number is a target of B9.
 
-import type * as THREE from 'three';
+import { FRONT_CONE, inFront, lineClear, lookAngle, offLook, wrap } from '../front';
 import { MAT } from '../../../content/materials';
-import { pal } from '../../../content/palette';
-import { TX, type ModelPart } from '../../../enemies/types';
 import type { Shape as HazardShape, MarkPaint } from '../../../enemies/attacks';
 import { KNOCKBACK_PAINT } from '../../hindrances/knockback';
 import { hazardOwner } from '../../hindrances/runner';
@@ -24,6 +22,9 @@ import {
   type SkyActor, type SkyCue, type SkyWorldApi, type Vec3,
 } from '../../types';
 import { DEITY_WORDS } from './words';
+import { HORSE_BODY, HORSE_HEAD, poseHorse, restPose } from './horse-model';
+
+export { HORSE_DEITY_PARTS, poseHorse, restPose, type HorsePose } from './horse-model';
 
 // ───────────────────────── targets (HORSE.md B2, B3, B3b, B4, B9) ─────────────────────────
 
@@ -34,6 +35,7 @@ export const DODGE_FAR = 11;
 export const TRAMPLE_RADIUS = 3.5;
 export const TRAMPLE_PUSH = 4;
 export const TRAMPLE_LEAD = 0.5;
+export const TRAMPLE_FRONT = 2;
 export const SHY = 2.5;
 export const SHY_SPEED = 6;
 /** Alert starts within this distance. */
@@ -81,6 +83,12 @@ const WALK_SPEED = 2;
 export const GALLOP_SPEED = 12;
 const TROT_SPEED = 4;
 /** Herd panic drains a player who moved within this many seconds of its end. */
+export const FRONT_KEEP = 7.4;
+export const FRONT_SPEED = 6;
+export const FRONT_TIME = 3;
+export const FRONT_HOP = 1.7;
+export const FRONT_GAP = 1.5;
+export const FRONT_PATIENCE = 0.35;
 export const PANIC_MOVED = 0.3;
 /** The trail of a gallop lasts this long. */
 const TRAIL = 1;
@@ -143,7 +151,7 @@ export function blocked(w: SkyWorldApi | null, a: Vec3, b: Vec3): boolean {
  * 'wall' or 'placed'. Deterministic for a fixed dt; no gravity is integrated (the horse lands where it walks).
  */
 export function glide(w: SkyWorldApi | null, b: { x: number; y: number; z: number; vx: number; vy: number; vz: number },
-  tx: number, tz: number, speed: number, dt: number, stopAt = 0): 'moved' | 'there' | 'wall' | 'placed' {
+  tx: number, tz: number, speed: number, dt: number, stopAt = 0, sure = false): 'moved' | 'there' | 'wall' | 'placed' {
   const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
   if (d <= stopAt + 1e-6) { b.vx = 0; b.vz = 0; return 'there'; }
   const s = Math.min(speed * dt, d - stopAt);
@@ -153,7 +161,7 @@ export function glide(w: SkyWorldApi | null, b: { x: number; y: number; z: numbe
   if (w) {
     if (w.solid(Math.floor(nx), Math.floor(b.y) + 1, Math.floor(nz))) { b.vx = 0; b.vz = 0; return 'wall'; }
     const g = groundAt(w, nx, nz, b.y + 0.5);
-    if (g !== null) ny = g;
+    if (g !== null && (!sure || b.y - g <= 1.1)) ny = g;
   }
   b.vx = (nx - b.x) / dt; b.vz = (nz - b.z) / dt; b.vy = 0;
   b.x = nx; b.z = nz; b.y = ny;
@@ -193,6 +201,7 @@ const ORDER: readonly HorseAttackId[] = ['stamp', 'gust', 'send', 'dust', 'snort
 /** Every attack of the horse, in the order of its document. */
 export const HORSE_ATTACKS: readonly AttackDef[] = ORDER.map((id): AttackDef => ({
   id,
+  tail: TAIL[id] ?? 0,
   stage: HORSE_STAGES[id],
   telegraph: HORSE_TELEGRAPHS[id],
   ...(SPIRIT[id] !== undefined ? { spirit: SPIRIT[id] } : {}),
@@ -206,38 +215,8 @@ type Motion =
   | { k: 'leap'; from: Vec3; to: Vec3; t: number; time: number; peak: number }
   | { k: 'walk'; to: Vec3; speed: number; stop: number; t: number; max: number }
   | { k: 'run'; to: Vec3; speed: number; trail: boolean; drain: boolean; t: number; max: number }
+  | { k: 'front'; t: number; max: number }
   | { k: 'circle'; c: Vec3; r: number; a: number; left: number; t: number; time: number; reached: boolean; last: Vec3 | null };
-
-/** What the model shows: read by the plush model (`progress`) and the gallery. */
-export interface HorsePose {
-  yaw: number;
-  /** Head pitch: positive lowers it (grazing, Gentled), negative raises it (alert, whinny). */
-  head: number;
-  /** Side swing of the head (snaking). */
-  swing: number;
-  /** 0 → 1: rearing on the hind legs. */
-  rear: number;
-  /** 0 → 1: crouched to leap, kneeling to roll. */
-  crouch: number;
-  /** Leg phase and its amplitude (0 still, 1 a gallop). */
-  stride: number; gait: number;
-  /** Tail swish 0 → 1. */
-  tail: number;
-  /** Ears: −1 pinned back, 0 easy, 1 pricked forward. */
-  ears: number;
-  /** Mane shake 0 → 1. */
-  mane: number;
-  /** Nostril flare 0 → 1. */
-  flare: number;
-  /** Trembling 0 → 1 (Herd panic). */
-  tremble: number;
-  /** Seconds, for the stepped cycles. */
-  t: number;
-  /** Seconds of the hurt flinch left. */
-  hurt: number;
-}
-
-export const restPose = (): HorsePose => ({ yaw: 0, head: 0, swing: 0, rear: 0, crouch: 0, stride: 0, gait: 0, tail: 0, ears: 0, mane: 0, flare: 0, tremble: 0, t: 0, hurt: 0 });
 
 const BRAINS = new WeakMap<SkyActor, Brain>();
 const LIVE = new Set<Brain>();
@@ -311,6 +290,8 @@ export class Brain {
   tramples = 0;
   shies = 0;
   private trampling = false;
+  private frontAt = -Infinity;
+  private outFor = 0;
 
   constructor(ctx: DeityCtx) {
     this.ctx = ctx;
@@ -391,6 +372,7 @@ export class Brain {
   }
 
   private shotReact() {
+    if (this.shot && this.motion?.k === 'front') this.motion = null;
     if (!this.shot || this.motion || this.current || this.strike) return;
     const st = this.lastState;
     if (st !== 'Grazing' && st !== 'Watching' && st !== 'Recovering') return;
@@ -401,12 +383,16 @@ export class Brain {
       const to = at ?? this.dodgePaddock() ?? this.farPaddock();
       if (to) { this.shotLeap = this.clock; this.hitLeaps++; this.trampling = at !== null; this.leap(to); return; }
     }
-    const ux = b.x - pl.x, uz = b.z - pl.z, l = Math.hypot(ux, uz) || 1, side = this.shies % 2 ? 1 : -1;
+    const ux = b.x - pl.x, uz = b.z - pl.z, l = Math.hypot(ux, uz) || 1, off = offLook(this.ctx.host, b), side = Math.abs(off) > FRONT_CONE ? (off < 0 ? 1 : -1) : this.shies % 2 ? 1 : -1;
     this.shies++;
-    const tx = b.x - (uz / l) * SHY * side, tz = b.z + (ux / l) * SHY * side;
-    const g = groundAt(this.world, tx, tz, b.y + 1);
-    if (g === null || Math.abs(g - b.y) > 1) return;
-    this.motion = { k: 'walk', to: { x: tx, y: g, z: tz }, speed: SHY_SPEED, stop: 0.2, t: 0, max: SHY / SHY_SPEED + 0.2 };
+    for (const turn of [side, -side]) {
+      const tx = b.x - (uz / l) * SHY * turn, tz = b.z + (ux / l) * SHY * turn;
+      const path = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map(u => this.standAt(b.x + (tx - b.x) * u, b.z + (tz - b.z) * u, b.y + 1));
+      const g = path[path.length - 1];
+      if (g === null || path.some(y => y === null || Math.abs(y - b.y) > 1)) continue;
+      this.motion = { k: 'walk', to: { x: tx, y: g, z: tz }, speed: SHY_SPEED, stop: 0.2, t: 0, max: SHY / SHY_SPEED + 0.2 };
+      return;
+    }
   }
 
   /** The horse's own moves between attacks: startle, calm, an ally's calm, and the leap home. */
@@ -438,6 +424,57 @@ export class Brain {
       this.allyCalm += dt;
       if (this.allyCalm >= ALLY_CALM_EVERY) { this.allyCalm = 0; this.go('Gentled'); }
     } else this.allyCalm = 0;
+    if (this.ctx.deity.state === 'Watching' && !ctx.minions.some(m => m.side === 'ally')) this.seekFront(dt);
+  }
+
+  settled(): boolean | 'airborne' {
+    const m = this.motion;
+    if (m) return m.k === 'leap' ? 'airborne' : m.k !== 'front';
+    return this.ctx.distance() < STARTLE || inFront(this.ctx.host, this.body);
+  }
+
+  private seekFront(dt: number) {
+    if (this.ctx.distance() < STARTLE || inFront(this.ctx.host, this.body)) { this.outFor = 0; return; }
+    this.outFor += dt;
+    if (this.outFor < FRONT_PATIENCE || this.clock - this.frontAt < FRONT_GAP) return;
+    const b = this.body;
+    if (Math.abs(this.player().body.y - b.y) <= 1.5 && this.frontStep(0.05) !== null) { this.motion = { k: 'front', t: 0, max: FRONT_TIME }; return; }
+    const to = this.frontSpot();
+    if (!to) return;
+    const d = flat(b, to);
+    this.frontAt = this.clock;
+    this.outFor = 0;
+    this.ctx.host.cue('horse.paw', b.x, b.y, b.z);
+    this.motion = { k: 'leap', from: { x: b.x, y: b.y, z: b.z }, to, t: 0, time: 0.6 + d * 0.025, peak: Math.min(LEAP_PEAK, 1.5 + d * 0.2) };
+  }
+
+  private frontSpot(): Vec3 | null {
+    const b = this.body, pl = this.player(), p = pl.body, w = this.world;
+    if (!w) return null;
+    const bearing = Math.atan2(b.z - p.z, b.x - p.x), off = wrap(lookAngle(this.ctx.host) - bearing);
+    const goal = bearing + Math.sign(off) * Math.min(FRONT_HOP, Math.abs(off));
+    for (const da of [0, 0.25, -0.25, 0.5, -0.5]) for (const r of [FRONT_KEEP, 6.6, 7.9]) {
+      const x = p.x + Math.cos(goal + da) * r, z = p.z + Math.sin(goal + da) * r, y = this.standAt(x, z, p.y + 3);
+      if (y === null || Math.abs(y - p.y) > 4 || placedAt(w, x, y, z) || w.solid(Math.floor(x), y + 1, Math.floor(z))) continue;
+      if (Math.hypot(x - b.x, z - b.z) > LEAP_MAX) continue;
+      if (lineClear(w, pl.eye, { x, y: y + b.h * 0.6, z })) return { x, y, z };
+    }
+    return null;
+  }
+
+  private frontStep(reach: number): { x: number; z: number } | null {
+    const b = this.body, p = this.player().body;
+    const dx = b.x - p.x, dz = b.z - p.z;
+    const bearing = Math.atan2(dz, dx), off = wrap(lookAngle(this.ctx.host) - bearing);
+    if (Math.abs(off) < 0.2) return null;
+    const a = bearing + Math.sign(off) * Math.min(0.7, Math.abs(off));
+    const to = { x: p.x + Math.cos(a) * FRONT_KEEP, z: p.z + Math.sin(a) * FRONT_KEEP };
+    const l = Math.hypot(to.x - b.x, to.z - b.z) || 1;
+    for (const s of [reach, reach + 0.3, reach + 0.6, reach + 0.9, reach + 1.2]) {
+      const g = this.standAt(b.x + ((to.x - b.x) / l) * s, b.z + ((to.z - b.z) / l) * s, b.y + 1.5);
+      if (g === null || Math.abs(g - b.y) > 1.1) return null;
+    }
+    return to;
   }
 
   private isOn(p: Place, b: { x: number; y: number; z: number }): boolean {
@@ -501,6 +538,7 @@ export class Brain {
   // ── telegraphs: their first frame ──
 
   private begin(id: HorseAttackId) {
+    if (this.motion?.k === 'front') { this.motion = null; this.frontAt = this.clock; this.body.vx = 0; this.body.vz = 0; }
     this.offered = null;
     this.current = id;
     this.answered = false;
@@ -774,8 +812,13 @@ export class Brain {
     if (!away.length) return null;
     const dist = (p: Place) => Math.hypot(p.x + 0.5 - pb.x, p.z + 0.5 - pb.z);
     const reach = away.filter(p => Math.hypot(p.x + 0.5 - b.x, p.z + 0.5 - b.z) <= LEAP_MAX);
-    const from = reach.length ? reach : away;
+    const from = this.viewed(reach.length ? reach : away);
     return from.reduce((best, p) => (dist(p) > dist(best) ? p : best));
+  }
+
+  private viewed(list: readonly Place[]): readonly Place[] {
+    const seen = list.filter(p => Math.abs(offLook(this.ctx.host, this.feetPoint(p))) <= FRONT_CONE);
+    return seen.length ? seen : list;
   }
 
   dodgePaddock(): Place | null {
@@ -786,14 +829,29 @@ export class Brain {
     });
     if (!ok.length) return null;
     const d = (p: Place) => Math.hypot(p.x + 0.5 - b.x, p.z + 0.5 - b.z);
-    return ok.reduce((best, p) => (d(p) < d(best) ? p : best));
+    return this.viewed(ok).reduce((best, p) => (d(p) < d(best) ? p : best));
+  }
+
+  private standAt(x: number, z: number, from: number): number | null {
+    const w = this.world, g = groundAt(w, x, z, from);
+    if (g === null || !w) return g;
+    if (g < this.ctx.plan.y0) return null;
+    for (const [dx, dz] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) for (let k = 0; k < 3; k++) {
+      if (w.solid(Math.floor(x + dx), g + k, Math.floor(z + dz)) && (k > 0 || (dx === 0 && dz === 0))) return null;
+    }
+    return g;
   }
 
   tramplePaddock(): Place | null {
     const pb = this.player().body;
     const x = pb.x + pb.vx * TRAMPLE_LEAD, z = pb.z + pb.vz * TRAMPLE_LEAD;
     if (Math.hypot(x - this.body.x, z - this.body.z) > LEAP_MAX) return null;
-    const g = groundAt(this.world, x, z, pb.y + 1);
+    const look = lookAngle(this.ctx.host), fx = x + Math.cos(look) * TRAMPLE_FRONT, fz = z + Math.sin(look) * TRAMPLE_FRONT;
+    const front = this.standAt(fx, fz, pb.y + 1);
+    if (front !== null && Math.abs(front - pb.y) <= 1 && Math.hypot(fx - this.body.x, fz - this.body.z) <= LEAP_MAX) {
+      return { id: -1, kind: 'paddock', x: Math.floor(fx), y: front - 1, z: Math.floor(fz), w: 1, d: 1, tag: 0 };
+    }
+    const g = this.standAt(x, z, pb.y + 1);
     if (g === null) return null;
     return { id: -1, kind: 'paddock', x: Math.floor(x), y: g - 1, z: Math.floor(z), w: 1, d: 1, tag: 0 };
   }
@@ -801,7 +859,7 @@ export class Brain {
   private homePaddock(): Place {
     const pb = this.player().body;
     const ok = this.paddocks().filter(p => Math.hypot(p.x + 0.5 - pb.x, p.z + 0.5 - pb.z) >= STARTLE);
-    const from = ok.length ? ok : this.paddocks();
+    const from = this.viewed(ok.length ? ok : this.paddocks());
     const d = (p: Place) => Math.hypot(p.x + 0.5 - pb.x, p.z + 0.5 - pb.z);
     return from.reduce((best, p) => (d(p) < d(best) ? p : best));
   }
@@ -913,8 +971,15 @@ export class Brain {
       }
       return;
     }
+    if (m.k === 'front') {
+      const step = FRONT_SPEED * Math.min(1, m.t / 0.4, (m.max - m.t) / 0.3 + 0.2);
+      const to = this.frontStep(step * dt);
+      const r = to ? glide(w, b, to.x, to.z, step, dt, 0, true) : 'there';
+      if (r !== 'moved' || m.t >= m.max) { this.motion = null; this.frontAt = this.clock; b.vx = 0; b.vz = 0; }
+      return;
+    }
     if (m.k === 'walk' || m.k === 'run') {
-      const r = glide(w, b, m.to.x, m.to.z, m.speed, dt, m.k === 'walk' ? m.stop : 0);
+      const r = glide(w, b, m.to.x, m.to.z, m.speed, dt, m.k === 'walk' ? m.stop : 0, m.k === 'walk' && m.speed === SHY_SPEED);
       if (m.k === 'run' && m.trail) this.trail.push({ x: b.x, y: b.y, z: b.z, until: this.clock + TRAIL });
       if (m.k === 'run' && m.drain) this.touchDrain();
       if (r !== 'moved' || m.t >= m.max) this.motion = null;
@@ -1060,87 +1125,6 @@ const RULES: readonly DeityRule[] = [{
   worth: ctx => { const b = brainOf(ctx); b.onHit(); return b.gentled ? 2 : 1; },
 }];
 
-// ───────────────────────── the plush model (docs/art/sky/horse.md) ─────────────────────────
-
-const c = {
-  coat: pal('plush.horse.coat.base'), dark: pal('plush.horse.coat.dark'), hi: pal('plush.horse.coat.hi'),
-  mane: pal('plush.horse.mane'), eye: pal('plush.horse.eye'), shine: pal('plush.horse.shine'),
-};
-const T = (n: number) => n * TX;
-
-/** A small round body under a giant head (2.2 times the body's width); about 3 blocks to the ears. */
-const BODY: readonly ModelPart[] = [
-  { size: [T(14), T(12), T(18)], pos: [0, T(13), 0], color: c.coat, name: 'body' },
-  // the hips are pivots inside the body, so the legs swing from the joint (DECISIONS §8.5)
-  ...([['FL', -4, 6], ['FR', 4, 6], ['BL', -4, -6], ['BR', 4, -6]] as const).flatMap(([n, x, z]): ModelPart[] => [
-    { size: [T(1), T(1), T(1)], pos: [T(x), T(8), T(z)], color: c.coat, name: `hip${n}` },
-    { size: [T(4), T(8), T(4)], pos: [0, T(-4), 0], color: c.dark, parent: `hip${n}`, name: `leg${n}` },
-  ]),
-  { size: [T(1), T(1), T(1)], pos: [0, T(17), T(-8)], color: c.coat, name: 'tailRoot' },
-  { size: [T(4), T(12), T(4)], pos: [0, T(-4), T(-3)], color: c.mane, parent: 'tailRoot', name: 'tail', tilt: 0.5 },
-];
-const HEAD: readonly ModelPart[] = [
-  { size: [T(1), T(1), T(1)], pos: [0, T(18), T(6)], color: c.coat, name: 'neck' },
-  { size: [T(28), T(24), T(32)], pos: [0, T(14), T(4)], color: c.coat, parent: 'neck', name: 'head' },
-  { size: [T(20), T(13), T(10)], pos: [0, T(-6), T(19)], color: c.hi, parent: 'head', name: 'muzzle' },
-  { size: [T(3), T(3), T(1)], pos: [T(-5), T(1), T(5)], color: c.eye, parent: 'muzzle', name: 'nostrilL', inlay: true },
-  { size: [T(3), T(3), T(1)], pos: [T(5), T(1), T(5)], color: c.eye, parent: 'muzzle', name: 'nostrilR', inlay: true },
-  { size: [T(6), T(7), T(1)], pos: [T(-8), T(3), T(16)], color: c.eye, parent: 'head', name: 'eyeL', inlay: true },
-  { size: [T(6), T(7), T(1)], pos: [T(8), T(3), T(16)], color: c.eye, parent: 'head', name: 'eyeR', inlay: true },
-  { size: [T(2), T(2), T(1)], pos: [T(1), T(2), T(0.5)], color: c.shine, parent: 'eyeL', inlay: true },
-  { size: [T(2), T(2), T(1)], pos: [T(1), T(2), T(0.5)], color: c.shine, parent: 'eyeR', inlay: true },
-  { size: [T(5), T(9), T(4)], pos: [T(-10), T(15), T(2)], color: c.coat, parent: 'head', name: 'earL' },
-  { size: [T(5), T(9), T(4)], pos: [T(10), T(15), T(2)], color: c.coat, parent: 'head', name: 'earR' },
-  { size: [T(8), T(6), T(30)], pos: [0, T(14), T(-3)], color: c.mane, parent: 'head', name: 'mane' },
-  { size: [T(10), T(6), T(4)], pos: [0, T(11), T(15)], color: c.mane, parent: 'head', name: 'forelock' },
-];
-
-/** Every part of the deity's model, body then head. */
-export const HORSE_DEITY_PARTS: readonly ModelPart[] = [...BODY, ...HEAD];
-
-/** Poses held at 12 fps (DECISIONS §8.5: stepped poses, smooth world position); pulses at most 2.5 Hz. */
-const step12 = (t: number) => Math.floor(t * 12) / 12;
-const wave = (t: number, hz: number) => Math.sin(2 * Math.PI * hz * step12(t));
-
-/**
- * Poses the deity's parts. `root` is the model's group (it turns to `yaw`); `ratio` is hits / target: the horse's
- * sign of progress (B4) is its wide eyes softening and its ears turning forward as the gold marks gather.
- */
-export function poseHorse(parts: Parts, root: THREE.Object3D | null, p: HorsePose, ratio: number) {
-  const g = (n: string) => parts.get(n);
-  if (root) {
-    root.rotation.y = p.yaw;
-    root.rotation.x = -0.35 * p.rear;
-    root.scale.y = 1 - 0.1 * p.crouch;
-    root.rotation.z = 0.04 * p.tremble * wave(p.t, 2.5);
-  }
-  const swing = wave(p.t * Math.max(0.5, p.gait) + p.stride * 0.1, 2.2) * 0.7 * p.gait;
-  const front = -0.9 * p.rear;
-  g('hipFL')?.rotation.set(front + swing, 0, 0);
-  g('hipFR')?.rotation.set(front - swing, 0, 0);
-  g('hipBL')?.rotation.set(-swing + 0.5 * p.crouch, 0, 0);
-  g('hipBR')?.rotation.set(swing + 0.5 * p.crouch, 0, 0);
-  g('tailRoot')?.rotation.set(0, 0.6 * p.tail * wave(p.t, 2), 0);
-  const neck = g('neck');
-  if (neck) {
-    neck.rotation.x = p.head + 0.25 * p.crouch;
-    neck.rotation.y = 0.4 * p.swing * wave(p.t, 1.5);
-    neck.rotation.z = p.hurt > 0.15 ? 0.14 : 0;
-  }
-  // ears: forward with the pricked pose and with progress; pinned back while snaking
-  const ear = Math.max(p.ears, ratio) * -0.35 + (p.ears < 0 ? 0.7 : 0);
-  g('earL')?.rotation.set(ear, 0, 0.15);
-  g('earR')?.rotation.set(ear, 0, -0.15);
-  g('mane')?.rotation.set(0, 0, 0.15 * p.mane * wave(p.t, 2.5));
-  const flare = 1 + 0.4 * p.flare;
-  g('nostrilL')?.scale.set(flare, flare, 1);
-  g('nostrilR')?.scale.set(flare, flare, 1);
-  // the wide eyes soften: their height eases from 1 to 0.65 as the marks gather (whites never shown: plush)
-  const lid = 1 - 0.35 * Math.min(1, Math.max(0, ratio)) + 0.15 * p.tremble;
-  g('eyeL')?.scale.set(1, lid, 1);
-  g('eyeR')?.scale.set(1, lid, 1);
-}
-
 /** The live brain nearest a model's holder (the view moves the holder to the body each frame). */
 function brainAt(parts: Parts): Brain | null {
   const h = parts.get(HOLDER);
@@ -1164,6 +1148,7 @@ export const horseDeity: DeityDef = {
   sight: SIGHT,
   hover: null,
   teleport: true,
+  settled: ctx => brainOf(ctx).settled(),
   get attacks() { return active ? active.offer() : HORSE_ATTACKS; },
   states: STATES,
   rules: RULES,
@@ -1186,13 +1171,13 @@ export const horseDeity: DeityDef = {
     },
   },
   model: {
-    body: BODY, head: HEAD,
+    body: HORSE_BODY, head: HORSE_HEAD,
     // the box round the body and the giant head (ears included), within 25 % of the model's bounds
     hw: 0.9, h: 3.1,
-    progress: (parts, ratio) => {
+    progress: (parts, ratio, show) => {
       const b = brainAt(parts);
       const root = parts.get(HOLDER)?.children[0] ?? null;
-      poseHorse(parts, root, b?.pose ?? restPose(), ratio);
+      poseHorse(parts, root, b?.pose ?? restPose(), ratio, show);
     },
   },
 };

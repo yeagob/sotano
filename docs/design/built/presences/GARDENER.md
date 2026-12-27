@@ -5,6 +5,7 @@
 Built. A dweller of care: it waits once per run in one quiet spot of a forest of the far zones, the Outer Void's forest, beyond the flocks' edge. It asks for three living things on one card (leaves, living wood and grass). The card takes whatever of the three the player holds at that moment; the rest is asked on a later visit. When all three have been given it says its last lines and leaves (owner, #640). It gives nothing back. Code: `src/content/presences/gardener.ts` (its identity and body), `src/content/presences/gardener-spot.ts` (the seeded spot), `src/world/garden-ground.ts` (`gardenGroundOf`, the forest as the spot asks it), `src/content/presences/index.ts` (its materials, its partial offer and its question), `src/game/game.ts` (`spawnGardener`, `restoreGardener`, the offer and the exchange).
 
 - **Pattern:** care, patience, cultivation.
+- **Home outside the Roots (proposed):** [its history and its house](HOMES.md#the-gardener).
 - **Health:** one point, which nothing removes (as every presence).
 - **Kind:** a dweller that leaves once its whole agreement is given (owner, #640). A partial give keeps its place.
 - **No question afterwards.** There is no idle window, no "Have you done it?" question and no hidden counter. The owner removed them for the Gardener on 2026-12-02 (see [REQUESTS](REQUESTS.md)). Its breathing request line is removed too.
@@ -26,6 +27,15 @@ Built. A dweller of care: it waits once per run in one quiet spot of a forest of
 - **Nothing it wants in hand.** Without any of the three still asked for, no card is shown. The Gardener gives its hint the first time (*Bring me leaves, living wood and grass, whatever you hold of them. When I have all three, I will plant something where you were.*), then answers each approach with the name of what the player holds, once every four seconds.
 - **Carrying.** The hand holds two blocks by default (the `carry` stat). Three at once needs a practice that raises it, such as Take Responsibility; with two, the Gardener takes two in one visit and one on a later one.
 
+## Look
+
+A kneeling figure grown from roots, under a wide canopy of leaves, that holds a clod of earth with one sprout in both hands. Bone face and robe, bark roots and arms, and the sprout as its one bright accent (`gardener-light.ts`).
+
+- **Rest.** Every seven seconds it bends to look at the sprout, which grows a little.
+- **Positive intention.** It lifts its head and smiles, and the sprout shoots up.
+- **Negative intention and silence.** The canopy bows over the sprout and covers it; it stays so until the silence lifts.
+- **Farewell.** It lowers the sprout to the ground, where it grows, and leaves.
+
 ## Checked
 
 - `tests/presence-materials.test.ts`: the three materials; the card names what the hand holds (one, two, three); one kind counts once; what was given is never asked again; both languages name the items.
@@ -34,4 +44,4 @@ Built. A dweller of care: it waits once per run in one quiet spot of a forest of
 
 ## Not built yet
 
-The Gardener's gift for the agreement (an open question: nothing is given), the teaching on floor 0 (ruled out), and the memory of how far the player went are in [not-built](../../not-built/presences/GARDENER.md). The Gardener uses its own body (defined in the code, with its bone tones and living hands); it has no new art.
+The Gardener's gift for the agreement (an open question: nothing is given), the teaching on floor 0 (ruled out), and the memory of how far the player went are in [not-built](../../not-built/presences/GARDENER.md).

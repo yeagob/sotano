@@ -22,6 +22,8 @@ export const SKY_BLOCKS_PALETTE = {
   'mat.solarglass.outline': '#5E4A30', 'mat.solarglass.dark': '#8C7450', 'mat.solarglass.base': '#B49A70', 'mat.solarglass.hi': '#D8C49C',
   'mat.sunseal.outline': '#7A6440', 'mat.sunseal.dark': '#C8B385', 'mat.sunseal.base': '#F3EEE2', 'mat.sunseal.hi': '#F8F3E8',
 
+  'sky.ward.rim': '#2F5C78', 'sky.ward.body': '#A9D9E6', 'sky.ward.hi': '#EDFBF6',
+
   // The air (src/sky/atmosphere.ts): the deck's haze under the day sky, the halls' dusk lit by the knot
   // windows, darker in the first hall and airier as the floors rise.
   'sky.deck.haze': '#C6DCEA',

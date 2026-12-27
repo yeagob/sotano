@@ -14,7 +14,7 @@ Design: [HUD](../../../docs/design/built/feel/HUD.md); [Star Map](../../../docs/
 | Sky | Sky deck and guardian halls 1–5 via round map; no chart at Totality | Cross each boundary both ways. Expand the map at the summit; do not show Crown. |
 | Dungeon | Existing floor grid and constellation | Seen rooms only, secrets only when revealed; preserve cartographer, fog, tunnels, portals and crown discovery. |
 
-Outer maps sample body height (+Z south, +X east). Bright tiles are supported, walkable squares; faint tiles obstruct movement; dark tiles lack support. Do not query reward/creature registries to paint the map. In-place turning must not resample collision; remap immediately on zone change. Refresh dig/build changes, including old-world Continue, without permanently caching procedural terrain. Keep the expanded map legible in phone landscape and the same orientation as the corner map.
+Outer maps sample body height (+Z south, +X east). Bright tiles are supported, walkable squares; faint tiles obstruct movement; dark tiles lack support. Do not query reward/creature registries to paint the map. In-place turning must not resample collision; remap immediately on zone change. Refresh dig/build changes, including old-world Continue, without permanently caching procedural terrain. Keep the expanded map legible in phone landscape and the same orientation as the corner map. The places a guide revealed (`Game.outerMarks`, `guides.ts`, #1283) are static marks: a square for a castle, a small house for a home, held at the edge when far.
 
 Run `npx vitest run tests/{minimap,outer-local-map,round-map,star-map}.test.ts`; compare the corner and expanded UI at real authored points and old-generation seeds rather than relying only on mocks.
 

@@ -251,7 +251,8 @@ export interface IntentHooks {
   hitDebris(i: number, vel: THREE.Vector3, intent: IntentSpec): void;
   /** Actor id of an enemy this intention meets at this sphere, or -1 (allies let positive ones pass when healthy). */
   enemyAt(x: number, y: number, z: number, r: number, polarity: Polarity): number;
-  hitEnemy(id: number, vel: THREE.Vector3, intent: IntentSpec): void;
+  hitEnemy(id: number, vel: THREE.Vector3, intent: IntentSpec, at?: THREE.Vector3): void;
+  shieldAt?(x: number, y: number, z: number, r: number, polarity: Polarity): number;
   enemyCenter?(id: number, out: THREE.Vector3): THREE.Vector3 | undefined;
   helixAimAt?(x: number,y: number,z: number, polarity: Polarity): boolean;
   /** The axis a mirror reflects along, or null for anything that is not a mirror. */
@@ -505,6 +506,7 @@ export class Intents {
               } else if(advancing) {
                 // Debris and other special objects intercept a real advancing head only, not a repeatedly sampled past wake.
                 if(h.touched?.(point.x,point.y,point.z,spec.polarity,spec.mining,damage,head)) { h.splash(point,spec.color,true); blocked=true; }
+                else if((h.shieldAt?.(point.x,point.y,point.z,radius,spec.polarity) ?? -1)>=0) { h.splash(point,spec.color,true); blocked=true; }
                 else if(h.shootLight?.(point.x,point.y,point.z,radius,spec.polarity)) { h.splash(point,spec.color,false); blocked=true; }
                 else {
                   const debris=h.debrisAt(point.x,point.y,point.z,radius);
@@ -560,7 +562,7 @@ export class Intents {
               const id=h.enemyAt(p.x,p.y,p.z,contactRadius,r.spec.polarity);
               if(id<0 || !this.helixTarget(id,p,delta,center) || !this.lifeHelixCooldown.accept(id,this.lifeHelixClock))return;
               const spec=r.spec.flightDamage?{...r.spec,damage:flightDamage(r.spec,d)}:r.spec;
-              h.hitEnemy(id,velocity,spec);
+              h.hitEnemy(id,velocity,spec,p);
               h.hit('actor',id,p,NO_NORMAL,velocity,spec);
             };
             const samples=Math.max(1,Math.ceil(len/contactStep));
@@ -745,7 +747,7 @@ export class Intents {
       if (foe >= 0) {
         const axis = h.mirrorAxis?.(foe) ?? null;
         const spec = t.spec.flightDamage ? { ...t.spec, damage: flightDamage(t.spec, flown) } : t.spec;
-        h.hitEnemy(foe, t.vel, spec);
+        h.hitEnemy(foe, t.vel, spec, t.pos);
         h.splash(t.pos, t.spec.color, true);
         h.hit('actor', foe, t.pos, NO_NORMAL, t.vel, spec);
         if (axis) {
@@ -842,7 +844,7 @@ export class Intents {
     t.aura ??= new Map();
     if ((t.aura.get(foe) ?? -Infinity) > t.age) return;
     t.aura.set(foe, t.age + AURA_CALM);
-    h.hitEnemy(foe, t.vel, t.spec);
+    h.hitEnemy(foe, t.vel, t.spec, t.pos);
   }
 
   /** The look of every intention in flight, in the order drawn (for tests and the gallery). */

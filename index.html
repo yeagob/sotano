@@ -267,6 +267,8 @@
     @keyframes bannerIn { 0% { opacity: 0; transform: translate(-50%, -14px) scale(.96); } 60% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
       100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
     @media (prefers-reduced-motion: reduce) { #banner.show { animation: none; opacity: 1; transform: translate(-50%, 0); } }
+    #banner[data-low="true"] { --wake-map-width: min(var(--map-size, 360px), 45vw); top: auto; bottom: 6%; left: calc((100vw - var(--wake-map-width) - 24px) / 2); width: min(640px, calc(100vw - var(--wake-map-width) - 40px)); max-width: none; box-sizing: border-box; }
+    body.dev-touch #banner[data-low="true"] { --wake-map-width: min(var(--map-size, 130px), 32vw); top: auto; max-width: none; }
     #banner .dismiss { margin: 8px 0 0; font-size: 14px; color: var(--ui-faded); text-align: right; }
     /* the practice card (#375): it takes the pointer, its text scrolls (touch pans it, the wheel and the keys scroll it),
        and a drag never reaches the game or closes it */
@@ -964,6 +966,7 @@
   </style>
   <link rel="stylesheet" href="/src/game/interface.css" />
   <link rel="stylesheet" href="/src/game/achievements-page.css" />
+  <link rel="stylesheet" href="/src/game/bestiary-page.css" />
   <link rel="stylesheet" href="/src/game/news-panel.css" />
   <!-- Vercel Web Analytics: counts page views only, no game events -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -1058,6 +1061,7 @@
             <button type="button" class="menu-action" data-page-link="saves"><strong data-i18n="menu.saves">Save and load</strong></button>
             <button type="button" class="menu-action" data-page-link="options"><strong data-i18n="menu.options">Options</strong></button>
             <button type="button" class="menu-action" data-page-link="achievements"><strong data-i18n="menu.achievements">Achievements</strong></button>
+            <button type="button" class="menu-action" data-page-link="bestiary"><strong data-i18n="menu.bestiary">Bestiary</strong></button>
           </div>
           <nav class="community-links title-only" data-i18n-aria-label="menu.community" aria-label="The Roots community">
             <a href="https://www.youtube.com/channel/UChdR71cIrj4k2QVwG3y6WEw" target="_blank" rel="noopener noreferrer">
@@ -1195,6 +1199,12 @@
           </section>
           <section class="menu-page" data-menu-page="achievements" hidden>
             <h2 data-i18n="menu.achievements">Achievements</h2><div id="achievements"></div>
+          </section>
+          <section class="menu-page" data-menu-page="bestiary" hidden>
+            <h2 data-i18n="menu.bestiary">Bestiary</h2><div id="bestiary"></div>
+          </section>
+          <section class="menu-page" data-menu-page="bestiary-entry" hidden>
+            <div id="bestiary-entry"></div>
           </section>
         </div>
       </div>

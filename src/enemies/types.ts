@@ -70,6 +70,7 @@ export interface EnemyDef {
   model: ModelPart[];
   /** Opt in to baked facets, seated inlays and fixed, paired eye lights. */
   surface?: '01L';
+  presence?: true;
   joints?: Readonly<Record<string, readonly [number, number, number]>>;
   motion?: import('../render/rig').Motion;
   face?: import('../render/face').FaceStyle;

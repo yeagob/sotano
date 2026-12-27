@@ -6,7 +6,7 @@ import { SKY_AXIS, CROWN_Y } from './tree';
 import { SKY_FLOORS } from './index';
 import { buildTotality } from '../totality/chain';
 import { buildIndex } from '../world/shape-index';
-import type { Animal, FloorIndex, Fork, Place, Shape, SkyFloorPlan, SkyGate, SkyHall, SkyPlans } from '../types';
+import type { Animal, Cell, FloorIndex, Fork, Place, Shape, SkyFloorPlan, SkyGate, SkyHall, SkyPlans } from '../types';
 
 export const CLOUD_ORDER: readonly Animal[] = ['panda', 'koala', 'elephant', 'lion', 'horse'];
 const KOALA_FIRST: readonly Animal[] = ['koala', 'panda', 'elephant', 'lion', 'horse'];
@@ -112,6 +112,21 @@ export function sanctuary(fork:Fork,n:FloorIndex,order = CLOUD_ORDER):SkyFloorPl
   }
   if(n===3) shapes.push(...basin(y));
   return {...f,index:n,shapes};
+}
+
+const WAKE_VIEWS: Readonly<Record<Animal, { at: Cell; pitch: number }>> = {
+  panda: { at: [12, 16, 15], pitch: 0.08 },
+  koala: { at: [-15, 33, -1], pitch: -0.05 },
+  elephant: { at: [-1, 33, -18], pitch: -0.35 },
+  lion: { at: [5, 0, -37], pitch: 0.4 },
+  horse: { at: [0, 2, -25], pitch: 0.1 },
+};
+const HORSE_SOUTH: Cell = [1, 1, 28];
+
+export function cloudWakeView(floor: SkyFloorPlan): { at: Cell; pitch: number } {
+  const { at, pitch } = WAKE_VIEWS[floor.animal];
+  const [x, y, z] = floor.animal === 'horse' && floor.seat.z > Z ? HORSE_SOUTH : at;
+  return { at: [X + x, floor.route[0].y + y, Z + z], pitch };
 }
 
 export class CloudSanctuaries {
