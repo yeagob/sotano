@@ -1,3 +1,4 @@
+import { TierFourWelcome } from '../src/game/tier-four';
 import { createEgoJournalRecorder } from '../src/ego/dialogue/journal-recorder';
 // The boss bar at the top of the screen (issue #163). It shows the boss of the room the player is in while
 // the fight is on. It hides the frame the player dies, for as long as the death screen is up, and once a reset
@@ -55,6 +56,7 @@ const boss = (room = ROOM, hp = 50) => ({ id: room * 10, alive: true, faction: '
 /** The game's fields as the frame sees them: the player alive in room ROOM, the HUD and input stand-ins. */
 function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
   const g: any = Object.create(Game.prototype);
+  g.tierFour = new TierFourWelcome();
   // the achievements' keeper the frame checks for a card (the constructor makes it; this rig skips the constructor)
   g.keeper = new AchievementKeeper(defaultMeta(), noStore);
   g.egoJournal = createEgoJournalRecorder(null);
