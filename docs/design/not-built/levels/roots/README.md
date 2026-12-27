@@ -8,5 +8,6 @@ Up: [not-built levels](../README.md) · Status: open. The Roots' book, its two l
 | [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) | The questions the owner's decisions leave open, each with the default that is built | open |
 | [PENDING.md](PENDING.md) | The lesson pictures not captured yet, the achievements still to define (issue #179), the names awaiting the owner | open |
 | [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) | A short record of the work of issue #147: what was built, what is left | record |
+| [HOME-PAGE.md](HOME-PAGE.md) | The new first page: the rooms of the house and the pictures of what waits below (issues #1286, #1287) | page decided, words proposed |
 
 The achievements still to define are in [PENDING.md](PENDING.md#achievements-still-to-define); the mastery level, the achievements that ship and the save are in [built/progression](../../../built/progression/README.md).

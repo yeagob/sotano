@@ -359,6 +359,10 @@ export class Input {
 
   held(a: Action) { return !this.suppressed.has(a) && this.raw(a); }
 
+  get pressedAny(): boolean {
+    return this.pressed.size > 0 || this.mousePressed.size > 0 || this.touchPressed.size > 0 || [...this.padHeld].some(i => !this.padPrev.has(i));
+  }
+
   hit(a: Action) { return !this.suppressed.has(a) && this.rawHit(a); }
 
   /** The right button pressed for the hook this frame, and held now, on any device (#1076): right click or LT (the `place`

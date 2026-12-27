@@ -97,6 +97,7 @@ import { HomeFittings } from '../render/home-fittings';
 import { HARBOUR_RAY, HarbourReefs, saltwater } from './harbour-ray';
 import { HARBOUR_SHARK, HarbourShark } from './harbour-shark';
 import { MOUNTAIN_LIFE, MountainWildlife } from './mountain-wildlife';
+import { VigilKeeper } from './vigil-keeper';
 import { isResident, PresenceResidents, residentPlaces, type Visit } from './presence-residents';
 import { HomeMeetings } from './home-meetings';
 import { homeSites, presenceHomes, type HomeSite } from '../world/presence-homes';
@@ -243,6 +244,8 @@ import { downloadRootsBook } from './book-download';
 import { rewardBand, secretMeditationsOpen, type Outcome, type SequenceId } from '../content/presences/meditations';
 import { clampLevel, CRATE_CHANCE_CAP, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
+import { VIGIL } from '../content/presences/vigil';
+import { VIGIL_FLAME } from '../content/presences/vigil-light';
 import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
 import { IMAGINATION_GIFTS, imaginationGiftRate, type ImaginationSpecies, claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
@@ -722,6 +725,7 @@ export class Game {
   private pendingPresenceOffer: { id: PresenceId; enemyId: number; index: number; carried?: Carried; rest?: OfferPick[]; secret?: SecretPiece[]; held?: HeartsHeld; home?: true } | null = null;
   /** The Rebirth Draught's confirm card is open (it shares the offer card; see `askRebirth`). */
   private pendingRebirth = false;
+  private vigil = this.newVigil();
   /** A travel potion's offer card is open (issue #430): the potion and where it takes the player; the flask waits in hand. */
   private pendingTravel: { potion: PotionId; target: TravelTarget } | null = null;
   /** The practices a Rebirth Draught keeps, read by the next new run (null for any other new run). */
@@ -1219,6 +1223,7 @@ export class Game {
     if (this.spiderReaction) this.clearSpiderReaction();
     this.egoJournal.finish('ended'); this.egoJournal.flush();
     this.cancelKairos();
+    const awoke = this.illuminated, faded = this.player?.dead === true;
     let root: number | null = typeof seed === 'number' ? seed >>> 0 : typeof seed === 'string' ? decodeSeed(seed) : null;
     const invalid = typeof seed === 'string' && root === null;
     root ??= randomRoot();
@@ -1235,6 +1240,7 @@ export class Game {
       return;
     }
     music.runStart();
+    if (this.keeper.live) this.vigil.arrive({ awoke, faded, awake: this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT), shadow: this.keeper.staircase });
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
       // A new-rule Rebirth carries legitimately acquired gifts; a pre-rule run cannot prove their source.
@@ -1438,6 +1444,7 @@ export class Game {
     this.homeFittings = this.homeResidents ? new HomeFittings(this.dungeonRoot, presenceHomes(this.dw.terrain), SURFACE_Y, (x, y, z) => this.world.get(x, y, z), m => { this.roomLight?.attach(m); this.dynamicLights.attach(m); }) : null;
     this.homeMeetings.restore(undefined);
     this.homeLap = null;
+    this.vigil.reset();
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
     this.iceGuards = this.newIceGuards(sandbox !== null);
     this.wormKnifeLaid = false;
@@ -1729,8 +1736,8 @@ export class Game {
       projectiles: this.enemies.pressure().projectiles,
       blasts: this.blasts.pending,
       delayed: this.spits.length + (this.returning ? 1 : 0),
-      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo || this.pendingShed || !!this.pendingHeldChoice,
-      rite: this.rite.active || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
+      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo || this.pendingShed || !!this.pendingHeldChoice || !!this.vigil?.asking,
+      rite: this.rite.active || this.vigil?.walking || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
       timeScale: this.timeScale,
     };
   }
@@ -2616,7 +2623,7 @@ export class Game {
   }
 
   private riteMayBegin(ctx: string): boolean {
-    if (ctx !== 'play' || this.rite.active || !this.rite.waiting || !this.keeper.live || !this.below) return false;
+    if (ctx !== 'play' || this.rite.active || this.vigil?.walking || !this.rite.waiting || !this.keeper.live || !this.below) return false;
     // The frame's input context predates Tab/Escape and touch actions. Check current overlays before taking control.
     if (this.paused || !this.worldRuns() || this.hud.bannerOpen || this.gate.busy || this.restartT > 0 || this.revealT >= 0) return false;
     return !this.player.dead && !this.kairos.stopped && !this.photo && this.startRoom() !== null;
@@ -2676,6 +2683,7 @@ export class Game {
   }
 
   private ritePose(): Pose | null {
+    if (this.vigil?.view) return this.vigil?.view;
     const start = this.startRoom();
     if (!this.rite.active || !start) return null;
     const p = this.player, e = p.eye;
@@ -2836,6 +2844,7 @@ export class Game {
       this.actors.add(e);
       this.firstTime('bestiary', def.id);
     }
+    if (k === FIRST_FLOOR && !this.sandbox) this.vigil.place(f);
   }
 
   /** Puts a pedestal's practice in the world: the reserved one, unless the player already got it
@@ -4161,7 +4170,7 @@ export class Game {
     const p = this.player;
     // a sky actor has no health the dungeon can take, and no Enemies entry to hurt (SKY.md §5.2)
     if (t.kind === 'sky') return false;
-    if (!t.alive || t.spawning > 0 || amount <= 0 || (t !== p && isResident(t))) return false;
+    if (!t.alive || t.spawning > 0 || amount <= 0 || (t !== p && (isResident(t) || t.tags.has(VIGIL)))) return false;
     if (t === p && p.invulnT > 0) return false;
     if (t === p && p.starT > 0 && kind !== 'toll') return false;
     if (t === p && p.shielded && kind !== 'toll') return false;
@@ -9369,6 +9378,11 @@ export class Game {
         this.hud.presenceCard(`presence.${id}.name`, [id === 'boundary' ? 'presence.boundary.home.silent' : PRESENCE_TALK[id].silent]);
       }
     }
+    const light = this.vigil?.where();
+    if (light && Math.abs(light.y - y) <= 2) {
+      const away = Math.hypot(light.x - x, light.z - z);
+      this.vigil.hear(polarity === 'positive', away, presenceReaction(polarity, away) === 'silence', !this.hud.bannerOpen && !this.input.modal);
+    }
     if (polarity === 'positive') this.approachByIntention(x, y, z, flight);
   }
 
@@ -9710,6 +9724,61 @@ export class Game {
     this.input.unlockFor();
   }
 
+  private newVigil(): VigilKeeper {
+    return new VigilKeeper({
+      root: this.dungeonRoot,
+      solid: (x, y, z) => this.solid(x, y, z),
+      spawn: (def, x, y, z, tags) => {
+        const e = this.enemies.spawn(def, this.actors.newId(), -1, x, y, z, birthHp(def), def.speed, 0, tags);
+        e.faction = 'neutral';
+        e.spawning = 0;
+        this.actors.add(e);
+        return e;
+      },
+      parts: e => this.enemies.viewOf(e.id)?.parts.get(VIGIL_FLAME) ?? [],
+      record: () => this.keeper.vigil,
+      keep: record => this.keeper.recordVigil(record),
+      run: () => this.runId,
+      eye: () => { const p = this.player, e = p.eye; return { x: e.x, y: e.y, z: e.z, yaw: p.yaw, pitch: p.pitch }; },
+      still: () => prefersReducedMotion(),
+      hold: () => { this.input.modal = true; this.input.unlockFor(); },
+      free: () => this.backToPlay(),
+      card: (name, line, read) => this.hud.presenceCard(name, [line], undefined, undefined, read),
+      closeCard: () => this.hud.dismissBanner(),
+      ask: name => {
+        this.hud.presenceOfferCard(name, undefined, 'presence.vigil.lap.question', false, undefined,
+          { accept: 'presence.vigil.lap.accept', decline: 'presence.vigil.lap.decline', controls: 'presence.vigil.lap.controls' });
+        this.input.modal = true;
+        this.input.unlockFor();
+      },
+      say: (line, name, seconds) => this.hud.say(line, name, seconds),
+      hush: () => this.hud.hushToast(),
+      quiet: () => !this.hud.toastOpen,
+      fade: (way, seconds) => { if (way === 'out') this.hud.fadeOut(seconds); else this.hud.fadeIn(); },
+      onLap: on => {
+        document.body.classList.toggle('vigil-lap', on);
+        if (!on) this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+      },
+    });
+  }
+
+  private vigilCalm(): boolean {
+    return this.hud.menu.started && this.keeper.live && this.depth === FIRST_FLOOR && !this.player.dead && !this.hud.bannerOpen && !this.input.modal
+      && !this.transitioning && !this.waking && !this.photo && !this.rite.active && this.revealT < 0 && this.restartT <= 0 && !this.elderStory;
+  }
+
+  private backToPlay() {
+    this.input.modal = false;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+    this.input.resume();
+  }
+
+  private resolveLap(accept: boolean) {
+    this.hud.closePresenceOffer();
+    this.backToPlay();
+    this.vigil.answer(accept);
+  }
+
   /** The answer to the Rebirth Draught's card: yes takes the potion out of the hand and starts a new run that keeps the practices. */
   private resolveRebirth(accept: boolean) {
     this.pendingRebirth = false;
@@ -9824,6 +9893,7 @@ export class Game {
 
   private resolvePresenceOffer(accept: boolean) {
     if (this.pendingRebirth) { this.resolveRebirth(accept); return; }
+    if (this.vigil?.asking) { this.resolveLap(accept); return; }
     if (this.pendingLetGo) { this.resolveLetGo(accept); return; }
     if (this.pendingShed) { this.resolveShed(accept); return; }
     if (this.pendingTravel) { this.resolveTravel(accept); return; }
@@ -10565,7 +10635,7 @@ export class Game {
   private pushPresences() {
     const b = this.player.body;
     for (const e of this.enemies.list) {
-      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary') || isResident(e))) continue;
+      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary') || e.tags.has(VIGIL) || isResident(e))) continue;
       // the box the presence is hit with, not its birth size (#102)
       if (b.y + b.h <= e.body.y || b.y >= e.body.y + e.body.h) continue;
       const at = pushedOut(b.x, b.z, e.body.x, e.body.z, e.body.hw / 2 + b.hw);
@@ -11415,7 +11485,8 @@ export class Game {
     }
     this.deadT = this.player.dead ? this.deadT + dt : 0;
     const playing = inp.playing || this.simulateUnlocked;
-    const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
+    if (this.vigil?.walking && !playing) this.vigil.endLap();
+    const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.vigil?.walking ? 'rite' : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
     if(ctx==='play') this.updateEgoJournal(dt);
     // the press that closed the practice card on its release is the card's: its actions wait until it is up, so the
     // click (a mouse press, or a touch tap that came with it) fires nothing in the play that follows (#552)
@@ -11506,7 +11577,7 @@ export class Game {
     } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {
       // Back in the middle of one of the Elder's pages: the encounter ends with nothing given (ELDER.md)
       this.leaveElder();
-    }
+    } else if (ctx === 'prompt' && this.vigil?.talking && inp.hit('back')) this.vigil.leaveWords();
     if (ctx === 'play' || ctx === 'paused' || ctx === 'inventory') {
       const by = inp.hitBy('inventory');
       if (by) this.hud.screenKey(this, by);
@@ -11565,6 +11636,7 @@ export class Game {
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
     // the sandbox moves in fixed steps, one per frame, so a session can be replayed
     if (this.rite.active) this.guard('simulate', () => this.riteFrame(dt));
+    else if (this.vigil?.walking) this.guard('simulate', () => this.vigil.step(dt, inp.pressedAny));
     else if (running && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
     // Walk Slowly: the sound follows the slowed world; menus, pauses and Kairos's stop sound as they always did
     setWorldTimeScale(running && !this.paused && !this.kairos.stopped ? this.timeScale : 1);
@@ -11951,6 +12023,7 @@ export class Game {
     this.updateMissiles(dt);
     this.enemyElements(dt);
     if (below && !this.sandbox) this.updateHabitats(dt);
+    this.vigil?.update(dt, this.player.body, this.vigilCalm());
     // the room the enemies read as the player's (issue #471), read now so the projections act on the room the body is in
     // this frame: trackPlace counts the room change later in the frame. It also covers a loaded run, which enters its
     // room without a room change and would leave the player with no room.

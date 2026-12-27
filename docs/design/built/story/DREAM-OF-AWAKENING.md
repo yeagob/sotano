@@ -1,0 +1,143 @@
+# The dream of awakening
+
+Up: [built story](README.md) · Issues [#1286](https://github.com/yeagob/sotano/issues/1286), [#1285](https://github.com/yeagob/sotano/issues/1285), [#1284](https://github.com/yeagob/sotano/issues/1284)
+
+Status: the premise, approach A and the guide are decided (owner, 2026-12-27). Built: the guide, its words, the lap, the words of death, the Ego and the ending. Not built here: the opening and the two voices of the ending ([#1285](https://github.com/yeagob/sotano/issues/1285)), and the home with its chalk ([#1287](https://github.com/yeagob/sotano/issues/1287)).
+
+## 1. The premise (decided)
+
+The protagonist falls asleep in the world they already know and enters a dream. The dream is the chance to awaken to true reality. Every death wakes them back into the old world. Completing the game is waking up for real. Floor 0 is the protagonist's home inside the dream, where a guide says so. No mechanic of death changes: it only gains a meaning.
+
+## 2. Three approaches
+
+| Approach | The guide | For | Against |
+|---|---|---|---|
+| **A. The light left on** (chosen) | **The Vigil** (La Vela): the night light by the bed, which stays lit while you sleep | One object joins the bedroom, the home, death and the ending. The ending already says "The light doesn't stay here. Carry it with you", and the Ego already says "The light is the same on either side" | It needs a small new being |
+| **B. The house speaks** | No body: the Roots talk through their walls | No new model | The walls already carry the book, so the guide would be one more text. No face for the goal |
+| **C. The one who already woke** | The protagonist, awake, waiting inside the dream | A strong turn at the end | It shows a protagonist who is faceless by rule, and steps on the Shadow, which is already the player's silhouette |
+
+## 3. The arc of approach A
+
+The rule in one line: **the light is the same on both sides of the dream; what changes is who carries it.**
+
+| Moment | What it means | What the player sees |
+|---|---|---|
+| Falling asleep (#1285) | Someone leaves a light on for you | A small night light beside the bed. It is the last thing seen between the two blinks |
+| Arriving home | The part of you that stays awake receives you | The same flame, now alive, is the first thing seen on floor 0 |
+| The journey | Down to what holds you back, and up to the light | Unchanged |
+| Death | You open your eyes in the old world. That is going back, not awakening | The same ceiling, cold, with the night light off and no voice |
+| Starting again | You fall asleep again, knowing more | The flame is still lit at home |
+| The Ego | The one who wanted you asleep, because asleep it knew how to protect you | The cave as built, with three small text changes (§6) |
+| True awakening | You wake for real. The light no longer waits by the bed: you carry it | The ending as built; then the eyes open into the light, with no room and no old world, and the "good night" gets its "good morning" |
+| Coming back after it | You return awake, by choice | The Vigil greets you differently, once per run |
+
+The game never says what true reality looks like. It shows the eyes opening, and stops there.
+
+## 4. The guide: The Vigil
+
+- **Name.** ES **La Vela**, EN **The Vigil**. In Spanish *vela* is a candle, and *estar en vela* is to stay awake; in English a vigil is a night spent awake, often by a light.
+- **Who it is.** The part of you that does not sleep. It is a Presence in the sense of [the presences](../presences/README.md): it offers and never orders, and it is not a god, a spirit of the dead or a person. It is neither the mother nor the child of the opening.
+- **How it speaks.** Short sentences, calm, a little humour. It never explains controls: the walls do.
+- **Where it is.** In the start room, in sight of the spawn, off the path to the way down. It is the only being met on every run.
+- **What it does.** It says the goal, offers a lap of the house and keeps the light on. It gives no items and asks for nothing.
+- **Side.** The light, the player's own ([DECISIONS §2](../../../art/DECISIONS.md)). It is the one warm light that was lit before the player acted, because it was left lit for them.
+
+## 5. The words
+
+### First arrival
+
+Five cards. They play in full once per save; any key moves on and Escape closes them all.
+
+| # | Español | English |
+|---|---|---|
+| 1 | Ya duermes. Soy La Vela, lo que en ti se queda despierto. | You are asleep now. I am The Vigil, the part of you that stays awake. |
+| 2 | Esta es tu casa dentro del sueño. Aquí nadie te persigue. | This is your home inside the dream. Nothing hunts you here. |
+| 3 | Si pierdes todos los corazones, abrirás los ojos en el mundo de siempre. Eso es volver, no despertar. | If you lose every heart, you will open your eyes in the same old world. That is going back, not waking up. |
+| 4 | Hay otro despertar, el verdadero. El camino baja a lo más hondo y termina en la luz. | There is another awakening, the true one. The way goes down to the deepest place and ends in the light. |
+| 5 | Hay dibujos de tiza por la casa. Los hiciste tú, otra noche. | There are chalk drawings around the house. You made them, another night. |
+
+### Who explains what (owner, 2026-12-27)
+
+The owner asked for the first lap of the Roots to be the tutorial, embedded in the surfaces: the wall to break says so, and chalk on the floor shows where a block goes. It is built with the home (#1287). The two never say the same thing:
+
+- **The rooms teach how**: moving, jumping, casting, good and bad intentions, placing, bombs. Chalk, arrows and the thing itself, where it is used.
+- **The Vigil says why**: where you are, what death means, what the goal is. It never names a control or an obstacle.
+- **The chalk is yours (proposed).** You drew it on another night of the dream, to remind yourself. This is why the house already knows what you are about to learn.
+
+### The lap of the house
+
+Offered from the second arrival on, never on the first: the first lap is walked, and a flight would show the rooms before they are learned. The Vigil asks *¿Te enseño la casa?* · **Enséñamela** · **Ahora no** (*Shall I show you the house?* · **Show me** · **Not now**).
+
+A lucid flight, 30 seconds at most, offered and never forced. The view leaves the body and follows the flame round the ring, through the walls, and returns to the same spot. Any key ends it. With reduced motion it is six still views with a soft fade. It gives nothing, moves no clock of the run and does not count as walking the ring.
+
+| Stop | Español | English |
+|---|---|---|
+| Start | En un sueño, las paredes también son tuyas. Ven. | In a dream, the walls are yours too. Come. |
+| The book on the walls | Lo que hay escrito aquí es para ti. Cambia cuando vuelves. | What is written here is for you. It changes when you come back. |
+| The crates | Aquí hay cosas para empezar. | There are things here to start with. |
+| The spring | Los Seres de la Imaginación viven contigo. Les gusta que los traten bien. | The Beings of Imagination live with you. They like kindness. |
+| The Sanctuary | Aquí puedes sentarte. Quien guarda esta puerta tiene una práctica para ti. | You can sit down here. The one who keeps this door has a practice for you. |
+| The way down | Por aquí se baja. Quédate cuanto quieras: yo dejo la luz encendida. | This is the way down. Stay as long as you like: I will leave the light on. |
+
+### Later runs
+
+One line, once per run, without stopping the player. The first that applies wins.
+
+| When | Español | English |
+|---|---|---|
+| After the true awakening | Has vuelto con los ojos abiertos. Esta vez la luz la traes tú. | You came back with your eyes open. This time you bring the light. |
+| After the first time the Shadow is overcome | Miraste a la Sombra. Ahora la casa también tiene un camino hacia arriba. | You looked at the Shadow. Now the house has a way up, too. |
+| After a death | Te has vuelto a dormir. Dejé la luz encendida. | You fell asleep again. I left the light on. |
+| After a death, second line | El mundo de siempre sigue ahí. Tu casa también. | The same old world is still there. So is your home. |
+| After a death, third line | Lo que aprendiste no se perdió al abrir los ojos. | What you learned was not lost when you opened your eyes. |
+| A negative intention reaches it | Me hago pequeña, pero no me apago. | I grow small, but I do not go out. |
+
+Coming near it again offers the lap, from the second arrival on, and nothing else.
+
+### Death
+
+"La intención se apagó" and the cause stay. One line is added and the restart changes its verb; holding R does what it does today.
+
+| Key | Español | English |
+|---|---|---|
+| new line under the cause | Abres los ojos en el mundo de siempre. | You open your eyes in the same old world. |
+| `death.restart` | Mantén R durante 2 segundos para volver a dormirte | Hold R for 2 seconds to fall asleep again |
+| `death.restart.touch` | Toca para volver a dormirte | Tap to fall asleep again |
+| `death.restart.pad` | Pulsa A para volver a dormirte | Press A to fall asleep again |
+
+### The true awakening
+
+The four lines of [Unity](../levels/totality/ILLUMINATION.md) stay word for word. Only what follows them changes.
+
+| Moment | Español | English |
+|---|---|---|
+| The return button (`sun.finale.return`) | Abrir los ojos | Open your eyes |
+| The voice of the first night, written on the light until its recording exists | Buenos días. | Good morning. |
+| The child's voice, the same | Buenos días. | Good morning. |
+
+Then the light becomes the light of the next run, as today.
+
+## 6. The Ego (#786)
+
+The dream adds one idea to the existing script: the Ego was not evil, it kept you asleep because that was the only way it knew to protect you. The ten questions, their answers and the facts of the run stay. Only three lines change, one of them new.
+
+| Line | Now | Proposed |
+|---|---|---|
+| A fourth taunt (new) | | ES: Quédate en el sueño. Aquí sé cómo protegerte. · EN: Stay in the dream. Here I know how to keep you safe. |
+| Ninth moment, opening | ES: Cada pincho me decía que era lo último que me mantenía a salvo. Luego otro decía lo mismo. · EN: Each spike told me it was the last thing keeping me safe. Then another one said the same. | ES: Quería que siguieras durmiendo. Cada pincho me decía que era lo último que me mantenía a salvo. · EN: I wanted you to stay asleep. Each spike told me it was the last thing keeping me safe. |
+| Closing | ES: …La luz es la misma a ambos lados. · EN: …The light is the same on either side. | ES: …La luz es la misma a ambos lados del sueño. · EN: …The light is the same on either side of the dream. |
+
+The tenth moment already asks "¿Cómo recibirás lo que viene?" and offers "Con los ojos abiertos". It stays as it is: it is the hinge between the cave and the awakening.
+
+## 7. What the other lanes need from this
+
+- **Opening (#1285).** A small night light beside the bed, lit, as the last thing seen. The two voices say only "Buenas noches". The flame is the bridge: the screen is dark, the flame stays, and the start room appears round it. On Continue the flame appears without the Vigil's cards. After a death, if there is an image, it is the ceiling with the light off and no voice.
+- **Home (#1287).** A place for the Vigil in the start room, in sight of the spawn and clear of the panels, the page stone, the photo wall and the entrance of #1261.
+- **Song (#1288).** The Vigil has no music of its own.
+
+## 8. Rules that hold
+
+- The generation, the seed, death, saves, the panels, the book's pages, mastery and achievements do not change.
+- The awakening is a metaphor. No line tells a player to seek death to wake up: death is always the way back to the old world, never the way out.
+- The dream does not cancel what happens in it. The friends, the practices and the lessons are real for the player.
+- Public notes and the changelog do not tell the arc.

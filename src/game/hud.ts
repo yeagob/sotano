@@ -1981,6 +1981,15 @@ export class Hud {
   /** A short notice that fades: a message key, in the player's language. */
   toast(key: MessageKey, params?: Params) { this.showToast(t(key, params)); }
 
+  say(line: MessageKey, name?: MessageKey, seconds?: number) {
+    this.showToast(name ? `<b>${th(name)}</b> · ${th(line)}` : th(line), true);
+    if (seconds) this.toastTimer = performance.now() + seconds * 1000;
+  }
+
+  get toastOpen(): boolean { return performance.now() < this.toastTimer; }
+
+  hushToast() { this.toastTimer = 0; this.toastEl.classList.remove('show'); }
+
   polarityHint(params: Params, marked: boolean) {
     if (!marked) { this.toast('toast.polarityHint', params); return; }
     this.showToast(t('toast.polarityHint', { ...params, polarity: `<b class="mark">${params.polarity}</b>` }), true);
@@ -2090,7 +2099,7 @@ export class Hud {
   private renderDeath(depth: number, items: readonly ItemDef[], source: string, tier?: Tier) {
     const cause = tieredCause(source, tier);
     this.deathEl.innerHTML =
-      `<div class="card slate"><h1>${th('death.title')}</h1><p>${th('death.cause', { cause, n: depth })}</p>` +
+      `<div class="card slate"><h1>${th('death.title')}</h1><p>${th('death.cause', { cause, n: depth })}<br>${th('death.wake')}</p>` +
       `<div class="icons">${items.map(i => `<img src="${iconDataUrl(i, 3)}" title="${esc(itemText(i).name)}" alt="">`).join('')}</div>` +
       `${this.completionHtml()}<p class="seed">${th('seed.label', { seed: this.seedText })}</p><button type="button" class="go" data-act="restart">${th(forDevice('death.restart', activeDevice()))}</button></div>`;
   }
