@@ -9,6 +9,6 @@ export default {
   model: menderLight,
   joints: menderJoints,
   motion: menderMotion,
-  face: { blink: 5.5, glance: 4 },
+  face: { blink: 5.5, glance: 4, moods: { calm: { cheek: 0.3 } } },
   surface: '01L' as const,
 };

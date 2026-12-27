@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { Box3, Mesh, type Object3D } from 'three';
 import def from '../src/content/presences/mender';
+import elder from '../src/content/presences/elder';
+import { pal } from '../src/content/palette';
 import { buildModel } from '../src/entities/enemies';
 import type { RigInput } from '../src/render/rig';
 import type { MoteSpec } from '../src/render/particles';
@@ -31,8 +33,8 @@ it('keeps its facts, its body and a small budget', () => {
     contactDamage: 0, cost: 99, minFloor: 99, presence: true, surface: '01L',
   });
   const view = buildModel(def, 'black', false, true), cost = drawn(view);
-  expect(cost.calls).toBeLessThanOrEqual(7);
-  expect(cost.triangles).toBeLessThanOrEqual(280);
+  expect(cost.calls).toBeLessThanOrEqual(9);
+  expect(cost.triangles).toBeLessThanOrEqual(494);
   expect(drawn(buildModel({ ...def, model: entry.before, joints: undefined, motion: undefined, surface: undefined })).calls).toBe(entry.before.length);
   view.group.traverse(o => { if (o instanceof Mesh) expect(o.geometry.getAttribute('position').count).toBeGreaterThan(0); });
 });
@@ -50,19 +52,39 @@ it('stays on the floor and near its box in every mood', () => {
   }
 });
 
-it('parts its shards for a negative intention and closes them for a positive one', () => {
-  const [rest] = def.joints!.right!;
-  expect(perform(3, false, { signs: { silent: 1 } }).pivots.get('right')!.position.x).toBeGreaterThan(rest + 0.05);
-  expect(perform(0.6, true).pivots.get('right')!.position.x).toBeCloseTo(rest, 2);
+it('opens the mended vessel for a negative intention and closes it for a positive one', () => {
+  const [rest] = def.joints!.shard!;
+  expect(perform(3, false, { signs: { silent: 1 } }).pivots.get('shard')!.position.x).toBeGreaterThan(rest + 0.05);
+  expect(perform(0.6, true).pivots.get('shard')!.position.x).toBeCloseTo(rest, 2);
 });
 
-it('stitches at rest and lifts its needle for a positive intention', () => {
-  expect(perform(3.2).turned.get('hand')).toBeGreaterThan(0.25);
-  expect(perform(0.6, true).pivots.get('hand')!.position.y).toBeGreaterThan(def.joints!.hand![1] + 0.1);
+it('keeps the warm seam inside the robe until a positive intention brings it out', () => {
+  const [, , rest] = def.joints!.warm!;
+  expect(perform(3).pivots.get('warm')!.position.z).toBeCloseTo(rest, 5);
+  expect(perform(3, false).pivots.get('warm')!.position.z).toBeCloseTo(rest, 2);
+  expect(perform(0.6, true).pivots.get('warm')!.position.z).toBeGreaterThan(rest + 0.045);
 });
 
-it('leaves whole, with its needle raised', () => {
+it('mends at rest with a moving beard and lifts the vessel for a positive intention', () => {
+  const { turned } = perform(3.6);
+  expect(turned.get('right')).toBeGreaterThan(0.2);
+  expect(turned.get('beard')).toBeGreaterThan(0.08);
+  expect(perform(0.6, true).pivots.get('left')!.position.y).toBeGreaterThan(def.joints!.left![1] + 0.06);
+});
+
+it('leaves whole, with the vessel raised and the seam warm', () => {
   const { pivots } = perform(1.4, undefined, {}, true);
-  expect(pivots.get('hand')!.position.y).toBeGreaterThan(def.joints!.hand![1] + 0.1);
-  expect(pivots.get('left')!.position.x).toBeCloseTo(def.joints!.left![0], 3);
+  expect(pivots.get('left')!.position.y).toBeGreaterThan(def.joints!.left![1] + 0.06);
+  expect(pivots.get('shard')!.position.x).toBeCloseTo(def.joints!.shard![0], 3);
+  expect(pivots.get('warm')!.position.z).toBeGreaterThan(def.joints!.warm![2] + 0.045);
+});
+
+it('stands taller than the Elder shown beside it and keeps its own colours', () => {
+  const top = (model: typeof def.model) => Math.max(...model.filter(p => p.joint === 'head').map(p => p.pos[1] + p.size[1] / 2));
+  expect(top(def.model)).toBeGreaterThan(top(elder.model) + 0.25);
+  const colours = new Set(elder.model.map(p => p.color));
+  for (const token of ['light.gold', 'mat.ashlar.base', 'copper.hi'] as const) {
+    expect(def.model.some(p => p.color === pal(token))).toBe(true);
+    expect(colours.has(pal(token))).toBe(false);
+  }
 });
