@@ -1116,7 +1116,7 @@ export class Game {
       hitDebris: (i, v, t) => this.knockCube(i, v, t.knock, t.polarity),
       enemyAt: (x, y, z, r, polarity) => {
         if (polarity === 'positive') this.enemies.revealHealthyAlliesAt(x, y, z, r);
-        const routed = this.router.at(x, y, z, r);
+        const routed = this.router.at(x, y, z, r, polarity);
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
       helixAimAt: (x,y,z,polarity) => this.enemies.at(x,y,z,0,e=>e.faction==='projection' && this.meets(e,polarity))>=0,
@@ -1133,9 +1133,10 @@ export class Game {
         this.hearPresences(x, y, z, polarity, flight);
         return false;
       },
-      hitEnemy: (uid, v, t) => {
+      shieldAt: (x, y, z, r, polarity) => (polarity === 'negative' ? this.router.shieldAt(x, y, z, r) : -1),
+      hitEnemy: (uid, v, t, at) => {
         const l = Math.hypot(v.x, v.z) || 1;
-        this.intentTouch(uid, t.damage, v.x / l, v.z / l, 'intent', 'intent', t.polarity, true);
+        this.intentTouch(uid, t.damage, v.x / l, v.z / l, 'intent', 'intent', t.polarity, true, undefined, at);
       },
       splash: (p, color, big) => this.particles.burst(p.x, p.y, p.z, color, big ? 10 : 5, big ? 3 : 2, 0.06),
       elementAt: (x, y, z) => this.elementAt(x, y, z)?.key ?? null,
@@ -3383,6 +3384,14 @@ export class Game {
       case 'updraft': this.particles.burst(x, y, z, pal('sky.day'), n, 3, 0.06, true); break;
       case 'gate': this.particles.burst(x, y, z, pal('light.gold'), n, 4, 0.1); break;
       case 'pop': this.particles.burst(x, y, z, pal('bone.paper'), n, 2, 0.08); break;
+      case 'ward':
+        this.particles.burst(x, y, z, pal('sky.ward.hi'), n, 3, 0.07);
+        this.particles.burst(x, y, z, pal('sky.ward.rim'), Math.ceil(n / 2), 2.2, 0.06);
+        break;
+      case 'bloom':
+        this.particles.burst(x, y, z, pal('light.gold'), n, 0.9, 0.06, true);
+        this.particles.burst(x, y, z, pal('light.hot'), Math.ceil(n / 3), 0.6, 0.05, true);
+        break;
       case 'bounce': this.particles.burst(x, y, z, pal('bone.dim'), n, 2.5, 0.05); break;
     }
   }
@@ -3899,15 +3908,19 @@ export class Game {
           dir.clone().multiplyScalar(intent.speed), intent, { x: hit.x, y: hit.y, z: hit.z });
       },
       targets: () => [
-        ...this.router.targets(),
+        ...this.router.targets(this.stroke.polarity),
         ...this.enemies.list
           .filter(e => e.alive && e.spawning <= 0 && this.meets(e, this.stroke.polarity))
           .map(e => ({ id: e.id, x: e.body.x, y: e.body.y, z: e.body.z, hw: e.body.hw, h: e.body.h })),
       ],
-      hit: (id, damage, kx, kz, source, beamIntent) => {
+      shield: (from, to) => {
+        const met = this.router.shieldCross(from, to);
+        return met ? { id: met.id, at: from.clone().lerp(to, met.t) } : null;
+      },
+      hit: (id, damage, kx, kz, source, beamIntent, at) => {
         const warm = !this.stroke.warmed.has(id);
         this.stroke.warmed.add(id);
-        this.intentTouch(id, damage, kx, kz, source === 'beam' ? 'beam' : 'cut', source, this.stroke.polarity, warm);
+        this.intentTouch(id, damage, kx, kz, source === 'beam' ? 'beam' : 'cut', source, this.stroke.polarity, warm, undefined, at ?? this.player.eye);
         // a routed actor takes the stroke through the router alone: no projection effects reach it
         if (warm && source !== 'blade' && this.stroke.intent && !this.router.owns(id)) this.strokeHit(id, kx, kz, beamIntent ?? this.stroke.intent);
       },
@@ -5590,8 +5603,8 @@ export class Game {
    * hits an ally, by its whole damage. The rules are in combat/polarity.ts. `warm` is false for the
    * repeat ticks of a beam (only a creature's growth reads it).
    */
-  private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean, fromAlly?: true): boolean {
-    if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind); return true; }
+  private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean, fromAlly?: true, from?: { x: number; y: number; z: number }): boolean {
+    if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind, from); return true; }
     const e = this.enemies.get(id);
     if (!e) return false;
     // One sustained negative beam stroke counts as one impact on a being, never three frame ticks.
@@ -7513,7 +7526,7 @@ export class Game {
     if (!this.missiles.list.length) return;
     const ends = this.missiles.update(dt, {
       solid: (x, y, z) => this.solid(x, y, z),
-      meets: (x, y, z) => this.missileMeets(x, y, z),
+      meets: (x, y, z, polarity) => this.missileMeets(x, y, z, polarity),
     });
     for (const m of this.missiles.list) {
       const trail = MISSILE_TRAIL[m.polarity];
@@ -7526,8 +7539,8 @@ export class Game {
   }
 
   /** What a missile meets besides blocks: any actor but you (allies too), and loose bombs. */
-  private missileMeets(x: number, y: number, z: number) {
-    if (this.router.at(x, y, z, 0.2) >= 0) return true;
+  private missileMeets(x: number, y: number, z: number, polarity: Polarity) {
+    if (this.router.at(x, y, z, 0.2, polarity) >= 0) return true;
     for (const a of this.actors.all()) {
       if (a.kind === 'player' || a.kind === 'sky' || !a.alive || a.spawning > 0) continue;
       const b = a.body;

@@ -8,6 +8,7 @@ import { Freeze, FREEZE_CADENCE } from '../../core/freeze';
 import type { Rng } from '../../core/rng';
 import { HINDRANCES } from '../hindrances';
 import { waterPace, worldOf } from '../laws/water';
+import { wardPoint } from './ward';
 import { Chaser, type ChaseView } from './chase';
 import {
   MIN_TELEGRAPH, type AttackDef, type CreatureDeps, type CustomState, type DeityApi, type DeityCtx, type DeityDef,
@@ -43,6 +44,7 @@ export const SETTLE_SPEED = 3;
 export const SMILE = 1.2;
 export const BLOCK = 0.9;
 export const STRIKE = 0.5;
+export const WARD_SPARK_GAP = 0.12;
 export const TURN_RATE = 2.4;
 export const DIVE_WARNING = 'dive';
 export const FADE_WARNING = 'fade';
@@ -89,10 +91,12 @@ export class Deity implements DeityApi {
   smile = 0;
   block = 0;
   readonly blockFrom: Vec3 = { x: 0, y: 0, z: 1 };
+  readonly blockPoint: Vec3 = { x: 0, y: 0, z: 0 };
   warning: string | null = null;
   warn = 0;
   strike = 0;
   yaw = 0;
+  private sparkAt = -Infinity;
   private warnAt = 0;
   private warnFor = 1;
   private warnRuns: number[] = [];
@@ -388,15 +392,23 @@ export class Deity implements DeityApi {
   }
 
   private blockAt(p: Vec3) {
-    const b = this.actor.body;
-    const dx = p.x - b.x, dy = p.y - (b.y + b.h / 2), dz = p.z - b.z, d = Math.hypot(dx, dy, dz);
-    if (d > 0.05) { this.blockFrom.x = dx / d; this.blockFrom.y = dy / d; this.blockFrom.z = dz / d; }
+    const b = this.actor.body, cy = b.y + b.h / 2;
+    const from = Math.hypot(p.x - b.x, p.y - cy, p.z - b.z) > 0.3 ? p : this.host.player().eye;
+    const at = wardPoint(b, from);
+    const dx = at.x - b.x, dy = at.y - cy, dz = at.z - b.z, d = Math.hypot(dx, dy, dz) || 1;
+    this.blockFrom.x = dx / d; this.blockFrom.y = dy / d; this.blockFrom.z = dz / d;
+    this.blockPoint.x = at.x; this.blockPoint.y = at.y; this.blockPoint.z = at.z;
     this.block = 1;
+    this.deps.puff.teach();
+    if (this.clock - this.sparkAt < WARD_SPARK_GAP) return;
+    this.sparkAt = this.clock;
+    this.host.fx('ward', at.x, at.y, at.z, 9);
+    this.host.cue('core.ward', at.x, at.y, at.z);
   }
 
   /** A warm positive touch adds hits. A beam's cold repeat ticks add nothing. A negative touch only puffs (law 3.3). */
   touch(polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
-    if (polarity === 'negative') { this.blockAt(p); this.deps.puff.at(p); return; }
+    if (polarity === 'negative') { this.blockAt(p); return; }
     if (this.wonFlag && warm) this.smile = 1;
     if (this.wonFlag || !warm) return;
     if (this.warded() || this.def.guard?.(this.actor, this.ctx)) { this.deps.puff.at(p, false); return; }
@@ -404,7 +416,7 @@ export class Deity implements DeityApi {
     const hit: PositiveHit = { x: p.x, y: p.y, z: p.z, cell: -1, actor: this.actor.id, weapon: 'intent', warm };
     const alliance = this.worth(hit) * (kind === 'explosion' ? POSITIVE_BLAST_ALLIANCE_MULTIPLIER : 1);
     this.actor.hits = Math.min(this.def.hits, this.actor.hits + alliance);
-    this.host.fx('gold', p.x, p.y, p.z, 12);
+    this.host.fx('gold', p.x, p.y, p.z, 3);
     this.host.cue('core.gold', p.x, p.y, p.z);
     this.hurtLeft = HURT;
     this.smile = 1;

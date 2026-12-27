@@ -109,7 +109,7 @@ function touch(r: Rig, n: number, polarity: Polarity = 'positive', warm = true) 
 }
 function marks(r: Rig): number {
   let count = -1;
-  r.root.traverse(o => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh) count = m.count; });
+  r.root.traverse(o => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh && m.geometry.type === 'PlaneGeometry') count = m.count; });
   return count;
 }
 
@@ -264,13 +264,13 @@ describe('stages and positive hits', () => {
 });
 
 describe('negative touches (law 3.3)', () => {
-  it('change nothing and puff once each; the first puff of a run shows the toast once', () => {
+  it('change nothing and end at the shield; the first one of a run shows the toast once', () => {
     const r = rig({ rest: [100, 100, 100] });
     step(r);
     const before = { hits: r.actor.hits, state: r.actor.state, side: r.actor.side, faction: r.actor.faction, hp: r.actor.hp };
     touch(r, 3, 'negative');
-    expect(r.log.fx.filter(k => k === 'puff')).toHaveLength(3);
-    expect(r.log.cues.filter(k => k === 'core.puff')).toHaveLength(3);
+    expect(r.log.fx).toEqual(['ward']);
+    expect(r.log.cues).toEqual(['core.ward']);
     expect(r.log.toasts).toEqual(['toast.skyPuff']);
     expect({ hits: r.actor.hits, state: r.actor.state, side: r.actor.side, faction: r.actor.faction, hp: r.actor.hp }).toEqual(before);
     expect(r.actor.faction).toBe('neutral');
@@ -595,13 +595,13 @@ describe('non-damaging sky impacts (#185)', () => {
     r.creatures.touch(a.id, 'positive', true, { x, y: 10, z: a.body.z }, 'intent');
     expect(a.scale).toBe(1.25); expect(a.body.hw).toBeCloseTo(hw * 1.25); expect(a.hp).toBe(hp);
   });
-  it('flashes its model for an impact and restores the original emissive color', () => {
+  it('never flashes the body of a deity for a negative touch: it ended at the shield', () => {
     const model: DeityModel = { body: [{ size: [1, 1, 1], pos: [0, .5, 0], color: 0x777777 }], head: [], hw: .5, h: 1, progress: () => {} };
     const r = rig({ model }); let material: THREE.MeshLambertMaterial | undefined;
     r.root.traverse(o => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshLambertMaterial) material = o.material; });
     expect(material).toBeDefined(); const before = material!.emissive.getHex();
     const hp = r.actor.hp, x = r.actor.body.x, z = r.actor.body.z;
-    touch(r, 1, 'negative'); expect(material!.emissive.getHex()).not.toBe(before);
+    touch(r, 1, 'negative'); expect(material!.emissive.getHex()).toBe(before);
     expect(r.actor.hp).toBe(hp); expect(r.actor.body.x).toBe(x); expect(r.actor.body.z).toBe(z);
     step(r, 2); expect(material!.emissive.getHex()).toBe(before);
   });
