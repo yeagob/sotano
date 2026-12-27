@@ -27,4 +27,18 @@ exports[`koala, the redesigned deity > keeps the part names the frozen model had
 ]
 `;
 
+exports[`lion, the redesigned deity > keeps the part names the frozen model had, or lists the ones it replaced 1`] = `
+[
+  "belly",
+  "eyeL",
+  "eyeR",
+  "legHL",
+  "legHR",
+  "muzzle",
+  "nose",
+  "ray",
+  "tuft",
+]
+`;
+
 exports[`panda, the redesigned deity > keeps the part names the frozen model had, or lists the ones it replaced 1`] = `[]`;
