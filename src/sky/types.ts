@@ -420,6 +420,7 @@ export interface DeityDef {
   /** True while hits do not count (koala Clinging, the elephant's rim). */
   guard?(d: SkyActor, ctx: DeityCtx): boolean;
   attacks: readonly AttackDef[];
+  settled?(ctx: DeityCtx): boolean | 'airborne';
   states?: readonly CustomState[];
   rules?: readonly DeityRule[];
   ally: AllyAtDeity;

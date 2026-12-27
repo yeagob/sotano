@@ -9,6 +9,7 @@
 // Nothing here takes health. Attacks push, slow or hold through ctx.hinder; three drain spirit through ctx.drain
 // (the spirit gate decides); Snaking captures (CAPTURE_TIME, one practice). Every number is a target of B9.
 
+import { FRONT_CONE, inFront, lineClear, lookAngle, offLook, wrap } from '../front';
 import { MAT } from '../../../content/materials';
 import type { Shape as HazardShape, MarkPaint } from '../../../enemies/attacks';
 import { KNOCKBACK_PAINT } from '../../hindrances/knockback';
@@ -34,6 +35,7 @@ export const DODGE_FAR = 11;
 export const TRAMPLE_RADIUS = 3.5;
 export const TRAMPLE_PUSH = 4;
 export const TRAMPLE_LEAD = 0.5;
+export const TRAMPLE_FRONT = 2;
 export const SHY = 2.5;
 export const SHY_SPEED = 6;
 /** Alert starts within this distance. */
@@ -81,6 +83,12 @@ const WALK_SPEED = 2;
 export const GALLOP_SPEED = 12;
 const TROT_SPEED = 4;
 /** Herd panic drains a player who moved within this many seconds of its end. */
+export const FRONT_KEEP = 7.4;
+export const FRONT_SPEED = 6;
+export const FRONT_TIME = 3;
+export const FRONT_HOP = 1.7;
+export const FRONT_GAP = 1.5;
+export const FRONT_PATIENCE = 0.35;
 export const PANIC_MOVED = 0.3;
 /** The trail of a gallop lasts this long. */
 const TRAIL = 1;
@@ -193,6 +201,7 @@ const ORDER: readonly HorseAttackId[] = ['stamp', 'gust', 'send', 'dust', 'snort
 /** Every attack of the horse, in the order of its document. */
 export const HORSE_ATTACKS: readonly AttackDef[] = ORDER.map((id): AttackDef => ({
   id,
+  tail: TAIL[id] ?? 0,
   stage: HORSE_STAGES[id],
   telegraph: HORSE_TELEGRAPHS[id],
   ...(SPIRIT[id] !== undefined ? { spirit: SPIRIT[id] } : {}),
@@ -206,6 +215,7 @@ type Motion =
   | { k: 'leap'; from: Vec3; to: Vec3; t: number; time: number; peak: number }
   | { k: 'walk'; to: Vec3; speed: number; stop: number; t: number; max: number }
   | { k: 'run'; to: Vec3; speed: number; trail: boolean; drain: boolean; t: number; max: number }
+  | { k: 'front'; t: number; max: number }
   | { k: 'circle'; c: Vec3; r: number; a: number; left: number; t: number; time: number; reached: boolean; last: Vec3 | null };
 
 const BRAINS = new WeakMap<SkyActor, Brain>();
@@ -280,6 +290,8 @@ export class Brain {
   tramples = 0;
   shies = 0;
   private trampling = false;
+  private frontAt = -Infinity;
+  private outFor = 0;
 
   constructor(ctx: DeityCtx) {
     this.ctx = ctx;
@@ -360,6 +372,7 @@ export class Brain {
   }
 
   private shotReact() {
+    if (this.shot && this.motion?.k === 'front') this.motion = null;
     if (!this.shot || this.motion || this.current || this.strike) return;
     const st = this.lastState;
     if (st !== 'Grazing' && st !== 'Watching' && st !== 'Recovering') return;
@@ -370,12 +383,15 @@ export class Brain {
       const to = at ?? this.dodgePaddock() ?? this.farPaddock();
       if (to) { this.shotLeap = this.clock; this.hitLeaps++; this.trampling = at !== null; this.leap(to); return; }
     }
-    const ux = b.x - pl.x, uz = b.z - pl.z, l = Math.hypot(ux, uz) || 1, side = this.shies % 2 ? 1 : -1;
+    const ux = b.x - pl.x, uz = b.z - pl.z, l = Math.hypot(ux, uz) || 1, off = offLook(this.ctx.host, b), side = Math.abs(off) > FRONT_CONE ? (off < 0 ? 1 : -1) : this.shies % 2 ? 1 : -1;
     this.shies++;
-    const tx = b.x - (uz / l) * SHY * side, tz = b.z + (ux / l) * SHY * side;
-    const g = groundAt(this.world, tx, tz, b.y + 1);
-    if (g === null || Math.abs(g - b.y) > 1) return;
-    this.motion = { k: 'walk', to: { x: tx, y: g, z: tz }, speed: SHY_SPEED, stop: 0.2, t: 0, max: SHY / SHY_SPEED + 0.2 };
+    for (const turn of [side, -side]) {
+      const tx = b.x - (uz / l) * SHY * turn, tz = b.z + (ux / l) * SHY * turn;
+      const mid = groundAt(this.world, (b.x + tx) / 2, (b.z + tz) / 2, b.y + 1), g = groundAt(this.world, tx, tz, b.y + 1);
+      if (g === null || mid === null || Math.abs(g - b.y) > 1 || Math.abs(mid - b.y) > 1) continue;
+      this.motion = { k: 'walk', to: { x: tx, y: g, z: tz }, speed: SHY_SPEED, stop: 0.2, t: 0, max: SHY / SHY_SPEED + 0.2 };
+      return;
+    }
   }
 
   /** The horse's own moves between attacks: startle, calm, an ally's calm, and the leap home. */
@@ -407,6 +423,56 @@ export class Brain {
       this.allyCalm += dt;
       if (this.allyCalm >= ALLY_CALM_EVERY) { this.allyCalm = 0; this.go('Gentled'); }
     } else this.allyCalm = 0;
+    if (this.ctx.deity.state === 'Watching' && !ctx.minions.some(m => m.side === 'ally')) this.seekFront(dt);
+  }
+
+  settled(): boolean | 'airborne' {
+    const m = this.motion;
+    if (m) return m.k === 'leap' ? 'airborne' : m.k !== 'front';
+    return this.ctx.distance() < STARTLE || inFront(this.ctx.host, this.body);
+  }
+
+  private seekFront(dt: number) {
+    if (this.ctx.distance() < STARTLE || inFront(this.ctx.host, this.body)) { this.outFor = 0; return; }
+    this.outFor += dt;
+    if (this.outFor < FRONT_PATIENCE || this.clock - this.frontAt < FRONT_GAP) return;
+    const to = this.frontSpot();
+    if (!to) return;
+    const b = this.body, d = flat(b, to);
+    if (Math.abs(to.y - b.y) <= 1.1 && this.frontStep(0.05) !== null) { this.motion = { k: 'front', t: 0, max: FRONT_TIME }; return; }
+    this.frontAt = this.clock;
+    this.outFor = 0;
+    this.ctx.host.cue('horse.paw', b.x, b.y, b.z);
+    this.motion = { k: 'leap', from: { x: b.x, y: b.y, z: b.z }, to, t: 0, time: 0.6 + d * 0.025, peak: Math.min(LEAP_PEAK, 1.5 + d * 0.2) };
+  }
+
+  private frontSpot(): Vec3 | null {
+    const b = this.body, pl = this.player(), p = pl.body, w = this.world;
+    if (!w) return null;
+    const bearing = Math.atan2(b.z - p.z, b.x - p.x), off = wrap(lookAngle(this.ctx.host) - bearing);
+    const goal = bearing + Math.sign(off) * Math.min(FRONT_HOP, Math.abs(off));
+    for (const da of [0, 0.25, -0.25, 0.5, -0.5]) for (const r of [FRONT_KEEP, 6.6, 7.9]) {
+      const x = p.x + Math.cos(goal + da) * r, z = p.z + Math.sin(goal + da) * r, y = groundAt(w, x, z, p.y + 3);
+      if (y === null || Math.abs(y - p.y) > 4 || placedAt(w, x, y, z) || w.solid(Math.floor(x), y + 1, Math.floor(z))) continue;
+      if (Math.hypot(x - b.x, z - b.z) > LEAP_MAX) continue;
+      if (lineClear(w, pl.eye, { x, y: y + b.h * 0.6, z })) return { x, y, z };
+    }
+    return null;
+  }
+
+  private frontStep(reach: number): { x: number; z: number } | null {
+    const b = this.body, p = this.player().body, w = this.world;
+    const dx = b.x - p.x, dz = b.z - p.z;
+    const bearing = Math.atan2(dz, dx), off = wrap(lookAngle(this.ctx.host) - bearing);
+    if (Math.abs(off) < 0.2) return null;
+    const a = bearing + Math.sign(off) * Math.min(0.7, Math.abs(off));
+    const to = { x: p.x + Math.cos(a) * FRONT_KEEP, z: p.z + Math.sin(a) * FRONT_KEEP };
+    const l = Math.hypot(to.x - b.x, to.z - b.z) || 1;
+    for (const s of [reach, reach + 0.6, reach + 1.2]) {
+      const g = groundAt(w, b.x + ((to.x - b.x) / l) * s, b.z + ((to.z - b.z) / l) * s, b.y + 1.5);
+      if (g === null || Math.abs(g - b.y) > 1.1) return null;
+    }
+    return to;
   }
 
   private isOn(p: Place, b: { x: number; y: number; z: number }): boolean {
@@ -470,6 +536,7 @@ export class Brain {
   // ── telegraphs: their first frame ──
 
   private begin(id: HorseAttackId) {
+    if (this.motion?.k === 'front') { this.motion = null; this.frontAt = this.clock; this.body.vx = 0; this.body.vz = 0; }
     this.offered = null;
     this.current = id;
     this.answered = false;
@@ -743,8 +810,13 @@ export class Brain {
     if (!away.length) return null;
     const dist = (p: Place) => Math.hypot(p.x + 0.5 - pb.x, p.z + 0.5 - pb.z);
     const reach = away.filter(p => Math.hypot(p.x + 0.5 - b.x, p.z + 0.5 - b.z) <= LEAP_MAX);
-    const from = reach.length ? reach : away;
+    const from = this.viewed(reach.length ? reach : away);
     return from.reduce((best, p) => (dist(p) > dist(best) ? p : best));
+  }
+
+  private viewed(list: readonly Place[]): readonly Place[] {
+    const seen = list.filter(p => Math.abs(offLook(this.ctx.host, this.feetPoint(p))) <= FRONT_CONE);
+    return seen.length ? seen : list;
   }
 
   dodgePaddock(): Place | null {
@@ -755,13 +827,18 @@ export class Brain {
     });
     if (!ok.length) return null;
     const d = (p: Place) => Math.hypot(p.x + 0.5 - b.x, p.z + 0.5 - b.z);
-    return ok.reduce((best, p) => (d(p) < d(best) ? p : best));
+    return this.viewed(ok).reduce((best, p) => (d(p) < d(best) ? p : best));
   }
 
   tramplePaddock(): Place | null {
     const pb = this.player().body;
     const x = pb.x + pb.vx * TRAMPLE_LEAD, z = pb.z + pb.vz * TRAMPLE_LEAD;
     if (Math.hypot(x - this.body.x, z - this.body.z) > LEAP_MAX) return null;
+    const look = lookAngle(this.ctx.host), fx = x + Math.cos(look) * TRAMPLE_FRONT, fz = z + Math.sin(look) * TRAMPLE_FRONT;
+    const front = groundAt(this.world, fx, fz, pb.y + 1);
+    if (front !== null && Math.abs(front - pb.y) <= 1 && Math.hypot(fx - this.body.x, fz - this.body.z) <= LEAP_MAX) {
+      return { id: -1, kind: 'paddock', x: Math.floor(fx), y: front - 1, z: Math.floor(fz), w: 1, d: 1, tag: 0 };
+    }
     const g = groundAt(this.world, x, z, pb.y + 1);
     if (g === null) return null;
     return { id: -1, kind: 'paddock', x: Math.floor(x), y: g - 1, z: Math.floor(z), w: 1, d: 1, tag: 0 };
@@ -770,7 +847,7 @@ export class Brain {
   private homePaddock(): Place {
     const pb = this.player().body;
     const ok = this.paddocks().filter(p => Math.hypot(p.x + 0.5 - pb.x, p.z + 0.5 - pb.z) >= STARTLE);
-    const from = ok.length ? ok : this.paddocks();
+    const from = this.viewed(ok.length ? ok : this.paddocks());
     const d = (p: Place) => Math.hypot(p.x + 0.5 - pb.x, p.z + 0.5 - pb.z);
     return from.reduce((best, p) => (d(p) < d(best) ? p : best));
   }
@@ -880,6 +957,13 @@ export class Brain {
           this.ctx.host.cue('horse.kick', b.x, b.y, b.z);
         }
       }
+      return;
+    }
+    if (m.k === 'front') {
+      const step = FRONT_SPEED * Math.min(1, m.t / 0.4, (m.max - m.t) / 0.3 + 0.2);
+      const to = this.frontStep(step * dt);
+      const r = to ? glide(w, b, to.x, to.z, step, dt) : 'there';
+      if (r !== 'moved' || m.t >= m.max) { this.motion = null; this.frontAt = this.clock; b.vx = 0; b.vz = 0; }
       return;
     }
     if (m.k === 'walk' || m.k === 'run') {
@@ -1052,6 +1136,7 @@ export const horseDeity: DeityDef = {
   sight: SIGHT,
   hover: null,
   teleport: true,
+  settled: ctx => brainOf(ctx).settled(),
   get attacks() { return active ? active.offer() : HORSE_ATTACKS; },
   states: STATES,
   rules: RULES,

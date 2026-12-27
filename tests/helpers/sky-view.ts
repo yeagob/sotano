@@ -57,7 +57,7 @@ export function watchFight(floor: number, walker: Walker, seconds = 90, seed = 3
   const w = world!;
   const solid = (x: number, y: number, z: number) => w.solid(x, y, z);
   const plan = realm.plans.floors[floor - 1], seat = plan.seat;
-  const [sx, sy, sz] = realm.placeAt([seat.x + 9, seat.y, seat.z + 3]);
+  const around = seed * 2.4, [sx, sy, sz] = realm.placeAt([Math.round(seat.x + 10 * Math.cos(around)), plan.y0, Math.round(seat.z + 10 * Math.sin(around))]);
   const spawn = () => { p.spawnAt(sx + 0.5, sy, sz + 0.5); p.body.onGround = true; };
   spawn();
   const deity = realm.creatures.all().find(a => a.role === 'deity' && a.animal === plan.animal) as SkyActor;
@@ -68,7 +68,7 @@ export function watchFight(floor: number, walker: Walker, seconds = 90, seed = 3
   const out: ViewResult = { starts: [], share: 0, attacksPerMin: 0, minGap: Infinity, maxStep: 0, maxTurn: 0, inside: 0, outside: 0, trace: '' };
   p.yaw = Math.atan2(-(seat.x + 0.5 - p.body.x), -(seat.z + 0.5 - p.body.z)) + 1.9;
   p.pitch = 0;
-  let was: string | null = null, clock = 0, hash = 0;
+  let was: string | null = null, clock = 0, hash = 0, pressed = 0, detour = 0, way = 1;
   let last = { x: deity.body.x, y: deity.body.y, z: deity.body.z }, lastV = { x: 0, z: 0 };
   const seen = (): AttackStart => {
     const e = p.eye, b = deity.body, f = p.forward;
@@ -80,7 +80,7 @@ export function watchFight(floor: number, walker: Walker, seconds = 90, seed = 3
       const u = k / n;
       if (w.solid(Math.floor(e.x + dx * u), Math.floor(e.y + (cy - e.y) * u), Math.floor(e.z + dz * u))) clear = false;
     }
-    return { id: machine.warning!, t: clock, angle, distance: d, clear, inView: angle <= VIEW_CONE && clear && d <= VIEW_FAR };
+    return { id: machine.warning!, t: clock, angle, distance: d, clear, inView: angle <= VIEW_CONE && clear && d <= VIEW_FAR && Math.abs(cy - e.y) <= Math.max(1.5, d) };
   };
   for (; clock < seconds; clock += VIEW_DT) {
     if (walker === 'turning') p.yaw += 0.35 * VIEW_DT;
@@ -88,7 +88,9 @@ export function watchFight(floor: number, walker: Walker, seconds = 90, seed = 3
       const ax = p.body.x - seat.x - 0.5, az = p.body.z - seat.z - 0.5, r = Math.hypot(ax, az) || 1;
       const inward = Math.max(-0.8, Math.min(0.8, (r - 9) * 0.25));
       const tx = -az / r - (ax / r) * inward, tz = ax / r - (az / r) * inward;
-      const want = Math.atan2(-tx, -tz) - p.yaw;
+      if (Math.hypot(p.body.vx, p.body.vz) < 1.5 && clock > 1) pressed += VIEW_DT; else pressed = 0;
+      if (pressed > 0.3 && clock > detour) { detour = clock + 1.5; way = -way; }
+      const want = Math.atan2(-tx * way, -tz * way) + (clock < detour ? 0.9 * way : 0) - p.yaw;
       p.yaw += Math.max(-1.6 * VIEW_DT, Math.min(1.6 * VIEW_DT, Math.atan2(Math.sin(want), Math.cos(want))));
       move.y = 1;
     }

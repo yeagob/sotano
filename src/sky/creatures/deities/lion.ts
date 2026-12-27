@@ -32,6 +32,7 @@ export const SIGHT = 14;
 export const HOVER = 1;
 /** The pacing in the air: blocks each way, blocks a second. */
 export const PACE = 3;
+export const PACE_NEAR = 0.3;
 export const PACE_SPEED = 1;
 /** The least time a basking lion stays curled before it watches. */
 export const BASK = 4;
@@ -365,7 +366,7 @@ export function inSun(ctx: DeityCtx, place: Place): boolean {
 
 /** 9. Noon sun: the glare on the player's ledge; whoever is still in the sun when it ends drains. */
 export const noonSun: AttackDef = {
-  id: 'noon-sun', stage: 2, spirit: NOON.spirit, telegraph: tell('head', 'yawn', 'hum'),
+  id: 'noon-sun', tail: NOON.glare, stage: 2, spirit: NOON.spirit, telegraph: tell('head', 'yawn', 'hum'),
   act(ctx) {
     const m = mindOf(ctx);
     // played only where a drop, a shade or a neighbouring ledge is open: on the plain there is no drop to take
@@ -557,7 +558,7 @@ function moveBody(ctx: DeityCtx, m: Mind, dt: number) {
     b.x = m.away.x; b.z = m.away.z; b.y = m.away.y + bob;
   } else {
     if (m.state === 'Watching') m.pace += dt * PACE_SPEED;
-    const tx = s.x + paceOffset(m), tz = s.z, ty = s.y + HOVER + bob;
+    const tx = s.x + paceOffset(m) * PACE_NEAR, tz = s.z, ty = s.y + HOVER + bob;
     const dx = tx - b.x, dy = ty - b.y, dz = tz - b.z, d = Math.hypot(dx, dy, dz);
     const k = d > 1e-9 ? Math.min(1, (Math.max(RETURN_SPEED, 2 * LION_CHASE.dash) * dt) / d) : 1;
     b.x += dx * k; b.y += dy * k; b.z += dz * k;
