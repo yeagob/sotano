@@ -6,7 +6,7 @@ const out = n => { const d = path.join(__dirname, process.env.DIR ?? 'f', n); fs
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-dev-shm-usage', '--no-sandbox'] });
   for (const a of args) {
     const [name, id, extra] = a.split(':'), t0 = Date.now();
-    const page = await (await b.newContext({ viewport: { width: W, height: H }, locale: id === 'en' ? 'en-US' : 'es-ES' })).newPage(), errs = [];
+    const page = await (await b.newContext({ viewport: name === 'bestiary' ? (H > W ? { width: 540, height: 960 } : { width: 1280, height: 720 }) : { width: W, height: H }, deviceScaleFactor: name === 'bestiary' ? (H > W ? 2 : 1.5) : 1, locale: id === 'en' ? 'en-US' : 'es-ES' })).newPage(), errs = [];
     page.on('pageerror', e => errs.push(e.message)); page.setDefaultTimeout(240000);
     const ev = (f, x) => page.evaluate(f, x);
     const grab = async (file, f, x) => {
@@ -49,7 +49,7 @@ const out = n => { const d = path.join(__dirname, process.env.DIR ?? 'f', n); fs
           return [n, w.state, JSON.stringify(w.rider)];
         }));
         file = out('worm-cruise');
-        for (let i = 0; i < Math.min(LIMIT, 120); i++) await grab(file(i), `(g)=>{g.player.hp=g.maxHp;for(let k=0;k<2;k++)g.step(1/60);const w=g.worm,b=g.player.body,p=[b.x,b.y,b.z],s=w.segments[2],a=${i}*.006+.9,ux=s.hx*Math.cos(a)-s.hz*Math.sin(a),uz=s.hz*Math.cos(a)+s.hx*Math.sin(a);b.x=s.x+ux*34;b.y=s.top+13;b.z=s.z+uz*34;look(s.x-s.hx*10,s.top-3,s.z-s.hz*10,1);g.hands.scene.visible=false;g.frame(0.0001);g.hands.scene.visible=true;b.x=p[0];b.y=p[1];b.z=p[2]}`);
+        for (let i = 0; i < Math.min(LIMIT, 120); i++) await grab(file(i), `(g)=>{g.player.hp=g.maxHp;for(let k=0;k<2;k++)g.step(1/60);const w=g.worm,b=g.player.body,p=[b.x,b.y,b.z],s=w.segments[2],a=${i}*.006+.9,ux=s.hx*Math.cos(a)-s.hz*Math.sin(a),uz=s.hz*Math.cos(a)+s.hx*Math.sin(a);const R=${H>W?42:34},K=${H>W?1:10};b.x=s.x+ux*R;b.y=s.top+13;b.z=s.z+uz*R;look(s.x-s.hx*K,s.top-3,s.z-s.hz*K,1);g.hands.scene.visible=false;g.frame(0.0001);g.hands.scene.visible=true;b.x=p[0];b.y=p[1];b.z=p[2]}`);
         file = out('worm-ride');
         for (let i = 0; i < Math.min(LIMIT, 105); i++) await grab(file(i), `(g)=>{g.player.hp=g.maxHp;held.clear();if(${i}>8)held.add('forward');for(let k=0;k<2;k++)g.step(1/60);const w=g.worm,h=w.segments[0];look(h.x+h.hx*10,h.top-1,h.z+h.hz*10,${i}?.15:1);g.frame(0.0001)}`);
         console.log('tame', await ev(() => {
@@ -88,6 +88,8 @@ const out = n => { const d = path.join(__dirname, process.env.DIR ?? 'f', n); fs
               const x = s.x + dx + .5, y = s.y + dy, z = s.z + dz + .5; if (!solid(x, y - 1, z) || solid(x, y, z) || solid(x, y + 1, z)) continue;
               const eye = [x, y + 1.62, z], sx = s.x + .5, sz = s.z + .5, rx = dz / d * .7, rz = -dx / d * .7;
               if (![[0, .4], [0, 1.2], [0, 2.1]].every(([, h]) => line(eye, [sx, s.y + h, sz])) || !line(eye, [sx + rx, s.y + 1.2, sz + rz]) || !line(eye, [sx - rx, s.y + 1.2, sz - rz])) continue;
+              if (props.some(q => { const ax = q[0] - x, az = q[2] - z, al = -(ax * dx + az * dz) / d, la = Math.abs(ax * dz - az * dx) / d; return al < d - .4 && al > -1 && la < 1.5; })) continue;
+              if (![-1, 1].every(m => [.3, 1.4].every(h => line(eye, [sx + rx * m * 1.35, s.y + h, sz + rz * m * 1.35])))) continue;
               let sc = 0; for (const q of props) { const ax = q[0] - x, az = q[2] - z, L = Math.hypot(ax, az), c = -(ax * dx + az * dz) / (L * d); if (c > .75 && L > 2 && line(eye, q)) sc += c; }
               if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => solid(x + a * .6, y + 1.6, z + b * .6))) sc -= 2;
               sc -= Math.abs(d - 5) * .25; if (!best || sc > best.sc) best = { sc, x, y, z, s, d };

@@ -17,6 +17,7 @@ const T = {
     ['clouds', 'Your run stays with you', 'Runs from earlier versions wake up in the clouds.']] },
 };
 const order = ['gardener', 'mender', 'child', 'elder', 'cartographer', 'listener', 'echo', 'boundary', 'trickster', 'wanderer'];
+const Y = { gardener: 60, mender: 38, child: 88, elder: 48, cartographer: 12, listener: 10, echo: 10, boundary: 36, trickster: 14, wanderer: 34 };
 const SZ = { 'x-16x9': [1600, 900], 'instagram-4x5': [1080, 1350] };
 const D = { h: process.env.HD ?? 'h', v: process.env.VD ?? 'v' };
 const img = (f, x = '') => `<div class="im" style="background-image:url('${url(f)}');${x}"></div>`;
@@ -26,8 +27,8 @@ const art = (k, wide, lang) => {
   if (k === 'worm') return img(wide ? fr('worm-cruise', 30) : fr('worm-breach', 30));
   if (k === 'clouds') return img(fr('cloud', 60));
   if (k === 'sky') return `<div class="two ${wide ? 'row' : 'col'}">${img(`${D.h}/elephant-shield/0034.jpg`)}${img(`${D.h}/panda-positive/0040.jpg`, 'background-position:36% 60%')}</div>`;
-  if (k === 'bestiary') return img(`${D.h}/bestiary-${lang}/0000.jpg`, wide ? '' : 'background-size:auto 62%;background-position:50% 12%;background-repeat:no-repeat');
-  return `<div class="grid ${wide ? 'g5' : 'g2'}">${order.map(w => `<div class="cell">${img(`${D.v}/home-${w}/0040.jpg`, 'background-size:cover;background-position:50% 52%')}<b>${J.names[lang][w]}</b></div>`).join('')}</div>`;
+  if (k === 'bestiary') return img(`${wide ? D.h : D.v}/bestiary-${lang}/0000.jpg`, wide ? 'background-size:112% auto;background-position:50% 0' : 'background-size:78% auto;background-position:50% 128px;background-repeat:no-repeat');
+  return `<div class="grid ${wide ? 'g5' : 'g2'}">${order.map(w => `<div class="cell">${img(`${D.v}/home-${w}/0010.jpg`, `background-size:100% auto;background-position:50% ${Y[w]}%`)}<b>${J.names[lang][w]}</b></div>`).join('')}</div>`;
 };
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--allow-file-access-from-files'] });
