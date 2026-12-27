@@ -12,6 +12,7 @@ import positiveShotUrl from './assets/intention-positive.mp3?url';
 import negativeShotUrl from './assets/intention-negative.mp3?url';
 import { IntentionShots } from './intention-shots';
 import type { Polarity } from '../combat/polarity';
+import type { HeartKind } from '../content/heart-art';
 import {
   BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
   motifNote, motifOf, muteLevel, retriggerGain, splashSize, statTicks, variedGain, type BossVoice, type Motif, type SpatialReach, type UiCue,
@@ -118,6 +119,12 @@ const ATTACK = 0.004;
 
 /** The level of the voice being built now (game feel: its spread and its retrigger), 1 outside `voice`. */
 let level = 1;
+let later = 0;
+
+function after(seconds: number, build: () => void) {
+  later = seconds;
+  try { build(); } finally { later = 0; }
+}
 /** When each cue with a retrigger rule last played, on the audio clock. */
 const lastPlay = new Map<string, number>();
 
@@ -144,6 +151,7 @@ function voice(name: string, build: () => void, varyLevel = true) {
 function tone(freq: number, dur: number, type: OscillatorType, vol: number, slide = 0, to: AudioNode = master, at = 0) {
   if (!ctx || silent()) return;
   vol *= level;
+  at += later;
   if (voicePitch !== 1) { freq *= voicePitch; dur /= voicePitch; at /= voicePitch; }
   const t = ctx.currentTime + at;
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -162,6 +170,7 @@ function tone(freq: number, dur: number, type: OscillatorType, vol: number, slid
 function noise(dur: number, vol: number, freq: number, q = 1, to: AudioNode = master, attack = 0, at = 0, shape: BiquadFilterType = 'bandpass') {
   if (!ctx || !noiseBuf || silent()) return;
   vol *= level;
+  at += later;
   if (voicePitch !== 1) { freq *= voicePitch; dur /= voicePitch; attack /= voicePitch; at /= voicePitch; }
   const t = ctx.currentTime + at;
   const src = ctx.createBufferSource();
@@ -864,7 +873,13 @@ export const sfxKairos = {
   release: () => { tone(880, 0.12, 'triangle', 0.12); tone(262, 0.5, 'sine', 0.18, 0.12); },
 };
 
+const HEART_SIGNATURE_DELAY = 0.32;
+
 export const sfxHeart = {
+  collected: (kind: HeartKind) => {
+    sfx3.heartPickup();
+    if (kind !== 'red' && kind !== 'berserker') after(HEART_SIGNATURE_DELAY, sfxHeart[kind]);
+  },
   blue: () => notes([587, 880], 0.09, 0.17, 'sine', 0.14),
   black: () => { tone(330, 0.14, 'sine', 0.14); tone(165, 0.3, 'sine', 0.13, 0, master, 0.1); },
   /** The black heart's aura touching projections (#178): a soft, low hiss that swells in from silence, at most once a second. */

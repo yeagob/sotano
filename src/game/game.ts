@@ -4645,14 +4645,14 @@ export class Game {
   }
 
   /** Heals the player by `amount` damage points (HALF_HEART = half a heart) through `heal`. */
-  heal(amount: number, source: string, sound: 'default' | 'redHeart' = 'default') {
+  heal(amount: number, source: string, sound: 'default' | 'redHeart' | 'none' = 'default') {
     const ev = this.bus.emit('heal', { amount, source });
     if (ev.cancelled || ev.amount <= 0) return;
     const before = this.player.hp;
     this.player.hp = Math.min(this.maxHp, before + ev.amount);
     if (sound === 'redHeart') {
       if (this.player.hp > before) sfx3.heartPickup();
-    } else sfx3.heal();
+    } else if (sound === 'default') sfx3.heal();
   }
 
   /** Whether the touch would take a heart of this kind now: the magnet only pulls the hearts it would take (issue #555). */
@@ -4855,17 +4855,14 @@ export class Game {
     const pts = Math.max(0, ev.amount) * HALF_HEART;
     if (isLayer(kind)) {
       p.layers.push({ kind, hp: Math.min(HEART, pts) });
-      if (kind === 'blue') sfxHeart.blue();
-      else if (kind === 'black') sfxHeart.black();
-      else if (kind === 'stone') sfxHeart.stone();
     } else if (kind === 'blood') {
       // a provisional container: it fills in BLOOD_CHARGE_SECONDS without a hit, then becomes a heart container (#498)
       p.blood = { t: 0 };
-      sfxHeart.blood();
     } else {
-      this.heal(pts, 'pickup');
-      this.startStar();
+      this.heal(pts, 'pickup', 'none');
+      p.starT = STAR_SECONDS;
     }
+    sfxHeart.collected(kind);
     this.hud.toast(`heart.${kind}`);
     const b = p.body;
     this.particles.burst(b.x, b.y + 1.2, b.z, pal(HEART_FX[kind]), 24, 3, 0.07);

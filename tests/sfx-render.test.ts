@@ -4,11 +4,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { FakeContext, measure, renderInto, type FakeNode } from './helpers/offline-audio';
+import { FakeContext, measure, renderInto, type FakeNode, type FakeParam } from './helpers/offline-audio';
 import { seedFx } from '../src/core/fx';
 import { setMuted } from '../src/audio/mix';
 import * as audio from '../src/audio/sfx';
 import { SHOT_SPREAD, SHOT_VOICE } from '../src/audio/sfx';
+import { HEART_KINDS } from '../src/content/heart-art';
 import { CUE_FAMILY, chakraPitch, GAIN_SPREAD_DB, RETRIGGER, VOICE_BUDGET, retriggerGain, splashSize, variedGain } from '../src/audio/cues';
 
 let ctx: FakeContext;
@@ -51,7 +52,8 @@ const CUES: [string, () => void][] = [
   ['sfx3.splash (fall, 20)', () => audio.sfx3.splash(20)], ['sfx3.emerge (swim out, 5.2)', () => audio.sfx3.emerge(5.2)], ['sfx3.gulp', () => audio.sfx3.gulp()], ['sfx3.creak', () => audio.sfx3.creak()], ['sfx3.wormRise', () => audio.sfx3.wormRise(2)],
   ['sfx3.spit', () => audio.sfx3.spit()], ['sfx3.restart', () => audio.sfx3.restart()], ['sfx3.fov', () => audio.sfx3.fov(true)],
   ['sfx3.shutter', () => audio.sfx3.shutter()], ['sfx3.photoGone', () => audio.sfx3.photoGone()],
-  ...Object.keys(audio.sfxHeart).map(k => [`sfxHeart.${k}`, () => (audio.sfxHeart as Record<string, () => void>)[k]()] as [string, () => void]),
+  ...HEART_KINDS.map(k => [`sfxHeart.collected (${k})`, () => audio.sfxHeart.collected(k)] as [string, () => void]),
+  ...Object.keys(audio.sfxHeart).filter(k => k !== 'collected').map(k => [`sfxHeart.${k}`, () => (audio.sfxHeart as unknown as Record<string, () => void>)[k]()] as [string, () => void]),
   ...Object.keys(audio.sfxKairos).map(k => [`sfxKairos.${k}`, () => (audio.sfxKairos as Record<string, () => void>)[k]()] as [string, () => void]),
   ['sfxWorld.creatureJoy', () => audio.sfxWorld.creatureJoy(0, 0, 0)],
   ['sfxWorld.noiseBuzz', () => audio.sfxWorld.noiseBuzz(0, 0, 0)],
@@ -177,6 +179,19 @@ describe('the shot, the practice, the bomb and the key (redesigned)', () => {
     expect(bomb.noises).toHaveLength(0);
     // The sample clocks differ, hence the tiny floating-point tolerance.
     for (let i = 0; i < bomb.buf.length; i++) expect(Math.abs(bomb.buf[i] - formerHeart.buf[i])).toBeLessThan(1e-5);
+  });
+
+  it('every heart opens with the approved heart cue, and its own signature only follows it', () => {
+    const approved = take(audio.sfx3.heartPickup, 0.3).oscs.length;
+    for (const kind of HEART_KINDS) {
+      const before = ctx.nodes.length;
+      const t = take(() => audio.sfxHeart.collected(kind), 1.5);
+      expect(ctx.nodes.length, kind).toBeGreaterThan(before);
+      const starts = t.oscs.map(o => (o as unknown as { frequency: FakeParam }).frequency.events[0].time - ctx.currentTime);
+      expect(starts.filter(at => at < 0.3), kind).toHaveLength(approved);
+      expect(starts.length > approved, kind).toBe(kind !== 'red' && kind !== 'berserker');
+      expect(t.m.peak, kind).toBeLessThan(-6);
+    }
   });
 
   it('suppresses rapid repeats and creates no pickup voice when effects are muted', () => {
