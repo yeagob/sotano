@@ -87,7 +87,7 @@ vi.mock('../src/game/hud', async () => {
   return stubModule({ Hud });
 });
 vi.mock('../src/realms/spinner', async () => (await S())());
-vi.mock('../src/audio/sfx', async () => (await S())({ sfx3: { shutter: probe.shutter, photoGone: () => undefined, rumble: () => undefined } }));
+vi.mock('../src/audio/sfx', async () => (await S())({ sfx3: { shutter: probe.shutter, photoGone: () => undefined, rumble: () => undefined, rareBreath: () => undefined, rareRoots: () => undefined, rareWonder: () => undefined } }));
 vi.mock('../src/audio/music', async () => (await S())());
 vi.mock('../src/audio/meditation', async () => (await S())());
 vi.mock('../src/audio/meditation-voice', async () => (await S())({ clipUrl: () => '' }));
