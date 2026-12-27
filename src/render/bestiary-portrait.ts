@@ -64,7 +64,7 @@ function build(b: Being, look: Look, materials: Set<THREE.Material>): Model {
   if (p.kind === 'worm') {
     const view = new WormView(root);
     view.update(wormSpine());
-    return { root, turn: TURN - Math.PI / 2, free: () => { drop(root, materials); view.dispose(); } };
+    return { root, turn: 1.05 - Math.PI / 2, free: () => { drop(root, materials); view.dispose(); } };
   }
   const def = p.kind === 'being' ? p.def
     : { model: [...(p.kind === 'guardian' ? partsOfDeity(p.animal) : partsOfMinion(p.animal))] } as unknown as EnemyDef;
@@ -97,7 +97,8 @@ function corners(root: THREE.Object3D): THREE.Vector3[] {
 export function frameCamera(points: readonly THREE.Vector3[], camera: THREE.PerspectiveCamera) {
   const box = new THREE.Box3().setFromPoints([...points]);
   const centre = box.getCenter(new THREE.Vector3());
-  const back = new THREE.Vector3(0, 0.2, 1).normalize();
+  const size = box.getSize(new THREE.Vector3());
+  const back = new THREE.Vector3(0, size.y < 0.4 * Math.max(size.x, size.z) ? 0.65 : 0.2, 1).normalize();
   const right = new THREE.Vector3(1, 0, 0), up = new THREE.Vector3().crossVectors(back, right);
   const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const at = new THREE.Vector3(), rel = new THREE.Vector3();
