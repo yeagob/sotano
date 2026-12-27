@@ -161,7 +161,7 @@ export function dressHomeRoom(k: RoomKit, room: HomeRoom) {
       light(4, 4, 0.5);
       break;
     case 'roots-mend':
-      for (const [x, z] of [[1, 1], [11, 1], [1, 5], [11, 5], [5, 3], [7, 3]] as const) k.floor(x + 0.5, z + 0.5, 0.8, 0.8, mended(x % 2 && z !== 3 ? 'mat.wetbrick.base' : 'copper.base', 'bone.dim', 1.25), 0, 1);
+      for (const [x, z] of [[1, 1], [11, 1], [1, 5], [5, 3], [7, 3]] as const) k.floor(x + 0.5, z + 0.5, 0.8, 0.8, mended(x % 2 && z !== 3 ? 'mat.wetbrick.base' : 'copper.base', 'bone.dim', 1.25), 0, 1);
       if (k.wall('x+', 3.5, 0, 2.3, 2.95, hearth(L.stone, w))) k.fire('x+', 3.5, 0.24, 0.24, 0.85, 1.3);
       k.wall('x-', 3.5, 0, 2.6, 1.3, table(2.4, w, p => { mended('mat.slate.base', 'mat.slate.hi')(at(p, -0.6, 0, 0)); p(-0.1, 0, -0.1, 0.2, 0.03, 0.12, 'bone.paper'); candle(0.24)(at(p, 0.7, 0, 0)); }));
       k.wall('x-', 3.5, 1.65, 1.8, 0.95, toolWall(w));

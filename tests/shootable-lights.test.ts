@@ -153,7 +153,7 @@ describe('a tutorial projector opens its tutorial once (tablets.ts lampAt, light
     preload(): Promise<void> { return Promise.resolve(); }
   }
 
-  it('a shot at a shown panel\'s lamp reaches it; before it is shown, nothing is there', async () => {
+  it('a shot at a shown panel\'s lamp reaches it; before it is shown, or while a painting hangs there, nothing is', async () => {
     const tablets = new Tablets(new THREE.Group(), new Ready());
     tablets.mountRoom(room, 0, 0, 0, 'teaching');
     const m = panelMount(room, side, 0, 0, 0, 'teaching');
@@ -161,6 +161,8 @@ describe('a tutorial projector opens its tutorial once (tablets.ts lampAt, light
     const seed = [m.x + SEED_OUT * Math.sin(m.rotY), m.y - m.h / 2 - SEED_DROP, m.z + SEED_OUT * Math.cos(m.rotY)] as const;
     expect(tablets.lampAt(...seed, 0.12)).toBeNull();
     await tablets.show(room, side, panelAt(loadBook('en'), 1, room, side, 'teaching'), 1);
+    expect(tablets.lampAt(...seed, 0.12)).toBeNull();
+    await tablets.show(room, side, panelAt(loadBook('en'), 2, room, side, 'teaching'), 2);
     expect(tablets.lampAt(...seed, 0.12)).not.toBeNull();
     expect(tablets.lampAt(seed[0] + 5, seed[1], seed[2], 0.12)).toBeNull();
     expect(tablets.lampAt(seed[0] + PROJECTOR_REACH + 0.2, seed[1], seed[2], 0.12)).toBeNull();

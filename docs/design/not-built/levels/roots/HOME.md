@@ -55,7 +55,7 @@ The way is west, the way that turns the pages. White footprints and yellow arrow
 
 ## The paintings
 
-In the first run the panels are not tutorials. Page 1 of the book holds 22 paintings: north the room, south a place below, as a metaphor. The old pages follow one page later ([TUTORIAL-PAGES](../../../built/levels/roots/TUTORIAL-PAGES.md)).
+In the first run the panels are not tutorials. Page 1 of the book holds 22 paintings: north the room, south a place below, as a metaphor. They hang as real paintings, opaque in a wooden frame, with no projector (`hangPainting` in `src/render/panel-holo.ts`). The old pages follow one page later ([TUTORIAL-PAGES](../../../built/levels/roots/TUTORIAL-PAGES.md)).
 
 ## Saves
 

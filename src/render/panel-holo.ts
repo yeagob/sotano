@@ -67,6 +67,7 @@ export const SEED_DROP = 0.55;
 export const SEED_OUT = 0.14;
 /** The beam's light at the seed; it fades to nothing at the sheet's lower edge. */
 export const BEAM = 0.1;
+export const PAINTING_FACE = 0.72;
 
 /**
  * The light the rim gives a canvas pixel at distance `d` (pixels) inside the border's inner edge. Pure, so the test
@@ -84,7 +85,8 @@ const still = prefersReducedMotion();
 export function holoMaterial(map: THREE.Texture, width: number, height: number, phase = 0): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
   m.userData.holoOpacityGain = { value: 0 };
-  m.customProgramCacheKey = () => 'panel-holo-2';
+  m.userData.holoPainting = { value: 0 };
+  m.customProgramCacheKey = () => 'panel-holo-3';
   m.onBeforeCompile = shader => {
     shader.uniforms.holoSize = { value: new THREE.Vector2(width, height) };
     shader.uniforms.holoLight = { value: new THREE.Color(pal('light.core')) };
@@ -92,6 +94,7 @@ export function holoMaterial(map: THREE.Texture, width: number, height: number, 
     shader.uniforms.holoTime = clock;
     shader.uniforms.holoPhase = { value: phase };
     shader.uniforms.holoOpacityGain = m.userData.holoOpacityGain;
+    shader.uniforms.holoPainting = m.userData.holoPainting;
     shader.fragmentShader = `
       uniform vec2 holoSize;
       uniform vec3 holoLight;
@@ -99,12 +102,14 @@ export function holoMaterial(map: THREE.Texture, width: number, height: number, 
       uniform float holoTime;
       uniform float holoPhase;
       uniform float holoOpacityGain;
+      uniform float holoPainting;
       float holoHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
       float holoHash2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     ` + shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
       #ifdef USE_MAP
         vec2 px = vMapUv * holoSize;
+        vec3 canvasColor = diffuseColor.rgb;
         // the flicker: one smooth hump per cycle at a hashed moment (holoFlicker), a faint line, a nudge sideways
         float fu = holoTime / ${FLICKER_PERIOD.toFixed(1)} + holoPhase;
         float fCycle = floor(fu);
@@ -137,6 +142,7 @@ export function holoMaterial(map: THREE.Texture, width: number, height: number, 
         sheet += holoLight * ${FLICKER_LINE.toFixed(3)} * fLine;
         diffuseColor.rgb = sheet * face + holoLight * (0.75 * line + 0.55 * bracket) * (1.0 - 0.5 * ${FLICKER_DEPTH.toFixed(3)} * flick);
         diffuseColor.a = max(face * field * (1.0 - 0.8 * ${FLICKER_DEPTH.toFixed(3)} * flick), max(line, bracket) * 0.9);
+        diffuseColor = mix(diffuseColor, vec4(canvasColor * ${PAINTING_FACE.toFixed(3)}, 1.0), holoPainting);
       #endif
     `);
   };
@@ -194,6 +200,30 @@ export function holoSheet(map: THREE.Texture, pxW: number, pxH: number, w: numbe
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), holoMaterial(map, pxW, pxH, phase));
   mesh.add(holoHalo(w, h), holoEmitter(w, h));
   return mesh;
+}
+
+export function hangPainting(mesh: THREE.Mesh, hung: boolean) {
+  (mesh.material as THREE.MeshBasicMaterial).userData.holoPainting.value = hung ? 1 : 0;
+  let frame = mesh.children.find(c => c.name === PAINTING_FRAME);
+  if (hung && !frame) {
+    const { width, height } = (mesh.geometry as THREE.PlaneGeometry).parameters;
+    frame = paintingFrame(width, height);
+    mesh.add(frame);
+  }
+  for (const child of mesh.children) child.visible = (child === frame) === hung;
+}
+
+const PAINTING_FRAME = 'painting-frame';
+
+function paintingFrame(w: number, h: number): THREE.Mesh {
+  const b = new Batch(), x = w / 2, y = h / 2, e = 1 / 16, back = -0.03, front = 0.06;
+  b.box(-x - e, y - e, back, x + e, y + e, front, 'mat.rootbark.hi');
+  b.box(-x - e, -y - e, back, x + e, -y + e, front, 'mat.rootbark.dark');
+  b.box(-x - e, -y + e, back, -x + e, y - e, front, 'mat.rootbark.base');
+  b.box(x - e, -y + e, back, x + e, y - e, front, 'mat.rootbark.base');
+  const frame = new THREE.Mesh(b.geometry(), solidMaterial());
+  frame.name = PAINTING_FRAME;
+  return frame;
 }
 
 /**
