@@ -29,6 +29,7 @@ import { RUN_SPEED } from './stance';
 import { wormReleaseImpulse, type WormImpulse } from './worm-escape';
 import { bodySweepHits, boxHits, horizontalSweepHits } from '../physics/voxel-collide';
 import { WORM_STEER_R } from '../world/worm-desert';
+import { RIDE, clearHeight, easeRise, heldByStep, plateLocal, plateWorld, rampOver, spotFrom, spotHolds, type RideSpot } from './worm-ride';
 
 export const WORM = {
   /** Half the body's width and height: a diameter of 16 blocks (owner: 15 to 20). */
@@ -200,8 +201,8 @@ export interface WormHost {
 /** What one step of the rider check found. */
 export type RideEvent = 'none' | 'mounted' | 'dismounted';
 
-interface Rider { seg: number; u: number; w: number }
-interface Point { x: number; y: number; z: number }
+type Rider = RideSpot;
+interface Point { x: number; y: number; z: number; arch?: number }
 interface ShoveContact { segment: number; byEnd: boolean; sign: number; until: number }
 
 const TRAIL_STEP = 1;
@@ -310,6 +311,8 @@ export class SandWorm {
     this.endPlayerRelease();
     this.warmth = Math.min(Math.max(0, s.warmth), s.tamed ? WORM.tamePower : WORM.tamePower - Number.EPSILON * WORM.tamePower); this.tamed = s.tamed; this.rodeTame = s.rodeTame; this.rewarded = s.rewarded;
     this.previousFeet = null;
+    this.rider = this.aloft = this.drift = this.stood = null;
+    this.rise = this.steadied = 0;
     this.sanctuary = s.sanctuary === true;
     this.appearances = s.appearances;
     this.returnRemaining = this.dead ? Math.max(0, Math.min(180, s.returnRemaining ?? this.returnDelay())) : undefined;
@@ -350,6 +353,15 @@ export class SandWorm {
   private segVel: [number, number][] = [];
   /** The motion a body that jumped off the back keeps in the air (null once it lands). */
   private drift: [number, number] | null = null;
+  private aloft: Rider | null = null;
+  private rise = 0;
+  private letGo = false;
+  private stood: [number, number, number] | null = null;
+  private steadied = 0;
+  private archY = 0;
+  private before: readonly WormSegment[] = [];
+  private feetBefore = 0;
+  private stepDt = 0;
   private shoveContact: ShoveContact | null = null;
   private shoveRecoverAt = 0;
   private releaseUntil = 0;
@@ -367,6 +379,7 @@ export class SandWorm {
     this.clearSince = -1;
     this.shoveContact = null;
     this.drift = null;
+    this.aloft = null;
     this.rider = null;
   }
 
@@ -385,7 +398,7 @@ export class SandWorm {
 
   private overlapsPlayer(b: WormBody, pad: number): boolean {
     return this.segs.some(s => {
-      const [u, w] = this.local(s, b.x, b.z);
+      const [u, w] = plateLocal(s, b.x, b.z);
       return Math.abs(u) <= WORM.plate / 2 + b.hw + pad && Math.abs(w) <= WORM.radius + b.hw + pad &&
         b.y + b.h >= s.y - WORM.radius - pad && b.y <= s.top + pad;
     });
@@ -423,7 +436,11 @@ export class SandWorm {
   update(dt: number, body: WormBody | null, inDesert: boolean, walkingInput = true, canCall = inDesert): void {
     this.clock += dt;
     this.t += dt;
+    this.stepDt = dt;
+    this.feetBefore = body?.y ?? 0;
     this.hits = [];
+    const steady = (this.rider || this.aloft) && this.state === 'cruise' ? 1 : 0;
+    this.steadied += Math.max(-dt / RIDE.steadyS, Math.min(dt / RIDE.steadyS, steady - this.steadied));
     this.tickPlayerRelease(body);
     if (this.state !== 'cruise') this.jaw = 1;
     const foot = inDesert && body?.onGround && !this.rider ?
@@ -504,8 +521,7 @@ export class SandWorm {
         const [x, z] = this.host.habitat ? this.habitatStep(h, speed * dt) :
           [h.x + Math.cos(this.heading) * speed * dt, h.z + Math.sin(this.heading) * speed * dt];
         this.moveHead(x, Math.max(this.underY(x, z) - this.length, h.y - WORM.diveRate * dt * 3), z);
-        const tail = this.segs[this.segs.length - 1];
-        if (tail && tail.top < this.host.ground(tail.x, tail.z) - 2) {
+        if (this.segs.length && this.segs.every(p => p.top < this.host.ground(p.x, p.z) - 2)) {
           this.rider = null;
           this.enter(this.rewarded ? 'gone' : 'hidden');
           this.walked = 0;
@@ -514,7 +530,7 @@ export class SandWorm {
       }
       default: break;
     }
-    const before = this.segs;
+    const before = this.before = this.segs;
     this.layout();
     if (this.visible && (this.host.excavatesLandmarks || this.state === 'cruise' || this.state === 'dive')) this.burrow();
     // each plate's own motion over the ground (a curving body moves each plate its own way)
@@ -633,7 +649,7 @@ export class SandWorm {
     this.jaw = snap ? 0 : p < 0.15 ? p / 0.15 : p < 0.8 ? 1 : 1 - (p - 0.8) / 0.2;
     const h = this.segs[0];
     if (snap && body && h && !this.releasingPlayer && this.mouthAt(body.x, body.y + body.h / 2, body.z)) {
-      const [, side] = this.local(h, body.x, body.z);
+      const [, side] = plateLocal(h, body.x, body.z);
       this.hits.push({ kind: 'bite', points: WORM.bitePoints, x: h.x, z: h.z,
         impulse: wormReleaseImpulse(body, h.hx, h.hz, side, this.host.solidTerrain) });
     }
@@ -795,6 +811,7 @@ export class SandWorm {
     else this.lift = Math.max(0, this.lift - R.fallRate * dt);
     const arch = this.host.habitat && !this.tamed ? WORM.cruiseArch.rise * Math.sin(this.upFor * WORM.cruiseArch.rate) : 0;
     const rest = this.swimY(x, z) + this.lift + arch;
+    this.archY += (arch - this.archY) * Math.min(1, dt * 2);
     const y = h.y + (rest - h.y) * Math.min(1, dt * (this.lift > 0 && rest > h.y ? R.ease : 2));
     this.moveHead(x, y, z);
   }
@@ -845,14 +862,16 @@ export class SandWorm {
     if (!this.trail.length) this.trail.push({ x, y, z });
     const head = this.trail[0];
     head.x = x; head.y = y; head.z = z;
+    if (this.state !== 'cruise' && this.state !== 'dive') this.archY = 0;
+    const arch = head.arch = this.archY;
     // lay fixed points TRAIL_STEP apart behind the head as it moves on
     for (;;) {
       const p = this.trail[1];
-      if (!p) { this.trail.push({ x, y, z }); break; }
+      if (!p) { this.trail.push({ x, y, z, arch }); break; }
       const d = Math.hypot(x - p.x, y - p.y, z - p.z);
       if (!(d >= TRAIL_STEP * 2)) break;
       const k = TRAIL_STEP / d;
-      this.trail.splice(1, 0, { x: p.x + (x - p.x) * k, y: p.y + (y - p.y) * k, z: p.z + (z - p.z) * k });
+      this.trail.splice(1, 0, { x: p.x + (x - p.x) * k, y: p.y + (y - p.y) * k, z: p.z + (z - p.z) * k, arch: (p.arch ?? 0) + (arch - (p.arch ?? 0)) * k });
     }
     const keep = Math.ceil((this.length + WORM.segLen * 2) / TRAIL_STEP) + 2;
     if (this.trail.length > keep) this.trail.length = keep;
@@ -863,7 +882,7 @@ export class SandWorm {
     let left = s;
     for (let i = 0; i + 1 < this.trail.length; i++) {
       const a = this.trail[i], b = this.trail[i + 1], d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
-      if (left <= d && d > 0) { const k = left / d; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k }; }
+      if (left <= d && d > 0) { const k = left / d; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, arch: (a.arch ?? 0) + ((b.arch ?? 0) - (a.arch ?? 0)) * k }; }
       left -= d;
     }
     return { ...(this.trail[this.trail.length - 1] ?? this.head) };
@@ -881,56 +900,68 @@ export class SandWorm {
       const l = Math.hypot(hx, hz);
       if (l < 1e-6) { hx = Math.cos(this.heading); hz = Math.sin(this.heading); } else { hx /= l; hz /= l; }
       const wave = WORM.waveAmp * Math.sin(WORM.waveRate * this.clock - k * WORM.wavePhase);
-      this.segs.push({ x: c.x, y: c.y, z: c.z, hx, hz, top: c.y + WORM.radius + wave });
+      const y = c.y - this.steadied * RIDE.steadyShare * (c.arch ?? 0);
+      this.segs.push({ x: c.x, y, z: c.z, hx, hz, top: y + WORM.radius + wave });
     }
-  }
-
-  /** A point in a segment's frame: along its heading (u) and across it (w). */
-  private local(s: WormSegment, x: number, z: number): [number, number] {
-    const dx = x - s.x, dz = z - s.z;
-    return [dx * s.hx + dz * s.hz, -dx * s.hz + dz * s.hx];
-  }
-
-  private world(s: WormSegment, u: number, w: number): [number, number] {
-    return [s.x + s.hx * u - s.hz * w, s.z + s.hz * u + s.hx * w];
   }
 
   /** The segment whose body holds the point, or -1 (the intentions' test). */
   segmentAt(x: number, y: number, z: number, r = 0): number {
     for (let k = 0; k < this.segs.length; k++) {
-      const s = this.segs[k], [u, w] = this.local(s, x, z);
+      const s = this.segs[k], [u, w] = plateLocal(s, x, z);
       if (Math.abs(u) <= WORM.plate / 2 + r && Math.abs(w) <= WORM.radius + r && y <= s.top + r && y >= s.y - WORM.radius - r) return k;
     }
     return -1;
   }
 
-  /**
-   * Before the body moves: a body that stood on the back is carried with it (its place on its plate moves with the
-   * plate), and a seated rider is held on the head. Returns false when it carried nothing.
-   */
   carry(b: WormBody, dt = 0): boolean {
-    const r = this.rider, s = r ? this.segs[r.seg] : undefined;
-    const solid = !this.tamed ? this.host.solidTerrain : undefined;
-    if (!r || !s) {
-      // A jump keeps the worm's motion in the air, unless a voxel blocks that extra drift.
-      if (this.drift && !b.onGround) {
-        const x = b.x + this.drift[0] * dt, z = b.z + this.drift[1] * dt;
-        if (solid && bodySweepHits(solid, b, x, b.y, z)) this.drift = null;
-        else { b.x = x; b.z = z; return true; }
-      }
-      return false;
-    }
-    const [x, z] = this.world(s, r.u, r.w);
-    // A plate under the sand holds no one up: the rider stands on the sand instead.
-    const y = b.vy <= 0 ? Math.max(s.top, this.host.ground(x, z)) : b.y;
-    if (solid && bodySweepHits(solid, b, x, y, z)) {
-      // Leave a wild plate when its path would drag the rider through a wall or lift them into a ceiling.
+    const carried = this.carryBody(b, dt);
+    if (carried) this.stood = [b.x, b.y, b.z];
+    return carried;
+  }
+
+  private carryBody(b: WormBody, dt: number): boolean {
+    if (this.stood && Math.hypot(b.x - this.stood[0], b.y - this.stood[1], b.z - this.stood[2]) > RIDE.strayed) {
       this.rider = null;
+      this.aloft = null;
+    }
+    const r = this.rider, s = r ? this.segs[r.seg] : undefined;
+    const solid = this.host.solidTerrain;
+    if (!r || !s) return !b.onGround && this.carryAloft(b, dt);
+    const [x, z] = plateWorld(s, r.u, r.w);
+    const y = b.vy <= 0 ? s.top + this.rise : b.y;
+    const clear = clearHeight(solid, b, x, y, z, this.skimLimit(b, y, s.top));
+    if (clear !== null || this.seated) {
+      b.x = x; b.y = clear ?? y; b.z = z;
+      this.rise = Math.max(0, b.y - s.top);
+      return true;
+    }
+    const held = spotFrom(this.segs, r.seg, b.x, b.z), top = this.segs[held.seg].top;
+    const stay = spotHolds(this.segs, held, WORM.plate / 2, WORM.radius, b.hw)
+      ? clearHeight(solid, b, b.x, top + this.rise, b.z, this.skimLimit(b, top + this.rise, top)) : null;
+    if (stay !== null) {
+      b.y = stay;
+      this.rider = held;
+      this.rise = Math.max(0, stay - top);
+      return true;
+    }
+    this.rider = null;
+    this.drift = null;
+    if (this.state === 'cruise' && !this.tamed) this.releaseWithImpulse(b, s.hx, s.hz, r.w);
+    return false;
+  }
+
+  private carryAloft(b: WormBody, dt: number): boolean {
+    const a = this.aloft, s = a ? this.segs[a.seg] : undefined;
+    if (!s && !this.drift) return false;
+    const [x, z] = a && s ? plateWorld(s, a.u, a.w) : [b.x + this.drift![0] * dt, b.z + this.drift![1] * dt];
+    const solid = this.host.solidTerrain;
+    if (solid && bodySweepHits(solid, b, x, b.y, z)) {
       this.drift = null;
-      if (this.state === 'cruise') this.releaseWithImpulse(b, s.hx, s.hz, r.w);
+      this.aloft = null;
       return false;
     }
-    b.x = x; b.y = y; b.z = z;
+    b.x = x; b.z = z;
     return true;
   }
 
@@ -940,7 +971,7 @@ export class SandWorm {
     const c = this.shoveContact, s = c && this.segs[c.segment];
     if (!c || !s || this.state !== 'cruise' || this.tamed || this.rider ||
         this.clock > c.until || this.clock < this.shoveRecoverAt) return null;
-    const [u, w] = this.local(s, b.x, b.z);
+    const [u, w] = plateLocal(s, b.x, b.z);
     if (b.y > s.top || Math.abs(u) > WORM.plate / 2 + b.hw + 0.8 || Math.abs(w) > WORM.radius + b.hw + 0.8) return null;
     const along = wx * s.hx + wz * s.hz, across = -wx * s.hz + wz * s.hx;
     const away = (c.byEnd ? along : across) * c.sign, slide = c.byEnd ? across : along;
@@ -971,22 +1002,48 @@ export class SandWorm {
    * steps off. `stepOff`: the seated rider held jump or crouched (seatJump said 'stepOff'). Returns what changed.
    */
   support(b: WormBody, stepOff: boolean): RideEvent {
-    const was = this.rider;
-    if (this.releasingPlayer) return 'none';
-    if (was && this.seated && stepOff) return this.dismountTo(b);
+    const event = this.supportBody(b, stepOff);
+    this.stood = this.rider || this.aloft ? [b.x, b.y, b.z] : null;
+    return event;
+  }
+
+  private landsFromAbove(b: WormBody): boolean {
+    return b.vy <= 0 && this.solid && this.segs.some((s, k) => {
+      const above = this.before[k], [u, w] = plateLocal(s, b.x, b.z);
+      return !!above && Math.abs(u) <= WORM.plate / 2 + b.hw && Math.abs(w) <= WORM.radius &&
+        this.feetBefore >= above.top - WORM.over && b.y <= s.top + WORM.over && s.top > this.host.ground(b.x, b.z);
+    });
+  }
+
+  private supportBody(b: WormBody, stepOff: boolean): RideEvent {
+    if (this.releasingPlayer) {
+      if (!this.landsFromAbove(b)) return 'none';
+      this.endPlayerRelease();
+    }
+    if (this.seated && stepOff) return this.dismountTo(b);
     if (!this.solid) {
       this.shoveContact = null;
       this.rider = null;
+      this.aloft = null;
       return this.leftTame(b);
+    }
+    if (this.state !== 'dive') this.letGo = false;
+    if (this.letGo) return this.leftTame(b);
+    if (this.rider && this.segs[this.rider.seg]) return this.ride(b, this.rider);
+    if (this.aloft && this.segs[this.aloft.seg]) {
+      const event = this.hover(b, this.aloft);
+      if (event) return event;
     }
     let best = -1, bestTop = -Infinity, pushed = false;
     for (let k = 0; k < this.segs.length; k++) {
-      const s = this.segs[k], [u, w] = this.local(s, b.x, b.z);
+      const s = this.segs[k], [u, w] = plateLocal(s, b.x, b.z);
       if (Math.abs(u) > WORM.plate / 2 + b.hw || Math.abs(w) > WORM.radius + b.hw) continue;
       // a plate sunk under the sand is neither a floor nor a wall: the sand is
-      if (s.top < this.host.ground(b.x, b.z) - 0.1) continue;
+      if (s.top < this.host.ground(b.x, b.z) + (this.state === 'dive' ? WORM.land : -RIDE.sunk)) continue;
       const gap = s.top - b.y;
-      if (gap > WORM.land) {
+      const above = this.before[k];
+      const caught = b.vy <= 0 && !!above && this.feetBefore >= above.top - WORM.land;
+      if (gap > WORM.land && !caught) {
         // a plate higher than a step: a wall at its end (the body is pushed back out along the spine)
         if (!pushed && b.y + b.h > s.y - WORM.radius && b.y < s.top) {
           pushed = true;
@@ -994,11 +1051,11 @@ export class SandWorm {
           const endIn = WORM.plate / 2 + b.hw - Math.abs(u), sideIn = WORM.radius + b.hw - Math.abs(w);
           // Only the nose and tail have exposed ends. Internal ends are seams, never a free exit.
           const outerEnd = (k === 0 && u > 0) || (k === this.segs.length - 1 && u < 0);
-          const byEnd = endIn <= sideIn && (!this.host.excavatesLandmarks || !!was || outerEnd);
+          const byEnd = endIn <= sideIn && (!this.host.excavatesLandmarks || outerEnd);
           const su = Math.sign(u || 1), sw = Math.sign(w || 1);
-          const [x, z] = byEnd ? this.world(s, (WORM.plate / 2 + b.hw + 1e-3) * su, w) : this.world(s, u, (WORM.radius + b.hw + 1e-3) * sw);
+          const [x, z] = byEnd ? plateWorld(s, (WORM.plate / 2 + b.hw + 1e-3) * su, w) : plateWorld(s, u, (WORM.radius + b.hw + 1e-3) * sw);
           const ax = byEnd ? s.hx : -s.hz, az = byEnd ? s.hz : s.hx, sg = byEnd ? su : sw;
-          const liveShove = (!!this.host.solidTerrain || this.host.excavatesLandmarks) && !was && !this.tamed && this.visible;
+          const liveShove = (!!this.host.solidTerrain || this.host.excavatesLandmarks) && !this.tamed && this.visible;
           if (liveShove) {
             if (!this.separateBody(b, x, z)) {
               if (this.state === 'cruise') { this.rescueBlockedPlayer(b, s.hx, s.hz, sw); return 'none'; }
@@ -1015,7 +1072,7 @@ export class SandWorm {
         }
         continue;
       }
-      if (gap >= -WORM.over - (b.vy <= 0 ? Math.max(0, -b.vy) * 0.05 : 0) && b.vy <= 0 && (s.top > bestTop || k === was?.seg) && best !== was?.seg) { best = k; bestTop = s.top; }
+      if (gap >= -WORM.over - (b.vy <= 0 ? Math.max(0, -b.vy) * 0.05 : 0) && b.vy <= 0 && s.top > bestTop) { best = k; bestTop = s.top; }
     }
     if (!pushed && best < 0 && this.host.excavatesLandmarks) {
       for (let k = 1; k < this.segs.length; k++) {
@@ -1029,7 +1086,7 @@ export class SandWorm {
             b.y+b.h < a.y+(e.y-a.y)*t-WORM.radius || b.y > top+WORM.over) continue;
         if (top - b.y > WORM.land) {
           const out = (Math.sign(side)||1) * (WORM.radius+b.hw+.001);
-          if (!this.separateBody(b, mx+nx*out, mz+nz*out) && !was) {
+          if (!this.separateBody(b, mx+nx*out, mz+nz*out)) {
             this.rescueBlockedPlayer(b, a.hx, a.hz, side);
             if (this.releasingPlayer) return 'none';
           }
@@ -1038,28 +1095,93 @@ export class SandWorm {
       }
     }
     if (best < 0) {
-      // leaving the back into the air keeps the worm's motion until the body lands somewhere (carry)
-      if (was && !b.onGround) this.drift = [...(this.segVel[was.seg] ?? [0, 0])] as [number, number];
-      else if (b.onGround) this.drift = null;
-      this.rider = null;
+      if (b.onGround) this.drift = null;
       return this.leftTame(b);
+    }
+    const [u, w] = plateLocal(this.segs[best], b.x, b.z);
+    if (!this.settle(b, { seg: best, u, w }, Math.max(0, b.y - this.segs[best].top))) return this.leftTame(b);
+    return 'mounted';
+  }
+
+  private skimLimit(b: WormBody, y: number, top: number): number {
+    return Math.max(y, Math.min(top + RIDE.skim, b.y + RIDE.stepUp));
+  }
+
+  private settle(b: WormBody, at: Rider, rise: number): boolean {
+    const top = this.segs[at.seg].top;
+    const y = clearHeight(this.host.solidTerrain, b, b.x, top + rise, b.z, this.skimLimit(b, top + rise, top));
+    if (y === null && !(this.tamed && at.seg === 0)) {
+      this.rider = null;
+      this.aloft = null;
+      return false;
     }
     this.drift = null;
+    this.aloft = null;
     this.shoveContact = null;
-    const s = this.segs[best], [u, w] = this.local(s, b.x, b.z);
-    if (!this.tamed && this.host.solidTerrain && bodySweepHits(this.host.solidTerrain, b, b.x, bestTop, b.z)) {
+    b.y = y ?? top + rise; b.vy = 0; b.onGround = true;
+    this.rise = Math.max(0, b.y - top);
+    this.rider = at;
+    if (this.tamed) this.rodeTame = true;
+    return true;
+  }
+
+  private ride(b: WormBody, was: Rider): RideEvent {
+    if (b.vy > 0) {
+      const top = this.segs[was.seg].top, before = this.before[was.seg]?.top ?? top;
+      if (this.stepDt > 0) b.vy += Math.max(0, Math.min(RIDE.launch, (top - before) / this.stepDt));
+      return this.leap(b, was);
+    }
+    if (this.seated) {
+      const s = this.segs[0], [x, z] = plateWorld(s, was.u, was.w);
+      if (Math.hypot(b.x - x, b.z - z) > RIDE.strayed) return this.leap(b, was);
+      b.x = x; b.z = z;
+      this.settle(b, was, easeRise(this.rise, rampOver(this.segs, was, WORM.plate / 2, b.hw), this.stepDt));
+      return 'none';
+    }
+    const free = spotFrom(this.segs, was.seg, b.x, b.z);
+    if (!spotHolds(this.segs, free, WORM.plate / 2, WORM.radius, b.hw)) return this.leap(b, was);
+    const at = heldByStep(this.segs, free, WORM.plate / 2, b.hw), s = this.segs[at.seg];
+    if (at !== free) {
+      const ahead = Math.sign(at.u), v = (b.vx * s.hx + b.vz * s.hz) * ahead;
+      if (v > 0) { b.vx -= s.hx * v * ahead; b.vz -= s.hz * v * ahead; }
+      [b.x, b.z] = plateWorld(s, at.u, at.w);
+    }
+    if ((this.state === 'dive' || this.dead) && s.top < this.host.ground(b.x, b.z) - RIDE.sunk) {
       this.rider = null;
+      this.letGo = true;
       return this.leftTame(b);
     }
-    b.y = bestTop; b.vy = 0; b.onGround = true;
-    this.rider = { seg: best, u, w };
-    if (this.tamed) this.rodeTame = true;
-    if (this.seated && was?.seg === 0) {
-      // seated on a tame head: the body stays where it sat (move steers instead of walking)
-      [b.x, b.z] = this.world(s, was.u, was.w);
-      this.rider = { seg: 0, u: was.u, w: was.w };
+    const stands = Math.max(0, this.segs[was.seg].top + this.rise - s.top);
+    const rise = easeRise(stands, rampOver(this.segs, at, WORM.plate / 2, b.hw), this.stepDt);
+    return this.settle(b, at, rise) ? 'none' : this.leftTame(b);
+  }
+
+  private leap(b: WormBody, from: Rider): RideEvent {
+    this.rider = null;
+    this.aloft = from;
+    this.hover(b, from);
+    return 'none';
+  }
+
+  private hover(b: WormBody, from: Rider): RideEvent | null {
+    const free = spotFrom(this.segs, from.seg, b.x, b.z), top = this.segs[free.seg].top;
+    const over = spotHolds(this.segs, free, WORM.plate / 2, WORM.radius, b.hw);
+    if (b.onGround || !over || b.y > top + RIDE.aloft || top < this.host.ground(b.x, b.z) - RIDE.sunk) {
+      this.aloft = null;
+      const s = this.segs[from.seg], p = this.before[from.seg];
+      if (b.onGround || !p || !(this.stepDt > 0)) return null;
+      const [x, z] = plateWorld(s, from.u, from.w), [px, pz] = plateWorld(p, from.u, from.w);
+      this.drift = [(x - px) / this.stepDt, (z - pz) / this.stepDt];
+      return null;
     }
-    return was ? 'none' : 'mounted';
+    const at = heldByStep(this.segs, free, WORM.plate / 2, b.hw), s = this.segs[at.seg];
+    if (at !== free && b.y < s.top + RIDE.climb) [b.x, b.z] = plateWorld(s, at.u, at.w);
+    this.aloft = at;
+    const deck = s.top + rampOver(this.segs, at, WORM.plate / 2, b.hw);
+    if (b.y > deck + WORM.over) return 'none';
+    if (b.vy > 0) { b.y = Math.max(b.y, deck); return 'none'; }
+    if (this.settle(b, at, deck - s.top)) return 'none';
+    return null;
   }
 
   /** The body left the back: the dismount when the worm was tame and carried it, and the body stands on the ground. */
@@ -1072,6 +1194,7 @@ export class SandWorm {
     this.rewarded = true;
     this.rodeTame = false;
     this.rider = null;
+    this.aloft = null;
     if (this.state === 'cruise') this.enter('dive');
     return 'dismounted';
   }
@@ -1080,7 +1203,7 @@ export class SandWorm {
   private dismountTo(b: WormBody): RideEvent {
     const s = this.segs[0];
     const side = (this.rider?.w ?? 0) >= 0 ? 1 : -1;
-    const [x, z] = this.world(s, 0, side * (WORM.radius + 3));
+    const [x, z] = plateWorld(s, 0, side * (WORM.radius + 3));
     b.x = x; b.z = z; b.y = this.host.ground(x, z);
     b.vx = b.vy = b.vz = 0; b.onGround = true;
     this.rider = null;
@@ -1096,7 +1219,7 @@ export class SandWorm {
   mouthAt(x: number, y: number, z: number): boolean {
     const s = this.segs[0];
     if (!this.visible || !s) return false;
-    const [u, w] = this.local(s, x, z), face = WORM.plate / 2, mid = s.top - WORM.radius, rim = WORM.radius - WORM.mouthInset;
+    const [u, w] = plateLocal(s, x, z), face = WORM.plate / 2, mid = s.top - WORM.radius, rim = WORM.radius - WORM.mouthInset;
     return u >= face - WORM.mouthDepth && u <= face + WORM.mouthDepth && Math.abs(w) <= rim && Math.abs(y - mid) <= rim;
   }
 
@@ -1133,6 +1256,7 @@ export class SandWorm {
    */
   private kill() {
     this.rider = null;
+    this.aloft = null;
     this.rodeTame = false;
     this.enter('dead');
     this.returnRemaining = this.returnDelay();
