@@ -96,7 +96,6 @@ async function play() {
   await p.locator('#play').first().click();
   if (await p.locator('#play-new').first().isVisible().catch(() => false)) await p.locator('#play-new').first().click();
   const { images, ...report } = await p.evaluate(async id => {
-    const { buildModel } = await import('/src/entities/enemies.ts');
     const { default: entry } = await import('/tools/creature-viewer/entries/presences/' + id + '.ts');
     const g = window.S.game;
     g.paused = true;
@@ -166,30 +165,22 @@ async function play() {
     };
     run(1);
     const after = capture('game-after.png');
-    const base = buildModel({ ...e.spec, model: entry.before, surface: undefined, joints: undefined, motion: undefined }, 'black', false, false);
-    base.mats.forEach(m => m.emissive.copy(view.mats[0].emissive));
-    base.group.position.copy(view.group.position);
-    base.group.rotation.copy(view.group.rotation);
-    view.group.parent.add(base.group);
-    view.group.scale.setScalar(1);
-    const drawn = g.enemies.draw;
-    g.enemies.draw = () => {};
-    view.group.visible = false;
-    const before = capture('game-before.png');
-    base.group.removeFromParent();
-    if (entry.v1) {
-      const old = buildModel({ ...e.spec, ...entry.v1 }, 'black', false, true);
-      old.mats.forEach((m, i) => m.emissive.copy((view.mats[i] ?? view.mats[0]).emissive));
-      if (old.facetFinish) old.facetFinish.value = 1;
-      old.group.position.copy(view.group.position);
-      old.group.rotation.copy(view.group.rotation);
-      old.rig?.play(entry.v1.motion, { imagination: true, dt: 0, stage: 0, move: -1, act: 0, speed: 0, health: 0.5, flash: 0, warm: false, kin: 'peace', allied: false, pulse: 0, signs: { silent: 0, met: 0, leaving: 0 } }, () => {});
-      view.group.parent.add(old.group);
-      capture('game-v1.png');
+    const spec = e.spec, es = g.enemies;
+    const wear = (look, name) => {
+      const old = es.buildView({ ...spec, ...look }, 'black', e.id);
+      view.group.visible = false;
+      e.spec = { ...spec, ...look };
+      es.views.set(e.id, old);
+      run(1);
+      const cost = capture(name);
       old.group.removeFromParent();
-    }
-    view.group.visible = true;
-    g.enemies.draw = drawn;
+      es.views.set(e.id, view);
+      e.spec = spec;
+      view.group.visible = true;
+      return cost;
+    };
+    const before = wear({ model: entry.before, surface: undefined, joints: undefined, motion: undefined }, 'game-before.png');
+    if (entry.v1) wear(entry.v1, 'game-v1.png');
     g.enemies.presenceIntention(e, true);
     run(0.35);
     capture('game-positive.png');
