@@ -4,6 +4,7 @@ Up: [not-built levels](../README.md) · Status: open. The Roots' book, its two l
 
 | Document | Contents | Status |
 |---|---|---|
+| [HOME.md](HOME.md) | Floor 0 as the home inside the dream (issue #1287): the purpose of each room and three playable proposals | proposal, awaiting the owner |
 | [HIDDEN-BOOK.md](HIDDEN-BOOK.md) | The first three pages of the hidden book (pages 7 to 9) and page 7's quotation. The pages are in the book files; their words are the owner's to approve | proposal, awaiting the owner |
 | [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) | The questions the owner's decisions leave open, each with the default that is built | open |
 | [PENDING.md](PENDING.md) | The lesson pictures not captured yet, the achievements still to define (issue #179), the names awaiting the owner | open |

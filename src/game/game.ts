@@ -163,6 +163,8 @@ import { Wind } from './wind';
 import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
+import { HomeDressing } from '../render/home-dressing';
+import { HOME_MOODS, homeStyleOf } from '../render/home-rooms';
 import { shotPanelFace, shotProjector } from '../render/light-steps';
 import { RoomLight, roomLightOff } from '../render/room-light';
 import { BOMB_LIGHT_ENERGY, BOMB_LIGHT_RADIUS, BURST_ENERGY, BURST_LIFE, BURST_SPILL, burstEnvelope, DynamicLights } from '../render/dynamic-lights';
@@ -945,6 +947,7 @@ export class Game {
   private tablets!: Tablets;
   /** The lamps and dirt of every carved room (render/room-dressing.ts, issue #502). Rebuilt at each run start. */
   private dressing?: RoomDressing;
+  private home?: HomeDressing;
   private pageStone!: PageStone;
   /** The save record (meta.ts). It is written through `metaStore` when a run advances the Roots' page; achievements (D2) save the same way. */
   private readonly meta: LoadedMeta;
@@ -1315,6 +1318,8 @@ export class Game {
     this.enemies?.dispose();
     this.tablets?.dispose();
     this.tablets = new Tablets(this.dungeonRoot);
+    this.home?.dispose();
+    this.home = undefined;
     this.dressing?.dispose();
     // the rooms' torch light: below ground, every run but the sandbox; `?lighting=classic` compares with the old light
     const classic = new URLSearchParams(globalThis.location?.search).get('lighting') === 'classic';
@@ -2282,6 +2287,12 @@ export class Game {
       }
     }
     this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels);
+    const homeStyle = import.meta.env.DEV ? homeStyleOf(new URLSearchParams(globalThis.location?.search).get('home')) : undefined;
+    if (homeStyle && f.floor === FIRST_FLOOR && this.roots) {
+      if (this.roomLight) this.roomLight.rootsMood = HOME_MOODS[homeStyle];
+      this.home = new HomeDressing(this.dungeonRoot, homeStyle, this.roomLight);
+      for (const r of f.rooms) this.home.addRoom(roomKeyOf(r), r, this.dw, wallPanels.get(r.id) ?? []);
+    }
     if (f.secret) this.showPortal(f.secret);
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
@@ -11892,6 +11903,7 @@ export class Game {
     this.notePhotoPlace();
     if (below) {
       this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
+      this.home?.update(dt);
       this.trackPlace(dt);
       this.updateLoop(dt);
       this.updateOmens(dt);
