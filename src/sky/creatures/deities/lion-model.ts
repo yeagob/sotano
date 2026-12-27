@@ -16,7 +16,7 @@ const petals = (n: number, r: number, size: readonly [number, number, number], z
 export const LION_BODY: readonly PlushPart[] = [
   box([0, 0, 0], [0, 0, 0], FELT, { name: 'root' }),
   box([16, 14, 21], [0, 12, -1], FELT, { name: 'body', parent: 'root', bevel: 4 }),
-  box([13, 13, 7], [0, 2, 8.4], MANE, { parent: 'body', bevel: 3 }),
+  box([13, 13, 7], [0, 2, 8.4], MANE, { parent: 'body', rot: [Math.PI, 0, 0], taper: [0.5, 0.66] }),
   box([9, 7, 4], [0, -3.4, 10], SHADE, { parent: 'body', rot: [Math.PI - 0.2, 0, 0], taper: [0.45, 0.6] }),
   ...pair(s => [
     box([6.6, 11, 6.8], [s * 5.65, 10.5, 6], FELT, { name: side(s, 'legF'), parent: 'root', bevel: 2, off: [0, -3.6, 0] }),
@@ -41,7 +41,9 @@ export const LION_HEAD: readonly PlushPart[] = [
     box([0.9, 0.9, 0.6], [s * 4.6, -5.2, 13.75], DARK, { parent: 'head', matte: true }),
     box([4, 1.6, 1.4], [s * 6.4, 7.2, 9.4], DARK, { parent: 'head', rot: [0, 0, s * -0.04], matte: true }),
   ]),
-  box([8.6, 4.6, 6], [0, -10, 8.4], HI, { parent: 'head', bevel: 1.9 }),
+  box([8.6, 4.6, 6], [0, -10, 8.4], HI, { name: 'jaw', parent: 'head', bevel: 1.9 }),
+  box([7.2, 4.8, 0.8], [0, 4.2, 3.2], EYE, { parent: 'jaw', matte: true }),
+  ...pair(s => [box([1.7, 2.6, 1.3], [s * 2.7, 3.4, 3.5], CREAM, { parent: 'jaw', taper: [0.4, 0.5], matte: true })]),
   box([7, 12, 1.4], [0, 1, 9.6], HI, { parent: 'head', taper: [0.6, 1] }),
   box([6.6, 4, 4], [0, -2.2, 13], NOSE, { parent: 'head', bevel: 1.5 }),
   box([36, 35, 12.6], [0, 0.5, -5], MANE, { name: 'mane', parent: 'head', cut: 10.5 }),
@@ -73,15 +75,15 @@ export const STARE_FLARE = 1.2 / 5;
 
 const REST: Pose = {
   root: [0, 0, 0, 0, 0, 0], body: [1, 1], head: [0, 0, 0, 0, 0, 0], legFL: [0, 0, 0], legFR: [0, 0, 0], legsH: [0, 0, 0], tail: [0.15, 0.3, 0],
-  mane: [1, 1], earL: [0, 0, 0], earR: [0, 0, 0], mouth: [1, 1], shut: [0.2], joy: [0], look: [0, 0], eyes: [1, 1],
+  jaw: [0, 0, 0, 0, 0, 0], mane: [1, 1], earL: [0, 0, 0], earR: [0, 0, 0], mouth: [1, 1], shut: [0.2], joy: [0], look: [0, 0], eyes: [1, 1],
 };
 const mane = (k: number): Pose => ({ mane: [k, k] });
 const ears = (back: number, out = 0): Pose => ({ earL: [-back, 0, out], earR: [-back, 0, -out] });
 
 const MOVES: Readonly<Record<string, Move>> = {
   roar: {
-    warn: { ...mane(1.17), root: [0, 1, -2, -0.2, 0, 0], legsH: [0.2, 0, 0], legFL: [0.12, 0, 0], legFR: [0.12, 0, 0], head: [0, 1, -2, -0.24, 0, 0], body: [1.1, 1.06], mouth: [1.2, 0.8], shut: [0.55], tail: [0.7, 0.4, 0] },
-    hit: { ...mane(1.26), root: [0, 0, 3, 0.1, 0, 0], legsH: [-0.1, 0, 0], legFL: [-0.2, 0, -0.12], legFR: [-0.2, 0, 0.12], head: [0, 0, 5, 0.02, 0, 0], mouth: [1.8, 2.9], shut: [0.45], ...ears(0.5) },
+    warn: { ...mane(1.17), root: [0, 1, -2, -0.2, 0, 0], legsH: [0.2, 0, 0], legFL: [0.12, 0, 0], legFR: [0.12, 0, 0], head: [0, 1, -2, -0.24, 0, 0], body: [1.1, 1.06], mouth: [1.9, 5.4], jaw: [0, -6, 1.6, 0.2, 0, 0], shut: [0.55], tail: [0.7, 0.4, 0] },
+    hit: { ...mane(1.26), root: [0, 0, 3, 0.1, 0, 0], legsH: [-0.1, 0, 0], legFL: [-0.2, 0, -0.12], legFR: [-0.2, 0, 0.12], head: [0, 0, 5, 0.02, 0, 0], mouth: [2, 5.8], jaw: [0, -6.6, 1.6, 0.2, 0, 0], shut: [0.45], ...ears(0.5) },
   },
   crosswind: {
     warn: { root: [-2, 0, 0, 0, 0.95, 0], head: [0, 0, 0, 0, -0.75, -0.1], tail: [1, 0.2, 0], shut: [0.05], ...ears(0, 0.3) },

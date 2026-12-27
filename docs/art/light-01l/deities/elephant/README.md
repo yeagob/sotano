@@ -1,6 +1,6 @@
-# Elephant · proposed
+# Elephant · approved
 
-[Up](../README.md) · [Art rulings](../../../sky/elephant.md) · **Waiting for the owner's review**
+[Up](../README.md) · [Art rulings](../../../sky/elephant.md) · **Approved by the owner on 27 December 2026**
 
 | At rest | Before | After |
 |---|---|---|
