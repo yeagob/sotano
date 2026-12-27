@@ -48,7 +48,7 @@ interface MetaState {
 | A version 4 record | Each field checked on its own: a page that is not an integer ≥ 1 reads as 1; an achievement whose time is not a finite number is dropped; a count that is not an integer ≥ 0 is dropped; unknown fields are dropped |
 | A record with no `bosses` (before issue #537) | No boss is allied: the default. Nothing is written until a boss changes. A `bosses` entry whose `allied` is not a boolean or whose `at` is not a finite number is dropped on its own; `bosses` that is not an object reads as none |
 | Broken JSON, not an object, `v` missing | The default |
-| A version higher than 3 (a newer build wrote it) | The default **in read-only mode**: the game plays, earns nothing persistent and never writes, so an older build cannot destroy a newer record |
+| A version higher than 4 (a newer build wrote it) | The default **in read-only mode**: the game plays, earns nothing persistent and never writes, so an older build cannot destroy a newer record |
 
 Reading and writing never throw: blocked storage, a private window or a full quota read as the default and quietly skip the write, as version 1 does.
 
