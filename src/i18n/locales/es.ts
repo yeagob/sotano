@@ -246,6 +246,8 @@ export const ES: Catalog = {
     'save.replaceHint': 'Tienes una partida guardada. Una partida nueva la sustituye.',
     'dream.mother': 'Buenas noches.',
     'dream.child': 'Buenas noches.',
+    'dream.start': 'Pulsa cualquier tecla o botón',
+    'dream.start.touch': 'Toca para empezar',
     'dream.skip': 'Pulsa cualquier tecla o botón para saltar',
     'dream.skip.touch': 'Toca para saltar',
     'save.keep': 'Conservar mi partida guardada',

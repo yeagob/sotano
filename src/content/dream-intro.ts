@@ -87,3 +87,26 @@ export class DreamClock {
 
   get done() { return this.t >= DREAM.end; }
 }
+
+const ASK_AFTER = 0.5;
+const LOAD_MAX = 2;
+
+export class DreamStart {
+  armed = false;
+  running = false;
+  private waited = 0;
+  private loading = 0;
+
+  press() { this.armed = true; }
+
+  step(dt: number, sound: boolean, loaded: boolean) {
+    if (this.running) return;
+    this.waited += dt;
+    if (sound) this.armed = true;
+    if (!this.armed) return;
+    this.loading += dt;
+    this.running = (sound && loaded) || this.loading >= LOAD_MAX;
+  }
+
+  get asking() { return !this.armed && this.waited >= ASK_AFTER; }
+}

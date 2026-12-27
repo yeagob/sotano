@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DREAM, DreamClock, dreamFrame, dreamLids } from '../src/content/dream-intro';
+import { DREAM, DreamClock, DreamStart, dreamFrame, dreamLids } from '../src/content/dream-intro';
 import { locales } from '../src/i18n';
 
 describe('the opening cinematic (#1285)', () => {
@@ -50,6 +50,33 @@ describe('the opening cinematic (#1285)', () => {
     const stuck = new DreamClock();
     for (let i = 0; i < 60 * 60 && !stuck.done; i++) stuck.step(1 / 60, false);
     expect(stuck.done).toBe(true);
+  });
+
+  it('starts by itself when the browser lets it sound', () => {
+    const s = new DreamStart();
+    s.step(0.1, true, false);
+    expect(s.running).toBe(false);
+    s.step(0.1, true, true);
+    expect(s.running).toBe(true);
+    expect(s.asking).toBe(false);
+  });
+
+  it('asks for a press when the browser keeps it silent, then starts', () => {
+    const s = new DreamStart();
+    for (let i = 0; i < 600; i++) s.step(1 / 60, false, true);
+    expect(s.asking).toBe(true);
+    expect(s.running).toBe(false);
+    s.press();
+    s.step(1 / 60, true, true);
+    expect(s.asking).toBe(false);
+    expect(s.running).toBe(true);
+  });
+
+  it('starts after a press even if the sound never comes', () => {
+    const s = new DreamStart();
+    s.press();
+    for (let i = 0; i < 150; i++) s.step(1 / 60, false, false);
+    expect(s.running).toBe(true);
   });
 
   it('has the song and both voices in every language', () => {

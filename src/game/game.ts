@@ -9,7 +9,6 @@ import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-hab
 
 import * as THREE from 'three';
 import { BuildCount, CHILD_BUILD_BLOCKS } from './build-count';
-import { preloadDream } from '../audio/dream-audio';
 import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxBoss, sfxKairos, sfxStat, sfxUi, sfxWorld, spatial, suspendAudio, unlockAudio, updateOuterWindSound } from '../audio/sfx';
 import { CREATURE_RULE, MOTIF_RULE, pickVoice, uiCueFor, voiceState } from '../audio/cues';
 import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
@@ -620,8 +619,7 @@ export class Game {
   private illuminated = false;
   private finale: IlluminationFinale | null = null;
   private dream: DreamIntro | null = null;
-  private dreamLive = false;
-  private dreamDue = false;
+  private dreamOver: (() => void) | null = null;
   private lightShown = 0;
   /** Every non-projection actor an intention, stroke or blast can reach (SKY.md §5.7): the sky's creatures while the sky is active. */
   private readonly router = new TouchRouter();
@@ -11399,7 +11397,7 @@ export class Game {
       if (this.restartT <= 0) {
         this.hud.restartHoldProgress(0);
         if (this.sandbox) this.newSandbox(this.sandbox);
-        else { const keep = this.rebirthKeep ?? undefined; this.rebirthKeep = null; this.newRun(undefined, keep); this.dreamDue = this.dreamLive && !keep; }
+        else { const keep = this.rebirthKeep ?? undefined; this.rebirthKeep = null; this.newRun(undefined, keep); }
         this.revealT = 0;
       }
     } else if (this.revealT >= 0) {
@@ -11515,7 +11513,7 @@ export class Game {
     setWorldTimeScale(running && !this.paused && !this.kairos.stopped ? this.timeScale : 1);
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
     this.ascentBlocks?.pause(!(running && !this.hud.presenceOfferOpen && !this.paused));
-    music.hold('pause', ctx === 'paused' || ctx === 'news');
+    music.hold('pause', (ctx === 'paused' || ctx === 'news') && !music.inDream);
     this.drawWorld(dt, running);
 
     this.fpsAcc += dt; this.fpsN++;
@@ -12630,48 +12628,30 @@ export class Game {
     this.finale = new IlluminationFinale(elapsed, platinum && this.keeper.unlocked(PLATINUM_ACHIEVEMENT));
   }
 
-  enableDream() {
-    this.dreamLive = this.dreamDue = true;
-    preloadDream(locale());
+  enableDream(): Promise<void> {
+    this.dream = new DreamIntro(this.atlas, this.brightnessNow, prefersReducedMotion(), () => { this.hud.keysTaken = false; });
+    this.hud.keysTaken = true;
+    return new Promise(resolve => { this.dreamOver = resolve; });
   }
 
-  private get worldReady() { return !this.chunks.busy && !this.wallsLoading; }
-
   private dreamFrame(realDt: number, dt: number): boolean {
-    const inp = this.input;
-    if (!this.dream) {
-      if (!this.dreamDue || !inp.playing || this.player.dead || this.hud.newsOpen || this.restartT > 0 || this.expelT > 0 || this.gate.busy) return false;
-      this.dreamDue = false;
-      music.hold('pause', false);
-      this.dream = new DreamIntro(this.atlas, this.brightnessNow, prefersReducedMotion(), this.revealT < 0);
-      this.revealT = -1;
-      this.hud.fadeCut(false);
-      realDt = 0;
-    } else if (inp.anyPress || this.dream.skipped || !inp.playing) {
-      this.endDream(true);
+    const inp = this.input, dream = this.dream;
+    if (!dream) return false;
+    if (inp.padPress) dream.press();
+    if (!dream.skipped) dream.step(realDt, !this.chunks.busy && !this.wallsLoading, !inp.portrait);
+    if (dream.skipped || dream.done) {
+      dream.close();
+      this.dream = null;
+      inp.swallowPresses();
+      this.dreamOver?.();
       return false;
     }
-    const dream = this.dream, away = !!this.egoScene || this.egoPreparing || this.egoQueued;
-    dream.step(realDt, this.worldReady);
-    if (dream.done || (away && !dream.covering)) {
-      this.endDream(false);
-      return false;
-    }
-    if (!away) this.drawWorld(dt, false);
-    dream.render(this.renderer);
+    const ready = !this.chunks.busy && !this.wallsLoading;
+    this.drawWorld(dt, false);
+    dream.render(this.renderer, ready);
     this.hud.update(this, true, 0);
     inp.endFrame();
     return true;
-  }
-
-  private endDream(cut: boolean) {
-    const hidden = !this.dream!.built;
-    this.dream!.close(cut);
-    this.dream = null;
-    this.input.swallowPresses();
-    if (!hidden || this.egoScene || this.egoPreparing || this.egoQueued) return;
-    this.revealT = 0;
-    this.hud.fadeCut(true);
   }
 
   private presentIllumination(dt: number) {

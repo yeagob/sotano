@@ -302,6 +302,7 @@ export const music = {
     pending = null;
     ask(due);
   },
+  get inDream() { return dreaming; },
   output(): AudioNode | null {
     return outputReady() ? bus : null;
   },

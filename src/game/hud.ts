@@ -226,6 +226,9 @@ export class Hud {
       (saved.hidden ? $('play') : saved).focus({ preventScroll: true });
     },
   });
+
+  keysTaken = false;
+
   get newsOpen() { return this.news.open; }
   /** The one way to open the news panel: an item of src/content/news, and what a ticked "Don't show this again" does. */
   openNews(id: string, o: { preview: boolean; dismiss: () => void }) { this.news.show(id, o); }
@@ -447,6 +450,7 @@ export class Hud {
       this.overlay.querySelector<HTMLElement>('[data-lang="' + locale() + '"]')?.focus();
     });
     addEventListener('keydown', e => {
+      if (this.keysTaken) return;
       if (this.news.key(e)) return;
       if (this.tollOpen && e.code === 'Tab') {
         e.preventDefault();
@@ -1175,12 +1179,6 @@ export class Hud {
   fadeLevel(k: number) {
     this.fadeEl.style.setProperty('--fade-t', '0s');
     this.fadeEl.style.opacity = k > 0 ? String(k) : '';
-  }
-
-  fadeCut(dark: boolean) {
-    this.fadeEl.style.setProperty('--fade-t', '0s');
-    this.fadeEl.style.opacity = '';
-    this.fadeEl.classList.toggle('on', dark);
   }
 
   setFloor(floor: FloorResult, depth: number) {

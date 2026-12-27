@@ -23,17 +23,13 @@ function file(name: string): Promise<ArrayBuffer> {
 
 const names = (lang: string) => ({ song: 'requiem-cade-intro.mp3', mother: `${lang}/mother.mp3`, child: `${lang}/child.mp3` });
 
-export function preloadDream(lang: string) {
-  for (const name of Object.values(names(lang))) void file(name).catch(() => {});
-}
-
 interface Track { name: string; at: number; until: number; out: () => AudioNode | null; song: boolean; started: boolean }
 
 export class DreamAudio {
   private readonly playing: { src: AudioBufferSourceNode; gain: GainNode }[] = [];
   private readonly tracks: Track[];
   private closed = false;
-  private tail: ReturnType<typeof setTimeout> | null = null;
+  private songFrom = 0;
 
   constructor(lang: string) {
     const n = names(lang);
@@ -46,14 +42,26 @@ export class DreamAudio {
     music.dreamStart();
   }
 
+  load() {
+    const ctx = audioContext();
+    if (ctx) for (const track of this.tracks) if (!decoded.has(track.name)) this.decode(ctx, track.name);
+  }
+
+  get loaded() { return this.tracks.every(track => decoded.has(track.name)); }
+  get stalled() { return this.tracks[0]!.started && audioContext()?.state !== 'running'; }
+
+  behind(t: number) {
+    const ctx = audioContext();
+    return ctx && this.tracks[0]!.started ? ctx.currentTime - this.songFrom - t : 0;
+  }
+
   step(t: number) {
     const ctx = audioContext();
     if (!ctx || ctx.state !== 'running') return;
     for (const track of this.tracks) {
       if (track.started || t >= track.until) continue;
       const buffer = decoded.get(track.name);
-      if (!buffer) { this.decode(ctx, track.name); continue; }
-      if (t < track.at) continue;
+      if (!buffer || t < track.at) continue;
       const out = track.out();
       if (!out) continue;
       track.started = true;
@@ -88,6 +96,7 @@ export class DreamAudio {
     }
     src.connect(gain).connect(out);
     src.start(now, offset);
+    if (track.song) this.songFrom = now - offset;
     src.onended = () => { src.disconnect(); gain.disconnect(); };
     this.playing.push({ src, gain });
   }
@@ -96,12 +105,11 @@ export class DreamAudio {
     if (this.closed) return;
     this.closed = true;
     const left = this.tracks[0]!.started ? Math.max(0, DREAM.song - t) : 0;
-    this.tail = setTimeout(() => { this.tail = null; music.dreamEnd(); }, left * 1000);
+    setTimeout(() => music.dreamEnd(), left * 1000);
   }
 
   stop() {
     this.closed = true;
-    if (this.tail) { clearTimeout(this.tail); this.tail = null; }
     const ctx = audioContext();
     for (const { src, gain } of this.playing.splice(0)) {
       if (!ctx) continue;
@@ -111,6 +119,6 @@ export class DreamAudio {
       gain.gain.linearRampToValueAtTime(0, now + SKIP_FADE);
       try { src.stop(now + SKIP_FADE + 0.05); } catch { continue; }
     }
-    music.dreamEnd();
+    setTimeout(() => music.dreamEnd(), this.tracks[0]!.started ? SKIP_FADE * 1000 + 100 : 0);
   }
 }

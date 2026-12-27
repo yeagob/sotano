@@ -32,7 +32,7 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 |---|---|
 | `play` | Simulating |
 | `prompt` | Information banners dismiss with confirm; a practice card (the item banner) closes on the release of a tap that did not drag (a pointer press never closes it, #375; under a locked pointer the drag is the net movement, so a click's jitter does not count, #552), and that release consumes the press's own actions (cast, place, the touch tap that came with it: #552); a key pressed while the card is open (the move keys included) closes it on its release, Enter confirms on its press as before, and a gamepad button closes it when it goes down; the key or button fires none of the actions bound to it, and while the card is open its move keys still move the player and scroll the text (#865); a Presence offer pauses the world until confirm accepts or back declines |
-| the opening cinematic | Not a context: `Game.dreamFrame` runs before the context is read. `input.anyPress` (any key, mouse button, pad button or touch) ends it, and `input.swallowPresses()` keeps that press from acting ([DREAM-INTRO](../../design/built/story/DREAM-INTRO.md)) |
+| the opening cinematic | Not a context: `Game.dreamFrame` runs before the context is read. `DreamIntro` takes the keys, the mouse and the touches itself, and `input.padPress` gives it the pad's; `input.swallowPresses()` and `hud.keysTaken` keep the press that ends it from acting on the menu ([DREAM-INTRO](../../design/built/story/DREAM-INTRO.md)) |
 | `paused` | The menu is up (the screen with its menu tab, or the pause card) |
 | `dead` | The death screen |
 | `inventory` | The screen is open on its menu, practices or star map tab (it pauses the world) |

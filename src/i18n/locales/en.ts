@@ -112,6 +112,8 @@ const messages = {
   'save.replaceHint': 'You have a saved run. A new run replaces it.',
   'dream.mother': 'Good night.',
   'dream.child': 'Good night.',
+  'dream.start': 'Press any key or button',
+  'dream.start.touch': 'Tap to begin',
   'dream.skip': 'Press any key or button to skip',
   'dream.skip.touch': 'Tap to skip',
   'save.keep': 'Keep my saved run',
