@@ -37,8 +37,8 @@ export const menderLight: ModelPart[] = [
     box([1.25, 32, 3.5], [0.5, 3, 0.75], 'light.gold', { rot: [0, 0, -0.5] }),
     box([0, 25.75, 2.75], [7, 3.25, 3], 'sky.albedo'),
     box([0, 28, 3.75], [1.5, 2.25, 1.5], 'copper.base'),
-    box([-1.75, 30.25, 3.75], [2.5, 1, 1], 'sky.albedo', { rot: [0, 0, 0.06] }),
-    box([1.75, 30.25, 3.75], [2.5, 1, 1], 'sky.albedo', { rot: [0, 0, -0.06] }),
+    box([-1.75, 30.25, 3.75], [2.5, 1, 1], 'sky.albedo', { rot: [0, 0, 0.03] }),
+    box([1.75, 30.25, 3.75], [2.5, 1, 1], 'sky.albedo', { rot: [0, 0, -0.03] }),
     box([-1.75, 28.75, 3.5], [1.25, 1.25, 0.5], 'ink.void', { name: 'eye', eye: true }),
     box([1.75, 28.75, 3.5], [1.25, 1.25, 0.5], 'ink.void', { name: 'eye', eye: true }),
   ]),
@@ -92,7 +92,7 @@ export const menderMotion: Motion = r => {
   r.shift('shard', 0.12 * rest * (1 - touch) + 1.1 * hush, lift - 0.5 * hush, 0.25 * hush);
   r.turn('shard', 0, 0, -0.16 * hush);
   r.turn('right', -0.08 * draw - 0.1 * glad + 0.24 * hush, -0.11 * touch + 0.13 * draw + 0.1 * glad + 0.14 * hush, 0.1 * draw + 0.08 * glad);
-  r.shift('warm', 0, 0, 0.875 * glad);
+  r.shift('warm', 0, 0, 0.78 * glad);
   if (r.signs?.silent && !leaving) r.express({ open: 0.55, slant: -0.25 });
   if ((r.touched > 0 && r.every(0.3)) || (leaving > 0 && r.every(0.18))) {
     r.mote(null, [0, 8, 5], { color: pal('light.gold'), size: 0.7, life: 0.9, v: [0, 0.6, 0.2], spread: 2.5, drift: 0.2 });

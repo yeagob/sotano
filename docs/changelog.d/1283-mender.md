@@ -1,6 +1,6 @@
 ### #1283 — The Mender has its own body
 
-- **The Mender (src/content/presences/mender-light.ts)**: A tall jar that was broken and put back together, with the gold seam left in view: repair, with the seam shown. It has its own rest, its own answer to positive and negative intentions, and its own farewell.
+- **The Mender (src/content/presences/mender-light.ts)**: Proposed, waiting for the owner's review. It is now an upright healer with a long white beard and an ivory robe mended by one gold seam. It mends a vessel at rest, its seam warms with a positive intention, the vessel opens with a negative one, and it bows as it leaves.
 
 Issue: https://github.com/yeagob/sotano/issues/1283
 
