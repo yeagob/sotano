@@ -1,4 +1,4 @@
-import { Box3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import def from '../src/content/presences/cartographer';
 import { TX } from '../src/enemies/types';
@@ -9,7 +9,7 @@ import { drawn, loose, lowest, shimmers } from './helpers/light-model';
 
 type Signs = { silent?: number; leaving?: number };
 
-function act(seconds: number, signs: Signs | ((t: number) => Signs) = {}, start?: (rig: NonNullable<ReturnType<typeof buildModel>['rig']>) => void) {
+function act(seconds: number, signs: Signs | ((t: number) => Signs) = {}, start?: (rig: NonNullable<ReturnType<typeof buildModel>['rig']>) => void, speed = 0) {
   const view = buildModel(def, 'black', false, true), rig = view.rig!, motes: number[] = [];
   const joints = Object.keys(def.joints), pivots = joints.map((_, i) => view.group.children[i]!);
   rig.t = 0;
@@ -18,7 +18,7 @@ function act(seconds: number, signs: Signs | ((t: number) => Signs) = {}, start?
   const track: number[][] = [];
   for (let i = 0; i < seconds * 60; i++) {
     rig.play(def.motion, {
-      dt: 1 / 60, state: '', stage: 0, move: -1, act: 0, pulse: 0, speed: 0, health: 0.5, flash: 0, allied: false, kin: 'peace', imagination: true,
+      dt: 1 / 60, state: '', stage: 0, move: -1, act: 0, pulse: 0, speed, health: 0.5, flash: 0, allied: false, kin: 'peace', imagination: true,
       signs: { silent: 0, met: 0, leaving: 0, ...(typeof signs === 'function' ? signs(i / 60) : signs) },
     }, m => motes.push(m.life));
     track.push(pivots.flatMap(p => [...p.position.toArray(), p.rotation.x, p.rotation.y, p.rotation.z, ...p.scale.toArray()]));
@@ -42,8 +42,8 @@ it('keeps the facts of the Presence and a small budget', () => {
   });
   expect(isImaginationBeing({ spec: def })).toBe(false);
   const cost = drawn(buildModel(def, 'black', false, true));
-  expect(cost.calls).toBeLessThanOrEqual(9);
-  expect(cost.triangles).toBeLessThanOrEqual(380);
+  expect(cost.calls).toBeLessThanOrEqual(10);
+  expect(cost.triangles).toBeLessThanOrEqual(500);
   expect(entry.before).toHaveLength(7);
 });
 
@@ -83,4 +83,41 @@ it('leaves with its own gesture and few motes', () => {
   expect(gone.travel).toBeGreaterThan(0.5);
   expect(gone.motes.length).toBeLessThanOrEqual(9);
   expect(gone.low).toBeGreaterThan(-0.05);
+});
+
+function placed(play: ReturnType<typeof act>, joint: keyof typeof def.joints) {
+  play.view.group.updateMatrixWorld(true);
+  return play.view.group.children[Object.keys(def.joints).indexOf(joint)]!;
+}
+
+it('keeps the needle seated on the dial in every pose', () => {
+  for (const play of [act(1.5), act(5), act(0.4, {}, r => r.reactToIntention(true)), act(4, { silent: 1 }), act(1, t => ({ leaving: t }))]) {
+    const seat = new Vector3(0, 7.25, 1.5).multiplyScalar(TX).applyMatrix4(placed(play, 'head').matrixWorld);
+    expect(seat.distanceTo(new Vector3().setFromMatrixPosition(placed(play, 'needle').matrixWorld))).toBeLessThan(1e-6);
+  }
+});
+
+it('points at the player, then guides, and turns away and rolls up the map when silenced', () => {
+  const north = (play: ReturnType<typeof act>) => {
+    const spin = placed(play, 'needle').rotation.z;
+    return [-Math.sin(spin), Math.cos(spin)];
+  };
+  expect(north(act(1.5))[1]).toBeLessThan(-0.95);
+  const guide = north(act(6.5));
+  expect(guide[0]).toBeGreaterThan(0.5);
+  expect(guide[1]).toBeGreaterThan(0.5);
+  expect(north(act(8, { silent: 1 }))[0]).toBeLessThan(-0.95);
+  expect(placed(act(3), 'map').scale.x).toBeGreaterThan(0.99);
+  const shut = act(8, { silent: 1 }), left = placed(shut, 'rollL').position.x, right = placed(shut, 'rollR').position.x;
+  expect(placed(shut, 'map').scale.x).toBeLessThan(0.2);
+  expect(right - left).toBeGreaterThanOrEqual(1.75 * TX);
+  expect(right - left).toBeLessThan(2.5 * TX);
+});
+
+it('steps on two legs of the tripod while it walks at home', () => {
+  const walk = act(6, {}, undefined, 0.9), stand = act(6);
+  const at = Object.keys(def.joints).indexOf('legL') * 9 + 3, swing = (track: number[][]) => Math.max(...track.map(f => f[at]!));
+  expect(swing(walk.track)).toBeGreaterThan(0.15);
+  expect(swing(stand.track)).toBeLessThan(0.01);
+  expect(walk.low).toBeGreaterThan(-0.05);
 });
