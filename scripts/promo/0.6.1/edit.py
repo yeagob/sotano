@@ -33,7 +33,7 @@ for k, (n, a, c, s) in enumerate(clips):
     else:
         inp += ['-framerate', '30', '-start_number', str(a), '-t', f'{d}', '-i', f'{F}/{n}/%04d.jpg']
         fl.append(f'[{k}:v]scale={W}:{H}:flags=lanczos:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps=30,format=yuv420p[c{k}]')
-    if n.startswith('home-'): names.append((t, t + d, S['names'][lang][n[5:]]))
+    if n.startswith('home-'): names.append((max(0, t - .02), t + d - .02, S['names'][lang][n[5:]]))
     if n == 'panda-positive': shots.append(t)
     t += d
 end = t
