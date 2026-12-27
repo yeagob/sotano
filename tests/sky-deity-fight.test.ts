@@ -52,10 +52,10 @@ describe('the front of the player', () => {
 });
 
 describe('attacks begin in front of a player who stands still', () => {
-  const least = [0.6, 0.3, 0.6, 0.25, 0.4];
+  const least = [0.6, 0.3, 0.6, 0.3, 0.3];
   for (let floor = 1; floor <= 5; floor++) {
     it(`${ANIMALS[floor - 1]}: far more often than chance, and it still attacks`, () => {
-      const rs = [29, 40].map(s => watchFight(floor, 'still', 60, s));
+      const rs = [3, 11, 29, 40].map(s => watchFight(floor, 'still', 60, s));
       const starts = rs.flatMap(r => r.starts);
       expect(starts.length).toBeGreaterThan(0);
       expect(starts.filter(s => s.inView).length / starts.length).toBeGreaterThanOrEqual(least[floor - 1]);

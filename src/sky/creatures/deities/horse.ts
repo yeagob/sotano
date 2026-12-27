@@ -151,7 +151,7 @@ export function blocked(w: SkyWorldApi | null, a: Vec3, b: Vec3): boolean {
  * 'wall' or 'placed'. Deterministic for a fixed dt; no gravity is integrated (the horse lands where it walks).
  */
 export function glide(w: SkyWorldApi | null, b: { x: number; y: number; z: number; vx: number; vy: number; vz: number },
-  tx: number, tz: number, speed: number, dt: number, stopAt = 0): 'moved' | 'there' | 'wall' | 'placed' {
+  tx: number, tz: number, speed: number, dt: number, stopAt = 0, sure = false): 'moved' | 'there' | 'wall' | 'placed' {
   const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
   if (d <= stopAt + 1e-6) { b.vx = 0; b.vz = 0; return 'there'; }
   const s = Math.min(speed * dt, d - stopAt);
@@ -161,7 +161,7 @@ export function glide(w: SkyWorldApi | null, b: { x: number; y: number; z: numbe
   if (w) {
     if (w.solid(Math.floor(nx), Math.floor(b.y) + 1, Math.floor(nz))) { b.vx = 0; b.vz = 0; return 'wall'; }
     const g = groundAt(w, nx, nz, b.y + 0.5);
-    if (g !== null) ny = g;
+    if (g !== null && (!sure || b.y - g <= 1.1)) ny = g;
   }
   b.vx = (nx - b.x) / dt; b.vz = (nz - b.z) / dt; b.vy = 0;
   b.x = nx; b.z = nz; b.y = ny;
@@ -387,8 +387,9 @@ export class Brain {
     this.shies++;
     for (const turn of [side, -side]) {
       const tx = b.x - (uz / l) * SHY * turn, tz = b.z + (ux / l) * SHY * turn;
-      const mid = groundAt(this.world, (b.x + tx) / 2, (b.z + tz) / 2, b.y + 1), g = groundAt(this.world, tx, tz, b.y + 1);
-      if (g === null || mid === null || Math.abs(g - b.y) > 1 || Math.abs(mid - b.y) > 1) continue;
+      const path = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map(u => this.standAt(b.x + (tx - b.x) * u, b.z + (tz - b.z) * u, b.y + 1));
+      const g = path[path.length - 1];
+      if (g === null || path.some(y => y === null || Math.abs(y - b.y) > 1)) continue;
       this.motion = { k: 'walk', to: { x: tx, y: g, z: tz }, speed: SHY_SPEED, stop: 0.2, t: 0, max: SHY / SHY_SPEED + 0.2 };
       return;
     }
@@ -436,10 +437,11 @@ export class Brain {
     if (this.ctx.distance() < STARTLE || inFront(this.ctx.host, this.body)) { this.outFor = 0; return; }
     this.outFor += dt;
     if (this.outFor < FRONT_PATIENCE || this.clock - this.frontAt < FRONT_GAP) return;
+    const b = this.body;
+    if (Math.abs(this.player().body.y - b.y) <= 1.5 && this.frontStep(0.05) !== null) { this.motion = { k: 'front', t: 0, max: FRONT_TIME }; return; }
     const to = this.frontSpot();
     if (!to) return;
-    const b = this.body, d = flat(b, to);
-    if (Math.abs(to.y - b.y) <= 1.1 && this.frontStep(0.05) !== null) { this.motion = { k: 'front', t: 0, max: FRONT_TIME }; return; }
+    const d = flat(b, to);
     this.frontAt = this.clock;
     this.outFor = 0;
     this.ctx.host.cue('horse.paw', b.x, b.y, b.z);
@@ -452,7 +454,7 @@ export class Brain {
     const bearing = Math.atan2(b.z - p.z, b.x - p.x), off = wrap(lookAngle(this.ctx.host) - bearing);
     const goal = bearing + Math.sign(off) * Math.min(FRONT_HOP, Math.abs(off));
     for (const da of [0, 0.25, -0.25, 0.5, -0.5]) for (const r of [FRONT_KEEP, 6.6, 7.9]) {
-      const x = p.x + Math.cos(goal + da) * r, z = p.z + Math.sin(goal + da) * r, y = groundAt(w, x, z, p.y + 3);
+      const x = p.x + Math.cos(goal + da) * r, z = p.z + Math.sin(goal + da) * r, y = this.standAt(x, z, p.y + 3);
       if (y === null || Math.abs(y - p.y) > 4 || placedAt(w, x, y, z) || w.solid(Math.floor(x), y + 1, Math.floor(z))) continue;
       if (Math.hypot(x - b.x, z - b.z) > LEAP_MAX) continue;
       if (lineClear(w, pl.eye, { x, y: y + b.h * 0.6, z })) return { x, y, z };
@@ -461,15 +463,15 @@ export class Brain {
   }
 
   private frontStep(reach: number): { x: number; z: number } | null {
-    const b = this.body, p = this.player().body, w = this.world;
+    const b = this.body, p = this.player().body;
     const dx = b.x - p.x, dz = b.z - p.z;
     const bearing = Math.atan2(dz, dx), off = wrap(lookAngle(this.ctx.host) - bearing);
     if (Math.abs(off) < 0.2) return null;
     const a = bearing + Math.sign(off) * Math.min(0.7, Math.abs(off));
     const to = { x: p.x + Math.cos(a) * FRONT_KEEP, z: p.z + Math.sin(a) * FRONT_KEEP };
     const l = Math.hypot(to.x - b.x, to.z - b.z) || 1;
-    for (const s of [reach, reach + 0.6, reach + 1.2]) {
-      const g = groundAt(w, b.x + ((to.x - b.x) / l) * s, b.z + ((to.z - b.z) / l) * s, b.y + 1.5);
+    for (const s of [reach, reach + 0.3, reach + 0.6, reach + 0.9, reach + 1.2]) {
+      const g = this.standAt(b.x + ((to.x - b.x) / l) * s, b.z + ((to.z - b.z) / l) * s, b.y + 1.5);
       if (g === null || Math.abs(g - b.y) > 1.1) return null;
     }
     return to;
@@ -830,16 +832,26 @@ export class Brain {
     return this.viewed(ok).reduce((best, p) => (d(p) < d(best) ? p : best));
   }
 
+  private standAt(x: number, z: number, from: number): number | null {
+    const w = this.world, g = groundAt(w, x, z, from);
+    if (g === null || !w) return g;
+    if (g < this.ctx.plan.y0) return null;
+    for (const [dx, dz] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) for (let k = 0; k < 3; k++) {
+      if (w.solid(Math.floor(x + dx), g + k, Math.floor(z + dz)) && (k > 0 || (dx === 0 && dz === 0))) return null;
+    }
+    return g;
+  }
+
   tramplePaddock(): Place | null {
     const pb = this.player().body;
     const x = pb.x + pb.vx * TRAMPLE_LEAD, z = pb.z + pb.vz * TRAMPLE_LEAD;
     if (Math.hypot(x - this.body.x, z - this.body.z) > LEAP_MAX) return null;
     const look = lookAngle(this.ctx.host), fx = x + Math.cos(look) * TRAMPLE_FRONT, fz = z + Math.sin(look) * TRAMPLE_FRONT;
-    const front = groundAt(this.world, fx, fz, pb.y + 1);
+    const front = this.standAt(fx, fz, pb.y + 1);
     if (front !== null && Math.abs(front - pb.y) <= 1 && Math.hypot(fx - this.body.x, fz - this.body.z) <= LEAP_MAX) {
       return { id: -1, kind: 'paddock', x: Math.floor(fx), y: front - 1, z: Math.floor(fz), w: 1, d: 1, tag: 0 };
     }
-    const g = groundAt(this.world, x, z, pb.y + 1);
+    const g = this.standAt(x, z, pb.y + 1);
     if (g === null) return null;
     return { id: -1, kind: 'paddock', x: Math.floor(x), y: g - 1, z: Math.floor(z), w: 1, d: 1, tag: 0 };
   }
@@ -962,12 +974,12 @@ export class Brain {
     if (m.k === 'front') {
       const step = FRONT_SPEED * Math.min(1, m.t / 0.4, (m.max - m.t) / 0.3 + 0.2);
       const to = this.frontStep(step * dt);
-      const r = to ? glide(w, b, to.x, to.z, step, dt) : 'there';
+      const r = to ? glide(w, b, to.x, to.z, step, dt, 0, true) : 'there';
       if (r !== 'moved' || m.t >= m.max) { this.motion = null; this.frontAt = this.clock; b.vx = 0; b.vz = 0; }
       return;
     }
     if (m.k === 'walk' || m.k === 'run') {
-      const r = glide(w, b, m.to.x, m.to.z, m.speed, dt, m.k === 'walk' ? m.stop : 0);
+      const r = glide(w, b, m.to.x, m.to.z, m.speed, dt, m.k === 'walk' ? m.stop : 0, m.k === 'walk' && m.speed === SHY_SPEED);
       if (m.k === 'run' && m.trail) this.trail.push({ x: b.x, y: b.y, z: b.z, until: this.clock + TRAIL });
       if (m.k === 'run' && m.drain) this.touchDrain();
       if (r !== 'moved' || m.t >= m.max) this.motion = null;
