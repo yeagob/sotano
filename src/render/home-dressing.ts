@@ -41,8 +41,8 @@ export class HomeDressing {
     parent.add(this.group);
   }
 
-  addRoom(key: RoomKey, room: HomeRoomInfo, world: DressingWorld, panels: readonly Mount[]) {
-    const kit = new RoomKit(room, world, homeKeepouts(key, room, world, panels));
+  addRoom(key: RoomKey, room: HomeRoomInfo, world: DressingWorld, panels: readonly Mount[], reserved: readonly Keepout[] = []) {
+    const kit = new RoomKit(room, world, [...homeKeepouts(key, room, world, panels), ...reserved]);
     dressHomeRoom(kit, { key, doors: room.doors }, this.style);
     kit.build(this.group, this.light);
     this.kits.push(kit);

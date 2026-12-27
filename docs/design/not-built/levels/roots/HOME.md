@@ -37,10 +37,26 @@ The parameter is read only in development builds.
 - A stump beside the hall's south door is free for the guide of #1286.
 - Floor 0 takes the proposal's own light: ambient 0.15, 0.18 or 0.13 in place of 0.098. Hearths, stoves and hanging lanterns are sources of the room light, at most four a room.
 
+## The chalk lessons
+
+On the first lap (the teaching layout) the house teaches the basics on its own surfaces. The drawings are the dreamer's, left on another night. `?chalk` shows them, with or without `?home=`, in development builds only.
+
+| Room | Lesson | On the surface |
+|---|---|---|
+| `roots-hall` | Move and look | Controls on the floor, footprints to the east door |
+| `roots-step` | Intention, shoot, jump | The wall says "Break me"; once it is broken, the ledge says "Jump" |
+| `roots-dig` | Shoot | The earth plug says "Break me" |
+| `roots-mend` | Intention | A block that breaks with a bad one and mends with a good one |
+| `roots-pit` | Place | A dashed square at the foot of the trench, and "Jump" on its wall |
+| `roots-bridge` | Place and jump | Two squares under the bridge to build, then a jump |
+| `roots-seal` | Bomb | A bomb on the plug, a circle on the floor and "Run" |
+
+The other rooms carry only footprints. Marks read the control of the active device, and follow the intention and the hand: a wall asks for the bad intention first, then for the shot; a square asks for a block when the hand is empty. A mark goes when its block breaks, when its square is filled, or when a chest or pedestal takes its cell. Marks change no block, seed or save, and take no room light.
+
 ## Open
 
 - The owner's choice, or a mix.
 - Whether the large furniture should block the way.
 - Performance on a real phone. In software rendering frames took about a third longer.
 
-Source: `src/render/home-dressing.ts`, `home-rooms.ts`, `home-props.ts`, `home-kit.ts`. Test: `tests/home-dressing.test.ts`.
+Source: `src/render/home-dressing.ts`, `home-rooms.ts`, `home-props.ts`, `home-kit.ts`, `chalk.ts`, `chalk-lessons.ts`, `chalk-sketch.ts`. Tests: `tests/home-dressing.test.ts`, `tests/chalk.test.ts`.

@@ -163,7 +163,9 @@ import { Wind } from './wind';
 import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
+import { ChalkTutorial, chalkKeepouts } from '../render/chalk';
 import { HomeDressing } from '../render/home-dressing';
+import type { ChalkState } from '../render/chalk-lessons';
 import { HOME_MOODS, homeStyleOf } from '../render/home-rooms';
 import { shotPanelFace, shotProjector } from '../render/light-steps';
 import { RoomLight, roomLightOff } from '../render/room-light';
@@ -948,6 +950,7 @@ export class Game {
   /** The lamps and dirt of every carved room (render/room-dressing.ts, issue #502). Rebuilt at each run start. */
   private dressing?: RoomDressing;
   private home?: HomeDressing;
+  private chalk?: ChalkTutorial;
   private pageStone!: PageStone;
   /** The save record (meta.ts). It is written through `metaStore` when a run advances the Roots' page; achievements (D2) save the same way. */
   private readonly meta: LoadedMeta;
@@ -1165,9 +1168,11 @@ export class Game {
     addEventListener('keydown', unlockAudio);
     addEventListener('resize', () => this.resize());
     onLocaleChange(() => this.tablets?.redraw());
+    onLocaleChange(() => this.chalk?.redraw());
     onLocaleChange(() => this.showChakraWall());
     onLocaleChange(() => sfxUi.play('toggle'));
     onDeviceChange(() => this.tablets?.redraw());
+    onDeviceChange(() => this.chalk?.redraw());
     this.input.onPadChange = on => this.hud.toast(on ? 'toast.padConnected' : 'toast.padDisconnected');
     this.hud.rumble = (strength, ms) => this.input.rumble(strength, ms);
     this.hud.onAct = act => this.act(act);
@@ -1320,6 +1325,8 @@ export class Game {
     this.tablets = new Tablets(this.dungeonRoot);
     this.home?.dispose();
     this.home = undefined;
+    this.chalk?.dispose();
+    this.chalk = undefined;
     this.dressing?.dispose();
     // the rooms' torch light: below ground, every run but the sandbox; `?lighting=classic` compares with the old light
     const classic = new URLSearchParams(globalThis.location?.search).get('lighting') === 'classic';
@@ -2269,6 +2276,8 @@ export class Game {
     this.addFloor(f);
   }
 
+  private chalkState(): ChalkState { return { polarity: this.polarity, carrying: this.player.hand.length > 0 }; }
+
   /** Registers a carved floor: its rooms and their combat state. */
   private addFloor(f: FloorResult) {
     this.floors.set(f.floor, f);
@@ -2287,11 +2296,16 @@ export class Game {
       }
     }
     this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels);
+    const chalked = import.meta.env.DEV && new URLSearchParams(globalThis.location?.search).has('chalk') && f.floor === FIRST_FLOOR && this.roots?.variant === 'teaching';
+    if (chalked) {
+      this.chalk = new ChalkTutorial(this.dungeonRoot, this.dw);
+      for (const r of f.rooms) this.chalk.addRoom(roomKeyOf(r), r, this.chalkState());
+    }
     const homeStyle = import.meta.env.DEV ? homeStyleOf(new URLSearchParams(globalThis.location?.search).get('home')) : undefined;
     if (homeStyle && f.floor === FIRST_FLOOR && this.roots) {
       if (this.roomLight) this.roomLight.rootsMood = HOME_MOODS[homeStyle];
       this.home = new HomeDressing(this.dungeonRoot, homeStyle, this.roomLight);
-      for (const r of f.rooms) this.home.addRoom(roomKeyOf(r), r, this.dw, wallPanels.get(r.id) ?? []);
+      for (const r of f.rooms) this.home.addRoom(roomKeyOf(r), r, this.dw, wallPanels.get(r.id) ?? [], chalked ? chalkKeepouts(roomKeyOf(r)) : []);
     }
     if (f.secret) this.showPortal(f.secret);
     if (f.laboratory) {
@@ -11904,6 +11918,7 @@ export class Game {
     if (below) {
       this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
       this.home?.update(dt);
+      this.chalk?.update(dt, this.chalkState());
       this.trackPlace(dt);
       this.updateLoop(dt);
       this.updateOmens(dt);

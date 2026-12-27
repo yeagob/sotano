@@ -14,6 +14,7 @@ export interface Keepout {
   readonly side: WallSide;
   readonly u0: number; readonly u1: number;
   readonly v0: number; readonly v1: number;
+  readonly plane?: number;
 }
 
 interface Piece {
@@ -85,7 +86,7 @@ export class RoomKit {
   wall(side: WallSide, u: number, v: number, w: number, h: number, prop: Prop, plane?: number): boolean {
     const { x0, y0, z0, w: W, d: D } = this.room;
     const e = 0.02;
-    if (plane === undefined && this.keepouts.some(k => k.side === side && u - w / 2 < k.u1 - e && u + w / 2 > k.u0 + e && v < k.v1 - e && v + h > k.v0 + e)) {
+    if (this.keepouts.some(k => k.side === side && k.plane === plane && u - w / 2 < k.u1 - e && u + w / 2 > k.u0 + e && v < k.v1 - e && v + h > k.v0 + e)) {
       this.skipped++;
       if (w > 1.01) this.missed.push(`${side} ${u} ${v}`);
       return false;
