@@ -134,7 +134,8 @@ for (const { slug, lang, context } of views) {
     const back = await state();
     console.log(slug, 'continued', back);
     assert.equal(back.realm, 'dungeon');
-    assert.equal(back.card, false);
+    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /The world below has changed|El mundo de abajo ha cambiado/i);
+    assert.equal(await page.evaluate(() => S.game.pendingPresenceOffer), null);
     assert.deepEqual(back.items, saved.items);
     assert.deepEqual(await meetings(), met);
     assert.deepEqual(errors, []);
