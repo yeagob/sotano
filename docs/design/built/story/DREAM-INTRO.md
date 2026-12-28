@@ -29,7 +29,7 @@ The picture lasts about 61 s: 16.7 s in the bed and the crossing, and a walk of 
 | 18.30 | The guided walk starts: the living room, the meditation room, the ring, the way down | Seven lines of the Vigil ([texts](DREAM-OF-AWAKENING.md)) |
 | About 61 | The view is back at the start position. The menu appears and the Vigil stays in its place | "¿Y ahora por dónde quieres continuar este sueño?" / "And now, where do you want to continue this dream?" |
 
-The night light of the bedroom is already the Vigil's little house. The doors are out of the way during the walk, and closed again in play. The question also stays under the menu's title whenever the menu opens. New Game and Continue start without the cinematic.
+The night light of the bedroom is already the Vigil's little house. The doors are out of the way during the walk, and closed again in play. The question also stays under the menu's title whenever the menu opens. New Game and Continue start without the cinematic. The whole walk shows the home of the first lap, with its chalk and little decoration, whatever the run (owner, 2026-12-28; `Game.dressHome('first')`). The menu gives the home back to the level of the run.
 
 No mother or other body is shown.
 

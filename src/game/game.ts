@@ -12796,6 +12796,7 @@ export class Game {
   enableDream(): Promise<void> {
     this.dream = new DreamIntro(this.atlas, this.brightnessNow, prefersReducedMotion(), () => { this.hud.keysTaken = false; });
     this.hud.keysTaken = true;
+    this.dressHome('first');
     return new Promise(resolve => { this.dreamOver = resolve; });
   }
 
@@ -12821,6 +12822,7 @@ export class Game {
     }
     if (dream.skipped || dream.done) {
       this.vigil.endLap();
+      this.dressHome();
       this.hud.fadeIn();
       dream.close();
       this.dream = null;
