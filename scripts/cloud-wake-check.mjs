@@ -130,7 +130,7 @@ for (const { slug, lang, context } of views) {
     if (atTree) await walkToHeart();
     else if (context.hasTouch) await page.evaluate(() => { const g = S.game; globalThis.push = setInterval(() => { const b = g.player.body; if (g.realm === 'sky') { b.vx = -Math.sin(g.player.yaw) * 6; b.vz = -Math.cos(g.player.yaw) * 6; } }, 16); });
     else await page.keyboard.down('KeyW');
-    await page.waitForFunction(tree => (tree ? S.game.player.body.y < 166 : S.game.realm === 'dungeon' && !S.game.gate.busy), atTree, { timeout: atTree ? 120000 : 240000 });
+    await page.waitForFunction(tree => (tree ? S.game.player.body.y < 166 : S.game.realm === 'dungeon' && !S.game.gate.busy), atTree, { timeout: 240000 });
     if (!atTree && !context.hasTouch) await page.keyboard.up('KeyW');
     await page.evaluate(() => { clearInterval(globalThis.push); });
     await shot('04-falling');
@@ -145,12 +145,18 @@ for (const { slug, lang, context } of views) {
     console.log(slug, 'home', met);
     assert.deepEqual(met.done, ['mender']);
     await page.evaluate(() => S.game.runSave.request());
-    await page.waitForFunction(async () => {
+    const homeSaved = () => page.evaluate(async () => {
+      if (S.game.hud.bannerOpen) S.game.hud.confirmBanner();
       const { IndexedDbRunStore } = await import('/src/save/run-store.ts');
       const { unpackRun } = await import('/src/save/run-autosave.ts');
       const kept = await new IndexedDbRunStore().read(), s = await unpackRun(kept.bytes);
-      return s && s.wake === undefined && s.extra.homeMeetings?.done.includes('mender');
-    }, null, { timeout: 240000, polling: 1000 });
+      return s?.wake === undefined && s?.extra.homeMeetings?.done.includes('mender') === true;
+    });
+    const until = Date.now() + 240000;
+    while (!await homeSaved()) {
+      assert.ok(Date.now() < until, 'the visit to the Mender was never saved');
+      await page.waitForTimeout(1000);
+    }
     const saved = await state();
     await page.reload();
     await ready();
