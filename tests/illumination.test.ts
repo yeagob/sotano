@@ -22,6 +22,8 @@ import { SkyRealm } from '../src/sky/sky-realm';
 import { ASCENSION, Ascension, CARD_AT, lightAt, onLast, ridePath } from '../src/sky/totality/ascension';
 import { buildTotality, footprint } from '../src/sky/totality/chain';
 import { CompanionView } from '../src/render/companion-view';
+import { DEITIES } from '../src/sky/creatures/deities';
+import { buildCreature } from '../src/sky/render/plush';
 import { pal } from '../src/content/palette';
 import type { SkyHost, SkyRealmSet } from '../src/sky/types';
 
@@ -286,10 +288,10 @@ describe('the ascent companions', () => {
   });
 });
 
-describe('the friends of the ending are white (owner, 2026-11-26)', () => {
-  it('every part of every friend, of every kind, is drawn in the white of the light', () => {
+describe('the friends of the ending are white (owner, 2026-11-26), except the deities (owner, 2026-12-28)', () => {
+  it('every part of every other friend is drawn in the white of the light', () => {
     const root = new THREE.Group(), view = new CompanionView(root), white = new THREE.Color(pal('light.core'));
-    const kinds = [['deity', 'panda'], ['projection', 'doubt'], ['mended', 'critic'], ['creature', 'mossling'], ['boss', 'resistance']] as const;
+    const kinds = [['projection', 'doubt'], ['mended', 'critic'], ['creature', 'mossling'], ['boss', 'resistance']] as const;
     view.update(0, kinds.map(([kind, def], slot) => ({ slot, kind, def, x: 0, y: 0, z: 0 })), { x: 0, z: 10 });
     let parts = 0;
     root.traverse(o => {
@@ -300,5 +302,37 @@ describe('the friends of the ending are white (owner, 2026-11-26)', () => {
     });
     expect(parts).toBeGreaterThan(kinds.length);
     view.dispose();
+  });
+
+  it('each deity wears the model and colours of its floor, a little brighter, with no glow, and moves', () => {
+    for (const def of ['panda', 'koala', 'elephant', 'lion', 'horse'] as const) {
+      const root = new THREE.Group(), view = new CompanionView(root), { model } = DEITIES[def];
+      const own = buildCreature([...model.body, ...model.head]);
+      const colours = (o: THREE.Object3D) => {
+        const out: number[][] = [];
+        o.traverse(c => { const g = (c as THREE.Mesh).geometry; if (g) out.push([...g.getAttribute('color').array]); });
+        return out;
+      };
+      const pose = () => {
+        const out: number[] = [];
+        root.traverse(o => out.push(...o.quaternion.toArray(), ...o.position.toArray()));
+        return out;
+      };
+      const show = (dt: number) => view.update(dt, [{ slot: 0, kind: 'deity', def, x: 0, y: 0, z: 0 }], { x: 0, z: 10 });
+      show(0);
+      expect(colours(root)).toEqual(colours(own.group));
+      root.traverse(o => {
+        const m = (o as THREE.Mesh).material as THREE.MeshLambertMaterial | undefined;
+        if (!m) return;
+        expect(m.emissive.getHex()).toBe(0);
+        expect(m.color.r).toBeGreaterThan(1);
+        expect(m.color.r).toBeLessThan(1.3);
+      });
+      const before = pose();
+      for (let i = 0; i < 30; i++) show(1 / 30);
+      expect(pose()).not.toEqual(before);
+      view.dispose();
+      expect(root.children).toHaveLength(0);
+    }
   });
 });

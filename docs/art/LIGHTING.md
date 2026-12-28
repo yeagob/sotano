@@ -170,6 +170,7 @@ Owner, 2026-12-06: the panels are **elegant holographic sheets projected onto th
 | 2026-12-26 | #1281: preserve the light cast by friendly beings, but avoid the washed-out bodies and let the colours and surface details of their approved 01L models show in the dungeon. |
 | 2026-12-26 | #1281 follow-up: the owner still sees overbright creatures in play. Compare naturally generated beings in the player’s view before accepting the change. |
 | 2026-12-27 | #1299: on mobile the light is confusing, above all in a pit. Remove shade and light effects there as far as possible and leave only a low, very comfortable ambient light. PC is the most authentic experience. The proposed notice to the player was rejected. |
+| 2026-12-28 | The deities beside the Sun looked burnt: "the new models, as they are or a little lighter" (#1318). The white paint and the emissive of `light.core` × 0.55 are gone from them; their material's colour is × 1.2 (`DEITY_BRIGHTNESS`, `src/render/companion-view.ts`), with no emissive, on desktop and mobile alike. The other friends keep the white. |
 
 ## 10. Performance
 
