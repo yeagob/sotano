@@ -305,7 +305,7 @@ describe('the sandbox and the lab (ACHIEVEMENTS §2)', () => {
   });
 
   it('a record from a newer build is read-only: nothing is tracked or written', () => {
-    const store = memory(JSON.stringify({ ...defaultMeta(), v: 4 }));
+    const store = memory(JSON.stringify({ ...defaultMeta(), v: 5 }));
     const record = loadMeta(store);
     expect(record.readOnly).toBe(true);
     const k = session(record, store);
@@ -620,11 +620,11 @@ describe('the Roots\' mastery on floor 0 (REWARDS §3-§6)', () => {
 
 // A keeper that is handed a record with the default fields reads them as the save does (SAVE §2).
 describe('the record the keeper writes', () => {
-  it('reads back as the same fields, version 3', () => {
+  it('reads back as the same fields, version 4', () => {
     const { record, store } = fresh();
     session(record, store).track('cook', { meal: 'meal-small', part: 'flesh' }, NOW);
     const back = loadMeta(store);
-    expect(back.v).toBe(3);
+    expect(back.v).toBe(4);
     expect(back.achievements).toEqual({ 'cook.first': NOW });
     expect(back.roots.page).toBe(1);
   });

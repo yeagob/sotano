@@ -119,6 +119,7 @@ import { dashTouches, DASH_DAMAGE, DASH_MINING } from '../entities/dash';
 import { castOrigin, crouchedContact } from '../entities/stance';
 import { Input, activeDevice, isTouchDevice, onDeviceChange } from '../input/input';
 import { DOUBLE_TAP_MS } from '../input/bindings';
+import { TIER_FOUR_QUALITY, TierFourWelcome } from './tier-four';
 import { auraMotes, dashFovKick, streakSpawns, AURA_LIFE, AURA_SIZE, STREAK_LIFE, STREAK_THICK } from './dash-feel';
 import { PolarityHint } from './polarity-hint';
 import { hotFrom, hurtAngle, hurtKnock, hurtPan, type HurtFrom } from './hurt-feedback';
@@ -163,6 +164,10 @@ import { Wind } from './wind';
 import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
+import { ChalkTutorial, chalkKeepouts } from '../render/chalk';
+import { HomeDressing } from '../render/home-dressing';
+import { spareBlocks, type ChalkState } from '../render/chalk-lessons';
+import { HOME_MOOD } from '../render/home-rooms';
 import { shotPanelFace, shotProjector } from '../render/light-steps';
 import { RoomLight, roomLightOff } from '../render/room-light';
 import { BOMB_LIGHT_ENERGY, BOMB_LIGHT_RADIUS, BURST_ENERGY, BURST_LIFE, BURST_SPILL, burstEnvelope, DynamicLights } from '../render/dynamic-lights';
@@ -180,7 +185,7 @@ import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
 import { shareSite, siteShareToast, siteUrl } from './site-share';
 import { downloadBlob } from './download';
 import { masteryStoneBlocks, masteryStoneMount, masteryStoneShown } from '../render/mastery-layout';
-import { bookMessage, bookPageMessages, elderBookPages, elderPageMessages, loadBook, type Lang } from '../content/book';
+import { type RoomKey, bookMessage, bookPageMessages, elderBookPages, elderPageMessages, loadBook, type Lang } from '../content/book';
 import { chakraWallMount, controlLabelKey, fillControls, pageStoneMount, panelMount, type Mount } from '../render/panel-layout';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
@@ -496,6 +501,7 @@ export class Game {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(FOV_DEFAULT, 1, 0.05, 200);
   private fovNow = FOV_DEFAULT;
+  readonly tierFour = new TierFourWelcome();
   /** The graphics switches: the practices' light and the intentions' light (DECISIONS §15.1); saved with the field of view. */
   private lightPractice = true;
   /** The Graphics page's torch light: the rooms' shade and torches (render/room-light.ts); off is the classic light. */
@@ -516,6 +522,7 @@ export class Game {
   /** The rooms' torch light below ground (docs/art/LIGHTING.md §3), rebuilt with each run; none in the sandbox. */
   private roomLight?: RoomLight;
   private lightIntention = true;
+  private readonly evenLight = isTouchDevice();
   /** The light the practices and the intentions give off, read by the chunk and door materials (render/dynamic-lights.ts). */
   private dynamicLights = new DynamicLights();
   readonly input: Input;
@@ -949,6 +956,8 @@ export class Game {
   private tablets!: Tablets;
   /** The lamps and dirt of every carved room (render/room-dressing.ts, issue #502). Rebuilt at each run start. */
   private dressing?: RoomDressing;
+  private home?: HomeDressing;
+  private chalk?: ChalkTutorial;
   private pageStone!: PageStone;
   /** The save record (meta.ts). It is written through `metaStore` when a run advances the Roots' page; achievements (D2) save the same way. */
   private readonly meta: LoadedMeta;
@@ -1166,9 +1175,11 @@ export class Game {
     addEventListener('keydown', unlockAudio);
     addEventListener('resize', () => this.resize());
     onLocaleChange(() => this.tablets?.redraw());
+    onLocaleChange(() => this.chalk?.redraw());
     onLocaleChange(() => this.showChakraWall());
     onLocaleChange(() => sfxUi.play('toggle'));
     onDeviceChange(() => this.tablets?.redraw());
+    onDeviceChange(() => this.chalk?.redraw());
     this.input.onPadChange = on => this.hud.toast(on ? 'toast.padConnected' : 'toast.padDisconnected');
     this.hud.rumble = (strength, ms) => this.input.rumble(strength, ms);
     this.hud.onAct = act => this.act(act);
@@ -1186,7 +1197,8 @@ export class Game {
     this.hud.setPickupPreview(this.pickupPreview);
     this.brightnessSaved = saved.brightness;
     this.brightnessNow = brightnessOf(saved, isTouchDevice());
-    this.lightScale = lightSourceScale(brightnessMultiplier(this.brightnessNow));
+    this.lightScale = this.emissionAt(this.brightnessNow);
+    this.hud.setEvenLight(this.evenLight);
     this.hud.setLights(this.lightPractice, this.lightIntention, this.lightTorch, this.lightObject);
     this.hud.setFov(this.fovNow);
     this.hud.setBrightness(this.brightnessNow);
@@ -1319,12 +1331,16 @@ export class Game {
     this.enemies?.dispose();
     this.tablets?.dispose();
     this.tablets = new Tablets(this.dungeonRoot);
+    this.home?.dispose();
+    this.home = undefined;
+    this.chalk?.dispose();
+    this.chalk = undefined;
     this.dressing?.dispose();
     // the rooms' torch light: below ground, every run but the sandbox; `?lighting=classic` compares with the old light
     const classic = new URLSearchParams(globalThis.location?.search).get('lighting') === 'classic';
     this.roomLight = !sandbox && !classic ? new RoomLight(SURFACE_Y - 0.5) : undefined;
     if (!this.roomLight) roomLightOff();
-    if (this.roomLight) { this.roomLight.enabled = this.lightTorch; this.roomLight.objects = this.lightObject; this.roomLight.brightness = this.brightnessNow; }
+    if (this.roomLight) { this.roomLight.even = this.evenLight; this.roomLight.enabled = this.evenLight || this.lightTorch; this.roomLight.objects = this.evenLight || this.lightObject; this.roomLight.brightness = this.brightnessNow; }
     this.dressing = new RoomDressing(this.dungeonRoot, this.roomLight);
     this.objectScan = 0;
     this.pageStone?.dispose();
@@ -1357,13 +1373,14 @@ export class Game {
       },
       startPage: resume ? undefined : this.debugRootsPage ?? undefined,
       resumePage: resume?.rootsPage,
+      beforeHome: resume !== null && !resume?.rootsHome,
     });
     this.runDebug = !sandbox && (this.runMasteryDebug || (!resume && this.debugRootsPage !== null));
     const treeLayout = rules.treeLayout;
     this.startInputs = {
       ...(treeLayout ? { treeLayout } : {}),
       ...(lucidUnlocked === undefined ? {} : { lucidUnlocked }),
-      mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
+      mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: resume?.rootsPage ?? this.roots?.current ?? 1,
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
       rootsCurve: rootsCurveOf(rules.rootsCurve),
       ...(rules.branchMobilityOnly === undefined ? {} : { branchMobilityOnly: rules.branchMobilityOnly }),
@@ -1372,6 +1389,7 @@ export class Game {
       ...(rules.rapportTierThree === undefined ? {} : { rapportTierThree: rules.rapportTierThree }),
       // Earlier saved runs keep the exact generated pedestal and pickup location.
       ...(rules.rootsExitAltarBehind === undefined ? {} : { rootsExitAltarBehind: rules.rootsExitAltarBehind }),
+      ...(rules.rootsHome === undefined ? {} : { rootsHome: rules.rootsHome }),
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
       echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
       staircase: resume ? resume.staircase : this.keeper.staircase,
@@ -1759,6 +1777,7 @@ export class Game {
         pickups: lying.map(q => ({
           ...(q.outerRewardId ? { outerRewardId: q.outerRewardId } : {}),
           ...(q.unexpectedSpent ? { unexpectedSpent: true as const } : {}),
+          ...(q.hailed ? { hailed: true as const } : {}),
           type: q.type, x: q.x, y: q.y, z: q.z, room: q.room, item: q.item?.id ?? null,
           carried: q.carried ? carriedPlain(q.carried) : null, heart: q.heart,
         })),
@@ -1841,7 +1860,7 @@ export class Game {
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
       lavaSpent: this.lavaSpent,
       sources: SAVED_SOURCES.flatMap(src => this.stats.modsOf(src)),
-      book: this.roots ? this.roots.book.exportState() : null,
+      book: this.roots ? this.roots.exportBook() : null,
     };
   }
 
@@ -1875,7 +1894,7 @@ export class Game {
     this.lavaSpent = x.lavaSpent;
     for (const src of SAVED_SOURCES) this.stats.removeSource(src);
     for (const m of x.sources) if ((SAVED_SOURCES as readonly string[]).includes(m.source)) this.stats.add({ stat: m.stat as StatName, layer: m.layer as StatLayer, value: m.value, source: m.source } satisfies StatMod);
-    if (x.book) this.roots?.book.importState(x.book);
+    if (x.book) this.roots?.importBook(x.book);
   }
 
   /**
@@ -2099,6 +2118,7 @@ export class Game {
       const q = same[0] ?? this.pickups.add(sp.type as PickupType, sp.x, sp.y, sp.z, sp.room, item, 0, typeof carried === 'number' ? null : carried, sp.heart as HeartKind);
       if (sp.outerRewardId) q.outerRewardId = sp.outerRewardId;
       q.unexpectedSpent = sp.unexpectedSpent;
+      q.hailed = sp.hailed;
       q.x = sp.x; q.y = sp.y; q.z = sp.z; q.vx = q.vy = q.vz = 0; q.flying = false;
       used.add(q);
       laid.push(q);
@@ -2260,12 +2280,43 @@ export class Game {
       mastery: this.runMastery,
       rootsCurve: rootsCurveOf(this.startInputs.rootsCurve),
       rootsExitAltarBehind: this.startInputs.rootsExitAltarBehind,
+      rootsHome: this.startInputs.rootsHome,
       // the global difficulty (#352): more projections in each room above level 0, on the room's own roster fork
       difficulty: this.runDifficulty,
     });
     f.boss = boss;
     if (f.boss) this.bossUsed.add(f.boss);
     this.addFloor(f);
+  }
+
+  private chalkState(): ChalkState { return { polarity: this.polarity, carrying: this.player.hand.length > 0 }; }
+
+  private guideLap(r: RoomInfo) {
+    const chalk = this.chalk, ring = this.roots?.book.layout.ring, floor = this.floors.get(FIRST_FLOOR);
+    if (!chalk || !ring || !floor || r.floor !== FIRST_FLOOR) return;
+    const key = roomKeyOf(r), at = ring.indexOf(key), n = ring.length;
+    if (at < 0) return;
+    chalk.enter(key, ring);
+    chalk.update(1, this.chalkState());
+    for (const near of floor.rooms) if ([key, ring[(at + 1) % n], ring[(at + n - 1) % n]].includes(roomKeyOf(near))) this.leaveBlocks(roomKeyOf(near), near);
+  }
+
+  private leaveBlocks(key: RoomKey, r: RoomInfo) {
+    const chalk = this.chalk!, d = this.debris;
+    let need = chalk.openSquares(key) - this.player.hand.length;
+    const loose: { x: number; z: number }[] = [];
+    for (let i = 0; i < d.max; i++) {
+      const x = d.pos[i * 3], y = d.pos[i * 3 + 1], z = d.pos[i * 3 + 2];
+      if (d.isAlive(i) && x >= r.x0 && x < r.x0 + r.w && z >= r.z0 && z < r.z0 + r.d && y >= r.y0 - 3 && y < r.y0 + r.height) loose.push({ x, z });
+    }
+    need -= loose.length;
+    for (const spare of spareBlocks(key, chalk.wayOf(key))) {
+      if (need <= 0) return;
+      const x = r.x0 + spare.x, z = r.z0 + spare.z;
+      if (loose.some(c => Math.hypot(c.x - x, c.z - z) < 1)) continue;
+      d.spawn(MAT.dirt, x, r.y0 + 0.3, z);
+      need--;
+    }
   }
 
   /** Registers a carved floor: its rooms and their combat state. */
@@ -2286,6 +2337,16 @@ export class Game {
       }
     }
     this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels);
+    if (f.floor === FIRST_FLOOR && this.roots) {
+      const chalked = this.roots.variant === 'teaching' && this.startInputs.rootsHome === true;
+      if (chalked) {
+        this.chalk = new ChalkTutorial(this.dungeonRoot, this.dw);
+        for (const r of f.rooms) this.chalk.addRoom(roomKeyOf(r), r, this.chalkState());
+      }
+      if (this.roomLight) this.roomLight.rootsMood = HOME_MOOD;
+      this.home = new HomeDressing(this.dungeonRoot, this.roomLight);
+      for (const r of f.rooms) this.home.addRoom(roomKeyOf(r), r, this.dw, wallPanels.get(r.id) ?? [], chalked ? chalkKeepouts(roomKeyOf(r)) : []);
+    }
     if (f.secret) this.showPortal(f.secret);
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
@@ -4011,7 +4072,7 @@ export class Game {
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, def.color, 30, 4, 0.08);
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.core'), 16, 3, 0.06);
-    sfx2.item();
+    if (def.quality === TIER_FOUR_QUALITY) sfx2.rareItem(); else sfx2.item();
     sfxStat.changes(r.changes);
     if (r.newSynergies.length) sfxStat.synergy();
   }
@@ -7545,7 +7606,7 @@ export class Game {
     // a pause, a death or any screen that holds the world ends the push at once: the dash's clock stops with the
     // world, so the view would stay widened; the dash itself (its way, its invulnerability) is untouched
     if (!running) p.endDashFeel();
-    const want = this.viewFov() + dashFovKick(p.dashAge, p.dashDir, prefersReducedMotion());
+    const want = this.viewFov() + dashFovKick(p.dashAge, p.dashDir, prefersReducedMotion()) + (running ? this.tierFour.fov : 0);
     if (Math.abs(this.camera.fov - want) < 1e-3) return;
     this.camera.fov = want;
     this.camera.updateProjectionMatrix();
@@ -7611,6 +7672,7 @@ export class Game {
         if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r), source); this.loveLava(bx, by, bz); }
       }
     }
+    if (!beingsOnly && this.below) this.blastDoors(x, y, z, r, source, true);
     // Gather Around the Fire extends only healing, not terrain effects, conversion, growth or other blast hooks.
     const healRadius = r + (this.inventory?.has('controlledburn') ? BOMB_FIRE_RING_WIDTH : 0);
     // Route one blast per target; the deity, not the radius or damage, sets its alliance worth (SKY.md §5.7).
@@ -8671,9 +8733,9 @@ export class Game {
   }
 
   /** A blast that reaches a door blows it apart for good (`doorBreak`): Isaac's bombed doors. */
-  private blastDoors(x: number, y: number, z: number, r: number, source: string) {
+  private blastDoors(x: number, y: number, z: number, r: number, source: string, bedroomOnly = false) {
     for (const d of this.doors.list) {
-      if (d.broken) continue;
+      if (d.broken || (bedroomOnly && d.rooms[0] !== d.rooms[1])) continue;
       // distance from the blast to the nearest point of the doorway
       const nx = Math.max(d.x0, Math.min(d.x1 + 1, x)), ny = Math.max(d.y0, Math.min(d.y1 + 1, y)), nz = Math.max(d.z0, Math.min(d.z1 + 1, z));
       if (Math.hypot(nx - x, ny - y, nz - z) > r) continue;
@@ -10826,6 +10888,7 @@ export class Game {
       this.runSave?.request();
       // the tutorial book turned back a page (its pages 1 to 6): ACHIEVEMENTS "Turning Back"
       const turn = this.roots?.enterRoom(r.floor === FIRST_FLOOR ? r : undefined);
+      this.guideLap(r);
       if (turn && turn.from < FIRST_BOOK_PAGE) this.bus.emit('bookBack', turn);
       this.hud.setRoom(this.floors.get(r.floor)!, r.id, this.visited, this.clearedRooms());
     }
@@ -11305,10 +11368,14 @@ export class Game {
     sfx3.fov(value > this.brightnessNow);
     this.brightnessNow = value;
     this.brightnessSaved = value;
-    this.lightScale = lightSourceScale(brightnessMultiplier(value));
+    this.lightScale = this.emissionAt(value);
     if (this.roomLight) this.roomLight.brightness = value;
     this.hud.setBrightness(value);
     this.saveGraphics(this.fovNow);
+  }
+
+  private emissionAt(brightness: number) {
+    return this.evenLight ? 0 : lightSourceScale(brightnessMultiplier(brightness));
   }
 
   setFov(v: number) {
@@ -11896,6 +11963,8 @@ export class Game {
     this.notePhotoPlace();
     if (below) {
       this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
+      this.home?.update(dt);
+      this.chalk?.update(dt, this.chalkState());
       this.trackPlace(dt);
       this.updateLoop(dt);
       this.updateOmens(dt);
@@ -11909,6 +11978,7 @@ export class Game {
     }
     if (this.inventory.has('comparison-burden')) updateComparison(this.stats, below ? this.room : -1, this.enemies.list);
     this.pickups.update(dt, solidObjects);
+    this.welcomeTierFour(dt);
     this.checkpointMark.update(dt);
     this.cloudLayer.place(this.tree.cloud);
     if (below) this.chestViews.update(dt, this.player.keys);
@@ -11930,8 +12000,21 @@ export class Game {
     this.drawHands(dt, active);
   }
 
+  private welcomeTierFour(dt: number) {
+    const p = this.player;
+    this.tierFour.update(dt, {
+      pickups: this.pickups.list, eye: p.eye, forward: p.forward,
+      solid: (x, y, z) => this.solid(x, y, z),
+      reducedMotion: prefersReducedMotion(), light: IS_TOUCH,
+      mote: m => this.particles.mote(m),
+      cue: style => sfx3[style === 'breath' ? 'rareBreath' : style === 'roots' ? 'rareRoots' : 'rareWonder'](),
+    });
+    this.hands.wonder(this.tierFour.hands);
+  }
+
   /** A new run: no friend, no companion, no light carried over from the last one. */
   private resetEnding() {
+    this.tierFour.stop();
     this.clearOuterEpic();
     this.allies = new AllyTally();
     this.companions = null;

@@ -12,7 +12,7 @@
 import { isRecipeTab, type RecipeTab } from './recipe-navigation';
 import type { EchoKept } from '../content/presences/echo';
 
-export const META_VERSION = 3;
+export const META_VERSION = 4;
 
 /** The Echo's place (ECHO.md): the depth the last run died on and what the death kept for the Echo. Only a place with
  *  something kept is stored; a record without it (an older build's `{ floor }`) reads as no Echo. */
@@ -25,12 +25,14 @@ export type FadeRecord = { floor: number; kept: EchoKept };
  */
 export const V3_INSERTED_PAGE = 5;
 
+export const V4_MOVED_PAGE = 2;
+
 /** A boss's disposition as the player last left it (issue #537): `allied` after a persuasion, hostile (`allied: false`)
  *  after the player turned it back. `at` is when (ms since the epoch), so two tabs' writes merge by the later one. */
 export interface BossStance { allied: boolean; at: number }
 
 export interface MetaState {
-  v: 3;
+  v: 4;
   staircase: boolean;
   metAt?: number;
   roots: { page: number };
@@ -213,6 +215,7 @@ export function parseMeta(raw: unknown): LoadedMeta {
     if (o.v === 1) return clean({ staircase: o.staircase, metAt: o.metAt });
     const s = clean(o);
     if (o.v === 2 && s.roots.page >= V3_INSERTED_PAGE) s.roots.page += 1;
+    if (o.v < 4 && s.roots.page >= V4_MOVED_PAGE) s.roots.page += 1;
     return s;
   } catch {
     return defaultMeta();

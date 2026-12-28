@@ -148,17 +148,17 @@ Everything floor 0 lays by mastery ([REWARDS §4–§5](REWARDS.md#4-the-extra-p
 
 ### The rule
 
-**A wall never describes an obstacle its room does not hold.** In the easy layout, five slots whose page-1 panel teaches the room's own exercise show a **remembered panel** instead: the same lesson, told as something the player already did, with what it means deeper down. The other seventeen slots are untouched.
+**A wall never describes an obstacle its room does not hold.** In the easy layout, five slots whose page-2 panel teaches the room's own exercise show a **remembered panel** instead: the same lesson, told as something the player already did, with what it means deeper down. The other seventeen slots are untouched.
 
 Which panel a slot shows, for a page *n* and a layout:
 
-1. Page *n*'s own panel, if *n* is 2 or more and page *n* fills the slot.
+1. Page *n*'s own panel, if page *n* fills the slot, except on the lessons page (page 2) where the easy layout has a remembered panel.
 2. Otherwise, in the easy layout, the slot's remembered panel, if it has one.
-3. Otherwise, page 1's panel.
+3. Otherwise, the lessons page's panel (page 2).
 
-So the remembered layer sits between page 1 and every later page. Page 2 does not fill the four lesson-wall slots, so they show the remembered panel there; pages 3 to 6 fill all 22 slots (owner, 2026-11-13, [BOOK-DATA §1b](BOOK-DATA.md#1b-which-pages-fill-which-slots-owner-2026-11-13)), so on them no remembered panel shows. The step room's south slot is a plate-wall slot: pages 2 to 6 fill it with their own panel. A remembered panel therefore shows only on page 1 browsed back to in the easy rooms, on page 2 (the four lesson walls) and on the book pages (7 on) that leave its slot out. In the teaching layout nothing changes: a missing slot shows page 1's panel.
+So the remembered layer covers the lessons page and sits between it and every later page. Pages 1, 4, 5 and 7 fill all 22 slots (owner, 2026-11-13, [BOOK-DATA §1b](BOOK-DATA.md#1b-which-pages-fill-which-slots-owner-2026-11-13)), so on them no remembered panel shows. A remembered panel therefore shows on the lessons page in the easy rooms and on any later page that leaves its slot out. In the teaching layout a missing slot shows page 2's panel.
 
-The remembered slots: `roots-dig` south, `roots-pit` north, `roots-bridge` north, `roots-seal` south (the four lesson walls whose exercise is gone) and `roots-step` south (the page-1 text that tells the player to "set it by the wall, climb"). The step room's lesson wall (north, "Good and bad"), the hall, mend, crates, spring, gift and door lessons all stay true in the easy layout, and stay as they are.
+The remembered slots: `roots-dig` south, `roots-pit` north, `roots-bridge` north, `roots-seal` south (the four lesson walls whose exercise is gone) and `roots-step` south (the page-2 text that tells the player to "set it by the wall, climb"). The step room's lesson wall (north, "Good and bad"), the hall, mend, crates, spring, gift and door lessons all stay true in the easy layout, and stay as they are.
 
 ### What changes in the book files
 
