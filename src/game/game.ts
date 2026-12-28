@@ -9142,7 +9142,7 @@ export class Game {
       done(outcome, meditation, seconds);
     }, rate, guard, source === undefined ? undefined : meditation => {
       this.bus.emit('meditationAnother', { meditation, source });
-    }, secretMeditationsOpen(id => this.keeper.unlocked(id)));
+    }, secretMeditationsOpen(id => this.keeper.unlocked(id)), source === 'roots');
   }
 
   /** The Sanctuary sittings' random draws for a Roots chest: one fork per chest, continued across a "not now" (REWARDS §5). */
@@ -9171,9 +9171,7 @@ export class Game {
   }
 
   private openSanctuaryChest(c: { spec: ChestSpec; opened: boolean; view: ChestView }, outcome: Exclude<Outcome, 'cancel'>) {
-    const [lo, hi] = rewardBand(outcome);
-    const maxQuality = c.spec.meditation ? 3 : hi;
-    const band: [number, number] = [lo, Math.min(hi, maxQuality)];
+    const band = rewardBand(outcome, c.spec.meditation);
     // a Sanctuary on floor 0 is the Roots': its practice comes from the Roots' fork and never marks an item taken
     const s = c.spec;
     const def = bandOf(s.y) === FIRST_FLOOR
