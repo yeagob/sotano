@@ -71,9 +71,9 @@ describe('Ego charge encounter',()=>{
 it('keeps the first ten shots from collapsing the Ego health bar, even with heavy boosts',()=>{
   const base=new SeparationEncounter(),boosted=new SeparationEncounter();
   for(let i=0;i<10;i++){base.hit(3.5);boosted.hit(999);}
-  expect(base.hp).toBeGreaterThan(.85);
-  expect(boosted.hp).toBeGreaterThan(.72);
-  expect(boosted.hp).toBeLessThan(.9);
+  expect(base.hp).toBeGreaterThan(.75);
+  expect(boosted.hp).toBeGreaterThan(.55);
+  expect(boosted.hp).toBeLessThan(.7);
   for(let i=0;i<300;i++)boosted.hit(999);
   expect(boosted.hp).toBeGreaterThan(EGO_LIFE_FLOOR);
 });
@@ -121,9 +121,9 @@ it('drops well below half under steady fire and heals without pause, even at res
     return e;
   };
   const base=sustained(3.5,2.7),strong=sustained(40,6);
-  expect(base.hp).toBeLessThan(.8);
-  expect(strong.hp).toBeLessThan(.4);
-  expect(strong.hp).toBeGreaterThan(.2);
+  expect(base.hp).toBeLessThan(.55);
+  expect(strong.hp).toBeLessThan(.3);
+  expect(strong.hp).toBeGreaterThan(EGO_LIFE_FLOOR);
   for(const e of [base,strong]){
     let last=e.hp;
     for(let i=0;i<5;i++){e.step(1);expect(e.hp).toBeGreaterThan(last+.01);last=e.hp;}

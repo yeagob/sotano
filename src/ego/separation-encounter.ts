@@ -10,8 +10,8 @@ export type SeparationPhase = 'approach' | 'recoil' | 'dialogue' | 'release' | '
 export const EGO_BOSS_START_Z = 992;
 export const EGO_CHARGE_DAMAGE = 100;
 /** Reads raw shot points against a much larger shell, not a percent of a normal enemy's life. */
-export const EGO_HULL_POINTS = 220;
-const EGO_MAX_HIT_FRACTION = .03;
+export const EGO_HULL_POINTS = 120;
+const EGO_MAX_HIT_FRACTION = .06;
 export const EGO_LIFE_FLOOR = .1;
 export const EGO_CHARGE_PUSH = 55;
 export const EGO_CHARGE_LIFT = 8.2;
