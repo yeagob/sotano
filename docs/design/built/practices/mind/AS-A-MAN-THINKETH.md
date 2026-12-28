@@ -16,14 +16,14 @@ Our intentions transform reality. We are instances of God.
 
 ## What it does
 
-Digging ×4 and strength ×1.5. Shot speed +50% and 25% less projectile drop.
+Digging +100% and strength +50%. Shot speed +50% and 25% less projectile drop.
 
 ## Stats and events
 
-- mining: x4
-- damage: x1.5
+- mining: +100%
+- damage: +50%
 - shot speed: +50%
-- intention drop: x0.75
+- intention drop: −25%
 
 ## Synergies and chakra
 
@@ -32,3 +32,7 @@ Digging ×4 and strength ×1.5. Shot speed +50% and 25% less projectile drop.
 ## Open questions
 
 - None recorded.
+
+## Owner decisions
+
+- 28 Dec 2026 (#1320): digging goes from +300% to +100%, and the practice shows its four changes as percentages on the pickup card and in the inventory.

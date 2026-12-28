@@ -1545,6 +1545,7 @@ const messages = {
   'stat.freezeSphere': 'Ice crystals',
   'stat.airShield': 'Shield in the air',
   'unit.times': '×{n}',
+  'unit.percent': '{n}%',
   'unit.perSecond': '{n}/s',
   'unit.seconds': '{n} s',
   'unit.blocks': { one: '{n} block', other: '{n} blocks' },
