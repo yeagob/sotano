@@ -75,10 +75,29 @@ confirm it; mouse and touch have their own 44-pixel button. The translated lines
 as they appear. Narrow and landscape devices use the same content, with line wrapping.
 
 Confirming “Open your eyes” clears the page and writes “Congratulations, you have awakened.” (“Felicidades, has despertado.”) on the light (owner, 2026-12-28).
-After 3 seconds, or on another confirm, the run ends.
+After 3 seconds, or on another confirm, the run ends and the waking begins.
+
+### The waking (owner, 2026-12-28)
+
+20.4 seconds, on every arrival in the Sun, Platinum included. Any key, button or touch skips it to the menu.
+
+| Seconds | What the player sees |
+|---|---|
+| 0.5 to 2.6 | The eyes open from the light: the bedroom of the opening, by day, with the shelf where Morpheus was empty |
+| 3.5 to 7 | One blink, and a look at the window, with the morning in it |
+| 6.4 to 14.8 | The bedroom comes apart block by block, from the ceiling down, and behind it is the cosmos |
+| 8.6 to 18.4 | The view rises through the stars toward a light above, until everything is light |
+| 18.8 to 20.4 | The light clears into the menu |
+
+With reduced motion the room and the cosmos change places under the light, with no rise.
+
 ## 5. The end of the run
 
-Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the player acknowledges the epilogue, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. In the isolated Ego test of a preview, the run that follows is the cave again, and it also comes back from the light. The Roots' book page advances at the start of the next run, as it does after any run. On an ordinary completion nothing follows the epilogue inside the Sun.
+Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the player acknowledges the epilogue, the run ends: the next run is built behind the waking, and the menu opens over it as on a page load. Nothing starts until the player chooses. The Roots' book page advances at the start of the next run, as it does after any run. On an ordinary completion nothing follows the epilogue inside the Sun.
+
+**The menu, for ever.** Once "Turned to Light" is earned, a light comes in from above on the title: a shaft in the start room, with motes in it, and a glow at the top edge of the title and the pause card. It reads the achievement, so it is there after a reload, in every later run, and for saves that ended the game before it was built. It fades out when play begins.
+
+Code: `src/content/morning.ts` (timing), `src/game/morning.ts` (the scene over the game), `src/render/dream-bedroom.ts` (its day), `src/render/crumble.ts`, `src/render/cosmos.ts`, `src/render/menu-light.ts`, `Game.wakeInBed`, `Game.lightMenu`. Tests: `tests/morning.test.ts`.
 
 ## 6. The achievement
 

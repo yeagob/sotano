@@ -1011,7 +1011,7 @@ export class Hud {
     this.syncRecipesTab(g);
     this.syncControls(g);
     // the screen is the overlay's tab while it is open; otherwise the pause card shows the menu
-    if (g.input.playing && !this.screenOpen) this.menu.enteredPlay();
+    if (g.input.playing && !this.screenOpen && !this.keysTaken) this.menu.enteredPlay();
     this.showTab(this.screenOpen ? this.screenTab : 'menu');
     const menuVisible = !running && !this.tollOpen && !this.sanctuaryOpen && !g.player.dead;
     this.overlay.style.display = menuVisible ? 'flex' : 'none';
