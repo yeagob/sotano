@@ -14,7 +14,8 @@ function home(app: MeditationApp, rootsChest: boolean) {
   const createElement = () => {
     const children: any[] = [];
     const node = {
-      children, dataset: {}, style: { setProperty: vi.fn() }, setAttribute: vi.fn(),
+      children, dataset: {}, style: { setProperty: vi.fn() }, attributes: new Map<string, string>(),
+      setAttribute(key: string, value: string) { this.attributes.set(key, value); },
       append: (...items: unknown[]) => children.push(...items),
       appendChild: (item: unknown) => children.push(item),
       replaceChildren: () => { children.length = 0; },
@@ -25,24 +26,26 @@ function home(app: MeditationApp, rootsChest: boolean) {
   vi.stubGlobal('document', { createElement });
   const view = Object.assign(Object.create(MeditationView.prototype), { root: createElement(), ui: createElement(), rootsChest });
   view.render(app);
-  return elements.filter(e => e.className?.split(' ').includes('choice')).map(button => [
-    button.dataset.id, button.children.find((child: HTMLElement) => child.className === 'quality')?.textContent,
-  ]);
+  return elements.filter(e => e.className?.split(' ').includes('choice')).map(button => {
+    const lights = button.children.find((child: HTMLElement) => child.className === 'reward-lights');
+    if (lights) expect(lights.attributes.get('role')).toBe('img');
+    return [button.dataset.id, lights?.children.map((child: HTMLElement) => child.className), lights?.attributes.get('aria-label')];
+  });
 }
 
 describe('Sanctuary home reward comparison', () => {
   it.each([['en', 'Usual quality'], ['es', 'Calidad habitual']])('matches both chest types in %s', (lang, label) => {
     setLocale(lang);
     const app = new MeditationApp();
-    expect(home(app, false)).toEqual([['meditate', label + ' · 3–4'], ['quick', label + ' · 1–2']]);
-    expect(home(app, true)).toEqual([['meditate', label + ' · 3'], ['quick', label + ' · 1–2']]);
+    expect(home(app, false)).toEqual([['meditate', ['spark', 'spark'], label + ' · 3–4'], ['quick', ['spark'], label + ' · 1–2']]);
+    expect(home(app, true)).toEqual([['meditate', ['spark', 'spark'], label + ' · 3'], ['quick', ['spark'], label + ' · 1–2']]);
     expect(app.act('quick', 0)).toBe('quick');
   });
 
   it('removes the comparison when collecting an earned reward', () => {
     const app = new MeditationApp();
     app.earned = SEQUENCE_IDS[0];
-    expect(home(app, false)).toEqual([['meditate', undefined], ['quick', undefined]]);
+    expect(home(app, false)).toEqual([['meditate', undefined, undefined], ['quick', undefined, undefined]]);
     expect(app.act('quick', 0)).toBe('complete');
   });
 });

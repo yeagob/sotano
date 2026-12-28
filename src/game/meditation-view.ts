@@ -73,7 +73,7 @@ export function savePrefs(p: Prefs, store: MetaStore = prefsStore) {
   store.write(JSON.stringify({ mute: p.mute, calm: p.calm, voice: p.voice }));
 }
 
-export function rewardQuality(outcome: 'complete' | 'quick', rootsChest: boolean): string {
+function rewardQuality(outcome: 'complete' | 'quick', rootsChest: boolean): string {
   const [low, high] = rewardBand(outcome, rootsChest);
   return t('sanctuary.quality', { range: low === high ? low : `${low}–${high}` });
 }
@@ -378,12 +378,20 @@ export class MeditationView {
     if (app.screen === 'home') {
       const choices = el('div', 'choices');
       const earned = app.earned !== null;
-      const choice = (id: 'meditate' | 'quick', label: 'meditate' | 'quick' | 'earned') => {
+      const choice = (id: 'meditate' | 'quick') => {
+        const label = earned && id === 'quick' ? 'earned' : id;
         const button = this.tile(id, 'choice', app, el('b', '', t(`sanctuary.${label}`)), el('span', '', t(`sanctuary.${label}.sub`)));
-        if (!earned) button.append(el('strong', 'quality', rewardQuality(id === 'meditate' ? 'complete' : 'quick', this.rootsChest)));
+        if (!earned) {
+          const lights = el('span', 'reward-lights');
+          lights.setAttribute('role', 'img');
+          lights.setAttribute('aria-label', rewardQuality(id === 'meditate' ? 'complete' : 'quick', this.rootsChest));
+          lights.append(el('i', 'spark'));
+          if (id === 'meditate') lights.append(el('i', 'spark'));
+          button.append(lights);
+        }
         return button;
       };
-      choices.append(choice('meditate', 'meditate'), choice('quick', earned ? 'earned' : 'quick'));
+      choices.append(choice('meditate'), choice('quick'));
       ui.append(this.closeButton('sanctuary.close'), el('i', 'mark'), el('h1', '', t('sanctuary.name')), el('p', 'lead', t('sanctuary.lead')), choices,
         el('p', 'note', t('sanctuary.once')), el('p', 'note', t('sanctuary.note')), this.switches(app), hint('sanctuary.hint'), hint('sanctuary.hint.switches'));
     } else if (app.screen === 'library') {
