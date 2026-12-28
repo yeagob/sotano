@@ -11,10 +11,15 @@ const roster = {
   wonder: ['Maravilla', 19, 5.4, 0, .35],
   bubbler: ['Burbujeador', 14.8, 4.2, 0, .23],
   cinderwalker: ['Caminaceniza', 15.8, 4, -.7, .31],
+  delver: ['Excavador', 12.4, 3.6, .3, .26],
   drifter: ['Flotador', 27, 2.4, -2.6, .58],
+  ferryback: ['Llevadora', 27, 6.2, 0, .3],
   huddler: ['Apiñado', 11.6, 3.8, 0, .23],
+  inkmite: ['Ácaro de tinta', 9.4, 2.7, .6, .28],
   leafling: ['Hojita de luz', 16.8, 4.7, -.75, .24],
+  mossling: ['Musguito', 19.5, 5, 0, .22],
   rootling: ['Raicilla', 17.4, 5.8, .9, .18],
+  'star-mite': ['Ácaro estelar', 11.6, 3.4, .6, .32],
 };
 const ids = process.argv.slice(2).filter(s=>s in roster);
 if (!ids.length) ids.push(...Object.keys(roster));

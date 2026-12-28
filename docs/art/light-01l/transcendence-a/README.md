@@ -1,29 +1,42 @@
-# Imagination beings · Prism A
+# Imagination beings · Prism
 
 [Coordination #1315](https://github.com/yeagob/sotano/issues/1315) · [01L catalogue](../CATALOGUE.md) · [Reference](../reference/README.md)
 
-Astra A, branch `feature/imagination-transcendence-art-a`, based on develop `1bebbbaa71f11746674d51b002962c6d1b923f2f`. Ian coordinates integration. Working reservation for the seven even indices. No approval or integration implied.
+One art lane owns all 13 IDs on `feature/imagination-transcendence-art-a`, based on develop `1bebbbaa71f11746674d51b002962c6d1b923f2f`. The former A and B split no longer applies. Every form is a proposal until the owner approves it. No integration implied.
 
-## Roster at the branch point
+## Roster
 
-Sort the unique IDs from CREATURES by code unit. The 13 entries in CREATURE_LIFE, the 01L imagination catalogue and the Spanish locale agree with the creature definitions. Only column A belongs to this branch.
+| ID | English | Spanish | 01L calls / triangles | Prism calls / triangles | Status |
+|---|---|---|---:|---:|---|
+| bubbler | Bubbler | Burbujeador | 8 / 212 | 2 / 734 | Proposed |
+| chirper | Chirper | Grillo de sótano | 9 / 242 | 2 / 472 | Proposed |
+| cinderwalker | Cinderwalker | Caminaceniza | 7 / 234 | 2 / 864 | Proposed |
+| delver | Delver | Excavador | 7 / 246 | 2 / 816 | Proposed |
+| drifter | Drifter | Flotador | 7 / 216 | 2 / 762 | Proposed |
+| ferryback | Ferryback | Llevadora | 8 / 240 | 2 / 1204 | Proposed |
+| huddler | Huddler | Apiñado | 7 / 214 | 2 / 876 | Proposed |
+| inkmite | Inkmite | Ácaro de tinta | 6 / 192 | 2 / 502 | Proposed |
+| leafling | Leafling | Hojita de luz | 4 / 218 | 2 / 566 | Proposed |
+| mossling | Mossling | Musguito | 7 / 240 | 2 / 866 | Proposed |
+| rootling | Rootling | Raicilla | 8 / 230 | 2 / 758 | Proposed |
+| star-mite | Star-mite | Ácaro estelar | 8 / 220 | 2 / 710 | Proposed |
+| wonder | Wonder | Maravilla | 11 / 238 | 2 / 584 | Proposed |
 
-| Index | ID | English | Spanish | Lane |
-|---:|---|---|---|:---:|
-| 0 | bubbler | Bubbler | Burbujeador | A |
-| 1 | chirper | Chirper | Grillo de sótano | B |
-| 2 | cinderwalker | Cinderwalker | Caminaceniza | A |
-| 3 | delver | Delver | Excavador | B |
-| 4 | drifter | Drifter | Flotador | A |
-| 5 | ferryback | Ferryback | Llevadora | B |
-| 6 | huddler | Huddler | Apiñado | A |
-| 7 | inkmite | Inkmite | Ácaro de tinta | B |
-| 8 | leafling | Leafling | Hojita de luz | A |
-| 9 | mossling | Mossling | Musguito | B |
-| 10 | rootling | Rootling | Raicilla | A |
-| 11 | star-mite | Star-mite | Ácaro estelar | B |
-| 12 | wonder | Wonder | Maravilla | A |
+Counts come from the paired studio. A Prism form is one opaque mesh and one additive mote mesh.
 
-## Scope
+## Contract
 
-Keep each anchor, neutral size and characteristic silhouette. Use the archived Prism study's cut planes, moving reflections, dark sockets and sparse motes. Preserve each 01L asset. The behavior lane owns progress, reward, ascent, renderer and registration. The coordinator owns shared documents and review status.
+- One factory per ID in `src/content/creatures/transcended/<id>.ts`, returning `{ group, dispose }`. Feet at the origin, front +Z, world blocks.
+- Bounds stay within one texel of the 01L form on every side. The hitbox belongs to the runtime.
+- Geometry and materials are private to each instance. No point lights, rigs or per-frame animation.
+- Both materials are `MeshBasicMaterial` with `onBeforeCompile` and `customProgramCacheKey`. The dissolve must chain both hooks.
+- The 01L assets stay untouched. The behavior lane owns progress, reward, ascent, renderer and registration.
+
+[imagination-prism.test.ts](../../../../tests/imagination-prism.test.ts) checks the roster, bounds, connection, coplanar faces, cost and disposal.
+
+## Review tools
+
+- `node docs/art/light-01l/transcendence-a/study.mjs [ids] [--movie]` renders 01L and Prism side by side from seven angles.
+- `node docs/art/light-01l/transcendence-a/room.mjs [ids] [--phone]` swaps the visuals of real spawns in rooms of a real run, with each floor's own light.
+
+Set `CHROMIUM_PATH` to use an installed Chromium.
