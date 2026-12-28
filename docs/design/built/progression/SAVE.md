@@ -26,6 +26,7 @@ interface MetaState {
 }
 ```
 
+
 - `bosses` is optional and added without a version bump (issue #537): a record without it reads as no boss allied, and nothing already saved is lost. It keeps only the bosses the player has changed. A boss persuaded stays allied in every later run; a boss turned hostile again is recorded as hostile at once. Each boss is kept on its own.
 - `firsts.bestiary` holds a projection as its variations, `<projection>:<tier>` and `<projection>:<tier>:ally` (issue #360, [COMPLETION](COMPLETION.md) §2); an older bare projection id reads as its Black hostile variation. No version bump: they are strings like the other ids.
 - `firsts` is optional and added without a version bump: a record without it reads as none, and nothing already saved is lost. Its ids are only ever added (a union on merge).

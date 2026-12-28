@@ -1431,6 +1431,8 @@ export class Enemies {
     this.caveBatch.end();
   }
 
+  settle(e: Enemy) { this.draw(e); }
+
   private draw(e: Enemy,watch?:{x:number;z:number}) {
     const v = this.views.get(e.id);
     if (!v) return;

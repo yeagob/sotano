@@ -467,3 +467,30 @@ describe('the page stone', () => {
     expect(book.pageStone()).toBeNull();
   });
 });
+
+describe('the first lap teaches and the second does not', () => {
+  for (const dir of [1, -1] as const) {
+    it(`walking ${dir > 0 ? 'west' : 'east'}, every lesson is over and out of sight when the lap ends`, () => {
+      const book = new RootsBook({ pages: 20, current: 1, inView: () => false });
+      const over = new Set<string>();
+      for (const [i, room] of moves(0, dir, 10).entries()) {
+        book.enterRoom(room);
+        for (const r of L.rooms) if (book.lessonDone(r) && book.unseen(r)) over.add(r);
+        if (i < 7) expect(over.size).toBe(0);
+        if (i < 9) expect(over.has(room), room).toBe(false);
+        if (i === 7) expect(over.has(HALL)).toBe(true);
+      }
+      for (const room of RING) expect(over.has(room), room).toBe(true);
+    });
+  }
+
+  it('keeps a room in view until the camera leaves it, and never changes the room the player stands in', () => {
+    let seen: string[] = [STEP];
+    const book = new RootsBook({ pages: 20, current: 2, inView: r => seen.includes(r) });
+    expect(book.lessonDone(HALL)).toBe(true);
+    expect(book.unseen(HALL)).toBe(false);
+    expect(book.unseen(STEP)).toBe(false);
+    seen = [];
+    expect(book.unseen(STEP)).toBe(true);
+  });
+});

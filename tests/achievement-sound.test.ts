@@ -19,7 +19,7 @@ describe('approved achievement sound', () => {
   it('immediately falls back during loading, then plays at the shared master and world speed', async () => {
     const { ctx, sources, gain } = setup();
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(16) })));
-    const sound = new AchievementSound();
+    const sound = new AchievementSound('reward.mp3', 0.25);
     sound.preload(ctx);
     const master = {} as AudioNode;
     expect(sound.play(ctx, master, 1)).toBe(false); // caller sounds the original, never a delayed or silent event
@@ -38,7 +38,7 @@ describe('approved achievement sound', () => {
     const { ctx } = setup();
     const fetcher = vi.fn(async () => ({ ok: false }));
     vi.stubGlobal('fetch', fetcher);
-    const sound = new AchievementSound();
+    const sound = new AchievementSound('reward.mp3', 0.25);
     sound.preload(ctx);
     await flush();
     expect(sound.play(ctx, {} as AudioNode, 1)).toBe(false);

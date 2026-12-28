@@ -22,4 +22,4 @@ A practice of several bodies draws one of its own effects at random; one with no
 ## Event list (sound)
 
 - The practice is seen for the first time: the effect's cue, a stinger over the zone's music. No change of music.
-- The practice is taken: `sfx2.rareItem`, the last two seconds of the owner's sample «nebulosa» (`src/audio/assets/practice-nebulosa.mp3`, chosen 2026-12-27). While it is not decoded, the approved practice pickup plays. Every other tier keeps that pickup.
+- The practice is taken: `sfx2.rareItem`, the owner's choice «Cuenco» (#1290) together with the last two seconds of the owner's sample «nebulosa» (`src/audio/assets/practice-nebulosa.mp3`, chosen 2026-12-27). While it is not decoded, the approved practice pickup plays. Every other tier has its own pickup ([AUDIO.md](AUDIO.md)).

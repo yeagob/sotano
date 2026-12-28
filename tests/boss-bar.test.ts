@@ -348,3 +348,15 @@ describe('chakra camera and Practices (issue #953)', () => {
     } finally { vi.unstubAllGlobals(); }
   });
 });
+
+it('clears the light of the ending when the next run opens in the Ego cave', () => {
+  const g = rig();
+  const fadeIn = vi.spyOn(g.hud, 'fadeIn');
+  g.newRun = () => { g.egoScene = {}; };
+  g.egoFrame = () => !!g.egoScene;
+  g.requestRestart();
+  frames(g, 60);
+  expect(g.egoScene).toBeDefined();
+  expect(fadeIn).toHaveBeenCalledTimes(1);
+  expect(g.transitioning).toBe(false);
+});

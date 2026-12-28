@@ -521,6 +521,7 @@ function stand() {
     pools: { drawRuntime: vi.fn((_pool: string, _rng: unknown, _band: [number, number]) => ITEMS[0].id) },
     openChest: vi.fn(),
     openSanctuaryChest: vi.fn(),
+    buildFavour: vi.fn(),
     releaseBoundary: vi.fn(),
   };
   rig.openSanctuaryChest.mockImplementation((chest: any, outcome: any) =>

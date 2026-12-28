@@ -785,7 +785,7 @@ const tail = (name: string): CustomState => ({
 /** The panda's sign of progress (its lids open as the hits gather) and its poses, read from its memory. View only. */
 function progress(parts: Parts, ratio: number, show?: DeityShow) {
   const m = CURRENT;
-  if (!m) { posePanda(parts, ratio, { core: 'Idle', tell: null, u: 0, still: false, won: false }, 0, show); return; }
+  if (!m) { posePanda(parts, ratio, { core: 'Idle', tell: null, u: 0, still: false, won: show?.actor.state === 'Won' }, 0, show); return; }
   const tell = m.tell;
   const len = m.ctx.def.telegraph + (tell ? TAIL_SECONDS[tell.id] ?? 0 : 0);
   posePanda(parts, ratio, {
