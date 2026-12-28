@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { RoomKey } from '../content/book';
 import { flicker, planRoomDressing, type DressingRoom, type DressingWorld, type WallSide } from './dressing-plan';
 import { RoomKit, type HomeFire, type Keepout } from './home-kit';
-import { dressHomeRoom } from './home-rooms';
+import { dressHomeRoom, type HomeLevel } from './home-rooms';
 import { ROOTS_FIXTURES } from './room-dressing';
 import type { Mount } from './panel-layout';
 import type { LightSource, RoomLight } from './room-light';
@@ -27,12 +27,14 @@ export function homeKeepouts(key: RoomKey, room: DressingRoom, world: DressingWo
   return [...panels.map(m => panelKeepout(m, room)), ...lamps, ...(key === 'roots-hall' ? [DAILY_READING_KEEPOUT] : [])];
 }
 
-interface Burning { readonly fire: HomeFire; readonly source?: LightSource; readonly phase: number; out: boolean }
+interface Burning { readonly fire: HomeFire; source?: LightSource; readonly phase: number; out: boolean }
+interface Layer { readonly kit: RoomKit; readonly group: THREE.Group; readonly burning: readonly Burning[] }
+interface Dressed { readonly make: (level: HomeLevel) => Layer; readonly layers: Partial<Record<HomeLevel, Layer>>; level: HomeLevel; readonly id: number }
 
 export class HomeDressing {
   private readonly group = new THREE.Group();
-  private readonly kits: RoomKit[] = [];
-  private readonly burning: Burning[] = [];
+  private readonly rooms = new Map<RoomKey, Dressed>();
+  private fires = 0;
   private time = 0;
   private wait = 0;
 
@@ -41,27 +43,54 @@ export class HomeDressing {
     parent.add(this.group);
   }
 
-  addRoom(key: RoomKey, room: HomeRoomInfo, world: DressingWorld, panels: readonly Mount[], reserved: readonly Keepout[] = []) {
-    const kit = new RoomKit(room, world, [...homeKeepouts(key, room, world, panels), ...reserved]);
-    dressHomeRoom(kit, { key, doors: room.doors });
-    kit.build(this.group, this.light);
-    this.kits.push(kit);
-    for (const fire of kit.fires) this.burning.push({ fire, source: this.light?.addSource(room.id, fire.x, fire.y, fire.z, fire.weight), phase: this.burning.length * 2.7, out: false });
+  addRoom(key: RoomKey, room: HomeRoomInfo, world: DressingWorld, panels: readonly Mount[], chalk: readonly Keepout[] = [], level: HomeLevel = 'full') {
+    const keepouts = homeKeepouts(key, room, world, panels);
+    const make = (at: HomeLevel): Layer => {
+      const kit = new RoomKit(room, world, at === 'first' ? [...keepouts, ...chalk] : keepouts), group = new THREE.Group();
+      dressHomeRoom(kit, { key, doors: room.doors, level: at });
+      kit.build(group, this.light);
+      this.group.add(group);
+      return { kit, group, burning: kit.fires.map(fire => ({ fire, phase: this.fires++ * 2.7, out: false })) };
+    };
+    const dressed: Dressed = { make, layers: { [level]: make(level) }, level, id: room.id };
+    this.rooms.set(key, dressed);
+    this.kindle(dressed, true);
     this.update(0);
+  }
+
+  levelOf(key: RoomKey): HomeLevel | undefined { return this.rooms.get(key)?.level; }
+
+  setLevel(key: RoomKey, level: HomeLevel) {
+    const room = this.rooms.get(key);
+    if (!room || room.level === level) return;
+    this.kindle(room, false);
+    room.layers[room.level]!.group.visible = false;
+    room.level = level;
+    (room.layers[level] ??= room.make(level)).group.visible = true;
+    this.kindle(room, true);
+    this.wait = 0;
+    this.update(0);
+  }
+
+  private kindle(room: Dressed, on: boolean) {
+    for (const b of room.layers[room.level]!.burning) {
+      if (on) b.source = this.light?.addSource(room.id, b.fire.x, b.fire.y, b.fire.z, b.fire.weight);
+      else if (b.source) { this.light?.removeSource(b.source); b.source = undefined; }
+    }
   }
 
   update(dt: number) {
     this.time += dt;
     this.wait -= dt;
-    if (this.wait <= 0) {
-      this.wait = 0.2;
-      for (const kit of this.kits) kit.refresh();
-      for (const b of this.burning) b.out = !this.kits[0]!.supported(b.fire.need);
-    }
-    for (const b of this.burning) {
-      const k = b.out ? 0 : 1 + 0.08 * flicker(this.time + b.phase);
-      if (b.source) b.source.energy = k;
-      if (b.fire.mesh) {
+    const look = this.wait <= 0;
+    if (look) this.wait = 0.2;
+    for (const room of this.rooms.values()) {
+      const { kit, burning } = room.layers[room.level]!;
+      if (look) kit.refresh();
+      for (const b of burning) {
+        if (look) b.out = !kit.supported(b.fire.need);
+        if (b.source) b.source.energy = b.out ? 0 : 1 + 0.08 * flicker(this.time + b.phase);
+        if (!b.fire.mesh) continue;
         b.fire.mesh.visible = !b.out;
         b.fire.mesh.scale.set(1, 1 + 0.16 * flicker(this.time * 1.2 + b.phase), 1);
       }
@@ -69,11 +98,11 @@ export class HomeDressing {
   }
 
   get stats() {
-    return this.kits.map(k => ({ room: k.room.id, placed: k.placed, skipped: k.skipped, missed: k.missed, triangles: k.triangles }));
+    return [...this.rooms.values()].map(({ layers, level }) => layers[level]!.kit).map(k => ({ room: k.room.id, placed: k.placed, skipped: k.skipped, missed: k.missed, triangles: k.triangles }));
   }
 
   dispose() {
-    for (const b of this.burning) if (b.source) this.light?.removeSource(b.source);
+    for (const room of this.rooms.values()) this.kindle(room, false);
     this.group.traverse(o => {
       if (!(o instanceof THREE.Mesh)) return;
       o.geometry.dispose();

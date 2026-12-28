@@ -60,6 +60,21 @@ describe('the home on floor 0', () => {
     });
   }
 
+  it('keeps the first lap plain and dresses a room for the second, back and forth', () => {
+    const { f, scene, home } = dress(false), group = scene.children[0]!;
+    const placed = () => home.stats.reduce((n, s) => n + s.placed, 0), full = placed();
+    for (const r of f.rooms) home.setLevel(roomKeyOf(r), 'first');
+    const first = placed(), built = group.children.length;
+    expect(first).toBeLessThan(full / 2);
+    for (const s of home.stats) expect(s.placed, String(s.room)).toBeGreaterThan(0);
+    expect(group.children.filter(c => c.visible)).toHaveLength(f.rooms.length);
+    for (const r of f.rooms) home.setLevel(roomKeyOf(r), 'full');
+    expect(placed()).toBe(full);
+    expect(group.children).toHaveLength(built);
+    expect(group.children.filter(c => c.visible)).toHaveLength(f.rooms.length);
+    home.dispose();
+  });
+
   it('takes a piece away with the block that holds it', () => {
     const { w, f, scene, home } = dress(false);
     const hall = f.rooms.find(r => roomKeyOf(r) === 'roots-hall')!;

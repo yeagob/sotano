@@ -168,7 +168,7 @@ import { RoomDressing } from '../render/room-dressing';
 import { ChalkTutorial, chalkKeepouts } from '../render/chalk';
 import { HomeDressing } from '../render/home-dressing';
 import { spareBlocks, type ChalkState } from '../render/chalk-lessons';
-import { HOME_MOOD } from '../render/home-rooms';
+import { HOME_MOOD, type HomeLevel } from '../render/home-rooms';
 import { shotPanelFace, shotProjector } from '../render/light-steps';
 import { RoomLight, roomLightOff } from '../render/room-light';
 import { BOMB_LIGHT_ENERGY, BOMB_LIGHT_RADIUS, BURST_ENERGY, BURST_LIFE, BURST_SPILL, burstEnvelope, DynamicLights } from '../render/dynamic-lights';
@@ -962,6 +962,7 @@ export class Game {
   private dressing?: RoomDressing;
   private home?: HomeDressing;
   private chalk?: ChalkTutorial;
+  private homeForced?: HomeLevel;
   private pageStone!: PageStone;
   /** The save record (meta.ts). It is written through `metaStore` when a run advances the Roots' page; achievements (D2) save the same way. */
   private readonly meta: LoadedMeta;
@@ -1902,6 +1903,7 @@ export class Game {
     for (const src of SAVED_SOURCES) this.stats.removeSource(src);
     for (const m of x.sources) if ((SAVED_SOURCES as readonly string[]).includes(m.source)) this.stats.add({ stat: m.stat as StatName, layer: m.layer as StatLayer, value: m.value, source: m.source } satisfies StatMod);
     if (x.book) this.roots?.importBook(x.book);
+    this.updateHome(true);
   }
 
   /**
@@ -2298,6 +2300,33 @@ export class Game {
 
   private chalkState(): ChalkState { return { polarity: this.polarity, carrying: this.player.hand.length > 0 }; }
 
+  dressHome(level?: HomeLevel) {
+    this.homeForced = level;
+    this.updateHome(true);
+  }
+
+  private homeLevel(key: RoomKey): HomeLevel {
+    if (this.homeForced) return this.homeForced;
+    return this.roots?.variant === 'teaching' && this.startInputs.rootsHome === true && !this.roots.book.lessonDone(key) ? 'first' : 'full';
+  }
+
+  private updateHome(now = false) {
+    const home = this.home, rooms = this.floors.get(FIRST_FLOOR)?.rooms;
+    if (!home || !rooms) return;
+    for (const r of rooms) {
+      const key = roomKeyOf(r), level = this.homeLevel(key), lesson = level === 'first';
+      if (lesson && !this.chalk) {
+        this.chalk = new ChalkTutorial(this.dungeonRoot, this.dw);
+        for (const at of rooms) this.chalk.addRoom(roomKeyOf(at), at, this.chalkState(), this.homeLevel(roomKeyOf(at)) === 'first');
+      }
+      if (home.levelOf(key) === level) continue;
+      if (!now && this.roots && !this.roots.book.unseen(key)) continue;
+      home.setLevel(key, level);
+      this.chalk?.setRoom(key, lesson, this.chalkState());
+      if (!now) return;
+    }
+  }
+
   private guideLap(r: RoomInfo) {
     const chalk = this.chalk, ring = this.roots?.book.layout.ring, floor = this.floors.get(FIRST_FLOOR);
     if (!chalk || !ring || !floor || r.floor !== FIRST_FLOOR) return;
@@ -2345,14 +2374,10 @@ export class Game {
     }
     this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels);
     if (f.floor === FIRST_FLOOR && this.roots) {
-      const chalked = this.roots.variant === 'teaching' && this.startInputs.rootsHome === true;
-      if (chalked) {
-        this.chalk = new ChalkTutorial(this.dungeonRoot, this.dw);
-        for (const r of f.rooms) this.chalk.addRoom(roomKeyOf(r), r, this.chalkState());
-      }
       if (this.roomLight) this.roomLight.rootsMood = HOME_MOOD;
       this.home = new HomeDressing(this.dungeonRoot, this.roomLight);
-      for (const r of f.rooms) this.home.addRoom(roomKeyOf(r), r, this.dw, wallPanels.get(r.id) ?? [], chalked ? chalkKeepouts(roomKeyOf(r)) : []);
+      for (const r of f.rooms) this.home.addRoom(roomKeyOf(r), r, this.dw, wallPanels.get(r.id) ?? [], chalkKeepouts(roomKeyOf(r)), this.homeLevel(roomKeyOf(r)));
+      this.updateHome(true);
     }
     if (f.secret) this.showPortal(f.secret);
     if (f.laboratory) {
@@ -2430,6 +2455,7 @@ export class Game {
     this.frustumM.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.frustumM);
     keeper.update(this.walls);
+    this.updateHome();
     const b = this.stoneBlock;
     if (b && !this.stoneGone && !this.solid(b[0], b[1], b[2])) {
       this.stoneGone = true;

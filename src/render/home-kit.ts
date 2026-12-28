@@ -55,6 +55,9 @@ class Skin {
 
 export interface HomeFire { readonly mesh?: THREE.Mesh; readonly x: number; readonly y: number; readonly z: number; readonly weight: number; readonly need: BlockCell }
 
+export type HomePieces = Pick<RoomKit, 'wall' | 'floor' | 'hang' | 'fire'>;
+export const NO_PIECES: HomePieces = { wall: () => false, floor: () => false, hang: () => false, fire: () => {} };
+
 export class RoomKit {
   private readonly solid = new Skin();
   private readonly glow = new Skin();

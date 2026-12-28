@@ -72,7 +72,7 @@ export const candle = (h = 0.25): Prop => p => {
   p(-0.012, h + 0.1, -0.012, 0.012, h + 0.15, 0.012, 'light.ember', true);
 };
 
-export const roundDoor = (wood: Wood, trim: PalToken, vines?: Weave): Prop => p => {
+export const roundDoor = (wood: Wood, trim: PalToken): Prop => p => {
   const px = 1 / 8, outer = 2.02, inner = 1.72;
   for (let j = 0; j < 30; j++) for (let i = -17; i < 17; i++) {
     const x = (i + 0.5) * px, y = (j + 0.5) * px, d = Math.hypot(x, y - 1.42);
@@ -87,12 +87,6 @@ export const roundDoor = (wood: Wood, trim: PalToken, vines?: Weave): Prop => p 
   for (const s of [-1, 1]) for (const v of [0.95, 2.1]) p(s * 1.72 - 0.05, v, 0.17, s * 1.72 + 0.05, v + 0.1, 0.2, trim);
   p(-0.14, 3.06, 0.17, 0.14, 3.34, 0.23, trim);
   p(-0.08, 3.12, 0.23, 0.08, 3.28, 0.26, wood.line);
-  if (vines) for (let k = 0; k < 26; k++) {
-    const th = Math.PI * (0.04 + 0.92 * k / 25), r = 1.9 + 0.13 * Math.sin(k * 1.7);
-    const x = Math.cos(th) * r, y = 1.42 + Math.sin(th) * r, s = 0.07 + 0.05 * unit(k, 5);
-    p(x - s, y - s, 0.17, x + s, y + s, 0.21 + 0.05 * unit(k, 9), k % 3 ? vines.base : vines.hi);
-    if (k % 5 === 2) p(x - 0.04, y - 0.04, 0.24, x + 0.04, y + 0.04, 0.3, 'bone.paper');
-  }
 };
 
 export const post = (wood: Wood, h: number): Prop => p => {
@@ -327,11 +321,6 @@ export const rugTile = (tone: (u: number, v: number) => PalToken | undefined, x:
 export const ovalRug = (cx: number, cz: number, rx: number, rz: number, bands: readonly PalToken[]) => (u: number, v: number): PalToken | undefined => {
   const d = Math.hypot((u - cx) / rx, (v - cz) / rz);
   return d >= 1 ? undefined : bands[Math.floor(d * bands.length)];
-};
-
-export const leafRug = (seed: number, density = 0.5) => (u: number, v: number): PalToken | undefined => {
-  const k = unit(seed, Math.floor(u * 8), Math.floor(v * 8));
-  return k > density ? undefined : k < density * 0.12 ? 'mat.bough.hi' : k < density * 0.45 ? 'mat.cavemoss.base' : k < density * 0.8 ? 'mat.leaf.base' : 'mat.cavemoss.dark';
 };
 
 export const pegs = (wood: Wood, coat: Weave): Prop => p => {
