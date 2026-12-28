@@ -20,7 +20,7 @@ export const DREAM = {
   wake: [16.5, 18.1],
   flameOut: [16.6, 17.2],
   walk: 18.3,
-  song: 62,
+  song: 66,
 } as const;
 
 export const DREAM_SUBTITLE_S = 1.9;

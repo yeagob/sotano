@@ -19,7 +19,7 @@ const FLYING = 0.6;
 const ROUTE = ['roots-hall', 'roots-step', 'roots-dig', 'roots-mend', 'roots-pit', 'roots-bridge', 'roots-seal', 'roots-crates', 'roots-spring', 'roots-gift', 'roots-hall', 'roots-door'];
 
 export interface LapStop { at: number; for: number; view: number; line: MessageKey }
-export interface LapScript { seconds: number; travel: number; stops: readonly LapStop[]; back?: number }
+export interface LapScript { seconds: number; travel: number; stops: readonly LapStop[]; back?: number; rest?: { from: number; to: number; loses: number } }
 
 export const LAP_STOPS: readonly LapStop[] = [
   { at: 0, for: 4.6, view: 2, line: 'presence.vigil.lap.start' },
@@ -32,14 +32,15 @@ export const LAP_STOPS: readonly LapStop[] = [
 export const HOUSE_LAP: LapScript = { seconds: LAP_SECONDS, travel: LAP_SECONDS, stops: LAP_STOPS };
 
 export const HOME_WALK: LapScript = {
-  seconds: 38, travel: 28, back: 31.6,
+  seconds: 42.5, travel: 32.5, back: 36.1, rest: { from: 1.5, to: 9, loses: 4.5 },
   stops: [
-    { at: 0.4, for: 4.4, view: 0, line: 'presence.vigil.walk.home' },
-    { at: 5, for: 5, view: 5, line: 'presence.vigil.walk.lap' },
-    { at: 11, for: 5.2, view: 9, line: 'presence.vigil.walk.walls' },
-    { at: 20.5, for: 5, view: 25, line: 'presence.vigil.walk.down' },
-    { at: 27, for: 4, view: 31, line: 'presence.vigil.walk.hole' },
-    { at: 31.6, for: 5.8, view: 38, line: 'presence.vigil.walk.practices' },
+    { at: 0.4, for: 4.3, view: 0, line: 'presence.vigil.walk.home' },
+    { at: 4.8, for: 6.2, view: 5.25, line: 'presence.vigil.walk.sit' },
+    { at: 11.4, for: 4.6, view: 11, line: 'presence.vigil.walk.lap' },
+    { at: 16.6, for: 5, view: 16.5, line: 'presence.vigil.walk.walls' },
+    { at: 25, for: 5, view: 29.5, line: 'presence.vigil.walk.down' },
+    { at: 31.5, for: 4, view: 35.5, line: 'presence.vigil.walk.hole' },
+    { at: 36.1, for: 5.8, view: 42.5, line: 'presence.vigil.walk.practices' },
   ],
 };
 
@@ -148,7 +149,11 @@ export class VigilLap {
 
   private get clock(): number { return this.still ? this.script.stops[Math.max(0, this.spoken)].view : Math.min(this.script.seconds, this.t); }
 
-  private get gone(): number { return eased(Math.min(1, this.clock / this.script.travel)) * (this.run[this.run.length - 1] - LEAD); }
+  private get gone(): number {
+    const { travel, rest } = this.script, s = Math.min(travel, this.clock);
+    const moved = rest ? s - rest.loses * smooth((s - rest.from) / (rest.to - rest.from)) : s;
+    return eased(moved / (travel - (rest?.loses ?? 0))) * (this.run[this.run.length - 1] - LEAD);
+  }
 
   private get sunk(): number { return this.script.back === undefined ? 0 : smooth((this.clock - this.script.travel + SINK) / SINK); }
 

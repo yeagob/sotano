@@ -136,7 +136,7 @@ describe('the guide in the start room', () => {
       t += 0.05;
     }
     expect(t).toBeLessThanOrEqual(HOME_WALK.seconds + 0.2);
-    expect(west).toBeLessThan(110);
+    expect(west).toBeLessThan(111);
     expect(south).toBeGreaterThan(96.5);
     expect(Math.hypot(last.x - 119.5, last.z - 92.5)).toBeLessThan(0.01);
     expect(last.pitch).toBeCloseTo(0, 2);

@@ -24,7 +24,7 @@ function file(name: string): Promise<ArrayBuffer> {
 }
 
 const names = (lang: string) => ({ song: 'requiem-cade-intro.mp3', mother: `${lang}/mother.mp3` });
-const WALK_LINES = ['home', 'lap', 'walls', 'down', 'hole', 'practices'];
+const WALK_LINES = ['home', 'sit', 'lap', 'walls', 'down', 'hole', 'practices'];
 
 interface Track { name: string; at: number; until: number; out: () => AudioNode | null; song: boolean; started: boolean }
 
