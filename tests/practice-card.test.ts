@@ -49,6 +49,24 @@ describe('approved bilingual practice pickup and pause copy', () => {
   });
 });
 
+describe('Manifest shows percentages in words and the previous and new values on the pickup card', () => {
+  it.each([
+    ['es', ['+100 %', '+50 %', '+50 %', '-25 %'], ['3,50 → 7,00', '3,50 → 5,25', '×1,00 → ×1,50', '×1,00 → ×0,75']],
+    ['en', ['+100%', '+50%', '+50%', '-25%'], ['3.50 → 7.00', '3.50 → 5.25', '×1.00 → ×1.50', '×1.00 → ×0.75']],
+  ] as const)('in %s', (locale, percents, values) => {
+    setLocale(locale);
+    const def = ITEM_BY_ID.get('manthinketh')!, tx = itemText(def);
+    const sheet = new StatSheet();
+    for (const m of def.stats!) sheet.add({ ...m, source: 'manthinketh' });
+    const changes = def.stats!.map(({ stat }) => ({ stat, from: BASE_STATS[stat], to: sheet.get(stat) }));
+    const banner = practiceBannerHtml(def, tx, changes, [], 'keyboard');
+    expect([...banner.matchAll(/<\/svg> ([^<]+)<\/i>/g)].map(m => m[1])).toEqual(values);
+    const detail = practiceDetailHtml(def, tx, practiceTeaching(def));
+    expect([...detail.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1])).toEqual(percents);
+    expect(tx.effect).not.toContain('×');
+  });
+});
+
 describe('Let It Flow bilingual copy', () => {
   it.each([
     ['es', ["Dejar que fluya","Cuando dejamos de forzar las cosas, cada movimiento encuentra su ritmo","Deja de forzar lo que no toca. Deja de intentar ser quien no eres. Relájate y disfruta de lo que está ocurriendo. Solo así podrás desatar el verdadero potencial de todo tu ser","Velocidad de movimiento +30 %. Altura de salto +15 %."]],

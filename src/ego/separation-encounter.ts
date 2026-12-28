@@ -9,9 +9,23 @@ export const EGO_DISSOLVE_SECONDS = 2.8;
 export type SeparationPhase = 'approach' | 'recoil' | 'dialogue' | 'release' | 'sun';
 export const EGO_BOSS_START_Z = 992;
 export const EGO_CHARGE_DAMAGE = 100;
-/** Reads raw shot points against a much larger shell, not a percent of a normal enemy's life. */
-export const EGO_HULL_POINTS = 380;
-const EGO_MAX_HIT_FRACTION = .04;
+export const EGO_LIFE = 10_000;
+export const EGO_HEAL = 20;
+const EGO_LAST_LIFE = 1;
+export const egoHealing = (life: number): number =>
+  EGO_HEAL * 2 ** Math.max(0, Math.floor(Math.log2(EGO_LIFE / Math.max(EGO_LAST_LIFE, life))));
+function healed(life: number, seconds: number): number {
+  let left = seconds;
+  while (left > 0 && life < EGO_LIFE) {
+    const top = EGO_LIFE * EGO_HEAL / egoHealing(life);
+    const next = top > life ? top : top * 2;
+    const rate = EGO_LIFE * EGO_HEAL / next;
+    const spent = (next - life) / rate;
+    if (spent >= left) return Math.min(EGO_LIFE, life + rate * left);
+    life = next; left -= spent;
+  }
+  return life;
+}
 export const EGO_CHARGE_PUSH = 55;
 export const EGO_CHARGE_LIFT = 8.2;
 export const EGO_VOICE_HOLD_SECONDS = 1.05;
@@ -59,8 +73,8 @@ export function separationMotion(seconds:number): { phase:SeparationMotionPhase;
 
 export class SeparationEncounter {
   phase: SeparationPhase = 'approach';
-  /** Normalized native health-bar ratio; never passed to ordinary kill/reward code. */
-  hp = 1;
+  life = EGO_LIFE;
+  get hp(): number { return this.life / EGO_LIFE; }
   elapsed = 0;
   private impact: EgoPoint = { ...EGO_TOUCH };
   private refillClock = 0;
@@ -208,8 +222,7 @@ export class SeparationEncounter {
 
   hit(strength: number, positive = false): boolean {
     if (this.phase !== 'approach' || positive || !Number.isFinite(strength) || strength <= 0) return false;
-    const gain = Math.min(EGO_MAX_HIT_FRACTION,strength/EGO_HULL_POINTS);
-    this.hp = Math.max(0.500001, this.hp - (this.hp - 0.5) * gain);
+    this.life = Math.max(EGO_LAST_LIFE, this.life - strength);
     return true;
   }
   /** During the stop the avatar rises gently in place, while input can still look. */
@@ -228,7 +241,7 @@ export class SeparationEncounter {
   step(dt: number): void {
     if (!Number.isFinite(dt) || dt<=0) return;
     this.elapsed+=dt; this.refillClock=Math.max(0,this.refillClock-dt);
-    if(this.phase==='approach') this.hp=Math.min(1,this.hp+dt*(0.0018+0.15*(1-this.hp)**2));
+    if(this.phase==='approach') this.life=healed(this.life,dt);
     else if(this.phase==='recoil'){
       // Hold the clean stop, then the face gives the avatar (and its camera) room to listen.
       if(this.stopped&&this.dialogueAnchor){

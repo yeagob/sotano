@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Enemies, type EnemyHost } from '../src/entities/enemies';
 import { Player } from '../src/entities/player';
 import { ENEMY_BY_ID } from '../src/content/enemies';
-import { EGO_CAVE_PROJECTION_KINDS, caveProjectionDefinition, nativeCaveProjections } from '../src/ego/native-projections';
+import { EGO_CAVE_PROJECTION_KINDS, nativeCaveProjections } from '../src/ego/native-projections';
+import { hunting } from '../src/ego/projection-hunt';
 import { createEgoSteering } from '../src/ego/native-steering';
 import { egoProjectionLayout } from '../src/ego/projection-layout';
 import { EgoCaveWorld } from '../src/ego/cave-world';
@@ -60,14 +61,14 @@ describe('the cave projections leave the centre line',()=>{
     expect(restored.def).toBe(live.def);
     enemies.dispose();
   });
-  it('uses real movement for every cave projection, including the three stationary definitions',()=>{
+  it('uses real movement for every cave projection, including the stationary definitions',()=>{
     for(const seed of [23,200]){
       const {p,cast,steer,enemies}=native(seed);let id=1;
       const left=egoCaveLanes(seed,81)[0]+.5,mid=egoCaveLanes(seed,81)[1]+.5;
       p.spawnAt(mid,egoCaveColumn(seed,mid,81).floor,81.5);
       for(const kind of EGO_CAVE_PROJECTION_KINDS){
         const original=ENEMY_BY_ID.get(kind)!;
-        const def=caveProjectionDefinition(original,steer);
+        const def=hunting(original,steer);
         const e=enemies.spawn(def,++id,p.room,left,egoCaveColumn(seed,left,81).floor,81.5,40,def.speed,def.contactDamage,new Set());
         e.targetId=p.id;e.spawning=0;cast.set(e.id,e);
         let travelled=0,wet=false;
@@ -78,9 +79,9 @@ describe('the cave projections leave the centre line',()=>{
         }
         expect(travelled,kind+'/'+seed).toBeGreaterThan(4);
         expect(wet,kind+'/'+seed).toBe(false);
-        expect(e.alive,kind+'/'+seed).toBe(true);
+        expect(e.alive,kind+'/'+seed).toBe(kind!=='panic');
         enemies.dissolve(e);cast.delete(e.id);
-        enemies.list.splice(enemies.list.indexOf(e),1);
+        const at=enemies.list.indexOf(e);if(at>=0)enemies.list.splice(at,1);
       }
       expect(ENEMY_BY_ID.get('paralysis')?.speed).toBe(0);
       enemies.dispose();

@@ -7,11 +7,12 @@ import type { Enemies } from '../entities/enemies';
 import { egoCaveSafe, type CavePoint } from '../world/ego-cave';
 import { boxHits } from '../physics/voxel-collide';
 import { egoProjectionLayout } from './projection-layout';
-import { createEgoSteering, type EgoSteer } from './native-steering';
+import { createEgoSteering } from './native-steering';
+import { hunting } from './projection-hunt';
 import type { CaveActorAdapter, CaveSpawn, ProjectionSnapshot } from './realm-runtime';
 
 // Deep projection definitions, never bosses/presences or summoned child definitions.
-export const EGO_CAVE_PROJECTION_KINDS=['doubt','rumination','gloom','numbness','isolation','second-guessing','paralysis','undertow'] as const;
+export const EGO_CAVE_PROJECTION_KINDS=['doubt','critic','rumination','reactivity','gloom','backlog','second-guessing','panic','tribunal','undertow','comparison','impulse','paralysis','dread'] as const;
 
 /** Use every deep-cave projection before repeating one. Seeded separately
  * from the fixed cave slots, so this never changes their saved identities. */
@@ -36,30 +37,6 @@ export interface NativeCaveProjectionHost {
   unregister(id:number):void;
 }
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
-/** Keep lower-floor behavior exactly as authored; the cave-only emitters take
- * up firing positions instead of rooting to their randomly distributed spawn. */
-export function caveProjectionDefinition(def:EnemyDef,steer?:EgoSteer):EnemyDef {
-  const preferred=def.id==='gloom'?9:def.id==='paralysis'?5.8:def.id==='isolation'?6.5:0;
-  const walkLoop=def.id==='rumination';
-  if(!preferred&&!walkLoop)return def;
-  return {...def,speed:walkLoop?def.speed:Math.max(def.speed,1.1),behaviour:{
-    ...def.behaviour,
-    update(e,ctx){
-      def.behaviour.update(e,ctx);
-      // This native ground loop phases through ordinary dungeon walls. In
-      // the isolated cave, ghost movement also phases through the *floor*.
-      if(walkLoop)e.ghost=false;
-      // Preserve cinematic navigation, not positional steering through an active tell.
-      if ((def.id==='isolation' && e.state==='ice-tell') || (walkLoop && e.pulse > 0.3)
-        || (def.id==='gloom' && e.pulse > 0.35)) return;
-      const target=ctx.target(e);
-      if(!target||ctx.dist(e,target)<=(walkLoop ? .4 : preferred))return;
-      const [x,z]=steer?.(e,target)??ctx.toward(e,target);
-      e.wishX=x*(walkLoop ? .9 : 1);e.wishZ=z*(walkLoop ? .9 : 1);
-    },
-  }};
-}
-
 export function nativeCaveProjections(host:NativeCaveProjectionHost):CaveActorAdapter<Enemy> {
   const layout=new Map<number,readonly CavePoint[]>();
   const steer=createEgoSteering(host.seed,host.solid);
@@ -78,7 +55,7 @@ export function nativeCaveProjections(host:NativeCaveProjectionHost):CaveActorAd
       let def=definitions.get(id);
       if(!def){
         const original=ENEMY_BY_ID.get(id);if(!original)return null;
-        def=caveProjectionDefinition(original,steer);definitions.set(id,def);
+        def=hunting(original,steer);definitions.set(id,def);
       }
       let points=layout.get(spec.chunk);
       if(!points){points=egoProjectionLayout(host.seed,spec.chunk);layout.set(spec.chunk,points);}
