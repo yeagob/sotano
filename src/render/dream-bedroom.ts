@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { DreamFrame } from '../content/dream-intro';
 import { AIR, MAT } from '../content/materials';
 import { pal, type PalToken } from '../content/palette';
+import { VIGIL_FACE } from '../content/presences/vigil-light';
 import { meshChunk } from '../world/mesher';
 import { ambientAt, brightnessMultiplier } from './brightness';
 import { FACES } from '../world/mesher';
@@ -11,8 +12,8 @@ import { VigilFlame } from './vigil-flame';
 
 const W = 7, D = 8, H = 4, CEILING = 5, SIZE = 10;
 const SHELF = 1.85;
-const HOUSE = 0.42;
-const LAMP = new THREE.Vector3(W - 0.42, SHELF + 0.12, 3.9);
+const FIGURE = 0.36;
+const LAMP = new THREE.Vector3(W - 0.42, SHELF + VIGIL_FACE * FIGURE, 3.9);
 const GOAL = new THREE.Vector3(0.75, -0.35, -3.6);
 const HALO = 0.22;
 
@@ -127,7 +128,7 @@ export class DreamBedroom {
   private readonly light: RoomLight;
   private readonly store = createLightStore();
   private readonly leaf: THREE.Mesh;
-  private readonly house: VigilFlame;
+  private readonly figure: VigilFlame;
   private readonly lampHalo: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private readonly flame: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly halo: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
@@ -145,13 +146,13 @@ export class DreamBedroom {
     this.ambient = ambientAt(moodOf(0).ambient, brightnessMultiplier(brightness));
     this.light.setFloor(0, [{ id: 1, floor: 0, x0: 0, z0: 0, x1: W, z1: D, y0: 0, y1: H }]);
     this.door = this.light.addSource(1, 4.9, 1.9, 0.6);
-    this.lamp = this.light.addSource(1, LAMP.x - 0.1, LAMP.y + 0.31, LAMP.z);
+    this.lamp = this.light.addSource(1, LAMP.x - 0.1, LAMP.y + 0.05, LAMP.z);
     const wall = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, fog: false }), wood = solidMaterial();
     this.light.attach(wall, true);
     this.light.attach(wood, true);
     this.leaf = new THREE.Mesh(doorLeaf(), wood);
     this.leaf.position.set(4.15, 0, 0.05);
-    this.house = new VigilFlame(this.room, true);
+    this.figure = new VigilFlame(this.room);
     this.lampHalo = this.glow();
     this.room.add(new THREE.Mesh(blocks(), wall), new THREE.Mesh(furniture(), wood), new THREE.Mesh(beyond(), solidMaterial()), this.leaf, this.lampHalo, new THREE.HemisphereLight(undefined, undefined, 1.6));
     this.lids = new THREE.ShaderMaterial({
@@ -206,7 +207,7 @@ export class DreamBedroom {
       this.lamp.energy = 0.42 * flicker;
       this.light.update(3.5, 0.9, 5.5);
       this.store.mood.x = this.ambient;
-      this.house.update(this.calm ? 0 : t - this.last, { x: LAMP.x, y: SHELF, z: LAMP.z, face: -0.75 }, HOUSE);
+      this.figure.update(this.calm ? 0 : t - this.last, { x: LAMP.x, y: SHELF, z: LAMP.z, face: -0.75 }, FIGURE);
       this.last = t;
       this.lampHalo.position.set(LAMP.x, LAMP.y + 0.1, LAMP.z);
       this.lampHalo.quaternion.copy(this.camera.quaternion);
@@ -243,7 +244,7 @@ export class DreamBedroom {
   }
 
   dispose() {
-    this.house.dispose();
+    this.figure.dispose();
     for (const scene of [this.room, this.overlay, this.flames]) scene.traverse(o => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;

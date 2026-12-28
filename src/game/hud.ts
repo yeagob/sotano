@@ -19,7 +19,7 @@ import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
 import { BASE_STATS, type StatName } from '../core/stats';
 import { fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
-import { chakraEffect, chakraName, effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
+import { chakraEffect, chakraName, effectMessage, deathCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
 import { chooseLocale } from '../i18n/dom';
 import { type ItemDef, type Req, type SynergyDef } from '../items/types';
 import { isBoundToRun } from '../items/pool';
@@ -2097,9 +2097,8 @@ export class Hud {
   }
 
   private renderDeath(depth: number, items: readonly ItemDef[], source: string, tier?: Tier) {
-    const cause = tieredCause(source, tier);
     this.deathEl.innerHTML =
-      `<div class="card slate"><h1>${th('death.title')}</h1><p>${th('death.cause', { cause, n: depth })}</p>` +
+      `<div class="card slate"><h1>${th('death.title')}</h1><p>${esc(deathCause(source, depth, tier))}</p>` +
       `<div class="icons">${items.map(i => `<img src="${iconDataUrl(i, 3)}" title="${esc(itemText(i).name)}" alt="">`).join('')}</div>` +
       `${this.completionHtml()}<p class="seed">${th('seed.label', { seed: this.seedText })}</p><button type="button" class="go" data-act="restart">${th(forDevice('death.restart', activeDevice()))}</button></div>`;
   }

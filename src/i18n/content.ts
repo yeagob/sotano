@@ -56,7 +56,7 @@ export function chakraEffect(c: ChakraId): string {
 
 export function enemyText(e: EnemyDef) {
   const tr = catalog().content.enemies[e.id] ?? {};
-  return { name: tr.name ?? e.name, pattern: tr.pattern ?? e.pattern };
+  return { name: tr.name ?? e.name, pattern: tr.pattern ?? e.pattern, cause: tr.cause ?? tr.name ?? e.name };
 }
 
 export function partText(p: PartDef) {
@@ -84,7 +84,7 @@ export const chakraNames = () => Object.fromEntries(CHAKRAS.map(c => [c, chakraN
 
 /** Causes with their own message (`cause.<id>`). */
 type CauseId<K = MessageKey> = K extends `cause.${infer C}` ? C : never;
-const CAUSES = ['judgement', 'bomb', 'contact', 'item', 'console', 'lava', 'fire', 'drown', 'suffocate', 'toll', 'worm', 'harbour-ray', 'harbour-shark', 'mountain-goat', 'golden-eagle'] as const satisfies readonly CauseId[];
+const CAUSES = ['judgement', 'bomb', 'contact', 'item', 'console', 'lava', 'fire', 'drown', 'suffocate', 'toll', 'worm', 'harbour-ray', 'harbour-shark', 'mountain-goat', 'golden-eagle', 'ice-giant'] as const satisfies readonly CauseId[];
 
 /**
  * What a damage `source` id means to the player, for the death screen. Sources come from the
@@ -99,9 +99,9 @@ export function causeName(source: string): string {
     s = m[1];
   }
   const enemy = ENEMY_BY_ID.get(s);
-  if (enemy) return enemyText(enemy).name;
+  if (enemy) return enemyText(enemy).cause;
   const item = ITEM_BY_ID.get(s) ?? ownerOfCause(s);
-  if (item) return itemText(item).name;
+  if (item) return t('cause.practice', { name: itemText(item).name });
   if ((CAUSES as readonly string[]).includes(s)) return t(`cause.${s as (typeof CAUSES)[number]}`);
   return t(source.startsWith('explosion') || source.startsWith('enemy:') ? 'cause.explosion' : 'cause.unknown');
 }
@@ -113,6 +113,11 @@ export const tierName = (tier: Tier) => t(`tier.${tier}`);
 export function tieredCause(source: string, tier?: Tier): string {
   const name = causeName(source);
   return tier && tier !== 'black' ? t('tier.named', { name, tier: tierName(tier) }) : name;
+}
+
+export function deathCause(source: string, depth: number, tier?: Tier): string {
+  const cause = tieredCause(source, tier);
+  return t(/^(?:los|las) /.test(cause) ? 'death.cause.many' : 'death.cause', { cause, n: depth });
 }
 
 let causeOwners: Map<string, ItemDef> | null = null;

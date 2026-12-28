@@ -22,7 +22,6 @@ function table(record?: VigilRecord, still = false) {
     root: new THREE.Group(),
     solid: (_x, y) => y < 152,
     spawn: (def, x, y, z, tags) => ({ id: 1, def: def.id, spec: def, alive: true, tags, body: { x, y, z } }) as unknown as Enemy,
-    parts: () => [],
     figure: () => undefined, settle: () => undefined, doors: () => undefined,
     record: () => state.record,
     keep: r => { state.record = r; },
@@ -200,6 +199,6 @@ describe('the save remembers the guide', () => {
 });
 
 it('is a being of the light with a flame of its own', () => {
-  expect(vigil.model.filter(p => p.name === 'vigil-flame')).toHaveLength(8);
+  expect(vigil.model.filter(p => p.joint === 'flame' || p.joint === 'tip')).toHaveLength(8);
   expect(vigil.presence).toBe(true);
 });

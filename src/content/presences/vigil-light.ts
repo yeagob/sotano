@@ -9,11 +9,11 @@ const box = (pos: Triple, size: Triple, token: PalToken, extra: Partial<ModelPar
   ({ pos: blocks(pos), size: blocks(size), color: pal(token), ...extra });
 const on = (joint: string, parts: ModelPart[]) => parts.map(p => ({ ...p, joint }));
 
-export const VIGIL_FLAME = 'vigil-flame';
+export const VIGIL_FACE = 16.75 * TX;
 const TIP = 5.75;
 const flame = ([x, y, z]: Triple, s: number): ModelPart[] => {
   const lit = (joint: string, pos: Triple, size: Triple, token: PalToken) =>
-    box([x + pos[0] * s, y + pos[1] * s, z + pos[2] * s], [size[0] * s, size[1] * s, size[2] * s], token, { glow: true, joint, name: VIGIL_FLAME });
+    box([x + pos[0] * s, y + pos[1] * s, z + pos[2] * s], [size[0] * s, size[1] * s, size[2] * s], token, { glow: true, joint });
   return [
     lit('flame', [0, 0.75, 0], [3.5, 1.5, 3.5], 'light.ember'),
     lit('flame', [0, 3, 0], [6, 3.5, 5.5], 'light.gold'),
@@ -26,43 +26,46 @@ const flame = ([x, y, z]: Triple, s: number): ModelPart[] => {
   ];
 };
 
-const PITCH = 0.72;
-const shutter = (s: 1 | -1) => on(s > 0 ? 'right' : 'left', [
-  box([s * 5.75, 8.75, 6.75], [0.75, 8, 3.75], 'cloth.hi'),
-  box([s * 5.75, 10.75, 6.75], [1.25, 2.25, 2.25], 'cloth.base'),
-  box([s * 5.75, 7, 6.75], [1.25, 2.25, 2.25], 'cloth.base'),
-]);
+const pair = (make: (s: 1 | -1) => ModelPart) => [make(-1), make(1)];
 export const vigilLight: ModelPart[] = [
-  ...([[1, 1], [1, -1], [-1, 1], [-1, -1]] as const).map(([x, z]) =>
-    box([x * 3.75, 1, z * 2.75 + 0.25], [2.5, 2, 3], 'mat.rootbark.hi')),
-  box([0, 2.75, 0], [12, 1.75, 10], 'copper.base', { name: 'body' }),
-  box([0, 8.75, -3.75], [10, 10.5, 1.5], 'bone.dim'),
-  box([-4.75, 8.75, 0], [1.25, 10.25, 8.5], 'bone.paper'),
-  box([4.75, 8.75, 0], [1.25, 10.25, 8.5], 'bone.paper'),
-  box([0, 8.5, -2.75], [8.5, 9.5, 1], 'copper.dark'),
-  box([0, 4.25, 4], [9, 1.5, 1.75], 'bone.paper'),
-  box([0, 5.25, 4.75], [9.5, 0.75, 2.25], 'copper.hi'),
-  box([0, 13.25, 0.25], [10.5, 1.75, 8.75], 'bone.paper'),
-  box([-3.5, 11.75, 4], [1.75, 1.75, 1], 'bone.paper'),
-  box([3.5, 11.75, 4], [1.75, 1.75, 1], 'bone.paper'),
-  box([-5, 9, -0.25], [1.25, 3.5, 3.25], 'light.gold', { glow: true }),
-  box([5, 9, -0.25], [1.25, 3.5, 3.25], 'light.gold', { glow: true }),
-  ...shutter(-1), ...shutter(1),
-  ...on('roof', [
-    box([0, 15, 0], [9, 2.25, 7.75], 'bone.dim'),
-    box([0, 17, 0], [5, 2.25, 7.25], 'bone.dim'),
-    box([-3.5, 17, 0], [10, 1.5, 11.5], 'copper.base', { rot: [0, 0, PITCH] }),
-    box([3.5, 17, 0], [10, 1.5, 11.25], 'copper.base', { rot: [0, 0, -PITCH] }),
-    box([0, 20, 0], [2.5, 1.5, 12], 'copper.hi'),
-    box([-1.5, 21.5, 0], [0.75, 2.25, 1.25], 'copper.dark'),
-    box([1.5, 21.5, 0], [0.75, 2.25, 1.25], 'copper.dark'),
-    box([0, 22.75, 0], [4.25, 1, 1.5], 'copper.dark'),
+  ...pair(s => box([s * 2.75, 1, 7.25], [3.25, 2, 3.5], 'copper.hi')),
+  box([0, 1.5, 0.5], [13.75, 1.5, 12.75], 'bone.paper'),
+  box([0, 4, 0.5], [13, 4, 12], 'cloth.hi', { name: 'body' }),
+  box([0, 7, 0.25], [11.5, 3.5, 10.5], 'copper.hi'),
+  box([-4.25, 4.25, 6.5], [4, 3.25, 0.75], 'bone.dim'),
+  box([4.25, 4.25, 6.5], [4, 3.25, 0.75], 'bone.dim'),
+  box([6.5, 4.25, 0.5], [0.75, 3.25, 4.5], 'bone.dim'),
+  box([-6.5, 4.25, 0.5], [0.75, 3.25, 4.5], 'bone.dim'),
+  ...on('chest', [
+    box([0, 10.25, -0.75], [9.75, 4.5, 8], 'cloth.hi'),
+    box([0, 13.75, -0.75], [8.25, 4, 7.25], 'cloth.hi'),
+    ...pair(s => box([s * 4.75, 11.25, 1], [2.75, 8, 5], 'cloth.hi', { rot: [-0.12, 0, s * 0.3] })),
+    box([-1.75, 12.75, 3.1], [3.25, 3.25, 0.75], 'bone.dim'),
+    box([1.75, 13.25, 3], [3, 2.75, 0.75], 'copper.hi'),
+    box([0, 9.5, 3.75], [4.75, 2.75, 2.75], 'bone.paper'),
   ]),
-  ...flame([0, 4.5, 1], 0.85),
+  ...on('hood', [
+    box([0, 20.25, -4], [7.75, 9, 2.25], 'cloth.hi'),
+    ...pair(s => box([s * 4.75, 20, -0.5], [2, 6.75, 7.25], 'cloth.hi')),
+    ...pair(s => box([s * 3.4, 23.95, -0.5], [4, 2, 6.9], 'cloth.hi', { rot: [0, 0, -s * 0.8] })),
+    box([0, 25.25, -0.5], [6, 2, 7.5], 'cloth.hi'),
+    box([0, 20, -2.5], [7.5, 8, 1], 'cloth.cuff'),
+    ...pair(s => box([s * 4.25, 20, 3.25], [1.5, 6, 1.25], 'bone.paper')),
+    ...pair(s => box([s * 3.2, 23.4, 3.25], [3.25, 1.4, 1.15], 'bone.paper', { rot: [0, 0, -s * 0.8] })),
+    box([0, 24.4, 3.25], [4.75, 1.4, 1.35], 'bone.paper'),
+    box([0, 16.75, 2.5], [7.75, 1.5, 2.5], 'bone.paper'),
+    box([1.75, 26.75, -1.25], [5, 1.75, 5], 'cloth.hi'),
+    box([5, 26.25, -1.25], [4.25, 2, 3.5], 'cloth.hi', { rot: [0, 0, -0.6] }),
+  ]),
+  ...on('tassel', [
+    box([7, 22.75, -1.25], [0.75, 4, 0.75], 'bone.paper'),
+    box([7, 20.5, -1.25], [2.25, 2.5, 2.25], 'copper.hi'),
+  ]),
+  ...flame([0, 16.75, 1.25], 0.8),
 ];
 export const vigilJoints = {
-  roof: blocks([-5, 14, 0]), left: blocks([-5.75, 8.75, 5]), right: blocks([5.75, 8.75, 5]),
-  flame: blocks([0, 4.5, 1]), tip: blocks([0, 4.5 + TIP * 0.85, 1]),
+  chest: blocks([0, 9.5, 0]), hood: blocks([0, 16, -0.5]), tassel: blocks([7, 24.75, -1.25]),
+  flame: blocks([0, 16.75, 1.25]), tip: blocks([0, 16.75 + TIP * 0.8, 1.25]),
 };
 
 const feel = memory({ glad: 0, small: 0 });
@@ -95,15 +98,14 @@ const burn = (r: Rig, own: Feeling, s: number, room: number, carry: Triple, turn
 };
 
 export const vigilMotion: Motion = r => {
-  const own = sense(r), breath = r.wave(0.16), rest = (1 - own.glad) * (1 - own.small);
-  const open = 0.42 + 0.05 * breath * rest + 0.4 * own.glad - 1.2 * own.small;
-  r.turn('left', 0, -open, 0);
-  r.turn('right', 0, open, 0);
-  r.shift('roof', 0, 0.12 + 0.12 * breath * rest + 0.35 * own.glad, 0);
-  r.turn('roof', 0, 0, 0.16 * own.glad);
-  burn(r, own, 0.85, 0.6, [0.5 * r.wave(0.07) * rest, 0, 0.6 * own.glad - 0.5 * own.small], 0.06 * own.glad, 0.05 * r.wave(0.07, 0.25) * rest);
+  const own = sense(r), breath = r.wave(0.15), rest = (1 - own.glad) * (1 - own.small);
+  const rise = 1 + 0.014 * breath + 0.04 * own.glad - 0.07 * own.small, up = 6.5 * (rise - 1);
+  const nod = 0.03 * r.wave(0.08) * rest - 0.08 * own.glad + 0.2 * own.small, lean = 0.05 * r.wave(0.065, 0.2) * rest + 0.07 * own.glad;
+  r.grow('chest', 1, rise, 1);
+  r.shift('hood', 0, up, 0);
+  r.turn('hood', nod, 0, lean);
+  const knot = swing([7, 8.75, -0.75], nod, lean), light = swing([0, 0.75, 1.75], nod, lean);
+  r.shift('tassel', knot[0], knot[1] + up, knot[2]);
+  r.turn('tassel', 0.05 * r.wave(0.19), 0, 0.07 * r.wave(0.23) + 0.3 * own.glad * r.wave(0.9));
+  burn(r, own, 0.8, 0.4, [light[0], light[1] + up, light[2]], nod, lean);
 };
-
-export const vigilSpark: ModelPart[] = flame([0, 0, 0], 0.85);
-export const vigilSparkJoints = { flame: blocks([0, 0, 0]), tip: blocks([0, TIP * 0.85, 0]) };
-export const vigilSparkMotion: Motion = r => burn(r, sense(r), 0.85, 0.6, [0, 0, 0], 0, 0.05 * r.wave(0.07, 0.25));

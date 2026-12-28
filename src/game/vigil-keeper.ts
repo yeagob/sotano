@@ -19,7 +19,6 @@ export interface VigilHost {
   readonly root: THREE.Object3D;
   solid(x: number, y: number, z: number): boolean;
   spawn(def: EnemyDef, x: number, y: number, z: number, tags: Set<string>): Enemy;
-  parts(e: Enemy): readonly THREE.Object3D[];
   figure(e: Enemy): THREE.Object3D | undefined;
   settle(e: Enemy): void;
   doors(shown: boolean): void;
@@ -151,7 +150,7 @@ export class VigilKeeper {
     const e = this.being;
     if (!e || this.lap) return;
     this.whole = true;
-    this.flame ??= new VigilFlame(this.host.root, true);
+    this.flame ??= new VigilFlame(this.host.root);
     this.showFlame(false);
     this.flame.update(dt, { x: e.body.x, y: e.body.y, z: e.body.z, face: e.face ?? 0 }, size);
   }
@@ -181,7 +180,7 @@ export class VigilKeeper {
         return;
       }
     }
-    this.flame?.update(dt, lap.flame, this.whole ? lap.size : 1);
+    this.flame?.update(dt, lap.flame, lap.size);
   }
 
   endLap() {
@@ -231,7 +230,7 @@ export class VigilKeeper {
   private beginLap(script: LapScript, from = this.host.eye(), to = from) {
     const e = this.being, route = this.floor && lapRoute(this.floor.rooms, script === HOME_WALK);
     if (!e || !route) return;
-    this.lap = new VigilLap(route, e.body.y - this.raised, from, [e.body.x, e.body.z], this.host.still(), script, to, this.raised + (this.whole ? 0 : 0.4));
+    this.lap = new VigilLap(route, e.body.y - this.raised, from, [e.body.x, e.body.z], this.host.still(), script, to, this.raised);
     this.flame ??= new VigilFlame(this.host.root);
     this.showFlame(false);
     if (this.whole) this.host.doors(false);
@@ -239,9 +238,7 @@ export class VigilKeeper {
   }
 
   private showFlame(on: boolean) {
-    if (!this.being) return;
-    const figure = this.host.figure(this.being);
-    if (this.whole) { if (figure) figure.visible = on; return; }
-    for (const m of this.host.parts(this.being)) m.visible = on;
+    const figure = this.being && this.host.figure(this.being);
+    if (figure) figure.visible = on;
   }
 }

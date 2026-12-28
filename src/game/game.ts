@@ -245,7 +245,7 @@ import { rewardBand, secretMeditationsOpen, type Outcome, type SequenceId } from
 import { clampLevel, CRATE_CHANCE_CAP, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { VIGIL } from '../content/presences/vigil';
-import { VIGIL_FLAME } from '../content/presences/vigil-light';
+import { VIGIL_FACE } from '../content/presences/vigil-light';
 import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
 import { IMAGINATION_GIFTS, imaginationGiftRate, type ImaginationSpecies, claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
@@ -9768,7 +9768,6 @@ export class Game {
         this.actors.add(e);
         return e;
       },
-      parts: e => this.enemies.viewOf(e.id)?.parts.get(VIGIL_FLAME) ?? [],
       figure: e => this.enemies.viewOf(e.id)?.group,
       settle: e => this.enemies.settle(e),
       doors: shut => this.doors.show(shut),
@@ -12837,7 +12836,7 @@ export class Game {
     }
     this.drawWorld(dt, false);
     const seat = this.vigil.where();
-    dream.render(this.renderer, ready, this.camera, seat && this.dreamSeat.set(seat.x, seat.y + 0.3, seat.z));
+    dream.render(this.renderer, ready, this.camera, seat && this.dreamSeat.set(seat.x, seat.y + VIGIL_FACE, seat.z));
     this.hud.update(this, true, 0);
     inp.endFrame();
     return true;

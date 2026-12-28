@@ -28,11 +28,11 @@ export function vigilArrival(record: VigilRecord | undefined, now: { awoke: bool
 export default {
   ...presenceBase,
   id: VIGIL,
-  name: 'The Vigil',
-  pattern: 'The part of you that stays awake',
+  name: 'Morpheus',
+  pattern: 'The keeper of your dreams',
   model: vigilLight,
   joints: vigilJoints,
   motion: vigilMotion,
-  size: [0.4, 1.45] as [number, number],
+  size: [0.4, 1.75] as [number, number],
   surface: '01L' as const,
 };
