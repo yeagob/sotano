@@ -82,6 +82,17 @@ export class HabitatLife {
     return false;
   }
 
+  release(e: Enemy): void {
+    for (const l of this.live.values()) {
+      const k = l.flock.members.indexOf(e);
+      if (k < 0) continue;
+      const mem = this.memory.get(`${l.plan.key}:${k}`);
+      if (mem) mem.scale = 1;
+      l.flock.members[k] = null;
+      return;
+    }
+  }
+
   /** How many habitat creatures live now. */
   get count(): number { let n = 0; for (const l of this.live.values()) if (l.active) n += l.flock.members.filter(Boolean).length; return n; }
 

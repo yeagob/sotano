@@ -112,7 +112,6 @@ export interface Enemy extends Actor {
    *  it (0 releases it), love fills it (the top turns it to your side). As an ally, `hp` is plain health up to
    *  maxHp (combat/polarity.ts). */
   maxHp: number;
-  /** Size multiplier: 1 at birth, up to GROWTH_MAX for a creature that love shots have grown (entities/growth.ts). */
   scale: number;
   speed: number;
   contactDamage: number;
