@@ -45,8 +45,9 @@ export class HomeDressing {
 
   addRoom(key: RoomKey, room: HomeRoomInfo, world: DressingWorld, panels: readonly Mount[], chalk: readonly Keepout[] = [], level: HomeLevel = 'full') {
     const keepouts = homeKeepouts(key, room, world, panels);
+    const marks = [...panels.map(m => panelKeepout(m, room)), ...(key === 'roots-hall' ? [DAILY_READING_KEEPOUT] : []), ...chalk];
     const make = (at: HomeLevel): Layer => {
-      const kit = new RoomKit(room, world, at === 'first' ? [...keepouts, ...chalk] : keepouts), group = new THREE.Group();
+      const kit = new RoomKit(room, world, at === 'first' ? [...keepouts, ...chalk] : keepouts, marks), group = new THREE.Group();
       dressHomeRoom(kit, { key, doors: room.doors, level: at });
       kit.build(group, this.light);
       this.group.add(group);
@@ -98,7 +99,7 @@ export class HomeDressing {
   }
 
   get stats() {
-    return [...this.rooms.values()].map(({ layers, level }) => layers[level]!.kit).map(k => ({ room: k.room.id, placed: k.placed, skipped: k.skipped, missed: k.missed, triangles: k.triangles }));
+    return [...this.rooms.values()].map(({ layers, level }) => layers[level]!.kit).map(k => ({ room: k.room.id, placed: k.placed, built: k.built, skipped: k.skipped, missed: k.missed, triangles: k.triangles }));
   }
 
   dispose() {

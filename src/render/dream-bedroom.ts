@@ -4,7 +4,8 @@ import { AIR, MAT } from '../content/materials';
 import { pal, type PalToken } from '../content/palette';
 import { meshChunk } from '../world/mesher';
 import { ambientAt, brightnessMultiplier } from './brightness';
-import { BLOCK_SHADE, Batch, solidMaterial } from './room-dressing';
+import { FACES } from '../world/mesher';
+import { Batch, solidMaterial } from './room-dressing';
 import { createLightStore, moodOf, RoomLight } from './room-light';
 import { VigilFlame } from './vigil-flame';
 
@@ -31,7 +32,7 @@ function blocks(): THREE.BufferGeometry {
 }
 
 function furniture(): THREE.BufferGeometry {
-  const b = new Batch(BLOCK_SHADE);
+  const b = new Batch(FACES.map(f => f.shade));
   for (const z of [0.6, 2.4, 4.2, 6]) b.box(0, 3.72, z, W, 4, z + 0.3, 'mat.crate.dark');
   b.box(3.35, 3.6, 0, 3.65, 3.99, D, 'mat.crate.base');
   b.box(4, 0, 0, 4.15, 3.05, 0.12, 'mat.crate.dark');
@@ -56,7 +57,7 @@ function furniture(): THREE.BufferGeometry {
 }
 
 function doorLeaf(): THREE.BufferGeometry {
-  const b = new Batch(BLOCK_SHADE);
+  const b = new Batch(FACES.map(f => f.shade));
   b.box(0, 0, 0, 1.6, 2.9, 0.1, 'mat.crate.base');
   b.box(0.18, 1.6, 0.1, 1.42, 2.7, 0.14, 'mat.crate.dark');
   b.box(0.18, 0.2, 0.1, 1.42, 1.4, 0.14, 'mat.crate.dark');
