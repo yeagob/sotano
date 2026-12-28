@@ -66,4 +66,4 @@ The exterior Prescience panel uses that same horizontal radius, but not the musi
 
 ## The opening's song (#1285)
 
-A 20 s cut of "Requiem CADE" (`public/audio/intro/requiem-cade-intro.mp3`, 96 kb/s) plays under the [opening cinematic](../../story/DREAM-INTRO.md), on the music bus. It is not in the segment catalogue. Its tail plays on under the menu, which is otherwise silent. The run's own start follows in play. A skip fades it in 0.6 s.
+A 66 s cut of "Requiem CADE" (`public/audio/intro/requiem-cade-intro.mp3`, 96 kb/s) plays under the [opening cinematic](../../story/DREAM-INTRO.md), on the music bus. It is not in the segment catalogue. Its tail plays on under the menu, which is otherwise silent. The run's own start follows in play. A skip fades it in 0.6 s.

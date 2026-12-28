@@ -4,7 +4,7 @@ Up: [built story](README.md)
 
 A person goes down into the basement of their own mind. Down there, reality bends to intention: what you direct your will at changes. The whole game is a metaphor for unlocking inner potential through intention, and the metaphor is fixed here so that mechanics, names and art all point the same way.
 
-The promotional subtitle expresses that journey: **“Go deeper within, break free from what holds you back, and know yourself.”** It is the English source for `intro.tagline`; each shipped language carries its localized wording.
+The promotional subtitle expresses that journey: **“Go deeper within, break free from what holds you back, and know yourself.”** The menu showed it until #1285, which put [the dream's question](DREAM-INTRO.md) in its place.
 
 ## The person
 

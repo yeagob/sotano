@@ -31,7 +31,7 @@ In the start room, beside the south door, at x 4.4, z 6.5 of the room, facing th
 
 ## The guided walk of the opening
 
-42.5 seconds, for the opening of [#1285](https://github.com/yeagob/sotano/issues/1285): the flame leaves the house, takes the view round the ring by the west, as the chalk footprints go, and sinks until it hovers over the way down. Then the view backs to the spawn and the flame sits in its house again, with no fade. `VigilKeeper.guide()` starts it and hands each line to the opening as it is due; `endLap()` leaves it at once. With reduced motion it is seven still views. Nothing calls it yet: the opening is on its own branch.
+42.5 seconds, for the opening of [#1285](https://github.com/yeagob/sotano/issues/1285): the flame leaves the house, takes the view round the ring by the west, as the chalk footprints go, and sinks until it hovers over the way down. Then the view backs to the spawn and the flame sits in its house again, with no fade. `VigilKeeper.guide()` starts it and hands each line to the opening as it is due; `endLap()` leaves it at once. With reduced motion it is seven still views. The opening calls it before the menu ([DREAM-INTRO](../story/DREAM-INTRO.md)). There the whole little house flies, not the flame alone.
 
 ## Code and tests
 
@@ -39,4 +39,4 @@ In the start room, beside the south door, at x 4.4, z 6.5 of the room, facing th
 
 ## Not built
 
-The home of [#1287](https://github.com/yeagob/sotano/issues/1287) keeps a stump for it on the same spot, 0.54 blocks above the floor.
+The home of [#1287](https://github.com/yeagob/sotano/issues/1287) has a stump on the same spot, and it stands on it, 0.54 blocks above the floor (`VIGIL_STUMP`).

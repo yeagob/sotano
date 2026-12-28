@@ -2,7 +2,7 @@
 
 Up: [built story](README.md) · Issues [#1286](https://github.com/yeagob/sotano/issues/1286), [#1285](https://github.com/yeagob/sotano/issues/1285), [#1284](https://github.com/yeagob/sotano/issues/1284)
 
-Status: the premise, approach A and the guide are decided (owner, 2026-12-27). Built: the guide, its words, the lap, the words of death, the Ego and the ending. Not built here: the opening and the voice of the ending ([#1285](https://github.com/yeagob/sotano/issues/1285)), and the home with its chalk ([#1287](https://github.com/yeagob/sotano/issues/1287)).
+Status: the premise, approach A and the guide are decided (owner, 2026-12-27). Built: the guide, its words, the lap, the words of death, the Ego and the ending. Also built: [the opening](DREAM-INTRO.md) (#1285) and the home with its chalk (#1287). Not built: the voice of the ending.
 
 ## 1. The premise (decided)
 

@@ -2,15 +2,15 @@
 
 Up: [built story](README.md) · Issues [#1285](https://github.com/yeagob/sotano/issues/1285), [#1284](https://github.com/yeagob/sotano/issues/1284)
 
-Built (#1285). The owner approved the storyboard, the timing, the mother's voice and the cut of the song on 2026-12-27, then ruled the same day that it plays on every page load, just before the menu, never on New Game, and that the answer is very soft, whispered and half asleep.
+Built (#1285). The owner approved the storyboard, the timing, the mother's voice and the cut of the song on 2026-12-27, then ruled that it plays on every page load, just before the menu, never on New Game; that there is no second voice; that the light on the wall becomes a being of the imagination that leads a first walk through the home; and that it ends exactly in the menu, with a question.
 
 ## 1. The brief
 
-First person, lying in a bed, looking up. A maternal voice says "Good night". A child answers "Good night" in a very soft, half-asleep whisper. Two blinks, the eyes close, and the dream begins. The original song plays under it. It is short and intimate, has voices and subtitles in every shipped language, appears each time the page loads, just before the menu, and any key, controller button or touch skips it at once. It never interferes with Continue or the saves.
+First person, lying in a bed, looking up. A maternal voice says "Good night". Two blinks, the eyes close, and the dream begins. The night light wakes as [the Vigil](../presences/VIGIL.md) and shows the home, up to the way down. The menu then asks where to continue the dream. The original song plays under it. It has voices and subtitles in every shipped language, appears each time the page loads, just before the menu, and any key, controller button or touch skips it at once. It never interferes with Continue or the saves.
 
 ## 2. The storyboard
 
-The picture lasts 16.67 s, ten bars of "Requiem CADE" (144 BPM, 1.667 s a bar). The song's cut ends at 20 s, already under the menu.
+The picture lasts about 61 s: 16.7 s in the bed and the crossing, and a walk of 42.5 s that starts at 18.3 s. The song's cut lasts 66 s and ends under the menu.
 
 | Time (s) | Picture | Voice and subtitle |
 |---|---|---|
@@ -18,7 +18,6 @@ The picture lasts 16.67 s, ten bars of "Requiem CADE" (144 BPM, 1.667 s a bar). 
 | 1.67 to 3.33 | Stillness. The view rises and falls with the breath | |
 | 3.33 | The same view | Mother: "Buenas noches." / "Good night." |
 | 5.00 to 6.67 | The door closes slowly. The room is left with the night light alone | |
-| 7.05 | The same view | Child: "Buenas noches." / "Good night." |
 | 7.60 to 9.60 | The head sinks towards the night light | |
 | 8.50 to 9.45 | First blink, quick | |
 | 10.00 to 11.55 | Second blink, slower. The eyes open only half way | |
@@ -26,15 +25,17 @@ The picture lasts 16.67 s, ten bars of "Requiem CADE" (144 BPM, 1.667 s a bar). 
 | 12.60 to 13.33 | Only the flame, drifting to its place in the dream | |
 | 13.33 | The song's hit. The flame flares | |
 | 13.33 to 16.00 | The start room, the menu's backdrop, appears round the flame | |
-| 16.67 | The menu appears | |
+| 14.90 to 18.10 | The little house lands on its stump and wakes, face to face | |
+| 18.30 | The guided walk starts: the living room, the meditation room, the ring, the way down | Seven lines of the Vigil ([texts](DREAM-OF-AWAKENING.md)) |
+| About 61 | The view is back at the start position. The menu appears and the Vigil stays in its place | "¿Y ahora por dónde quieres continuar este sueño?" / "And now, where do you want to continue this dream?" |
 
-The flame fades out between 15.90 and 16.67 s. The guide of #1286, which it would become, is not in the game.
+The night light of the bedroom is already the Vigil's little house. The doors are out of the way during the walk, and closed again in play. The question also stays under the menu's title whenever the menu opens. New Game and Continue start without the cinematic.
 
-No mother, child or other body is shown.
+No mother or other body is shown.
 
 ## 3. The song
 
-The breakdown and the hit of "Requiem CADE" (#1288): it starts almost silent, so the voices are clear, and its strongest hit falls at 13.33 s, when the dream begins. The song dips under each voice. At the end of the picture its last 3.3 s play on under the menu.
+The breakdown and the hit of "Requiem CADE" (#1288): it starts almost silent, so the voice is clear, and its strongest hit falls at 13.33 s, when the dream begins. The song dips under each voice. Under the walk it plays at half its level. Its last seconds play on under the menu.
 
 ## 4. When it plays
 
@@ -55,12 +56,12 @@ The sandbox, a sky debug start and the Ego scratch have none. An automated brows
 - The cinematic reads the game and writes nothing. The saved run, Continue and the run behind the menu are as they were.
 - If a voice or the song is not loaded, the picture plays without it. If the world is not built when the eyes close, the dark holds for up to 6 s.
 - The voices follow the effects volume and mute, and the song follows the music's. The subtitles always show.
-- With reduced motion there is no breathing, head movement or flare. The blinks become two slow fades.
+- With reduced motion there is no breathing, head movement or flare. The blinks become two slow fades, and the walk is seven still views.
 
 ## 6. The voices
 
-Made offline with Gemini, as the Sanctuary's are, one clip per line and language. The mother is Sulafat. The child's whisper is Laomedeia in Spanish and Zephyr in English, raised in pitch by 15 % and about 6 to 8 dB under the mother.
+Made offline with Gemini, as the Sanctuary's are, one clip per line and language. The mother is Sulafat. The Vigil is Achernar, eight lines.
 
 ## 7. Code
 
-`src/content/dream-intro.ts` (the timing), `src/game/dream-intro.ts` (the overlay and its subtitles), `src/render/dream-bedroom.ts` (the bedroom, the eyelids and the flame), `src/audio/dream-audio.ts` (the song and the voices), `Game.dreamFrame` (when it plays and ends). Files: `public/audio/intro/`. Tests: `tests/dream-intro.test.ts`.
+`src/content/dream-intro.ts` (the timing), `src/game/dream-intro.ts` (the overlay and its subtitles), `src/render/dream-bedroom.ts` (the bedroom, the eyelids and the flame), `src/audio/dream-audio.ts` (the song and the voices), `src/game/vigil-lap.ts` (`HOME_WALK`, the walk), `Game.dreamFrame` (when it plays and ends). Files: `public/audio/intro/`. Tests: `tests/dream-intro.test.ts`.

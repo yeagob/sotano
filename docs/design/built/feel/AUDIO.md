@@ -72,7 +72,7 @@ The first tremor stays the loud warning; the line it signals is loose pale dust,
 
 ## The opening's voices (#1285)
 
-The mother's and the child's "Good night" are recorded clips, one per line and language (`public/audio/intro/`). They play on the effects bus, so its mute and level apply, and the song dips under them. [DREAM-INTRO](../story/DREAM-INTRO.md) has the timing.
+The mother's "Good night" and the eight lines of the Vigil's walk are recorded clips, one per line and language (`public/audio/intro/`). They play on the effects bus, so its mute and level apply, and the song dips under them. [DREAM-INTRO](../story/DREAM-INTRO.md) has the timing.
 
 ## The mute switch
 
