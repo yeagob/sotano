@@ -36,11 +36,12 @@ A **visit** is one opening of the Sanctuary, from the Boundary to the moment the
 | Outcome | How | Practice drawn from the treasure pool |
 |---|---|---|
 | Quick | Before any sitting is finished: **Take the quick reward** on Home, or **Leave with the quick reward** from a session, at any time | Tier 1 or 2 |
-| Better | Once a sitting is finished in the visit: the timer of a sitting reaches zero, and then any way out of the visit (Receive, Leave with your reward, Back, not now) | Tier 3 or 4 |
+| Better | Once a sitting is finished in the visit: the timer of a sitting reaches zero, and then any way out of the visit (Receive, Leave with your reward, Back, not now) | Tier 3 in the Roots, tier 3 or 4 in a vault |
 | Not now | The ✕ or Back on Home, before any sitting is finished | Nothing, and no penalty |
 
 Rules:
 
+- Home shows the usual practice quality on both choices until a sitting is finished (#1312). These are draw ranges. If no eligible practice remains in range, the pool can fall back to another quality.
 - The quick reward is always one press away on the first screen. The meditation is never required.
 - **Leaving early is always allowed and never costs anything.** Leaving an unfinished sitting gives the quick reward (when nothing is earned yet). Leaving after a finished sitting gives the better reward, never the quick one: leaving never takes an earned reward back.
 - **One reward per visit.** The first finished sitting earns the better reward. A sit again, a choice of another meditation or any later finished sitting adds nothing: the reward is given once, when the app closes. The reward is for the meditation finished first (the achievement of that meditation is recorded for it).
