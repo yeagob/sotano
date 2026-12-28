@@ -24,7 +24,7 @@ export function launchEgoCharge(player:{body:{onGround:boolean;vy:number}; push(
   if(player.body.vy>priorLift)player.body.onGround=false;
 }
 export const EGO_TAUNT_SECONDS = 5.2;
-const EGO_TAUNTS = ['ego.taunt.fear', 'ego.taunt.damage', 'ego.taunt.ending'] as const;
+const EGO_TAUNTS = ['ego.taunt.fear', 'ego.taunt.damage', 'ego.taunt.ending', 'ego.taunt.sleep'] as const;
 type EgoTaunt = typeof EGO_TAUNTS[number];
 export type SeparationAttack = 'idle' | 'taunt' | 'voice-windup' | 'voice' | 'charge-windup' | 'charge' | 'recover';
 export type SeparationCue = 'voice' | 'windup' | 'charge' | 'impact' | 'brake';

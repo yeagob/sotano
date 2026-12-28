@@ -11,7 +11,7 @@ Built (issue #338, a hotfix). Any projection, and any boss except the Shadow, ca
 - **An ally is the inversion of itself.** A projection turned to your side by good intentions, or brought back by the Mender, is drawn with every one of its colours inverted, whatever its tier: a Black's dark husk turns pale, a Yellow's loud yellow turns a deep blue, a Red's red turns cyan, and its eye and tells invert too. No glow is laid over it (the mended ally's gold motes still rise). It keeps its shape, its thorns and its tier's numbers: a converted Red is a strong ally. If it relapses, its own colours come back at once.
 - A tiered projection takes more intentions to release, hurts more when it touches you and with every strike and shot, walks faster, and steps up ledges a Black one must walk round: a Yellow Doubt follows you up a two-block step, a Red one up three. A leaping one arcs higher and still lands where it aimed.
 - A tiered boss has more health, and nothing else changes: its moves keep their reach and timing.
-- If a Yellow or Red being is what held you, the death screen names its tier: "On floor 4, Doubt (red tier) held you." (Spanish: "Duda (rango rojo)").
+- If a Yellow or Red being ended the dream, the death screen names its tier: "On floor 4, Doubt (red tier) made you stop dreaming." (Spanish: "la duda (rango rojo)").
 
 ## The numbers (over Black)
 

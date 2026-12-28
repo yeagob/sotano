@@ -168,7 +168,7 @@ The achievement notice ([ACHIEVEMENTS §4](../../progression/ACHIEVEMENTS.md#4-t
 | `mastery.gain.altar` | An altar rises in the first room, with a practice up to {stars}. | Un altar se alza en la primera sala, con una práctica hasta {stars}. |
 | `mastery.gain.altarBest` | The altar's practice can reach {stars}. | La práctica del altar puede llegar a {stars}. |
 | `mastery.gain.sanctuary` | A second Boundary keeps a chest by the way down. | Un segundo Límite guarda un cofre junto a la bajada. |
-| `mastery.gain.call` (level 50) | The Roots call: at every waking, what they lay comes to you. The meditation still waits for you. | Las raíces te llaman: cada vez que despiertas, lo que guardan viene a ti. La meditación sigue esperándote. |
+| `mastery.gain.call` (level 50) | The Roots call: every time you dream again, what they lay comes to you. The meditation still waits for you. | Las raíces te llaman: cada vez que vuelves a soñar, lo que guardan viene a ti. La meditación sigue esperándote. |
 | `mastery.gain.recipeBook` | The Book of Secrets waits on a pedestal in the Roots: it opens the Recipe Book ({n} practices in all). | El libro de los secretos te espera en un pedestal de las raíces: abre el libro de recetas ({n} prácticas en total). |
 
 A fixed practice with its own `gain` key (the Book of Secrets at 30) names itself with that line in place of `mastery.gain.practice`; level 30 therefore shows two lines, the book first and the crate step last.

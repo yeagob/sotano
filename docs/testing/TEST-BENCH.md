@@ -21,6 +21,7 @@ The launch configuration `.claude/launch.json` (`the-roots`) serves the same pag
 |---|---|
 | `?test` | Adds the test bench: a **Test** button at the top right opens the panel |
 | `?sky` | The run starts on the sky's deck (`Game.debugSky`), as if the built tree had been climbed |
+| `?test&sky=ascent` | Only in development and manual previews: the run starts on the first checkpoint of Totality with the five guardians won and the Triple Jump (`Game.debugAscent`), to try the climb and its song |
 | `?gallery[=page]` | The art review page instead of the game ([OVERVIEW](../architecture/OVERVIEW.md), ART-GUIDE §13) |
 | `?sandbox[=scenario]` | The creative room, with the `S.sb` console; `&lab` runs the scenario's script ([SANDBOX](../architecture/SANDBOX.md)) |
 | `?seed=ABCD-EFGH` | Replays a run |

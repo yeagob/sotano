@@ -19,7 +19,7 @@ import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
 import { BASE_STATS, type StatName } from '../core/stats';
 import { fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
-import { chakraEffect, chakraName, effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
+import { chakraEffect, chakraName, effectMessage, deathCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
 import { chooseLocale } from '../i18n/dom';
 import { type ItemDef, type Req, type SynergyDef } from '../items/types';
 import { isBoundToRun } from '../items/pool';
@@ -226,6 +226,9 @@ export class Hud {
       (saved.hidden ? $('play') : saved).focus({ preventScroll: true });
     },
   });
+
+  keysTaken = false;
+
   get newsOpen() { return this.news.open; }
   /** The one way to open the news panel: an item of src/content/news, and what a ticked "Don't show this again" does. */
   openNews(id: string, o: { preview: boolean; dismiss: () => void }) { this.news.show(id, o); }
@@ -447,6 +450,7 @@ export class Hud {
       this.overlay.querySelector<HTMLElement>('[data-lang="' + locale() + '"]')?.focus();
     });
     addEventListener('keydown', e => {
+      if (this.keysTaken) return;
       if (this.news.key(e)) return;
       if (this.tollOpen && e.code === 'Tab') {
         e.preventDefault();
@@ -1977,6 +1981,15 @@ export class Hud {
   /** A short notice that fades: a message key, in the player's language. */
   toast(key: MessageKey, params?: Params) { this.showToast(t(key, params)); }
 
+  say(line: MessageKey, name?: MessageKey, seconds?: number) {
+    this.showToast(name ? `<b>${th(name)}</b> · ${th(line)}` : th(line), true);
+    if (seconds) this.toastTimer = performance.now() + seconds * 1000;
+  }
+
+  get toastOpen(): boolean { return performance.now() < this.toastTimer; }
+
+  hushToast() { this.toastTimer = 0; this.toastEl.classList.remove('show'); }
+
   polarityHint(params: Params, marked: boolean) {
     if (!marked) { this.toast('toast.polarityHint', params); return; }
     this.showToast(t('toast.polarityHint', { ...params, polarity: `<b class="mark">${params.polarity}</b>` }), true);
@@ -2084,9 +2097,8 @@ export class Hud {
   }
 
   private renderDeath(depth: number, items: readonly ItemDef[], source: string, tier?: Tier) {
-    const cause = tieredCause(source, tier);
     this.deathEl.innerHTML =
-      `<div class="card slate"><h1>${th('death.title')}</h1><p>${th('death.cause', { cause, n: depth })}</p>` +
+      `<div class="card slate"><h1>${th('death.title')}</h1><p>${esc(deathCause(source, depth, tier))}</p>` +
       `<div class="icons">${items.map(i => `<img src="${iconDataUrl(i, 3)}" title="${esc(itemText(i).name)}" alt="">`).join('')}</div>` +
       `${this.completionHtml()}<p class="seed">${th('seed.label', { seed: this.seedText })}</p><button type="button" class="go" data-act="restart">${th(forDevice('death.restart', activeDevice()))}</button></div>`;
   }

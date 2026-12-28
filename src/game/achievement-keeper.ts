@@ -17,6 +17,7 @@ import { qualityStars } from '../render/icons';
 import { canUnlockPlatinum, isUnlocked, mastery, track, type Payload } from './achievements';
 import { bestiaryVariations, completion, type Completion, type VariationCount } from './completion';
 import type { RecipeTab } from './recipe-navigation';
+import type { VigilRecord } from '../content/presences/vigil';
 import { adoptMeta, emptyFirsts, resetMeta, saveMeta, type FirstKind, type LoadedMeta, type MetaStore } from './meta';
 
 /** One achievement earned, waiting for its card. `level` is the mastery level once it counts (1 to 100). */
@@ -123,6 +124,14 @@ export class AchievementKeeper {
     this.record.pact = true;
     const merged = saveMeta(this.record, this.store);
     if (merged) adoptMeta(this.record, merged);
+  }
+
+  get vigil(): VigilRecord | undefined { return this.record.vigil; }
+
+  recordVigil(vigil: VigilRecord): void {
+    if (!this.live) return;
+    this.record.vigil = vigil;
+    this.save();
   }
 
   /** The staircase to the surface is unlocked (the save's `staircase`): from the first overcome of the Shadow, the final

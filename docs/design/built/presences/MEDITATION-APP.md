@@ -323,7 +323,7 @@ Decided by the owner for issue #203 and remade for issue #381. The voice is gene
 
 ## 7b. The meditations in the ascent (issue #380)
 
-Outside the app, the six meditations also play during the final ascent of Totality, in 40-second blocks after a starry one: each block shows the meditation's background as the sky, plays its music and ambience, and speaks one guidance line of each part from its clips (§7a), in order, never two at once. The app's Sound switch silences them; its Voice switch does not. Details: [ILLUMINATION.md §3a](../levels/totality/ILLUMINATION.md).
+Outside the app, the six meditations also play during the final ascent of Totality, in 40-second blocks after a starry one: each block shows the meditation's background as the sky and speaks one guidance line of each part from its clips (§7a), in order, never two at once, over the song of the climb. The app's Sound switch silences them; its Voice switch does not. Details: [ILLUMINATION.md §3a](../levels/totality/ILLUMINATION.md).
 
 ## 8. Settings inside the app
 
