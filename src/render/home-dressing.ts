@@ -29,7 +29,7 @@ export function homeKeepouts(key: RoomKey, room: DressingRoom, world: DressingWo
 
 interface Burning { readonly fire: HomeFire; source?: LightSource; readonly phase: number; out: boolean }
 interface Layer { readonly kit: RoomKit; readonly group: THREE.Group; readonly burning: readonly Burning[] }
-interface Dressed { readonly make: (level: HomeLevel) => Layer; readonly layers: Partial<Record<HomeLevel, Layer>>; level: HomeLevel; readonly id: number }
+interface Dressed { readonly make: (level: HomeLevel) => Layer; layers: Partial<Record<HomeLevel, Layer>>; level: HomeLevel; readonly id: number }
 
 export class HomeDressing {
   private readonly group = new THREE.Group();
@@ -73,6 +73,24 @@ export class HomeDressing {
     this.update(0);
   }
 
+  rebuild(key: RoomKey) {
+    const room = this.rooms.get(key);
+    if (!room) return;
+    this.kindle(room, false);
+    for (const layer of Object.values(room.layers)) this.discard(layer.group);
+    room.layers = { [room.level]: room.make(room.level) };
+    this.kindle(room, true);
+  }
+
+  private discard(group: THREE.Object3D) {
+    group.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    });
+    group.removeFromParent();
+  }
+
   private kindle(room: Dressed, on: boolean) {
     for (const b of room.layers[room.level]!.burning) {
       if (on) b.source = this.light?.addSource(room.id, b.fire.x, b.fire.y, b.fire.z, b.fire.weight);
@@ -104,11 +122,6 @@ export class HomeDressing {
 
   dispose() {
     for (const room of this.rooms.values()) this.kindle(room, false);
-    this.group.traverse(o => {
-      if (!(o instanceof THREE.Mesh)) return;
-      o.geometry.dispose();
-      (o.material as THREE.Material).dispose();
-    });
-    this.group.removeFromParent();
+    this.discard(this.group);
   }
 }
