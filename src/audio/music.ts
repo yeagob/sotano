@@ -64,12 +64,13 @@ export type Hold = 'pause' | 'blur' | 'hidden';
 const holds = new Set<Hold>();
 let frozen = false;
 let ending = false;
+let dreaming = false;
 let journey: { media:HTMLAudioElement; gain:GainNode; source:MediaElementAudioSourceNode } | null = null;
 let requiem: RequiemPlayer | null = null;
 let climbedOn: number | null = null;
 function startRequiem(mode: SongMode): boolean {
   if (requiem?.mode === mode) return true;
-  if (ending || meditating || !outputReady() || !ctx || ctx.state !== 'running' || !bus) return false;
+  if (dreaming || ending || meditating || !outputReady() || !ctx || ctx.state !== 'running' || !bus) return false;
   endRequiem(STOP_FADE, false);
   endJourney(false);
   gen++; pending = null; heldByMute = false;
@@ -97,7 +98,7 @@ function endJourney(resume:boolean) {
 }
 function startJourney() {
   if (journey) return true; // Another departure while the full track is still playing must not restart it.
-  if (requiem || ending || meditating || dungeonBossActive || outerEpic || outerOwnsBoss || !outputReady() || !ctx || !bus) return false;
+  if (dreaming || requiem || ending || meditating || dungeonBossActive || outerEpic || outerOwnsBoss || !outputReady() || !ctx || !bus) return false;
   gen++; pending=null; heldByMute=false; fadeOut(STOP_FADE);
   const media=new Audio(), source=ctx.createMediaElementSource(media), gain=ctx.createGain();
   media.preload='none'; media.loop=false;
@@ -149,6 +150,10 @@ function ready(): boolean {
 
 /** Ask for `kind` now, or as soon as the audio and the manifest are ready. */
 function ask(kind: Kind) {
+  if (dreaming) {
+    if (kind !== 'next' && kind !== 'enter') pending = kind;
+    return;
+  }
   if (journey || requiem || ending || (meditating && kind !== 'meditation-end')) return;
   if (!ready()) {
     if (kind !== 'next' && kind !== 'enter') pending = kind;
@@ -306,6 +311,26 @@ export const music = {
     meditating = false;
     mood = 'ambient';
     ask('run-start');
+  },
+  dreamStart() {
+    endRequiem(STOP_FADE, false);
+    endJourney(false);
+    dreaming = true;
+    gen++;
+    heldByMute = false;
+    fadeOut(STOP_FADE);
+    mood = 'ambient';
+  },
+  dreamEnd() {
+    if (!dreaming) return;
+    dreaming = false;
+    const due = pending ?? 'run-start';
+    pending = null;
+    ask(due);
+  },
+  get inDream() { return dreaming; },
+  output(): AudioNode | null {
+    return outputReady() ? bus : null;
   },
   /** Surface travel: one uncut song, even if the player walks home. */
   journey(event: 'start' | 'stop'): boolean {

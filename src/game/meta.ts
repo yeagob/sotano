@@ -11,6 +11,7 @@
 
 import { isRecipeTab, type RecipeTab } from './recipe-navigation';
 import type { EchoKept } from '../content/presences/echo';
+import type { VigilRecord } from '../content/presences/vigil';
 
 export const META_VERSION = 4;
 
@@ -60,6 +61,7 @@ export interface MetaState {
   /** A recipe tab has actually been opened on this profile. Not a recipe discovery or a run unlock. */
   openedRecipeBooks?: RecipeTab[];
   bosses?: Record<string, BossStance>;
+  vigil?: VigilRecord;
 }
 
 /** The kinds of first-time record the completion percentage counts (COMPLETION.md). Floors and bestiary need no achievement. */
@@ -113,6 +115,11 @@ function cleanFade(x: unknown): FadeRecord | undefined {
   return { floor: x.floor, kept };
 }
 
+function cleanVigil(x: unknown): VigilRecord | undefined {
+  if (!isObj(x) || typeof x.run !== 'string' || !x.run) return undefined;
+  return { run: x.run, ...(x.awake === true ? { awake: true } : {}), ...(x.shadow === true ? { shadow: true } : {}) };
+}
+
 const copyKept = (k: EchoKept): EchoKept => (k.kind === 'practice' && k.pool ? { ...k, pool: [...k.pool] } : { ...k });
 const copyFade = (f: FadeRecord): FadeRecord => ({ floor: f.floor, kept: copyKept(f.kept) });
 const copyBosses = (b: Record<string, BossStance>): Record<string, BossStance> =>
@@ -129,6 +136,8 @@ function clean(input: unknown): MetaState {
   if (typeof o.requests === 'number' && Number.isInteger(o.requests) && o.requests > 0) s.requests = o.requests;
   const fade = cleanFade(o.fade);
   if (fade) s.fade = fade;
+  const vigil = cleanVigil(o.vigil);
+  if (vigil) s.vigil = vigil;
   const roots = isObj(o.roots) ? o.roots : {};
   const page = roots.page;
   if (typeof page === 'number' && Number.isInteger(page) && page >= 1) s.roots.page = page;
@@ -254,6 +263,8 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
   if (requests > 0) out.requests = requests;
   // the Echo's place is the tab's own latest word: a death writes it, meeting the Echo forgets it (ECHO.md)
   if (mine.fade) out.fade = copyFade(mine.fade);
+  const vigil = cleanVigil({ ...mine.vigil, ...stored.vigil });
+  if (vigil) out.vigil = vigil;
   const rooms = [...new Set([...(stored.alliedRooms ?? []), ...(mine.alliedRooms ?? [])])];
   if (rooms.length) out.alliedRooms = rooms;
   const books = [...new Set([...(stored.openedRecipeBooks ?? []), ...(mine.openedRecipeBooks ?? [])])];
@@ -302,6 +313,7 @@ export function adoptMeta(target: LoadedMeta, from: MetaState): void {
   if (from.postit) target.postit = true; else delete target.postit;
   if (from.requests) target.requests = from.requests; else delete target.requests;
   if (from.fade) target.fade = copyFade(from.fade); else delete target.fade;
+  if (from.vigil) target.vigil = { ...from.vigil }; else delete target.vigil;
   if (from.firsts) target.firsts = unionFirsts(from.firsts, undefined); else delete target.firsts;
   if (from.seen) target.seen = [...from.seen]; else delete target.seen;
   if (from.openedRecipeBooks) target.openedRecipeBooks = [...from.openedRecipeBooks]; else delete target.openedRecipeBooks;
@@ -324,6 +336,7 @@ export function resetMeta(s: LoadedMeta, store: MetaStore = browserStore): Loade
   if (s.openedRecipeBooks) out.openedRecipeBooks = [...s.openedRecipeBooks];
   if (s.alliedRooms) out.alliedRooms = [...s.alliedRooms];
   if (s.bosses) out.bosses = copyBosses(s.bosses);
+  if (s.vigil) out.vigil = { ...s.vigil };
   if (s.readOnly || loadMeta(store).readOnly) { out.readOnly = true; return out; }
   try { store.write(JSON.stringify(clean(out))); } catch { /* not remembered */ }
   return out;

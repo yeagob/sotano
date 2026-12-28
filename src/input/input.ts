@@ -298,6 +298,13 @@ export class Input {
     return [PAD.A, PAD.B].some(i => this.padHeld.has(i) && !this.padPrev.has(i));
   }
 
+  get padPress(): boolean { return [...this.padHeld].some(i => !this.padPrev.has(i)); }
+
+  swallowPresses() {
+    this.suppress(...BUTTON_ACTIONS);
+    this.endFrame();
+  }
+
   /** Touch's crouch swipe (and any other toggle source): flips the crouch latch. */
   toggleCrouch() { this.crouchLatch = !this.crouchLatch; }
 
@@ -351,6 +358,10 @@ export class Input {
   }
 
   held(a: Action) { return !this.suppressed.has(a) && this.raw(a); }
+
+  get pressedAny(): boolean {
+    return this.pressed.size > 0 || this.mousePressed.size > 0 || this.touchPressed.size > 0 || [...this.padHeld].some(i => !this.padPrev.has(i));
+  }
 
   hit(a: Action) { return !this.suppressed.has(a) && this.rawHit(a); }
 

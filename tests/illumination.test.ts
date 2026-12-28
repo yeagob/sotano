@@ -169,7 +169,7 @@ describe('the four lines of Unity and their original bell score (#690)', () => {
     ]);
     expect(EN.messages['sun.finale.together']).toBe('We made it here together.');
     expect(EN.messages['sun.finale.share']).toContain('Share it');
-    expect(ES.messages['sun.finale.return']).toBe('Volver a las raíces');
+    expect(ES.messages['sun.finale.return']).toBe('Abrir los ojos');
   });
 
   it('reveals one beat at its time and cannot confirm while words are still arriving', () => {
