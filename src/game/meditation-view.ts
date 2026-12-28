@@ -385,7 +385,7 @@ export class MeditationView {
           const lights = el('span', 'reward-lights');
           lights.setAttribute('role', 'img');
           lights.setAttribute('aria-label', rewardQuality(id === 'meditate' ? 'complete' : 'quick', this.rootsChest));
-          lights.append(el('i', 'spark'));
+          lights.append(t('sanctuary.rewardLabel'), el('i', 'spark'));
           if (id === 'meditate') lights.append(el('i', 'spark'));
           button.append(lights);
         }

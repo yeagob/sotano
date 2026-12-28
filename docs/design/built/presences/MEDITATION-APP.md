@@ -18,7 +18,7 @@ The Boundary keeps the centre chest of its vault. In the Roots' tutorial, the sa
 | Step | Screen | What the player sees | Leaves to |
 |---|---|---|---|
 | 1 | Approach | Within about two blocks of a Boundary that still keeps its chest, the world fades and the app opens. The world is paused underneath. | Home |
-| 2 | Home (choose the reward) | The app's name, one line on what it is, and two choices: **Meditate** (the better reward, selected first) and **Quick reward**; once a sitting is finished in this visit, the second reads **Take your reward**. A note: one reward per visit. A small note: stopping is always fine. A close ✕ means "not now". | Library, or out |
+| 2 | Home (choose the reward) | The app's name, one line on what it is, and two choices: **Meditate** (the better reward, selected first) and **Fast**; once a sitting is finished in this visit, the second reads **Take your reward**. A note: one reward per visit. A small note: stopping is always fine. A close ✕ means "not now". | Library, or out |
 | 3 | Library | Six meditations as cards: name, one line, tier mark, a live swatch of its colours. Choosing one begins a randomly timed sitting of 20–40 seconds. Once the secret sittings are open (§3a), three more cards sit around the six. | Session, or back to Home |
 | 4 | Session | The scene of the meditation, a timer counting down, the part's name, one sampled instruction for up to six seconds, the breath cue, and a control bar that hides after six seconds without input. The bar holds Pause, Next part, **Add time** (its label names the next step: 30 seconds, 1 minute, 5 minutes, 10 minutes, then 10 minutes at a time, up to one hour), Sound, Calm visuals, Voice and Leave. | End, or the leave sheet |
 | 5 | Leave sheet | Opened by Leave. The clock stops. **Stay** (selected first) or **Leave with the quick reward**; once a sitting is finished in this visit, **Leave with your reward**. The text says what leaving gives. | Session, or out |
@@ -27,7 +27,7 @@ The Boundary keeps the centre chest of its vault. In the Roots' tutorial, the sa
 Out means the app fades, the world resumes and the Boundary answers:
 
 - **Not now** (the ✕ on Home, before any sitting is finished): nothing is given, the chest stays locked, the Boundary stays. It asks again once the player has stepped more than three blocks away and come back. A short notice says so. After a finished sitting, not now gives the earned reward instead (§3).
-- **Quick reward** or **the better reward**: the chest opens, the practice is spat up from it, and the Boundary leaves the room.
+- **Fast** or **the better reward**: the chest opens, the practice is spat up from it, and the Boundary leaves the room.
 
 ## 3. Rewards
 
@@ -35,13 +35,13 @@ A **visit** is one opening of the Sanctuary, from the Boundary to the moment the
 
 | Outcome | How | Practice drawn from the treasure pool |
 |---|---|---|
-| Quick | Before any sitting is finished: **Quick reward** on Home, or **Leave with the quick reward** from a session, at any time | Tier 1 or 2 |
+| Quick | Before any sitting is finished: **Fast** on Home, or **Leave with the quick reward** from a session, at any time | Tier 1 or 2 |
 | Better | Once a sitting is finished in the visit: the timer of a sitting reaches zero, and then any way out of the visit (Receive, Leave with your reward, Back, not now) | Tier 3 in the Roots, tier 3 or 4 in a vault |
 | Not now | The ✕ or Back on Home, before any sitting is finished | Nothing, and no penalty |
 
 Rules:
 
-- Home shows two sparks above Meditate and one above Quick reward until a sitting is finished (#1312). The sparks suggest the relative strength of a single practice. They do not count items or guarantee a multiplier. Each group has an accessible name with the usual quality range for that chest. If no eligible practice remains in range, the pool can fall back to another quality.
+- Home labels the sparks “Reward:” and shows two above Meditate and one above Fast until a sitting is finished (#1312). The sparks suggest the relative strength of a single practice. They do not count items or guarantee a multiplier. Each group has an accessible name with the usual quality range for that chest. If no eligible practice remains in range, the pool can fall back to another quality.
 - The quick reward is always one press away on the first screen. The meditation is never required.
 - **Leaving early is always allowed and never costs anything.** Leaving an unfinished sitting gives the quick reward (when nothing is earned yet). Leaving after a finished sitting gives the better reward, never the quick one: leaving never takes an earned reward back.
 - **One reward per visit.** The first finished sitting earns the better reward. A sit again, a choice of another meditation or any later finished sitting adds nothing: the reward is given once, when the app closes. The reward is for the meditation finished first (the achievement of that meditation is recorded for it).
