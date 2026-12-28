@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {EGO_BOSS_START_Z,EGO_CHARGE_DAMAGE,EGO_MOTION_PERIOD,EGO_VOICE_HOLD_SECONDS,SeparationEncounter,separationMotion,sweptCharge,type EgoPoint} from '../src/ego/separation-encounter';
+import {EGO_BOSS_START_Z,EGO_CHARGE_DAMAGE,EGO_HEAL,EGO_LIFE,egoHealing,EGO_MOTION_PERIOD,EGO_VOICE_HOLD_SECONDS,SeparationEncounter,separationMotion,sweptCharge,type EgoPoint} from '../src/ego/separation-encounter';
 const at:EgoPoint={x:0,y:1.9,z:1000};
 const frame=(e:SeparationEncounter,p=at,positive=false)=>e.combat(1/60,p,p,positive);
 function phase(e:SeparationEncounter,state:string,p=at){
@@ -52,12 +52,21 @@ describe('Ego charge encounter',()=>{
     expect(sweptCharge(a,a,b,c,1.68)).toBeCloseTo((8-1.68)/12);
     expect(sweptCharge({...a,y:9},{...a,y:9},b,c,1.68)).toBeNull();
   });
-  it('keeps the impossible half-heart floor, regeneration and cap on reinforcements',()=>{
+  it('has ten thousand life and doubles its healing each time that life halves',()=>{
     const e=new SeparationEncounter();
-    for(let i=0;i<200;i++)expect(e.hit(300)).toBe(true);
-    expect(e.hp).toBeGreaterThan(.5);expect(e.hp).toBeLessThan(.51);
-    e.step(1);expect(e.hp).toBeGreaterThan(.53);
+    expect([EGO_LIFE,EGO_HEAL,e.life,e.hp]).toEqual([10000,20,10000,1]);
+    expect([10000,5001,5000,2500,1250,625].map(egoHealing)).toEqual([20,20,40,80,160,320]);
+    e.hit(7600);
+    const from=e.life;e.step(1);
+    expect(e.life-from).toBeCloseTo(80);
     expect(e.reinforcementCount(10,14)).toBe(2);expect(e.reinforcementCount(0,20)).toBe(0);
+  });
+  it('heals the same whatever the frame length, and fills up without passing the top',()=>{
+    const a=new SeparationEncounter(),b=new SeparationEncounter();
+    for(const e of [a,b])e.hit(9990);
+    a.step(10);for(let i=0;i<600;i++)b.step(1/60);
+    expect(a.life).toBeCloseTo(b.life,3);
+    a.step(1000);expect(a.hp).toBe(1);
   });
   it('keeps the figure-eight alternation',()=>{
     expect(separationMotion(EGO_MOTION_PERIOD).phase).toBe('opening');
@@ -68,14 +77,30 @@ describe('Ego charge encounter',()=>{
   });
 });
 
-it('keeps the first ten shots from collapsing the Ego health bar, even with heavy boosts',()=>{
-  const base=new SeparationEncounter(),boosted=new SeparationEncounter();
-  for(let i=0;i<10;i++){base.hit(3.5);boosted.hit(999);}
-  expect(base.hp).toBeGreaterThan(.95);
-  expect(boosted.hp).toBeGreaterThan(.82);
-  expect(boosted.hp).toBeLessThan(.9);
-  for(let i=0;i<300;i++)boosted.hit(999);
-  expect(boosted.hp).toBeGreaterThan(.5);
+it('barely shows a small intention',()=>{
+  const e=new SeparationEncounter();
+  for(let i=0;i<10;i++)e.hit(3.5);
+  expect(e.hp).toBeGreaterThan(.996);
+});
+
+it('cannot be finished by the strongest fire, by bombs or by one enormous hit',()=>{
+  for(const strength of [EGO_LIFE,1e9,Number.MAX_VALUE]){
+    const e=new SeparationEncounter();
+    for(let i=0;i<50;i++)e.hit(strength);
+    expect(e.life).toBeGreaterThan(0);
+    expect(e.phase).toBe('approach');
+    e.step(1);expect(e.life).toBeGreaterThan(500);
+  }
+  const e=new SeparationEncounter();
+  let low=EGO_LIFE;
+  for(let i=0;i<60*120;i++){
+    if(i%2===0)e.hit(999);
+    if(i%6===0)e.hit(100);
+    low=Math.min(low,e.life);
+    e.step(1/60);
+  }
+  expect(low).toBeGreaterThan(0);
+  const last=e.life;e.step(1);expect(e.life).toBeGreaterThan(last+300);
 });
 
 it('lifts to deliver distinct clues without stun or damage, then leaves the charge intact',()=>{
@@ -109,4 +134,20 @@ it('withdraws the clue when you leave the arena and never fires it during the fi
   for(let i=0;i<60&&e.phase==='approach';i++)frame(e,at,true);
   expect(e.phase).toBe('recoil');
   expect(e.taunt).toBeUndefined();
+});
+
+it('settles where the healing meets the fire, lower for a stronger build',()=>{
+  const held=(damage:number,rate:number)=>{
+    const e=new SeparationEncounter();
+    for(let i=0;i<60*400;i++){
+      if(Math.floor((i+1)*rate/60)>Math.floor(i*rate/60))e.hit(damage);
+      e.step(1/60);
+    }
+    return e.hp;
+  };
+  expect(held(3.5,2.7)).toBeGreaterThan(.99);
+  const strong=held(20,6),stronger=held(100,10);
+  expect(strong).toBeLessThan(.3);
+  expect(stronger).toBeLessThan(strong);
+  expect(stronger).toBeGreaterThan(0);
 });

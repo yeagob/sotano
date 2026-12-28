@@ -1,6 +1,6 @@
 // Seven-by-seven, hand-pixelled silhouettes; each hex pair is one seven-bit row.
 // Render in inherited ink rather than an emoji font: the silhouette survives grayscale.
-import { fmtStat, statLabel, type StatName } from '../core/stats';
+import { BASE_STATS, fmtStat, statLabel, type StatName } from '../core/stats';
 import { fmtNum, t } from '../i18n';
 import type { StatModSpec } from '../items/types';
 
@@ -91,6 +91,12 @@ export function statLegendRow(stat: StatName, value: number, previous?: number):
     ? `<span class="stat-before">${escape(fmtStat(stat, previous))} → </span><b class="stat-now">${now}</b>${delta ? ` <small>(${escape(delta)})</small>` : ''}`
     : now;
   return `<div class="stat-entry${changed ? ' stat-changed' : ''}"><dt><span class="stat-legend-icon" aria-hidden="true">${statGlyph(stat)}</span><span class="stat-label">${escape(statLabel(stat))}</span></dt><dd>${values}</dd></div>`;
+}
+
+export function percentMod(m: StatModSpec): string {
+  if (m.layer === 'final') return formattedMod(m);
+  const percent = 100 * (m.layer === 'mul' ? m.value - 1 : m.value / BASE_STATS[m.stat]);
+  return t('unit.percent', { n: (percent > 0 ? '+' : '') + fmtNum(percent) });
 }
 
 export function formattedMod(m: StatModSpec): string {

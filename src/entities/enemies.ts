@@ -20,7 +20,7 @@ import { type ModelPart, birthHp, type Enemy, type EnemyCtx, type EnemyDef, type
 import type { Pickup, PickupType } from './pickups';
 import { shellHit, shellStart, type ShellState } from '../enemies/shell';
 import { hostile, type Actor } from './actors';
-import { bodyScale, grownScale, imaginationHpAfterHit, isImaginationBeing, setScale, shrunkScale, transcendProgress } from './growth';
+import { bodyScale, grownScale, imaginationHpAfterHit, isImaginationBeing, setScale, shrunkScale, stepOf as growthStep, transcendProgress } from './growth';
 import { ASCENT_RISE, HOLD_SECONDS, BLOOM_SECONDS, Transcendence, TRANSCEND_SECONDS } from '../render/transcendence';
 import { stepDash } from '../enemies/vault';
 import { boxHits, freeBody, moveBody } from '../physics/voxel-collide';
@@ -449,6 +449,12 @@ export class Enemies {
   /** The hazards of this set's projections (the sky's set has its own; SkyHost.hazards reads it). */
   get hazardField(): Hazards { return this.hazards; }
 
+  rehome(room: number) {
+    for (const e of this.list) e.room = room;
+    for (const p of this.projectiles) p.room = room;
+    this.hazards.rehome(room);
+  }
+
   /** Drops the hazards of every actor of the active realm (a passage between worlds). */
   clearHazards() {
     for (const a of this.host.actors()) this.hazards.clear(a.id);
@@ -485,9 +491,9 @@ export class Enemies {
     }
   }
 
-  grow(e: Enemy) { setScale(e, grownScale(e.scale)); }
+  grow(e: Enemy) { setScale(e, grownScale(e.scale, growthStep(e))); }
 
-  shrink(e: Enemy) { setScale(e, shrunkScale(e.scale)); }
+  shrink(e: Enemy) { setScale(e, shrunkScale(e.scale, growthStep(e))); }
 
   /** Attacks on the field and hostile projectiles in the air (the sandbox duel measures them). */
   pressure() { return { hazards: this.hazards.size, projectiles: this.projectiles.length }; }

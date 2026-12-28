@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { Enemies, type EnemyHost } from '../src/entities/enemies';
 import { birthHp } from '../src/enemies/types';
-import { GROWTH_MAX, GROWTH_STEP, restoreScale, transcendProgress } from '../src/entities/growth';
+import { GROWTH_MAX, setScale, transcendProgress } from '../src/entities/growth';
 import { CREATURES } from '../src/content/creatures';
 import type { Actor } from '../src/entities/actors';
 import { TouchRouter } from '../src/combat/touch-router';
@@ -45,17 +45,18 @@ const wiring = (en: Enemies) => Object.assign(Object.create(Game.prototype), {
 const love = (g: { intentTouch: (...a: unknown[]) => boolean }, id: number) => g.intentTouch(id, 4, 0, 0, 'intent', 'intent', 'positive', true);
 
 describe('beings of imagination transcend (#1315)', () => {
-  it.each(CREATURES.map(d => [d.id, d] as const))('%s keeps its size and hitbox through eight impacts, gives its reward once and leaves', (_, def) => {
+  it.each(CREATURES.map(d => [d.id, d] as const))('%s keeps its size and hitbox through three impacts, gives its reward on the third and leaves on the fourth', (_, def) => {
     const h = host(), en = new Enemies(new THREE.Scene(), h), g = wiring(en), e = being(en, def);
     en.update(1 / 60);
     const view = en.viewOf(e.id)!;
-    for (let n = 1; n < 8; n++) {
+    for (let n = 1; n <= 3; n++) {
       love(g, e.id);
       en.update(1);
       expect([e.body.hw, e.body.h]).toEqual([def.size[0], def.size[1]]);
       expect(view.group.scale.x).toBeCloseTo(1);
-      expect(view.transcendence!.progress).toBeCloseTo(n / 8, 1);
-      expect(g.dropCreatureGrowthGift).not.toHaveBeenCalled();
+      expect(view.transcendence!.progress).toBeCloseTo(n / 3, 1);
+      expect(g.dropCreatureGrowthGift).toHaveBeenCalledTimes(n === 3 ? 1 : 0);
+      expect(e.alive).toBe(true);
     }
     love(g, e.id);
     expect(g.dropCreatureGrowthGift).toHaveBeenCalledTimes(1);
@@ -65,6 +66,7 @@ describe('beings of imagination transcend (#1315)', () => {
     expect(h.died).not.toHaveBeenCalled();
     expect(h.cue).toHaveBeenCalledTimes(1);
     en.update(BLOOM_SECONDS + HOLD_SECONDS - 0.01);
+    expect(h.cue).toHaveBeenCalledTimes(1);
     expect(en.viewOf(e.id)).toBe(view);
     expect(view.transcendence!.progress).toBe(1);
     en.update(TRANSCEND_SECONDS);
@@ -72,9 +74,20 @@ describe('beings of imagination transcend (#1315)', () => {
     expect(view.group.parent).toBeNull();
   });
 
+  it('a step back after the full evolution cannot earn a second reward', () => {
+    const en = new Enemies(new THREE.Scene(), host()), g = wiring(en), e = being(en);
+    for (let n = 0; n < 3; n++) love(g, e.id);
+    g.intentTouch(e.id, 4, 0, 0, 'cut', 'sword', 'negative', true);
+    love(g, e.id);
+    expect([e.alive, transcendProgress(e)]).toEqual([true, 1]);
+    expect(g.dropCreatureGrowthGift).toHaveBeenCalledTimes(1);
+    love(g, e.id);
+    expect(e.alive).toBe(false);
+  });
+
   it('rises as light, never grows', () => {
     const motes: MoteSpec[] = [], en = new Enemies(new THREE.Scene(), host(motes)), g = wiring(en), e = being(en);
-    for (let n = 0; n < 8; n++) love(g, e.id);
+    for (let n = 0; n < 4; n++) love(g, e.id);
     const view = en.viewOf(e.id)!, y = view.group.position.y;
     for (let t = 0; t < TRANSCEND_SECONDS - 0.1; t += 1 / 30) { en.update(1 / 30); expect(view.group.scale.x).toBeCloseTo(1); }
     expect(view.group.position.y).toBeGreaterThan(y + 0.5);
@@ -85,24 +98,24 @@ describe('beings of imagination transcend (#1315)', () => {
 
   it('a negative impact takes one step back and uncovers the hurt face', () => {
     const en = new Enemies(new THREE.Scene(), host()), g = wiring(en), e = being(en);
-    for (let n = 0; n < 6; n++) love(g, e.id);
+    for (let n = 0; n < 2; n++) love(g, e.id);
     en.update(2);
     const t = en.viewOf(e.id)!.transcendence!;
-    expect(t.progress).toBeCloseTo(0.75, 2);
+    expect(t.progress).toBeCloseTo(2 / 3, 2);
     g.intentTouch(e.id, 4, 0, 0, 'cut', 'sword', 'negative', true);
     en.creatureIntention(e, false);
-    expect(transcendProgress(e)).toBeCloseTo(0.625);
+    expect(transcendProgress(e)).toBeCloseTo(1 / 3);
     for (let k = 0; k < 18; k++) en.update(1 / 60);
     expect(t.progress).toBeLessThan(0.25);
     for (let k = 0; k < 120; k++) en.update(1 / 60);
-    expect(t.progress).toBeCloseTo(0.625, 2);
+    expect(t.progress).toBeCloseTo(1 / 3, 2);
   });
 
-  it('an old save at full size waits one impact away from its form, at birth size', () => {
+  it('a save at full growth keeps the evolved form at birth size, and one impact lets it go without a second gift', () => {
     const en = new Enemies(new THREE.Scene(), host()), g = wiring(en), e = being(en);
-    restoreScale(e, GROWTH_MAX);
+    setScale(e, GROWTH_MAX);
     e.tags.add('growth-gifted');
-    expect(e.scale).toBe(GROWTH_MAX - GROWTH_STEP);
+    expect(transcendProgress(e)).toBe(1);
     expect(e.body.hw).toBe(e.spec.size[0]);
     love(g, e.id);
     expect(e.alive).toBe(false);
@@ -113,7 +126,7 @@ describe('beings of imagination transcend (#1315)', () => {
     const spawned: { scale: number; tags: Set<string> }[] = [], en = new Enemies(new THREE.Scene(), host());
     let id = 0;
     const life = new HabitatLife({
-      spawn: (_f, _k, _a, _x, _y, _z, scale, tags) => { spawned.push({ scale, tags }); const e = being(en, CREATURES[0]!, ++id); e.tags = tags; restoreScale(e, scale); return e; },
+      spawn: (_f, _k, _a, _x, _y, _z, scale, tags) => { spawned.push({ scale, tags }); const e = being(en, CREATURES[0]!, ++id); e.tags = tags; setScale(e, scale); return e; },
       remove: e => en.dissolve(e), unhide: () => {},
     });
     life.add('t0', [{ key: '0:0', def: 'wonder', social: 'solo', ch: { song: 5 }, seed: 1, cx: 0, cz: 0, r: 3, y: 0, box: [-5, -5, 5, 5], stops: [], starts: [[0, 0, 0]] } as never]);

@@ -6,8 +6,8 @@ export interface TranscendedForm { group: THREE.Object3D; dispose: () => void }
 export type TranscendedFactory = () => TranscendedForm;
 export type FormLoader = (id: string) => Promise<TranscendedFactory | null>;
 
-export const BLOOM_SECONDS = 0.5;
-export const HOLD_SECONDS = 1.3;
+export const BLOOM_SECONDS = 0.35;
+export const HOLD_SECONDS = 0.45;
 export const ASCENT_SECONDS = 1.9;
 export const TRANSCEND_SECONDS = BLOOM_SECONDS + HOLD_SECONDS + ASCENT_SECONDS;
 export const ASCENT_RISE = 0.9;

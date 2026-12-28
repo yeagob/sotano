@@ -43,10 +43,10 @@ describe('the isolated ego cave runtime',()=>{
     const restored=new EgoRealmRuntime({seed:123,scene:new THREE.Scene(),view,actors:adapter,spawnBudget:20,saved});fill(restored,0);
     expect(actors.has('0:0')).toBe(false);expect(actors.get('0:1')?.health).toBe(37);restored.dispose();
   });
-  it('does not spawn ordinary roster in final chunk; prevents positive intentions and bombs only through cave adapter',()=>{
+  it('does not spawn ordinary roster in final chunk; prevents positive intentions and positive bombs only through cave adapter',()=>{
     const {runtime,spawned}=fixture();fill(runtime,31*32+4);
     expect(spawned.some(s=>s.chunk===31)).toBe(false);expect(runtime.allowsIntention('positive')).toBe(false);
-    expect(runtime.allowsIntention('negative')).toBe(true);expect(runtime.allowsBomb()).toBe(false);runtime.dispose();
+    expect(runtime.allowsIntention('negative')).toBe(true);expect(runtime.allowsBomb('negative')).toBe(true);expect(runtime.allowsBomb('positive')).toBe(false);runtime.dispose();
   });
   it('honours dry walkable anchors and solid floor in actual cave formula',()=>{
     const {runtime}=fixture();for(const index of [0,1,9,20,30])for(const a of egoCaveChunk(123,index).spawns){

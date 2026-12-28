@@ -516,12 +516,15 @@ describe('the connected Ego route', () => {
     expect(live.egoPhase.phase).toBe('cave');
     expect(live.egoEnemies.list.length).toBeGreaterThan(0);
     expect(live.egoRuntime.allowsIntention('positive')).toBe(false);
-    expect(live.egoRuntime.allowsBomb()).toBe(false);
+    expect(live.egoRuntime.allowsBomb('positive')).toBe(false);
+    expect(live.egoRuntime.allowsBomb('negative')).toBe(true);
+    live.player.bombs=7;
     const b=live.player.body;b.z=35.5;b.onGround=true;
     const cave=g.snapshot()!;
     const restored=decodeRunSnapshot(encodeRunSnapshot(cave));
     expect(restored?.ego?.position?.[2]).toBe(35.5);
     expect(restored?.ego?.phase).toBe('cave');
+    expect(restored?.player.bombs).toBe(7);
     expect(restored?.rooms.depth).toBe(9);
     const next=await world(memoryStore());
     expect(next.g.resume(restored!)).toEqual({ok:true});

@@ -274,7 +274,7 @@ describe('the wiring of shots in Game (#102)', () => {
     const e = creature(en, 56, 1, CREATURE_BY_ID.get('mossling')!);
     e.hp = e.maxHp;
     const rig = en.viewOf(e.id)!.rig!;
-    for (let n = 0; n < 7; n++) {
+    for (let n = 0; n < 2; n++) {
       g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
       en.update(1 / 60);
       expect(rig.mood).toBe('happy');
@@ -285,6 +285,8 @@ describe('the wiring of shots in Game (#102)', () => {
     expect(h.cue).toHaveBeenCalledWith('creatureJoy', e.body.x, e.body.y + e.body.h * 0.6, e.body.z);
     en.update(1 / 60);
     expect(rig.mood).toBe('happy');
+    g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
+    expect(e.alive).toBe(false);
     expect(g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true)).toBe(false);
     expect(h.cue).toHaveBeenCalledTimes(1);
     expect(g.dropCreatureGrowthGift).toHaveBeenCalledTimes(1);
@@ -307,7 +309,7 @@ describe('the wiring of shots in Game (#102)', () => {
       dropImaginationGrowthGifts: (Game.prototype as any).dropImaginationGrowthGifts,
     });
     g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
-    expect(e.alive).toBe(false);
+    expect(e.scale).toBe(3);
     expect(chance).toHaveBeenCalledTimes(2);
     expect(add).toHaveBeenCalledTimes(2);
     expect(add.mock.calls[0][0]).toBe('flask');
@@ -440,7 +442,7 @@ describe('three player impacts and a smooth creature release (#1279)', () => {
     expect(e.hp).toBeCloseTo(e.maxHp * 2/3);
     g.intentTouch(e.id, 100, 0, 0, 'intent', 'intent', 'positive', true);
     expect(e.hp).toBe(e.maxHp);
-    expect(e.scale).toBe(1.25);
+    expect(e.scale).toBeCloseTo(1 + 2 / 3);
     for (let hit = 1; hit <= 3; hit++) {
       g.hurtEnemy(e, 100, 0, 0, { polarity: 'negative', warm: true }, null, true);
       expect(e.alive).toBe(hit < 3);
