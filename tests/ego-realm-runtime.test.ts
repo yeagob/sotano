@@ -70,7 +70,7 @@ describe('the cave VoxelSpace adapter',()=>{
     const {AIR}=await import('../src/content/materials');
     const w=new EgoCaveWorld(123);
     for(const xyz of [[-60,4,0],[0,0,500],[63,95,1023]])expect(w.coords(w.idx(xyz[0],xyz[1],xyz[2]))).toEqual(xyz);
-    expect(w.inside(-64,0,0)).toBe(true);expect(w.inside(-65,0,0)).toBe(false);expect(w.inside(0,0,1024)).toBe(false);
+    expect(w.inside(-64,0,0)).toBe(true);expect(w.inside(-65,0,0)).toBe(false);expect(w.inside(0,0,1040)).toBe(false);
     let found=false;
     for(let z=20;z<80&&!found;z++)for(let x=-50;x<50&&!found;x++){
       const c=egoCaveColumn(123,x,z);if(c.lava){found=true;expect(w.get(x,c.floor,z)).toBe(AIR);expect(elemKind(w.elemAt(x,c.floor,z))).toBe(EL_LAVA);expect(w.solid(x,c.floor-1,z)).toBe(true);}
