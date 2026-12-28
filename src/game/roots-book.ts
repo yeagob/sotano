@@ -372,6 +372,16 @@ export class RootsBook {
     return shown;
   }
 
+  unseen(room: string): boolean {
+    if (this.here === undefined) return !this.inView(room);
+    return room !== this.here && (!this.layout.sight[this.here]!.includes(room) || !this.inView(room));
+  }
+
+  lessonDone(room: string): boolean {
+    const ring = this.layout.ring;
+    return this.shownPage > 1 || (ring.filter(r => this.visited.has(r)).length >= ring.length - 1 && (room === this.layout.door || this.visited.has(room)));
+  }
+
   /** The number the page stone shows (PAGES §4): the start room's page, or null on a tutorial page. */
   pageStone(): number | null {
     const page = this.wallPage(this.layout.start);

@@ -47,6 +47,16 @@ describe('the chalk lessons of floor 0', () => {
     }
   });
 
+  it('wipes a room and draws it again', () => {
+    const { chalk } = lessons(), shown = () => chalk.stats.find(s => s.key === 'roots-bridge')!.shown, before = shown();
+    chalk.setRoom('roots-bridge', false, START);
+    chalk.update(1, START);
+    expect(shown()).toBe(0);
+    expect(chalk.openSquares('roots-bridge')).toBe(0);
+    chalk.setRoom('roots-bridge', true, START);
+    expect(shown()).toBe(before);
+  });
+
   it('has a lesson for each basic action, whichever way the player walks', () => {
     const { chalk, room, hidden } = lessons();
     expect(room('roots-hall')).toBeDefined();

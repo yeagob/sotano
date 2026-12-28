@@ -5,7 +5,7 @@ export const EN_EGO: EgoNarrationCatalog = {
   title: 'The Illusion of Separation',
   progress: '{n} / {total}',
   continue: 'Into the light',
-  closing: 'Nothing here needed to be broken. I can let go now. The light is the same on either side.',
+  closing: 'Nothing here needed to be broken. I can let go now. The light is the same on either side of the dream.',
   beats: [
     ['You have come a long way to stand this close. I thought the spikes would keep you away.', 'What will you do with this moment?', 'Stand here.', 'Here is enough.', 'Look around.', 'There is room to look.'],
     ['A journey begins before you can see where it leads.', 'What makes the first step possible?', 'Somewhere to put my foot.', 'Something solid.', 'A gap to go through.', 'Something open.'],
@@ -15,7 +15,7 @@ export const EN_EGO: EgoNarrationCatalog = {
     ['When the deep rooms closed behind you, the way ahead was still there, even out of sight.', 'Where will you put your attention?', 'On what comes next.', 'The next move is still yours.', 'On how far I came.', 'You can see the distance without going back.'],
     ['You reached the Shadow and it did not have to stay your enemy.', 'Which part of that will you keep?', 'I stopped pushing.', 'The room did not close when you stopped.', 'I got close enough.', 'Closeness showed something distance did not.'],
     ['There was ice above and fire below. You found ground between them.', 'Where would you look now?', 'Up, toward the ice.', 'There is light in the ice, too.', 'Along the ground.', 'The ground can be a thread through both.'],
-    ['Each spike told me it was the last thing keeping me safe. Then another one said the same.', 'What do you see between them?', 'Something that moves.', 'You can look at it without making it stop.', 'An empty space.', 'Even a small space can be enough.'],
+    ['I wanted you to stay asleep. Each spike told me it was the last thing keeping me safe.', 'What do you see between them?', 'Something that moves.', 'You can look at it without making it stop.', 'An empty space.', 'Even a small space can be enough.'],
     ['I thought there had to be a wall between us for either of us to be here. I cannot find it now.', 'How will you meet what comes next?', 'With my eyes open.', 'Then watch where the light comes from.', 'One breath at a time.', 'There is no need to race the light.'],
   ],
   milestones: {
