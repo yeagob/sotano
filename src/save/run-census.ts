@@ -78,6 +78,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   egoScene: D(VIEW), egoCollapse: R('from the saved Shadow chamber and seed'),
   egoRuntime: S('only deterministic slot deaths and normalized live positions/health'),
   egoWorld: R('authored cave geometry plus sparse edits in the Ego checkpoint'), egoEnemies: R('the active cave slots'),
+  egoFlow: R('bounded lava flow, settled again from the restored cave edits'), egoFlowView: D(VIEW),
   egoBlocks: D('native cave loose cubes, immediate pickups and crack views'),
   egoBlasts: D('bounded cave-only pending practice blasts; never replayed'),
   egoSteer: R('cave-local safe approach paths, invalidated by changed terrain'),
