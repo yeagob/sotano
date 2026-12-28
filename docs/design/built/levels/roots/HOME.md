@@ -31,7 +31,7 @@ The owner found the first sight of the house overloaded (2026-12-28), so each ro
 - **`first`**, the first lap: the round doorways, the lamps and fires, one or two pieces that say what the room is, the storeroom's ceiling, and the chalk.
 - **`full`**, from the second lap: every piece, and no chalk but the golden arrows of the hall.
 
-Those five arrows stay in every run and lap (`lasting` in `chalk-lessons.ts`; owner, 2026-12-28): four on the walls and one on the floor, all towards the quiet room, on the player's right when the run starts. The footprints and the words go with the lesson.
+Those three arrows stay in every run and lap (`lasting` in `chalk-lessons.ts`; owner, 2026-12-28): one on each side of the arch to the quiet room and one on the floor before it, on the player's right when the run starts. The footprints and the words go with the lesson.
 
 A room's lesson is over (`RootsBook.lessonDone`) once the player has entered it and nine of the ten rooms of the ring, whichever way they walk, or once the walls show page 2. It then changes when nobody can see it (`RootsBook.unseen`): never the room the player stands in. So the house is dressed when the lap ends. Every run of the easy layout is `full`.
 

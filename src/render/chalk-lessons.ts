@@ -127,8 +127,6 @@ const LESSONS: Readonly<Partial<Record<RoomKey, readonly ChalkMark[]>>> = {
     ...trail(['W', 5.7, 3.5, 5]),
     floor('W', 1.3, 3.5, 2.6, 1.2, s => { s.text(t('chalk.sign'), 1.3, 0.2, 0.22); }),
     floor('W', 1, 3.5, 1.4, 1.1, ahead, SIGNPOST),
-    wall('S', 2, 3.2, 0, 2.6, 0.9, pointer(-1), SIGNPOST),
-    wall('N', 2, 4.02, 7, 2.6, 0.9, pointer(1), SIGNPOST),
     wall('E', 0, 2, 0.9, 1.7, 1, pointer(-1), SIGNPOST),
     wall('E', 0, 2, 6.1, 1.7, 1, pointer(1), SIGNPOST),
   ],

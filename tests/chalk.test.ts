@@ -62,7 +62,7 @@ describe('the chalk lessons of floor 0', () => {
     for (const r of f.rooms) chalk.setRoom(roomKeyOf(r), false, START);
     for (const s of chalk.stats) {
       const left = chalkLesson(s.key).filter((_, i) => !s.hidden.includes(i));
-      expect(left, s.key).toHaveLength(s.key === 'roots-hall' ? 5 : 0);
+      expect(left, s.key).toHaveLength(s.key === 'roots-hall' ? 3 : 0);
       for (const m of left) expect(m).toMatchObject({ tone: 'light.gold', lasting: true });
     }
   });
