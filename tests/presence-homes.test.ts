@@ -47,7 +47,8 @@ const within = ({ area: a }: HomeSite) => (x: number, y: number, z: number) => x
 
 describe('the ten homes of the Presences', () => {
   it('begins with generation 66 and gives each Presence exactly one home', () => {
-    expect(GEN_VERSION).toBe(HOMES_GENERATION);
+    expect(HOMES_GENERATION).toBe(66);
+    expect(usesHomes(GEN_VERSION)).toBe(true);
     expect([usesHomes(65), usesHomes(66)]).toEqual([false, true]);
     expect(homeSites(terrain(42, 65))).toEqual([]);
     expect(homeSites(null)).toEqual([]);
