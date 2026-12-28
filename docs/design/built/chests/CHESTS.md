@@ -43,6 +43,14 @@ No free-standing room chest from the chest table is placed on the roots. The roo
 
 The vault's centre holds one chest, the practice of the room, kept by the Boundary: it opens through the Boundary's meditation app, not for keys (see [MEDITATION-APP.md](../presences/MEDITATION-APP.md)). The pedestals on the ring around it hold nothing.
 
+## Luck and your build
+
+Luck helps the build the player is growing (issue #1305). When a room chest or a Sanctuary chest outside floor 0 draws a practice, the game looks at the practices held and finds the most complete family: bombs, meals, potions, destruction, force or fire rate. A signature practice of a family counts two points and a related one counts one; extra copies add nothing. A family counts from four points, and the most complete one, in proportion to its size, comes first.
+
+With a family growing, the practice drawn has a 10 percent chance, plus 5 percentage points per point of luck, up to 50 percent, to change for another of that family **with the same stars**. If the family has none left with those stars, the next growing family is tried; with none, the practice drawn stays. A practice drawn that already belongs to the family stays too. The help changes the direction of a run, not its power.
+
+Reserved practices, pedestals, bosses, the chests of floor 0 and the gifts of the presences do not take part. The seed, the generation and the saves do not change: the build is read from what is held.
+
 ## Where chests may stand
 
 A chest is placed only on a plain floor tile with clear air above. It never stands in the three tiles in front of any door, never in the centre where projections appear, and never beside a pedestal, a key spot or the hole. Nothing may be in the layers above it. So a chest never blocks a door, a spawn, a pedestal or the way down. The random choice of place has its own stream, so an existing room does not change when chests are added.
@@ -56,4 +64,4 @@ The twelve Diamond Castle chests use the same authored mesh faces, UVs and light
 - The old design text cited a generator version of 5. The number is a release counter in the code, not a design fact; this document does not keep it.
 - The keys that open chests are described in [KEYS.md](KEYS.md).
 
-Code: `src/world/floor.ts` (placing pedestal, room and sanctuary chests; the free spots), `src/content/tables/chests.ts` (the lock table, the contents table, the rare practice chance, the practice share), `src/game/game.ts` (opening, the spits, the rare practice), `src/entities/chests.ts` and `src/render/chest-model.ts` (the model), `src/content/materials.ts` (the chest blocks are unbreakable).
+Code: `src/world/floor.ts` (placing pedestal, room and sanctuary chests; the free spots), `src/content/tables/chests.ts` (the lock table, the contents table, the rare practice chance, the practice share), `src/content/tables/builds.ts` (the build families and their numbers), `src/items/build-luck.ts` (the help), `src/game/game.ts` (opening, the spits, the rare practice), `src/entities/chests.ts` and `src/render/chest-model.ts` (the model), `src/content/materials.ts` (the chest blocks are unbreakable).

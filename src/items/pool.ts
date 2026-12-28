@@ -18,6 +18,7 @@
 // `lastRerollable` is the default pick: the most recently gained copy that can be rerolled.
 
 import type { Rng } from '../core/rng';
+import { favourBuild, type BuildFavour } from './build-luck';
 import type { GainResult, Inventory } from './inventory';
 import { isStackable, type ItemDef, type ItemInstance, type PoolName } from './types';
 
@@ -102,11 +103,17 @@ export class ItemPools {
   reservedFor(key: string): string | undefined { return this.reserved.get(key); }
 
   /** A runtime draw: never a reserved or taken item; marks it taken. `band` keeps it to those qualities. */
-  drawRuntime(pool: PoolName, rng: Rng, band?: readonly [number, number]): string {
+  drawRuntime(pool: PoolName, rng: Rng, band?: readonly [number, number], favour?: BuildFavour): string {
     const inBand = (id: string) => !band || ((this.quality.get(id) ?? 0) >= band[0] && (this.quality.get(id) ?? 0) <= band[1]);
-    const id = this.pick(pool, rng, id => !this.reservedIds.has(id) && !this.isTaken(id) && inBand(id));
+    const drawn = this.pick(pool, rng, id => !this.reservedIds.has(id) && !this.isTaken(id) && inBand(id));
+    const id = favour && drawn && !this.isOut(drawn) ? favourBuild(drawn, favour, ids => this.sameStars(pool, drawn, ids)) : drawn;
     if (id) this.taken.add(id);
     return id;
+  }
+
+  private sameStars(pool: PoolName, drawn: string, ids: readonly string[]): string[] {
+    const weights = this.weights.get(pool);
+    return ids.filter(id => (weights?.get(id) ?? 0) > 0 && !this.isOut(id) && !this.rare.has(id) && this.quality.get(id) === this.quality.get(drawn));
   }
 
   /**
