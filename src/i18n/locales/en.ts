@@ -53,7 +53,6 @@ const messages = {
   'dimension.item.brim.desc': 'Beam ×{n}!',
   'dimension.item.leviathan.name': 'TRANSFORMED!',
   'dimension.item.leviathan.desc': 'You have transformed!',
-  'intro.tagline': 'Go deeper within, break free from what holds you back, and know yourself.',
   // the browser tab title and meta description (set by applyDom; the static HTML keeps the English)
   'seo.title': 'THE ROOTS: a voxel roguelite, free in your browser',
   'seo.description': 'Free browser voxel roguelite: break cubes like Minecraft, shoot intentions like The Binding of Isaac, and go down through a cavern world like Noita. No install.',

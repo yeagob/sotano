@@ -84,6 +84,6 @@ describe('the opening cinematic (#1285)', () => {
 
   it('has the song and every voice in every language', () => {
     expect(existsSync('public/audio/intro/requiem-cade-intro.mp3')).toBe(true);
-    for (const { code } of locales()) for (const who of ['mother', ...HOME_WALK.stops.map(s => s.line.split('.').pop())]) expect(existsSync(`public/audio/intro/${code}/${who}.mp3`)).toBe(true);
+    for (const { code } of locales()) for (const who of ['mother', 'where', ...HOME_WALK.stops.map(s => s.line.split('.').pop())]) expect(existsSync(`public/audio/intro/${code}/${who}.mp3`)).toBe(true);
   });
 });
