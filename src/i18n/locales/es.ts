@@ -621,6 +621,7 @@ export const ES: Catalog = {
     'presence.vigil.lap.sanctuary': 'Aquí puedes sentarte. Quien guarda esta puerta tiene una práctica para ti.',
     'presence.vigil.lap.down': 'Quédate cuanto quieras: yo dejo la luz encendida.',
     'presence.vigil.walk.home': 'Este es tu hogar en las raíces. Aquí estás a salvo.',
+    'presence.vigil.walk.sit': 'Aquí puedes meditar. Si te quedas hasta el final, la recompensa es el doble de poderosa que la rápida.',
     'presence.vigil.walk.lap': 'Aquí te haces fuerte con cada vuelta. Date siempre una.',
     'presence.vigil.walk.walls': 'Lee lo que ponen las paredes y aprenderás mucho.',
     'presence.vigil.walk.down': 'Pero el camino es hacia abajo, para conocerte a ti mismo.',

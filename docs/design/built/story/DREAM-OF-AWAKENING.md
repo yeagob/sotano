@@ -57,11 +57,12 @@ Four cards. They play in full once per save; any key moves on and Escape closes 
 
 ### The guided walk of the opening
 
-Dictated by the owner on 2026-12-27. After falling asleep, the light on the wall becomes the Vigil, which leads the view round the house to the way down. It ends at the spawn, with the menu. Any key skips it.
+Dictated by the owner on 2026-12-27. After falling asleep, the light on the wall becomes the Vigil, which leads the view round the house to the way down. It ends at the spawn, with the menu. Any key skips it. The second line is spoken in the meditation room, where the walk slows down. Its "twice" is the tier of the practice: 1 or 2 for the quick reward, 3 or 4 for a finished meditation, and always 3 on floor 0.
 
 | Español | English |
 |---|---|
 | Este es tu hogar en las raíces. Aquí estás a salvo. | This is your home in the Roots. You are safe here. |
+| Aquí puedes meditar. Si te quedas hasta el final, la recompensa es el doble de poderosa que la rápida. | You can meditate here. Stay to the end, and the reward is twice as powerful as the quick one. |
 | Aquí te haces fuerte con cada vuelta. Date siempre una. | Here you grow stronger with every lap. Always take one. |
 | Lee lo que ponen las paredes y aprenderás mucho. | Read what the walls say and you will learn a lot. |
 | Pero el camino es hacia abajo, para conocerte a ti mismo. | But the way is down, to know yourself. |

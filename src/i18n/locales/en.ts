@@ -651,6 +651,7 @@ const messages = {
   'presence.vigil.lap.sanctuary': 'You can sit down here. The one who keeps this door has a practice for you.',
   'presence.vigil.lap.down': 'Stay as long as you like: I will leave the light on.',
   'presence.vigil.walk.home': 'This is your home in the Roots. You are safe here.',
+  'presence.vigil.walk.sit': 'You can meditate here. Stay to the end, and the reward is twice as powerful as the quick one.',
   'presence.vigil.walk.lap': 'Here you grow stronger with every lap. Always take one.',
   'presence.vigil.walk.walls': 'Read what the walls say and you will learn a lot.',
   'presence.vigil.walk.down': 'But the way is down, to know yourself.',
