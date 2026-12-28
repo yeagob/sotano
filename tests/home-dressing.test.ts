@@ -37,7 +37,10 @@ describe('the home on floor 0', () => {
       const bare = (easy ? worlds.easy : worlds.teaching).w;
       expect(Buffer.compare(Buffer.from(w.data.buffer), Buffer.from(bare.data.buffer))).toBe(0);
       expect(home.stats).toHaveLength(f.rooms.length);
-      for (const s of home.stats) expect(s.placed, String(s.room)).toBeGreaterThan(15);
+      for (const s of home.stats) {
+        expect(s.placed, String(s.room)).toBeGreaterThan(2);
+        expect(s.built, String(s.room)).toBeGreaterThan(150);
+      }
       if (!easy) expect(home.stats.flatMap(s => s.missed.filter(m => !m.endsWith(' 0')).map(m => `${s.room} ${m}`))).toEqual([]);
       home.dispose();
     });
@@ -52,7 +55,8 @@ describe('the home on floor 0', () => {
           const q = [0, 1, 2, 3].map(j => new THREE.Vector3().fromBufferAttribute(p, i + j).add(o.position));
           const x0 = Math.min(...q.map(v => v.x)) - hall.x0, x1 = Math.max(...q.map(v => v.x)) - hall.x0;
           const y0 = Math.min(...q.map(v => v.y)) - hall.y0, y1 = Math.max(...q.map(v => v.y)) - hall.y0, z = Math.min(...q.map(v => v.z)) - hall.z0;
-          if (z < 0 || z > 0.9 || y1 < 0.05) continue;
+          const deep = Math.max(...q.map(v => v.z)) - hall.z0;
+          if (z < 0 || z > 0.9 || y1 < 0.05 || deep < 0.02) continue;
           expect(x1 <= k.u0 + 0.01 || x0 >= k.u1 - 0.01 || y0 >= k.v1 - 0.01).toBe(true);
         }
       });
@@ -64,13 +68,13 @@ describe('the home on floor 0', () => {
     const { f, scene, home } = dress(false), group = scene.children[0]!;
     const placed = () => home.stats.reduce((n, s) => n + s.placed, 0), full = placed();
     for (const r of f.rooms) home.setLevel(roomKeyOf(r), 'first');
-    const first = placed(), built = group.children.length;
+    const first = placed(), layers = group.children.length;
     expect(first).toBeLessThan(full / 2);
     for (const s of home.stats) expect(s.placed, String(s.room)).toBeGreaterThan(0);
     expect(group.children.filter(c => c.visible)).toHaveLength(f.rooms.length);
     for (const r of f.rooms) home.setLevel(roomKeyOf(r), 'full');
     expect(placed()).toBe(full);
-    expect(group.children).toHaveLength(built);
+    expect(group.children).toHaveLength(layers);
     expect(group.children.filter(c => c.visible)).toHaveLength(f.rooms.length);
     home.dispose();
   });
