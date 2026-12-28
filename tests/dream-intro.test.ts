@@ -75,6 +75,17 @@ describe('the opening cinematic (#1285)', () => {
     expect(s.running).toBe(true);
   });
 
+  it('keeps waiting for the press once the speaker is touched', () => {
+    const s = new DreamStart();
+    s.wait();
+    for (let i = 0; i < 600; i++) s.step(1 / 60, true, true);
+    expect(s.asking).toBe(true);
+    expect(s.running).toBe(false);
+    s.press();
+    s.step(1 / 60, true, true);
+    expect(s.running).toBe(true);
+  });
+
   it('starts after a press even if the sound never comes', () => {
     const s = new DreamStart();
     s.press();

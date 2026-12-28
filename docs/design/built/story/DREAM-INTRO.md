@@ -44,7 +44,7 @@ Every time the page loads, before the menu. Never on New Game, Continue, a new r
 Browsers may block sound until the player presses something. The game tries first:
 
 - If the browser allows sound, the eyes open by themselves.
-- If not, the screen stays dark, as with closed eyes, with one line: "Press any key or button" ("Tap to begin" on touch). That press opens the eyes, with sound. The next one skips.
+- If not, the screen stays dark, as with closed eyes, with a button framed by roots, "Comenzar" / "Start" (owner, 2026-12-28), and a speaker under it. The speaker turns the music and the effects on and off, the same two switches as the menu. It is the only other place to press: anywhere else, any key or any controller button opens the eyes, with sound. The next press skips.
 - If the sound does not come within 2 s of the press, the picture plays without it.
 
 The sandbox, a sky debug start and the Ego scratch have none. An automated browser (`navigator.webdriver`) has none either, so captures reach the menu; `?dream` turns it on there. A release's news opens after it.
@@ -64,4 +64,4 @@ Made offline with Gemini, as the Sanctuary's are, one clip per line and language
 
 ## 7. Code
 
-`src/content/dream-intro.ts` (the timing), `src/game/dream-intro.ts` (the overlay and its subtitles), `src/render/dream-bedroom.ts` (the bedroom, the eyelids and the flame), `src/audio/dream-audio.ts` (the song and the voices), `src/game/vigil-lap.ts` (`HOME_WALK`, the walk), `Game.dreamFrame` (when it plays and ends). Files: `public/audio/intro/`. Tests: `tests/dream-intro.test.ts`.
+`src/content/dream-intro.ts` (the timing), `src/game/dream-intro.ts` (the overlay and its subtitles), `src/game/dream-gate.ts` and `src/render/root-frame.ts` (the start button and its frame), `src/render/dream-bedroom.ts` (the bedroom, the eyelids and the flame), `src/audio/dream-audio.ts` (the song and the voices), `src/game/vigil-lap.ts` (`HOME_WALK`, the walk), `Game.dreamFrame` (when it plays and ends). Files: `public/audio/intro/`. Tests: `tests/dream-intro.test.ts`.

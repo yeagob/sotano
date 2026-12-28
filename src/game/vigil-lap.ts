@@ -38,7 +38,7 @@ export const HOME_WALK: LapScript = {
     { at: 4.8, for: 6.2, view: 5.25, line: 'presence.vigil.walk.sit' },
     { at: 11.4, for: 4.6, view: 11, line: 'presence.vigil.walk.lap' },
     { at: 16.6, for: 5, view: 16.5, line: 'presence.vigil.walk.walls' },
-    { at: 25, for: 5, view: 29.5, line: 'presence.vigil.walk.down' },
+    { at: 24.9, for: 6.4, view: 29.5, line: 'presence.vigil.walk.down' },
     { at: 31.5, for: 4, view: 35.5, line: 'presence.vigil.walk.hole' },
     { at: 36.1, for: 5.8, view: 42.5, line: 'presence.vigil.walk.practices' },
   ],

@@ -65,7 +65,7 @@ Dictated by the owner on 2026-12-27. After falling asleep, the light on the wall
 | Aquí puedes meditar. Si te quedas hasta el final, la recompensa es el doble de poderosa que la rápida. | You can meditate here. Stay to the end, and the reward is twice as powerful as the quick one. |
 | Aquí te haces fuerte con cada vuelta. Date siempre una. | Here you grow stronger with every lap. Always take one. |
 | Lee lo que ponen las paredes y aprenderás mucho. | Read what the walls say and you will learn a lot. |
-| Pero el camino es hacia abajo, para conocerte a ti mismo. | But the way is down, to know yourself. |
+| Pero el camino es hacia abajo, para adentrarte en el subconsciente y profundizar en tu sueño. | But the way is down, into the subconscious and deeper into your dream. |
 | Aquí está el agujero. Se abre ante ti. | Here is the hole. It opens before you. |
 | No te olvides de cultivar las prácticas del camino. Te harán más fuerte cada vez. | Remember to cultivate the practices of the way. They will make you stronger each time. |
 

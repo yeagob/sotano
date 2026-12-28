@@ -1,11 +1,15 @@
 import type * as THREE from 'three';
 import { DreamAudio } from '../audio/dream-audio';
+import { isMuted, setMuted } from '../audio/mix';
 import { audioContext, unlockAudio } from '../audio/sfx';
 import { DreamClock, DreamStart, dreamFrame, DREAM, type DreamFrame } from '../content/dream-intro';
 import { locale, t, type MessageKey } from '../i18n';
 import { activeDevice } from '../input/input';
 import { DreamBedroom } from '../render/dream-bedroom';
+import { dreamGate } from './dream-gate';
 import './dream-intro.css';
+
+const quiet = () => isMuted('music') && isMuted('sfx');
 
 export class DreamIntro {
   private readonly start = new DreamStart();
@@ -14,7 +18,7 @@ export class DreamIntro {
   private readonly view: DreamBedroom;
   private readonly root = document.createElement('div');
   private readonly line = document.createElement('p');
-  private readonly startLine = document.createElement('p');
+  private readonly gate = dreamGate();
   private readonly skipLine = document.createElement('p');
   private shown: MessageKey | null = null;
   private walkLine: MessageKey | null = null;
@@ -33,11 +37,18 @@ export class DreamIntro {
     this.root.dataset.menu = '';
     this.line.className = 'line';
     this.line.setAttribute('role', 'status');
-    this.startLine.className = 'start';
-    this.startLine.textContent = t(touch ? 'dream.start.touch' : 'dream.start');
+    this.gate.sound.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      this.start.wait();
+      const mute = !quiet();
+      setMuted('music', mute);
+      setMuted('sfx', mute);
+      this.showSound();
+    });
+    this.showSound();
     this.skipLine.className = 'skip';
     this.skipLine.textContent = t(touch ? 'dream.skip.touch' : 'dream.skip');
-    this.root.append(this.line, this.startLine, this.skipLine);
+    this.root.append(this.line, this.gate.root, this.skipLine);
     this.root.addEventListener('pointerdown', () => this.press());
     this.root.addEventListener('pointerup', unlockAudio);
     this.root.addEventListener('touchend', e => { e.preventDefault(); unlockAudio(); }, { passive: false });
@@ -68,6 +79,13 @@ export class DreamIntro {
     removeEventListener('keydown', this.onKey, true);
     removeEventListener('keyup', this.onKeyUp, true);
     this.released();
+  }
+
+  private showSound() {
+    const off = quiet();
+    this.gate.sound.classList.toggle('muted', off);
+    this.gate.sound.setAttribute('aria-pressed', String(!off));
+    this.gate.sound.setAttribute('aria-label', t(off ? 'sanctuary.sound.off' : 'sanctuary.sound.on'));
   }
 
   press() {
@@ -105,7 +123,7 @@ export class DreamIntro {
       if (line) this.line.textContent = t(line);
       this.line.classList.toggle('on', !!this.shown);
     }
-    this.startLine.classList.toggle('on', this.start.asking);
+    this.gate.root.classList.toggle('on', this.start.asking);
     this.skipLine.classList.toggle('on', this.start.running && this.frame.hint);
     return gone;
   }

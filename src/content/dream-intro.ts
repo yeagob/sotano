@@ -101,14 +101,16 @@ export class DreamStart {
   armed = false;
   running = false;
   private waited = 0;
+  private waiting = false;
   private loading = 0;
 
   press() { this.armed = true; }
+  wait() { this.waiting = true; }
 
   step(dt: number, sound: boolean, loaded: boolean) {
     if (this.running) return;
     this.waited += dt;
-    if (sound) this.armed = true;
+    if (sound && !this.waiting) this.armed = true;
     if (!this.armed) return;
     this.loading += dt;
     this.running = (sound && loaded) || this.loading >= LOAD_MAX;
