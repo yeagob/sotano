@@ -28,7 +28,7 @@ The picture lasts about 64 s: 16.7 s in the bed and the crossing, and a walk of 
 | 14.90 to 18.10 | Morpheus lands on its stump and wakes, face to face | |
 | 18.30 | The guided walk starts: the living room, the meditation room, the ring, the way down | Eight lines of the guide, with at least 0.7 s of silence between them ([texts](DREAM-OF-AWAKENING.md)) |
 | 55.30 to 56.80 | The guide goes down the hole and is gone (owner, 2026-12-28). The view turns back alone | |
-| About 64 | The view is back at the start position. The menu appears. The guide is in its place again when play starts | "¿Y ahora por dónde quieres continuar este sueño?" / "And now, where do you want to continue this dream?" |
+| About 64 | The view is back at the start position. The menu appears. The guide does not come back in play | "¿Y ahora por dónde quieres continuar este sueño?" / "And now, where do you want to continue this dream?" |
 
 The night light of the bedroom is already Morpheus, small on a shelf. The doors are out of the way during the walk, and closed again in play. The question also stays under the menu's title whenever the menu opens. New Game and Continue start without the cinematic. The whole walk shows the home of the first lap, with its chalk and little decoration, whatever the run (owner, 2026-12-28; `Game.dressHome('first')`). The menu gives the home back to the level of the run.
 
