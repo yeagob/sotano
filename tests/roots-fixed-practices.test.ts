@@ -46,18 +46,18 @@ describe('the fixed extra practices of the Roots (REWARDS §4, issue #277)', () 
     expect(FIXED_PRACTICES.map(p => p.at)).toEqual([10, 25, 30]);
     for (const [i, p] of FIXED_PRACTICES.entries()) {
       expect(rootsRewards(p.at).extraPractices).toBe(i + 1);
-      expect(rootsRewards(p.at - 1).extraPractices).toBe(i);
+      expect(rootsRewards(p.at - 1).extraPractices).toBe(Math.max(1, i));
     }
   });
 
-  it('at level 9 there is no extra practice site and no fixed item', () => {
+  it('at level 9 the minimum supplies the fixed Fartlek site', () => {
     for (const seed of SEEDS) {
       const { sites, items } = roots(seed, 9);
-      expect(sites.filter(s => s.path[0] === 'practice')).toHaveLength(0);
-      expect([...items.values()]).not.toContain('fartlek');
+      expect(sites.filter(s => s.path[0] === 'practice')).toHaveLength(1);
+      expect([...items.values()]).toContain('fartlek');
       expect([...items.values()]).not.toContain('balasana');
     }
-    expect(fixedPracticeAt(0, 9)).toBeNull();
+    expect(fixedPracticeAt(0, 9)).toBe('fartlek');
     expect(fixedPracticeAt(1, 24)).toBeNull();
   });
 
