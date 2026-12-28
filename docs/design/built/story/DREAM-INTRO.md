@@ -10,7 +10,7 @@ First person, lying in a bed, looking up. A maternal voice says "Good night". Tw
 
 ## 2. The storyboard
 
-The picture lasts about 61 s: 16.7 s in the bed and the crossing, and a walk of 42.5 s that starts at 18.3 s. The song's cut lasts 66 s and ends under the menu.
+The picture lasts about 64 s: 16.7 s in the bed and the crossing, and a walk of 45.6 s that starts at 18.3 s. The song's cut lasts 66 s and ends under the menu.
 
 | Time (s) | Picture | Voice and subtitle |
 |---|---|---|
@@ -26,8 +26,9 @@ The picture lasts about 61 s: 16.7 s in the bed and the crossing, and a walk of 
 | 13.33 | The song's hit. The flame flares | |
 | 13.33 to 16.00 | The start room, the menu's backdrop, appears round the flame | |
 | 14.90 to 18.10 | The little house lands on its stump and wakes, face to face | |
-| 18.30 | The guided walk starts: the living room, the meditation room, the ring, the way down | Seven lines of the Vigil ([texts](DREAM-OF-AWAKENING.md)) |
-| About 61 | The view is back at the start position. The menu appears and the Vigil stays in its place | "¿Y ahora por dónde quieres continuar este sueño?" / "And now, where do you want to continue this dream?" |
+| 18.30 | The guided walk starts: the living room, the meditation room, the ring, the way down | Eight lines of the guide, with at least 0.7 s of silence between them ([texts](DREAM-OF-AWAKENING.md)) |
+| 55.30 to 56.80 | The guide goes down the hole and is gone (owner, 2026-12-28). The view turns back alone | |
+| About 64 | The view is back at the start position. The menu appears. The guide is in its place again when play starts | "¿Y ahora por dónde quieres continuar este sueño?" / "And now, where do you want to continue this dream?" |
 
 The night light of the bedroom is already the Vigil's little house. The doors are out of the way during the walk, and closed again in play. The question also stays under the menu's title whenever the menu opens. New Game and Continue start without the cinematic. The whole walk shows the home of the first lap, with its chalk and little decoration, whatever the run (owner, 2026-12-28; `Game.dressHome('first')`). The menu gives the home back to the level of the run.
 
@@ -57,11 +58,11 @@ The sandbox, a sky debug start and the Ego scratch have none. An automated brows
 - The cinematic reads the game and writes nothing. The saved run, Continue and the run behind the menu are as they were.
 - If a voice or the song is not loaded, the picture plays without it. If the world is not built when the eyes close, the dark holds for up to 6 s.
 - The voices follow the effects volume and mute, and the song follows the music's. The subtitles always show.
-- With reduced motion there is no breathing, head movement or flare. The blinks become two slow fades, and the walk is seven still views.
+- With reduced motion there is no breathing, head movement or flare. The blinks become two slow fades, and the walk is eight still views.
 
 ## 6. The voices
 
-Made offline with Gemini, as the Sanctuary's are, one clip per line and language. The mother is Sulafat. The Vigil is Achernar, eight lines.
+Made offline with Gemini, as the Sanctuary's are, one clip per line and language. The mother is Sulafat. The Vigil is Achernar, nine lines.
 
 ## 7. Code
 

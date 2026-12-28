@@ -114,6 +114,12 @@ describe('the opening cinematic (#1285)', () => {
     expect(heard.size).toBe(0);
   });
 
+  it('leaves a breath between the lines of the walk, and ends before the song', () => {
+    const { stops, seconds } = HOME_WALK;
+    stops.forEach((s, i) => expect((stops[i + 1]?.at ?? seconds + 0.7) - s.at - s.for).toBeGreaterThan(0.69));
+    expect(DREAM.walk + seconds).toBeLessThan(DREAM.song);
+  });
+
   it('has the song and every voice in every language', () => {
     expect(existsSync('public/audio/intro/requiem-cade-intro.mp3')).toBe(true);
     for (const { code } of locales()) for (const who of ['mother', 'where', ...HOME_WALK.stops.map(s => s.line.split('.').pop())]) expect(existsSync(`public/audio/intro/${code}/${who}.mp3`)).toBe(true);
