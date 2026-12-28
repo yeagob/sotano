@@ -1,8 +1,8 @@
 import type * as THREE from 'three';
 import { DreamAudio } from '../audio/dream-audio';
 import { audioContext, unlockAudio } from '../audio/sfx';
-import { DreamClock, DreamStart, dreamFrame, type DreamFrame, type DreamLine } from '../content/dream-intro';
-import { locale, t } from '../i18n';
+import { DreamClock, DreamStart, dreamFrame, DREAM, type DreamFrame } from '../content/dream-intro';
+import { locale, t, type MessageKey } from '../i18n';
 import { activeDevice } from '../input/input';
 import { DreamBedroom } from '../render/dream-bedroom';
 import './dream-intro.css';
@@ -16,11 +16,13 @@ export class DreamIntro {
   private readonly line = document.createElement('p');
   private readonly startLine = document.createElement('p');
   private readonly skipLine = document.createElement('p');
-  private shown: DreamLine | null = null;
+  private shown: MessageKey | null = null;
+  private walkLine: MessageKey | null = null;
   private frame: DreamFrame;
   private heldKey: string | null = null;
   private closed = false;
   skipped = false;
+  done = false;
   private warmed = false;
 
   constructor(atlas: THREE.Texture, brightness: number, private readonly calm: boolean, private readonly released: () => void) {
@@ -74,31 +76,43 @@ export class DreamIntro {
     else this.start.press();
   }
 
-  get done() { return this.clock.done; }
   get time() { return this.clock.t; }
+  get now() { return this.frame; }
+  get walkDue() { return this.clock.t >= DREAM.walk; }
+
+  say(line: MessageKey) {
+    this.walkLine = line;
+    this.audio.walk(line.slice(line.lastIndexOf('.') + 1));
+  }
+
+  hush() { this.walkLine = null; }
+
   get covering() { return this.frame.veil >= 1 && this.warmed; }
 
-  step(dt: number, ready: boolean, upright: boolean) {
+  step(dt: number, ready: boolean, upright: boolean): number {
+    let gone = 0;
     this.audio.load();
     this.start.step(dt, audioContext()?.state === 'running' && upright, this.audio.loaded);
     if (this.start.running && !this.audio.stalled) {
       const behind = this.audio.behind(this.clock.t + dt);
-      this.clock.step(dt + (behind > 0.08 && behind < 1 ? behind : 0), ready);
+      gone = this.clock.step(dt + (behind > 0.08 && behind < 1 ? behind : 0), ready);
       this.audio.step(this.clock.t);
     }
     this.frame = dreamFrame(this.clock.t, this.calm);
-    if (this.frame.line !== this.shown) {
-      this.shown = this.frame.line;
-      if (this.shown) this.line.textContent = t(`dream.${this.shown}`);
+    const line = this.frame.mother ? 'dream.mother' : this.walkLine;
+    if (line !== this.shown) {
+      this.shown = line;
+      if (line) this.line.textContent = t(line);
       this.line.classList.toggle('on', !!this.shown);
     }
     this.startLine.classList.toggle('on', this.start.asking);
     this.skipLine.classList.toggle('on', this.start.running && this.frame.hint);
+    return gone;
   }
 
-  render(renderer: THREE.WebGLRenderer, drawn: boolean) {
+  render(renderer: THREE.WebGLRenderer, drawn: boolean, eye: THREE.PerspectiveCamera, seat: THREE.Vector3 | null) {
     this.warmed ||= drawn;
-    this.view.render(renderer, this.clock.t, this.frame, innerWidth / innerHeight);
+    this.view.render(renderer, this.clock.t, this.frame, innerWidth / innerHeight, eye, seat);
   }
 
   close() {

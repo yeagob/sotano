@@ -111,7 +111,6 @@ const messages = {
   'save.localRunNewer': 'The progress in the file was added. Your saved run is from a newer version of the game and was kept.',
   'save.replaceHint': 'You have a saved run. A new run replaces it.',
   'dream.mother': 'Good night.',
-  'dream.child': 'Good night.',
   'dream.start': 'Press any key or button',
   'dream.start.touch': 'Tap to begin',
   'dream.skip': 'Press any key or button to skip',

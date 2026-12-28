@@ -148,6 +148,7 @@ export const createLightStore = () => ({
   on: { value: 0 },
   objects: { value: 1 },
   even: { value: 0 },
+  hole: new THREE.Vector4(0, 0, 0, -1e9),
   patched: new WeakSet<THREE.Material>(),
 });
 export type LightStore = ReturnType<typeof createLightStore>;
@@ -196,6 +197,7 @@ export class RoomLight {
   /** The objects' share of the light (the graphics switch "Light on objects"): off, they keep the scene's fixed light. */
   private readonly uObjects: LightStore['objects'];
   private readonly uEven: LightStore['even'];
+  private readonly uHole: LightStore['hole'];
   private readonly patched: LightStore['patched'];
 
   /** The Graphics page's brightness (an integer, -50 to +50): the ambient light times 1 + value / 100, and the torches' emission. */
@@ -210,6 +212,7 @@ export class RoomLight {
 
   get even(): boolean { return this.uEven.value > 0.5; }
   set even(on: boolean) { this.uEven.value = on ? 1 : 0; }
+  setHole(x: number, z: number, size: number, top: number) { this.uHole.set(x, z, size, top); }
 
   constructor(top: number, store: LightStore = SHARED) {
     this.uBounds = store.bounds;
@@ -221,6 +224,7 @@ export class RoomLight {
     this.uOn = store.on;
     this.uObjects = store.objects;
     this.uEven = store.even;
+    this.uHole = store.hole;
     this.patched = store.patched;
     this.uTop.value = top;
   }
@@ -331,6 +335,7 @@ export class RoomLight {
     shader.uniforms.rlTop = this.uTop;
     shader.uniforms.rlOn = this.uOn;
     shader.uniforms.rlEven = this.uEven;
+    shader.uniforms.rlHole = { value: this.uHole };
   }
 
   /**
@@ -344,7 +349,7 @@ export class RoomLight {
     this.patched.add(material);
     const previous = material.onBeforeCompile.bind(material);
     const priorKey = material.customProgramCacheKey();
-    material.customProgramCacheKey = () => priorKey + '/room-light-2' + (baked ? 'b' : '');
+    material.customProgramCacheKey = () => priorKey + '/room-light-3' + (baked ? 'b' : '');
     material.onBeforeCompile = (shader, renderer) => {
       previous(shader, renderer);
       this.uniformsInto(shader);
@@ -357,6 +362,8 @@ export class RoomLight {
             diffuseColor.rgb *= mix(vec3(1.0), 1.0 / max(vColor.rgb, vec3(0.05)), ${EVEN_FLATTEN.toFixed(2)});
           #endif
           diffuseColor.rgb *= rlMood.x;
+          vec2 rlIn = step(rlHole.xy - 0.02, vRlWorld.xz) * step(vRlWorld.xz, rlHole.xy + rlHole.z + 0.02);
+          diffuseColor.rgb *= mix(1.0, exp(-0.6 * max(0.0, rlHole.w - vRlWorld.y)), rlIn.x * rlIn.y);
         } else if (rlOn > 0.5 && vRlWorld.y < rlTop) {
           vec3 rlFace = normalize(cross(dFdx(vRlWorld), dFdy(vRlWorld)));
           // first pass: the room that holds this fragment most (its box bends the normal); no local array, no dynamic index
@@ -486,6 +493,7 @@ const ROOM_GLSL = `
         uniform float rlTop;
         uniform float rlOn;
         uniform float rlEven;
+        uniform vec4 rlHole;
 
         float rlMask(vec4 b, vec2 span) {
           if (span.y < span.x) return 0.0;

@@ -4,7 +4,9 @@ import { audioContext, effectsOut } from './sfx';
 
 export const SONG_GAIN = 1.6;
 export const VOICE_GAIN = 0.8;
-const DUCK = 0.5;
+export const WALK_VOICE_GAIN = 1.2;
+const WALK_BED = 0.5;
+const DUCK = 0.4;
 const SKIP_FADE = 0.6;
 
 const base = () => `${import.meta.env?.BASE_URL ?? '/'}audio/intro/`;
@@ -21,7 +23,8 @@ function file(name: string): Promise<ArrayBuffer> {
   return p;
 }
 
-const names = (lang: string) => ({ song: 'requiem-cade-intro.mp3', mother: `${lang}/mother.mp3`, child: `${lang}/child.mp3` });
+const names = (lang: string) => ({ song: 'requiem-cade-intro.mp3', mother: `${lang}/mother.mp3` });
+const WALK_LINES = ['home', 'lap', 'walls', 'down', 'hole', 'practices'];
 
 interface Track { name: string; at: number; until: number; out: () => AudioNode | null; song: boolean; started: boolean }
 
@@ -31,20 +34,24 @@ export class DreamAudio {
   private closed = false;
   private songFrom = 0;
 
+  private readonly spoken: string[];
+  private song: GainNode | null = null;
+  private bed = SONG_GAIN;
+
   constructor(lang: string) {
+    this.spoken = WALK_LINES.map(line => `${lang}/${line}.mp3`);
     const n = names(lang);
     const voices = () => effectsOut();
     this.tracks = [
       { name: n.song, at: 0, until: DREAM.song, out: () => music.output(), song: true, started: false },
       { name: n.mother, at: DREAM.mother, until: DREAM.mother + 1, out: voices, song: false, started: false },
-      { name: n.child, at: DREAM.child, until: DREAM.child + 1, out: voices, song: false, started: false },
     ];
     music.dreamStart();
   }
 
   load() {
     const ctx = audioContext();
-    if (ctx) for (const track of this.tracks) if (!decoded.has(track.name)) this.decode(ctx, track.name);
+    if (ctx) for (const name of [...this.tracks.map(track => track.name), ...this.spoken]) if (!decoded.has(name)) this.decode(ctx, name);
   }
 
   get loaded() { return this.tracks.every(track => decoded.has(track.name)); }
@@ -84,21 +91,38 @@ export class DreamAudio {
     const now = ctx.currentTime, level = track.song ? SONG_GAIN : VOICE_GAIN;
     gain.gain.setValueAtTime(offset > 0.05 ? 0 : level, now);
     if (offset > 0.05) gain.gain.linearRampToValueAtTime(level, now + 0.2);
-    if (track.song) {
-      for (const at of [DREAM.mother, DREAM.child]) {
-        const from = now + at - t;
-        if (from < now + 0.2) continue;
-        gain.gain.setValueAtTime(level, from - 0.15);
-        gain.gain.linearRampToValueAtTime(level * DUCK, from + 0.1);
-        gain.gain.setValueAtTime(level * DUCK, from + 1.5);
-        gain.gain.linearRampToValueAtTime(level, from + 2);
-      }
-    }
     src.connect(gain).connect(out);
     src.start(now, offset);
-    if (track.song) this.songFrom = now - offset;
+    if (track.song) { this.songFrom = now - offset; this.song = gain; }
+    else this.duck(ctx, buffer.duration - offset);
     src.onended = () => { src.disconnect(); gain.disconnect(); };
     this.playing.push({ src, gain });
+  }
+
+  private ease(to: number, at: number, over: number) {
+    this.song!.gain.setTargetAtTime(to, at, over / 3);
+  }
+
+  private duck(ctx: AudioContext, seconds: number) {
+    if (!this.song) return;
+    const now = ctx.currentTime;
+    this.song.gain.cancelScheduledValues(now);
+    this.ease(this.bed * DUCK, now, 0.25);
+    this.ease(this.bed, now + seconds + 0.2, 0.8);
+  }
+
+  walk(line: string) {
+    const ctx = audioContext(), out = effectsOut(), buffer = decoded.get(this.spoken.find(name => name.endsWith(`/${line}.mp3`)) ?? '');
+    this.bed = SONG_GAIN * WALK_BED;
+    if (!ctx || !out || !buffer) return;
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = buffer;
+    gain.gain.value = WALK_VOICE_GAIN;
+    src.connect(gain).connect(out);
+    src.start();
+    src.onended = () => { src.disconnect(); gain.disconnect(); };
+    this.playing.push({ src, gain });
+    this.duck(ctx, buffer.duration);
   }
 
   finish(t: number) {

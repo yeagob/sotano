@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import vigil, { VIGIL, VIGIL_NAME, VIGIL_REACH, VIGIL_SEAT, VIGIL_WELCOME, vigilArrival, type VigilArrival, type VigilRecord } from '../content/presences/vigil';
+import vigil, { VIGIL, VIGIL_NAME, VIGIL_REACH, VIGIL_SEAT, VIGIL_STUMP, VIGIL_WELCOME, vigilArrival, type VigilArrival, type VigilRecord } from '../content/presences/vigil';
 import type { Enemy, EnemyDef } from '../enemies/types';
 import type { MessageKey } from '../i18n';
 import { VigilFlame } from '../render/vigil-flame';
@@ -20,6 +20,9 @@ export interface VigilHost {
   solid(x: number, y: number, z: number): boolean;
   spawn(def: EnemyDef, x: number, y: number, z: number, tags: Set<string>): Enemy;
   parts(e: Enemy): readonly THREE.Object3D[];
+  figure(e: Enemy): THREE.Object3D | undefined;
+  settle(e: Enemy): void;
+  doors(shown: boolean): void;
   record(): VigilRecord | undefined;
   keep(record: VigilRecord): void;
   run(): string;
@@ -51,6 +54,8 @@ export class VigilKeeper {
   private lap: VigilLap | null = null;
   private cues: WalkCues | null = null;
   private flame: VigilFlame | null = null;
+  private whole = false;
+  private raised = 0;
   asking = false;
 
   constructor(private readonly host: VigilHost) {}
@@ -72,7 +77,8 @@ export class VigilKeeper {
     const spot = standingSpot((a, b, c) => this.host.solid(a, b, c), x, start.y0 + 1, z, 2);
     if (!spot) return;
     const own = Math.floor(spot.x) === Math.floor(x) && Math.floor(spot.z) === Math.floor(z);
-    const e = this.host.spawn(vigil, own ? x : spot.x, spot.y, own ? z : spot.z, new Set([VIGIL]));
+    const e = this.host.spawn(vigil, own ? x : spot.x, spot.y + (own ? VIGIL_STUMP : 0), own ? z : spot.z, new Set([VIGIL]));
+    this.raised = own ? VIGIL_STUMP : 0;
     e.face = Math.atan2(f.spawn[0] - e.body.x, f.spawn[2] - e.body.z);
     this.being = e;
     this.floor = f;
@@ -141,6 +147,15 @@ export class VigilKeeper {
     return { x, y, z, yaw: Math.atan2(x - e.body.x, z - e.body.z), pitch: Math.atan2(e.body.y + WALK_AIM - y, Math.hypot(e.body.x - x, e.body.z - z)) };
   }
 
+  dawn(dt: number, size: number) {
+    const e = this.being;
+    if (!e || this.lap) return;
+    this.whole = true;
+    this.flame ??= new VigilFlame(this.host.root, true);
+    this.showFlame(false);
+    this.flame.update(dt, { x: e.body.x, y: e.body.y, z: e.body.z, face: e.face ?? 0 }, size);
+  }
+
   guide(cues: WalkCues): boolean {
     const from = this.greeting;
     if (!from || this.lap) return false;
@@ -166,15 +181,22 @@ export class VigilKeeper {
         return;
       }
     }
-    this.flame?.update(dt, lap.flame);
+    this.flame?.update(dt, lap.flame, this.whole ? lap.size : 1);
   }
 
   endLap() {
-    if (!this.lap) return;
+    if (!this.lap && !this.whole) return;
     this.lap = null;
     this.flame?.dispose();
     this.flame = null;
     this.showFlame(true);
+    if (this.whole) {
+      this.whole = false;
+      this.cues = null;
+      if (this.being) this.host.settle(this.being);
+      this.host.doors(true);
+      return;
+    }
     if (this.cues) { this.cues = null; return; }
     this.host.hush();
     this.host.onLap(false);
@@ -209,13 +231,17 @@ export class VigilKeeper {
   private beginLap(script: LapScript, from = this.host.eye(), to = from) {
     const e = this.being, route = this.floor && lapRoute(this.floor.rooms, script === HOME_WALK);
     if (!e || !route) return;
-    this.lap = new VigilLap(route, e.body.y, from, [e.body.x, e.body.z], this.host.still(), script, to);
-    this.flame = new VigilFlame(this.host.root);
+    this.lap = new VigilLap(route, e.body.y - this.raised, from, [e.body.x, e.body.z], this.host.still(), script, to, this.raised + (this.whole ? 0 : 0.4));
+    this.flame ??= new VigilFlame(this.host.root);
     this.showFlame(false);
+    if (this.whole) this.host.doors(false);
     if (!this.cues) this.host.onLap(true);
   }
 
   private showFlame(on: boolean) {
-    if (this.being) for (const m of this.host.parts(this.being)) m.visible = on;
+    if (!this.being) return;
+    const figure = this.host.figure(this.being);
+    if (this.whole) { if (figure) figure.visible = on; return; }
+    for (const m of this.host.parts(this.being)) m.visible = on;
   }
 }

@@ -5,6 +5,7 @@ import { vigilJoints, vigilLight, vigilMotion } from './vigil-light';
 export const VIGIL = 'vigil';
 export const VIGIL_NAME: MessageKey = 'presence.vigil.name';
 export const VIGIL_SEAT = { x: 4.4, z: 6.5 } as const;
+export const VIGIL_STUMP = 0.54;
 export const VIGIL_REACH = 1.7;
 
 export const VIGIL_WELCOME: readonly MessageKey[] = [

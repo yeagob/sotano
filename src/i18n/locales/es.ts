@@ -245,7 +245,6 @@ export const ES: Catalog = {
     'save.localRunNewer': 'El progreso del archivo se ha sumado. Tu partida guardada es de una versión más nueva del juego y se ha conservado.',
     'save.replaceHint': 'Tienes una partida guardada. Una partida nueva la sustituye.',
     'dream.mother': 'Buenas noches.',
-    'dream.child': 'Buenas noches.',
     'dream.start': 'Pulsa cualquier tecla o botón',
     'dream.start.touch': 'Toca para empezar',
     'dream.skip': 'Pulsa cualquier tecla o botón para saltar',

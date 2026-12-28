@@ -14,6 +14,7 @@ const AIM = 0.55;
 const EDGE = 0.08;
 const HOLE_HOVER = 0.5;
 const SINK = 2.6;
+const FLYING = 0.6;
 
 const ROUTE = ['roots-hall', 'roots-step', 'roots-dig', 'roots-mend', 'roots-pit', 'roots-bridge', 'roots-seal', 'roots-crates', 'roots-spring', 'roots-gift', 'roots-hall', 'roots-door'];
 
@@ -33,7 +34,7 @@ export const HOUSE_LAP: LapScript = { seconds: LAP_SECONDS, travel: LAP_SECONDS,
 export const HOME_WALK: LapScript = {
   seconds: 38, travel: 28, back: 31.6,
   stops: [
-    { at: 0.4, for: 4, view: 0, line: 'presence.vigil.walk.home' },
+    { at: 0.4, for: 4.4, view: 0, line: 'presence.vigil.walk.home' },
     { at: 5, for: 5, view: 5, line: 'presence.vigil.walk.lap' },
     { at: 11, for: 5.2, view: 9, line: 'presence.vigil.walk.walls' },
     { at: 20.5, for: 5, view: 25, line: 'presence.vigil.walk.down' },
@@ -88,7 +89,7 @@ export class VigilLap {
   private words = Infinity;
   private dark = false;
 
-  constructor(route: readonly Spot[], private readonly floor: number, private readonly from: Pose, private readonly seat: Spot, private readonly still: boolean, private readonly script: LapScript = HOUSE_LAP, private readonly to: Pose = from) {
+  constructor(route: readonly Spot[], private readonly floor: number, private readonly from: Pose, private readonly seat: Spot, private readonly still: boolean, private readonly script: LapScript = HOUSE_LAP, private readonly to: Pose = from, private readonly seatY = 0.4) {
     this.path = softened(route);
     for (let i = 1; i < this.path.length; i++) {
       this.run.push(this.run[i - 1] + Math.hypot(this.path[i][0] - this.path[i - 1][0], this.path[i][1] - this.path[i - 1][1]));
@@ -156,11 +157,15 @@ export class VigilLap {
     return back === undefined ? 0 : smooth((this.clock - back) / (seconds - back));
   }
 
+  get size(): number {
+    return this.still ? FLYING : mix(1, FLYING, smooth(this.clock / JOIN) * (1 - this.returned));
+  }
+
   get flame(): { x: number; y: number; z: number; face: number } {
     const out = this.flight, k = this.returned;
     if (!k) return out;
     const [x, z] = this.seat;
-    return { x: mix(out.x, x, k), y: mix(out.y, this.floor + 0.4, k), z: mix(out.z, z, k), face: turn(out.face, Math.atan2(this.to.x - x, this.to.z - z), k) };
+    return { x: mix(out.x, x, k), y: mix(out.y, this.floor + this.seatY, k), z: mix(out.z, z, k), face: turn(out.face, Math.atan2(this.to.x - x, this.to.z - z), k) };
   }
 
   private get flight(): { x: number; y: number; z: number; face: number } {
@@ -168,7 +173,7 @@ export class VigilLap {
     const [ax, az] = this.place(d), [bx, bz] = this.place(d + LEAD), k = this.still ? 1 : smooth(s / JOIN);
     const lift = this.still ? 0 : 0.16 * Math.sin(this.t * 2.1);
     return {
-      x: mix(this.seat[0], bx, k), y: this.floor + mix(mix(0.4, FLAME, k), HOLE_HOVER, this.sunk) + lift * k * (1 - this.sunk / 2), z: mix(this.seat[1], bz, k),
+      x: mix(this.seat[0], bx, k), y: this.floor + mix(mix(this.seatY, FLAME, k), HOLE_HOVER, this.sunk) + lift * k * (1 - this.sunk / 2), z: mix(this.seat[1], bz, k),
       face: Math.atan2(ax - bx, az - bz),
     };
   }

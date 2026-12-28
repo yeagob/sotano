@@ -9,7 +9,7 @@
 }
 #dream p { position: absolute; margin: 0; opacity: 0; transition: opacity .25s ease; }
 #dream p.on { opacity: 1; }
-#dream .line { left: 0; right: 0; bottom: 11%; text-align: center; font-size: clamp(22px, 4.7vh, 44px); }
+#dream .line { left: 0; right: 0; bottom: 11%; text-align: center; padding: 0 14%; text-wrap: balance; font-size: clamp(22px, 4.7vh, 44px); }
 #dream .start { left: 0; right: 0; bottom: 11%; text-align: center; font-size: clamp(16px, 3.2vh, 30px); color: var(--pal-bone-dim); }
 #dream .skip {
   right: max(3%, env(safe-area-inset-right));
@@ -17,6 +17,6 @@
   font-size: clamp(14px, 2.6vh, 24px);
   color: var(--pal-bone-dim);
 }
-body.dreaming > :not(canvas#game, #dream, #rotate, #loading) { visibility: hidden !important; }
+body.dreaming > :not(canvas#game, #dream, #fade, #rotate, #loading) { visibility: hidden !important; }
 body.dreamt #overlay { animation: dreamt .9s ease both; }
 @keyframes dreamt { from { opacity: 0; } }

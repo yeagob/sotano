@@ -627,6 +627,7 @@ export class Game {
   private finale: IlluminationFinale | null = null;
   private dream: DreamIntro | null = null;
   private dreamOver: (() => void) | null = null;
+  private readonly dreamSeat = new THREE.Vector3();
   private lightShown = 0;
   /** Every non-projection actor an intention, stroke or blast can reach (SKY.md §5.7): the sky's creatures while the sky is active. */
   private readonly router = new TouchRouter();
@@ -2684,6 +2685,7 @@ export class Game {
 
   private ritePose(): Pose | null {
     if (this.vigil?.view) return this.vigil?.view;
+    if (this.dream) return this.dreamPose();
     const start = this.startRoom();
     if (!this.rite.active || !start) return null;
     const p = this.player, e = p.eye;
@@ -9736,6 +9738,9 @@ export class Game {
         return e;
       },
       parts: e => this.enemies.viewOf(e.id)?.parts.get(VIGIL_FLAME) ?? [],
+      figure: e => this.enemies.viewOf(e.id)?.group,
+      settle: e => this.enemies.settle(e),
+      doors: shut => this.doors.show(shut),
       record: () => this.keeper.vigil,
       keep: record => this.keeper.recordVigil(record),
       run: () => this.runId,
@@ -11371,6 +11376,8 @@ export class Game {
     if (frame === 0) this.dressing?.prepareStill(id => this.roomState.get(id)?.cleared ?? false);
     if (!this.roomLight) return;
     const eye = this.camera.position;
+    const hole = this.floors.get(this.depth)?.hole;
+    if (hole) this.roomLight.setHole(hole.x, hole.z, hole.size, hole.yTop + 1);
     this.roomLight.update(eye.x, eye.y, eye.z);
     // Patch lit materials the first time they are drawn, then pick up new objects a few times a second.
     if (frame % 15 === 0) {
@@ -11790,7 +11797,7 @@ export class Game {
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
       this.renderer.clearDepth();
-      if (!this.photo && !rite) this.renderer.render(this.hands.scene, this.hands.camera);
+      if (!this.photo && !rite && !this.dream) this.renderer.render(this.hands.scene, this.hands.camera);
     }
     this.takePendingPhoto();
     return true;
@@ -12766,21 +12773,38 @@ export class Game {
     return new Promise(resolve => { this.dreamOver = resolve; });
   }
 
+  private dreamPose(): Pose | null {
+    const k = this.dream!.now.face, to = this.vigil.greeting;
+    if (!k || !to) return null;
+    const p = this.player, e = p.eye, mix = (a: number, b: number) => a + (b - a) * k;
+    return { x: mix(e.x, to.x), y: mix(e.y, to.y), z: mix(e.z, to.z), yaw: p.yaw + Math.atan2(Math.sin(to.yaw - p.yaw), Math.cos(to.yaw - p.yaw)) * k, pitch: mix(p.pitch, to.pitch) };
+  }
+
   private dreamFrame(realDt: number, dt: number): boolean {
     const inp = this.input, dream = this.dream;
     if (!dream) return false;
     if (inp.padPress) dream.press();
-    if (!dream.skipped) dream.step(realDt, !this.chunks.busy && !this.wallsLoading, !inp.portrait);
+    const ready = !this.chunks.busy && !this.wallsLoading;
+    if (!dream.skipped) {
+      const gone = dream.step(realDt, ready, !inp.portrait);
+      if (this.vigil.walking) this.vigil.step(gone, false);
+      else {
+        this.vigil.dawn(gone, dream.now.wake);
+        if (dream.walkDue && !dream.done && !this.vigil.guide({ say: line => dream.say(line), done: () => { dream.done = true; } })) dream.done = true;
+      }
+    }
     if (dream.skipped || dream.done) {
+      this.vigil.endLap();
+      this.hud.fadeIn();
       dream.close();
       this.dream = null;
       inp.swallowPresses();
       this.dreamOver?.();
       return false;
     }
-    const ready = !this.chunks.busy && !this.wallsLoading;
     this.drawWorld(dt, false);
-    dream.render(this.renderer, ready);
+    const seat = this.vigil.where();
+    dream.render(this.renderer, ready, this.camera, seat && this.dreamSeat.set(seat.x, seat.y + 0.3, seat.z));
     this.hud.update(this, true, 0);
     inp.endFrame();
     return true;
