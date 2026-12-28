@@ -59,7 +59,7 @@ The owner's text does not state these; the review's mediator added them, and the
 
 ## Growing neutral creatures (#185, #819)
 
-Neutral creatures grow one step per warm positive hit, to at most three times their birth size. A beam grows an actor once per stroke, not on repeat ticks. Visual scale, hitbox and collision footprint share the same scale; the navigation field reads the grown footprint. A negative hit also reaches a grown friend and can shrink it. Only creatures roll their existing one-time gift at maximum growth. Positive hits flash warmly and emit particles.
+The thirteen Beings of Imagination keep their size and evolve into their Prisma form in three warm positive hits; the fourth lets them rise as light ([creatures](../creatures/README.md), #1315). Other neutral creatures grow one step per warm positive hit, to at most three times their birth size. A beam grows an actor once per stroke, not on repeat ticks. Visual scale, hitbox and collision footprint share the same scale; the navigation field reads the grown footprint. A negative hit also reaches a grown friend and can shrink it. Only creatures roll their existing one-time gift at maximum growth or evolution. Positive hits flash warmly and emit particles.
 
 Converted dungeon projections and bosses no longer grow; Continue restores any oversized ones from older saves to their original size. The sky has separate rules: converted sky guardians and minions also grow on a warm positive hit, with their visible model and touch box scaled together; their existing no-death rule remains in place by owner decision. Presences and the Boundary retain their special interaction rules. Converted dungeon bosses still return to hostility before they can be released.
 

@@ -5407,6 +5407,10 @@ export class Game {
   /** A habitat's member leaves the world quietly (the player walked away, a new run): no release, no drops. */
   private removeHabitatMember(e: Enemy) {
     this.enemies.dissolve(e);
+    this.forgetBeing(e);
+  }
+
+  private forgetBeing(e: Enemy) {
     this.bus.off(null, `actor:${e.id}`);
     this.actors.remove(e.id);
     this.contacts.forget(e.id);
@@ -5834,6 +5838,13 @@ export class Game {
     }
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 4, 1, 0.05);
     if (warm && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
+    if (warm && growsUnder(e) && isImaginationBeing(e) && oldScale >= GROWTH_MAX) this.transcendBeing(e);
+  }
+
+  private transcendBeing(e: Enemy) {
+    this.enemies.ascend(e);
+    this.habitats.release(e);
+    this.forgetBeing(e);
   }
 
   private dropCreatureGrowthGift(e: Enemy) {

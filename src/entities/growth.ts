@@ -1,7 +1,3 @@
-// How a friendly creature grows under love shots (issue #51) and shrinks under negative shots (#102). Its visual scale, its box (the hitbox that shots, contact, physics
-// and push use) and its navigation footprint all come from one value, `scale`. `setScale` is the only place
-// a box is written, so the three cannot drift apart.
-
 import type { Enemy } from '../enemies/types';
 
 /** Size added by each warm love shot that reaches a friendly creature (1 is the size it is born at). */
@@ -12,18 +8,22 @@ export const GROWTH_MAX = 3;
 /** Only neutral creatures grow. Converted allies can heal, but keep their size. */
 export const growsUnder = (e: Enemy) => e.faction === 'neutral' && e.tags.has('creature');
 
-/** The size after one more love shot, never past GROWTH_MAX. */
-export const grownScale = (scale: number) => Math.min(GROWTH_MAX, scale + GROWTH_STEP);
+export const grownScale = (scale: number, step = GROWTH_STEP) => scale + step > GROWTH_MAX - 1e-6 ? GROWTH_MAX : scale + step;
 
-/** The size after one negative shot: one step smaller, never below the birth size. */
-export const shrunkScale = (scale: number) => Math.max(1, scale - GROWTH_STEP);
+export const shrunkScale = (scale: number, step = GROWTH_STEP) => scale - step < 1 + 1e-6 ? 1 : scale - step;
 
-/** Sets a creature's size: its box is its definition's box times `scale` (clamped to 1..GROWTH_MAX). */
+export const EVOLVE_HITS = 3;
+export const stepOf = (e: Pick<Enemy, 'spec'>) => isImaginationBeing(e) ? (GROWTH_MAX - 1) / EVOLVE_HITS : GROWTH_STEP;
+
 export function setScale(e: Enemy, scale: number) {
   e.scale = Math.min(GROWTH_MAX, Math.max(1, scale));
-  e.body.hw = e.spec.size[0] * e.scale;
-  e.body.h = e.spec.size[1] * e.scale;
+  e.body.hw = e.spec.size[0] * bodyScale(e);
+  e.body.h = e.spec.size[1] * bodyScale(e);
 }
+
+export const bodyScale = (e: Pick<Enemy, 'spec' | 'scale'>) => isImaginationBeing(e) ? 1 : e.scale;
+
+export const transcendProgress = (e: Pick<Enemy, 'scale'>) => (e.scale - 1) / (GROWTH_MAX - 1);
 
 /** The thirteen 01L Beings of Imagination, not other wildlife or projections. */
 export const isImaginationBeing = (e: Pick<Enemy, 'spec'>) =>
