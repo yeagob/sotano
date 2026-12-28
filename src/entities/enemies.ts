@@ -20,7 +20,8 @@ import { type ModelPart, birthHp, type Enemy, type EnemyCtx, type EnemyDef, type
 import type { Pickup, PickupType } from './pickups';
 import { shellHit, shellStart, type ShellState } from '../enemies/shell';
 import { hostile, type Actor } from './actors';
-import { grownScale, imaginationHpAfterHit, isImaginationBeing, setScale, shrunkScale } from './growth';
+import { bodyScale, grownScale, imaginationHpAfterHit, isImaginationBeing, setScale, shrunkScale, stepOf as growthStep, transcendProgress } from './growth';
+import { ASCENT_RISE, HOLD_SECONDS, BLOOM_SECONDS, Transcendence, TRANSCEND_SECONDS } from '../render/transcendence';
 import { stepDash } from '../enemies/vault';
 import { boxHits, freeBody, moveBody } from '../physics/voxel-collide';
 import {
@@ -167,6 +168,7 @@ export interface View {
   /** Vertex-coloured rigid detail, recoloured with the same ally and frost rules as separate boxes. */
   rigidPaint?: (allied: boolean, frost: boolean) => void;
   rig?: Rig;
+  transcendence?: Transcendence;
 }
 
 const TELL_HOT = new THREE.Color(pal('cold.white'));
@@ -397,7 +399,7 @@ export class Enemies {
   private boltCued = -1;
   private motes = new MoteBudget();
 
-  private fadingCreatures = new Map<number, { view: View; enemy: Enemy; startScale: THREE.Vector3; left: number; farewell?: boolean }>();
+  private fadingCreatures = new Map<number, { view: View; enemy: Enemy; startScale: THREE.Vector3; left: number; farewell?: boolean; ascent?: { t: number; motes: number; y: number } }>();
   private carrying = new Map<number, { prizes: Prize[]; left: number }>();
   private shells = new Map<number, ShellState>();
   /** Allies walking to the door the player went through (issue #327): the door's spot in their room and the seconds left. */
@@ -430,7 +432,7 @@ export class Enemies {
   }
 
   dispose() {
-    for (const v of this.views.values()) v.hoard?.dispose();
+    for (const v of this.views.values()) { v.hoard?.dispose(); v.transcendence?.dispose(); }
     this.caveBatch?.dispose();
     this.scene.remove(this.group);
     this.scene.remove(this.projMesh);
@@ -439,6 +441,7 @@ export class Enemies {
     for (const bar of this.bars.values()) this.group.remove(bar.group);
     this.bars.clear();
     this.barUntil.clear();
+    for (const { view } of this.fadingCreatures.values()) view.transcendence?.dispose();
     this.fadingCreatures.clear();
     this.group.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
   }
@@ -476,7 +479,6 @@ export class Enemies {
 
   get(id: number) { return this.list.find(e => e.id === id && e.alive); }
 
-  /** The visual of an actor, while it lives (its group's scale is the creature's size). */
   viewOf(id: number): View | undefined { return this.views.get(id) ?? this.fadingCreatures.get(id)?.view; }
 
   /** A being of imagination's face follows the actual intention. This state is presentation-only. */
@@ -489,11 +491,9 @@ export class Enemies {
     }
   }
 
-  /** A love shot reached a friendly actor: it grows one step, up to GROWTH_MAX (entities/growth.ts). */
-  grow(e: Enemy) { setScale(e, grownScale(e.scale)); }
+  grow(e: Enemy) { setScale(e, grownScale(e.scale, growthStep(e))); }
 
-  /** A negative shot reached a grown friendly actor: it shrinks one step, down to its birth size (#102). */
-  shrink(e: Enemy) { setScale(e, shrunkScale(e.scale)); }
+  shrink(e: Enemy) { setScale(e, shrunkScale(e.scale, growthStep(e))); }
 
   /** Attacks on the field and hostile projectiles in the air (the sandbox duel measures them). */
   pressure() { return { hazards: this.hazards.size, projectiles: this.projectiles.length }; }
@@ -630,6 +630,7 @@ export class Enemies {
 
   private disposeView(v: View) {
     v.hoard?.dispose();
+    v.transcendence?.dispose();
     this.group.remove(v.group);
     v.group.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
   }
@@ -637,6 +638,12 @@ export class Enemies {
   private updateCreatureFades(dt: number) {
     for (const [id, fade] of this.fadingCreatures) {
       const { view, enemy: e, startScale } = fade;
+      if (fade.ascent) {
+        this.playAscent(view, e, fade.ascent, dt);
+        if (fade.ascent.t >= TRANSCEND_SECONDS) { this.disposeView(view); this.fadingCreatures.delete(id); }
+        continue;
+      }
+      view.transcendence?.update(dt, transcendProgress(e), true);
       fade.left = Math.max(0, fade.left - dt);
       const factor = Math.min(1, fade.left / (fade.farewell ? PRESENCE_SHRINK_SECONDS : CREATURE_FADE_SECONDS));
       if (factor <= 0) { this.disposeView(view); this.fadingCreatures.delete(id); continue; }
@@ -650,6 +657,49 @@ export class Enemies {
       }
       view.rig?.play(e.spec.motion, { dt, state: 'move', stage: e.stage, move: -1, act: 0, pulse: 0, speed: 0,
         health: 0, flash: 0, allied: false, kin: 'peace', imagination: true }, null);
+    }
+  }
+
+  ascend(e: Enemy) {
+    const view = this.views.get(e.id);
+    const plays = !!view && view.group.visible;
+    if (plays) this.transcendenceOf(e, view);
+    this.dissolve(e, plays);
+    const fade = this.fadingCreatures.get(e.id);
+    if (fade) fade.ascent = { t: 0, motes: 0, y: view!.group.position.y };
+  }
+
+  private transcendenceOf(e: Enemy, v: View): Transcendence {
+    return v.transcendence ??= new Transcendence(v.group, e.def, Math.max(...e.spec.model.map(p => p.pos[1] + p.size[1] / 2)));
+  }
+
+  private playAscent(view: View, e: Enemy, ascent: { t: number; motes: number; y: number }, dt: number) {
+    ascent.t = Math.min(TRANSCEND_SECONDS, ascent.t + dt);
+    const gone = Math.max(0, ascent.t - BLOOM_SECONDS - HOLD_SECONDS) / (TRANSCEND_SECONDS - BLOOM_SECONDS - HOLD_SECONDS);
+    view.group.position.y = ascent.y + ASCENT_RISE * gone * gone;
+    if (this.eye) {
+      const turn = Math.atan2(this.eye.x - e.body.x, this.eye.z - e.body.z) - view.group.rotation.y;
+      view.group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 4));
+    }
+    for (const m of view.mats) m.emissive.setRGB(0, 0, 0);
+    view.rig?.play(e.spec.motion, { dt, state: 'move', stage: e.stage, move: -1, act: 0, pulse: 0, speed: 0,
+      health: barShare(e.hp, e.maxHp), flash: 0, allied: false, kin: 'peace', imagination: true }, null);
+    view.transcendence!.leave(ascent.t);
+    const away = this.eye ? Math.hypot(this.eye.x - e.body.x, this.eye.z - e.body.z) : 0;
+    if (!this.host.mote || away > MOTE_REACH || ascent.t < BLOOM_SECONDS) return;
+    ascent.motes += dt * (gone > 0 ? 26 : 5);
+    const wide = e.spec.size[0] * 1.2, tall = e.spec.size[1];
+    while (ascent.motes >= 1) {
+      ascent.motes--;
+      const streak = gone > 0 && fx.random() < 0.3;
+      this.host.mote({
+        x: e.body.x + (fx.random() - 0.5) * 2 * wide, z: e.body.z + (fx.random() - 0.5) * 2 * wide,
+        y: view.group.position.y + tall * (gone > 0 ? Math.min(1, gone + fx.random() * 0.2) : fx.random()),
+        vx: (fx.random() - 0.5) * 0.25, vy: gone > 0 ? 1.4 + fx.random() * 1.8 : 0.4, vz: (fx.random() - 0.5) * 0.25,
+        color: pal(fx.random() < 0.5 ? 'light.gold' : 'light.hot'), size: streak ? 0.018 : 0.025 + fx.random() * 0.03,
+        life: gone > 0 ? 1.3 + fx.random() * 0.9 : 0.8, calm: true,
+        ...(streak ? { len: 0.3, dir: { x: 0, y: 1, z: 0 } } : {}),
+      });
     }
   }
 
@@ -1459,7 +1509,7 @@ export class Enemies {
     const pulse = 1 + swell * 0.35;
     // The grudge's extra mass is visual: it must still fit through its original gaps.
     const grudge = e.def === 'resentment' ? Math.min(1.35, Math.sqrt(e.maxHp / (birthHp(e.spec) * tierMultipliers(e.spec, e.tier ?? 'black').hp))) : 1;
-    const s = e.scale * birth * grudge;
+    const s = bodyScale(e) * birth * grudge;
     v.group.scale.set(s * pulse, s * (1 + swell * 0.2), s * pulse);
     // walk cycle on named limbs
     const walk = Math.sin(this.time * 9 + e.id) * Math.min(1, Math.hypot(b.vx, b.vz) / 2) * 0.5;
@@ -1468,6 +1518,8 @@ export class Enemies {
     for (const l of v.parts.get('armL') ?? []) l.rotation.x = -walk * 0.6;
     for (const l of v.parts.get('armR') ?? []) l.rotation.x = walk * 0.6;
     if (v.rig) this.animate(e, v.rig);
+    if (!this.caveBatch && e.scale > 1 && isImaginationBeing(e)) this.transcendenceOf(e, v);
+    v.transcendence?.update(this.lastDt, transcendProgress(e), (v.rig?.hurt ?? 0) > 0, isFrosted(e));
     if (e.swimTail !== undefined) for (const fin of v.parts.get('shark-tail') ?? []) fin.rotation.y = e.swimTail;
     // an ally of any tier is the full inversion of its colours, and a relapse paints it back (DECISIONS §14.6)
     const allied = e.faction === 'self';
