@@ -869,7 +869,7 @@ For active practice icons, the owner-approved 48 × 48 rule at the end of this l
 
 **Toll window, "the way down" (issue #224, 2026-11-19):** the notice's finish: the slate with a 2 `--u` `light.gold` accent bar on the left; the title 40 px and the section headings (◆ in `light.gold`), the chosen count (`light.gold`), the ✓ and the Go down / Stay labels 20 px Pixelify Sans; tiles cut by the 1 `--u` chamfer with the 2 px `ink.bevel` bevel. States read by shape: picked = 2 `--u` `light.gold` frame + ✓; cursor = 2 px `bone.paper` frame; both = the gold frame with a 1 `--u` paper frame inside; Go down framed in gold once the count is met, at 50 % while it is not. The cost line is an inset `ink.void` bar with a 1 `--u` `bone.dim` rule.
 
-**Death screen:** background `ui.night` → `ink.void` (vertical); an **ensō** drawn in `bone.paper` (2 `--u` weight) over 1.2 s that closes *almost* fully; "The intention faded" 40 px; the cause phrased with the pattern as agent: "Panic held you on floor 3" (never "Overcome by"); the run's hexagram small with completed stations lit; "Begin again" on a slate button. No blood red.
+**Death screen:** background `ui.night` → `ink.void` (vertical); an **ensō** drawn in `bone.paper` (2 `--u` weight) over 1.2 s that closes *almost* fully; "You stopped dreaming" 40 px; the cause phrased with the pattern as agent: "Panic held you on floor 3" (never "Overcome by"); the run's hexagram small with completed stations lit; "Begin again" on a slate button. No blood red.
 
 ### 10.3 The run's hexagram
 
@@ -893,7 +893,7 @@ For active practice icons, the owner-approved 48 × 48 rule at the end of this l
 2. No words of a projection aimed at "you": no insults, no mocking laughter, never the player's failures quoted back. Pattern-level glyphs instead.
 3. No panic simulation on the player: no tunnel vision, no screen-wide heartbeat or breathing audio, no distortion, no trembling hands. Panic's danger is mechanical and telegraphed.
 4. Defeat releases, it doesn't wound: shards of light and grey dust, no blood, no gibs, no screams; the player's damage is a short muted vignette.
-5. Death is rest: "The intention faded", the ensō, "Begin again"; the pattern is the agent ("held you").
+5. Death is rest: "You stopped dreaming", the ensō, "Begin again"; the pattern is the agent ("held you").
 6. The hexagram is an image, not a fate.
 7. Darkness is a mood, not a wall: floor plane ≥ OKL 0.12; the room you are in always has a readable light source (lantern minimum).
 8. The HUD stays honest: hearts, counters, threats and crosshair never dissolve, distort or flicker to express a mood. "Fog thickens with Doubt", "HUD fades when you panic", "glitch text for the Critic" are rejected.

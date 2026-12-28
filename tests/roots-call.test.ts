@@ -46,8 +46,8 @@ describe('the step of level 50 (REWARDS §2, §7)', () => {
   });
 
   it('the gain line and the run-start toast read the same in both languages', () => {
-    expect(EN.messages['mastery.gain.call']).toBe('The Roots call: at every waking, what they lay comes to you. The meditation still waits for you.');
-    expect(ES.messages['mastery.gain.call']).toBe('Las raíces te llaman: cada vez que despiertas, lo que guardan viene a ti. La meditación sigue esperándote.');
+    expect(EN.messages['mastery.gain.call']).toBe('The Roots call: every time you dream again, what they lay comes to you. The meditation still waits for you.');
+    expect(ES.messages['mastery.gain.call']).toBe('Las raíces te llaman: cada vez que vuelves a soñar, lo que guardan viene a ti. La meditación sigue esperándote.');
     expect(EN.messages['roots.call']).toBe('The Roots call: what they hold comes to you.');
     expect(ES.messages['roots.call']).toBe('Las raíces te llaman: lo que guardan viene a ti.');
   });

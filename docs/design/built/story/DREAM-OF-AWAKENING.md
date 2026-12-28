@@ -6,7 +6,7 @@ Status: the premise, approach A and the guide are decided (owner, 2026-12-27). B
 
 ## 1. The premise (decided)
 
-The protagonist falls asleep in the world they already know and enters a dream. The dream is the chance to awaken to true reality. Every death wakes them back into the old world. Completing the game is waking up for real. Floor 0 is the protagonist's home inside the dream, where a guide says so. No mechanic of death changes: it only gains a meaning.
+The protagonist falls asleep in the world they already know and enters a dream. The dream is the chance to awaken to true reality. Every death ends the dream for now: the game says that they stopped dreaming, never that they are awake. Completing the game is waking up for real. Floor 0 is the protagonist's home inside the dream, where a guide says so. No mechanic of death changes: it only gains a meaning.
 
 ## 2. Three approaches
 
@@ -25,8 +25,8 @@ The rule in one line: **the light is the same on both sides of the dream; what c
 | Falling asleep (#1285) | Someone leaves a light on for you | A small night light beside the bed. It is the last thing seen between the two blinks |
 | Arriving home | The part of you that stays awake receives you | The same flame, now alive, is the first thing seen on floor 0 |
 | The journey | Down to what holds you back, and up to the light | Unchanged |
-| Death | You open your eyes in the old world. That is going back, not awakening | The same ceiling, cold, with the night light off and no voice |
-| Starting again | You fall asleep again, knowing more | The flame is still lit at home |
+| Death | You stopped dreaming. That is not awakening | The death screen says so, and nothing else |
+| Starting again | You dream again, knowing more | The flame is still lit at home |
 | The Ego | The one who wanted you asleep, because asleep it knew how to protect you | The cave as built, with three small text changes (§6) |
 | True awakening | You wake for real. The light no longer waits by the bed: you carry it | The ending as built; then the eyes open into the light, with no room and no old world, and the "good night" gets its "good morning" |
 | Coming back after it | You return awake, by choice | The Vigil greets you differently, once per run |
@@ -51,7 +51,7 @@ Four cards. They play in full once per save; any key moves on and Escape closes 
 | # | Español | English |
 |---|---|---|
 | 1 | Ya duermes. Soy La Vela, lo que en ti se queda despierto. | You are asleep now. I am The Vigil, the part of you that stays awake. |
-| 2 | Si pierdes todos los corazones, abrirás los ojos en el mundo de siempre. Eso es volver, no despertar. | If you lose every heart, you will open your eyes in the same old world. That is going back, not waking up. |
+| 2 | Si pierdes todos los corazones, dejarás de soñar. Eso no es despertar. | If you lose every heart, you will stop dreaming. That is not waking up. |
 | 3 | Hay otro despertar, el verdadero. Te espera al final del camino, en la luz. | There is another awakening, the true one. It waits at the end of the way, in the light. |
 | 4 | Hay dibujos de tiza por la casa. Los hiciste tú, otra noche. | There are chalk drawings around the house. You made them, another night. |
 
@@ -100,23 +100,27 @@ One line, once per run, without stopping the player. The first that applies wins
 |---|---|---|
 | After the true awakening | Has vuelto con los ojos abiertos. Esta vez la luz la traes tú. | You came back with your eyes open. This time you bring the light. |
 | After the first time the Shadow is overcome | Miraste a la Sombra. Ahora la casa también tiene un camino hacia arriba. | You looked at the Shadow. Now the house has a way up, too. |
-| After a death | Te has vuelto a dormir. Dejé la luz encendida. | You fell asleep again. I left the light on. |
+| After a death | Vuelves a soñar. Dejé la luz encendida. | You are dreaming again. I left the light on. |
 | After a death, second line | El mundo de siempre sigue ahí. Tu casa también. | The same old world is still there. So is your home. |
-| After a death, third line | Lo que aprendiste no se perdió al abrir los ojos. | What you learned was not lost when you opened your eyes. |
+| After a death, third line | Lo que aprendiste no se perdió al dejar de soñar. | What you learned was not lost when you stopped dreaming. |
 | A negative intention reaches it | Me hago pequeña, pero no me apago. | I grow small, but I do not go out. |
 
 Coming near it again offers the lap, from the second arrival on, and nothing else.
 
 ### Death
 
-"La intención se apagó" and the cause stay. One line is added and the restart changes its verb; holding R does what it does today.
+The owner's words of 2026-12-28: you stopped dreaming, and nothing says that you are awake. The cause under the title stays; holding R does what it does today.
 
 | Key | Español | English |
 |---|---|---|
-| new line under the cause | Abres los ojos en el mundo de siempre. | You open your eyes in the same old world. |
-| `death.restart` | Mantén R durante 2 segundos para volver a dormirte | Hold R for 2 seconds to fall asleep again |
-| `death.restart.touch` | Toca para volver a dormirte | Tap to fall asleep again |
-| `death.restart.pad` | Pulsa A para volver a dormirte | Press A to fall asleep again |
+| `death.title` | Has dejado de soñar | You stopped dreaming |
+| `death.restart` | Mantén R durante 2 segundos para volver a soñar | Hold R for 2 seconds to dream again |
+| `death.restart.touch` | Toca para volver a soñar | Tap to dream again |
+| `death.restart.pad` | Pulsa A para volver a soñar | Press A to dream again |
+
+### The menu
+
+The opening ends on the menu, and the Vigil's last line, `presence.vigil.walk.where`, asks there: *¿Y ahora por dónde quieres continuar este sueño?* (*And now, where do you want to continue this dream?*). The menu itself is the opening's work (#1285).
 
 ### The true awakening
 
@@ -143,7 +147,7 @@ The tenth moment already asks "¿Cómo recibirás lo que viene?" and offers "Con
 
 ## 7. What the other lanes need from this
 
-- **Opening (#1285).** A small night light beside the bed, lit, as the last thing seen. One voice, the mother's, says only "Buenas noches" (the owner took the second one out on 2026-12-27). The flame is the bridge: the screen is dark, the flame stays, and the start room appears round it. On Continue the flame appears without the Vigil's cards. After a death, if there is an image, it is the ceiling with the light off and no voice.
+- **Opening (#1285).** A small night light beside the bed, lit, as the last thing seen. One voice, the mother's, says only "Buenas noches" (the owner took the second one out on 2026-12-27). The flame is the bridge: the screen is dark, the flame stays, and the start room appears round it. On Continue the flame appears without the Vigil's cards.
 - **Home (#1287).** A place for the Vigil in the start room, in sight of the spawn and clear of the panels, the page stone, the photo wall and the entrance of #1261.
 - **Song (#1288).** The Vigil has no music of its own.
 
