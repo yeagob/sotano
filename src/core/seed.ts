@@ -20,7 +20,8 @@ export const QUIET_DEEP_GENERATION = 64;
 /** Generation 65: the 0.6 priority practice review changes tier-gated reservations (not layout). */
 export const PRACTICES_REVIEW_GENERATION = 65;
 export const HOMES_GENERATION = 66;
-export const GEN_VERSION = HOMES_GENERATION;
+export const ROOTS_MINIMUM_GENERATION = 67;
+export const GEN_VERSION = ROOTS_MINIMUM_GENERATION;
 
 export function usesHomes(version: number): boolean {
   return version >= HOMES_GENERATION;

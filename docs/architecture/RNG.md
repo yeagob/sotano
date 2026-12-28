@@ -154,3 +154,6 @@ At run start every treasure, vault and boss room of every floor gets its practic
 ## 10. Offline tools
 
 The Sanctuary's voice clips (`scripts/meditation-voice/gemini.py`, `public/audio/meditation/`) are made once, offline, with Gemini's speech model (before issue #381, with Chatterbox in `generate.py`, seeded). Gemini's speech output is not seeded. This is build tooling, not game randomness: no game path draws from it, and the game plays the committed clips.
+
+
+Generation 67 (#1311) applies the level-15 minimum to floor-zero rewards on new runs. At real mastery 4–14 this changes Roots placements for the same seed. Earlier runs migrate at the tree foot under #1292; supported belongings and progress are retained while world state is rebuilt.
