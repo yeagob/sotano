@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import type { DreamFrame } from '../content/dream-intro';
+import type { MorningFrame } from '../content/morning';
 import { AIR, MAT } from '../content/materials';
 import { pal, type PalToken } from '../content/palette';
 import { VIGIL_FACE } from '../content/presences/vigil-light';
 import { meshChunk } from '../world/mesher';
 import { ambientAt, brightnessMultiplier } from './brightness';
 import { FACES } from '../world/mesher';
+import { Cosmos } from './cosmos';
+import { Crumble, CRUMBLE_S } from './crumble';
 import { Batch, solidMaterial } from './room-dressing';
 import { createLightStore, moodOf, RoomLight } from './room-light';
 import { VigilFlame } from './vigil-flame';
@@ -16,13 +19,49 @@ const FIGURE = 0.36;
 const LAMP = new THREE.Vector3(W - 0.42, SHELF + VIGIL_FACE * FIGURE, 3.9);
 const GOAL = new THREE.Vector3(0.75, -0.35, -3.6);
 const HALO = 0.22;
+const DAY_AMBIENT = 0.62;
+const DAY_ENERGY = 1;
+const DAY_FLOOR = 9;
+const RISE = 30;
+const SKY_PITCH = 1.12;
+const SKY_YAW = 0.63;
+const SKYWARD = new THREE.Vector3(-Math.sin(SKY_YAW) * Math.cos(SKY_PITCH + 0.2), Math.sin(SKY_PITCH + 0.2), -Math.cos(SKY_YAW) * Math.cos(SKY_PITCH + 0.2));
+
+function looseBlocks(): THREE.BufferGeometry {
+  const P = 3, shapes = new Map([MAT.loam!, MAT.fencewood!].map(m => {
+    const padded = new Uint8Array(P * P * P).fill(AIR);
+    padded[1 + P * (1 + P)] = m;
+    return [m, meshChunk(padded, 1)] as const;
+  }));
+  const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
+  for (let z = 0; z < D + 2; z++) for (let y = 0; y < CEILING + 2; y++) for (let x = 0; x < W + 2; x++) {
+    const block = shellAt(x, y, z);
+    if (block === undefined) continue;
+    const m = shapes.get(block)!, from = pos.length / 3;
+    for (let i = 0; i < m.positions.length; i += 3) pos.push(m.positions[i]! + x - 1, m.positions[i + 1]! + y - 1, m.positions[i + 2]! + z - 1);
+    uv.push(...m.uvs);
+    col.push(...m.colors);
+    for (const i of m.indices) idx.push(from + i);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+function shellAt(x: number, y: number, z: number): number | undefined {
+  const side = x === 0 || x === W + 1 || z === 0;
+  if (!side && y !== 0 && y !== CEILING + 1 && z !== D + 1) return undefined;
+  return side && y > 0 && y <= H ? MAT.loam! : MAT.fencewood!;
+}
 
 function blocks(): THREE.BufferGeometry {
   const P = SIZE + 2, padded = new Uint8Array(P * P * P).fill(AIR);
   for (let z = 0; z < D + 2; z++) for (let y = 0; y < CEILING + 2; y++) for (let x = 0; x < W + 2; x++) {
-    const side = x === 0 || x === W + 1 || z === 0;
-    const shell = side || y === 0 || y === CEILING + 1 || z === D + 1;
-    if (shell) padded[(x + 1) + P * ((y + 1) + P * (z + 1))] = side && y > 0 && y <= H ? MAT.loam! : MAT.fencewood!;
+    const block = shellAt(x, y, z);
+    if (block !== undefined) padded[(x + 1) + P * ((y + 1) + P * (z + 1))] = block;
   }
   const m = meshChunk(padded, SIZE), g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
@@ -63,6 +102,16 @@ function doorLeaf(): THREE.BufferGeometry {
   b.box(0.18, 1.6, 0.1, 1.42, 2.7, 0.14, 'mat.crate.dark');
   b.box(0.18, 0.2, 0.1, 1.42, 1.4, 0.14, 'mat.crate.dark');
   b.box(1.4, 1.45, 0.1, 1.5, 1.57, 0.22, 'light.gold');
+  return b.geometry();
+}
+
+function morning(): THREE.BufferGeometry {
+  const b = new Batch();
+  b.box(0, 1.34, 2.3, 0.03, 3.2, 4.3, 'sky.day', true);
+  b.box(0.03, 1.34, 2.3, 0.04, 1.8, 4.3, 'sky.horizon', true);
+  b.box(0.04, 2.5, 2.5, 0.05, 2.64, 3.1, 'sky.albedo', true);
+  b.box(0.04, 2.64, 2.65, 0.05, 2.76, 2.95, 'sky.albedo', true);
+  b.box(0.04, 2.86, 3.6, 0.05, 2.98, 4.15, 'sky.albedo', true);
   return b.geometry();
 }
 
@@ -135,18 +184,23 @@ export class DreamBedroom {
   private readonly lids: THREE.ShaderMaterial;
   private readonly door;
   private readonly lamp;
+  private readonly window;
   private readonly from = new THREE.Vector3();
   private readonly tilt = new THREE.Quaternion();
   private readonly upright = new THREE.Quaternion();
   private readonly ambient: number;
   private last = 0;
+  private readonly pieces: Crumble[] = [];
+  private readonly inside = new THREE.Group();
+  private readonly cosmos: Cosmos | null;
 
-  constructor(atlas: THREE.Texture, brightness: number, private readonly calm: boolean) {
+  constructor(atlas: THREE.Texture, brightness: number, private readonly calm: boolean, private readonly day = false) {
     this.light = new RoomLight(1e9, this.store);
-    this.ambient = ambientAt(moodOf(0).ambient, brightnessMultiplier(brightness));
-    this.light.setFloor(0, [{ id: 1, floor: 0, x0: 0, z0: 0, x1: W, z1: D, y0: 0, y1: H }]);
+    this.ambient = day ? DAY_AMBIENT : ambientAt(moodOf(0).ambient, brightnessMultiplier(brightness));
+    this.light.setFloor(0, [{ id: 1, floor: day ? DAY_FLOOR : 0, x0: 0, z0: 0, x1: W, z1: D, y0: 0, y1: H }]);
     this.door = this.light.addSource(1, 4.9, 1.9, 0.6);
     this.lamp = this.light.addSource(1, LAMP.x - 0.1, LAMP.y + 0.05, LAMP.z);
+    this.window = this.light.addSource(1, 0.7, 2.4, 3.3);
     const wall = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, fog: false }), wood = solidMaterial();
     this.light.attach(wall, true);
     this.light.attach(wood, true);
@@ -154,7 +208,11 @@ export class DreamBedroom {
     this.leaf.position.set(4.15, 0, 0.05);
     this.figure = new VigilFlame(this.room);
     this.lampHalo = this.glow();
-    this.room.add(new THREE.Mesh(blocks(), wall), new THREE.Mesh(furniture(), wood), new THREE.Mesh(beyond(), solidMaterial()), this.leaf, this.lampHalo, new THREE.HemisphereLight(undefined, undefined, 1.6));
+    this.lampHalo.visible = !day;
+    this.inside.add(new THREE.Mesh(day ? looseBlocks() : blocks(), wall), new THREE.Mesh(furniture(), wood), new THREE.Mesh(day ? morning() : beyond(), solidMaterial()), this.leaf);
+    this.room.add(this.inside, this.lampHalo, new THREE.HemisphereLight(undefined, undefined, 1.6));
+    this.cosmos = day ? new Cosmos(SKYWARD) : null;
+    if (day) for (const [i, o] of this.inside.children.entries()) this.pieces.push(new Crumble((o as THREE.Mesh).geometry, { x: W / 2, z: D / 2, top: CEILING }, i * 1000));
     this.lids = new THREE.ShaderMaterial({
       ...LIDS, transparent: true, depthTest: false, depthWrite: false,
       uniforms: { ink: { value: new THREE.Color(pal('ink.void')) }, lids: { value: 0 }, veil: { value: 1 } },
@@ -180,15 +238,16 @@ export class DreamBedroom {
     m.scale.set(size * (1 + 0.05 * Math.sin(t * 5.1)), size * (1 + 0.09 * Math.sin(t * 7.3 + 1)), size);
   }
 
-  private pose(t: number, turn: number, aspect: number) {
+  private pose(t: number, turn: number, aspect: number, rise = 0) {
     const breath = this.calm ? 0 : Math.sin(t * 1.75) * 0.014;
     for (const c of [this.camera, this.still]) {
       c.fov = aspect > 2 ? 66 : 75;
       c.aspect = aspect;
       c.updateProjectionMatrix();
     }
-    this.camera.position.set(3.5, 0.95 + breath, 6.9);
-    this.camera.rotation.set(0.74 + breath * 0.6 - 0.24 * turn, -0.02 - 0.62 * turn, -0.13 * turn, 'YXZ');
+    const up = Math.min(1, rise * 2.5), level = 0.74 + breath * 0.6 - 0.24 * Math.abs(turn);
+    this.camera.position.set(3.5, 0.95 + breath + RISE * rise, 6.9);
+    this.camera.rotation.set(level + (SKY_PITCH - level) * up, -0.02 - 0.62 * turn, -0.13 * turn * (1 - up), 'YXZ');
     this.camera.updateMatrixWorld();
   }
 
@@ -197,28 +256,35 @@ export class DreamBedroom {
     m.material.uniforms.power!.value = power;
   }
 
-  render(renderer: THREE.WebGLRenderer, t: number, f: DreamFrame, aspect: number, eye: THREE.PerspectiveCamera, seat: THREE.Vector3 | null) {
-    this.pose(t, f.turn, aspect);
+  render(renderer: THREE.WebGLRenderer, t: number, f: DreamFrame & Partial<MorningFrame>, aspect: number, eye: THREE.PerspectiveCamera, seat: THREE.Vector3 | null) {
+    this.pose(t, f.turn, aspect, f.rise);
     if (f.bedroom) {
       this.leaf.rotation.y = -(0.03 + 0.97 * f.door) * 1.05;
       if (f.door === 0) this.leaf.rotation.y = 0;
       const flicker = this.calm ? 1 : 1 + 0.07 * Math.sin(t * 7.3 + 1);
       this.door.energy = 1.25 * f.door;
-      this.lamp.energy = 0.42 * flicker;
+      this.lamp.energy = this.day ? 0 : 0.42 * flicker;
+      this.window.energy = this.day ? DAY_ENERGY : 0;
       this.light.update(3.5, 0.9, 5.5);
       this.store.mood.x = this.ambient;
-      this.figure.update(this.calm ? 0 : t - this.last, { x: LAMP.x, y: SHELF, z: LAMP.z, face: -0.75 }, FIGURE);
+      this.figure.update(this.calm ? 0 : t - this.last, { x: LAMP.x, y: SHELF, z: LAMP.z, face: -0.75 }, this.day ? 0 : FIGURE);
       this.last = t;
       this.lampHalo.position.set(LAMP.x, LAMP.y + 0.1, LAMP.z);
       this.lampHalo.quaternion.copy(this.camera.quaternion);
       this.haloAt(this.lampHalo, this.lampHalo.position.distanceTo(this.camera.position), HALO, 0.8);
       renderer.setClearColor(pal('ink.void'));
       renderer.clear();
+      const apart = f.apart ?? 0;
+      if (apart > 0) this.cosmos?.render(renderer, this.camera, f.rise ?? 0);
+      this.inside.visible = apart < CRUMBLE_S;
+      if (this.inside.visible) for (const p of this.pieces) p.set(apart);
       renderer.render(this.room, this.camera);
       renderer.clearDepth();
     }
-    this.lids.uniforms.lids!.value = this.calm ? (f.bedroom ? 1 : 0) : f.lids;
-    this.lids.uniforms.veil!.value = this.calm && f.bedroom ? 1 - f.lids : f.veil;
+    (this.lids.uniforms.ink!.value as THREE.Color).setHex(pal(f.glow ? 'light.core' : 'ink.void'));
+    const calm = this.calm && !this.day;
+    this.lids.uniforms.lids!.value = calm ? (f.bedroom ? 1 : 0) : f.lids;
+    this.lids.uniforms.veil!.value = calm && f.bedroom ? 1 - f.lids : f.veil;
     renderer.render(this.overlay, this.still);
     if (f.flame <= 0) return;
     this.from.copy(LAMP).applyMatrix4(this.camera.matrixWorldInverse);
@@ -244,6 +310,7 @@ export class DreamBedroom {
   }
 
   dispose() {
+    this.cosmos?.dispose();
     this.figure.dispose();
     for (const scene of [this.room, this.overlay, this.flames]) scene.traverse(o => {
       const m = o as THREE.Mesh;

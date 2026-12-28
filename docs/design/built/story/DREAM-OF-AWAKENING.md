@@ -28,9 +28,9 @@ The rule in one line: **the light is the same on both sides of the dream; what c
 | Death | You stopped dreaming. That is not awakening | The death screen says so, and nothing else |
 | Starting again | You dream again, knowing more | The home, with the first chalk arrows |
 | The Ego | The one who wanted you asleep, because asleep it knew how to protect you | The cave as built, with three small text changes (§6) |
-| True awakening | You wake for real. The light no longer waits by the bed: you carry it | The ending as built; then the eyes open into the light, with no room and no old world, and the words say that you have awakened |
+| True awakening | You wake for real. The light no longer waits by the bed: you carry it | The ending as built, and the words say that you have awakened. The eyes open in the bedroom, by day; it comes apart, and you rise into the cosmos |
 
-The game never says what true reality looks like. It shows the eyes opening, and stops there.
+The game never says what true reality looks like. It shows the old bedroom dissolving and the rise into the cosmos, and stops there.
 
 ## 4. The guide: Morpheus
 
@@ -91,7 +91,7 @@ The four lines of [Unity](../levels/totality/ILLUMINATION.md) stay word for word
 | The return button (`sun.finale.return`) | Abrir los ojos | Open your eyes |
 | The words on the light, after opening the eyes (owner, 2026-12-28) | Felicidades, has despertado. | Congratulations, you have awakened. |
 
-Then the light becomes the light of the next run, as today.
+Then [the waking](../levels/totality/ILLUMINATION.md#the-waking-owner-2026-12-28), and the menu, which keeps a light from above for ever. Awakening is spoken of only in the endings (owner, 2026-12-28).
 
 ## 6. The Ego (#786)
 

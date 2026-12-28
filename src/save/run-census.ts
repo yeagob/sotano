@@ -53,7 +53,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   spiderReaction: D('holds a live hostile projectile and input offer; dropped on Continue'),
   spiderCooldown: D('real-time encounter cooldown; dropped on Continue'),
   phaseLinks: D('linked Lucid Dream pickups in the transient phase'), phasePeak: D('transient halo fade tracks the last extension'),
-  kairos: D(CALM), kairosBeatT: D(FX), timeScale: D(CALM), finale: D(VIEW), dream: D('the opening cinematic: the run is held still under it'), dreamOver: D('tells the page that the opening ended'), dreamSeat: D(FX), illuminated: D(CALM), lightShown: D(FX), seamT: D(FX), viewZoomT: D(FX),
+  kairos: D(CALM), kairosBeatT: D(FX), timeScale: D(CALM), finale: D(VIEW), dream: D('the opening cinematic: the run is held still under it'), menuLight: D('the light over the title, read from the achievements'), morning: D('the waking in the bedroom after the ending: the next run is held still under it'), dreamOver: D('tells the page that the opening ended'), dreamSeat: D(FX), illuminated: D(CALM), lightShown: D(FX), seamT: D(FX), viewZoomT: D(FX),
   mendedNow: D(FX), stillT: D(FX), drownT: D(FX), toxicT: D(FX), toxicMoteT: D(FX), toxicMotes: D(FX), callTrailT: D(FX),
   wormDeafAt: D(FX), wormCutFxAt: D('short audio and dust cooldown'), sandSettleFxAt: D('short audio and dust cooldown'),
   footstepPace: D('presentation-only stride and audio cooldown'),

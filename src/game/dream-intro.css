@@ -32,3 +32,4 @@
 body.dreaming > :not(canvas#game, #dream, #fade, #rotate, #loading) { visibility: hidden !important; }
 body.dreamt #overlay { animation: dreamt .9s ease both; }
 @keyframes dreamt { from { opacity: 0; } }
+#dream.bright { background: var(--pal-light-core); }

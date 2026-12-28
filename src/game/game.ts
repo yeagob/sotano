@@ -295,6 +295,8 @@ import { SeparationFace } from '../ego/separation-face';
 import { EGO_SUMMON_CAP, EGO_SUMMON_TAG, egoSummonBand } from '../ego/summon-band';
 import { localEgoReflection, mountEgoDialogue, type EgoDialogueOverlay } from '../ego/dialogue';
 import { DreamIntro } from './dream-intro';
+import { MenuLight } from '../render/menu-light';
+import { Morning } from './morning';
 import { IlluminationFinale } from './illumination-finale';
 import { FINALE_MAX_FRAME_S } from '../sky/totality/finale-timing';
 import { ALLY_KINDS, AllyTally, allyKindOf, type AllyKind } from './ally-tally';
@@ -424,6 +426,7 @@ const HOLE_DELAY = 1.5;
 const BOSS_WAKE = 1.2;
 /** Seconds of the fade to black before a new run (R). The fade back waits for the world's meshes. */
 const RESTART_FADE = 0.45;
+const MENU_LIGHT_AHEAD = 2.7;
 /** Seconds of the fade to black when the Sun sends a player without the guardians back to the base of the sky. */
 const EXPEL_FADE = 1.6;
 const DEATH_GRACE = 1.2;
@@ -633,6 +636,8 @@ export class Game {
   private illuminated = false;
   private finale: IlluminationFinale | null = null;
   private dream: DreamIntro | null = null;
+  private morning: Morning | null = null;
+  private menuLight: MenuLight | null = null;
   private dreamOver: (() => void) | null = null;
   private readonly dreamSeat = new THREE.Vector3();
   private lightShown = 0;
@@ -11511,7 +11516,7 @@ export class Game {
     const inp = this.input;
     inp.practiceCardOpen = this.hud.practiceOpen;
     inp.poll(dt);
-    if (this.dreamFrame(presentationDt, dt)) return;
+    if (this.dreamFrame(presentationDt, dt) || this.morningFrame(presentationDt, dt)) return;
     if (this.egoFrame(dt)) { inp.endFrame(); return; }
     if (this.finale) {
       this.presentIllumination(presentationDt);
@@ -11821,11 +11826,12 @@ export class Game {
     if (below) this.presentRoomLighting();
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     this.updateDynamicLights();
-    if (!this.hud.sanctuary.covering && !this.dream?.covering) {
+    this.lightMenu(dt);
+    if (!this.hud.sanctuary.covering && !this.dream?.covering && !this.morning?.covering) {
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
       this.renderer.clearDepth();
-      if (!this.photo && !rite && !this.dream) this.renderer.render(this.hands.scene, this.hands.camera);
+      if (!this.photo && !rite && !this.dream && !this.morning) this.renderer.render(this.hands.scene, this.hands.camera);
     }
     this.takePendingPhoto();
     return true;
@@ -12884,7 +12890,48 @@ export class Game {
     finale.dispose();
     this.finale = null;
     music.endIllumination();
-    this.requestRestart();
+    this.wakeInBed();
+  }
+
+  private lightMenu(dt: number) {
+    if (this.backdropOnly) return;
+    const awake = this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
+    this.hud.menu.awake = awake;
+    const on = awake && !this.hud.menu.started && !this.dream && !this.sandbox && this.below;
+    if (!on && !this.menuLight?.group.visible) return;
+    if (!this.menuLight) {
+      this.menuLight = new MenuLight(prefersReducedMotion());
+      this.dungeonRoot.add(this.menuLight.group);
+    }
+    const spawn = this.floors.get(FIRST_FLOOR)?.spawn;
+    if (on && spawn) this.menuLight.place(spawn[0], spawn[1], spawn[2] + MENU_LIGHT_AHEAD);
+    this.menuLight.update(dt, on && !!spawn);
+  }
+
+  private wakeInBed() {
+    this.hud.keysTaken = true;
+    this.morning = new Morning(this.atlas, this.brightnessNow, prefersReducedMotion(), () => { this.hud.keysTaken = false; });
+    this.input.release();
+    this.hud.menu.title();
+    this.newRun();
+  }
+
+  private morningFrame(realDt: number, dt: number): boolean {
+    const inp = this.input, morning = this.morning;
+    if (!morning) return false;
+    if (inp.padPress) morning.press();
+    morning.step(realDt, !this.loader.busy, !this.chunks.busy && !this.wallsLoading);
+    if (morning.done) {
+      morning.close();
+      this.morning = null;
+      inp.swallowPresses();
+      return false;
+    }
+    if (!this.egoScene) this.drawWorld(dt, false);
+    morning.render(this.renderer, this.camera);
+    this.hud.update(this, true, 0);
+    inp.endFrame();
+    return true;
   }
 
   /** From the first checkpoint of the final ascent on, the run's friends rise round the player (ILLUMINATION.md §3). */
