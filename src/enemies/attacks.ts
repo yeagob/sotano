@@ -143,6 +143,8 @@ export class Hazards {
   /** Attacks on the field (telegraphed or live). */
   get size() { return this.list.length; }
 
+  rehome(room: number) { for (const h of this.list) h.room = room; }
+
   countOf(owner: number) {
     let n = 0;
     for (const h of this.list) if (h.owner === owner) n++;

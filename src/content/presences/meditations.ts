@@ -386,6 +386,6 @@ export type Outcome = 'cancel' | 'quick' | 'complete';
 
 /** The practice tiers (quality 1 to 4) the Boundary's chest draws from: the quick reward is tier 1 or 2, a
  *  finished meditation is tier 3 or 4. Not now draws nothing. */
-export function rewardBand(outcome: Exclude<Outcome, 'cancel'>): [number, number] {
-  return outcome === 'complete' ? [3, 4] : [1, 2];
+export function rewardBand(outcome: Exclude<Outcome, 'cancel'>, rootsChest = false): [number, number] {
+  return outcome === 'complete' ? [3, rootsChest ? 3 : 4] : [1, 2];
 }

@@ -12,8 +12,28 @@ The old world no longer exists here. A single tunnel runs for 1,024 blocks; the 
 - The cavern owns no save flags, unlock or achievements, HP/damage, real actor roster, dialogue or Sun-state. These belong to the realm host. No changes to legacy terrain or generation versions: the shell does not alter the cave's inside, its spawns or its saved positions for any seed, so it raises no generation.
 - Rules: [geometry](../../../../src/world/ego-cave.ts), [rendering](../../../../src/render/ego-cave-view.ts), [checks](../../../../tests/ego-cave-geometry.test.ts).
 
+### The projections of the cave (owner, 2026-12-28, #1317)
+
+Running straight ahead must not be enough. Fourteen kinds live here and answer the Ego's call, in place of the eight before: Doubt, Inner Critic, Rumination, Reactivity, Despondency, Diogenes, Insecurity, Panic, The Tribunal, Overload, Comparison, Impulse, Paralysis and Dread. Apathy and Isolation left, since here they only slowed the player.
+
+- **Sight.** A projection rests until the player is within 32 blocks (`EGO_SIGHT`), about where it comes out of the fog, and then hunts. Each kind has its own hunting pace, always under the player's walk, and its own distance at which it goes back to its authored attack (`EGO_HUNTS`). It walks to where the player will be, so the ones ahead cut the way and the ones behind fall back.
+- **Shots.** Critic, Tribunal and Diogenes throw real shots, and lead them along the way the player runs. A straight run is hit; a change of direction is a dodge. Shots and marked attacks stay alive when the player crosses from one 32-block strip to the next.
+- **Panic.** Its burst hurts the player inside its marked ring. It breaks no blocks here, so it never opens the shell to the lava.
+- **Paralysis** is the only one that does no damage: its hold leaves the player in reach of the others.
+- The seeded places of the twenty slots of a strip do not change. The kind in a slot does, since the list is longer. A run saved in the cave keeps each slot's place, health and death. No generation is raised.
+- Rules: [hunting](../../../../src/ego/projection-hunt.ts), [checks](../../../../tests/ego-projection-hunt.test.ts).
+
+### Bombs (owner, 2026-12-28, #1317)
+
+- Negative bombs work in the whole zone, tunnel and arena, with the control, fuse, power, chain and self-damage of the dungeon. Checkpoints keep the count.
+- Positive bombs do not: placing one is refused and spends nothing, and no love explosion happens here.
+- A blast digs like any other damage, so near the shell it lets the lava in. The floor of the arena takes no bomb damage, so the last encounter always keeps its ground.
+- A bomb in reach takes its actor damage from the Ego's life: 8 points, up to 100 with the highest bomb power.
+- Missiles (Dr. Launcher) are not launched here.
+- Rules: [checks](../../../../tests/ego-bombs.test.ts).
+
 ### The Ego
 
 The face patrols above the open floor, changing cadence as it rises, sweeps and weaves. It rises briefly to taunt the player on entry and every third attack cycle thereafter. Bilingual captions and subtle mouth movement hint that damage alone cannot end the encounter; the taunt never applies the attack’s stun. A brief tell leads to a wordless call that holds the player's movement while leaving camera and intention controls available. The next warning lowers the face toward the ground. The charge aims once, then commits to a straight path: a late sidestep can clear it.
 
-With negative intention loaded, a connected charge deals 100 points (a full heart before the game's normal defences) and throws the player roughly twenty blocks backwards on clear ground. Real walls stop the launch. With positive intention loaded at the stop distance, it brakes before contact. No shot, jumping, or depletion of the regenerating bar is required. Shot damage wears down the Ego slowly and cannot drive the bar below half; strong builds still chip at it without instantly collapsing the bar. The avatar is suspended, free to look during the stop, and nearby projections stop moving and turn toward them before dialogue opens.
+With negative intention loaded, a connected charge deals 100 points (a full heart before the game's normal defences) and throws the player roughly twenty blocks backwards on clear ground. Real walls stop the launch. With positive intention loaded at the stop distance, it brakes before contact. No shot, jumping, or depletion of the regenerating bar is required. The Ego has 10,000 points of life (`EGO_LIFE`) and takes the real points of each shot, so a small intention barely shows on the bar. It heals all the time: 20 points a second (`EGO_HEAL`), and twice as much each time its life halves, so 40 from 5,000 down, 80 from 2,500, 160 from 1,250 and so on (owner, 2026-12-28, #1317). The bar settles where the healing meets the damage: a build that lands 60 points a second holds it near a quarter, 200 near 6% and 1,000 near 1%. The last point of life never goes, whatever the size of the hit, and from there half of the bar takes about a minute and a half to come back. The avatar is suspended, free to look during the stop, and nearby projections stop moving and turn toward them before dialogue opens.

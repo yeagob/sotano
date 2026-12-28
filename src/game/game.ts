@@ -287,7 +287,8 @@ import { EGO_ARENA, EGO_CAVE_FOG, EGO_CAVE_AMBIENT, egoCaveSafe } from '../world
 import { createEgoSteering, type EgoSteer } from '../ego/native-steering';
 import { EgoRealmRuntime } from '../ego/realm-runtime';
 import { EgoProjectionFeedback } from '../ego/projection-feedback';
-import { caveProjectionDefinition, egoSummonKind, nativeCaveProjections } from '../ego/native-projections';
+import { egoSummonKind, nativeCaveProjections } from '../ego/native-projections';
+import { EGO_SIGHT, hunting } from '../ego/projection-hunt';
 import { EGO_BOSS_START_Z, EGO_CHARGE_DAMAGE, EGO_DISSOLVE_SECONDS, launchEgoCharge, SeparationEncounter } from '../ego/separation-encounter';
 import { EgoAttackSound } from '../ego/attack-sound';
 import { EgoScorePlayer, EgoScoreDirector } from '../ego/score-player';
@@ -6719,7 +6720,7 @@ export class Game {
    */
   explode(x: number, y: number, z: number, radius: number, damage: number, source: string, owner: Owner = 'world', actorDamage = BLAST_ACTOR_DAMAGE) {
     if(this.egoBlocks){
-      if(this.egoEncounter?.phase!=='approach'||source==='bomb'||this.egoBlasts.length>=18)return;
+      if(this.egoEncounter?.phase!=='approach'||this.egoBlasts.length>=18)return;
       const r=Math.min(8,Math.max(0,radius));
       if(Number.isFinite(r)&&r>0&&[x,y,z,damage,actorDamage].every(Number.isFinite))this.egoBlasts.push({x,y,z,r,damage,actorDamage,source});
       return;
@@ -7291,8 +7292,7 @@ export class Game {
     // Opposite hits start their own charge at stage one: no mixed shortcut to either blast.
     const level = previous?.polarity === polarity ? previous.level : 0;
     if (level === 2) {
-      // The Ego realm prohibits normal bombs. Keep the twice-charged block instead of consuming it.
-      if (this.egoBlocks) { this.rapportSparks(x, y, z, 2, polarity); return; }
+      if (this.egoBlocks && polarity === 'positive') { this.rapportSparks(x, y, z, 2, polarity); return; }
       // Remove before queuing the blast so the cube cannot charge itself or be detonated twice.
       d.remove(i);
       if (polarity === 'positive') this.loveBlast(x, y, z, 'bomb');
@@ -7517,6 +7517,7 @@ export class Game {
   private placeBomb() {
     const p = this.player;
     if (p.bombs <= 0) { sfx.denied(); this.hud.toast('toast.noBombs'); return; }
+    if (this.egoBlocks && !this.egoRuntime?.allowsBomb(this.polarity)) { sfx.denied(); return; }
     const ev = this.bus.emit('bombPlace', { fuse: BOMB_FUSE });
     if (ev.cancelled) return;
     p.bombs--;
@@ -7757,6 +7758,7 @@ export class Game {
    * grows creatures, and never hurts you. It does not set bombs off or throw loose cubes.
    */
   private loveBlast(x: number, y: number, z: number, source: 'bomb' | 'missile', r = this.stats.get('bombRadius'), damage = this.stats.get('bombDamage'), actorDamage = BLAST_ACTOR_DAMAGE, beingsOnly = false) {
+    if (this.egoBlocks) return;
     const ri = Math.ceil(r);
     const power = beingsOnly ? 1 : this.playerBombPower();
     actorDamage *= power;
@@ -9151,7 +9153,7 @@ export class Game {
       done(outcome, meditation, seconds);
     }, rate, guard, source === undefined ? undefined : meditation => {
       this.bus.emit('meditationAnother', { meditation, source });
-    }, secretMeditationsOpen(id => this.keeper.unlocked(id)));
+    }, secretMeditationsOpen(id => this.keeper.unlocked(id)), source === 'roots');
   }
 
   /** The Sanctuary sittings' random draws for a Roots chest: one fork per chest, continued across a "not now" (REWARDS §5). */
@@ -9180,9 +9182,7 @@ export class Game {
   }
 
   private openSanctuaryChest(c: { spec: ChestSpec; opened: boolean; view: ChestView }, outcome: Exclude<Outcome, 'cancel'>) {
-    const [lo, hi] = rewardBand(outcome);
-    const maxQuality = c.spec.meditation ? 3 : hi;
-    const band: [number, number] = [lo, Math.min(hi, maxQuality)];
+    const band = rewardBand(outcome, c.spec.meditation);
     // a Sanctuary on floor 0 is the Roots': its practice comes from the Roots' fork and never marks an item taken
     const s = c.spec;
     const def = bandOf(s.y) === FIRST_FLOOR
@@ -12223,7 +12223,7 @@ export class Game {
     }
     if(this.egoWorld)checkpoint.edits=this.egoWorld.snapshotEdits();
     const p=this.player;
-    return { ...base, egoJournal:this.egoJournalPart(), player: { ...base.player, hp:p.hp, blood:p.blood ? {t:p.blood.t} : null,
+    return { ...base, egoJournal:this.egoJournalPart(), player: { ...base.player, hp:p.hp, bombs:p.bombs, blood:p.blood ? {t:p.blood.t} : null,
       layers:p.layers.map(l=>({...l})), hand:p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot:p.activeSlot, polarity:this.polarity },
       header: { ...base.header, savedAt: now, floor: 10 }, ego: checkpoint };
 
@@ -12305,6 +12305,7 @@ export class Game {
     this.egoScene.add(new THREE.AmbientLight(pal(EGO_CAVE_AMBIENT.token),EGO_CAVE_AMBIENT.intensity));
     const world = this.egoWorld = new EgoCaveWorld(this.seed,this.egoPhase?.edits);
     this.egoBlocks=new EgoBlockPlay(world,this.egoScene,this.atlas,(...args)=>this.withEgoBlocks(()=>this.onDebrisImpact(...args)));
+    this.egoBlocks.debris.onFuse=(_i,x,y,z,love)=>{if(!love)this.detonatePlayerBomb(x,y,z);};
     this.egoFlow=new EgoLavaFlow(world,(kind,x,y,z)=>this.withEgoBlocks(()=>this.elementFx(kind,x,y,z)));
     this.egoFlowView?.dispose();
     this.egoFlowView=new EgoLavaView(world);
@@ -12327,11 +12328,17 @@ export class Game {
       steer,
       contact:(e,t)=>{ if(t===this.player) this.damageActor(this.player,e.contactDamage,'contact',e.def,e.id); },
       hurtActor:(t,damage)=>{ if(t===this.player) this.damageActor(this.player,damage,'projectile','ego-minion','world'); },
-      projectileHit:(t,damage)=>{ if(t===this.player) this.damageActor(this.player,damage,'projectile','ego-minion','world'); },
+      projectileHit:(t,damage,_thrower,from)=>{ if(t===this.player) this.damageActor(this.player,damage,'projectile','ego-minion','world',0,0,undefined,from??null); },
       died:()=>sfx3.dissolve(),
       particles:(x,y,z,c,n,s,size)=>feedback.particles.burst(x,y,z,c,n,s,size),
       arena:()=>{}, summon:()=>{}, summonNear:()=>false, summoned:()=>0,
-      burst:()=>{}, drop:()=>{}, placeBomb:()=>{}, pickupsIn:()=>[], projectileBlock:()=>false,
+      burst:(e,radius)=>{
+        const {x,y,z}=e.body,p=this.player.body;
+        feedback.particles.burst(x,y+.5,z,pal('light.ember'),25,5,.11);
+        sfx2.boom();
+        if(Math.hypot(p.x-x,p.y-y,p.z-z)<=radius) this.damageActor(this.player,BLAST_ACTOR_DAMAGE,'explosion',`enemy:${e.def}`,e.id,0,0,undefined,{x,z});
+      },
+      drop:()=>{}, placeBomb:()=>{}, pickupsIn:()=>[], projectileBlock:()=>false,
       smash:(e,x,y,z,tier,damage)=>{
         if(!world.breakable(x,y,z)||mat(world.get(x,y,z)).tier>tier)return false;
         this.damageEgoBlock(x,y,z,damage,'crush',`enemy:${e.def}`);return true;
@@ -12586,7 +12593,7 @@ export class Game {
         if(Math.floor(this.egoSteps)>measured)this.egoJournal.caveSteps(Math.floor(this.egoSteps));
         rt.update(b.z);
         this.player.room = -10-Math.floor(b.z/32);
-        for(const e of enemies.list)e.room=this.player.room;
+        enemies.rehome(this.player.room);
         const active=b.z>=EGO_BOSS_START_Z||encounter.attack!=='idle';
         if(active){
           const before={...encounter.contact};
@@ -12634,6 +12641,7 @@ export class Game {
             if(inp.hit('pick'))this.chooseCarried(inp.digit()>=0?inp.digit():inp.hitBy('pick')==='touch'?inp.touchSlot:-1,inp.digit()>=0);
             if(inp.hit('place'))this.tryPlace();
             if(inp.hit('throw')&&this.player.active)this.throwTop();
+            if(inp.hit('bomb'))this.placeBomb();
             this.egoBlocks?.update(dt);
             this.debrisElements(dt);
             this.tickRapportCubes(dt);
@@ -12756,9 +12764,45 @@ export class Game {
   }
 
   /** Practice blasts use the cave voxel shell and are drained outside the originating hook. */
+  private egoBombBlast({x,y,z,r:radius,damage,actorDamage,source}:{x:number;y:number;z:number;r:number;damage:number;actorDamage:number;source:string}):void {
+    const p=this.player, encounter=this.egoEncounter!, d=this.debris;
+    const ev=this.bus.emit('explosion',{x,y,z,radius,damage,actorDamage,source,owner:p.id,cause:{origin:source,gen:0}});
+    if(ev.cancelled)return;
+    const r=Math.min(8,ev.radius);
+    for(let i=Math.floor(x-r);i<=Math.floor(x+r);i++)
+      for(let j=Math.floor(y-r);j<=Math.floor(y+r);j++)
+        for(let k=Math.floor(z-r);k<=Math.floor(z+r);k++){
+          const far=Math.hypot(i+.5-x,j+.5-y,k+.5-z);
+          const arenaFloor=k>=EGO_ARENA.startZ&&j<EGO_ARENA.floorY&&Math.abs(i)<=EGO_ARENA.halfWidth;
+          if(far<=r&&!arenaFloor)this.damageEgoBlock(i,j,k,ev.damage*(1-.5*far/r),'explosion',`explosion:${source}`);
+        }
+    for(let i=0;i<d.max;i++){
+      if(!d.isAlive(i))continue;
+      const i3=i*3, ox=d.pos[i3]-x, oy=d.pos[i3+1]-y, oz=d.pos[i3+2]-z, far=Math.hypot(ox,oy,oz);
+      if(far>r*1.8||far<1e-3)continue;
+      const push=9*(1-far/(r*1.8))/far;
+      d.push(i,ox*push,oy*push+3,oz*push);
+      if(d.isBomb(i)&&far<r)d.fuse[i]=Math.min(d.fuse[i],.12);
+    }
+    const power=ev.actorDamage*this.playerBombPower();
+    for(const a of [p,...this.enemies.list]){
+      if(!a.alive)continue;
+      const b=a.body, ox=b.x-x, oz=b.z-z, far=Math.hypot(ox,b.y+b.h/2-y,oz);
+      if(far<r+.4)this.damageActor(a,a===p?ev.actorDamage:power,'explosion',source,p.id,ox/(far||1)*2,oz/(far||1)*2,undefined,{x,z});
+    }
+    const face=encounter.contact;
+    if(Math.hypot(face.x-x,face.y+1-y,face.z-z)<r+2.3)encounter.hit(power);
+    this.bus.emit('bombBlast',{x,y,z,radius:r,polarity:'negative',source,acted:new Set()});
+    this.particles.burst(x,y,z,pal('light.ember'),40,8,.15);
+    this.particles.burst(x,y,z,pal('light.core'),20,5,.1);
+    this.particles.burst(x,y,z,pal('ink.ash'),24,4,.22);
+    this.hud.shake(.35);
+    sfx2.boom();
+  }
   private runEgoBlasts():void {
     const next=this.egoBlasts.shift();
     if(!next)return;
+    if(next.source==='bomb'){this.egoBombBlast(next);return;}
     const {x,y,z,r,damage,actorDamage,source}=next;
     for(let i=Math.floor(x-r);i<=Math.floor(x+r);i++)
       for(let j=Math.floor(y-r);j<=Math.floor(y+r);j++)
@@ -12792,17 +12836,17 @@ export class Game {
     const enemies=this.egoEnemies!, rt=this.egoRuntime!;
     for(const e of this.egoMinions) if(!e.alive){const i=enemies.list.indexOf(e);if(i>=0)enemies.list.splice(i,1);}
     this.egoMinions=this.egoMinions.filter(e=>e.alive);
-    const encounter=this.egoEncounter!, living=this.egoMinions.length;
+    const encounter=this.egoEncounter!, b=this.player.body;
+    const living=enemies.list.filter(e=>e.alive&&(e.tags.has(EGO_SUMMON_TAG)||Math.hypot(e.body.x-b.x,e.body.z-b.z)<=EGO_SIGHT)).length;
     const band=encounter.reinforcementPulse;
     const n=encounter.reinforcementCount(living,EGO_SUMMON_CAP-living);
     if(!n)return;
-    const b=this.player.body;
     const occupied=enemies.list.filter(e=>e.alive).map(e=>e.body);
     let spawned=0;
     for(const p of egoSummonBand(rt,b,this.player.forward,band,occupied,n)){
       const original=ENEMY_BY_ID.get(egoSummonKind(this.seed,this.egoSummonMade));
       if(!original)continue;
-      const def=caveProjectionDefinition(original,this.egoSteer);
+      const def=hunting(original,this.egoSteer);
       this.egoSummonMade++;
       const e=enemies.spawn(def,this.actors.newId(),this.player.room,p.x,p.y,p.z,birthHp(def),def.speed,def.contactDamage,new Set([EGO_SUMMON_TAG]));
       e.targetId=this.player.id;

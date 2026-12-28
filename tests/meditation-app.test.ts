@@ -248,6 +248,14 @@ describe('what the Boundary gives', () => {
     expect(rig.releaseBoundary).toHaveBeenCalledWith(4);
   });
 
+  it.each([['quick', [1, 2]], ['complete', [3, 3]]] as const)('keeps the meditation chest cap for %s', (outcome, band) => {
+    const rig = stand(), chest = chestOf(2);
+    Object.assign(chest.spec, { meditation: true });
+    (Game.prototype as any).answerTutorialChest.call(rig, chest, outcome);
+    expect(rig.pools.drawRuntime.mock.calls[0][2]).toEqual(band);
+    expect(rig.openChest).toHaveBeenCalledTimes(1);
+  });
+
   it('the quick reward draws a tier 1 or 2 practice', () => {
     const rig = stand(), chest = chestOf(2);
     (Game.prototype as any).answerGuard.call(rig, chest, 'quick');
