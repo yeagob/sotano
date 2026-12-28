@@ -7,7 +7,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ITEMS, ITEM_BY_ID } from '../src/content/items';
 import { DebrisSystem } from '../src/physics/debris';
-import { BOMB_FUSE } from '../src/game/bomb';
 import { carriedPlain, carriedFrom } from '../src/game/run-carried';
 import type { GameEvents } from '../src/game/events';
 import { PART_BY_ID } from '../src/content/parts';
@@ -257,24 +256,24 @@ describe('Be Open to the Unexpected: genuine floor resource collections', () => 
     expect(chance.mock.calls[0][0]).toBeCloseTo(expected);
     expect(e.duplicate).toBe('pickup');
   });
-  it('one extra roll only for a successful bomb duplication; generated items never roll', () => {
-    expect(run(1, 'bomb', [true, true]).e.duplicate).toBe('litBomb');
-    expect(run(1, 'bomb', [true, false]).e.duplicate).toBe('pickup');
-    expect(run(1, 'bomb', [false]).chance).toHaveBeenCalledTimes(1);
-    expect(run(1, 'heart', [true]).chance).toHaveBeenCalledTimes(1);
-    const {e,chance}=run(1,'flask',[true],true);
-    expect(chance).not.toHaveBeenCalled();
-    expect(e.duplicate).toBeNull();
+  it.each(['key', 'bomb', 'heart', 'part', 'flask'] as const)('duplicates %s with one roll and skips spent objects', kind => {
+    const success = run(1, kind, [true]);
+    expect(success.e.duplicate).toBe('pickup');
+    expect(success.chance).toHaveBeenCalledTimes(1);
+    expect(run(1, kind, [false]).e.duplicate).toBeNull();
+    const spent = run(1, kind, [true], true);
+    expect(spent.chance).not.toHaveBeenCalled();
+    expect(spent.e.duplicate).toBeNull();
   });
   it('no old bomb-blast rewards or direct collect hook', () => {
     const h = host(); h.inv.gain('serendipity');
     explodeOnBus(h.bus, blast()); h.bus.emit('pickupCollect', {kind:'key',amount:1});
     expect(h.calls.spawn).toEqual([]);
   });
-  function rig(outcome: 'pickup'|'litBomb', positive = false) {
+  function rig(outcome: 'pickup' | null, positive = false) {
     const h=host(); h.inv.gain('serendipity');
     h.bus.on('groundPickupCollected', { priority: 300, source:'test', fn: e => {
-      if (!e.spent) { e.considered=true; e.duplicate=outcome; }
+      if (!e.spent && outcome) { e.considered=true; e.duplicate=outcome; }
     }});
     const add=vi.fn((type,x,y,z,room,item,delay,carried,heart)=>({type,x,y,z,room,item,delay,carried,heart,taken:false}));
     const g=Object.assign(Object.create(Game.prototype), {
@@ -340,16 +339,17 @@ describe('Be Open to the Unexpected: genuine floor resource collections', () => 
       expect(add.mock.calls.length).toBe(n);
     }
   });
-  it.each([false,true])('duplicates a bomb as lit with current polarity %s without spending another bomb', positive => {
-    const {g,add}=rig('litBomb',positive);
+  it.each([false,true])('duplicates a bomb as an inert pickup in polarity %s', positive => {
+    const roll = vi.spyOn(Rng.prototype, 'chance').mockReturnValue(true);
+    const {g,add}=rig(null,positive);
+    g.player = {hp: 16};
     expect(g.absorbPickup({type:'bomb',heart:'red',x:1.5,y:1,z:2.5,room:7,taken:false,carried:null})).toBe(true);
     expect(g.collect).toHaveBeenCalledExactlyOnceWith('bomb',1);
-    expect(add).not.toHaveBeenCalled();
-    const d=g.debris;
-    const i=Array.from({length:d.max},(_,i)=>i).find(i=>d.isAlive(i))!;
-    expect(d.isBomb(i)).toBe(true);
-    expect(d.fuse[i]).toBeCloseTo(BOMB_FUSE);
-    expect(d.love[i]).toBe(positive?1:0);
+    expect(add).toHaveBeenCalledWith('bomb',2.5,1,2.5,7,null,.5,null,'red');
+    expect(add.mock.results[0].value.unexpectedSpent).toBe(true);
+    expect(Array.from({length:g.debris.max},(_,i)=>g.debris.isAlive(i)).some(Boolean)).toBe(false);
+    expect(g.player.hp).toBe(16);
+    roll.mockRestore();
   });
 });
 
