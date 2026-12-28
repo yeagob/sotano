@@ -32,7 +32,7 @@ A walker moves on a flow field for its room: a map of which cells lead toward th
 
 Built (issue #327). Allies move with the player and keep out of its way. Hostile projections move as before. Code: `src/enemies/escort.ts`, applied by the dungeon's set of beings in `src/entities/enemies.ts`.
 
-**Who is an ally here.** The projections on your side, converted by positive intentions or mended by the Mender, and the friendly creatures that love shots have grown past their birth size (they give way and keep their spacing, but do not follow or come through doors). Sky allies and the future drones of the practices Amistad and Maestros are not covered (owner, #327).
+**Who is an ally here.** The projections on your side, converted by positive intentions or mended by the Mender, and the friendly creatures that love shots have grown or begun to evolve (they give way and keep their spacing, but do not follow or come through doors). Sky allies and the future drones of the practices Amistad and Maestros are not covered (owner, #327).
 
 **The rule.** An ally keeps its behaviour (it still chases, shoots and fights its target), and gives way to you on top of it:
 
