@@ -23,8 +23,17 @@ Running straight ahead must not be enough. Fourteen kinds live here and answer t
 - The seeded places of the twenty slots of a strip do not change. The kind in a slot does, since the list is longer. A run saved in the cave keeps each slot's place, health and death. No generation is raised.
 - Rules: [hunting](../../../../src/ego/projection-hunt.ts), [checks](../../../../tests/ego-projection-hunt.test.ts).
 
+### Bombs (owner, 2026-12-28, #1317)
+
+- Negative bombs work in the whole zone, tunnel and arena, with the control, fuse, power, chain and self-damage of the dungeon. Checkpoints keep the count.
+- Positive bombs do not: placing one is refused and spends nothing, and no love explosion happens here.
+- A blast digs like any other damage, so near the shell it lets the lava in. The floor of the arena takes no bomb damage, so the last encounter always keeps its ground.
+- A bomb in reach takes its actor damage from the Ego's life: 8 points, up to 100 with the highest bomb power.
+- Missiles (Dr. Launcher) are not launched here.
+- Rules: [checks](../../../../tests/ego-bombs.test.ts).
+
 ### The Ego
 
 The face patrols above the open floor, changing cadence as it rises, sweeps and weaves. It rises briefly to taunt the player on entry and every third attack cycle thereafter. Bilingual captions and subtle mouth movement hint that damage alone cannot end the encounter; the taunt never applies the attack’s stun. A brief tell leads to a wordless call that holds the player's movement while leaving camera and intention controls available. The next warning lowers the face toward the ground. The charge aims once, then commits to a straight path: a late sidestep can clear it.
 
-With negative intention loaded, a connected charge deals 100 points (a full heart before the game's normal defences) and throws the player roughly twenty blocks backwards on clear ground. Real walls stop the launch. With positive intention loaded at the stop distance, it brakes before contact. No shot, jumping, or depletion of the regenerating bar is required. The bar shows the shots: it heals all the time, from 1.5% a second near full to about 5% a second when nearly empty, and it can drop as far as a tenth of its length (`EGO_LIFE_FLOOR`), never to zero. In sustained fire that lands, the starting intention holds it a little under half and a strong build at about a fifth; when the fire stops it fills again in about half a minute. The avatar is suspended, free to look during the stop, and nearby projections stop moving and turn toward them before dialogue opens.
+With negative intention loaded, a connected charge deals 100 points (a full heart before the game's normal defences) and throws the player roughly twenty blocks backwards on clear ground. Real walls stop the launch. With positive intention loaded at the stop distance, it brakes before contact. No shot, jumping, or depletion of the regenerating bar is required. The Ego has 10,000 points of life (`EGO_LIFE`) and takes the real points of each shot, so a small intention barely shows on the bar. It heals all the time: 20 points a second (`EGO_HEAL`), and twice as much each time its life halves, so 40 from 5,000 down, 80 from 2,500, 160 from 1,250 and so on (owner, 2026-12-28, #1317). The bar settles where the healing meets the damage: a build that lands 60 points a second holds it near a quarter, 200 near 6% and 1,000 near 1%. The last point of life never goes, whatever the size of the hit, and from there half of the bar takes about a minute and a half to come back. The avatar is suspended, free to look during the stop, and nearby projections stop moving and turn toward them before dialogue opens.

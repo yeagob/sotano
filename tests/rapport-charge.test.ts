@@ -183,13 +183,15 @@ describe('Rapport loose-cube electrical charge', () => {
     expect(g.debris.fuse[nearby]).toBeCloseTo(0.12);
   });
 
-  it('keeps a twice-charged cube in the Ego cave instead of trying to detonate a forbidden bomb', () => {
-    const g = rig(), i = g.debris.spawn(MAT.stone, 0, 2, 0);
+  it('keeps a cube charged with love in the Ego cave, and detonates a negative one there', () => {
+    const g = rig(), love = g.debris.spawn(MAT.stone, 0, 2, 0), cold = g.debris.spawn(MAT.stone, 5, 2, 0);
     g.egoBlocks = {};
-    for (let n = 0; n < 3; n++) neg(g, i);
-    expect(g.debris.rapportLevel(i)).toBe(2);
-    expect(g.debris.isAlive(i)).toBe(true);
-    expect(g.blasts.pending).toBe(0);
+    g.detonatePlayerBomb = vi.fn();
+    for (let n = 0; n < 3; n++) { pos(g, love); neg(g, cold); }
+    expect(g.debris.rapportLevel(love)).toBe(2);
+    expect(g.debris.isAlive(love)).toBe(true);
+    expect(g.debris.isAlive(cold)).toBe(false);
+    expect(g.detonatePlayerBomb).toHaveBeenCalledOnce();
   });
 
   it('uses the canonical damage, exact 2/4-block radii, throttle and only exposed hostile projections while moving', () => {
