@@ -129,9 +129,9 @@ describe('quotes', () => {
     expect(showsTranslationNote('es', { lang: 'en' })).toBe(true);
   });
 
-  it('page 8’s epigraph (Machado, in Spanish) is noted in English and not in Spanish', () => {
-    const en = panelAt(loadBook('en'), 8, 'roots-hall', 'north') as QuotePanel;
-    const es = panelAt(loadBook('es'), 8, 'roots-hall', 'north') as QuotePanel;
+  it('page 9’s epigraph (Machado, in Spanish) is noted in English and not in Spanish', () => {
+    const en = panelAt(loadBook('en'), 9, 'roots-hall', 'north') as QuotePanel;
+    const es = panelAt(loadBook('es'), 9, 'roots-hall', 'north') as QuotePanel;
     expect(en.layout).toBe('quote');
     expect(en.year).toBeUndefined();
     expect(showsTranslationNote('en', en)).toBe(true);
@@ -226,10 +226,10 @@ describe('the page stone (PAGES §4)', () => {
 describe('images', () => {
   it('a lesson or a plate needs its image; prose and quotes need none', () => {
     const book = loadBook('en');
-    expect(panelImageIds(panelAt(book, 1, 'roots-hall', 'north'))).toEqual(['lesson/polarity']);
-    expect(panelImageIds(panelAt(book, 1, 'roots-hall', 'south'))).toEqual(['lesson/blocks']);
-    expect(panelImageIds(panelAt(book, 8, 'roots-hall', 'south'))).toEqual([]);
-    expect(panelImageIds(panelAt(book, 8, 'roots-gift', 'north'))).toEqual([]);
+    expect(panelImageIds(panelAt(book, 2, 'roots-hall', 'north'))).toEqual(['lesson/polarity']);
+    expect(panelImageIds(panelAt(book, 2, 'roots-hall', 'south'))).toEqual(['lesson/blocks']);
+    expect(panelImageIds(panelAt(book, 9, 'roots-hall', 'south'))).toEqual([]);
+    expect(panelImageIds(panelAt(book, 9, 'roots-gift', 'north'))).toEqual([]);
   });
 
   it('a page preloads every image its 22 slots show, page 1’s where it leaves a slot out', () => {

@@ -61,7 +61,7 @@ describe('the bosses field: round trip and independence (issue #537)', () => {
     expect(loaded.readOnly).toBeUndefined();
     expect(loaded.bosses).toBeUndefined();
     expect(new AchievementKeeper(loaded, store).bossAllied('resistance')).toBe(false);
-    expect(loaded.roots.page).toBe(4);
+    expect(loaded.roots.page).toBe(5);
     expect(loaded.achievements).toEqual({ 'first-brew': 1000 });
   });
 

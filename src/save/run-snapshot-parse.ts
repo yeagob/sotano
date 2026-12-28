@@ -81,6 +81,7 @@ function inputs(x: unknown): GenInputs {
   if (o.wallSlideBranchOnly !== undefined) out.wallSlideBranchOnly = bool(o.wallSlideBranchOnly, 'wallSlideBranchOnly');
   if (o.finiteExterior !== undefined) out.finiteExterior = bool(o.finiteExterior, 'finiteExterior');
   if (o.rootsExitAltarBehind !== undefined) out.rootsExitAltarBehind = bool(o.rootsExitAltarBehind, 'rootsExitAltarBehind');
+  if (o.rootsHome !== undefined) out.rootsHome = bool(o.rootsHome, 'rootsHome');
   if (o.lucidUnlocked !== undefined) out.lucidUnlocked = bool(o.lucidUnlocked, 'lucidUnlocked');
   if (o.treeLayout !== undefined) {
     const layout = obj(o.treeLayout, 'treeLayout');
@@ -160,7 +161,9 @@ function things(x: unknown): ThingsPart {
       rewardIds.add(outerRewardId);
     }
     if (p.unexpectedSpent !== undefined && p.unexpectedSpent !== true) bad(w);
+    if (p.hailed !== undefined && p.hailed !== true) bad(w);
     return {
+      ...(p.hailed ? { hailed: true as const } : {}),
       ...(p.unexpectedSpent ? { unexpectedSpent: true as const } : {}),
       ...(outerRewardId !== undefined ? { outerRewardId } : {}),
       type: str(p.type, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), room: int(p.room, w),

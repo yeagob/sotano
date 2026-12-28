@@ -13,5 +13,6 @@ export const NEW_RUN_RULES: Readonly<Required<RunRules>> = Object.freeze({
   finiteExterior: true,
   rapportTierThree: true,
   rootsExitAltarBehind: true,
+  rootsHome: true,
   ascent: NEW_RUN_ASCENT,
 });
