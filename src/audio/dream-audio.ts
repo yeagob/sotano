@@ -111,10 +111,10 @@ export class DreamAudio {
     this.ease(this.bed, now + seconds + 0.2, 0.8);
   }
 
-  walk(line: string) {
+  walk(line: string): number {
     const ctx = audioContext(), out = effectsOut(), buffer = decoded.get(this.spoken.find(name => name.endsWith(`/${line}.mp3`)) ?? '');
     this.bed = SONG_GAIN * WALK_BED;
-    if (!ctx || !out || !buffer) return;
+    if (!ctx || !out || !buffer) return 0;
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = buffer;
     gain.gain.value = WALK_VOICE_GAIN;
@@ -123,13 +123,14 @@ export class DreamAudio {
     src.onended = () => { src.disconnect(); gain.disconnect(); };
     this.playing.push({ src, gain });
     this.duck(ctx, buffer.duration);
+    return buffer.duration;
   }
 
-  finish(t: number) {
+  finish(t: number, voice = 0) {
     if (this.closed) return;
     this.closed = true;
     const left = this.tracks[0]!.started ? Math.max(0, DREAM.song - t) : 0;
-    setTimeout(() => music.dreamEnd(), left * 1000);
+    setTimeout(() => music.dreamEnd(), Math.max(left, voice + 0.3) * 1000);
   }
 
   stop() {

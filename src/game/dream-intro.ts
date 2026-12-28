@@ -141,8 +141,7 @@ export class DreamIntro {
     this.closed = true;
     this.awake.release();
     if (this.done) {
-      this.audio.walk('where');
-      this.audio.finish(this.clock.t);
+      this.audio.finish(this.clock.t, this.audio.walk('where'));
     } else this.audio.stop();
     if (this.heldKey) addEventListener('blur', () => this.unlisten(), { once: true });
     else this.unlisten();
