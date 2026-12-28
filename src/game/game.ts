@@ -3515,6 +3515,15 @@ export class Game {
     return true;
   }
 
+  debugAscent(): boolean {
+    if (!this.sky || !this.inSky || this.gate.busy) return false;
+    this.markDebugCommand();
+    this.sky.winClouds();
+    if (!this.sky.fiveWon) return false;
+    this.grant('triple-jump');
+    return this.debugSkyFloor(6);
+  }
+
   debugSkyFloor(k: number): boolean {
     this.markDebugCommand();
     if (!Number.isInteger(k) || k < 1 || k > 6 || this.sandbox || this.gate.busy) return false;

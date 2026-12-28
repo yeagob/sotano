@@ -65,6 +65,9 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   initBestiaryPage(game.hud.menu, save.meta, game);
   // ?sky: the run starts on the sky's deck (docs/architecture/SKY.md §15; R2 adds the floors)
   if (params.has('sky')) game.debugSky();
+  if (egoAvailable && params.get('sky') === 'ascent') {
+    const climb = setInterval(() => { if (game.debugAscent()) clearInterval(climb); }, 250);
+  }
   // ?sandbox[=scenario]: the creative room; &lab runs the scenario's script and prints its report
   // (docs/architecture/SANDBOX.md)
   let sb: Record<string, unknown> | null = null;
