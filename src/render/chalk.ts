@@ -81,6 +81,8 @@ export class ChalkTutorial {
     parent.add(this.group);
   }
 
+  has(key: RoomKey): boolean { return this.sheets.some(s => s.key === key); }
+
   addRoom(key: RoomKey, room: DressingRoom, state: ChalkState, on = true) {
     const slots = chalkLesson(key).map((mark, i): Slot => ({ mark, frame: chalkFrame(mark, room), sprite: mark.sprite ?? String(i), shown: false }));
     if (!slots.length) return;
@@ -125,7 +127,7 @@ export class ChalkTutorial {
     const w = this.world;
     let changed = false;
     for (const s of sheet.slots) {
-      const shown = sheet.on && (!s.mark.way || s.mark.way === sheet.way) && (s.mark.when?.(state) ?? true) && (!s.frame.broken.length || s.frame.broken.some(c => !w.solid(c.x, c.y, c.z))) && s.frame.need.every(c => w.solid(c.x, c.y, c.z))
+      const shown = (sheet.on || s.mark.lasting === true) && (!s.mark.way || s.mark.way === sheet.way) && (s.mark.when?.(state) ?? true) && (!s.frame.broken.length || s.frame.broken.some(c => !w.solid(c.x, c.y, c.z))) && s.frame.need.every(c => w.solid(c.x, c.y, c.z))
         && s.frame.clear.every(c => !w.solid(c.x, c.y, c.z) && elemKind(w.elemAt(c.x, c.y, c.z)) === EL_NONE)
         && s.frame.need.every(c => elemKind(w.elemAt(c.x, c.y, c.z)) === EL_NONE);
       if (shown !== s.shown) { s.shown = shown; changed = true; }

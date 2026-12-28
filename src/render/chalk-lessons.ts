@@ -27,12 +27,13 @@ export interface ChalkMark {
   readonly when?: (s: ChalkState) => boolean;
   readonly way?: Way;
   readonly tone?: PalToken;
+  readonly lasting?: true;
   readonly sprite?: string;
   readonly draw: (s: Sketch, device: Device) => void;
 }
 
 type Draw = ChalkMark['draw'];
-type Extra = Pick<ChalkMark, 'clear' | 'solid' | 'broken' | 'when' | 'way' | 'tone' | 'sprite'>;
+type Extra = Pick<ChalkMark, 'clear' | 'solid' | 'broken' | 'when' | 'way' | 'tone' | 'lasting' | 'sprite'>;
 
 const floor = (facing: Facing, x: number, z: number, w: number, h: number, draw: Draw, extra: Extra = {}, y = 0): ChalkMark => ({ on: 'floor', facing, x, y, z, w, h, draw, ...extra });
 const wall = (facing: Facing, x: number, y: number, z: number, w: number, h: number, draw: Draw, extra: Extra = {}): ChalkMark => ({ on: 'wall', facing, x, y, z, w, h, draw, ...extra });
@@ -73,6 +74,7 @@ const ghost = (facing: Facing, x: number): ChalkMark => square(facing, x, { clea
 const only = (way: Way, marks: readonly ChalkMark[]): ChalkMark[] => marks.map(m => ({ ...m, way }));
 
 const GOLD = { tone: 'light.gold' } as const;
+const SIGNPOST = { ...GOLD, lasting: true } as const;
 const pointer = (dir: -1 | 1): Draw => s => {
   const y = s.h / 2, a = dir > 0 ? 0.2 : s.w - 0.2, b = dir > 0 ? s.w - 0.2 : 0.2;
   s.arrow([[a, y - 0.04], [(a + b) / 2, y + 0.05], [b, y]], Math.min(0.42, s.h * 0.45), 0.17);
@@ -124,11 +126,9 @@ const LESSONS: Readonly<Partial<Record<RoomKey, readonly ChalkMark[]>>> = {
     }),
     ...trail(['W', 5.7, 3.5, 5]),
     floor('W', 1.3, 3.5, 2.6, 1.2, s => { s.text(t('chalk.sign'), 1.3, 0.2, 0.22); }),
-    floor('W', 1, 3.5, 1.4, 1.1, ahead, GOLD),
-    wall('S', 2, 3.2, 0, 2.6, 0.9, pointer(-1), GOLD),
-    wall('N', 2, 4.02, 7, 2.6, 0.9, pointer(1), GOLD),
-    wall('E', 0, 2, 0.9, 1.7, 1, pointer(-1), GOLD),
-    wall('E', 0, 2, 6.1, 1.7, 1, pointer(1), GOLD),
+    floor('W', 1, 3.5, 1.4, 1.1, ahead, SIGNPOST),
+    wall('E', 0, 2, 0.9, 1.7, 1, pointer(-1), SIGNPOST),
+    wall('E', 0, 2, 6.1, 1.7, 1, pointer(1), SIGNPOST),
   ],
   'roots-gift': [
     ...trail(['W', 12.2, 3.5, 4]),
@@ -203,6 +203,8 @@ const LESSONS: Readonly<Partial<Record<RoomKey, readonly ChalkMark[]>>> = {
 };
 
 export const chalkLesson = (key: RoomKey): readonly ChalkMark[] => LESSONS[key] ?? [];
+
+export const chalkLasts = (key: RoomKey): boolean => chalkLesson(key).some(m => m.lasting);
 
 export interface Spare { readonly x: number; readonly z: number }
 const SPARES: Readonly<Partial<Record<RoomKey, Readonly<Record<Way, readonly Spare[]>>>>> = {

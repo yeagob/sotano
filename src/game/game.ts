@@ -168,7 +168,7 @@ import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
 import { ChalkTutorial, chalkKeepouts } from '../render/chalk';
 import { HomeDressing } from '../render/home-dressing';
-import { spareBlocks, type ChalkState } from '../render/chalk-lessons';
+import { chalkLasts, spareBlocks, type ChalkState } from '../render/chalk-lessons';
 import { HOME_MOOD, type HomeLevel } from '../render/home-rooms';
 import { shotPanelFace, shotProjector } from '../render/light-steps';
 import { RoomLight, roomLightOff } from '../render/room-light';
@@ -246,7 +246,6 @@ import { downloadRootsBook } from './book-download';
 import { rewardBand, secretMeditationsOpen, type Outcome, type SequenceId } from '../content/presences/meditations';
 import { clampLevel, CRATE_CHANCE_CAP, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
-import { VIGIL } from '../content/presences/vigil';
 import { VIGIL_FACE } from '../content/presences/vigil-light';
 import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
@@ -297,6 +296,8 @@ import { SeparationFace } from '../ego/separation-face';
 import { EGO_SUMMON_CAP, EGO_SUMMON_TAG, egoSummonBand } from '../ego/summon-band';
 import { localEgoReflection, mountEgoDialogue, type EgoDialogueOverlay } from '../ego/dialogue';
 import { DreamIntro } from './dream-intro';
+import { MenuLight } from '../render/menu-light';
+import { Morning } from './morning';
 import { IlluminationFinale } from './illumination-finale';
 import { FINALE_MAX_FRAME_S } from '../sky/totality/finale-timing';
 import { ALLY_KINDS, AllyTally, allyKindOf, type AllyKind } from './ally-tally';
@@ -426,6 +427,7 @@ const HOLE_DELAY = 1.5;
 const BOSS_WAKE = 1.2;
 /** Seconds of the fade to black before a new run (R). The fade back waits for the world's meshes. */
 const RESTART_FADE = 0.45;
+const MENU_LIGHT_AHEAD = 2.7;
 /** Seconds of the fade to black when the Sun sends a player without the guardians back to the base of the sky. */
 const EXPEL_FADE = 1.6;
 const DEATH_GRACE = 1.2;
@@ -635,6 +637,8 @@ export class Game {
   private illuminated = false;
   private finale: IlluminationFinale | null = null;
   private dream: DreamIntro | null = null;
+  private morning: Morning | null = null;
+  private menuLight: MenuLight | null = null;
   private dreamOver: (() => void) | null = null;
   private readonly dreamSeat = new THREE.Vector3();
   private lightShown = 0;
@@ -1234,7 +1238,6 @@ export class Game {
     if (this.spiderReaction) this.clearSpiderReaction();
     this.egoJournal.finish('ended'); this.egoJournal.flush();
     this.cancelKairos();
-    const awoke = this.illuminated, faded = this.player?.dead === true;
     let root: number | null = typeof seed === 'number' ? seed >>> 0 : typeof seed === 'string' ? decodeSeed(seed) : null;
     const invalid = typeof seed === 'string' && root === null;
     root ??= randomRoot();
@@ -1251,7 +1254,6 @@ export class Game {
       return;
     }
     music.runStart();
-    if (this.keeper.live) this.vigil.arrive({ awoke, faded, awake: this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT), shadow: this.keeper.staircase });
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
       // A new-rule Rebirth carries legitimately acquired gifts; a pre-rule run cannot prove their source.
@@ -1747,7 +1749,7 @@ export class Game {
       projectiles: this.enemies.pressure().projectiles,
       blasts: this.blasts.pending,
       delayed: this.spits.length + (this.returning ? 1 : 0),
-      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo || this.pendingShed || !!this.pendingHeldChoice || !!this.vigil?.asking,
+      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo || this.pendingShed || !!this.pendingHeldChoice,
       rite: this.rite.active || this.vigil?.walking || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
       timeScale: this.timeScale,
     };
@@ -2350,9 +2352,9 @@ export class Game {
     if (!home || !rooms) return;
     for (const r of rooms) {
       const key = roomKeyOf(r), level = this.homeLevel(key), lesson = level === 'first';
-      if (lesson && !this.chalk) {
-        this.chalk = new ChalkTutorial(this.dungeonRoot, this.dw);
-        for (const at of rooms) this.chalk.addRoom(roomKeyOf(at), at, this.chalkState(), this.homeLevel(roomKeyOf(at)) === 'first');
+      if ((lesson || chalkLasts(key)) && !this.chalk?.has(key)) {
+        this.chalk ??= new ChalkTutorial(this.dungeonRoot, this.dw);
+        this.chalk.addRoom(key, r, this.chalkState(), lesson);
       }
       if (home.levelOf(key) === level) continue;
       if (!now && this.roots && !this.roots.book.unseen(key)) continue;
@@ -2693,7 +2695,7 @@ export class Game {
   }
 
   private riteMayBegin(ctx: string): boolean {
-    if (ctx !== 'play' || this.rite.active || this.vigil?.walking || !this.rite.waiting || !this.keeper.live || !this.below) return false;
+    if (ctx !== 'play' || this.rite.active || !this.rite.waiting || !this.keeper.live || !this.below) return false;
     // The frame's input context predates Tab/Escape and touch actions. Check current overlays before taking control.
     if (this.paused || !this.worldRuns() || this.hud.bannerOpen || this.gate.busy || this.restartT > 0 || this.revealT >= 0) return false;
     return !this.player.dead && !this.kairos.stopped && !this.photo && this.startRoom() !== null;
@@ -4251,7 +4253,7 @@ export class Game {
     const p = this.player;
     // a sky actor has no health the dungeon can take, and no Enemies entry to hurt (SKY.md §5.2)
     if (t.kind === 'sky') return false;
-    if (!t.alive || t.spawning > 0 || amount <= 0 || (t !== p && (isResident(t) || t.tags.has(VIGIL)))) return false;
+    if (!t.alive || t.spawning > 0 || amount <= 0 || (t !== p && isResident(t))) return false;
     if (t === p && p.invulnT > 0) return false;
     if (t === p && p.starT > 0 && kind !== 'toll') return false;
     if (t === p && p.shielded && kind !== 'toll') return false;
@@ -9465,11 +9467,6 @@ export class Game {
         this.hud.presenceCard(`presence.${id}.name`, [id === 'boundary' ? 'presence.boundary.home.silent' : PRESENCE_TALK[id].silent]);
       }
     }
-    const light = this.vigil?.where();
-    if (light && Math.abs(light.y - y) <= 2) {
-      const away = Math.hypot(light.x - x, light.z - z);
-      this.vigil.hear(polarity === 'positive', away, presenceReaction(polarity, away) === 'silence', !this.hud.bannerOpen && !this.input.modal);
-    }
     if (polarity === 'positive') this.approachByIntention(x, y, z, flight);
   }
 
@@ -9815,57 +9812,11 @@ export class Game {
     return new VigilKeeper({
       root: this.dungeonRoot,
       solid: (x, y, z) => this.solid(x, y, z),
-      spawn: (def, x, y, z, tags) => {
-        const e = this.enemies.spawn(def, this.actors.newId(), -1, x, y, z, birthHp(def), def.speed, 0, tags);
-        e.faction = 'neutral';
-        e.spawning = 0;
-        this.actors.add(e);
-        return e;
-      },
-      figure: e => this.enemies.viewOf(e.id)?.group,
-      settle: e => this.enemies.settle(e),
       doors: shut => this.doors.show(shut),
-      record: () => this.keeper.vigil,
-      keep: record => this.keeper.recordVigil(record),
-      run: () => this.runId,
       eye: () => { const p = this.player, e = p.eye; return { x: e.x, y: e.y, z: e.z, yaw: p.yaw, pitch: p.pitch }; },
       still: () => prefersReducedMotion(),
-      hold: () => { this.input.modal = true; this.input.unlockFor(); },
-      free: () => this.backToPlay(),
-      card: (name, line, read) => this.hud.presenceCard(name, [line], undefined, undefined, read),
-      closeCard: () => this.hud.dismissBanner(),
-      ask: name => {
-        this.hud.presenceOfferCard(name, undefined, 'presence.vigil.lap.question', false, undefined,
-          { accept: 'presence.vigil.lap.accept', decline: 'presence.vigil.lap.decline', controls: 'presence.vigil.lap.controls' });
-        this.input.modal = true;
-        this.input.unlockFor();
-      },
-      say: (line, name, seconds) => this.hud.say(line, name, seconds),
-      hush: () => this.hud.hushToast(),
-      quiet: () => !this.hud.toastOpen,
       fade: (way, seconds) => { if (way === 'out') this.hud.fadeOut(seconds); else this.hud.fadeIn(); },
-      onLap: on => {
-        document.body.classList.toggle('vigil-lap', on);
-        if (!on) this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
-      },
     });
-  }
-
-  private vigilCalm(): boolean {
-    return this.hud.menu.started && this.keeper.live && this.depth === FIRST_FLOOR && !this.player.dead && !this.hud.bannerOpen && !this.input.modal
-      && !this.transitioning && !this.waking && !this.photo && !this.rite.active && this.revealT < 0 && this.restartT <= 0 && !this.elderStory;
-  }
-
-  private backToPlay() {
-    this.input.modal = false;
-    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
-    this.input.resume();
-  }
-
-  private resolveLap(accept: boolean) {
-    this.hud.closePresenceOffer();
-    this.backToPlay();
-    this.vigil.answer(accept);
   }
 
   /** The answer to the Rebirth Draught's card: yes takes the potion out of the hand and starts a new run that keeps the practices. */
@@ -9982,7 +9933,6 @@ export class Game {
 
   private resolvePresenceOffer(accept: boolean) {
     if (this.pendingRebirth) { this.resolveRebirth(accept); return; }
-    if (this.vigil?.asking) { this.resolveLap(accept); return; }
     if (this.pendingLetGo) { this.resolveLetGo(accept); return; }
     if (this.pendingShed) { this.resolveShed(accept); return; }
     if (this.pendingTravel) { this.resolveTravel(accept); return; }
@@ -10724,7 +10674,7 @@ export class Game {
   private pushPresences() {
     const b = this.player.body;
     for (const e of this.enemies.list) {
-      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary') || e.tags.has(VIGIL) || isResident(e))) continue;
+      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary') || isResident(e))) continue;
       // the box the presence is hit with, not its birth size (#102)
       if (b.y + b.h <= e.body.y || b.y >= e.body.y + e.body.h) continue;
       const at = pushedOut(b.x, b.z, e.body.x, e.body.z, e.body.hw / 2 + b.hw);
@@ -11568,7 +11518,7 @@ export class Game {
     const inp = this.input;
     inp.practiceCardOpen = this.hud.practiceOpen;
     inp.poll(dt);
-    if (this.dreamFrame(presentationDt, dt)) return;
+    if (this.dreamFrame(presentationDt, dt) || this.morningFrame(presentationDt, dt)) return;
     if (this.egoFrame(dt)) { inp.endFrame(); return; }
     if (this.finale) {
       this.presentIllumination(presentationDt);
@@ -11578,8 +11528,7 @@ export class Game {
     }
     this.deadT = this.player.dead ? this.deadT + dt : 0;
     const playing = inp.playing || this.simulateUnlocked;
-    if (this.vigil?.walking && !playing) this.vigil.endLap();
-    const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.vigil?.walking ? 'rite' : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
+    const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
     if(ctx==='play') this.updateEgoJournal(dt);
     // the press that closed the practice card on its release is the card's: its actions wait until it is up, so the
     // click (a mouse press, or a touch tap that came with it) fires nothing in the play that follows (#552)
@@ -11619,7 +11568,8 @@ export class Game {
         this.hud.restartHoldProgress(0);
         if (this.sandbox) this.newSandbox(this.sandbox);
         else { const keep = this.rebirthKeep ?? undefined; this.rebirthKeep = null; this.newRun(undefined, keep); }
-        this.revealT = 0;
+        if (this.egoScene) this.hud.fadeIn();
+        else this.revealT = 0;
       }
     } else if (this.revealT >= 0) {
       // stay dark until the new world is meshed, so it never pops in
@@ -11670,7 +11620,7 @@ export class Game {
     } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {
       // Back in the middle of one of the Elder's pages: the encounter ends with nothing given (ELDER.md)
       this.leaveElder();
-    } else if (ctx === 'prompt' && this.vigil?.talking && inp.hit('back')) this.vigil.leaveWords();
+    }
     if (ctx === 'play' || ctx === 'paused' || ctx === 'inventory') {
       const by = inp.hitBy('inventory');
       if (by) this.hud.screenKey(this, by);
@@ -11729,7 +11679,6 @@ export class Game {
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
     // the sandbox moves in fixed steps, one per frame, so a session can be replayed
     if (this.rite.active) this.guard('simulate', () => this.riteFrame(dt));
-    else if (this.vigil?.walking) this.guard('simulate', () => this.vigil.step(dt, inp.pressedAny));
     else if (running && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
     // Walk Slowly: the sound follows the slowed world; menus, pauses and Kairos's stop sound as they always did
     setWorldTimeScale(running && !this.paused && !this.kairos.stopped ? this.timeScale : 1);
@@ -11879,11 +11828,12 @@ export class Game {
     if (below) this.presentRoomLighting();
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     this.updateDynamicLights();
-    if (!this.hud.sanctuary.covering && !this.dream?.covering) {
+    this.lightMenu(dt);
+    if (!this.hud.sanctuary.covering && !this.dream?.covering && !this.morning?.covering) {
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
       this.renderer.clearDepth();
-      if (!this.photo && !rite && !this.dream) this.renderer.render(this.hands.scene, this.hands.camera);
+      if (!this.photo && !rite && !this.dream && !this.morning) this.renderer.render(this.hands.scene, this.hands.camera);
     }
     this.takePendingPhoto();
     return true;
@@ -12116,7 +12066,6 @@ export class Game {
     this.updateMissiles(dt);
     this.enemyElements(dt);
     if (below && !this.sandbox) this.updateHabitats(dt);
-    this.vigil?.update(dt, this.player.body, this.vigilCalm());
     // the room the enemies read as the player's (issue #471), read now so the projections act on the room the body is in
     // this frame: trackPlace counts the room change later in the frame. It also covers a loaded run, which enters its
     // room without a room change and would leave the player with no room.
@@ -12951,7 +12900,7 @@ export class Game {
     const ready = !this.chunks.busy && !this.wallsLoading;
     if (!dream.skipped) {
       const gone = dream.step(realDt, ready, !inp.portrait);
-      if (this.vigil.walking) this.vigil.step(gone, false);
+      if (this.vigil.walking) this.vigil.step(gone);
       else {
         this.vigil.dawn(gone, dream.now.wake);
         if (dream.walkDue && !dream.done && !this.vigil.guide({ say: line => dream.say(line), hush: () => dream.hush(), done: () => { dream.done = true; } })) dream.done = true;
@@ -12987,7 +12936,48 @@ export class Game {
     finale.dispose();
     this.finale = null;
     music.endIllumination();
-    this.requestRestart();
+    this.wakeInBed();
+  }
+
+  private lightMenu(dt: number) {
+    if (this.backdropOnly) return;
+    const awake = this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
+    this.hud.menu.awake = awake;
+    const on = awake && !this.hud.menu.started && !this.dream && !this.sandbox && this.below;
+    if (!on && !this.menuLight?.group.visible) return;
+    if (!this.menuLight) {
+      this.menuLight = new MenuLight(prefersReducedMotion());
+      this.dungeonRoot.add(this.menuLight.group);
+    }
+    const spawn = this.floors.get(FIRST_FLOOR)?.spawn;
+    if (on && spawn) this.menuLight.place(spawn[0], spawn[1], spawn[2] + MENU_LIGHT_AHEAD);
+    this.menuLight.update(dt, on && !!spawn);
+  }
+
+  private wakeInBed() {
+    this.hud.keysTaken = true;
+    this.morning = new Morning(this.atlas, this.brightnessNow, prefersReducedMotion(), () => { this.hud.keysTaken = false; });
+    this.input.release();
+    this.hud.menu.title();
+    this.newRun();
+  }
+
+  private morningFrame(realDt: number, dt: number): boolean {
+    const inp = this.input, morning = this.morning;
+    if (!morning) return false;
+    if (inp.padPress) morning.press();
+    morning.step(realDt, !this.loader.busy, !this.chunks.busy && !this.wallsLoading);
+    if (morning.done) {
+      morning.close();
+      this.morning = null;
+      inp.swallowPresses();
+      return false;
+    }
+    if (!this.egoScene) this.drawWorld(dt, false);
+    morning.render(this.renderer, this.camera);
+    this.hud.update(this, true, 0);
+    inp.endFrame();
+    return true;
   }
 
   /** From the first checkpoint of the final ascent on, the run's friends rise round the player (ILLUMINATION.md §3). */

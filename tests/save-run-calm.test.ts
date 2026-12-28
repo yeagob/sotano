@@ -54,7 +54,7 @@ describe('Game.calmView and Game.snapshot on a stand-in', () => {
       playerIn: new Set(), falling: false, serpentFalling: false, omens: [], challenges: new Map(), bossRooms: new Map(),
       debris: { fuse: new Float32Array(4) }, bombBlast: new Map(), intents: { count: 0 }, missiles: { list: [] },
       enemies: { pressure: () => ({ hazards: 0, projectiles: 0 }) }, blasts: { pending: 0 }, spits: [], returning: null,
-      pendingPresenceOffer: null, pendingPresenceChoice: null, pendingRebirth: false, vigil: { asking: false, walking: false }, rite: { active: false }, photo: null,
+      pendingPresenceOffer: null, pendingPresenceChoice: null, pendingRebirth: false, vigil: { walking: false }, rite: { active: false }, photo: null,
       restartT: 0, expelT: 0, revealT: -1, gate: { busy: false }, kairos: { stopped: false }, burningDue: 0, illuminated: false,
       timeScale: 1, worm: null,
       ...over,

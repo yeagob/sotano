@@ -1011,7 +1011,7 @@ export class Hud {
     this.syncRecipesTab(g);
     this.syncControls(g);
     // the screen is the overlay's tab while it is open; otherwise the pause card shows the menu
-    if (g.input.playing && !this.screenOpen) this.menu.enteredPlay();
+    if (g.input.playing && !this.screenOpen && !this.keysTaken) this.menu.enteredPlay();
     this.showTab(this.screenOpen ? this.screenTab : 'menu');
     const menuVisible = !running && !this.tollOpen && !this.sanctuaryOpen && !g.player.dead;
     this.overlay.style.display = menuVisible ? 'flex' : 'none';
@@ -1980,15 +1980,6 @@ export class Hud {
 
   /** A short notice that fades: a message key, in the player's language. */
   toast(key: MessageKey, params?: Params) { this.showToast(t(key, params)); }
-
-  say(line: MessageKey, name?: MessageKey, seconds?: number) {
-    this.showToast(name ? `<b>${th(name)}</b> · ${th(line)}` : th(line), true);
-    if (seconds) this.toastTimer = performance.now() + seconds * 1000;
-  }
-
-  get toastOpen(): boolean { return performance.now() < this.toastTimer; }
-
-  hushToast() { this.toastTimer = 0; this.toastEl.classList.remove('show'); }
 
   polarityHint(params: Params, marked: boolean) {
     if (!marked) { this.toast('toast.polarityHint', params); return; }

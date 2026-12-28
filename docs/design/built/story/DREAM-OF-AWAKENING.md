@@ -2,11 +2,11 @@
 
 Up: [built story](README.md) · Issues [#1286](https://github.com/yeagob/sotano/issues/1286), [#1285](https://github.com/yeagob/sotano/issues/1285), [#1284](https://github.com/yeagob/sotano/issues/1284)
 
-Status: the premise, approach A and the guide are decided (owner, 2026-12-27). Built: the guide, its words, the lap, the words of death, the Ego and the ending. Also built: [the opening](DREAM-INTRO.md) (#1285) and the home with its chalk (#1287). Not built: the voice of the ending.
+Status: the premise, approach A and the guide are decided (owner, 2026-12-27). Built: the guide of the opening, the words of death, the Ego and the ending. Also built: [the opening](DREAM-INTRO.md) (#1285) and the home with its chalk (#1287).
 
 ## 1. The premise (decided)
 
-The protagonist falls asleep in the world they already know and enters a dream. The dream is the chance to awaken to true reality. Every death ends the dream for now: the game says that they stopped dreaming, never that they are awake. Completing the game is waking up for real. Floor 0 is the protagonist's home inside the dream, where a guide says so. No mechanic of death changes: it only gains a meaning.
+The protagonist falls asleep in the world they already know and enters a dream. The dream is the chance to awaken to true reality. Every death ends the dream for now: the game says that they stopped dreaming, never that they are awake. Completing the game is waking up for real. Floor 0 is the protagonist's home inside the dream, where a guide says so in the opening. No mechanic of death changes: it only gains a meaning.
 
 ## 2. Three approaches
 
@@ -23,37 +23,25 @@ The rule in one line: **the light is the same on both sides of the dream; what c
 | Moment | What it means | What the player sees |
 |---|---|---|
 | Falling asleep (#1285) | Someone leaves a light on for you | A small night light beside the bed. It is the last thing seen between the two blinks |
-| Arriving home | The part of you that stays awake receives you | The same flame, now alive, is the first thing seen on floor 0 |
+| Arriving home | The part of you that stays awake receives you | In the opening, the same flame, now alive, shows the house and leaves down the hole |
 | The journey | Down to what holds you back, and up to the light | Unchanged |
 | Death | You stopped dreaming. That is not awakening | The death screen says so, and nothing else |
-| Starting again | You dream again, knowing more | The flame is still lit at home |
+| Starting again | You dream again, knowing more | The home, with the first chalk arrows |
 | The Ego | The one who wanted you asleep, because asleep it knew how to protect you | The cave as built, with three small text changes (§6) |
-| True awakening | You wake for real. The light no longer waits by the bed: you carry it | The ending as built; then the eyes open into the light, with no room and no old world, and the "good night" gets its "good morning" |
-| Coming back after it | You return awake, by choice | Morpheus greets you differently, once per run |
+| True awakening | You wake for real. The light no longer waits by the bed: you carry it | The ending as built, and the words say that you have awakened. The eyes open in the bedroom, by day; it comes apart, and you rise into the cosmos |
 
-The game never says what true reality looks like. It shows the eyes opening, and stops there.
+The game never says what true reality looks like. It shows the old bedroom dissolving and the rise into the cosmos, and stops there.
 
 ## 4. The guide: Morpheus
 
-- **Name.** ES **Morfeo**, EN **Morpheus**, the shaper of dreams (`morpheus` in [SOURCES](../../../lore/SOURCES.md)). Proposed on 2026-12-28, when the owner changed the little house, La Vela / The Vigil, for the keeper in a robe and asked for a wink at Morpheus. The code keeps the id `vigil`.
+- **Name.** ES **Morfeo**, EN **Morpheus**, the shaper of dreams (`morpheus` in [SOURCES](../../../lore/SOURCES.md)). Since 2026-12-28, when the owner changed the little house, La Vela / The Vigil, for the keeper in a robe and asked for a wink at Morpheus. The code keeps the id `vigil`.
 - **Who it is.** The part of you that does not sleep. It is a Presence in the sense of [the presences](../presences/README.md): it offers and never orders, and it is not a god, a spirit of the dead or a person. It is neither the mother nor the child of the opening.
 - **How it speaks.** Short sentences, calm, a little humour. It never explains controls: the walls do.
-- **Where it is.** In the start room, in sight of the spawn, off the path to the way down. It is the only being met on every run.
-- **What it does.** It says the goal, offers a lap of the house and keeps the light on. It gives no items and asks for nothing.
+- **Where it is.** Only in the opening (owner, 2026-12-28). It wakes in the start room, leads the walk and leaves down the hole. It is never met in play.
+- **What it does.** It shows the home and the way down. It gives no items and asks for nothing.
 - **Side.** The light, the player's own ([DECISIONS §2](../../../art/DECISIONS.md)). It is the one warm light that was lit before the player acted, because it was left lit for them.
 
 ## 5. The words
-
-### First arrival
-
-Four cards. They play in full once per save; any key moves on and Escape closes them all. The home and its safety are told by the guided walk of the opening, so the cards do not repeat them.
-
-| # | Español | English |
-|---|---|---|
-| 1 | Ya duermes. Soy Morfeo, guardián de tus sueños. | You are asleep now. I am Morpheus, keeper of your dreams. |
-| 2 | Si pierdes todos los corazones, dejarás de soñar. Eso no es despertar. | If you lose every heart, you will stop dreaming. That is not waking up. |
-| 3 | Hay otro despertar, el verdadero. Te espera al final del camino, en la luz. | There is another awakening, the true one. It waits at the end of the way, in the light. |
-| 4 | Hay dibujos de tiza por la casa. Los hiciste tú, otra noche. | There are chalk drawings around the house. You made them, another night. |
 
 ### The guided walk of the opening
 
@@ -75,38 +63,8 @@ Dictated by the owner on 2026-12-27. After falling asleep, the light on the wall
 The owner asked for the first lap of the Roots to be the tutorial, embedded in the surfaces: the wall to break says so, and chalk on the floor shows where a block goes. It is built with the home (#1287). The two never say the same thing:
 
 - **The rooms teach how**: moving, jumping, casting, good and bad intentions, placing, bombs. Chalk, arrows and the thing itself, where it is used.
-- **Morpheus says why**: where you are, what death means, what the goal is. It never names a control or an obstacle.
+- **Morpheus says why**, in the opening: where you are, what makes you stronger and where the way goes.
 - **The chalk is yours (proposed).** You drew it on another night of the dream, to remind yourself. This is why the house already knows what you are about to learn.
-
-### The lap of the house
-
-Offered from the second arrival on, never on the first: the first lap is walked, and a flight would show the rooms before they are learned. Morpheus asks *¿Te enseño la casa?* · **Enséñamela** · **Ahora no** (*Shall I show you the house?* · **Show me** · **Not now**).
-
-A lucid flight, 30 seconds at most, offered and never forced. The view leaves the body and follows the flame round the ring, through the walls, and returns to the same spot. Any key ends it. With reduced motion it is six still views with a soft fade. It gives nothing, moves no clock of the run and does not count as walking the ring.
-
-| Stop | Español | English |
-|---|---|---|
-| Start | En un sueño, las paredes también son tuyas. Ven. | In a dream, the walls are yours too. Come. |
-| The book on the walls | Estas páginas cambian cuando vuelves. | These pages change when you come back. |
-| The crates | Aquí hay cosas para empezar. | There are things here to start with. |
-| The spring | Los Seres de la Imaginación viven contigo. Les gusta que los traten bien. | The Beings of Imagination live with you. They like kindness. |
-| The Sanctuary | Aquí puedes sentarte. Quien guarda esta puerta tiene una práctica para ti. | You can sit down here. The one who keeps this door has a practice for you. |
-| The way down | Quédate cuanto quieras: yo dejo la luz encendida. | Stay as long as you like: I will leave the light on. |
-
-### Later runs
-
-One line, once per run, without stopping the player. The first that applies wins.
-
-| When | Español | English |
-|---|---|---|
-| After the true awakening | Has vuelto con los ojos abiertos. Esta vez la luz la traes tú. | You came back with your eyes open. This time you bring the light. |
-| After the first time the Shadow is overcome | Miraste a la Sombra. Ahora la casa también tiene un camino hacia arriba. | You looked at the Shadow. Now the house has a way up, too. |
-| After a death | Vuelves a soñar. Dejé la luz encendida. | You are dreaming again. I left the light on. |
-| After a death, second line | El mundo de siempre sigue ahí. Tu casa también. | The same old world is still there. So is your home. |
-| After a death, third line | Lo que aprendiste no se perdió al dejar de soñar. | What you learned was not lost when you stopped dreaming. |
-| A negative intention reaches it | Me hago pequeño, pero no me apago. | I grow small, but I do not go out. |
-
-Coming near it again offers the lap, from the second arrival on, and nothing else.
 
 ### Death
 
@@ -131,9 +89,9 @@ The four lines of [Unity](../levels/totality/ILLUMINATION.md) stay word for word
 | Moment | Español | English |
 |---|---|---|
 | The return button (`sun.finale.return`) | Abrir los ojos | Open your eyes |
-| The voice of the first night, written on the light until its recording exists | Buenos días. | Good morning. |
+| The words on the light, after opening the eyes (owner, 2026-12-28) | Felicidades, has despertado. | Congratulations, you have awakened. |
 
-Then the light becomes the light of the next run, as today.
+Then [the waking](../levels/totality/ILLUMINATION.md#the-waking-owner-2026-12-28), and the menu, which keeps a light from above for ever. Awakening is spoken of only in the endings (owner, 2026-12-28).
 
 ## 6. The Ego (#786)
 
@@ -149,8 +107,8 @@ The tenth moment already asks "¿Cómo recibirás lo que viene?" and offers "Con
 
 ## 7. What the other lanes need from this
 
-- **Opening (#1285).** A small night light beside the bed, lit, as the last thing seen. One voice, the mother's, says only "Buenas noches" (the owner took the second one out on 2026-12-27). The flame is the bridge: the screen is dark, the flame stays, and the start room appears round it. On Continue the flame appears without Morpheus's cards.
-- **Home (#1287).** A place for Morpheus in the start room, in sight of the spawn and clear of the panels, the page stone, the photo wall and the entrance of #1261.
+- **Opening (#1285).** A small night light beside the bed, lit, as the last thing seen. One voice, the mother's, says only "Buenas noches" (the owner took the second one out on 2026-12-27). The flame is the bridge: the screen is dark, the flame stays, and the start room appears round it. Continue starts without Morpheus.
+- **Home (#1287).** A place for Morpheus to wake in the start room, in sight of the spawn and clear of the panels, the page stone, the photo wall and the entrance of #1261.
 - **Song (#1288).** Morpheus has no music of its own.
 
 ## 8. Rules that hold

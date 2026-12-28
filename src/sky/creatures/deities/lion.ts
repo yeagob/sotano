@@ -621,7 +621,7 @@ export const lionDeity: DeityDef = {
       poseLion(parts, {
         ratio,
         pose: m?.deity.telegraphing?.pose ?? (m?.state === 'Glaring' ? 'yawn' : null),
-        state: m?.state ?? 'Basking',
+        state: m?.state ?? show?.actor.state ?? 'Basking',
         stare: m ? m.stare / STARE.build : 0,
         blink: m?.blink ?? 0,
         yaw: m?.yaw ?? 0,

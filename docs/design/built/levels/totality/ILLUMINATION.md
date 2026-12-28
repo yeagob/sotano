@@ -35,7 +35,7 @@ The timings are written once, in `ASCENSION` (`src/sky/totality/ascension.ts`): 
   - Then the first friend of each other kind, one kind every 1.5 seconds: a projection, a mended ally, a creature, a boss.
   - Then more and more as the player climbs, until the space is full: 40 at most, every friend shown once the player is 85 % of the way from the first checkpoint to the last. A fall takes no friend away.
 - **How they move.** Each friend has its own place on four rings round the player, from 5 to 10 blocks away, a little above or below. They follow the player smoothly: across at one rate, and up and down each at its own slower rate, so none stays at the player's exact height and they lag behind a jump and catch up after. Each newcomer starts three blocks below its place and rises into it. They face the player and sway slowly. They are seen and never touched: no body, no collision, nothing to hit.
-- **How they look.** Every friend is white (owner, 2026-11-26): its own model, with no tier, every part of it drawn in the light's core white and lit from inside by the same white, whatever its kind. The ally yellow belongs to the allies in play, not to the ending. They are becoming the light the screen turns into. A boss is drawn at half size and a deity at six tenths, so the rings hold them.
+- **How they look.** The deities wear the same model, colours and poses as on their own floors, a fifth brighter and with no inner glow (owner, 2026-12-28, #1318). Every other friend is white (owner, 2026-11-26): its own model, with no tier, every part of it drawn in the light's core white and lit from inside by the same white, whatever its kind. The ally yellow belongs to the allies in play, not to the ending. They are becoming the light the screen turns into. A boss is drawn at half size and a deity at six tenths, so the rings hold them.
 - **How they sound.** When the first friend of a kind appears, one of the meditations the player has heard plays its chime: the bells that open each of its parts. A meditation is heard once it has been sat to the end in this run, or its achievement is earned. They play in turn, one per kind. When the player has heard none yet, a soft Sanctuary bell plays instead.
 
 ## 3a. The meditations of the ascent (issue #380)
@@ -74,11 +74,30 @@ The return button appears after the final line has had time to be read. Keyboard
 confirm it; mouse and touch have their own 44-pixel button. The translated lines are announced
 as they appear. Narrow and landscape devices use the same content, with line wrapping.
 
-Confirming “Open your eyes” clears the page and writes “Good morning.” once on the light.
-After 3 seconds, or on another confirm, the run ends.
+Confirming “Open your eyes” clears the page and writes “Congratulations, you have awakened.” (“Felicidades, has despertado.”) on the light (owner, 2026-12-28).
+After 3 seconds, or on another confirm, the run ends and the waking begins.
+
+### The waking (owner, 2026-12-28)
+
+20.4 seconds, on every arrival in the Sun, Platinum included. Any key, button or touch skips it to the menu.
+
+| Seconds | What the player sees |
+|---|---|
+| 0.5 to 2.6 | The eyes open from the light: the bedroom of the opening, by day, with the shelf where Morpheus was empty |
+| 3.5 to 7 | One blink, and a look at the window, with the morning in it |
+| 6.4 to 14.8 | The bedroom comes apart block by block, from the ceiling down, and behind it is the cosmos |
+| 8.6 to 18.4 | The view rises through the stars toward a light above, until everything is light |
+| 18.8 to 20.4 | The light clears into the menu |
+
+With reduced motion the room and the cosmos change places under the light, with no rise.
+
 ## 5. The end of the run
 
-Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the player acknowledges the epilogue, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. The Roots' book page advances at the start of the next run, as it does after any run. On an ordinary completion nothing follows the epilogue inside the Sun.
+Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the player acknowledges the epilogue, the run ends: the next run is built behind the waking, and the menu opens over it as on a page load. Nothing starts until the player chooses. The Roots' book page advances at the start of the next run, as it does after any run. On an ordinary completion nothing follows the epilogue inside the Sun.
+
+**The menu, for ever.** Once "Turned to Light" is earned, a light comes in from above on the title: a shaft in the start room, with motes in it, and a glow at the top edge of the title and the pause card. It reads the achievement, so it is there after a reload, in every later run, and for saves that ended the game before it was built. It fades out when play begins.
+
+Code: `src/content/morning.ts` (timing), `src/game/morning.ts` (the scene over the game), `src/render/dream-bedroom.ts` (its day), `src/render/crumble.ts`, `src/render/cosmos.ts`, `src/render/menu-light.ts`, `Game.wakeInBed`, `Game.lightMenu`. Tests: `tests/morning.test.ts`.
 
 ## 6. The achievement
 

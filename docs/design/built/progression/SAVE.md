@@ -23,11 +23,9 @@ interface MetaState {
   };
   alliedRooms?: string[]; // fixed Tree cells, keyed by floor/gx/gz; union across tabs
   bosses?: Record<string, { allied: boolean; at: number }>;  // each boss the player left on their side (true) or turned hostile again (false), with the time of that word (issue #537); absent means every boss is hostile
-  vigil?: { run: string; awake?: true; shadow?: true };  // the run that met Morpheus first, and which of its two single lines it has said (issue #1286); absent means not met
 }
 ```
 
-- `vigil` is optional and added without a version bump (issue #1286). A merge keeps the stored run and both lines; a reset keeps it; an entry without a `run` is dropped.
 
 - `bosses` is optional and added without a version bump (issue #537): a record without it reads as no boss allied, and nothing already saved is lost. It keeps only the bosses the player has changed. A boss persuaded stays allied in every later run; a boss turned hostile again is recorded as hostile at once. Each boss is kept on its own.
 - `firsts.bestiary` holds a projection as its variations, `<projection>:<tier>` and `<projection>:<tier>:ally` (issue #360, [COMPLETION](COMPLETION.md) §2); an older bare projection id reads as its Black hostile variation. No version bump: they are strings like the other ids.
