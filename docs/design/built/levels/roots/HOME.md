@@ -20,7 +20,18 @@ Floor 0 is the dreamer's home inside the dream. Every room keeps its plan, block
 
 ## The look
 
-The whole house is the Living House: roots, leaves, mushrooms and lit doors of tiny neighbours. The storeroom keeps the same walls and takes a ceiling of blankets, string lights and paper stars, so the player stops there to break crates. Two other proposals (Burrow and Blanket Fort) were shown and dropped.
+The whole house is the Living House: roots, mushrooms and lit doors of tiny neighbours. The round doorways carry no garland and no leaves lie on the floor: the owner read them as dirt (2026-12-28). The storeroom keeps the same walls and takes a ceiling of blankets, string lights and paper stars, so the player stops there to break crates. Two other proposals (Burrow and Blanket Fort) were shown and dropped.
+
+## Two levels of decoration
+
+The owner found the first sight of the house overloaded (2026-12-28), so each room has two levels (`HomeLevel`):
+
+- **`first`**, the first lap: the round doorways, the lamps and fires, one or two pieces that say what the room is, the storeroom's ceiling, and the chalk.
+- **`full`**, from the second lap: every piece, and no chalk.
+
+A room's lesson is over (`RootsBook.lessonDone`) once the player has entered it and nine of the ten rooms of the ring, whichever way they walk, or once the walls show page 2. It then changes when nobody can see it (`RootsBook.unseen`): never the room the player stands in. So the house is dressed when the lap ends. Every run of the easy layout is `full`.
+
+`Game.dressHome('first' | 'full')` holds the whole house at one level, for a cinematic, and `Game.dressHome()` gives it back to the run. It changes no block and no save.
 
 ## Rules it keeps
 
@@ -33,7 +44,7 @@ The whole house is the Living House: roots, leaves, mushrooms and lit doors of t
 
 ## The chalk lessons
 
-On the first run (the teaching layout) the house teaches the basics on its own surfaces. The drawings are the dreamer's, left on another night.
+On the first lap of the first run (the teaching layout) the house teaches the basics on its own surfaces. The drawings are the dreamer's, left on another night.
 
 The way is west, the way that turns the pages. White footprints and yellow arrows, on the floor and on the walls, lead from the living room to the first meditation. The first step stays the player's: the hole is in front of them. After the meditation only footprints go on.
 

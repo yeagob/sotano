@@ -54,7 +54,7 @@ export function chalkKeepouts(key: RoomKey): Keepout[] {
 }
 
 interface Slot { readonly mark: ChalkMark; readonly frame: ChalkFrame; readonly sprite: string; shown: boolean }
-interface Sheet { readonly key: RoomKey; way: Way; readonly room: DressingRoom; readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; readonly slots: Slot[]; readonly places: Map<string, Place>; readonly height: number }
+interface Sheet { readonly key: RoomKey; way: Way; on: boolean; readonly room: DressingRoom; readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; readonly slots: Slot[]; readonly places: Map<string, Place>; readonly height: number }
 interface Place { readonly mark: ChalkMark; readonly x: number; readonly y: number }
 
 function arrange(slots: readonly Slot[]) {
@@ -81,7 +81,7 @@ export class ChalkTutorial {
     parent.add(this.group);
   }
 
-  addRoom(key: RoomKey, room: DressingRoom, state: ChalkState) {
+  addRoom(key: RoomKey, room: DressingRoom, state: ChalkState, on = true) {
     const slots = chalkLesson(key).map((mark, i): Slot => ({ mark, frame: chalkFrame(mark, room), sprite: mark.sprite ?? String(i), shown: false }));
     if (!slots.length) return;
     const { places, height } = arrange(slots), geometry = new THREE.BufferGeometry();
@@ -93,7 +93,7 @@ export class ChalkTutorial {
     geometry.setIndex([]);
     const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
     this.group.add(mesh);
-    const sheet: Sheet = { key, way: 'on', room, mesh, slots, places, height };
+    const sheet: Sheet = { key, way: 'on', on, room, mesh, slots, places, height };
     this.sheets.push(sheet);
     this.paint(sheet);
     this.refresh(sheet, state);
@@ -125,7 +125,7 @@ export class ChalkTutorial {
     const w = this.world;
     let changed = false;
     for (const s of sheet.slots) {
-      const shown = (!s.mark.way || s.mark.way === sheet.way) && (s.mark.when?.(state) ?? true) && (!s.frame.broken.length || s.frame.broken.some(c => !w.solid(c.x, c.y, c.z))) && s.frame.need.every(c => w.solid(c.x, c.y, c.z))
+      const shown = sheet.on && (!s.mark.way || s.mark.way === sheet.way) && (s.mark.when?.(state) ?? true) && (!s.frame.broken.length || s.frame.broken.some(c => !w.solid(c.x, c.y, c.z))) && s.frame.need.every(c => w.solid(c.x, c.y, c.z))
         && s.frame.clear.every(c => !w.solid(c.x, c.y, c.z) && elemKind(w.elemAt(c.x, c.y, c.z)) === EL_NONE)
         && s.frame.need.every(c => elemKind(w.elemAt(c.x, c.y, c.z)) === EL_NONE);
       if (shown !== s.shown) { s.shown = shown; changed = true; }
@@ -140,6 +140,13 @@ export class ChalkTutorial {
       if (s.key === ring[(at + 1) % n]) s.way = 'on';
       else if (s.key === ring[(at + n - 1) % n]) s.way = 'back';
     }
+  }
+
+  setRoom(key: RoomKey, on: boolean, state: ChalkState) {
+    const sheet = this.sheets.find(s => s.key === key);
+    if (!sheet || sheet.on === on) return;
+    sheet.on = on;
+    this.refresh(sheet, state);
   }
 
   openSquares(key: RoomKey): number {
