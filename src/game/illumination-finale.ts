@@ -1,7 +1,7 @@
 // Typography, timing and controls of the ending only. The leap, ride and achievement stay in Totality/Game.
 import { onLocaleChange, t } from '../i18n';
 import { CARD_AT } from '../sky/totality/ascension';
-import { finaleFrame, FINALE_LINES } from '../sky/totality/finale-timing';
+import { finaleFrame, FINALE_LINES, FINALE_MORNING_S } from '../sky/totality/finale-timing';
 import { afterlightEngraving, AFTERLIGHT_LINES, afterlightFrame } from './platinum-afterlight';
 import './illumination-finale.css';
 
@@ -34,6 +34,8 @@ export class IlluminationFinale {
   private readonly lines = FINALE_LINES.map(() => document.createElement('p'));
   private engraving = ornament();
   private pageStart: number | null = null;
+  private readonly morning = document.createElement('p');
+  private wokeAt: number | null = null;
   private unlisten: (() => void) | null = null;
   private shown = 0;
   private permitted = false;
@@ -82,10 +84,15 @@ export class IlluminationFinale {
     const page = coda ? AFTERLIGHT_LINES : FINALE_LINES;
     for (let i = 0; i < page.length; i++) this.lines[i].textContent = t(page[i].key);
     if (this.shown) this.spoken.textContent = this.lines[this.shown - 1].textContent;
+    this.morning.textContent = t('sun.finale.morning');
   }
 
   step(dt: number) {
     this.t += Math.max(0, dt);
+    if (this.wokeAt !== null) {
+      if (this.t - this.wokeAt >= FINALE_MORNING_S) this.confirmed = true;
+      return;
+    }
     const f = this.pageStart === null ? finaleFrame(this.t) : afterlightFrame(this.t - this.pageStart);
     if (f.count > this.shown) {
       if (this.pageStart !== null) {
@@ -112,6 +119,7 @@ export class IlluminationFinale {
   }
 
   confirm(): boolean {
+    if (this.wokeAt !== null) { this.confirmed = true; return true; }
     if (!this.permitted || this.confirmed) return false;
     if (this.platinum && this.pageStart === null) {
       this.pageStart = this.t; // a reader may stay in Unity as long as they wish
@@ -140,7 +148,12 @@ export class IlluminationFinale {
       this.step(0);
       return false; // first activation turns the page; the game must not end yet
     }
-    this.confirmed = true;
+    this.wokeAt = this.t;
+    const page = this.chapter.parentElement!;
+    page.replaceChildren(this.morning, this.spoken);
+    this.morning.className = 'sun-finale__line drawn';
+    this.spoken.textContent = this.morning.textContent;
+    this.root.focus({ preventScroll: true });
     return true;
   }
 

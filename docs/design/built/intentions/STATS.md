@@ -13,7 +13,7 @@ Part of [intentions](README.md).
 - **Straight flight** is how long it flies before gravity starts to pull it down: at base, half a second. Shot speed × straight-flight time determines how far it travels before falling.
 - Shot Drop (Caída del disparo) is the intention's gravity after that flight; it does not affect the player’s fall.
 - Size is how big the intention is, and so how easily it meets a target.
-- Luck is recorded but does not change the shot. It weights the loot: which reward or chest item a room gives you.
+- Luck is recorded but does not change the shot. It weights the loot: which reward or chest item a room gives you, and how often a chest favours the build you are growing ([CHESTS.md](../chests/CHESTS.md#luck-and-your-build)).
 
 ## Base values
 
@@ -25,7 +25,7 @@ Part of [intentions](README.md).
 | Straight flight | 1 | Half a second before gravity starts to pull the shot down |
 | Shot Drop (`gravity`) | 1 | Fall rate after the flight, twenty-two blocks a second squared at 1 |
 | Size | 1 | Radius of the intention, 0.12 blocks at 1 |
-| Luck | 0 | Weights the loot tables (rewards and chests) |
+| Luck | 0 | Weights the loot tables (rewards and chests) and favours your build in chests |
 | Mining | 3.5 | Block damage per intention before armour |
 
 Most of these stats have a floor and a ceiling, so that no practice pushes a shot past its limits. The limits are in the same file as the base values.

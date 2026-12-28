@@ -12,7 +12,7 @@ The design gives luck as the chance of special effects, with a base of zero ([fi
 
 ## What the game does today
 
-Luck weights the loot: the rewards of a cleared room and the items in a chest. It does not decide whether a special effect happens. The stat's base and its use are in [built/intentions/STATS.md](../../built/intentions/STATS.md).
+Luck weights the loot: the rewards of a cleared room and the items in a chest, and it favours the build you are growing when a chest gives a practice ([CHESTS.md](../../built/chests/CHESTS.md#luck-and-your-build)). It does not decide whether a special effect happens. The stat's base and its use are in [built/intentions/STATS.md](../../built/intentions/STATS.md).
 
 ## Open questions
 

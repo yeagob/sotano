@@ -1,0 +1,16 @@
+{
+  "title": "Requiem CADE",
+  "sha256": "7c964ed4a19cf35e28ec23642e7449b158bb8c83d709edfd2b32157392eaea67",
+  "duration": 246.666667,
+  "bpm": 144,
+  "beatsPerBar": 4,
+  "gainDb": -3.97,
+  "overlap": 0.05,
+  "blockBars": [0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 100, 108, 116, 124, 132, 140],
+  "loopBar": 146,
+  "intro": [
+    { "id": "a-comienzo", "fromBar": 0, "toBar": 10 },
+    { "id": "b-bajon-y-golpe", "fromBar": 92, "toBar": 104 },
+    { "id": "c-golpe-y-melodia", "fromBar": 100, "toBar": 110 }
+  ]
+}

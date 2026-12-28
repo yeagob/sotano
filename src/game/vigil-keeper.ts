@@ -1,0 +1,108 @@
+import * as THREE from 'three';
+import { VIGIL_SEAT, VIGIL_STUMP } from '../content/presences/vigil';
+import type { MessageKey } from '../i18n';
+import { VigilFlame } from '../render/vigil-flame';
+import type { FloorResult } from '../world/floor';
+import type { Pose } from './chakra-ceremony';
+import { standingSpot } from './checkpoint';
+import { LAP_FADE, lapRoute, VigilLap } from './vigil-lap';
+
+const WALK_EYE = 1.62;
+const WALK_AIM = 0.95;
+const WALK_HOME = 4;
+
+export interface VigilHost {
+  readonly root: THREE.Object3D;
+  solid(x: number, y: number, z: number): boolean;
+  doors(shown: boolean): void;
+  eye(): Pose;
+  still(): boolean;
+  fade(way: 'out' | 'in', seconds: number): void;
+}
+
+export interface WalkCues { say(line: MessageKey): void; hush(): void; done(): void }
+
+interface Seat { x: number; y: number; z: number; face: number; raised: number }
+
+export class VigilKeeper {
+  private seat: Seat | null = null;
+  private floor: FloorResult | null = null;
+  private lap: VigilLap | null = null;
+  private cues: WalkCues | null = null;
+  private flame: VigilFlame | null = null;
+
+  constructor(private readonly host: VigilHost) {}
+
+  reset() {
+    this.endLap();
+    this.seat = null;
+    this.floor = null;
+  }
+
+  place(f: FloorResult) {
+    const start = f.rooms.find(r => r.type === 'start');
+    if (!start) return;
+    const x = (start.hx ?? start.x0) + VIGIL_SEAT.x, z = (start.hz ?? start.z0) + VIGIL_SEAT.z;
+    const spot = standingSpot((a, b, c) => this.host.solid(a, b, c), x, start.y0 + 1, z, 2);
+    if (!spot) return;
+    const own = Math.floor(spot.x) === Math.floor(x) && Math.floor(spot.z) === Math.floor(z);
+    const raised = own ? VIGIL_STUMP : 0, sx = own ? x : spot.x, sz = own ? z : spot.z;
+    this.seat = { x: sx, y: spot.y + raised, z: sz, face: Math.atan2(f.spawn[0] - sx, f.spawn[2] - sz), raised };
+    this.floor = f;
+  }
+
+  get walking(): boolean { return this.lap !== null; }
+  get view(): Pose | null { return this.lap?.view ?? null; }
+
+  where(): { x: number; y: number; z: number } | null { return this.seat; }
+
+  get greeting(): Pose | null {
+    const s = this.seat;
+    if (!s || !this.floor) return null;
+    const [x, floor, z] = this.floor.spawn, y = floor + WALK_EYE;
+    return { x, y, z, yaw: Math.atan2(x - s.x, z - s.z), pitch: Math.atan2(s.y + WALK_AIM - y, Math.hypot(s.x - x, s.z - z)) };
+  }
+
+  dawn(dt: number, size: number) {
+    if (!this.seat || this.lap) return;
+    this.flame ??= new VigilFlame(this.host.root);
+    this.flame.update(dt, this.seat, size);
+  }
+
+  guide(cues: WalkCues): boolean {
+    const from = this.greeting, s = this.seat, route = this.floor && lapRoute(this.floor.rooms);
+    if (!from || !s || !route || this.lap) return false;
+    const eye = this.host.eye();
+    const to = Math.hypot(eye.x - from.x, eye.y - from.y, eye.z - from.z) <= WALK_HOME ? eye : from;
+    this.cues = cues;
+    this.lap = new VigilLap(route, s.y - s.raised, from, [s.x, s.z], this.host.still(), to, s.raised);
+    this.flame ??= new VigilFlame(this.host.root);
+    this.host.doors(false);
+    return true;
+  }
+
+  step(dt: number) {
+    const lap = this.lap, cues = this.cues;
+    if (!lap || !cues) return;
+    for (const cue of lap.step(dt)) {
+      if (cue.line) cues.say(cue.line);
+      if (cue.hush) cues.hush();
+      if (cue.fade) this.host.fade(cue.fade, LAP_FADE);
+      if (cue.done) {
+        this.endLap();
+        cues.done();
+        return;
+      }
+    }
+    this.flame?.update(dt, lap.flame, lap.size);
+  }
+
+  endLap() {
+    if (!this.lap && !this.flame) return;
+    this.lap = null;
+    this.cues = null;
+    this.flame?.dispose();
+    this.flame = null;
+    this.host.doors(true);
+  }
+}

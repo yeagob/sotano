@@ -13,7 +13,7 @@ export type Message = string | Plural;
 export interface ContentTexts {
   items: Record<string, { name?: string; description?: string; effect?: string; inspiredBy?: string; messages?: Record<string, string> }>;
   synergies: Record<string, { name?: string; description?: string; messages?: Record<string, string> }>;
-  enemies: Record<string, { name?: string; pattern?: string }>;
+  enemies: Record<string, { name?: string; pattern?: string; cause?: string }>;
   /** By material key ('stone'). */
   materials: Record<string, string>;
   parts: Record<string, { name?: string; description?: string }>;

@@ -49,6 +49,8 @@ export class Doors {
     }
   }
 
+  show(on: boolean) { this.group.visible = on; }
+
   /** Match the calm scene seen after Continue without opening, unlocking, or requesting any door. */
   poseForBackdrop() {
     for (const d of this.list) {

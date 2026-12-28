@@ -8,7 +8,8 @@ import { MATERIALS } from '../src/content/materials';
 import { SYNERGIES } from '../src/content/synergies';
 import { fmtStat } from '../src/core/stats';
 import { detectLocale, fmtNum, locale, onLocaleChange, setLocale, t } from '../src/i18n';
-import { causeName, effectMessage, enemyText, itemText, materialName, PATHS, pathName, practiceTeaching } from '../src/i18n/content';
+import { ES } from '../src/i18n/locales/es';
+import { causeName, deathCause, effectMessage, enemyText, itemText, materialName, PATHS, pathName, practiceTeaching } from '../src/i18n/content';
 import { LOCALES, type Catalog, type Message } from '../src/i18n/locales';
 import { EN } from '../src/i18n/locales/en';
 import { buildRun, signature } from './helpers';
@@ -227,9 +228,13 @@ describe('content texts', () => {
       }
     }
     setLocale('es');
-    expect(causeName('enemy:panic')).toBe('Pánico');
-    expect(causeName('volatile')).toBe('Acto simbólico');
+    expect(causeName('enemy:panic')).toBe('el pánico');
+    expect(causeName('volatile')).toBe('la práctica «Acto simbólico»');
     expect(causeName('???')).toBe(t('cause.unknown'));
+    for (const e of ENEMIES) expect(ES.content.enemies[e.id]?.cause, e.id).toBeTruthy();
+    expect(deathCause('lava', 3)).toBe('En el piso 3, la lava hizo que dejaras de soñar.');
+    expect(deathCause('doubt', 4, 'red')).toBe('En el piso 4, la duda (rango rojo) hizo que dejaras de soñar.');
+    expect(deathCause('many-faces', 9)).toBe('En el piso 9, las Muchas Caras hicieron que dejaras de soñar.');
   });
 });
 

@@ -163,7 +163,7 @@ describe('suffocation (#480): the cause has its text in every language', () => {
     setLocale('en');
     expect(causeName('suffocate')).toBe('suffocation in the stone');
     setLocale('es');
-    expect(causeName('suffocate')).toBe('asfixia en la piedra');
+    expect(causeName('suffocate')).toBe('la asfixia en la piedra');
     setLocale('en');
   });
 });
