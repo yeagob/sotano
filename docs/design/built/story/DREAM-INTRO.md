@@ -53,6 +53,7 @@ The sandbox, a sky debug start and the Ego scratch have none. An automated brows
 
 - Any key, mouse button, controller button or touch ends it in the same frame. The press that skips does nothing else, even if it is held: the menu does not take it.
 - A small line says how to skip, in the words of the device in use, for the first 3 s.
+- The screen does not dim or lock while it is open (`src/game/screen-awake.ts`, the browser's Screen Wake Lock). A browser without it, or a phone in battery saver that refuses it, dims as usual.
 - The cinematic reads the game and writes nothing. The saved run, Continue and the run behind the menu are as they were.
 - If a voice or the song is not loaded, the picture plays without it. If the world is not built when the eyes close, the dark holds for up to 6 s.
 - The voices follow the effects volume and mute, and the song follows the music's. The subtitles always show.

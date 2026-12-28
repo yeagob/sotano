@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DREAM, DreamClock, DreamStart, dreamFrame, dreamLids } from '../src/content/dream-intro';
+import { ScreenAwake } from '../src/game/screen-awake';
 import { HOME_WALK } from '../src/game/vigil-lap';
 import { locales } from '../src/i18n';
 
@@ -91,6 +92,26 @@ describe('the opening cinematic (#1285)', () => {
     s.press();
     for (let i = 0; i < 150; i++) s.step(1 / 60, false, false);
     expect(s.running).toBe(true);
+  });
+
+  it('keeps the screen from dimming until it ends, also after a change of tab', async () => {
+    const locks: { released: boolean }[] = [], heard = new Set<() => void>();
+    const page = { visibilityState: 'visible' as DocumentVisibilityState, addEventListener: (_: string, f: () => void) => heard.add(f), removeEventListener: (_: string, f: () => void) => heard.delete(f) };
+    const wake = { request: async () => { const lock = { released: false, release: async () => { lock.released = true; } }; locks.push(lock); return lock; } };
+    const settle = () => new Promise(r => setTimeout(r));
+    const awake = new ScreenAwake(page as never, wake as never);
+    awake.hold();
+    await settle();
+    awake.hold();
+    await settle();
+    expect(locks).toHaveLength(1);
+    locks[0]!.released = true;
+    for (const f of heard) f();
+    await settle();
+    expect(locks).toHaveLength(2);
+    awake.release();
+    expect(locks[1]!.released).toBe(true);
+    expect(heard.size).toBe(0);
   });
 
   it('has the song and every voice in every language', () => {

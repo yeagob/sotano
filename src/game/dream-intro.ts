@@ -7,6 +7,7 @@ import { locale, t, type MessageKey } from '../i18n';
 import { activeDevice } from '../input/input';
 import { DreamBedroom } from '../render/dream-bedroom';
 import { dreamGate } from './dream-gate';
+import { ScreenAwake } from './screen-awake';
 import './dream-intro.css';
 
 const quiet = () => isMuted('music') && isMuted('sfx');
@@ -19,6 +20,7 @@ export class DreamIntro {
   private readonly root = document.createElement('div');
   private readonly line = document.createElement('p');
   private readonly gate = dreamGate();
+  private readonly awake = new ScreenAwake();
   private readonly skipLine = document.createElement('p');
   private shown: MessageKey | null = null;
   private walkLine: MessageKey | null = null;
@@ -52,6 +54,7 @@ export class DreamIntro {
     this.root.addEventListener('pointerdown', () => this.press());
     this.root.addEventListener('pointerup', unlockAudio);
     this.root.addEventListener('touchend', e => { e.preventDefault(); unlockAudio(); }, { passive: false });
+    this.awake.hold();
     addEventListener('keydown', this.onKey, true);
     addEventListener('keyup', this.onKeyUp, true);
     document.body.append(this.root);
@@ -90,6 +93,7 @@ export class DreamIntro {
 
   press() {
     unlockAudio();
+    this.awake.hold();
     if (this.start.armed) this.skipped = true;
     else this.start.press();
   }
@@ -135,6 +139,7 @@ export class DreamIntro {
 
   close() {
     this.closed = true;
+    this.awake.release();
     if (this.done) {
       this.audio.walk('where');
       this.audio.finish(this.clock.t);
