@@ -2572,7 +2572,7 @@ export const ES: Catalog = {
       serendipity: {
         name: 'Estar abierto a lo inesperado',
         description: 'Mantente abierto, y lo que no buscabas puede encontrarte.',
-        effect: 'Suerte +1. Al recoger un recurso, tienes un 10 % de probabilidad (+5 puntos porcentuales por punto de suerte, hasta un 50 %) de que aparezca otro igual a su lado. La mitad de las bombas duplicadas aparecen activadas con tu polaridad actual.',
+        effect: 'Suerte +1. Al recoger un recurso, tienes un 10 % de probabilidad (+5 puntos porcentuales por punto de suerte, hasta un 50 %) de que aparezca otro igual a su lado.',
       },
       stretch: {
         name: 'Estirar',

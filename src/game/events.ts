@@ -159,7 +159,7 @@ export interface GameEvents {
   /** Collecting a key, bomb or heart. `amount` can be changed (or cancel to leave it there). */
   pickupCollect: { kind: PickupKind; amount: number; readonly heart?: HeartKind };
   /** A genuine successful ground-resource collection, never direct inventory grants or practices. */
-  groundPickupCollected: { readonly kind: PickupKind | 'part' | 'flask'; readonly spent: boolean; considered: boolean; duplicate: 'pickup' | 'litBomb' | null };
+  groundPickupCollected: { readonly kind: PickupKind | 'part' | 'flask'; readonly spent: boolean; considered: boolean; duplicate: 'pickup' | null };
   heartLost: { readonly heart: LayerKind };
   berserkChange: { readonly on: boolean };
   itemGained: { id: string; uid: number };
