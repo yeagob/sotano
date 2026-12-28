@@ -8,8 +8,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXE
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.locator('#jump option').filter({ hasText: '6 · tutorial-meaning' }).waitFor({ state: 'attached' });
-  await page.locator('#jump').selectOption('6');
+  await page.locator('#jump option').filter({ hasText: '7 · tutorial-meaning' }).waitFor({ state: 'attached' });
+  await page.locator('#jump').selectOption('7');
   await page.locator('#next').click();
   assert.equal(await page.locator('#jump').inputValue(), '-1');
   const catalogue = [];
@@ -44,12 +44,12 @@ try {
     await page.locator('#next').click();
   }
   assert.equal(new Set(practiceIds).size, 108);
-  assert.equal(await page.locator('#jump').inputValue(), '7');
+  assert.equal(await page.locator('#jump').inputValue(), '8');
   assert.match(await page.locator('#page-head input').first().inputValue(), /^book-title$/);
   assert.equal(await page.locator('#save').evaluate(b => b.classList.contains('dirty')), false);
   await page.locator('#prev').click();
   assert.equal(await page.locator('#jump').inputValue(), '-10');
-  console.log('PASS real editor: tutorial → 100 bilingual achievement cards → 108 bilingual practice cards → unchanged book page 7; reverse works');
+  console.log('PASS real editor: tutorial → 100 bilingual achievement cards → 108 bilingual practice cards → unchanged book page 8; reverse works');
 } finally {
   await browser.close();
   await server.close();

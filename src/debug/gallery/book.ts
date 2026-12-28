@@ -197,7 +197,7 @@ function roomView(kit: GalleryKit, books: Record<Lang, Book>, langs: Lang[]) {
   wallTex.magFilter = THREE.NearestFilter;
   wallTex.colorSpace = THREE.SRGBColorSpace;
   wallTex.repeat.set(13, 5);
-  const sample = ['1-hall-n', '1-step-n', '1-doubt-s', '3-dig-n', '7-hall-s', '7-gift-n'];
+  const sample = ['2-hall-n', '2-step-n', '2-doubt-s', '4-dig-n', '8-hall-s', '8-gift-n'];
   for (const lang of langs) {
     kit.head(`${lang.toUpperCase()} · on the wall, from eye height, in the dungeon fog (2.5, 4 and 6.5 blocks, at 960 × 540)`);
     const r = kit.row();

@@ -49,12 +49,12 @@ describe('the generated potion guide', () => {
     const next = new RootsBook({ pages: 82, current: 82, guidePages: 10 + POTION_GUIDE_PAGES, priorGuidePages: 5, practiceGuideFirst: true, layout });
     const lap = [...layout.ring.slice(1), layout.ring[0]];
     const start = old.exportState();
-    for (const [anchor, displayed] of [[7, ACHIEVEMENT_GUIDE_START], [12, 7], [17, ACHIEVEMENT_GUIDE_START + 5]]) {
+    for (const [anchor, displayed] of [[8, ACHIEVEMENT_GUIDE_START], [13, 8], [18, ACHIEVEMENT_GUIDE_START + 5]]) {
       next.importState({ ...start, shown: anchor, painted: [[layout.start, anchor]] });
       expect(next.shown).toBe(displayed);
       expect(next.wallPage(layout.start)).toBe(displayed);
     }
-    next.importState({ ...start, shown: 16 });
+    next.importState({ ...start, shown: 17 });
     for (const room of lap) next.enterRoom(room);
     // New stable potion anchors append after the legacy practices and achievements.
     expect(next.shown).toBe(POTION_GUIDE_START);

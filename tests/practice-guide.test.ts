@@ -66,7 +66,7 @@ describe('the bilingual wall catalogue of practices', () => {
   it('preserves save cursors before, within and after both wall guides, including the authored 69 milestone', () => {
     const layout = rootsLayout();
     const seen: [number, number][] = [];
-    const book = new RootsBook({ pages: 82, current: 7, guidePages: TOTAL_GUIDE_PAGES, priorGuidePages: GUIDE_PAGES, practiceGuideFirst: true,
+    const book = new RootsBook({ pages: 82, current: GUIDE_FIRST, guidePages: TOTAL_GUIDE_PAGES, priorGuidePages: GUIDE_PAGES, practiceGuideFirst: true,
       onForwardTurn: (from, to) => seen.push([from, to]) });
     const restore = (page: number, version?: 1 | 2) => {
       book.importState({ guideVersion: version, shown: page, painted: [[layout.start, page]],
@@ -87,7 +87,7 @@ describe('the bilingual wall catalogue of practices', () => {
     const decoded = decodeRunSnapshot(encodeRunSnapshot(saved))?.extra.book;
     expect(decoded?.guideVersion).toBe(2);
     expect(decoded?.shown).toBe(oldPracticeStart);
-    const previousEdition = new RootsBook({ pages: 82, current: 7, guidePages: TOTAL_GUIDE_PAGES, priorGuidePages: GUIDE_PAGES });
+    const previousEdition = new RootsBook({ pages: 82, current: GUIDE_FIRST, guidePages: TOTAL_GUIDE_PAGES, priorGuidePages: GUIDE_PAGES });
     previousEdition.importState(decoded!);
     expect(previousEdition.shown).toBe(oldPracticeStart);
     book.importState(decoded!);
@@ -100,8 +100,8 @@ describe('the bilingual wall catalogue of practices', () => {
     }
     expect(seen[0]).toEqual([PRACTICE_GUIDE_START - 1, PRACTICE_GUIDE_START]);
     expect(seen.at(-1)).toEqual([GUIDE_FIRST + TOTAL_GUIDE_PAGES - 1, GUIDE_FIRST + TOTAL_GUIDE_PAGES]);
-    expect(book.current).toBe(7);
-    expect(book.pageStone()).toBe(7);
+    expect(book.current).toBe(GUIDE_FIRST);
+    expect(book.pageStone()).toBe(GUIDE_FIRST);
     for (const room of [...layout.ring.slice(1).reverse(), layout.ring[0]]) book.enterRoom(room);
     expect(seen).toHaveLength(TOTAL_GUIDE_PAGES + 1);
   });

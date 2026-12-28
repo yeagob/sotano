@@ -31,6 +31,7 @@ Every cube is drawn with `MeshBasicMaterial` (unlit). Its colour is:
 | Dynamic lights | Shader patch: up to 8 moving lights (practices, intentions, missiles, the player's near light) | `src/render/dynamic-lights.ts` (§5) |
 | Emissive | Flame boxes, seeds, cores: the token's own colour, no shade | `Batch.box(..., lit = true)`, `src/render/room-dressing.ts` |
 | Pools and halos | Additive soft quads on a wall or floor | `src/render/room-dressing.ts`, `src/render/panel-holo.ts` |
+| Paintings of the home | Page 1 of the Roots hangs opaque in a wooden frame, unlit at 0.72, with no halo, seed or beam (issue #1287) | `src/render/panel-holo.ts` (`hangPainting`) |
 
 Patches compose: each keeps the material's earlier `onBeforeCompile` and `customProgramCacheKey` and adds its own. The order matters only where noted: the room light patch rewrites `diffuseColor` after `#include <color_fragment>`; the dynamic lights add to `outgoingLight` before `#include <opaque_fragment>`, so the room's shade never swallows them.
 

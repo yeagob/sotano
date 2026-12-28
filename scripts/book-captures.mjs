@@ -176,6 +176,16 @@ for (const rr of F.rooms) { g.player.spawnAt((rr.x0 + rr.x1 + 1) / 2, rr.y0, (rr
 const r0 = F.rooms[0];
 g.player.spawnAt((r0.x0 + r0.x1 + 1) / 2, r0.y0, (r0.z0 + r0.z1 + 1) / 2);
 for (let i = 0; i < 10; i++) g.step();`, pose: 'return { eye: [0, 0, 0], at: [0, 0, -1] };' },
+  ...Object.entries({
+    hall: [9.8, 4.6, 1.82, -0.08], gift: [11.6, 4.6, 1.69, -0.08], spring: [2.4, 5.2, -1.3, 0], crates: [6.5, 6.4, 0.5, 0.1], seal: [2.6, 6.2, 0.65, -0.12],
+    bridge: [7.2, 5.8, 0, 0.05], pit: [7.4, 0.8, -2.2, -0.12], mend: [7.6, 5.4, -1.17, -0.05], dig: [2.2, 3.4, -1.75, -0.05], step: [6.5, 0.7, 3.14, -0.05], door: [9.6, 1, 2.32, -0.12],
+  }).map(([room, [x, z, yaw, pitch]]) => ({ name: `home-${room}`, real: true, seed: SEED, setup: '', pose: `
+const rr = g.floors.get(0).rooms.find(r => r.template.startsWith('roots-${room}'));
+g.tablets.group.visible = false;
+if (g.chalk) g.chalk.group.visible = false;
+g.enemies.group.visible = false;
+const eye = [rr.x0 + ${x}, rr.y0 + 1.62, rr.z0 + ${z}];
+return { eye, at: [eye[0] - Math.sin(${yaw}), eye[1] + Math.tan(${pitch}), eye[2] - Math.cos(${yaw})] };` })),
 ];
 
 const WEBP_QUALITY = [0.9, 0.8, 0.7, 0.6, 0.5];

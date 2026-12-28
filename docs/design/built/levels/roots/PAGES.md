@@ -2,7 +2,7 @@
 
 Up: [the Roots](README.md) · Status: built (issue #147). The rules are in `src/game/roots-book.ts` (no DOM, no Three.js), the run's walls and the record in `src/game/roots-keeper.ts`, the wiring in `src/game/game.ts`. Tests: `tests/roots-book.test.ts`, `tests/roots-book-game.test.ts`.
 
-The walls of the Roots show one page at a time. A page is a set of panels for some of the 22 slots; any slot a page leaves out shows page 1's panel, so the lessons never leave the walls. In the easy layout, five slots whose page-1 lesson describes an exercise that is gone show a remembered panel instead of page 1's ([EASY-LAYOUT §4](EASY-LAYOUT.md#4-the-panels-which-wall-says-what-from-page-2)). Page 2 fills nine slots; pages 3 to 6 fill all 22, so on them every wall reads that page and nothing falls back ([BOOK-DATA §1b](BOOK-DATA.md#1b-which-pages-fill-which-slots-owner-2026-11-13)); the book pages (7 on) fill a few. Pages 1 to 6 are the tutorial. Page 7 is the first page of the hidden book.
+The walls of the Roots show one page at a time. A page is a set of panels for some of the 22 slots; any slot a page leaves out shows the lessons page's panel (page 2), so the lessons never leave the walls. In the easy layout, five slots whose page-2 lesson describes an exercise that is gone show a remembered panel instead of page 2's ([EASY-LAYOUT §4](EASY-LAYOUT.md#4-the-panels-which-wall-says-what-from-page-2)). Pages 1, 2, 4, 5 and 7 fill all 22, so on them every wall reads that page and nothing falls back ([BOOK-DATA §1b](BOOK-DATA.md#1b-which-pages-fill-which-slots-owner-2026-11-13)); the book pages (8 on) fill a few. Page 1 is the dream's home, in paintings; pages 1 to 7 are the tutorial. Page 8 is the first page of the hidden book.
 
 The current page also decides the shape of the rooms: page 1 is carved in the teaching layout, page 2 and later in the easy layout, read once at run start ([EASY-LAYOUT](EASY-LAYOUT.md)). The geometry changes once, between the run that reaches page 2 and the next.
 
@@ -98,7 +98,7 @@ What the player sees after a forward lap that ends in the start room: the start 
 
 ## 4. The page stone
 
-From page 7 on (the title page, the first book page, `FIRST_BOOK_PAGE`), one block in the start room shows the shown page's number.
+From page 8 on (the title page, the first book page, `FIRST_BOOK_PAGE`), one block in the start room shows the shown page's number.
 
 - **Where:** the wall block in the middle of the start room's north wall (column 6 of `roots-hall`, the first block of the wall, at height `y0 + 2`), on its face toward the room. The start room has no north door, so this block is always wall.
 - **What:** a square of limestone set in the block's face, the number cut in ink in the serif of the prose panels, with the gold diamond above it (the palette of [PANELS](PANELS.md)). It is a decal on the block's face, not a new block: the geometry does not change.
@@ -108,7 +108,7 @@ From page 7 on (the title page, the first book page, `FIRST_BOOK_PAGE`), one blo
 
 ## 5. What the player learns about all this
 
-Nothing is explained by a menu. The door room's north panel on page 1 says that the Roots remember and that walking every room before leaving lets the walls say more ([TUTORIAL-PAGES](TUTORIAL-PAGES.md)). The page stone appears when the book begins. Browsing is a secret a curious player finds by walking the ring backwards.
+Nothing is explained by a menu. The door room's north panel on page 2 says that the Roots remember and that walking every room before leaving lets the walls say more ([TUTORIAL-PAGES](TUTORIAL-PAGES.md)). The page stone appears when the book begins. Browsing is a secret a curious player finds by walking the ring backwards.
 
 ## Not decided
 
@@ -116,7 +116,7 @@ The cap instead of a wrap, which run endings count, and the page stone's place a
 
 ## Achievement guide (#884)
 
-Five catalogue-backed spreads sit between tutorial page 6 and the original book title page 7. The shared reading book inserts ordinary blank-capable pages, so the wall renderer and editor resolve the same panels through the book model. The editor shows the generated spreads in the same page list and grid; the catalogue remains their source. Their 100
+Five catalogue-backed spreads sit between tutorial page 7 and the book title page 8. The shared reading book inserts ordinary blank-capable pages, so the wall renderer and editor resolve the same panels through the book model. The editor shows the generated spreads in the same page list and grid; the catalogue remains their source. Their 100
 entries follow the active achievement catalogue order, 22 wall slots per spread. Each image captures the
 actual achievement HUD with its localized name and criterion; the variable mastery line is deliberately
 omitted. The captures use isolated HUD fixtures and do not claim a full natural playthrough of 100 awards.

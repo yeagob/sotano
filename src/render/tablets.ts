@@ -14,6 +14,7 @@
 
 import * as THREE from 'three';
 import {
+  LESSONS_PAGE,
   ROOM_KEYS, SIDES, bookMessage, loadBook, readingBook, panelAt, panelById, quoteSource,
   type Book, type BookLayout, type ImageId, type Lang, type Panel, type RoomKey, type Side,
 } from '../content/book';
@@ -29,7 +30,7 @@ import { activeDevice } from '../input/input';
 import { iconCanvas, iconDisplaySize } from './icons';
 import { materialCanvas } from './atlas';
 import { potionGuideIcon, potionGuideOrigin, potionGuideRecipes } from '../content/book/potion-guide';
-import { disposeHoloSheet, hash1, holoSheet, SEED_DROP, SEED_OUT } from './panel-holo';
+import { disposeHoloSheet, hangPainting, hash1, holoSheet, SEED_DROP, SEED_OUT } from './panel-holo';
 import {
   IMAGE_CAPTION, PANEL_H, PANEL_W, authorLine, controlLabelKey, fillControls, fitBlock, fitLine, hashString, imageFrame,
   keycapGlyph, keycapLabelKey, keycapVerbKey, keycapWidth, panelImageIds, panelMount, panelSurfaceContains, seededRandom, showsTranslationNote,
@@ -779,7 +780,7 @@ export class Tablets {
    */
   lampAt(x: number, y: number, z: number, r: number): HTMLCanvasElement | null {
     for (const slot of this.slots.values()) {
-      if (!slot.shown || !slot.mesh.visible) continue;
+      if (!slot.shown || !slot.mesh.visible || slot.shown.page < LESSONS_PAGE) continue;
       const h = (slot.mesh.geometry as THREE.PlaneGeometry).parameters.height;
       // the seed in the sheet's own frame (panel-holo.ts holoEmitter): under the sheet, out from the wall
       const lx = 0, ly = -h / 2 - SEED_DROP, lz = SEED_OUT;
@@ -857,6 +858,7 @@ export class Tablets {
       (slot.mesh.material as THREE.MeshBasicMaterial).userData.holoOpacityGain.value = 0;
     }
     slot.shown = shown;
+    hangPainting(slot.mesh, shown.page < LESSONS_PAGE);
     slot.mesh.visible = true;
     return report;
   }

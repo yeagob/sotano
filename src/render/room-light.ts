@@ -185,6 +185,7 @@ export class RoomLight {
   private readonly slotCount = new Int32Array(MAX_ROOMS);
   private readonly fireTo = new THREE.Color();
   private moodSet = false;
+  rootsMood?: FloorMood;
   private readonly uMood = SHARED.mood;
   private readonly uFire = SHARED.fire;
   /** Below this world y the world is in shade (the dungeon's floors); the surface and the sky keep their light. */
@@ -253,7 +254,7 @@ export class RoomLight {
       else { this.uBounds[i]!.set(0, 0, 0, 0); this.uSpans[i]!.set(0, -1, 0); }
     }
     // the floor's mood eases in as the eye changes floor, so a stair never snaps the light
-    const mood = near[0]?.centralTemple ? TEMPLE_MOOD : moodOf(near[0]?.floor ?? 0);
+    const mood = near[0]?.centralTemple ? TEMPLE_MOOD : this.rootsMood && near[0]?.floor === 0 ? this.rootsMood : moodOf(near[0]?.floor ?? 0);
     const k = this.moodSet ? MOOD_EASE : 1;
     this.moodSet = true;
     this.uMood.x += (ambientAt(this.even ? EVEN_AMBIENT : mood.ambient, this.multiplier) - this.uMood.x) * k;

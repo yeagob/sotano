@@ -14,6 +14,8 @@ export const LESSON_IMAGES = [
   'blocks', 'polarity', 'step', 'behind-wall', 'dig', 'pit', 'minimap', 'counters',
   'bomb', 'positive-bomb', 'kick', 'water', 'practice', 'ring', 'way-down',
   'drink', 'alembic', 'kitchen', 'convert', 'being-parts', 'alembic-ingredients', 'active-hand', 'ally-gift', 'nourishment', 'potion-effects', 'paths', 'distant-lands', 'updraft-return', 'sky', 'mastery-v',
+  'home-hall', 'home-gift', 'home-spring', 'home-crates', 'home-seal', 'home-bridge', 'home-pit', 'home-mend', 'home-dig', 'home-step', 'home-door',
+  'painting-hall', 'painting-gift', 'painting-spring', 'painting-crates', 'painting-seal', 'painting-bridge', 'painting-pit', 'painting-mend', 'painting-dig', 'painting-step', 'painting-door',
 ] as const;
 
 export const TRAINING_CAPTURES = [
