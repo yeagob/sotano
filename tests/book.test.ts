@@ -7,7 +7,7 @@ import bookEs from '../src/content/book/book.es.json';
 import {
   type Book, BookValidationError, PLACEHOLDER_ACTIONS, type RoomKey, type Side, bookMessage, bookRefs, loadBook, pageCount, panelAt,
   panelById, panelIdOf, easyPanelIdOf, quoteSource, validateBook, type BookRefs, ROOM_KEYS, SIDES, IMAGE_CAPTION_BUDGET,
-  BOOK_SLOT_MAP,
+  BOOK_SLOT_MAP, HOME_PAGE, LESSONS_PAGE,
 } from '../src/content/book';
 import { BESTIARY_PORTRAITS, LESSON_IMAGES, knownImageIds, resolveImage } from '../src/content/book/images';
 import { BOSS_BY_ID } from '../src/content/bosses';
@@ -59,21 +59,23 @@ describe('the shipped book', () => {
     expect(loadBook('es').pages.map(p => p.id)).toEqual(shipped('en').pages.map(p => p.id));
   });
 
-  it('authors exactly six tutorial pages, then sixteen real literary pages', () => {
+  it('authors exactly seven tutorial pages, then sixteen real literary pages', () => {
     const book = shipped('en');
-    expect(pageCount(book)).toBe(22);
-    expect(book.pages.map(p => p.kind)).toEqual([...Array(6).fill('tutorial'), ...Array(16).fill('book')]);
-    expect(book.pages[6].id).toBe('book-title');
-    expect(book.pages[7].id).toBe('book-epigraph');
+    expect(pageCount(book)).toBe(23);
+    expect(book.pages[0].id).toBe(HOME_PAGE);
+    expect(Object.values(book.pages[0].panels).flatMap(s => Object.values(s ?? {})).every(p => p.layout === 'image')).toBe(true);
+    expect(book.pages.map(p => p.kind)).toEqual([...Array(7).fill('tutorial'), ...Array(16).fill('book')]);
+    expect(book.pages[7].id).toBe('book-title');
+    expect(book.pages[8].id).toBe('book-epigraph');
     expect(book.pages.at(-2)?.id).toBe('kamino-om-mani-3');
     expect(book.pages.at(-1)?.id).toBe('book-end');
-    expect(book.pages.slice(6).every(page => page.blank)).toBe(true);
+    expect(book.pages.slice(7).every(page => page.blank)).toBe(true);
   });
 
   it('explains the fifteen-heart limit, red-heart pickup rule and Mossling at full health in both languages', () => {
     for (const lang of ['en', 'es'] as const) {
-      const heartPanel = panelAt(shipped(lang), 4, 'roots-bridge', 'south');
-      const mosslingPanel = panelById(shipped(lang), '1-negative-bombs-s');
+      const heartPanel = panelAt(shipped(lang), 5, 'roots-bridge', 'south');
+      const mosslingPanel = panelById(shipped(lang), '2-negative-bombs-s');
       expect(heartPanel).toHaveProperty('text');
       expect(mosslingPanel).toHaveProperty('text');
       const heartText = 'text' in heartPanel ? heartPanel.text : '';
@@ -112,9 +114,9 @@ describe('which pages fill which slots (owner, 2026-11-13)', () => {
   const filled = (book: Book, page: number) => Object.entries(book.pages[page - 1].panels)
     .flatMap(([room, slot]) => Object.keys(slot ?? {}).map(side => `${room} ${side}`));
 
-  it('tutorial pages 2, 3, 4 and 6 each fill all 22 slots, in both languages', () => {
+  it('tutorial pages 1 to 5 and 7 each fill all 22 slots, in both languages', () => {
     for (const lang of ['en', 'es'] as const) {
-      for (const page of [2, 3, 4, 6]) {
+      for (const page of [1, 2, 3, 4, 5, 7]) {
         for (const [room, side] of ROOM_KEYS.flatMap(r => SIDES.map(s => [r, s] as const))) {
           expect(shipped(lang).pages[page - 1].panels[room]?.[side], `${lang} page ${page} ${room} ${side}`).toBeDefined();
         }
@@ -125,7 +127,7 @@ describe('which pages fill which slots (owner, 2026-11-13)', () => {
 
   it('on fully authored tutorial pages no slot shows a panel of an earlier page, in either layout', () => {
     for (const lang of ['en', 'es'] as const) {
-      for (const page of [2, 3, 4, 6]) {
+      for (const page of [1, 3, 4, 5, 7]) {
         for (const room of ROOM_KEYS) {
           for (const side of SIDES) {
             for (const layout of ['teaching', 'easy'] as const) {
@@ -137,9 +139,9 @@ describe('which pages fill which slots (owner, 2026-11-13)', () => {
     }
   });
 
-  it('page 5 adds four mastery panels and leaves one slot open in both languages', () => {
-    expect(filled(shipped('en'), 5).length).toBe(21);
-    expect(filled(shipped('es'), 5).sort()).toEqual(filled(shipped('en'), 5).sort());
+  it('page 6 adds four mastery panels and leaves one slot open in both languages', () => {
+    expect(filled(shipped('en'), 6).length).toBe(21);
+    expect(filled(shipped('es'), 6).sort()).toEqual(filled(shipped('en'), 6).sort());
     const masteryPanels = [
       ['roots-gift', 'north', 'lesson/mastery-v'],
       ['roots-spring', 'south', 'icon/item/fartlek'],
@@ -147,16 +149,16 @@ describe('which pages fill which slots (owner, 2026-11-13)', () => {
       ['roots-pit', 'north', 'icon/item/bookofsecrets'],
     ] as const;
     for (const lang of ['en', 'es'] as const) {
-      const { panels } = shipped(lang).pages[4];
+      const { panels } = shipped(lang).pages[5];
       expect(panels['roots-mend']?.south).toBeUndefined();
       for (const [room, side, image] of masteryPanels) expect(panels[room]?.[side]).toMatchObject({ image });
     }
   });
 
-  it('no two panels of tutorial pages 3 to 6 say the same thing: every title on a page is different', () => {
+  it('no two panels of tutorial pages 4 to 7 say the same thing: every title on a page is different', () => {
     for (const lang of ['en', 'es'] as const) {
       let titled = 0;
-      for (let page = 3; page <= 6; page++) {
+      for (let page = 4; page <= 7; page++) {
         // the prose panels have no title: every panel that has one must have its own
         const titles = Object.values(shipped(lang).pages[page - 1].panels)
           .flatMap(slot => Object.values(slot ?? {}).map(panel => (panel as { title?: string }).title))
@@ -164,7 +166,7 @@ describe('which pages fill which slots (owner, 2026-11-13)', () => {
         titled += titles.length;
         expect(new Set(titles).size, `${lang} page ${page}`).toBe(titles.length);
       }
-      // page 5 (who you are) is prose only; the others carry titles
+      // page 6 (who you are) is prose only; the others carry titles
       expect(titled, lang).toBeGreaterThan(0);
     }
   });
@@ -174,22 +176,22 @@ describe('panelAt', () => {
   it('shows the page own panel when the page has one', () => {
     const book = shipped('en');
     expect(panelAt(book, 2, 'roots-hall', 'south')).toEqual(book.pages[1].panels['roots-hall']?.south);
-    expect(panelAt(book, 9, 'roots-hall', 'north')).toEqual(book.pages[8].panels['roots-hall']?.north);
+    expect(panelAt(book, 10, 'roots-hall', 'north')).toEqual(book.pages[9].panels['roots-hall']?.north);
   });
 
-  it('falls back to page 1 for a slot a book page does not fill', () => {
+  it('falls back to the lessons page for a slot a book page does not fill', () => {
     const book = shipped('en');
-    const pages = book.pages.map((p, i) => i === 6 ? { ...p, blank: undefined } : p);
-    expect(pages[6].panels['roots-hall']?.south).toBeUndefined();
-    expect(panelAt({ ...book, pages }, 7, 'roots-hall', 'south')).toEqual(book.pages[0].panels['roots-hall']?.south);
+    const pages = book.pages.map((p, i) => i === 7 ? { ...p, blank: undefined } : p);
+    expect(pages[7].panels['roots-hall']?.south).toBeUndefined();
+    expect(panelAt({ ...book, pages }, 8, 'roots-hall', 'south')).toEqual(book.pages[LESSONS_PAGE - 1].panels['roots-hall']?.south);
   });
 
-  it('a blank page shows an empty slab for a slot it does not fill, never page 1\'s panel', () => {
+  it('a blank page shows an empty slab for a slot it does not fill, never a lesson', () => {
     const book = shipped('en');
-    expect(book.pages[6].blank).toBe(true);
-    expect(panelAt(book, 7, 'roots-hall', 'south')).toEqual({ id: '7-hall-s', layout: 'blank' });
-    expect(panelAt(book, 7, 'roots-hall', 'north')).toEqual(book.pages[6].panels['roots-hall']?.north);
-    expect(panelAt(book, 7, 'roots-hall', 'south', 'easy')).toEqual({ id: '7-hall-s', layout: 'blank' });
+    expect(book.pages[7].blank).toBe(true);
+    expect(panelAt(book, 8, 'roots-hall', 'south')).toEqual({ id: '8-hall-s', layout: 'blank' });
+    expect(panelAt(book, 8, 'roots-hall', 'north')).toEqual(book.pages[7].panels['roots-hall']?.north);
+    expect(panelAt(book, 8, 'roots-hall', 'south', 'easy')).toEqual({ id: '8-hall-s', layout: 'blank' });
   });
 
   it('throws on a page, room or side that does not exist', () => {
@@ -233,10 +235,12 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
     expectProblem(problemsOf(en, copyEs()), 'page 1 must be a tutorial page');
   });
 
-  it('rule 2: page 1 must fill all 22 slots', () => {
-    const en = copyEn();
-    delete en.pages[0].panels['roots-hall'].south;
-    expectProblem(problemsOf(en, copyEs()), 'page 1 has no panel for roots-hall south');
+  it('rule 2: pages 1 and 2 must fill all 22 slots', () => {
+    for (const page of [1, 2]) {
+      const en = copyEn();
+      delete en.pages[page - 1].panels['roots-hall'].south;
+      expectProblem(problemsOf(en, copyEs()), `page ${page} has no panel for roots-hall south`);
+    }
   });
 
   it('rule 2: no tutorial page after a book page', () => {
@@ -248,7 +252,7 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
   // 3. The page ids
   it('rule 3: page ids are unique', () => {
     const en = copyEn();
-    en.pages[1].id = 'tutorial-1';
+    en.pages[2].id = 'tutorial-1';
     expectProblem(problemsOf(en, copyEs()), 'id "tutorial-1" is not unique');
   });
 
@@ -279,98 +283,98 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 
   it('rule 4: the layout must be known', () => {
     const en = copyEn();
-    slot(en, 2, 'roots-hall', 'south').layout = 'poster';
+    slot(en, 3, 'roots-hall', 'south').layout = 'poster';
     expectProblem(problemsOf(en, copyEs()), 'unknown layout "poster"');
   });
 
   it('rule 4: a field the layout does not allow is refused', () => {
     const en = copyEn();
-    slot(en, 3, 'roots-hall', 'south').key = 'move';
+    slot(en, 4, 'roots-hall', 'south').key = 'move';
     expectProblem(problemsOf(en, copyEs()), '"key" is not a field of a plate panel');
   });
 
   it('rule 4: a required field is present', () => {
     const en = copyEn();
-    delete slot(en, 1, 'roots-hall', 'north').title;
+    delete slot(en, 2, 'roots-hall', 'north').title;
     expectProblem(problemsOf(en, copyEs()), '"title" is missing');
   });
 
   // 5. Strings
   it('rule 5: a string is not empty', () => {
     const en = copyEn();
-    slot(en, 1, 'roots-hall', 'north').text = '';
+    slot(en, 2, 'roots-hall', 'north').text = '';
     expectProblem(problemsOf(en, copyEs()), '"text" is empty');
   });
 
   it('rule 5: a string has no markup', () => {
     const en = copyEn();
-    slot(en, 1, 'roots-hall', 'north').text = 'Throw <b>it</b>.';
+    slot(en, 2, 'roots-hall', 'north').text = 'Throw <b>it</b>.';
     expectProblem(problemsOf(en, copyEs()), 'contains markup');
   });
 
   it('rule 5: a string has no leading or trailing space', () => {
     const en = copyEn();
-    slot(en, 1, 'roots-hall', 'north').text = ' Throw it.';
+    slot(en, 2, 'roots-hall', 'north').text = ' Throw it.';
     expectProblem(problemsOf(en, copyEs()), 'leading or trailing space');
   });
 
   it('rule 5: a string has no double space', () => {
     const en = copyEn();
-    slot(en, 1, 'roots-hall', 'north').text = 'Throw  it.';
+    slot(en, 2, 'roots-hall', 'north').text = 'Throw  it.';
     expectProblem(problemsOf(en, copyEs()), 'double space');
   });
 
   // 6. Placeholders
   it('rule 6: a placeholder names an allowed action', () => {
     const en = copyEn();
-    slot(en, 1, 'roots-step', 'south').text = '{fly} jumps one block.';
+    slot(en, 2, 'roots-step', 'south').text = '{fly} jumps one block.';
     expectProblem(problemsOf(en, copyEs()), 'unknown placeholder {fly}');
   });
 
   it('rule 6: a placeholder is only in lesson and plate text', () => {
     const en = copyEn();
-    slot(en, 10, 'roots-hall', 'south').text = 'Press {jump} to begin.';
+    slot(en, 11, 'roots-hall', 'south').text = 'Press {jump} to begin.';
     expectProblem(problemsOf(en, copyEs()), 'placeholders are only allowed in lesson and plate text');
   });
 
   it('rule 6: braces must hold one action name', () => {
     const en = copyEn();
-    slot(en, 1, 'roots-step', 'south').text = '{jump jumps one block.';
+    slot(en, 2, 'roots-step', 'south').text = '{jump jumps one block.';
     expectProblem(problemsOf(en, copyEs()), 'malformed placeholder');
   });
 
   // 7. Images and keys
   it('rule 7: every image resolves', () => {
     const en = copyEn();
-    slot(en, 1, 'roots-hall', 'north').image = 'lesson/nowhere';
+    slot(en, 2, 'roots-hall', 'north').image = 'lesson/nowhere';
     expectProblem(problemsOf(en, copyEs()), 'image "lesson/nowhere" does not resolve');
   });
 
   it('rule 7: every key is an allowed action', () => {
     const en = copyEn();
-    slot(en, 1, 'roots-hall', 'north').key = 'fly';
+    slot(en, 2, 'roots-hall', 'north').key = 'fly';
     expectProblem(problemsOf(en, copyEs()), 'key "fly" is not an action with a key cap');
   });
 
   // 8. Budgets
   it('rule 8: a title is within its budget of 26 characters', () => {
     const en = copyEn();
-    slot(en, 1, 'roots-hall', 'north').title = 'a'.repeat(27);
+    slot(en, 2, 'roots-hall', 'north').title = 'a'.repeat(27);
     expectProblem(problemsOf(en, copyEs()), '"title" is 27 characters with the longest labels, the budget is 26');
   });
 
   it('accepts 220 characters in a plate description and rejects 221', () => {
     const en = copyEn(), es = copyEs();
-    slot(en, 3, 'roots-hall', 'south').text = 'a'.repeat(220);
-    slot(es, 3, 'roots-hall', 'south').text = 'a'.repeat(220);
+    slot(en, 4, 'roots-hall', 'south').text = 'a'.repeat(220);
+    slot(es, 4, 'roots-hall', 'south').text = 'a'.repeat(220);
     expect(problemsOf(en, es)).toEqual([]);
-    slot(en, 3, 'roots-hall', 'south').text += 'a';
+    slot(en, 4, 'roots-hall', 'south').text += 'a';
     expectProblem(problemsOf(en, es), '"text" is 221 characters with the longest labels, the budget is 220');
   });
 
   it('accepts long prose while still checking its whitespace', () => {
     const en = copyEn();
-    const panel = slot(en, 10, 'roots-hall', 'south');
+    const panel = slot(en, 11, 'roots-hall', 'south');
     panel.text = 'A long panel of text. '.repeat(24).trim();
     expect(problemsOf(en, copyEs())).toEqual([]);
     panel.text += ' ';
@@ -383,7 +387,7 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
     const rawLength = '{jump} '.length + (120 - longest);
     expect(rawLength).toBeLessThanOrEqual(120);
     const en = copyEn();
-    slot(en, 1, 'roots-step', 'south').text = `{jump} ${'a'.repeat(240 - longest)}`;
+    slot(en, 2, 'roots-step', 'south').text = `{jump} ${'a'.repeat(240 - longest)}`;
     expectProblem(problemsOf(en, copyEs()), '"text" is 241 characters with the longest labels, the budget is 240');
   });
 
@@ -404,7 +408,7 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 
   it('rule 9: the same id and kind at every position', () => {
     const es = copyEs();
-    es.pages[1].id = 'tutorial-9';
+    es.pages[2].id = 'tutorial-9';
     expectProblem(problemsOf(copyEn(), es), 'id is "tutorial-2" in en and "tutorial-9" in es');
   });
 
@@ -416,15 +420,15 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 
   it('rule 9: the same layout, image and key in each slot', () => {
     const es = copyEs();
-    slot(es, 1, 'roots-step', 'north').key = 'move';
+    slot(es, 2, 'roots-step', 'north').key = 'move';
     const en = copyEn();
-    slot(en, 1, 'roots-step', 'north').key = 'polarity';
+    slot(en, 2, 'roots-step', 'north').key = 'polarity';
     expectProblem(problemsOf(en, es), 'key is "polarity" in en and "move" in es');
   });
 
   it('rule 9: the same set of fields in each slot', () => {
     const es = copyEs();
-    slot(es, 3, 'roots-hall', 'south').note = 'A clue.';
+    slot(es, 4, 'roots-hall', 'south').note = 'A clue.';
     expectProblem(problemsOf(copyEn(), es), 'fields differ');
   });
 
@@ -440,8 +444,8 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
   it('lists every problem, not only the first', () => {
     const en = copyEn();
     en.version = 2;
-    slot(en, 1, 'roots-hall', 'north').image = 'lesson/nowhere';
-    slot(en, 2, 'roots-step', 'south').text = 'Two  spaces.';
+    slot(en, 2, 'roots-hall', 'north').image = 'lesson/nowhere';
+    slot(en, 3, 'roots-step', 'south').text = 'Two  spaces.';
     const found = problemsOf(en, copyEs());
     expect(found.length).toBeGreaterThanOrEqual(3);
     expectProblem(found, 'version must be 1');
@@ -458,7 +462,7 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 
 describe('the image manifest (images.ts)', () => {
   it('lists the lesson captures and seven portraits without duplicates', () => {
-    expect(LESSON_IMAGES.length).toBe(30);
+    expect(LESSON_IMAGES.length).toBe(52);
     expect(new Set(LESSON_IMAGES).size).toBe(LESSON_IMAGES.length);
     expect(BESTIARY_PORTRAITS.length).toBe(7);
     expect(new Set(BESTIARY_PORTRAITS).size).toBe(7);
@@ -503,7 +507,7 @@ describe('the image manifest (images.ts)', () => {
 });
 
 /** A quotation in the treasure room's north slot of `page` (a book page by default), in both files. */
-function withQuote(en: Raw, es: Raw, page = 8, patchEn: Record<string, unknown> = {}, patchEs: Record<string, unknown> = {}) {
+function withQuote(en: Raw, es: Raw, page = 9, patchEn: Record<string, unknown> = {}, patchEs: Record<string, unknown> = {}) {
   const facts = { author: 'Ana Autora', work: 'La obra', publisher: 'Editorial Uno', year: 1995, lang: 'es' };
   // JSON.parse(JSON.stringify(…)) drops every field a patch sets to undefined.
   const build = (text: string, patch: Record<string, unknown>) => JSON.parse(JSON.stringify({ id: `${page}-gift-n`, layout: 'quote', text, ...facts, ...patch }));
@@ -513,7 +517,7 @@ function withQuote(en: Raw, es: Raw, page = 8, patchEn: Record<string, unknown> 
 }
 
 /** The problems of a book with a quotation on page 8, the copies patched per language. */
-const quoted = (patchEn: Record<string, unknown> = {}, patchEs: Record<string, unknown> = {}, page = 8) => {
+const quoted = (patchEn: Record<string, unknown> = {}, patchEs: Record<string, unknown> = {}, page = 9) => {
   const { en, es } = withQuote(copyEn(), copyEs(), page, patchEn, patchEs);
   return problemsOf(en, es);
 };
@@ -618,21 +622,21 @@ describe('panel ids (BOOK-DATA §2): page, room and side, unique, the same in bo
     });
   });
 
-  it('the ids read as the examples: 1-hall-n, 3-pit-s, 17-gift-n', () => {
+  it('the ids read as the examples: 1-hall-n, 4-pit-s, 18-gift-n', () => {
     expect(panelIdOf(1, 'roots-hall', 'north')).toBe('1-hall-n');
-    expect(panelIdOf(3, 'roots-pit', 'south')).toBe('3-pit-s');
-    expect(panelIdOf(17, 'roots-gift', 'north')).toBe('17-gift-n');
+    expect(panelIdOf(4, 'roots-pit', 'south')).toBe('4-pit-s');
+    expect(panelIdOf(18, 'roots-gift', 'north')).toBe('18-gift-n');
   });
 
   it('uses topic IDs for repurposed lessons without moving their wall slots', () => {
-    expect(panelIdOf(1, 'roots-mend', 'north')).toBe('1-potions-n');
-    expect(panelIdOf(1, 'roots-pit', 'north')).toBe('1-build-n');
-    expect(panelIdOf(1, 'roots-pit', 'south')).toBe('1-imagination-s');
-    expect(panelIdOf(1, 'roots-bridge', 'north')).toBe('1-map-n');
+    expect(panelIdOf(2, 'roots-mend', 'north')).toBe('2-potions-n');
+    expect(panelIdOf(2, 'roots-pit', 'north')).toBe('2-build-n');
+    expect(panelIdOf(2, 'roots-pit', 'south')).toBe('2-imagination-s');
+    expect(panelIdOf(2, 'roots-bridge', 'north')).toBe('2-map-n');
     for (const lang of ['en', 'es'] as const) {
       const book = shipped(lang);
-      expect(panelById(book, '1-pit-s')).toBe(panelById(book, '1-imagination-s'));
-      expect(panelById(book, '1-bridge-n')).toBe(panelById(book, '1-map-n'));
+      expect(panelById(book, '2-pit-s')).toBe(panelById(book, '2-imagination-s'));
+      expect(panelById(book, '2-bridge-n')).toBe(panelById(book, '2-map-n'));
     }
   });
 
@@ -808,7 +812,7 @@ describe('the remembered panels: validation (BOOK-DATA §6 rule 11)', () => {
 describe('the remembered panels: resolution (EASY-LAYOUT §4)', () => {
   const book = shipped('en');
   const pages = pageCount(book);
-  const pageOne = (room: RoomKey, side: Side) => book.pages[0].panels[room]?.[side];
+  const lesson = (room: RoomKey, side: Side) => book.pages[LESSONS_PAGE - 1].panels[room]?.[side];
   // For book pages, use the slot map so the test matches panelAt behavior.
   const own = (page: number, room: RoomKey, side: Side) => {
     const pageObj = book.pages[page - 1];
@@ -831,7 +835,7 @@ describe('the remembered panels: resolution (EASY-LAYOUT §4)', () => {
   it('the teaching layout is today\'s rule on every page and every slot; a blank page shows empty slabs', () => {
     for (let page = 1; page <= pages; page++) {
       for (const [room, side] of EVERY_SLOT) {
-        const expected = (page >= 2 && own(page, room, side)) || (book.pages[page - 1].blank ? blankSlab(page, room, side) : pageOne(room, side));
+        const expected = own(page, room, side) || (book.pages[page - 1].blank ? blankSlab(page, room, side) : lesson(room, side));
         expect(panelAt(book, page, room, side, 'teaching'), `page ${page} ${room} ${side}`).toEqual(expected);
       }
     }
@@ -858,43 +862,43 @@ describe('the remembered panels: resolution (EASY-LAYOUT §4)', () => {
   it('the easy layout shows the remembered panel of the four lesson walls on every page that leaves the slot out', () => {
     for (let page = 1; page <= pages; page++) {
       for (const [room, side] of [['roots-dig', 'south'], ['roots-pit', 'north'], ['roots-bridge', 'north'], ['roots-seal', 'south']] as const) {
-        const expected = (page >= 2 && own(page, room, side)) || (book.pages[page - 1].blank ? blankSlab(page, room, side) : remembered(room, side) ?? pageOne(room, side));
+        const expected = (page !== LESSONS_PAGE && own(page, room, side)) || (book.pages[page - 1].blank ? blankSlab(page, room, side) : remembered(room, side) ?? lesson(room, side));
         expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toEqual(expected);
       }
     }
   });
 
-  it('page 1 uses remembered lessons, authored tutorial walls override them, and literary pages never inherit them', () => {
+  it('the lessons page uses remembered lessons, authored tutorial walls override them, and literary pages never inherit them', () => {
     for (const [room, side] of [['roots-dig', 'south'], ['roots-pit', 'north'], ['roots-bridge', 'north'], ['roots-seal', 'south']] as const) {
-      expect(panelAt(book, 1, room, side, 'easy')).toBe(remembered(room, side));
-      for (const page of [2, 3, 4, 6]) expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toBe(own(page, room, side));
-      for (let page = 7; page <= pages; page++) {
+      expect(panelAt(book, LESSONS_PAGE, room, side, 'easy')).toBe(remembered(room, side));
+      for (const page of [1, 3, 4, 5, 7]) expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toBe(own(page, room, side));
+      for (let page = 8; page <= pages; page++) {
         const own16 = own(page, room, side);
         expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toEqual(own16 ?? blankSlab(page, room, side));
       }
     }
   });
 
-  it('shows the step room’s remembered panel on page 1 but not in an unfilled literary slot', () => {
-    expect(panelAt(book, 1, 'roots-step', 'south', 'easy')).toBe(remembered('roots-step', 'south'));
-    for (let page = 7; page <= pages; page++) {
+  it('shows the step room’s remembered panel on the lessons page but not in an unfilled literary slot', () => {
+    expect(panelAt(book, 2, 'roots-step', 'south', 'easy')).toBe(remembered('roots-step', 'south'));
+    for (let page = 8; page <= pages; page++) {
       expect(panelAt(book, page, 'roots-step', 'south', 'easy')).toEqual(
         own(page, 'roots-step', 'south') ?? blankSlab(page, 'roots-step', 'south'));
     }
   });
 
-  it('the easy layout shows page n\'s own panel where page n fills the step room\'s south slot (pages 2 to 6)', () => {
-    for (let page = 2; page <= 6; page++) {
+  it('the easy layout shows page n\'s own panel where page n fills the step room\'s south slot (pages 3 to 7)', () => {
+    for (let page = 3; page <= 7; page++) {
       expect(own(page, 'roots-step', 'south')).toBeDefined();
       expect(panelAt(book, page, 'roots-step', 'south', 'easy')).toBe(own(page, 'roots-step', 'south'));
     }
-    expect(panelAt(book, 1, 'roots-step', 'south', 'easy')).toBe(remembered('roots-step', 'south'));
+    expect(panelAt(book, 2, 'roots-step', 'south', 'easy')).toBe(remembered('roots-step', 'south'));
   });
 
-  it('the easy layout on page 1 reads the remembered panels in the five slots, page 1\'s elsewhere', () => {
-    expect(panelAt(book, 1, 'roots-dig', 'south', 'easy')).toBe(remembered('roots-dig', 'south'));
-    expect(panelAt(book, 1, 'roots-dig', 'north', 'easy')).toBe(pageOne('roots-dig', 'north'));
-    expect(panelAt(book, 1, 'roots-gift', 'north', 'easy')).toBe(pageOne('roots-gift', 'north'));
+  it('the easy layout on the lessons page reads the remembered panels in the five slots, its own elsewhere', () => {
+    expect(panelAt(book, 2, 'roots-dig', 'south', 'easy')).toBe(remembered('roots-dig', 'south'));
+    expect(panelAt(book, 2, 'roots-dig', 'north', 'easy')).toBe(lesson('roots-dig', 'north'));
+    expect(panelAt(book, 2, 'roots-gift', 'north', 'easy')).toBe(lesson('roots-gift', 'north'));
   });
 
   it('an authored page 2 slot takes precedence even in the teaching layout', () => {
@@ -941,8 +945,8 @@ describe('the image layout: a picture alone, with an optional caption', () => {
 
   it('a picture alone passes on a tutorial page, on a book page and among the remembered panels', () => {
     expect(imageOn(2, 'roots-hall', 'south')).toEqual([]);
-    expect(imageOn(8, 'roots-hall', 'south')).toEqual([]);
-    expect(imageOn(7, 'roots-gift', 'south', { caption: 'A caption.' }, { caption: 'Un pie.' })).toEqual([]);
+    expect(imageOn(9, 'roots-hall', 'south')).toEqual([]);
+    expect(imageOn(8, 'roots-gift', 'south', { caption: 'A caption.' }, { caption: 'Un pie.' })).toEqual([]);
     expect(imageEasy('roots-dig', 'south')).toEqual([]);
   });
 

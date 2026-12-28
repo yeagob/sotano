@@ -8,6 +8,7 @@ import { busShare, isMuted, onMixChange } from './mix';
 import { OuterWindVoice } from './outer-wind';
 import { AchievementSound } from './achievement-sound';
 import practiceRewardUrl from './assets/practice-brote.mp3?url';
+import rarePracticeUrl from './assets/practice-nebulosa.mp3?url';
 import positiveShotUrl from './assets/intention-positive.mp3?url';
 import negativeShotUrl from './assets/intention-negative.mp3?url';
 import { IntentionShots } from './intention-shots';
@@ -29,6 +30,7 @@ let exteriorWind: OuterWindVoice | null = null;
 const intentionShots = new IntentionShots(positiveShotUrl, negativeShotUrl);
 const achievementSound = new AchievementSound();
 const practiceSound = new AchievementSound(practiceRewardUrl, 0.4);
+const rarePracticeSound = new AchievementSound(rarePracticeUrl, 0.31);
 /** No autoplay attempt: this quiet bed uses the running game's existing effects context and noise. */
 export function updateOuterWindSound(weight: number, phase: number) {
   if (!ctx || !noiseBuf) return;
@@ -54,7 +56,7 @@ export function suspendAudio() { if (ctx && ctx.state === 'running') void ctx.su
 export function resumeAudio() { if (ctx && ctx.state === 'suspended') void ctx.resume(); }
 
 export function unlockAudio() {
-  if (ctx) { intentionShots.preload(ctx); if (ctx.state === 'suspended') ctx.resume(); achievementSound.preload(ctx); practiceSound.preload(ctx); return; }
+  if (ctx) { intentionShots.preload(ctx); if (ctx.state === 'suspended') ctx.resume(); achievementSound.preload(ctx); practiceSound.preload(ctx); rarePracticeSound.preload(ctx); return; }
   ctx = new AudioContext();
   master = ctx.createGain();
   master.gain.value = 0.35;
@@ -70,6 +72,7 @@ export function unlockAudio() {
   slowScale = 1;
   achievementSound.preload(ctx);
   practiceSound.preload(ctx);
+  rarePracticeSound.preload(ctx);
   intentionShots.preload(ctx);
   const len = Math.ceil(ctx.sampleRate * NOISE_SECONDS);
   noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -409,6 +412,7 @@ export const sfx2 = {
     shaped(130.8 * k, 0.9, 'sine', 0.11, [], 0.03, 0.04);
     noise(0.6, 0.03, 7000, 0.7, master, 0.08, 0.12, 'highpass');
   }),
+  rareItem: () => { if (ctx && !silent() && !rarePracticeSound.play(ctx, master, voicePitch)) sfx2.item(); },
   /** A step down (kept for its callers): a low tone that sinks and a rumble. The floor's own entry is sfxWorld.floor. */
   descend: () => { tone(330, 0.5, 'sine', 0.22, 0.3); noise(0.6, 0.2, 200, 0.7, master, 0.05); },
   /** A short, dry strand breaking: distinct from selection or an intentional release. */
@@ -750,6 +754,44 @@ export const sfx3 = {
   }),
   /** The boss's practice appears: a rising, open chord. */
   reveal: () => notes([392, 587, 784, 1175], 0.12, 0.5, 'sine', 0.12),
+  rareBreath: () => voice('sfx3.rareBreath', () => {
+    const k = nudge(1);
+    swept(0.82, 0.13, 350, 4200, 1.1, 'bandpass', 0.6);
+    noise(0.012, 0.09, 5200, 0.8, master, 0, 0.8, 'highpass');
+    shaped(130.8 * k, 1.9, 'sine', 0.17, [[1.08, 0], [1, 0.12]], 0.01, 0.8);
+    shaped(523.25 * k, 2.4, 'sine', 0.15, [], 0.004, 0.8);
+    shaped(784 * k, 2.2, 'sine', 0.09, [], 0.006, 0.83);
+    shaped(1174.7 * k, 2, 'sine', 0.06, [], 0.01, 0.88);
+    shaped(2093 * k, 1.5, 'sine', 0.028, [], 0.01, 0.95);
+    noise(1.7, 0.035, 6500, 0.7, master, 0.15, 0.82, 'highpass');
+  }),
+  rareRoots: () => voice('sfx3.rareRoots', () => {
+    const k = nudge(1);
+    [261.6, 293.7, 392, 440, 587.3, 659.3, 784].forEach((f, i) => {
+      const at = [0, 0.24, 0.45, 0.63, 0.79, 0.94, 1.08][i];
+      noise(0.014, 0.08, 1500 + i * 220, 2.2, master, 0, at);
+      shaped(f * k, 0.75, 'sine', 0.13, [[1.015, 0], [1, 0.03]], 0.002, at);
+      shaped(f * 3.01 * k, 0.16, 'triangle', 0.025, [], 0.002, at);
+    });
+    shaped(65.4 * k, 2.7, 'sine', 0.14, [], 0.9, 0.1);
+    shaped(130.8 * k, 2.2, 'triangle', 0.05, [], 0.7, 0.5);
+    notes([1046.5 * k, 1318.5 * k, 1568 * k], 0.05, 1.7, 'sine', 0.075, 0, master, 1.7);
+    noise(1.2, 0.035, 6000, 0.7, master, 0.1, 1.7, 'highpass');
+  }),
+  rareWonder: () => voice('sfx3.rareWonder', () => {
+    const k = nudge(1);
+    shaped(92, 0.2, 'sine', 0.24, [[1.4, 0], [0.8, 0.16]], 0.004);
+    shaped(98, 0.22, 'sine', 0.2, [[1.4, 0], [0.8, 0.16]], 0.004, 0.2);
+    noise(0.012, 0.1, 4600, 0.8, master, 0, 0.4, 'highpass');
+    shaped(392 * k, 0.32, 'triangle', 0.09, [[1, 0], [2, 0.24]], 0.01, 0.4);
+    [587.3, 784, 1174.7, 1568].forEach((f, i) => {
+      const at = 0.62 + [0, 0.1, 0.2, 0.42][i], last = i === 3;
+      shaped(f * k, last ? 1.6 : 0.5, 'sine', last ? 0.12 : 0.11, [], 0.003, at);
+      shaped(f * 2.005 * k, last ? 1.1 : 0.3, 'sine', 0.035, [], 0.003, at);
+    });
+    shaped(261.6 * k, 1.5, 'sine', 0.09, [], 0.01, 1.04);
+    noise(1.1, 0.04, 7000, 0.7, master, 0.05, 1.04, 'highpass');
+  }),
   /** Water meets fire or lava: a hiss of steam (louder for a quench). */
   hiss: (big: boolean) => voice('sfx3.hiss', () => { noise(big ? 0.6 : 0.3, big ? 0.3 : 0.18, jitter(5200), 0.7, master, 0.02, 0, 'highpass'); if (big) tone(jitter(180), 0.3, 'sine', 0.08, 0.6); }),
   /** Something catches fire: a soft whump over a low body, a crackle, and the fire's crackle going on after it. */

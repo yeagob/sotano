@@ -46,6 +46,7 @@ const CUES: [string, () => void][] = [
   ['sfx3.launch', () => audio.sfx3.launch(false)], ['sfx3.loveBoom', () => audio.sfx3.loveBoom()], ['sfx3.converted', () => audio.sfx3.converted()],
   ['sfx3.achievement', () => audio.sfx3.achievement()], ['sfx3.celestialBells', () => audio.sfx3.celestialBells([0])],
   ['sfx3.relapsed', () => audio.sfx3.relapsed()], ['sfx3.judge', () => audio.sfx3.judge()], ['sfx3.death', () => audio.sfx3.death()],
+  ['sfx3.rareBreath', () => audio.sfx3.rareBreath()], ['sfx3.rareRoots', () => audio.sfx3.rareRoots()], ['sfx3.rareWonder', () => audio.sfx3.rareWonder()],
   ['sfx3.reveal', () => audio.sfx3.reveal()], ['sfx3.hiss', () => audio.sfx3.hiss(false)], ['sfx3.catch', () => audio.sfx3.catch()],
   ['sfx3.splash (walk in)', () => audio.sfx3.splash(0)], ['sfx3.splash (hop, 7.5)', () => audio.sfx3.splash(7.5)],
   ['sfx3.splash (fall, 20)', () => audio.sfx3.splash(20)], ['sfx3.emerge (swim out, 5.2)', () => audio.sfx3.emerge(5.2)], ['sfx3.gulp', () => audio.sfx3.gulp()], ['sfx3.creak', () => audio.sfx3.creak()], ['sfx3.wormRise', () => audio.sfx3.wormRise(2)],

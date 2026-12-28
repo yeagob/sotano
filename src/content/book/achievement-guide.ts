@@ -4,7 +4,7 @@ import { EN } from '../../i18n/locales/en';
 import { ES } from '../../i18n/locales/es';
 import type { BookPage, Lang, RoomKey, Slot } from './index';
 
-export const GUIDE_FIRST = 7;
+export const GUIDE_FIRST = 8;
 export const GUIDE_SLOTS = 22;
 export const GUIDE_PAGES = Math.ceil(ACHIEVEMENTS.length / GUIDE_SLOTS);
 // Use the ordinary stored slot order. BOOK_SLOT_MAP maps it to the forward ring.
