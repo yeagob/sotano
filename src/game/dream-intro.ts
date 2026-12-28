@@ -6,6 +6,7 @@ import { DreamClock, DreamStart, dreamFrame, DREAM, type DreamFrame } from '../c
 import { locale, t, type MessageKey } from '../i18n';
 import { activeDevice } from '../input/input';
 import { DreamBedroom } from '../render/dream-bedroom';
+import { AnyPress } from './any-press';
 import { dreamGate } from './dream-gate';
 import { ScreenAwake } from './screen-awake';
 import './dream-intro.css';
@@ -25,13 +26,12 @@ export class DreamIntro {
   private shown: MessageKey | null = null;
   private walkLine: MessageKey | null = null;
   private frame: DreamFrame;
-  private heldKey: string | null = null;
-  private closed = false;
+  private readonly keys: AnyPress;
   skipped = false;
   done = false;
   private warmed = false;
 
-  constructor(atlas: THREE.Texture, brightness: number, private readonly calm: boolean, private readonly released: () => void) {
+  constructor(atlas: THREE.Texture, brightness: number, private readonly calm: boolean, released: () => void) {
     this.view = new DreamBedroom(atlas, brightness, calm);
     this.frame = dreamFrame(0, calm);
     const touch = activeDevice() === 'touch';
@@ -55,33 +55,10 @@ export class DreamIntro {
     this.root.addEventListener('pointerup', unlockAudio);
     this.root.addEventListener('touchend', e => { e.preventDefault(); unlockAudio(); }, { passive: false });
     this.awake.hold();
-    addEventListener('keydown', this.onKey, true);
-    addEventListener('keyup', this.onKeyUp, true);
+    this.keys = new AnyPress(() => this.press(), released);
     document.body.append(this.root);
     document.body.classList.add('dreaming');
     unlockAudio();
-  }
-
-  private readonly onKey = (e: KeyboardEvent) => {
-    if (this.closed && e.code !== this.heldKey) return;
-    if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.code)) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if (this.closed || e.repeat) return;
-    this.heldKey = e.code;
-    this.press();
-  };
-
-  private readonly onKeyUp = (e: KeyboardEvent) => {
-    if (e.code !== this.heldKey) return;
-    this.heldKey = null;
-    if (this.closed) this.unlisten();
-  };
-
-  private unlisten() {
-    removeEventListener('keydown', this.onKey, true);
-    removeEventListener('keyup', this.onKeyUp, true);
-    this.released();
   }
 
   private showSound() {
@@ -138,13 +115,11 @@ export class DreamIntro {
   }
 
   close() {
-    this.closed = true;
     this.awake.release();
     if (this.done) {
       this.audio.finish(this.clock.t, this.audio.walk('where'));
     } else this.audio.stop();
-    if (this.heldKey) addEventListener('blur', () => this.unlisten(), { once: true });
-    else this.unlisten();
+    this.keys.close();
     this.view.dispose();
     this.root.remove();
     document.body.classList.remove('dreaming');

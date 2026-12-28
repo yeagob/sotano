@@ -310,3 +310,8 @@ body.dev-touch .prescience-markers { gap: 4px; }
 #recipebook .recipe-piece b { flex-basis: 100%; }
 #recipebook .recipe-piece img { width: 60px; height: 60px; object-fit: contain; image-rendering: pixelated; }
 #recipebook .recipe-detail-content [aria-current="true"] .chip { outline: 2px solid var(--ui-focus, #ffe091); }
+#overlay.awake::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: 46vh; pointer-events: none;
+  background: radial-gradient(ellipse 62% 100% at 50% 0, color-mix(in srgb, var(--pal-light-core) 46%, transparent), color-mix(in srgb, var(--pal-light-gold) 16%, transparent) 45%, transparent 100%);
+}
+#overlay.awake > .card { position: relative; }

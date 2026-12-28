@@ -195,7 +195,11 @@ A negative intention makes the individual sheet less transparent in two incremen
 
 ### The opening's bedroom
 
-The cinematic's bedroom (#1285, `src/render/dream-bedroom.ts`) uses the Roots' room light with its own light store, so it never touches the run's sources. Two sources: the warm light behind the door, which closes with it, and the night light. The ceiling sits one block above the lit room, so it stays dark. While the picture covers the screen, the world is not drawn. The night light is Morpheus's little house. The eyelids and the flame's halo are two small shaders of the cinematic alone.
+The cinematic's bedroom (#1285, `src/render/dream-bedroom.ts`) uses the Roots' room light with its own light store, so it never touches the run's sources. Two sources: the warm light behind the door, which closes with it, and the night light. The ceiling sits one block above the lit room, so it stays dark. While the picture covers the screen, the world is not drawn. The night light is Morpheus, small on a shelf. The eyelids and the flame's halo are two small shaders of the cinematic alone.
+
+**After the ending (#1286).** The same bedroom, by day: its ambient, its lamp energy and its base light are raised for the morning, and a window shows a day sky. As it comes apart, `src/render/cosmos.ts` draws the stars, a nebula dome and the light above in its own shaders. It adds no source to the run's light.
+
+**The light over the title (#1286).** `src/render/menu-light.ts` draws three additive beams, a pool on the floor and slow motes in the start room. They are pictures of light, not sources: the room's own light does not change. Shown only on the title, once the ending has been reached; with reduced motion it stays still. Frame time has not been measured on any device.
 
 In the mobile even light the hole of the way down is darkened by the `hole` uniform (`RoomLight.setHole`), so it still reads as an opening. Hardware frame time has not been measured.
 

@@ -1,4 +1,4 @@
-const ease = (a: number, b: number, x: number) => {
+export const ease = (a: number, b: number, x: number) => {
   const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return k * k * (3 - 2 * k);
 };
@@ -34,6 +34,7 @@ export interface DreamFrame {
   turn: number;
   bedroom: boolean;
   veil: number;
+  glow: number;
   flame: number;
   drift: number;
   flare: number;
@@ -62,6 +63,7 @@ export function dreamFrame(t: number, still = false): DreamFrame {
     turn: still ? 0 : ease(DREAM.turn[0], DREAM.turn[1], t),
     bedroom: t < DREAM.close[1],
     veil: 1 - ease(DREAM.room[0], DREAM.room[1], t),
+    glow: 0,
     flame: ease(DREAM.keep[0], DREAM.keep[1], t) * (1 - ease(DREAM.flameOut[0], DREAM.flameOut[1], t)),
     drift: ease(DREAM.drift[0], DREAM.drift[1], t),
     flare: still || t < DREAM.hit ? 0 : Math.exp((DREAM.hit - t) * 2.2),
