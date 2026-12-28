@@ -35,4 +35,4 @@ Digging +100% and strength +50%. Shot speed +50% and 25% less projectile drop.
 
 ## Owner decisions
 
-- 28 Dec 2026 (#1320): digging goes from +300% to +100%, and the practice shows its four changes as percentages on the pickup card and in the inventory.
+- 28 Dec 2026 (#1320): digging goes from +300% to +100%, and the practice shows its four changes as percentages in its description and in the inventory. The pickup card keeps the previous and the new value of each stat.

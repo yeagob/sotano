@@ -63,10 +63,8 @@ export function practiceBannerMillis(length: number): number {
 
 /** The inside of the practice card (#banner): icon, name, stars, meaning, effect, credit, stat changes and new synergies. */
 export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: readonly StatChange[], synergies: readonly SynergyDef[], device: Device): string {
-  const percents = def.percentStats ? copyMods(def, 0) : [];
   const lines = changes.map(c => {
-    const up = c.to > c.from, mod = percents.find(m => m.stat === c.stat);
-    if (mod) return `<i class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${statGlyph(c.stat)} ${esc(percentMod(mod))}</i>`;
+    const up = c.to > c.from;
     return `<i class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${statGlyph(c.stat)} ${esc(fmtStat(c.stat, c.from))} → ${esc(fmtStat(c.stat, c.to))}</i>`;
   });
   const syn = synergies.map(s => { const st = synergyText(s); return `<i class="syn">✦ ${esc(st.name)} — ${esc(st.description)}</i>`; });

@@ -49,21 +49,21 @@ describe('approved bilingual practice pickup and pause copy', () => {
   });
 });
 
-describe('Manifest shows its changes as percentages', () => {
+describe('Manifest shows percentages in words and the previous and new values on the pickup card', () => {
   it.each([
-    ['es', ['+100 %', '+50 %', '+50 %', '-25 %']],
-    ['en', ['+100%', '+50%', '+50%', '-25%']],
-  ] as const)('on the pickup card and in the inventory in %s', (locale, expected) => {
+    ['es', ['+100 %', '+50 %', '+50 %', '-25 %'], ['3,50 → 7,00', '3,50 → 5,25', '×1,00 → ×1,50', '×1,00 → ×0,75']],
+    ['en', ['+100%', '+50%', '+50%', '-25%'], ['3.50 → 7.00', '3.50 → 5.25', '×1.00 → ×1.50', '×1.00 → ×0.75']],
+  ] as const)('in %s', (locale, percents, values) => {
     setLocale(locale);
     const def = ITEM_BY_ID.get('manthinketh')!, tx = itemText(def);
     const sheet = new StatSheet();
     for (const m of def.stats!) sheet.add({ ...m, source: 'manthinketh' });
     const changes = def.stats!.map(({ stat }) => ({ stat, from: BASE_STATS[stat], to: sheet.get(stat) }));
     const banner = practiceBannerHtml(def, tx, changes, [], 'keyboard');
-    expect([...banner.matchAll(/<\/svg> ([^<]+)<\/i>/g)].map(m => m[1])).toEqual(expected);
+    expect([...banner.matchAll(/<\/svg> ([^<]+)<\/i>/g)].map(m => m[1])).toEqual(values);
     const detail = practiceDetailHtml(def, tx, practiceTeaching(def));
-    expect([...detail.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1])).toEqual(expected);
-    expect(banner + detail).not.toContain('×');
+    expect([...detail.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1])).toEqual(percents);
+    expect(tx.effect).not.toContain('×');
   });
 });
 
