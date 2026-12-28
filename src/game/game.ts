@@ -215,7 +215,7 @@ import { HabitatLife, SLAIN } from './habitat-life';
 import { biomeTerrainOf, planStory, storyProbe, type BiomeTerrain } from '../world/habitats';
 import { TREE_HABITATS } from '../content/creatures/habitats';
 import { life, type Flock } from '../enemies/life';
-import { restoreScale } from '../entities/growth';
+import { setScale } from '../entities/growth';
 import { inLeaves, LEAVES_GIFT_SPOT } from '../world/crown';
 import { floorStarMap, type StarMap, type StarMarks } from './star-map';
 import { floorMapPickups } from './map-controls';
@@ -2283,7 +2283,7 @@ export class Game {
       if (q.yaw !== 0 || e.face !== undefined) e.face = q.yaw;
       // Older saves can contain projections that grew while allied, even if they later relapsed.
       const scale = e.spec.kind === 'boss' || (e.spec.kind ?? 'projection') === 'projection' ? 1 : q.scale;
-      if (e.scale !== scale) restoreScale(e, scale);
+      if (e.scale !== scale) setScale(e, scale);
     }
     for (const e of free) if (!used.has(e)) { this.enemies.dissolve(e); this.actors.remove(e.id); }
     const id = (old: number) => remap.get(old) ?? old;
@@ -5397,7 +5397,7 @@ export class Game {
     e.faction = 'neutral';
     e.spawning = 0;
     e.timer = flock.ch.song * (k + 1) / (flock.members.length + 1);
-    if (scale !== 1) restoreScale(e, scale);
+    if (scale !== 1) setScale(e, scale);
     this.actors.add(e);
     this.firstTime('bestiary', def.id);
     return e;
@@ -5837,7 +5837,7 @@ export class Game {
     }
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 4, 1, 0.05);
     if (warm && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
-    if (warm && growsUnder(e) && isImaginationBeing(e) && e.scale >= GROWTH_MAX) this.transcendBeing(e);
+    if (warm && growsUnder(e) && isImaginationBeing(e) && oldScale >= GROWTH_MAX) this.transcendBeing(e);
   }
 
   private transcendBeing(e: Enemy) {
