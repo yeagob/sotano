@@ -63,6 +63,7 @@ Dictated by the owner on 2026-12-27. After falling asleep, the light on the wall
 |---|---|
 | Este es tu hogar en las raíces. Aquí estás a salvo. | This is your home in the Roots. You are safe here. |
 | Aquí puedes meditar. Si te quedas hasta el final, la recompensa es el doble de poderosa que la rápida. | You can meditate here. Stay to the end, and the reward is twice as powerful as the quick one. |
+| Rompe las cajas para obtener recompensas. | Break the crates to get rewards. |
 | Aquí te haces fuerte con cada vuelta. Date siempre una. | Here you grow stronger with every lap. Always take one. |
 | Lee lo que ponen las paredes y aprenderás mucho. | Read what the walls say and you will learn a lot. |
 | Pero el camino es hacia abajo, para adentrarte en el subconsciente y profundizar en tu sueño. | But the way is down, into the subconscious and deeper into your dream. |

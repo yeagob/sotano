@@ -40,7 +40,7 @@ export interface VigilHost {
   onLap(on: boolean): void;
 }
 
-export interface WalkCues { say(line: MessageKey): void; done(): void }
+export interface WalkCues { say(line: MessageKey): void; hush(): void; done(): void }
 
 export class VigilKeeper {
   private being: Enemy | null = null;
@@ -56,6 +56,7 @@ export class VigilKeeper {
   private flame: VigilFlame | null = null;
   private whole = false;
   private raised = 0;
+  private below = false;
   asking = false;
 
   constructor(private readonly host: VigilHost) {}
@@ -68,6 +69,7 @@ export class VigilKeeper {
     this.wait = 0;
     this.offered = this.hushed = this.asking = false;
     this.page = -1;
+    this.below = false;
   }
 
   place(f: FloorResult) {
@@ -94,6 +96,7 @@ export class VigilKeeper {
   get view(): Pose | null { return this.lap?.view ?? null; }
 
   update(dt: number, player: { x: number; y: number; z: number }, calm: boolean) {
+    if (this.below) this.showSelf(true);
     const e = this.being;
     if (!e?.alive || !this.floor || this.lap || this.talking || this.asking) return;
     const start = this.floor.rooms.find(r => r.type === 'start')!;
@@ -172,12 +175,12 @@ export class VigilKeeper {
     if (press && lap.seconds > LAP_GRACE && lap.stop()) this.host.fade('out', LAP_FADE);
     for (const cue of lap.step(dt)) {
       if (cue.line) { if (this.cues) this.cues.say(cue.line); else this.host.say(cue.line, undefined, LAP_SECONDS); }
-      if (cue.hush && !this.cues) this.host.hush();
+      if (cue.hush) (this.cues ?? this.host).hush();
       if (cue.fade) this.host.fade(cue.fade, LAP_FADE);
       if (cue.done) {
         const cues = this.cues;
         this.endLap();
-        if (cues) cues.done(); else this.host.fade('in', LAP_FADE);
+        if (cues) { this.showSelf(false); cues.done(); } else this.host.fade('in', LAP_FADE);
         return;
       }
     }
@@ -236,6 +239,12 @@ export class VigilKeeper {
     this.showFlame(false);
     if (this.whole) this.host.doors(false);
     if (!this.cues) this.host.onLap(true);
+  }
+
+  private showSelf(on: boolean) {
+    this.below = !on;
+    const figure = this.being && this.host.figure(this.being);
+    if (figure) figure.visible = on;
   }
 
   private showFlame(on: boolean) {

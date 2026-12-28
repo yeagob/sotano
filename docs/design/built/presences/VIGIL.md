@@ -31,7 +31,7 @@ In the start room, beside the south door, at x 4.4, z 6.5 of the room, facing th
 
 ## The guided walk of the opening
 
-42.5 seconds, for the opening of [#1285](https://github.com/yeagob/sotano/issues/1285): the flame leaves the house, takes the view round the ring by the west, as the chalk footprints go, and sinks until it hovers over the way down. Then the view backs to the spawn and the flame sits in its house again, with no fade. `VigilKeeper.guide()` starts it and hands each line to the opening as it is due; `endLap()` leaves it at once. With reduced motion it is seven still views. The opening calls it before the menu ([DREAM-INTRO](../story/DREAM-INTRO.md)). There the whole little house flies, not the flame alone.
+45.6 seconds, for the opening of [#1285](https://github.com/yeagob/sotano/issues/1285): the flame leaves the house, takes the view round the ring by the west, as the chalk footprints go, and sinks until it hovers over the way down. Once it has shown the hole it goes down it and is gone, and the view backs to the spawn alone. It is in its place again when play starts. `VigilKeeper.guide()` starts it and hands each line to the opening as it is due; `endLap()` leaves it at once. With reduced motion it is eight still views. The opening calls it before the menu ([DREAM-INTRO](../story/DREAM-INTRO.md)). There the whole little house flies, not the flame alone.
 
 ## Code and tests
 

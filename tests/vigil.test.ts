@@ -125,7 +125,7 @@ describe('the guide in the start room', () => {
   it.each([false, true])('guides the opening west round the house, to the way down and back to the spawn (still views: %s)', still => {
     const { keeper, log } = table(undefined, still);
     const said: string[] = [];
-    expect(keeper.guide({ say: line => said.push(line), done: () => said.push('done') })).toBe(true);
+    expect(keeper.guide({ say: line => said.push(line), hush: () => undefined, done: () => said.push('done') })).toBe(true);
     if (!still) expect(keeper.view).toEqual(keeper.greeting);
     let last = keeper.view!, t = 0, west = Infinity, south = -Infinity;
     while (keeper.walking && t < 60) {
@@ -144,10 +144,19 @@ describe('the guide in the start room', () => {
     expect(log.filter(l => !l.startsWith('fade'))).toEqual([]);
   });
 
+  it('goes down the hole before the view turns back', () => {
+    const lap = new VigilLap(lapRoute(rooms, true)!, 152, { x: 119.5, y: 153.62, z: 92.5, yaw: Math.PI, pitch: 0 }, [117.4, 95.5], false, HOME_WALK);
+    for (let t = 0; t < HOME_WALK.back! - 0.05; t += 0.05) lap.step(0.05);
+    expect(lap.size).toBe(0);
+    expect(lap.flame.y).toBeLessThan(152);
+    lap.step(3);
+    expect(lap.size).toBe(0);
+  });
+
   it('leaves the walk at once when the opening is skipped', () => {
     const { keeper, log } = table();
     const said: string[] = [];
-    keeper.guide({ say: line => said.push(line), done: () => said.push('done') });
+    keeper.guide({ say: line => said.push(line), hush: () => undefined, done: () => said.push('done') });
     keeper.step(0.5, false);
     keeper.endLap();
     expect(keeper.walking).toBe(false);

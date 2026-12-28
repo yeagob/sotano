@@ -14,12 +14,13 @@ const AIM = 0.55;
 const EDGE = 0.08;
 const HOLE_HOVER = 0.5;
 const SINK = 2.6;
+const SINK_DEPTH = 1.8;
 const FLYING = 0.6;
 
 const ROUTE = ['roots-hall', 'roots-step', 'roots-dig', 'roots-mend', 'roots-pit', 'roots-bridge', 'roots-seal', 'roots-crates', 'roots-spring', 'roots-gift', 'roots-hall', 'roots-door'];
 
 export interface LapStop { at: number; for: number; view: number; line: MessageKey }
-export interface LapScript { seconds: number; travel: number; stops: readonly LapStop[]; back?: number; rest?: { from: number; to: number; loses: number } }
+export interface LapScript { seconds: number; travel: number; stops: readonly LapStop[]; back?: number; sink?: { from: number; to: number }; rest?: { from: number; to: number; loses: number } }
 
 export const LAP_STOPS: readonly LapStop[] = [
   { at: 0, for: 4.6, view: 2, line: 'presence.vigil.lap.start' },
@@ -32,15 +33,16 @@ export const LAP_STOPS: readonly LapStop[] = [
 export const HOUSE_LAP: LapScript = { seconds: LAP_SECONDS, travel: LAP_SECONDS, stops: LAP_STOPS };
 
 export const HOME_WALK: LapScript = {
-  seconds: 42.5, travel: 32.5, back: 36.1, rest: { from: 1.5, to: 9, loses: 4.5 },
+  seconds: 45.6, travel: 35.8, back: 38.6, sink: { from: 37, to: 38.5 }, rest: { from: 1.5, to: 11, loses: 5.7 },
   stops: [
-    { at: 0.4, for: 4.3, view: 0, line: 'presence.vigil.walk.home' },
-    { at: 4.8, for: 6.2, view: 5.25, line: 'presence.vigil.walk.sit' },
-    { at: 11.4, for: 4.6, view: 11, line: 'presence.vigil.walk.lap' },
-    { at: 16.6, for: 5, view: 16.5, line: 'presence.vigil.walk.walls' },
-    { at: 24.9, for: 6.4, view: 29.5, line: 'presence.vigil.walk.down' },
-    { at: 31.5, for: 4, view: 35.5, line: 'presence.vigil.walk.hole' },
-    { at: 36.1, for: 5.8, view: 42.5, line: 'presence.vigil.walk.practices' },
+    { at: 0.4, for: 4.5, view: 0, line: 'presence.vigil.walk.home' },
+    { at: 5.7, for: 6.3, view: 6.5, line: 'presence.vigil.walk.sit' },
+    { at: 13, for: 3.2, view: 14, line: 'presence.vigil.walk.crates' },
+    { at: 17, for: 4.7, view: 17, line: 'presence.vigil.walk.lap' },
+    { at: 22.4, for: 3.4, view: 22, line: 'presence.vigil.walk.walls' },
+    { at: 26.6, for: 6.4, view: 32, line: 'presence.vigil.walk.down' },
+    { at: 33.8, for: 4.4, view: 36.9, line: 'presence.vigil.walk.hole' },
+    { at: 39, for: 6, view: 45.6, line: 'presence.vigil.walk.practices' },
   ],
 };
 
@@ -113,14 +115,16 @@ export class VigilLap {
     }
     this.t += dt;
     if (this.still) {
-      const stops = this.script.stops, each = this.script.seconds / stops.length;
-      const shown = Math.min(stops.length - 1, Math.floor(this.t / each));
-      const left = (shown + 1) * each - this.t;
+      const { stops, seconds, back } = this.script, each = seconds / stops.length;
+      const until = (i: number) => i + 1 >= stops.length ? seconds : back === undefined ? (i + 1) * each : stops[i + 1].at;
+      let shown = Math.max(0, this.spoken);
+      while (shown + 1 < stops.length && this.t >= until(shown)) shown++;
+      const left = until(shown) - this.t;
       if (shown !== this.spoken) {
         this.spoken = shown;
         this.dark = false;
         cues.push({ fade: 'in' }, { line: stops[shown].line });
-        this.words = (shown + 1) * each - LAP_FADE;
+        this.words = back === undefined ? until(shown) - LAP_FADE : stops[shown].at + stops[shown].for;
       }
       if (left <= LAP_FADE && !this.dark && shown < stops.length - 1) { this.dark = true; cues.push({ fade: 'out' }); }
     } else {
@@ -162,15 +166,18 @@ export class VigilLap {
     return back === undefined ? 0 : smooth((this.clock - back) / (seconds - back));
   }
 
+  private get lost(): number {
+    const { sink } = this.script;
+    return sink ? smooth((this.clock - sink.from) / (sink.to - sink.from)) : 0;
+  }
+
   get size(): number {
-    return this.still ? FLYING : mix(1, FLYING, smooth(this.clock / JOIN) * (1 - this.returned));
+    return (this.still ? FLYING : mix(1, FLYING, smooth(this.clock / JOIN))) * (1 - this.lost);
   }
 
   get flame(): { x: number; y: number; z: number; face: number } {
-    const out = this.flight, k = this.returned;
-    if (!k) return out;
-    const [x, z] = this.seat;
-    return { x: mix(out.x, x, k), y: mix(out.y, this.floor + this.seatY, k), z: mix(out.z, z, k), face: turn(out.face, Math.atan2(this.to.x - x, this.to.z - z), k) };
+    const out = this.flight;
+    return { ...out, y: out.y - SINK_DEPTH * this.lost };
   }
 
   private get flight(): { x: number; y: number; z: number; face: number } {

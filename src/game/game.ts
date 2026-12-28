@@ -12822,7 +12822,7 @@ export class Game {
       if (this.vigil.walking) this.vigil.step(gone, false);
       else {
         this.vigil.dawn(gone, dream.now.wake);
-        if (dream.walkDue && !dream.done && !this.vigil.guide({ say: line => dream.say(line), done: () => { dream.done = true; } })) dream.done = true;
+        if (dream.walkDue && !dream.done && !this.vigil.guide({ say: line => dream.say(line), hush: () => dream.hush(), done: () => { dream.done = true; } })) dream.done = true;
       }
     }
     if (dream.skipped || dream.done) {
