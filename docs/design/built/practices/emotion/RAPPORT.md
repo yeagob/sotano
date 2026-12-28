@@ -19,7 +19,7 @@ Your energy leaves a mark on the people you interact with and the spaces you inh
 
 ## What it does
 
-Both polarities charge an ordinary loose cube instead of breaking or placing it. An opposite hit starts stage one of the new polarity; only three matching hits can detonate it. One hit gives small sparks; two give stronger sparks, even while the block is held. A third hit detonates it through the normal bomb pipeline of the stored polarity (no bomb spent). In the Ego cave normal bombs do not work, so a third hit leaves the twice-charged block intact. Real bombs and special cubes keep their normal behaviour. Without this practice, positive placement is unchanged.
+Both polarities charge an ordinary loose cube instead of breaking or placing it. An opposite hit starts stage one of the new polarity; only three matching hits can detonate it. One hit gives small sparks; two give stronger sparks, even while the block is held. A third hit detonates it through the normal bomb pipeline of the stored polarity (no bomb spent). In the Ego cave only negative bombs work, so a third positive hit leaves the twice-charged block intact there. Real bombs and special cubes keep their normal behaviour. Without this practice, positive placement is unchanged.
 
 ## Stats and events
 

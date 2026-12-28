@@ -446,6 +446,12 @@ export class Enemies {
   /** The hazards of this set's projections (the sky's set has its own; SkyHost.hazards reads it). */
   get hazardField(): Hazards { return this.hazards; }
 
+  rehome(room: number) {
+    for (const e of this.list) e.room = room;
+    for (const p of this.projectiles) p.room = room;
+    this.hazards.rehome(room);
+  }
+
   /** Drops the hazards of every actor of the active realm (a passage between worlds). */
   clearHazards() {
     for (const a of this.host.actors()) this.hazards.clear(a.id);
