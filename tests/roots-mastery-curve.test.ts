@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  CURVE_EARLY_SHARE, MASTERY_MAX, ROOTS_CURVE, ROOTS_CURVE_LEGACY, ROOTS_CURVE_PROGRESSIVE, ROOTS_LOOT_MAX, fixedPracticeAt, masteryCurve, rootsCurveOf, rootsRewards,
+  CURVE_EARLY_SHARE, MASTERY_MAX, ROOTS_CURVE, ROOTS_CURVE_LEGACY, ROOTS_CURVE_PROGRESSIVE, ROOTS_CURVE_STARTER, ROOTS_LOOT_MAX, fixedPracticeAt, masteryCurve, rootsCurveOf, rootsRewards,
   type RootsCurve, type RootsRewards,
 } from '../src/content/tables/roots-mastery';
 import { parseRunSnapshot } from '../src/save/run-snapshot-parse';
@@ -108,19 +108,17 @@ describe('the table at the calibration levels (REWARDS §2)', () => {
   });
 });
 
-describe('the level-15 starter package (#941)', () => {
-  it('gives exactly the level-15 floor rewards at levels 0–3, without changing actual mastery', () => {
-    for (const level of [0, 1, 2, 3]) {
+describe('the level-15 minimum (#1311)', () => {
+  it('preserves the starter package through level 15 and the real level', () => {
+    for (let level = 0; level <= 15; level++) {
       expect(rootsRewards(level)).toEqual({ ...at(15), level });
       expect(fixedPracticeAt(0, level)).toBe('fartlek');
     }
-    expect(fixedPracticeAt(0, 4)).toBeNull();
-    expect(fixedPracticeAt(0, 0, ROOTS_CURVE_PROGRESSIVE)).toBeNull();
+    for (let level = 16; level <= 100; level++) expect(rootsRewards(level)).toEqual(at(level));
   });
-
-  it('returns to the same unassisted reward curve at level 4 and leaves every later level unchanged', () => {
-    for (const level of LEVELS.slice(4)) expect(rootsRewards(level)).toEqual(at(level));
-    expect(loot(rootsRewards(4))).toBeLessThan(loot(rootsRewards(3)));
+  it('preserves the historical starter curve', () => {
+    for (let level = 0; level <= 3; level++) expect(at(level, ROOTS_CURVE_STARTER)).toEqual({ ...at(15), level });
+    expect(at(4, ROOTS_CURVE_STARTER)).toEqual(at(4));
   });
 });
 
@@ -139,7 +137,8 @@ describe('saved runs keep the exact version of their reward curve', () => {
     expect(rootsCurveOf(ROOTS_CURVE)).toBe(ROOTS_CURVE);
     expect(rootsCurveOf(7)).toBe(ROOTS_CURVE);
     expect(rootsCurveOf(2)).toBe(ROOTS_CURVE_PROGRESSIVE);
-    expect(ROOTS_CURVE).toBe(3);
+    expect(rootsCurveOf(3)).toBe(ROOTS_CURVE_STARTER);
+    expect(ROOTS_CURVE).toBe(4);
   });
 
   it('a snapshot written before the curve existed still parses, with its mastery, and names no curve', () => {

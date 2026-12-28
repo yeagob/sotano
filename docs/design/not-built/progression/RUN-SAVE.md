@@ -178,7 +178,7 @@ They stay separate: the record is long-lived and migrates forward; a run lives f
 | Stored run | Result |
 |---|---|
 | Same `RUN_VERSION` and same `GEN_VERSION`, every field valid, fingerprints match | Resumable |
-| Lower schema or any older `GEN_VERSION` | **Continue**, with no warning. The run is rebuilt for this build and its player wakes in the clouds (§9.4). The stored bytes stay as they were until the rebuilt run is saved. If it cannot be read, no Continue, and the bytes stay behind the replacement prompt of New game. |
+| Lower schema or any older `GEN_VERSION` | **Continue**, with no warning. The run is rebuilt for this build and its player wakes at the foot of the giant tree (§9.4). The stored bytes stay as they were until the rebuilt run is saved. If it cannot be read, no Continue, and the bytes stay behind the replacement prompt of New game. |
 | Higher `RUN_VERSION` or higher `GEN_VERSION` (a newer build wrote it; an older build was opened) | **Read-only**: not offered, not deleted, never written over. Runs played in this build are not saved; a toast says so once. An older build never destroys a newer save (the rule of SAVE §2) |
 
 Decision 3's "the save version is bumped" is met by storing `GEN_VERSION` in the run part: a generator bump is a run-save bump.
@@ -213,7 +213,7 @@ A saved run from any older generation opens in the current world. It is the same
 - The card has its own words (`wake.tree.*`). It is shown again after a reload until it is read, and the player wakes at the tree again until the first normal save, which can be taken there.
 - The descent to the Roots, inside the trunk, is open in that run.
 - The arrival counts as reaching the surface, and gives that achievement if the player did not have it. It gives nothing of the crown or the clouds, nor the crown's piece of the Covenant. Everything already earned stays.
-- `wakesAtTree` (`src/world/tree-wake.ts`) decides by the generation of the build, which is still 66. `tests/save-old-runs-tree.test.ts` and `GEN=67 node scripts/cloud-wake-check.mjs` try it as 67 without changing the constant.
+- `wakesAtTree` (`src/world/tree-wake.ts`) decides by the generation of the build, which is 67 since #1311. `tests/save-old-runs-tree.test.ts` checks the tree with the real generation; `tests/save-old-runs-game.test.ts` keeps the clouds of generation 66, set only inside that test.
 
 **How it works**
 
