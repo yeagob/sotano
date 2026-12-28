@@ -141,15 +141,15 @@ describe('the Roots carved by mastery (C2)', () => {
     }
   });
 
-  it('fresh levels 0–3 carve the same rewards as level 15; level 4 uses the normal curve', () => {
+  it('fresh levels through 15 carve the same rewards as level 15; level 16 uses the normal curve', () => {
     const seed = 0xBEEF;
     const at15 = carve(seed, 15);
-    for (const level of [0, 1, 2, 3]) {
+    for (const level of [0, 1, 2, 3, 4, 14, 15]) {
       const fresh = carve(seed, level);
       expect(shape(fresh.f0)).toEqual(shape(at15.f0));
       expect(hashHeights(fresh.w, ROOTS_FROM, ROOTS_TO)).toBe(hashHeights(at15.w, ROOTS_FROM, ROOTS_TO));
     }
-    expect(shape(carve(seed, 4).f0)).toBe(shape(carve(seed, 4, ROOTS_CURVE_PROGRESSIVE).f0));
+    expect(shape(carve(seed, 16).f0)).toBe(shape(carve(seed, 16, ROOTS_CURVE_PROGRESSIVE).f0));
   });
 
   it('historical level 0 holds exactly one of a key or a bomb, and across seeds both kinds come up', () => {
