@@ -1515,6 +1515,7 @@ export const ES: Catalog = {
     'stat.freezeSphere': 'Cristales de hielo',
     'stat.airShield': 'Escudo en el aire',
     'unit.times': '×{n}',
+    'unit.percent': '{n} %',
     'unit.perSecond': '{n}/s',
     'unit.seconds': '{n} s',
     'unit.blocks': { one: '{n} bloque', other: '{n} bloques' },
@@ -2338,7 +2339,7 @@ export const ES: Catalog = {
       manthinketh: {
         name: 'Manifestar',
         description: 'Nuestras intenciones transforman la realidad. Somos instancias de Dios.',
-        effect: 'Excavación ×4 y fuerza ×1,5. \nVelocidad de disparo +50 % y un 25 % menos de caída de las intenciones.',
+        effect: 'Excavación +100 % y fuerza +50 %. \nVelocidad de disparo +50 % y un 25 % menos de caída de las intenciones.',
       },
       meditations: {
         name: 'Meditar cada día',

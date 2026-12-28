@@ -208,6 +208,7 @@ export interface ItemDef extends Effect {
   inspiredBy?: string;
   /** Keep the source in the catalogue, but omit it from the in-game practice cards. */
   hideVisibleCredit?: true;
+  percentStats?: true;
   /** Optional run-long burden, never a discovery or a reward. */
   harmful?: true;
   /** A single companion scales one ordinary cast; distance is physical, not flight time. */

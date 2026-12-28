@@ -56,7 +56,7 @@ describe('Manifest', () => {
     expect(boosted.gravity).toBeCloseTo(base.gravity * 0.75);
     expect(boosted.flight).toBe(base.flight);
     expect(boosted.speed).toBeCloseTo(base.speed * 1.5);
-    expect(stats.all.mining).toBeCloseTo(BASE_STATS.mining * 4);
+    expect(stats.all.mining).toBeCloseTo(BASE_STATS.mining * 2);
     expect(stats.all.damage).toBeCloseTo(BASE_STATS.damage * 1.5);
   });
 });
