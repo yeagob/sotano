@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {EGO_BOSS_START_Z,EGO_CHARGE_DAMAGE,EGO_MOTION_PERIOD,EGO_VOICE_HOLD_SECONDS,SeparationEncounter,separationMotion,sweptCharge,type EgoPoint} from '../src/ego/separation-encounter';
+import {EGO_BOSS_START_Z,EGO_CHARGE_DAMAGE,EGO_LIFE_FLOOR,EGO_MOTION_PERIOD,EGO_VOICE_HOLD_SECONDS,SeparationEncounter,separationMotion,sweptCharge,type EgoPoint} from '../src/ego/separation-encounter';
 const at:EgoPoint={x:0,y:1.9,z:1000};
 const frame=(e:SeparationEncounter,p=at,positive=false)=>e.combat(1/60,p,p,positive);
 function phase(e:SeparationEncounter,state:string,p=at){
@@ -52,11 +52,11 @@ describe('Ego charge encounter',()=>{
     expect(sweptCharge(a,a,b,c,1.68)).toBeCloseTo((8-1.68)/12);
     expect(sweptCharge({...a,y:9},{...a,y:9},b,c,1.68)).toBeNull();
   });
-  it('keeps the impossible half-heart floor, regeneration and cap on reinforcements',()=>{
+  it('keeps the impossible life floor, regeneration and cap on reinforcements',()=>{
     const e=new SeparationEncounter();
     for(let i=0;i<200;i++)expect(e.hit(300)).toBe(true);
-    expect(e.hp).toBeGreaterThan(.5);expect(e.hp).toBeLessThan(.51);
-    e.step(1);expect(e.hp).toBeGreaterThan(.53);
+    expect(e.hp).toBeGreaterThan(EGO_LIFE_FLOOR);expect(e.hp).toBeLessThan(EGO_LIFE_FLOOR+.01);
+    const low=e.hp;e.step(1);expect(e.hp).toBeGreaterThan(low+.04);
     expect(e.reinforcementCount(10,14)).toBe(2);expect(e.reinforcementCount(0,20)).toBe(0);
   });
   it('keeps the figure-eight alternation',()=>{
@@ -71,11 +71,11 @@ describe('Ego charge encounter',()=>{
 it('keeps the first ten shots from collapsing the Ego health bar, even with heavy boosts',()=>{
   const base=new SeparationEncounter(),boosted=new SeparationEncounter();
   for(let i=0;i<10;i++){base.hit(3.5);boosted.hit(999);}
-  expect(base.hp).toBeGreaterThan(.95);
-  expect(boosted.hp).toBeGreaterThan(.82);
+  expect(base.hp).toBeGreaterThan(.85);
+  expect(boosted.hp).toBeGreaterThan(.72);
   expect(boosted.hp).toBeLessThan(.9);
   for(let i=0;i<300;i++)boosted.hit(999);
-  expect(boosted.hp).toBeGreaterThan(.5);
+  expect(boosted.hp).toBeGreaterThan(EGO_LIFE_FLOOR);
 });
 
 it('lifts to deliver distinct clues without stun or damage, then leaves the charge intact',()=>{
@@ -109,4 +109,23 @@ it('withdraws the clue when you leave the arena and never fires it during the fi
   for(let i=0;i<60&&e.phase==='approach';i++)frame(e,at,true);
   expect(e.phase).toBe('recoil');
   expect(e.taunt).toBeUndefined();
+});
+
+it('drops well below half under steady fire and heals without pause, even at rest near full',()=>{
+  const sustained=(damage:number,rate:number)=>{
+    const e=new SeparationEncounter();
+    for(let i=0;i<60*30;i++){
+      if(Math.floor((i+1)*rate/60)>Math.floor(i*rate/60))e.hit(damage);
+      e.step(1/60);
+    }
+    return e;
+  };
+  const base=sustained(3.5,2.7),strong=sustained(40,6);
+  expect(base.hp).toBeLessThan(.8);
+  expect(strong.hp).toBeLessThan(.4);
+  expect(strong.hp).toBeGreaterThan(.2);
+  for(const e of [base,strong]){
+    let last=e.hp;
+    for(let i=0;i<5;i++){e.step(1);expect(e.hp).toBeGreaterThan(last+.01);last=e.hp;}
+  }
 });

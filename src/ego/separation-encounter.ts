@@ -10,8 +10,9 @@ export type SeparationPhase = 'approach' | 'recoil' | 'dialogue' | 'release' | '
 export const EGO_BOSS_START_Z = 992;
 export const EGO_CHARGE_DAMAGE = 100;
 /** Reads raw shot points against a much larger shell, not a percent of a normal enemy's life. */
-export const EGO_HULL_POINTS = 380;
-const EGO_MAX_HIT_FRACTION = .04;
+export const EGO_HULL_POINTS = 220;
+const EGO_MAX_HIT_FRACTION = .03;
+export const EGO_LIFE_FLOOR = .1;
 export const EGO_CHARGE_PUSH = 55;
 export const EGO_CHARGE_LIFT = 8.2;
 export const EGO_VOICE_HOLD_SECONDS = 1.05;
@@ -209,7 +210,7 @@ export class SeparationEncounter {
   hit(strength: number, positive = false): boolean {
     if (this.phase !== 'approach' || positive || !Number.isFinite(strength) || strength <= 0) return false;
     const gain = Math.min(EGO_MAX_HIT_FRACTION,strength/EGO_HULL_POINTS);
-    this.hp = Math.max(0.500001, this.hp - (this.hp - 0.5) * gain);
+    this.hp = Math.max(EGO_LIFE_FLOOR + 1e-6, this.hp - (this.hp - EGO_LIFE_FLOOR) * gain);
     return true;
   }
   /** During the stop the avatar rises gently in place, while input can still look. */
@@ -228,7 +229,7 @@ export class SeparationEncounter {
   step(dt: number): void {
     if (!Number.isFinite(dt) || dt<=0) return;
     this.elapsed+=dt; this.refillClock=Math.max(0,this.refillClock-dt);
-    if(this.phase==='approach') this.hp=Math.min(1,this.hp+dt*(0.0018+0.15*(1-this.hp)**2));
+    if(this.phase==='approach') this.hp=Math.min(1,this.hp+dt*(0.015+0.045*(1-this.hp)**2));
     else if(this.phase==='recoil'){
       // Hold the clean stop, then the face gives the avatar (and its camera) room to listen.
       if(this.stopped&&this.dialogueAnchor){

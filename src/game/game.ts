@@ -288,7 +288,8 @@ import { EGO_ARENA, EGO_CAVE_FOG, EGO_CAVE_AMBIENT, egoCaveSafe } from '../world
 import { createEgoSteering, type EgoSteer } from '../ego/native-steering';
 import { EgoRealmRuntime } from '../ego/realm-runtime';
 import { EgoProjectionFeedback } from '../ego/projection-feedback';
-import { caveProjectionDefinition, egoSummonKind, nativeCaveProjections } from '../ego/native-projections';
+import { egoSummonKind, nativeCaveProjections } from '../ego/native-projections';
+import { EGO_SIGHT, hunting } from '../ego/projection-hunt';
 import { EGO_BOSS_START_Z, EGO_CHARGE_DAMAGE, EGO_DISSOLVE_SECONDS, launchEgoCharge, SeparationEncounter } from '../ego/separation-encounter';
 import { EgoAttackSound } from '../ego/attack-sound';
 import { EgoScorePlayer, EgoScoreDirector } from '../ego/score-player';
@@ -12367,11 +12368,17 @@ export class Game {
       steer,
       contact:(e,t)=>{ if(t===this.player) this.damageActor(this.player,e.contactDamage,'contact',e.def,e.id); },
       hurtActor:(t,damage)=>{ if(t===this.player) this.damageActor(this.player,damage,'projectile','ego-minion','world'); },
-      projectileHit:(t,damage)=>{ if(t===this.player) this.damageActor(this.player,damage,'projectile','ego-minion','world'); },
+      projectileHit:(t,damage,_thrower,from)=>{ if(t===this.player) this.damageActor(this.player,damage,'projectile','ego-minion','world',0,0,undefined,from??null); },
       died:()=>sfx3.dissolve(),
       particles:(x,y,z,c,n,s,size)=>feedback.particles.burst(x,y,z,c,n,s,size),
       arena:()=>{}, summon:()=>{}, summonNear:()=>false, summoned:()=>0,
-      burst:()=>{}, drop:()=>{}, placeBomb:()=>{}, pickupsIn:()=>[], projectileBlock:()=>false,
+      burst:(e,radius)=>{
+        const {x,y,z}=e.body,p=this.player.body;
+        feedback.particles.burst(x,y+.5,z,pal('light.ember'),25,5,.11);
+        sfx2.boom();
+        if(Math.hypot(p.x-x,p.y-y,p.z-z)<=radius) this.damageActor(this.player,BLAST_ACTOR_DAMAGE,'explosion',`enemy:${e.def}`,e.id,0,0,undefined,{x,z});
+      },
+      drop:()=>{}, placeBomb:()=>{}, pickupsIn:()=>[], projectileBlock:()=>false,
       smash:(e,x,y,z,tier,damage)=>{
         if(!world.breakable(x,y,z)||mat(world.get(x,y,z)).tier>tier)return false;
         this.damageEgoBlock(x,y,z,damage,'crush',`enemy:${e.def}`);return true;
@@ -12626,7 +12633,7 @@ export class Game {
         if(Math.floor(this.egoSteps)>measured)this.egoJournal.caveSteps(Math.floor(this.egoSteps));
         rt.update(b.z);
         this.player.room = -10-Math.floor(b.z/32);
-        for(const e of enemies.list)e.room=this.player.room;
+        enemies.rehome(this.player.room);
         const active=b.z>=EGO_BOSS_START_Z||encounter.attack!=='idle';
         if(active){
           const before={...encounter.contact};
@@ -12832,17 +12839,17 @@ export class Game {
     const enemies=this.egoEnemies!, rt=this.egoRuntime!;
     for(const e of this.egoMinions) if(!e.alive){const i=enemies.list.indexOf(e);if(i>=0)enemies.list.splice(i,1);}
     this.egoMinions=this.egoMinions.filter(e=>e.alive);
-    const encounter=this.egoEncounter!, living=this.egoMinions.length;
+    const encounter=this.egoEncounter!, b=this.player.body;
+    const living=enemies.list.filter(e=>e.alive&&(e.tags.has(EGO_SUMMON_TAG)||Math.hypot(e.body.x-b.x,e.body.z-b.z)<=EGO_SIGHT)).length;
     const band=encounter.reinforcementPulse;
     const n=encounter.reinforcementCount(living,EGO_SUMMON_CAP-living);
     if(!n)return;
-    const b=this.player.body;
     const occupied=enemies.list.filter(e=>e.alive).map(e=>e.body);
     let spawned=0;
     for(const p of egoSummonBand(rt,b,this.player.forward,band,occupied,n)){
       const original=ENEMY_BY_ID.get(egoSummonKind(this.seed,this.egoSummonMade));
       if(!original)continue;
-      const def=caveProjectionDefinition(original,this.egoSteer);
+      const def=hunting(original,this.egoSteer);
       this.egoSummonMade++;
       const e=enemies.spawn(def,this.actors.newId(),this.player.room,p.x,p.y,p.z,birthHp(def),def.speed,def.contactDamage,new Set([EGO_SUMMON_TAG]));
       e.targetId=this.player.id;
