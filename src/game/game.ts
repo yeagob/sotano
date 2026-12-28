@@ -277,6 +277,8 @@ import { EgoCollapse, collapseBounds } from '../ego/collapse';
 import { EgoCaveDissolve } from '../ego/cave-assembly';
 import { EgoArrival } from '../ego/arrival';
 import { EgoBlockPlay } from '../ego/block-play';
+import { EgoLavaFlow, egoDryStand } from '../ego/lava-flow';
+import { EgoLavaView } from '../render/ego-lava-view';
 import { EgoCaveWorld } from '../ego/cave-world';
 import { EGO_ARENA, EGO_CAVE_FOG, EGO_CAVE_AMBIENT, egoCaveSafe } from '../world/ego-cave';
 import { createEgoSteering, type EgoSteer } from '../ego/native-steering';
@@ -574,6 +576,8 @@ export class Game {
   private egoRuntime: EgoRealmRuntime<Enemy> | null = null;
   private egoWorld: EgoCaveWorld | null = null;
   private egoBlocks: EgoBlockPlay | null = null;
+  private egoFlow: EgoLavaFlow | null = null;
+  private egoFlowView: EgoLavaView | null = null;
   private egoSteer:EgoSteer|undefined;
   private egoBlasts:{x:number;y:number;z:number;r:number;damage:number;actorDamage:number;source:string}[]=[];
 
@@ -8558,7 +8562,7 @@ export class Game {
     if (sky) sky.placing = true;
     try {
       if(this.egoWorld){
-        if(!isPlaceable(ev.material)||this.egoWorld.elemAt(x,y,z)||!this.egoWorld.set(x,y,z,ev.material))return;
+        if(!isPlaceable(ev.material)||!this.egoWorld.set(x,y,z,ev.material))return;
       }else this.world.set(x,y,z,ev.material);
     } finally { if (sky) sky.placing = false; }
     this.debris.clearCell(x, y, z);
@@ -12109,7 +12113,7 @@ export class Game {
   private egoSnapshot(now = Date.now()): RunSnapshot {
     const base = this.egoBase!, checkpoint = structuredClone(this.egoPhase!);
     checkpoint.steps=Math.min(1000000,this.egoSteps);
-    if (checkpoint.phase === 'cave' && this.player.body.onGround) {
+    if (checkpoint.phase === 'cave' && this.player.body.onGround && !this.egoMolten()) {
       const b = this.player.body;
       checkpoint.position = [b.x, b.y, b.z];
       const slots = this.egoRuntime?.snapshot().slots;
@@ -12123,6 +12127,11 @@ export class Game {
 
   }
 
+  private egoMolten(): boolean {
+    const m = this.bodyMedium(this.player.body, this.player.eyeHeight);
+    return [m.feet, m.mid, m.head].some(d => d?.key === 'lava');
+  }
+
   private clearEgo() {
     this.egoQueued = this.egoPreparing = this.egoSunPending = this.egoGodsVisual = false;
     if(this.egoTestPanelOpen){this.egoTestPanelOpen=false;this.input.modal=false;}
@@ -12130,6 +12139,7 @@ export class Game {
     this.egoCollapse?.dispose(); this.egoCollapse = null;
     this.egoArrival?.dispose(); this.egoArrival=null;
     this.egoCaveDissolve?.dispose(); this.egoCaveDissolve=null;
+    this.egoFlow=null;this.egoFlowView?.dispose();this.egoFlowView=null;
     this.egoBlocks?.dispose();this.egoBlocks=null;this.egoBlasts=[];this.egoSteer=undefined;
     this.egoRuntime?.dispose(); this.egoRuntime = null;
     this.egoEnemies?.dispose(); this.egoEnemies = null;
@@ -12192,10 +12202,16 @@ export class Game {
     this.egoScene.add(new THREE.AmbientLight(pal(EGO_CAVE_AMBIENT.token),EGO_CAVE_AMBIENT.intensity));
     const world = this.egoWorld = new EgoCaveWorld(this.seed,this.egoPhase?.edits);
     this.egoBlocks=new EgoBlockPlay(world,this.egoScene,this.atlas,(...args)=>this.withEgoBlocks(()=>this.onDebrisImpact(...args)));
+    this.egoFlow=new EgoLavaFlow(world,(kind,x,y,z)=>this.withEgoBlocks(()=>this.elementFx(kind,x,y,z)));
+    this.egoFlowView?.dispose();
+    this.egoFlowView=new EgoLavaView(world);
+    this.egoFlowView.update(Infinity);
+    this.egoScene.add(this.egoFlowView.group);
     this.egoFeedback?.dispose();
     const feedback=this.egoFeedback=new EgoProjectionFeedback(this.egoScene);
     const solid=(x:number,y:number,z:number)=>world.solid(x,y,z);
-    const steer=this.egoSteer=createEgoSteering(this.seed,solid);
+    const molten=(x:number,y:number,z:number)=>elemKind(world.elemAt(x,y,z))===EL_LAVA;
+    const steer=this.egoSteer=createEgoSteering(this.seed,solid,molten);
     const enemies = this.egoEnemies = new Enemies(this.egoScene, {
       ...this.enemyHost(),
       caveBatch:true,
@@ -12203,7 +12219,8 @@ export class Game {
       room:id=>({ id, x0:-52,z0:Math.floor(this.player.body.z/32)*32-32,y0:0,w:104,d:96 }),
       actors:()=>[this.player,...(this.egoEnemies?.list ?? [])],
       actor:id=>id===this.player.id?this.player:this.egoEnemies?.list.find(e=>e.id===id),
-      circuit:()=>undefined, hazard:(_e,x,_y,z)=>!egoCaveSafe(this.seed,x,z)?'avoid':null,
+      circuit:()=>undefined, lava:molten,
+      hazard:(_e,x,y,z)=>!egoCaveSafe(this.seed,x,z)||molten(x,y,z)?'avoid':null,
       steer,
       contact:(e,t)=>{ if(t===this.player) this.damageActor(this.player,e.contactDamage,'contact',e.def,e.id); },
       hurtActor:(t,damage)=>{ if(t===this.player) this.damageActor(this.player,damage,'projectile','ego-minion','world'); },
@@ -12279,6 +12296,7 @@ export class Game {
       const pose=this.egoEncounter.pose();
       at=[pose.x,pose.y-.9,pose.z];
     }
+    else at=egoDryStand(world,at);
     this.player.spawnAt(...at); this.player.yaw=Math.PI; this.player.pitch=0; this.player.room=-10;
     if(dialogue){
       this.recordEgoCaveVisit();
@@ -12443,7 +12461,7 @@ export class Game {
           land:(fall,x,y,z)=>this.withEgoBlocks(()=>{sfx.land(fall);this.bus.emit('land',{fallSpeed:fall,cause:'fall',x,y,z,acted:new Set<string>()});}),
           bump:()=>0,
           dashBreak:(x,y,z)=>this.egoDashBreak(x,y,z),
-        });
+        },this.bodyMedium(b,this.player.eyeHeight));
         if (this.footstepPace.update(dt, b.x - previous.x, b.z - previous.z,
           wasGround && b.onGround && !this.player.dead && !this.player.ghost && !this.player.flying && !this.player.carried &&
           this.player.dashT <= 0 && !this.player.dashStarted &&
@@ -12491,8 +12509,10 @@ export class Game {
           }
         }
         if(encounter.phase==='approach'){
+          this.egoFlow?.update(dt);
+          this.withEgoBlocks(()=>this.enemyElements(dt));
           enemies.update(dt);
-          if(rt.element(Math.floor(b.x),Math.floor(b.y),Math.floor(b.z)) || b.y < -2) {
+          if(this.egoMolten()) {
             this.egoLava+=dt;if(this.egoLava>.4){this.egoLava=0;this.damageActor(this.player,8,'fire','lava','world');}
           } else this.egoLava=0;
           this.egoShot=Math.max(0,this.egoShot-dt);
@@ -12504,6 +12524,7 @@ export class Game {
             if(inp.hit('place'))this.tryPlace();
             if(inp.hit('throw')&&this.player.active)this.throwTop();
             this.egoBlocks?.update(dt);
+            this.debrisElements(dt);
             this.tickRapportCubes(dt);
             this.touchDebris();
             this.cubeStrikes();
@@ -12559,6 +12580,13 @@ export class Game {
       this.camera.lookAt(f.x-(side?2.45:0),f.y+(side?1.1:1.55),f.z);
     }else this.camera.rotation.set(this.player.pitch,this.player.yaw,0,'YXZ');
     this.setViewDistance(200);
+    this.egoFlowView?.update();
+    if(this.egoWorld){
+      const eye=this.camera.position, inside=this.elementAt(eye.x,eye.y,eye.z)?.fog, fog=this.egoScene.fog as THREE.Fog;
+      fog.color.setHex(pal(inside?.color??EGO_CAVE_FOG.token));
+      fog.near=inside?0:EGO_CAVE_FOG.near;fog.far=inside?.far??EGO_CAVE_FOG.far;
+      (this.egoScene.background as THREE.Color).copy(fog.color);
+    }
     this.renderer.setClearColor(this.egoScene.background as THREE.Color);
     this.renderer.clear();
     this.egoBlocks?.draw();
