@@ -6,7 +6,7 @@ export default defineItem({
   id: 'serendipity',
   name: 'Be Open to the Unexpected',
   description: 'Stay open, and what you were not looking for may find you.',
-  effect: 'Luck +1. Picking up a resource has a 10% chance (+5 percentage points per luck, up to 50%) to leave an identical copy beside it. Half of duplicated bombs appear lit, with your current polarity.',
+  effect: 'Luck +1. Picking up a resource has a 10% chance (+5 percentage points per luck, up to 50%) to leave an identical copy beside it.',
   pools: { treasure: 1 },
   tags: ['crown', 'emotion', 'bomb', 'luck'],
   color: pal('path.emotion.glow'),
@@ -72,7 +72,7 @@ export default defineItem({
       e.considered = true;
       const chance = Math.min(0.5, 0.1 + 0.05 * Math.max(0, api.stats().luck));
       if (!api.rng().chance(chance)) return;
-      e.duplicate = e.kind === 'bomb' && api.rng().chance(0.5) ? 'litBomb' : 'pickup';
+      e.duplicate = 'pickup';
     }, { id: 'find', priority: 200 }),
   ],
 });

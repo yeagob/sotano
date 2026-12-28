@@ -51,21 +51,19 @@ vi.mock('../src/audio/meditation-voice', async () => (await S())({ clipUrl: () =
 vi.mock('../src/audio/sky', async () => (await S())());
 vi.mock('../src/game/book-download', async () => (await S())());
 vi.mock('../src/game/illumination-finale', async () => (await S())());
-vi.mock('../src/core/seed', async (orig) => ({
-  ...(await orig<typeof import('../src/core/seed')>()),
-  GEN_VERSION: 67,
-  canReplayGeneration: (saved: number, build = 67) => saved === build,
-}));
 
 import { GEN_VERSION, HOMES_GENERATION } from '../src/core/seed';
+import { ITEM_BY_ID } from '../src/content/items';
 import { resumeSaved } from '../src/game/save-flow';
 import { defaultMeta, loadMeta } from '../src/game/meta';
+import { isStackable } from '../src/items/types';
 import { raycastVoxels } from '../src/physics/raycast';
 import { RunAutosave } from '../src/save/run-autosave';
 import { calmRefusal } from '../src/save/run-calm';
 import { runFromPart } from '../src/save/run-part';
 import { MemoryRunStore } from '../src/save/run-store';
-import { SURFACE_Y } from '../src/world/floor';
+import { LAST_FLOOR, SURFACE_Y } from '../src/world/floor';
+import { NEW_RUN_RULES } from '../src/world/new-run-rules';
 import { HEART_WELL } from '../src/world/staircase';
 import { TREE_STORIES } from '../src/world/tree';
 import { TREE_WAKE_GENERATION, treeWakeView, wakesAtTree } from '../src/world/tree-wake';
@@ -142,7 +140,7 @@ describe('the generation that wakes at the tree (#1292)', () => {
 });
 
 describe('waking at the foot of the giant tree in a whole Game (#1292)', () => {
-  it.each(OLD_RUNS.filter(n => /^g(46-first|46-fresh|50-deep|57-deep|64-deep|65-fresh|65-deep)$/.test(n)))('%s wakes on the grass with its own things', T, async name => {
+  it.each(OLD_RUNS.filter(n => /^g(46-first|46-fresh|50-deep|57-deep|64-deep|65-fresh|65-deep|66-fresh|66-deep)$/.test(n)))('%s wakes on the grass with its own things', T, async name => {
     const raw = await oldRun(name), { g, runs, cards } = await wake(raw);
     expectAtTree(g);
     expect(g.runId).toBe(raw.header.runId);
@@ -246,6 +244,52 @@ describe('waking at the foot of the giant tree in a whole Game (#1292)', () => {
       expect(next.g.inventory.items.map((i: Any) => i.def.id)).toEqual(g.inventory.items.map((i: Any) => i.def.id));
       expect(next.g.homeMeetings.snapshot()).toEqual(g.homeMeetings.snapshot());
     }
+  });
+
+  it('lays nothing the run already collected, and opens the ways already won', T, async () => {
+    const raw = await oldRun(RICH);
+    for (const id of ['triple-jump', 'wall-jump', 'freediving', 'journey', 'prescience']) raw.practices.items.push(id);
+    raw.practices.pools.taken.push('ledge-grab', 'acceptance', 'catharsis');
+    raw.things.pickups = raw.things.pickups.filter((q: Any) => q.item !== 'ledge-grab');
+    raw.story.flags.journeyTaken = true;
+    const { g } = await wake(raw);
+    const gone = new Set<string>([...raw.practices.pools.taken, ...raw.practices.items.map(idOf).filter((id: string) => !isStackable(ITEM_BY_ID.get(id)!))]);
+    const laid = [...g.pickups.list].filter((q: Any) => !q.taken && q.item).map((q: Any) => q.item.id);
+    expect(laid.length).toBeGreaterThan(3);
+    expect(laid.filter((id: string) => gone.has(id))).toEqual([]);
+    const won = raw.rooms.bosses.filter((q: Any) => q.defeated);
+    expect(won.length).toBeGreaterThan(0);
+    for (const b of won) {
+      const f = g.floors.get(b.floor), arena = f.rooms.find((r: Any) => r.type === 'boss');
+      expect(g.bossRooms.get(b.floor)).toMatchObject({ defeated: true, rewarded: true, open: true });
+      expect(g.pickups.list.some((q: Any) => q.type === 'item' && !q.taken && q.room === arena.id)).toBe(false);
+      if (f.hole) expect(g.dw.get(f.hole.x + 1, f.hole.yTop, f.hole.z + 1)).toBe(0);
+    }
+  });
+
+  it('keeps the Ego within reach of a run saved in its cave', T, async () => {
+    const raw = await oldRun(RICH);
+    raw.rooms.maxDepth = raw.rooms.depth = LAST_FLOOR;
+    raw.rooms.bosses = Array.from({ length: LAST_FLOOR }, (_, i) => ({ floor: i + 1, spawned: true, defeated: true, open: true, asked: false, warned: false, rewarded: true, allyThisRun: true }));
+    raw.ego = { version: 1, phase: 'sun' };
+    const { g } = await wake(raw);
+    expect(g.egoPhase).toBeNull();
+    expect(g.egoGateReady).toBe(true);
+    settle(g);
+    const arena = g.floors.get(LAST_FLOOR).rooms.find((r: Any) => r.type === 'boss');
+    g.player.spawnAt(arena.x0 + 2, arena.y0, arena.z0 + 2);
+    g.falling = false;
+    g.trackPlace(1 / 60);
+    expect(g.egoQueued).toBe(true);
+  });
+
+  it('gives the run the ten homes, the open hole of the Roots and the rules of a run begun today', T, async () => {
+    const { g } = await wake(await oldRun(RICH));
+    settle(g);
+    expect(g.homes()).toHaveLength(10);
+    const h = g.floors.get(0).hole;
+    for (let y = h.yBottom; y <= h.yTop; y++) for (let x = 0; x < h.size; x++) for (let z = 0; z < h.size; z++) expect(g.world.get(h.x + x, y, h.z + z)).toBe(0);
+    expect(g.startInputs).toMatchObject(NEW_RUN_RULES);
   });
 
   it('takes an older run from a file to the tree', T, async () => {

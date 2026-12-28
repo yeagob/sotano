@@ -51,10 +51,16 @@ vi.mock('../src/audio/meditation-voice', async () => (await S())({ clipUrl: () =
 vi.mock('../src/audio/sky', async () => (await S())());
 vi.mock('../src/game/book-download', async () => (await S())());
 vi.mock('../src/game/illumination-finale', async () => (await S())());
+vi.mock('../src/core/seed', async (orig) => ({
+  ...(await orig<typeof import('../src/core/seed')>()),
+  GEN_VERSION: 66,
+  canReplayGeneration: (saved: number, build = 66) => saved === build,
+  sharedGeneration: () => 66,
+}));
 
 import { ITEM_BY_ID } from '../src/content/items';
 import { MAT } from '../src/content/materials';
-import { GEN_VERSION } from '../src/core/seed';
+import { GEN_VERSION, HOMES_GENERATION } from '../src/core/seed';
 import { resumeSaved } from '../src/game/save-flow';
 import { defaultMeta, loadMeta } from '../src/game/meta';
 import { isStackable } from '../src/items/types';
@@ -106,6 +112,11 @@ function goDown(g: Any): string | null {
 }
 
 describe('waking in the clouds in a whole Game (#1283)', () => {
+  it('stays on the generation that woke in the clouds', () => {
+    expect(GEN_VERSION).toBe(HOMES_GENERATION);
+    expect(OLD_RUNS.some(n => n.startsWith('g66-'))).toBe(false);
+  });
+
   it.each(OLD_RUNS.filter(n => /^g(46-first|46-fresh|50-deep|57-deep|62-deep|64-deep|65-deep)$/.test(n)))('%s opens in the sky with its own things and goes down to a new world', T, async name => {
     const raw = await oldRun(name), { g, runs, cards } = await wake(raw);
     expect(g.realm).toBe('sky');

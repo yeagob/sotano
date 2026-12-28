@@ -51,7 +51,7 @@ Effects that could explode a bomb again (fire that reaches a loose bomb) run at 
 
 - **Meaning:** Stay open, and what you were not looking for may find you.
 - **Chakra/body:** Crown, emotion. Quality 2, treasure, one copy only. Clover icon unchanged.
-- **Effect:** +1 luck; on successful ground resource collection, roll 10% + 5 percentage points per nonnegative current luck, capped at 50%. Spawn an identical pickup beside the original. Half of duplicated bombs emerge lit with the player's current polarity.
+- **Effect:** +1 luck; on successful ground resource collection, roll 10% + 5 percentage points per nonnegative current luck, capped at 50%. Spawn an identical pickup beside the original.
 - **Mechanics:** `groundPickupCollected` fires only for real collected keys, bombs, hearts, projection parts, flasks (including meals). Not practices, loose cubes, direct inventory grants, or refused pickups. Original and generated carried objects retain a spent mark through drops and saves; no recursive duplication. Previous blast-drop hook removed.
 
 ## Decisions taken without the owner

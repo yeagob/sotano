@@ -8982,12 +8982,6 @@ export class Game {
     const choices = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
     const offset = choices.find(([dx, dz]) => !this.solid(Math.floor(p.x + dx), Math.floor(p.y), Math.floor(p.z + dz)));
     const x = p.x + (offset?.[0] ?? 0), z = p.z + (offset?.[1] ?? 0);
-    if (ev.duplicate === 'litBomb' && p.type === 'bomb') {
-      const cube = lightBomb(this.debris, x, p.y + 0.5, z, 0, 0, BOMB_FUSE, this.polarity === 'positive');
-      this.bombCause.delete(cube); this.bombBlast.delete(cube);
-      sfx3.fuse();
-      return;
-    }
     const copy = this.pickups.add(p.type, x, p.y + (offset ? 0 : 0.6), z, p.room, null, 0.5, p.carried ? { ...p.carried } : null, p.heart);
     copy.unexpectedSpent = true;
   }

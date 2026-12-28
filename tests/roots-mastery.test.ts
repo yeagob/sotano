@@ -52,8 +52,8 @@ describe('spot values (REWARDS §2 at-a-glance and the rows, the curve of issue 
       oneOfKeyOrBomb: false, keys: 1, bombs: 1, hearts: ['red'], freeChests: 1,
       chestDraws: { min: 1, max: 3 }, crateFactor: 0.43, extraPractices: 0, altar: null, secondSanctuary: false, rootsCall: false,
     });
-    expect(rootsCrateChance(CRATE_DROP_MIN, 5)).toBeCloseTo(0.043, 10);
-    expect(rootsCrateChance(CRATE_DROP, 5)).toBeCloseTo(0.129, 10);
+    expect(rootsCrateChance(CRATE_DROP_MIN, 5, ROOTS_CURVE_PROGRESSIVE)).toBeCloseTo(0.043, 10);
+    expect(rootsCrateChance(CRATE_DROP, 5, ROOTS_CURVE_PROGRESSIVE)).toBeCloseTo(0.129, 10);
   });
 
   it('level 10: two keys, one bomb, red, blue and stone hearts, two free chests, one extra practice', () => {
@@ -194,12 +194,9 @@ describe('the Sanctuary chest and the way-down pedestal stay as they are', () =>
 });
 
 describe('gainsAt (REWARDS §7: one named line for each step)', () => {
-  it('returns to announcing crate gains from level 5 through 10', () => {
-    for (let L = 5; L <= 10; L++) expect(gainsAt(L).map(g => g.key), `level ${L}`).toContain('mastery.gain.crates');
-  });
-
-  it('a level from 5 names a line exactly when its table differs from the level below', () => {
-    for (const L of LEVELS.slice(5)) {
+  it('names no gains during the minimum and follows the table after it', () => {
+    for (let L = 0; L <= 15; L++) expect(gainsAt(L)).toEqual([]);
+    for (const L of LEVELS.slice(16)) {
       const changed = JSON.stringify(shape(at(L))) !== JSON.stringify(shape(at(L - 1)));
       expect(gainsAt(L).length > 0, `level ${L}`).toBe(changed);
     }
@@ -215,11 +212,6 @@ describe('gainsAt (REWARDS §7: one named line for each step)', () => {
   });
 
   it('names the steps of the table at the levels the table gives them', () => {
-    for (const L of [0, 1, 2, 3, 4]) expect(gainsAt(L)).toEqual([]);
-    expect(gainsAt(10).map(g => g.key)).toEqual([
-      'mastery.gain.key', 'mastery.gain.heart.stone', 'mastery.gain.chest', 'mastery.gain.practice', 'mastery.gain.crates',
-    ]);
-    expect(gainsAt(10)[3]).toEqual({ key: 'mastery.gain.practice', params: { n: 1, stars: 3 } });
     expect(gainsAt(25)[0]).toEqual({ key: 'mastery.gain.practice', params: { n: 2, stars: 3 } });
     expect(gainsAt(33)[0]).toEqual({ key: 'mastery.gain.chestDraws', params: {} });
     expect(gainsAt(36).map(g => g.key)).toEqual(['mastery.gain.key', 'mastery.gain.chest', 'mastery.gain.crates']);
@@ -227,8 +219,6 @@ describe('gainsAt (REWARDS §7: one named line for each step)', () => {
   });
 
   it('a heart of a kind the Roots already lay gets the "again" line; a first heart of its kind gets the first-time line', () => {
-    expect(gainsAt(6)[0]).toEqual({ key: 'mastery.gain.heart.blue', params: {} });
-    expect(gainsAt(15)[0]).toEqual({ key: 'mastery.gain.heartAgain.red', params: {} });
     expect(gainsAt(28).map(g => g.key)).toContain('mastery.gain.heart.star');
     expect(gainsAt(37)).toEqual([
       { key: 'mastery.gain.heartAgain.blue', params: {} },
@@ -243,7 +233,6 @@ describe('gainsAt (REWARDS §7: one named line for each step)', () => {
   });
 
   it('gives the crate line with its percentages at the levels the factor moves', () => {
-    expect(gainsAt(5)).toEqual([{ key: 'mastery.gain.crates', params: { lo: 4, hi: 13 } }]);
     expect(gainsAt(100)).toEqual(expect.arrayContaining([
       { key: 'mastery.gain.crates', params: { lo: 20, hi: 60 } },
       { key: 'mastery.gain.sanctuary', params: {} },
