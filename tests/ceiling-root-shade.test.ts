@@ -44,7 +44,7 @@ describe('ceiling roots of the opening rooms (issue #860)', () => {
   it("takes the room light as a baked block face, so its shade is swapped like the ceiling's", () => {
     const light = new RoomLight(1e6);
     const root = ceilingRoot(room, world, 2, 1, light)!;
-    expect((root.mesh.material as THREE.Material).customProgramCacheKey()).toMatch(/room-light-2b$/);
+    expect((root.mesh.material as THREE.Material).customProgramCacheKey()).toMatch(/room-light-3b$/);
   });
 
   it('the rest of the dressing keeps its own face shade', () => {

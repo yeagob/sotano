@@ -152,7 +152,7 @@ export class DreamBedroom {
     this.leaf.position.set(4.15, 0, 0.05);
     this.house = new VigilFlame(this.room, true);
     this.lampHalo = this.glow();
-    this.room.add(new THREE.Mesh(blocks(), wall), new THREE.Mesh(furniture(), wood), new THREE.Mesh(beyond(), solidMaterial()), this.leaf, this.lampHalo, new THREE.HemisphereLight(0xffffff, 0xffffff, 1.6));
+    this.room.add(new THREE.Mesh(blocks(), wall), new THREE.Mesh(furniture(), wood), new THREE.Mesh(beyond(), solidMaterial()), this.leaf, this.lampHalo, new THREE.HemisphereLight(undefined, undefined, 1.6));
     this.lids = new THREE.ShaderMaterial({
       ...LIDS, transparent: true, depthTest: false, depthWrite: false,
       uniforms: { ink: { value: new THREE.Color(pal('ink.void')) }, lids: { value: 0 }, veil: { value: 1 } },
