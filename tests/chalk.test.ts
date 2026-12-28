@@ -57,6 +57,16 @@ describe('the chalk lessons of floor 0', () => {
     expect(shown()).toBe(before);
   });
 
+  it('keeps only the arrows to the first meditation once the lesson is over', () => {
+    const { f, chalk } = lessons();
+    for (const r of f.rooms) chalk.setRoom(roomKeyOf(r), false, START);
+    for (const s of chalk.stats) {
+      const left = chalkLesson(s.key).filter((_, i) => !s.hidden.includes(i));
+      expect(left, s.key).toHaveLength(s.key === 'roots-hall' ? 5 : 0);
+      for (const m of left) expect(m).toMatchObject({ tone: 'light.gold', lasting: true });
+    }
+  });
+
   it('has a lesson for each basic action, whichever way the player walks', () => {
     const { chalk, room, hidden } = lessons();
     expect(room('roots-hall')).toBeDefined();

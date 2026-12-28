@@ -168,7 +168,7 @@ import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
 import { ChalkTutorial, chalkKeepouts } from '../render/chalk';
 import { HomeDressing } from '../render/home-dressing';
-import { spareBlocks, type ChalkState } from '../render/chalk-lessons';
+import { chalkLasts, spareBlocks, type ChalkState } from '../render/chalk-lessons';
 import { HOME_MOOD, type HomeLevel } from '../render/home-rooms';
 import { shotPanelFace, shotProjector } from '../render/light-steps';
 import { RoomLight, roomLightOff } from '../render/room-light';
@@ -2349,9 +2349,9 @@ export class Game {
     if (!home || !rooms) return;
     for (const r of rooms) {
       const key = roomKeyOf(r), level = this.homeLevel(key), lesson = level === 'first';
-      if (lesson && !this.chalk) {
-        this.chalk = new ChalkTutorial(this.dungeonRoot, this.dw);
-        for (const at of rooms) this.chalk.addRoom(roomKeyOf(at), at, this.chalkState(), this.homeLevel(roomKeyOf(at)) === 'first');
+      if ((lesson || chalkLasts(key)) && !this.chalk?.has(key)) {
+        this.chalk ??= new ChalkTutorial(this.dungeonRoot, this.dw);
+        this.chalk.addRoom(key, r, this.chalkState(), lesson);
       }
       if (home.levelOf(key) === level) continue;
       if (!now && this.roots && !this.roots.book.unseen(key)) continue;
