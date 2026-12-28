@@ -6,7 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ACHIEVEMENTS } from '../src/content/achievements';
 import { Rng, hashPath } from '../src/core/rng';
 import { ActorRegistry } from '../src/entities/actors';
@@ -302,6 +302,22 @@ describe('the friends of the ending are white (owner, 2026-11-26), except the de
     });
     expect(parts).toBeGreaterThan(kinds.length);
     view.dispose();
+  });
+
+  it('every deity takes its won pose, and the lion stands over its legs', () => {
+    for (const def of ['panda', 'koala', 'elephant', 'lion', 'horse'] as const) {
+      const progress = vi.spyOn(DEITIES[def].model, 'progress'), root = new THREE.Group(), view = new CompanionView(root);
+      view.update(0, [{ slot: 0, kind: 'deity', def, x: 0, y: 0, z: 0 }], { x: 0, z: 10 });
+      const [parts, , show] = progress.mock.calls[0]!;
+      expect(show!.actor.state).toBe('Won');
+      if (def === 'lion') {
+        expect(Math.abs(parts.get('legFL')!.rotation.x)).toBeLessThan(0.3);
+        expect(Math.abs(parts.get('legsH')!.rotation.x)).toBeLessThan(0.3);
+        expect(parts.get('head')!.position.y * 16).toBeGreaterThan(29);
+      }
+      view.dispose();
+      progress.mockRestore();
+    }
   });
 
   it('each deity wears the model and colours of its floor, a little brighter, with no glow, and moves', () => {
