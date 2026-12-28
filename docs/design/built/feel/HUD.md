@@ -73,7 +73,7 @@ The seed is shown on the pause card, in the inventory and on the death screen. C
 
 ## The death screen
 
-The screen fades to night, and the title says that you stopped dreaming. The line under it names the cause and the floor reached: a practice's name where a practice is the cause, or the projection's pattern (for example, Panic held you on a floor). Nothing on it says that you are awake ([the dream](../story/DREAM-OF-AWAKENING.md)). The screen also shows the practices you held and the seed, with a button to dream again. R starts a new run behind a short fade.
+The screen fades to night, and the title says that you stopped dreaming. The line under it says what made you stop dreaming, and on which floor: the projection (for example, Panic made you stop dreaming), the element, or the practice by its name. In Spanish each projection has its own phrase with its article (`cause` in the catalogue), and a plural one takes a plural verb. Nothing on it says that you are awake ([the dream](../story/DREAM-OF-AWAKENING.md)). The screen also shows the practices you held and the seed, with a button to dream again. R starts a new run behind a short fade.
 
 ## Debug readout
 

@@ -1,8 +1,8 @@
-# The Vigil
+# Morpheus
 
 Up: [built presences](README.md) · Its story and its words: [the dream of awakening](../story/DREAM-OF-AWAKENING.md)
 
-La Vela in Spanish. The guide of floor 0: the night light of the bedroom, awake inside the dream. The owner chose [the little house with the flame inside](vigil/lantern.webp) on 2026-12-27 over [a candlestick](vigil/candlestick.webp) and [a blanket keeper](vigil/keeper.webp) (issue [#1286](https://github.com/yeagob/sotano/issues/1286)).
+Morfeo in Spanish, `vigil` in the code. The guide of floor 0: a small keeper of dreams in a robe made of a patched blanket, with a flame for a face. It is the night light of the bedroom, awake inside the dream. The owner chose [the keeper](vigil/keeper.webp) on 2026-12-28, in place of [the little house](vigil/lantern.webp) chosen the day before; [the candlestick](vigil/candlestick.webp) was the third look (issue [#1286](https://github.com/yeagob/sotano/issues/1286)). The name is a proposal: he asked for a wink at Morpheus.
 
 ## Where it stands
 
@@ -11,9 +11,9 @@ In the start room, beside the south door, at x 4.4, z 6.5 of the room, facing th
 ## How it moves
 
 - **At rest** the flame breathes slowly and nods, as if it were about to fall asleep.
-- **A good intention** makes it rise and brighten, and the house tips its roof like a hat.
-- **A bad intention** within two blocks makes it small, with the shutters half closed, until a good one passes within eight blocks. It says one line about it, once a run. It never goes out.
-- **In the lap of the house** the flame leaves the house and flies ahead of the view.
+- **A good intention** makes it rise and brighten, and the tassel of the hood swings.
+- **A bad intention** within two blocks makes it shrink into the robe, with the flame low, until a good one passes within eight blocks. It says one line about it, once a run. It never goes out.
+- **In the lap of the house** it leaves its stump, smaller, and flies ahead of the view.
 
 ## When it speaks
 
@@ -31,11 +31,11 @@ In the start room, beside the south door, at x 4.4, z 6.5 of the room, facing th
 
 ## The guided walk of the opening
 
-45.6 seconds, for the opening of [#1285](https://github.com/yeagob/sotano/issues/1285): the flame leaves the house, takes the view round the ring by the west, as the chalk footprints go, and sinks until it hovers over the way down. Once it has shown the hole it goes down it and is gone, and the view backs to the spawn alone. It is in its place again when play starts. `VigilKeeper.guide()` starts it and hands each line to the opening as it is due; `endLap()` leaves it at once. With reduced motion it is eight still views. The opening calls it before the menu ([DREAM-INTRO](../story/DREAM-INTRO.md)). There the whole little house flies, not the flame alone.
+45.6 seconds, for the opening of [#1285](https://github.com/yeagob/sotano/issues/1285): it leaves its stump, takes the view round the ring by the west, as the chalk footprints go, and sinks until it hovers over the way down. Once it has shown the hole it goes down it and is gone, and the view backs to the spawn alone. It is in its place again when play starts. `VigilKeeper.guide()` starts it and hands each line to the opening as it is due; `endLap()` leaves it at once. With reduced motion it is eight still views. The opening calls it before the menu ([DREAM-INTRO](../story/DREAM-INTRO.md)). There the whole little house flies, not the flame alone.
 
 ## Code and tests
 
-`src/content/presences/vigil.ts` and `vigil-light.ts` (its definition, words and model), `src/game/vigil-keeper.ts` (when it speaks), `src/game/vigil-lap.ts` (the path), `src/render/vigil-flame.ts` (the flame in flight), `tests/vigil.test.ts`. The save keeps `vigil` in [the record](../progression/SAVE.md).
+`src/content/presences/vigil.ts` and `vigil-light.ts` (its definition, words and model), `src/game/vigil-keeper.ts` (when it speaks), `src/game/vigil-lap.ts` (the path), `src/render/vigil-flame.ts` (the figure in flight), `tests/vigil.test.ts`. The save keeps `vigil` in [the record](../progression/SAVE.md).
 
 ## Not built
 

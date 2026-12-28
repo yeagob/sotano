@@ -23,7 +23,7 @@ interface MetaState {
   };
   alliedRooms?: string[]; // fixed Tree cells, keyed by floor/gx/gz; union across tabs
   bosses?: Record<string, { allied: boolean; at: number }>;  // each boss the player left on their side (true) or turned hostile again (false), with the time of that word (issue #537); absent means every boss is hostile
-  vigil?: { run: string; awake?: true; shadow?: true };  // the run that met the Vigil first, and which of its two single lines it has said (issue #1286); absent means not met
+  vigil?: { run: string; awake?: true; shadow?: true };  // the run that met Morpheus first, and which of its two single lines it has said (issue #1286); absent means not met
 }
 ```
 

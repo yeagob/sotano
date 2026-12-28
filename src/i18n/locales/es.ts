@@ -630,7 +630,6 @@ export const ES: Catalog = {
     'presence.vigil.walk.sit': 'Aquí puedes meditar. Si te quedas hasta el final, la recompensa es el doble de poderosa que la rápida.',
     'presence.vigil.walk.crates': 'Rompe las cajas para obtener recompensas.',
     'presence.vigil.walk.lap': 'Aquí te haces fuerte con cada vuelta. Date siempre una.',
-    'presence.vigil.walk.crates': 'Rompe las cajas para obtener recompensas.',
     'presence.vigil.walk.walls': 'Lee lo que ponen las paredes y aprenderás mucho.',
     'presence.vigil.walk.down': 'Pero el camino es hacia abajo, para adentrarte en el subconsciente y profundizar en tu sueño.',
     'presence.vigil.walk.hole': 'Aquí está el agujero. Se abre ante ti.',

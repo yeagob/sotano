@@ -50,7 +50,7 @@ From the tree above, through the nine circles in their order, down to the silenc
 
 ## Who says what
 
-The pictures name the rooms and hint at the depths. The Vigil says that this is a dream, what death means and what the goal is. The chalk shows how to play. No line is said twice.
+The pictures name the rooms and hint at the depths. Morpheus says that this is a dream, what death means and what the goal is. The chalk shows how to play. No line is said twice.
 
 ## The images
 

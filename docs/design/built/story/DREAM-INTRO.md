@@ -6,7 +6,7 @@ Built (#1285). The owner approved the storyboard, the timing, the mother's voice
 
 ## 1. The brief
 
-First person, lying in a bed, looking up. A maternal voice says "Good night". Two blinks, the eyes close, and the dream begins. The night light wakes as [the Vigil](../presences/VIGIL.md) and shows the home, up to the way down. The menu then asks where to continue the dream. The original song plays under it. It has voices and subtitles in every shipped language, appears each time the page loads, just before the menu, and any key, controller button or touch skips it at once. It never interferes with Continue or the saves.
+First person, lying in a bed, looking up. A maternal voice says "Good night". Two blinks, the eyes close, and the dream begins. The night light wakes as [Morpheus](../presences/VIGIL.md) and shows the home, up to the way down. The menu then asks where to continue the dream. The original song plays under it. It has voices and subtitles in every shipped language, appears each time the page loads, just before the menu, and any key, controller button or touch skips it at once. It never interferes with Continue or the saves.
 
 ## 2. The storyboard
 
@@ -25,12 +25,12 @@ The picture lasts about 64 s: 16.7 s in the bed and the crossing, and a walk of 
 | 12.60 to 13.33 | Only the flame, drifting to its place in the dream | |
 | 13.33 | The song's hit. The flame flares | |
 | 13.33 to 16.00 | The start room, the menu's backdrop, appears round the flame | |
-| 14.90 to 18.10 | The little house lands on its stump and wakes, face to face | |
+| 14.90 to 18.10 | Morpheus lands on its stump and wakes, face to face | |
 | 18.30 | The guided walk starts: the living room, the meditation room, the ring, the way down | Eight lines of the guide, with at least 0.7 s of silence between them ([texts](DREAM-OF-AWAKENING.md)) |
 | 55.30 to 56.80 | The guide goes down the hole and is gone (owner, 2026-12-28). The view turns back alone | |
 | About 64 | The view is back at the start position. The menu appears. The guide is in its place again when play starts | "¿Y ahora por dónde quieres continuar este sueño?" / "And now, where do you want to continue this dream?" |
 
-The night light of the bedroom is already the Vigil's little house. The doors are out of the way during the walk, and closed again in play. The question also stays under the menu's title whenever the menu opens. New Game and Continue start without the cinematic. The whole walk shows the home of the first lap, with its chalk and little decoration, whatever the run (owner, 2026-12-28; `Game.dressHome('first')`). The menu gives the home back to the level of the run.
+The night light of the bedroom is already Morpheus, small on a shelf. The doors are out of the way during the walk, and closed again in play. The question also stays under the menu's title whenever the menu opens. New Game and Continue start without the cinematic. The whole walk shows the home of the first lap, with its chalk and little decoration, whatever the run (owner, 2026-12-28; `Game.dressHome('first')`). The menu gives the home back to the level of the run.
 
 No mother or other body is shown.
 
@@ -62,7 +62,7 @@ The sandbox, a sky debug start and the Ego scratch have none. An automated brows
 
 ## 6. The voices
 
-Made offline with Gemini, as the Sanctuary's are, one clip per line and language. The mother is Sulafat. The Vigil is Achernar, nine lines.
+Made offline with Gemini, as the Sanctuary's are, one clip per line and language. The mother is Sulafat. Morpheus is Achernar, nine lines.
 
 ## 7. Code
 
