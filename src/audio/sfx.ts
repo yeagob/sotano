@@ -8,13 +8,21 @@ import { busShare, isMuted, onMixChange } from './mix';
 import { OuterWindVoice } from './outer-wind';
 import { AchievementSound } from './achievement-sound';
 import practiceRewardUrl from './assets/practice-brote.mp3?url';
+import alientoUrl from './assets/practice-aliento.mp3?url';
+import semillaUrl from './assets/practice-semilla.mp3?url';
+import cuencoUrl from './assets/practice-cuenco.mp3?url';
+import surfaceRewardUrl from './assets/achievement-amanecer.mp3?url';
+import rootsRewardUrl from './assets/achievement-raices.mp3?url';
+import woodPickupUrl from './assets/pickup-madera.mp3?url';
 import rarePracticeUrl from './assets/practice-nebulosa.mp3?url';
+import ascendUrl from './assets/ascend-expansion.mp3?url';
 import positiveShotUrl from './assets/intention-positive.mp3?url';
 import negativeShotUrl from './assets/intention-negative.mp3?url';
 import { IntentionShots } from './intention-shots';
 import type { Polarity } from '../combat/polarity';
+import type { HeartKind } from '../content/heart-art';
 import {
-  BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
+  BOSS_VOICE, CREATURE_VOICE, HEART_NOTES, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
   motifNote, motifOf, muteLevel, retriggerGain, splashSize, statTicks, variedGain, type BossVoice, type Motif, type SpatialReach, type UiCue,
 } from './cues';
 
@@ -28,9 +36,14 @@ let noiseBuf: AudioBuffer | null = null;
 const NOISE_SECONDS = 3;
 let exteriorWind: OuterWindVoice | null = null;
 const intentionShots = new IntentionShots(positiveShotUrl, negativeShotUrl);
-const achievementSound = new AchievementSound();
-const practiceSound = new AchievementSound(practiceRewardUrl, 0.4);
+const achievementSounds = { surface: new AchievementSound(surfaceRewardUrl, 0.205), roots: new AchievementSound(rootsRewardUrl, 0.192) };
+export type AchievementPlace = keyof typeof achievementSounds;
+const practiceSounds = [new AchievementSound(practiceRewardUrl, 0.4), new AchievementSound(alientoUrl, 0.309), new AchievementSound(semillaUrl, 0.272)] as const;
+const bowlSound = new AchievementSound(cuencoUrl, 0.205);
+const woodSound = new AchievementSound(woodPickupUrl, 0.147);
 const rarePracticeSound = new AchievementSound(rarePracticeUrl, 0.31);
+const ascendSound = new AchievementSound(ascendUrl, 0.4);
+const recordings = [achievementSounds.surface, achievementSounds.roots, ...practiceSounds, bowlSound, woodSound, rarePracticeSound, ascendSound];
 /** No autoplay attempt: this quiet bed uses the running game's existing effects context and noise. */
 export function updateOuterWindSound(weight: number, phase: number) {
   if (!ctx || !noiseBuf) return;
@@ -56,7 +69,7 @@ export function suspendAudio() { if (ctx && ctx.state === 'running') void ctx.su
 export function resumeAudio() { if (ctx && ctx.state === 'suspended') void ctx.resume(); }
 
 export function unlockAudio() {
-  if (ctx) { intentionShots.preload(ctx); if (ctx.state === 'suspended') ctx.resume(); achievementSound.preload(ctx); practiceSound.preload(ctx); rarePracticeSound.preload(ctx); return; }
+  if (ctx) { intentionShots.preload(ctx); if (ctx.state === 'suspended') ctx.resume(); for (const r of recordings) r.preload(ctx); return; }
   ctx = new AudioContext();
   master = ctx.createGain();
   master.gain.value = 0.35;
@@ -70,9 +83,7 @@ export function unlockAudio() {
   slowFilter.frequency.value = ctx.sampleRate / 2;
   master.connect(slowFilter).connect(out);
   slowScale = 1;
-  achievementSound.preload(ctx);
-  practiceSound.preload(ctx);
-  rarePracticeSound.preload(ctx);
+  for (const r of recordings) r.preload(ctx);
   intentionShots.preload(ctx);
   const len = Math.ceil(ctx.sampleRate * NOISE_SECONDS);
   noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -121,6 +132,12 @@ const ATTACK = 0.004;
 
 /** The level of the voice being built now (game feel: its spread and its retrigger), 1 outside `voice`. */
 let level = 1;
+let later = 0;
+
+function after(seconds: number, build: () => void) {
+  later = seconds;
+  try { build(); } finally { later = 0; }
+}
 /** When each cue with a retrigger rule last played, on the audio clock. */
 const lastPlay = new Map<string, number>();
 
@@ -147,6 +164,7 @@ function voice(name: string, build: () => void, varyLevel = true) {
 function tone(freq: number, dur: number, type: OscillatorType, vol: number, slide = 0, to: AudioNode = master, at = 0) {
   if (!ctx || silent()) return;
   vol *= level;
+  at += later;
   if (voicePitch !== 1) { freq *= voicePitch; dur /= voicePitch; at /= voicePitch; }
   const t = ctx.currentTime + at;
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -165,6 +183,7 @@ function tone(freq: number, dur: number, type: OscillatorType, vol: number, slid
 function noise(dur: number, vol: number, freq: number, q = 1, to: AudioNode = master, attack = 0, at = 0, shape: BiquadFilterType = 'bandpass') {
   if (!ctx || !noiseBuf || silent()) return;
   vol *= level;
+  at += later;
   if (voicePitch !== 1) { freq *= voicePitch; dur /= voicePitch; attack /= voicePitch; at /= voicePitch; }
   const t = ctx.currentTime + at;
   const src = ctx.createBufferSource();
@@ -343,7 +362,10 @@ export const sfx = {
     tone(jitter(78), 0.18, 'sine', 0.16 + tier * 0.04, 0.6);
     noise(0.3, 0.09, jitter(1400), 1.2, master, 0.02, 0.08);
   }),
-  pickup: () => voice('sfx.pickup', () => notes([nudge(660), 990], 0.06, 0.08, 'square', 0.1)),
+  pickup: () => voice('sfx.pickup', () => {
+    if (ctx && woodSound.play(ctx, master, voicePitch * nudge(1), level)) return;
+    notes([nudge(660), 990], 0.06, 0.08, 'square', 0.1);
+  }),
   /** A kick: the tap of the foot, a thump and a low body. */
   kick: () => voice('sfx.kick', () => {
     noise(0.012, 0.07, jitter(3000), 0.7, master, 0, 0, 'highpass'); noise(0.1, 0.33, jitter(300), 1); tone(jitter(110), 0.12, 'sine', 0.3, 0.5);
@@ -400,8 +422,8 @@ export const sfx2 = {
   /**
    * A practice is gained: the approved Brote melody with a soft echo. The original remains an immediate fallback.
    */
-  item: () => voice('sfx2.item', () => {
-    if (ctx && practiceSound.play(ctx, master, voicePitch, level)) return;
+  item: (quality = 1) => voice('sfx2.item', () => {
+    if (ctx && practiceSounds[Math.min(practiceSounds.length, Math.max(1, quality)) - 1].play(ctx, master, voicePitch, level)) return;
     const k = nudge(1);
     swept(0.24, 0.08, 500, 5500, 1.2, 'bandpass', 0.14);
     noise(0.006, 0.04, 3500, 2, master, 0, 0.065);
@@ -412,7 +434,11 @@ export const sfx2 = {
     shaped(130.8 * k, 0.9, 'sine', 0.11, [], 0.03, 0.04);
     noise(0.6, 0.03, 7000, 0.7, master, 0.08, 0.12, 'highpass');
   }),
-  rareItem: () => { if (ctx && !silent() && !rarePracticeSound.play(ctx, master, voicePitch)) sfx2.item(); },
+  rareItem: () => {
+    if (!ctx || silent()) return;
+    const bowl = bowlSound.play(ctx, master, voicePitch), rare = rarePracticeSound.play(ctx, master, voicePitch);
+    if (!bowl && !rare) sfx2.item(3);
+  },
   /** A step down (kept for its callers): a low tone that sinks and a rumble. The floor's own entry is sfxWorld.floor. */
   descend: () => { tone(330, 0.5, 'sine', 0.22, 0.3); noise(0.6, 0.2, 200, 0.7, master, 0.05); },
   /** A short, dry strand breaking: distinct from selection or an intentional release. */
@@ -665,14 +691,14 @@ export const sfx3 = {
   }),
   heal: () => notes([523, 784], 0.09, 0.15, 'sine', 0.15),
   /** Red heart picked up: warm glass opens to a sixth, with one soft reflection of its top note. */
-  heartPickup: () => voice('sfx3.heartPickup', () => {
-    const k = nudge(1);
+  heartPickup: (kind: HeartKind = 'red') => voice('sfx3.heartPickup', () => {
+    const k = nudge(1), [first, answer] = HEART_NOTES[kind];
     noise(0.007, 0.035, jitter(3300), 1.4);
-    shaped(659 * k, 0.28, 'sine', 0.15);
-    shaped(330 * k, 0.32, 'sine', 0.08);
-    shaped(1580 * k, 0.15, 'sine', 0.045);
-    shaped(1046.5 * k, 0.36, 'triangle', 0.115, [], 0.009, 0.085);
-    shaped(1046.5 * k, 0.31, 'sine', 0.040, [], 0.011, 0.285);
+    shaped(first * k, 0.28, 'sine', 0.15);
+    shaped(first / 2 * k, 0.32, 'sine', 0.08);
+    shaped(first * 2.4 * k, 0.15, 'sine', 0.045);
+    shaped(answer * k, 0.36, 'triangle', 0.115, [], 0.009, 0.085);
+    shaped(answer * k, 0.31, 'sine', 0.040, [], 0.011, 0.285);
   }),
   /** The owner chose the previous red-heart pickup's exact two ascending notes for bombs. */
   bombPickup: () => voice('sfx3.bombPickup', () => notes([523, 784], 0.09, 0.15, 'sine', 0.15), false),
@@ -706,9 +732,9 @@ export const sfx3 = {
   /** A projection turns to your side: a warm, rising pair. */
   converted: () => notes([523, 784], 0.11, 0.2, 'sine', 0.14),
   /** An achievement is recognised: the approved three-second harp-and-crystal reward. Once per card. */
-  achievement: () => {
+  achievement: (place: AchievementPlace = 'surface') => {
     if (!ctx || silent()) return;
-    if (!achievementSound.play(ctx, master, voicePitch)) {
+    if (!achievementSounds[place].play(ctx, master, voicePitch)) {
       notes([523, 659, 880], 0.17, 0.9, 'sine', 0.08, 1.04); tone(1760, 1.1, 'sine', 0.025, 1, master, 0.34);
     }
   },
@@ -906,7 +932,13 @@ export const sfxKairos = {
   release: () => { tone(880, 0.12, 'triangle', 0.12); tone(262, 0.5, 'sine', 0.18, 0.12); },
 };
 
+const HEART_SIGNATURE_DELAY = 0.32;
+
 export const sfxHeart = {
+  collected: (kind: HeartKind) => {
+    sfx3.heartPickup(kind);
+    if (kind !== 'red' && kind !== 'berserker') after(HEART_SIGNATURE_DELAY, sfxHeart[kind]);
+  },
   blue: () => notes([587, 880], 0.09, 0.17, 'sine', 0.14),
   black: () => { tone(330, 0.14, 'sine', 0.14); tone(165, 0.3, 'sine', 0.13, 0, master, 0.1); },
   /** The black heart's aura touching projections (#178): a soft, low hiss that swells in from silence, at most once a second. */
@@ -942,6 +974,14 @@ export const sfxBoss = {
 
 /** The world's own moments. */
 export const sfxWorld = {
+  ascend: () => {
+    if (!ctx || silent()) return;
+    if (!ascendSound.play(ctx, master, voicePitch)) {
+      swept(2.3, 0.2, 220, 2600, 0.9, 'bandpass', 1.1);
+      shaped(98, 2.6, 'sine', 0.2, [[1, 0], [2, 2.3]], 0.5);
+    }
+  },
+  ascendCut: () => { if (ctx) ascendSound.stop(ctx, 0.15); },
   creatureJoy: (x: number, y: number, z: number) => spatial.cue('creatureJoy', x, y, z),
   /** These short one-shots remain positioned in the terrain, like the material they describe. */
   noiseBuzz: (x: number, y: number, z: number) => spatial.cue('noise-buzz', x, y, z),

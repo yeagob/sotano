@@ -97,7 +97,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   skyAir: D('the sky'), skyWind: D('the sky'), airForces: D('per frame'), companions: D('the ascent, in the sky'),
   ascentBlocks: D('the ascent, in the sky'), ascentSky: D('the ascent, in the sky'), companionChimes: D('the ascent'),
   // the record and debug: never in the run part (§6.3)
-  meta: D('the save record'), metaStore: D('the save record'), keeper: D('the save record'), album: D('the photos'),
+  meta: D('the save record'), metaStore: D('the save record'), keeper: D('the save record'), achievementPlaces: D('the sound of a waiting achievement card; a card left waiting takes the current place'), album: D('the photos'),
   debugMastery: D('debug, never saved'), debugRootsPage: D('debug, never saved'), runMasteryDebug: D(CALM), runDebug: D(CALM),
   runSave: D('the run store itself (run-autosave.ts)'), autosaveCtx: D('last frame'),
   // the graphics switches are the settings record (the-roots.settings), never the run; the lights are rebuilt each frame

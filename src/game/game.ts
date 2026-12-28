@@ -254,7 +254,7 @@ import { IMAGINATION_GIFTS, imaginationGiftRate, type ImaginationSpecies, claimC
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder, isImaginationBeing } from '../entities/growth';
 import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, hasHeartRoom, heartFits, isLayer, landHit, stoneHalve, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
-import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
+import { type AchievementPlace, setEcho, sfxHeart, starTheme } from '../audio/sfx';
 import { applyFov, brightnessOf, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepBrightness, stepFov, type Settings } from './settings';
 import { brightnessMultiplier, clampBrightness, lightSourceScale } from '../render/brightness';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, hostile, type Actor, type Faction } from '../entities/actors';
@@ -2647,9 +2647,17 @@ export class Game {
     this.listenEgoJournal();
   }
 
+  private readonly achievementPlaces = new Map<string, AchievementPlace>();
+
+  private achievementPlace(): AchievementPlace {
+    const underground = this.realm === 'dungeon' && (this.world === this.egoWorld || bandOf(this.player.body.y) !== SURFACE);
+    return underground ? 'roots' : 'surface';
+  }
+
   /** One event to the tracker: an unlock is saved at once and queued as its card (achievement-keeper.ts). */
   private achieved(event: string, payload: object) {
     const fresh = this.keeper.track(event, { ...payload } as Payload, Date.now());
+    if (fresh.length) { const place = this.achievementPlace(); for (const n of fresh) this.achievementPlaces.set(n.id, place); }
     // Every Way Out opens the vegan book for good (issue #379): the practice is kept as discovered, like a first time
     if (fresh.some(n => n.id === NOURISHMENT_ACHIEVEMENT)) this.firstTime('practices', NOURISHMENT_ITEM);
     if(this.journalAuthentic())for(const n of fresh)this.egoJournal.achievement(n.id);
@@ -2839,7 +2847,8 @@ export class Game {
     this.hud.achievementNotice(c, n.level, noticeMillis(t(c.desc)), () => this.keeper.confirm(n));
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.gold'), 28, 2.6, 0.06);
-    sfx3.achievement();
+    sfx3.achievement(this.achievementPlaces.get(n.id) ?? this.achievementPlace());
+    this.achievementPlaces.delete(n.id);
   }
 
   /** Activates floor k: its doors, pedestals and keys appear ("the next floor loads"). */
@@ -4151,7 +4160,7 @@ export class Game {
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, def.color, 30, 4, 0.08);
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.core'), 16, 3, 0.06);
-    if (def.quality === TIER_FOUR_QUALITY) sfx2.rareItem(); else sfx2.item();
+    if (def.quality === TIER_FOUR_QUALITY) sfx2.rareItem(); else sfx2.item(def.quality);
     sfxStat.changes(r.changes);
     if (r.newSynergies.length) sfxStat.synergy();
   }
@@ -4789,14 +4798,14 @@ export class Game {
   }
 
   /** Heals the player by `amount` damage points (HALF_HEART = half a heart) through `heal`. */
-  heal(amount: number, source: string, sound: 'default' | 'redHeart' = 'default') {
+  heal(amount: number, source: string, sound: 'default' | 'redHeart' | 'none' = 'default') {
     const ev = this.bus.emit('heal', { amount, source });
     if (ev.cancelled || ev.amount <= 0) return;
     const before = this.player.hp;
     this.player.hp = Math.min(this.maxHp, before + ev.amount);
     if (sound === 'redHeart') {
       if (this.player.hp > before) sfx3.heartPickup();
-    } else sfx3.heal();
+    } else if (sound === 'default') sfx3.heal();
   }
 
   /** Whether the touch would take a heart of this kind now: the magnet only pulls the hearts it would take (issue #555). */
@@ -4999,17 +5008,14 @@ export class Game {
     const pts = Math.max(0, ev.amount) * HALF_HEART;
     if (isLayer(kind)) {
       p.layers.push({ kind, hp: Math.min(HEART, pts) });
-      if (kind === 'blue') sfxHeart.blue();
-      else if (kind === 'black') sfxHeart.black();
-      else if (kind === 'stone') sfxHeart.stone();
     } else if (kind === 'blood') {
       // a provisional container: it fills in BLOOD_CHARGE_SECONDS without a hit, then becomes a heart container (#498)
       p.blood = { t: 0 };
-      sfxHeart.blood();
     } else {
-      this.heal(pts, 'pickup');
-      this.startStar();
+      this.heal(pts, 'pickup', 'none');
+      p.starT = STAR_SECONDS;
     }
+    sfxHeart.collected(kind);
     this.hud.toast(`heart.${kind}`);
     const b = p.body;
     this.particles.burst(b.x, b.y + 1.2, b.z, pal(HEART_FX[kind]), 24, 3, 0.07);
@@ -10941,11 +10947,13 @@ export class Game {
       if (b.y >= top || (this.ridingLift !== k && b.vy < -2)) this.liftSpent = k;
       if (this.liftSpent === k || b.y >= top) continue;
       if (this.ridingLift !== k && (!b.onGround || b.y > bottom + 0.55)) continue;
+      if (this.ridingLift !== k) sfxWorld.ascend();
       this.ridingLift = k;
       b.vy = 7;
       b.onGround = false;
       return;
     }
+    if (this.ridingLift !== null && b.y < floorY(this.ridingLift - 1) - 0.5) sfxWorld.ascendCut();
     this.ridingLift = null;
   }
 

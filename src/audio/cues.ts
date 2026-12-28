@@ -2,6 +2,8 @@
 // each boss's voice, each projection's and creature's motif, the floor entry, the menus, the mute rule and the
 // voice budget. Pure: no WebAudio here, so the rules are tested in node (tests/sfx-*.test.ts). src/audio/sfx.ts plays them.
 
+import type { HeartKind } from '../content/heart-art';
+
 /** The families a cue belongs to: each family keeps one recognisable voice (AUDIO.md, "Families"). */
 export type CueFamily =
   | 'intention' | 'block' | 'door' | 'practice' | 'heart' | 'feedback' | 'world'
@@ -23,7 +25,8 @@ export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx3.hiss': 'world', 'sfx3.catch': 'world', 'sfx3.splash': 'world', 'sfx3.emerge': 'world', 'sfx3.gulp': 'world', 'sfx3.creak': 'world', 'sfx3.spit': 'feedback',
   'sfx3.restart': 'ui', 'sfx3.fov': 'ui', 'sfx3.shutter': 'feedback', 'sfx3.photoGone': 'ui',
   'sfx3.chakraOpen': 'practice', 'sfx3.chakraLine': 'practice', 'sfx3.serpentLand': 'practice', 'sfx3.wormRise': 'world',
-  'sfxHeart.blue': 'heart', 'sfxHeart.black': 'heart', 'sfxHeart.blackAura': 'heart', 'sfxHeart.stone': 'heart', 'sfxHeart.stoneHit': 'heart',
+  'sfxWorld.ascend': 'world', 'sfxWorld.ascendCut': 'world',
+  'sfxHeart.collected': 'heart', 'sfxHeart.blue': 'heart', 'sfxHeart.black': 'heart', 'sfxHeart.blackAura': 'heart', 'sfxHeart.stone': 'heart', 'sfxHeart.stoneHit': 'heart',
   'sfxHeart.blood': 'heart', 'sfxHeart.bloodEnd': 'heart', 'sfxHeart.star': 'heart', 'sfxHeart.starEnd': 'heart', 'sfxHeart.berserk': 'heart',
   'sfxHeart.layerLost': 'heart', 'sfxHeart.berserkEnd': 'heart', 'sfxHeart.reflect': 'heart',
   'sfxKairos.beat': 'practice', 'sfxKairos.start': 'practice', 'sfxKairos.mark': 'practice', 'sfxKairos.release': 'practice',
@@ -297,3 +300,14 @@ export function chakraPitch(step: number): number {
   const i = Math.min(CHAKRA_STEPS.length - 1, Math.max(0, Math.round(step)));
   return CHAKRA_ROOT_HZ * Math.pow(2, CHAKRA_STEPS[i] / 12);
 }
+
+export type HeartNotes = readonly [first: number, answer: number];
+export const HEART_NOTES: Readonly<Record<HeartKind, HeartNotes>> = {
+  red: [659, 1046.5],
+  blue: [784, 1174.7],
+  black: [440, 659.3],
+  stone: [392, 587.3],
+  blood: [523.3, 784],
+  star: [987.8, 1568],
+  berserker: [587.3, 880],
+};

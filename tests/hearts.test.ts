@@ -18,7 +18,7 @@ vi.hoisted(() => {
 const sfx = vi.hoisted(() => ({ played: [] as string[] }));
 vi.mock('../src/audio/sfx', async (importOriginal) => {
   const real = await importOriginal<typeof import('../src/audio/sfx')>();
-  return { ...real, sfxHeart: new Proxy({}, { get: (_target, name) => () => { sfx.played.push(String(name)); } }) as typeof real.sfxHeart };
+  return { ...real, sfxHeart: new Proxy({}, { get: (_target, name) => (kind?: unknown) => { sfx.played.push(name === 'collected' ? `collected:${kind}` : String(name)); } }) as typeof real.sfxHeart };
 });
 
 const u = (n: number) => n * HEALTH_UNIT;
@@ -150,7 +150,15 @@ describe('black heart', () => {
       expect(player.layers).toEqual([{ kind: 'black', hp: HEART }]);
       expect(player.hp).toBe(HEART * 2);
       expect(toasts).toEqual(['heart.black']);
-      expect(sfx.played).toContain('black');
+      expect(sfx.played).toEqual(['collected:black']);
+    });
+
+    it.each(['blue', 'black', 'stone', 'blood', 'star', 'berserker'])('plays the shared heart pickup once for a %s heart', kind => {
+      const player = new Player();
+      const { game } = stub(player);
+      sfx.played.length = 0;
+      expect(methods.collectHeart.call(game, kind)).toBe(true);
+      expect(sfx.played).toEqual([`collected:${kind}`]);
     });
 
     it('stays on the floor when the room for hearts is full', () => {
