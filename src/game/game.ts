@@ -127,6 +127,7 @@ import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
+import type { BuildFavour } from '../items/build-luck';
 import { CHOICE_MAX_QUALITY, ItemPools, canRerollAny, choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, isHandedOut, isBoundToRun, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
@@ -9085,8 +9086,16 @@ export class Game {
     const s = c.spec;
     const def = bandOf(s.y) === FIRST_FLOOR
       ? this.runItemById.get(drawRootsPractice(this.pools, rootsFork(this.rng, 'gift', s.x, s.y, s.z), band, this.rootsDrawn)) ?? null
-      : this.runItemById.get(this.pools.drawRuntime('treasure', this.rng.stream('loot'), band)) ?? null;
+      : this.runItemById.get(this.pools.drawRuntime('treasure', this.rng.stream('loot'), band, this.buildFavour(s))) ?? null;
     this.openChest(c, 0, def ?? undefined);
+  }
+
+  private buildFavour(s: ChestSpec): BuildFavour {
+    return {
+      held: this.inventory.items.map(i => i.def.id),
+      luck: this.stats.get('luck'),
+      rng: s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'build') : this.rng.fork('chest', 'build', s.x, s.y, s.z),
+    };
   }
 
   /** The Boundary of a vault leaves once its chest has opened. */
@@ -9138,7 +9147,7 @@ export class Game {
         floor: depthOf(s.y), luck: this.stats.get('luck'), draws: s.draws,
         practice: roots
           ? (r, band) => this.runItemById.get(drawRootsPractice(this.pools, r, band, this.rootsDrawn)) ?? null
-          : (r, band) => this.runItemById.get(this.pools.drawRuntime('treasure', r, band)) ?? null,
+          : (r, band) => this.runItemById.get(this.pools.drawRuntime('treasure', r, band, this.buildFavour(s))) ?? null,
       }));
       // a potion or meal on top (issue #526): its own fork, so the contents above never move
       const flaskRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'flask') : this.rng.fork('chest', 'flask', s.x, s.y, s.z);
@@ -9148,7 +9157,7 @@ export class Game {
       const bonusRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'key-bonus') : this.rng.fork('chest', 'key-bonus', s.x, s.y, s.z);
       const bonus = rollChestKeyBonus(bonusRng, s.keys, out.some(piece => piece.type === 'item'), !!potion);
       if (bonus === 'practice') {
-        const def = this.runItemById.get(this.pools.drawRuntime('treasure', bonusRng));
+        const def = this.runItemById.get(this.pools.drawRuntime('treasure', bonusRng, undefined, this.buildFavour(s)));
         if (def) out.push({ type: 'item', def });
       }
       if (bonus === 'blood') out.push({ type: 'heart', def: null, heart: 'blood' });
