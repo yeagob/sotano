@@ -8,7 +8,7 @@ import { roomKeyOf } from '../src/game/roots-keeper';
 import { photoBoardMount } from '../src/game/polaroid';
 import { chakraWallMount, pageStoneMount, panelMount } from '../src/render/panel-layout';
 import { DAILY_READING_KEEPOUT, HomeDressing } from '../src/render/home-dressing';
-import { carveFloor, createDungeonWorld, planDungeon } from '../src/world/floor';
+import { carveFloor, createDungeonWorld, openHole, planDungeon } from '../src/world/floor';
 
 function roots(easyRoots: boolean) {
   const rr = new RunRandom(12345), dungeon = planDungeon(rr), w = createDungeonWorld(rr, dungeon);
@@ -76,6 +76,20 @@ describe('the home on floor 0', () => {
     expect(placed()).toBe(full);
     expect(group.children).toHaveLength(layers);
     expect(group.children.filter(c => c.visible)).toHaveLength(f.rooms.length);
+    home.dispose();
+  });
+
+  it('leaves no boards over the way down once it opens, with the clock stopped', () => {
+    const { w, f, scene, home } = dress(false), hole = f.hole!;
+    const over = () => {
+      const eye = new THREE.Raycaster(new THREE.Vector3(hole.x + hole.size / 2 + 0.1, hole.yTop + 2, hole.z + hole.size / 2 + 0.1), new THREE.Vector3(0, -1, 0), 0, 2);
+      scene.updateMatrixWorld(true);
+      return eye.intersectObject(scene, true).length;
+    };
+    expect(over()).toBeGreaterThan(0);
+    openHole(w, hole);
+    home.rebuild('roots-door');
+    expect(over()).toBe(0);
     home.dispose();
   });
 

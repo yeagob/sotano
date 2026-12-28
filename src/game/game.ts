@@ -1576,7 +1576,7 @@ export class Game {
     if (!box) this.placeKundalini();
     if (!box) this.spawnGardener();
     this.carve(FIRST_FLOOR + 1);
-    if (!box && roots0?.hole) openHole(this.dw, roots0.hole);
+    if (!box && roots0?.hole) this.openRootsHole(roots0.hole);
     p.spawnAt(...this.floors.get(k)!.spawn);
     p.yaw = box ? 0 : arrivalYaw(this.floors.get(k)!); p.pitch = 0;
     this.stream();
@@ -2299,6 +2299,11 @@ export class Game {
   }
 
   private chalkState(): ChalkState { return { polarity: this.polarity, carrying: this.player.hand.length > 0 }; }
+
+  private openRootsHole(hole: NonNullable<FloorResult['hole']>) {
+    openHole(this.dw, hole);
+    this.home?.rebuild('roots-door');
+  }
 
   dressHome(level?: HomeLevel) {
     this.homeForced = level;
