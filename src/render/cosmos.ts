@@ -3,8 +3,9 @@ import { pal, type PalToken } from '../content/palette';
 
 const STARS = 1100, MOTES = 220, FAR = 50, COLUMN = 34;
 const GLOW = 46;
+const STAR = 2.8, STAR_AT = 720;
 
-function points(at: (r: () => number, i: number) => [number, number, number], count: number, tints: readonly PalToken[], size: number, near: boolean): THREE.Points {
+function points(at: (r: () => number, i: number) => [number, number, number], count: number, tints: readonly PalToken[], size: number, near: boolean): THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial> {
   let s = 7;
   const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const pos = new Float32Array(count * 3), col = new Float32Array(count * 3), c = new THREE.Color();
@@ -53,6 +54,8 @@ const DOME = {
 export class Cosmos {
   readonly scene = new THREE.Scene();
   private readonly sky = new THREE.Group();
+  private readonly stars: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+  private readonly buffer = new THREE.Vector2();
   private readonly light: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 
   constructor(up: THREE.Vector3) {
@@ -63,13 +66,14 @@ export class Cosmos {
     }));
     dome.renderOrder = -1;
     this.sky.add(dome);
-    this.sky.add(points((r, i) => {
+    this.stars = points((r, i) => {
       do v.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); while (v.lengthSq() > 1 || v.lengthSq() < 0.01);
       v.normalize();
       if (i % 2) v.addScaledVector(band, -v.dot(band) * (0.8 + 0.2 * r())).normalize();
       v.multiplyScalar(FAR);
       return [v.x, v.y, v.z];
-    }, STARS, ['bone.paper', 'light.core', 'cold.white', 'cold.body'], 2.6 * Math.min(2, globalThis.devicePixelRatio || 1), false));
+    }, STARS, ['bone.paper', 'light.core', 'cold.white', 'cold.body'], STAR, false);
+    this.sky.add(this.stars);
     this.light = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       ...LIGHT, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: { core: { value: new THREE.Color(pal('light.core')) }, rim: { value: new THREE.Color(pal('light.gold')) }, power: { value: 0 } },
@@ -84,6 +88,7 @@ export class Cosmos {
     this.light.quaternion.copy(camera.quaternion);
     this.light.scale.setScalar(9 + 60 * rise);
     this.light.material.uniforms.power!.value = Math.min(1, 0.35 + rise);
+    this.stars.material.size = Math.max(1.5, STAR * renderer.getDrawingBufferSize(this.buffer).y / STAR_AT) / renderer.getPixelRatio();
     renderer.render(this.scene, camera);
     renderer.clearDepth();
   }
