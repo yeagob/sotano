@@ -2,6 +2,8 @@
 // each boss's voice, each projection's and creature's motif, the floor entry, the menus, the mute rule and the
 // voice budget. Pure: no WebAudio here, so the rules are tested in node (tests/sfx-*.test.ts). src/audio/sfx.ts plays them.
 
+import type { HeartKind } from '../content/heart-art';
+
 /** The families a cue belongs to: each family keeps one recognisable voice (AUDIO.md, "Families"). */
 export type CueFamily =
   | 'intention' | 'block' | 'door' | 'practice' | 'heart' | 'feedback' | 'world'
@@ -12,16 +14,18 @@ export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx.shoot': 'intention', 'sfx.hit': 'block', 'sfx.break': 'block', 'sfx.pickup': 'feedback', 'sfx.kick': 'block',
   'sfx.jump': 'intention', 'sfx.land': 'block', 'sfx.bounce': 'block', 'sfx.footstep': 'world',
   'sfx.place': 'block', 'sfx.denied': 'ui', 'sfx.select': 'ui', 'sfx.mend': 'block', 'sfx.headbutt': 'block',
-  'sfx2.boom': 'feedback', 'sfx2.door': 'door', 'sfx2.unlock': 'door', 'sfx2.key': 'door', 'sfx2.item': 'practice',
+  'sfx2.boom': 'feedback', 'sfx2.door': 'door', 'sfx2.unlock': 'door', 'sfx2.key': 'door', 'sfx2.item': 'practice', 'sfx2.rareItem': 'practice',
   'sfx2.descend': 'world', 'sfx2.ropeSnap': 'feedback', 'sfx2.swish': 'practice', 'sfx2.charged': 'practice', 'sfx2.beam': 'practice', 'sfx2.greatcut': 'practice',
   'sfx3.bell': 'breath', 'sfx3.hurt': 'feedback', 'sfx3.heal': 'heart', 'sfx3.heartPickup': 'heart', 'sfx3.bombPickup': 'feedback', 'sfx3.phaseStart': 'practice',
   'sfx3.phaseTick': 'practice', 'sfx3.fuse': 'feedback', 'sfx3.spawn': 'feedback', 'sfx3.dissolve': 'feedback', 'sfx3.seal': 'door',
   'sfx3.clear': 'feedback', 'sfx3.rumble': 'world', 'sfx3.tremor': 'world', 'sfx3.buried': 'breath', 'sfx3.polarity': 'intention', 'sfx3.dash': 'practice',
   'sfx3.launch': 'intention', 'sfx3.loveBoom': 'intention', 'sfx3.converted': 'feedback', 'sfx3.achievement': 'feedback',
   'sfx3.celestialBells': 'world', 'sfx3.relapsed': 'feedback', 'sfx3.judge': 'feedback', 'sfx3.death': 'feedback', 'sfx3.reveal': 'practice',
+  'sfx3.rareBreath': 'practice', 'sfx3.rareRoots': 'practice', 'sfx3.rareWonder': 'practice',
   'sfx3.hiss': 'world', 'sfx3.catch': 'world', 'sfx3.splash': 'world', 'sfx3.emerge': 'world', 'sfx3.gulp': 'world', 'sfx3.creak': 'world', 'sfx3.spit': 'feedback',
   'sfx3.restart': 'ui', 'sfx3.fov': 'ui', 'sfx3.shutter': 'feedback', 'sfx3.photoGone': 'ui',
   'sfx3.chakraOpen': 'practice', 'sfx3.chakraLine': 'practice', 'sfx3.serpentLand': 'practice', 'sfx3.wormRise': 'world',
+  'sfxWorld.ascend': 'world', 'sfxWorld.ascendCut': 'world',
   'sfxHeart.collected': 'heart', 'sfxHeart.blue': 'heart', 'sfxHeart.black': 'heart', 'sfxHeart.blackAura': 'heart', 'sfxHeart.stone': 'heart', 'sfxHeart.stoneHit': 'heart',
   'sfxHeart.blood': 'heart', 'sfxHeart.bloodEnd': 'heart', 'sfxHeart.star': 'heart', 'sfxHeart.starEnd': 'heart', 'sfxHeart.berserk': 'heart',
   'sfxHeart.layerLost': 'heart', 'sfxHeart.berserkEnd': 'heart', 'sfxHeart.reflect': 'heart',
@@ -296,3 +300,14 @@ export function chakraPitch(step: number): number {
   const i = Math.min(CHAKRA_STEPS.length - 1, Math.max(0, Math.round(step)));
   return CHAKRA_ROOT_HZ * Math.pow(2, CHAKRA_STEPS[i] / 12);
 }
+
+export type HeartNotes = readonly [first: number, answer: number];
+export const HEART_NOTES: Readonly<Record<HeartKind, HeartNotes>> = {
+  red: [659, 1046.5],
+  blue: [784, 1174.7],
+  black: [440, 659.3],
+  stone: [392, 587.3],
+  blood: [523.3, 784],
+  star: [987.8, 1568],
+  berserker: [587.3, 880],
+};

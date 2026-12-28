@@ -82,6 +82,8 @@ export class Hands {
   /** Light gathering in the right palm while a weapon charges (Remember Breathing, One Clear Cut). */
   private chargeGlow: THREE.Sprite;
   private chargeK = 0;
+  private wonderK = 0;
+  private readonly open = new THREE.Vector3();
   static readonly HOLD_TIME = 1.6;
 
   constructor(aspect: number, private readonly blockAtlas?: THREE.CanvasTexture) {
@@ -126,6 +128,8 @@ export class Hands {
 
   /** 0 → 1 while charging; 0 hides it. Grows steadily (never flickers); full charge glows white-gold. */
   charge(k: number) { this.chargeK = k; }
+
+  wonder(k: number) { this.wonderK = k; }
 
   /** Raise `def` above both hands for HOLD_TIME seconds. */
   holdUp(def: Pick<ItemDef | PartDef, 'id' | 'icon' | 'color'>) {
@@ -177,6 +181,16 @@ export class Hands {
     } else {
       this.right.rotation.y = -0.18;
       this.left.rotation.set(0.15 + sl * 0.5, 0.2, -0.05);
+    }
+    this.right.rotation.z = 0.05;
+    const w = h > 0 || this.swing > 0 ? 0 : this.wonderK;
+    if (w > 0) {
+      this.right.position.lerp(this.open.set(0.4, -0.4, -0.78), w);
+      this.right.rotation.set(0.12 + w * 0.5, -0.18 + w * 0.3, 0.05 - w * 0.5);
+      if (held === 0) {
+        this.left.position.set(-0.4, -1.3 + w * 0.9, -0.78);
+        this.left.rotation.set(0.15 + w * 0.5, 0.2 - w * 0.3, -0.05 + w * 0.5);
+      }
     }
     this.holdItem.visible = this.holdGlow.visible = h > 0;
     if (h > 0) {

@@ -280,7 +280,7 @@ function sanctuaryPendant(room: DressingRoom, world: DressingWorld, group: THREE
 
 /** The opening composition of the Roots (the first look and the turn to the Sanctuary): its fixtures are placed by hand. */
 type SconceMount = { column: number; side: 'z-' | 'z+' };
-const ROOTS_FIXTURES: Record<string, SconceMount[]> = {
+export const ROOTS_FIXTURES: Record<string, SconceMount[]> = {
   'roots-hall': [{ column: 4, side: 'z+' }],
   'roots-gift': [{ column: 6, side: 'z-' }, { column: 9, side: 'z+' }],
   'roots-door': [{ column: 8, side: 'z+' }],

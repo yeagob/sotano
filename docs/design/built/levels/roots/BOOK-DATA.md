@@ -28,9 +28,9 @@ Up: [the Roots](README.md) · Status: built (issue #147). One JSON file per lang
 }
 ```
 
-An optional top-level `easy` object sits beside `pages`: room key → side → panel, for the five **remembered panels** of the easy layout (EASY-LAYOUT §4). It has the same panel schema as a page, its ids are `easy-<room>-<side>`, and it is read only in the easy layout (section 7). Its five slots are the ones whose page-1 panel teaches an exercise the easy rooms no longer hold: `roots-step` south, `roots-dig` south, `roots-pit` north, `roots-bridge` north, `roots-seal` south.
+An optional top-level `easy` object sits beside `pages`: room key → side → panel, for the five **remembered panels** of the easy layout (EASY-LAYOUT §4). It has the same panel schema as a page, its ids are `easy-<room>-<side>`, and it is read only in the easy layout (section 7). Its five slots are the ones whose page-2 panel teaches an exercise the easy rooms no longer hold: `roots-step` south, `roots-dig` south, `roots-pit` north, `roots-bridge` north, `roots-seal` south.
 
-Since pages 3 to 6 fill every slot (section 1b), a remembered panel shows only where a page leaves its slot out in the easy rooms: on page 1 when the player browses back to it, on page 2 (which fills only its nine plate walls) and on the book pages (7 on), which leave most slots out.
+A remembered panel shows in the easy rooms on the lessons page (page 2), in place of its own, and on any later page that leaves the slot out and is not `blank`.
 
 ```json
 "easy": {
@@ -42,11 +42,11 @@ Since pages 3 to 6 fill every slot (section 1b), a remembered panel shows only w
 
 | Page | Slots it fills | What a slot it leaves out shows |
 |---|---|---|
-| 1 | all 22 (the validator requires it) | |
-| 2 | 14: the ingredients, the alembic, the kitchen, the drink, the recipes and the potions without one | page 1's panel, or in the easy layout the slot's remembered panel |
-| 3, 4, 5, 6 | **all 22**: no slot shows a panel of an earlier page, so the whole floor reads one theme (owner: "from page 3 on, ALL the panels change") | nothing: they leave no slot out |
-| 7 to 17 and 21 to 82 (book) | the title page (7), the epigraph (8), the author (9), the thanks (10), the Kamino pages (11 to 17 and 21 to 82) fill what they need | **`blank: true`**: an empty slab (plate stone, frame, mason's mark, no words), never page 1's panel and never a remembered one |
-| 18 to 20 (book) | any, usually one or two (today's three book pages) | page 1's panel, or in the easy layout the remembered panel |
+| 1 | all 22, paintings of the home (`tutorial-home`; the validator requires it) | |
+| 2 | all 22, the lessons (the validator requires it) | |
+| 3 | 14: the ingredients, the alembic, the kitchen, the drink, the recipes and the potions without one | page 2's panel, or in the easy layout the slot's remembered panel |
+| 4, 5, 7 (6 leaves one out) | **all 22**: no slot shows a panel of an earlier page, so the whole floor reads one theme (owner: "from page 3 on, ALL the panels change") | nothing: they leave no slot out |
+| 8 on (book) | the title page (8), the epigraph (9), the author (10) and the literary pages fill what they need | **`blank: true`**: an empty slab (plate stone, frame, mason's mark, no words), never a lesson and never a remembered one |
 
 The test `tests/book.test.ts` ("which pages fill which slots") checks that tutorial pages 3 to 6 fill all 22 slots in both languages, that no slot of theirs falls back in either layout, that page 2 fills fourteen, and that the blank pages are exactly 7 to 17 and 21 to 82. The slot-by-slot content is in [TUTORIAL-PAGES](TUTORIAL-PAGES.md).
 
@@ -236,7 +236,7 @@ Keys: `keycap.<action>.key`, `keycap.<action>.pad`, `keycap.<action>.touch`, `ke
 The book is checked at build time by a test and again when the game loads it. Any error fails clearly, with every error listed; the game never falls back silently to another page, slot or language.
 
 1. The file parses; `version` is 1; `language` matches the file name; no unknown top-level field.
-2. `pages` has at least one page; page 1 is `tutorial` and fills all 22 slots; no `tutorial` page follows a `book` page.
+2. `pages` has at least one page; page 1 is `tutorial`; pages 1 and 2 fill all 22 slots; no `tutorial` page follows a `book` page.
 3. Page ids are unique and match `^[a-z0-9-]+$`.
 4. Every room key is one of the eleven; every side is `north` or `south`; every panel has a known `layout`, all its required fields (`id` included), and no field its layout does not allow. Every panel's `id` is the id of its position (`page-room-side`, section 2) and is unique in the file.
 5. Every string is non-empty (a quote's `author` and `work` included), has no markup (`<`, `>`), no leading or trailing space and no double space.
@@ -250,11 +250,11 @@ The book is checked at build time by a test and again when the game loads it. An
 ## 7. How the game reads it
 
 - `panelAt(book, page, room, side, layout = 'teaching')` gives the panel a slot shows on page *n* in a layout (EASY-LAYOUT §4), in this order:
-  1. page *n*'s own panel, when *n* is 2 or more and page *n* fills the slot;
+  1. page *n*'s own panel, when page *n* fills the slot, except on page 2 in the easy layout where the slot has a remembered panel;
   2. on a `blank` page, an empty `blank` panel (`{ id, layout: 'blank' }`, never written in a file);
   3. in the easy layout (`'easy'`), the slot's remembered panel from `easy`, when it has one;
-  4. otherwise page 1's panel.
-  The layout is the last argument and defaults to `'teaching'`, where step 2 never applies, so the rule is the same as before: page *n*'s own panel, otherwise page 1's. An unknown page, room, side or layout throws a `RangeError`. The five remembered slots therefore show their remembered panel on page 1 and on every book page in the easy layout, and the four lesson-wall slots also on page 2; pages 3 to 6 fill every slot (section 1b), so there every slot shows the page's own panel, and pages 2 to 6 fill the step room's south slot.
+  4. otherwise page 2's panel.
+  The layout is the last argument and defaults to `'teaching'`, where step 2 never applies, so the rule is the same as before: page *n*'s own panel, otherwise page 2's. An unknown page, room, side or layout throws a `RangeError`.
 - The book of the player's language is used; switching language redraws every panel at once from the other file (the same page, the same slots).
 - The number of pages is the length of `pages`; both files have the same length by rule 9.
 - A panel is found by its id with `panelById(book, id)` (`src/content/book/index.ts`), in either language's book; `panelIdOf(page, room, side)` gives the id a position must carry.

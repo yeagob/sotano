@@ -58,6 +58,6 @@ Code: `src/world/floorplan.ts` (the Tree layout, the mirroring, the wide crown),
 
 Ordinary encounters and challenges remember the home cell of every fully reconciled roster across runs. All waves must finish with their own projections alive and friendly. On another visit the current seed supplies the inhabitants. Living companions count once, and returning pays no encounter reward.
 
-Meeting or persuading an allied boss on floors 1 through 5 wakes a pale rising current in the shaft used to enter that floor. Step under it from the lower landing. The current ends at the upper lip; move sideways onto the rim or fall back through. Stepping out of the column rearms the ascent. Each current belongs to its own landing, including the first floor’s return to the tutorial.
+Meeting or persuading an allied boss on floors 1 through 5 wakes a pale rising current in the shaft used to enter that floor. Step under it from the lower landing. The current ends at the upper lip; move sideways onto the rim or fall back through. Stepping out of the column rearms the ascent. The rise sounds: the owner's *expansion* recording starts with the lift and its hit lands on the arrival at the upper floor ([AUDIO](../../feel/AUDIO.md)). Each current belongs to its own landing, including the first floor’s return to the tutorial.
 
 The first reconciled floor grants *One Voice*. Befriending all five Tree bosses grants the separate *Yin and Yang* achievement. The floors below remain shadows, even when a projection there turns friendly during that visit.

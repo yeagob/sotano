@@ -41,7 +41,7 @@ function memory(initial: string | null = null) {
 }
 
 /** The save as a store holds it, at a page. */
-const saved = (page: number) => JSON.stringify({ v: 3, staircase: false, roots: { page }, achievements: {}, counts: {} });
+const saved = (page: number) => JSON.stringify({ v: 4, staircase: false, roots: { page }, achievements: {}, counts: {} });
 
 /** The rooms of floor 0 by key, carved with or without the easy layout (buildRun's own carve, no mastery). */
 function floor0(easy: boolean): Map<RoomKey, RoomInfo> {
@@ -106,14 +106,14 @@ describe('a run starts on the saved page', () => {
     }
   });
 
-  it('draws the page stone from page 7 on, and hides it on the tutorial pages', () => {
-    const late = openAt(8);
+  it('draws the page stone from page 8 on, and hides it on the tutorial pages', () => {
+    const late = openAt(9);
     late.keeper.update(late.wall.sink);
-    expect(late.wall.stones.at(-1)).toBe(8);
-    const title = openAt(7);
+    expect(late.wall.stones.at(-1)).toBe(9);
+    const title = openAt(8);
     title.keeper.update(title.wall.sink);
     expect(title.wall.stones.at(-1)).toBe(null); // guide has no book page number
-    const tutorial = openAt(6);
+    const tutorial = openAt(7);
     tutorial.keeper.update(tutorial.wall.sink);
     expect(tutorial.wall.stones.at(-1)).toBe(null);
   });
@@ -245,7 +245,7 @@ describe('the advance of the page', () => {
   });
 
   it('a read-only record (a newer build’s) advances nothing that persists', () => {
-    const store = memory(JSON.stringify({ v: 4, roots: { page: 4 } }));
+    const store = memory(JSON.stringify({ v: 5, roots: { page: 4 } }));
     const record = loadMeta(store);
     expect(record.readOnly).toBe(true);
     const keeper = openRoots(false, { record, store, book: () => book, images: { preloadPage: () => Promise.resolve() }, inView: () => false })!;
@@ -313,7 +313,7 @@ describe('laps: the walls turn only out of sight', () => {
 });
 
 describe('the easy layout’s remembered panels', () => {
-  it('the dig room’s south wall shows the remembered panel on page 2, and still after browsing back to page 1', () => {
+  it('the dig room’s south wall shows the remembered panel on the lessons page, and its painting after browsing back to page 1', () => {
     const a = openAt(2);
     const rooms = floor0(true);
     a.keeper.update(a.wall.sink);
@@ -322,7 +322,7 @@ describe('the easy layout’s remembered panels', () => {
     walk(a.keeper, rooms, LAP_BACK);
     expect(a.keeper.shown).toBe(1);
     a.keeper.update(a.wall.sink);
-    expect(last(a.wall.calls, DIG, 'south')?.id).toBe('easy-dig-s');
+    expect(last(a.wall.calls, DIG, 'south')?.id).toBe('1-dig-s');
     expect(last(a.wall.calls, DIG, 'south')?.page).toBe(1);
   });
 
@@ -334,31 +334,63 @@ describe('the easy layout’s remembered panels', () => {
   });
 });
 
+describe('a run saved before the home page', () => {
+  const resume = (page: number) => {
+    const store = memory(JSON.stringify({ v: 3, staircase: false, roots: { page }, achievements: {}, counts: {} }));
+    const keeper = openRoots(false, { record: loadMeta(store), store, book: () => book, images: { preloadPage: () => Promise.resolve() }, inView: () => false, resumePage: page, beforeHome: true })!;
+    return { keeper, store };
+  };
+
+  it('keeps its layout and the words it was reading, and advances to the words that came next', () => {
+    for (const [page, variant] of [[1, 'teaching'], [2, 'easy'], [5, 'easy']] as const) {
+      const { keeper, store } = resume(page);
+      expect(keeper.variant).toBe(variant);
+      expect(keeper.shown).toBe(page + 1);
+      walk(keeper, floor0(variant === 'easy'), FULL);
+      expect(keeper.endRun()).toBe(page + 2);
+      expect(loadMeta(store).roots.page).toBe(page + 2);
+    }
+  });
+
+  it('saves and restores its walk in the numbering it was saved with', () => {
+    const { keeper } = resume(3), wall = recorder();
+    walk(keeper, floor0(true), LAP_BACK);
+    expect(keeper.shown).toBe(3);
+    const state = keeper.exportBook();
+    expect(state.shown).toBe(2);
+    const again = resume(3).keeper;
+    again.importBook(state);
+    expect(again.shown).toBe(3);
+    again.update(wall.sink);
+    expect(last(wall.calls, PIT, 'south')?.page).toBe(3);
+  });
+});
+
 describe('the page stone', () => {
   it('follows the start room rule: it keeps its number while the player is in sight, and turns once they leave', () => {
-    const a = openAt(8);
+    const a = openAt(9);
     const rooms = floor0(true);
     a.keeper.update(a.wall.sink);
-    expect(a.wall.stones.at(-1)).toBe(8);
-    // the lap ends in the start room: the stone is in its own sight and keeps page 8
+    expect(a.wall.stones.at(-1)).toBe(9);
+    // the lap ends in the start room: the stone is in its own sight and keeps page 9
     walk(a.keeper, rooms, LAP_BACK);
     a.keeper.update(a.wall.sink);
-    expect(a.keeper.shown).toBe(7 + TOTAL_GUIDE_PAGES);
-    expect(a.wall.stones.at(-1)).toBe(8);
-    // the player walks into the dig room, which cannot see the start room: the stone turns to 7
+    expect(a.keeper.shown).toBe(8 + TOTAL_GUIDE_PAGES);
+    expect(a.wall.stones.at(-1)).toBe(9);
+    // the player walks into the dig room, which cannot see the start room: the stone turns to 8
     walk(a.keeper, rooms, [DIG]);
     a.keeper.update(a.wall.sink);
-    expect(a.wall.stones.at(-1)).toBe(7);
+    expect(a.wall.stones.at(-1)).toBe(8);
   });
 
   it('goes blank when the walls turn to a tutorial page', () => {
-    const a = openAt(6);
+    const a = openAt(7);
     const rooms = floor0(true);
     a.keeper.update(a.wall.sink);
     walk(a.keeper, rooms, LAP_BACK);
     walk(a.keeper, rooms, [DIG]);
     a.keeper.update(a.wall.sink);
-    expect(a.keeper.shown).toBe(5);
+    expect(a.keeper.shown).toBe(6);
     expect(a.wall.stones.at(-1)).toBe(null);
   });
 });
@@ -457,6 +489,6 @@ describe('the whole flow in one chain: walk, die, the next run on page 2, a reve
     expect(far, 'the far wall turned').toBeDefined();
     expect(far!.page).toBe(1);
     expect(far!.id).toBe(panelAt(book, 1, 'roots-crates', 'north', 'easy').id);
-    expect(last(turned.calls, 'roots-dig', 'south')!.id).toBe('easy-dig-s');
+    expect(last(turned.calls, 'roots-dig', 'south')!.id).toBe('1-dig-s');
   });
 });

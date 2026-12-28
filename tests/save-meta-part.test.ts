@@ -21,12 +21,13 @@ function file(parts: { meta: unknown; photos?: unknown; run?: unknown }): OkDeco
 describe('the meta part: the record as the store reads it', () => {
   it('migrates a version 1 record: staircase and metAt kept, no progress', () => {
     const m = parseMeta({ v: 1, staircase: true, metAt: 555 });
-    expect(m).toEqual({ v: 3, staircase: true, metAt: 555, roots: { page: 1 }, achievements: {}, counts: {} });
+    expect(m).toEqual({ v: 4, staircase: true, metAt: 555, roots: { page: 1 }, achievements: {}, counts: {} });
   });
 
-  it('migrates a version 2 record: a page from 5 on moves one on, an earlier page stays', () => {
-    expect(parseMeta({ v: 2, staircase: false, roots: { page: 5 }, achievements: {}, counts: {} }).roots.page).toBe(6);
-    expect(parseMeta({ v: 2, staircase: false, roots: { page: 4 }, achievements: {}, counts: {} }).roots.page).toBe(4);
+  it('migrates a version 2 record: a page from 5 on moves two on, a page from 2 on moves one, page 1 stays', () => {
+    expect(parseMeta({ v: 2, staircase: false, roots: { page: 5 }, achievements: {}, counts: {} }).roots.page).toBe(7);
+    expect(parseMeta({ v: 2, staircase: false, roots: { page: 4 }, achievements: {}, counts: {} }).roots.page).toBe(5);
+    expect(parseMeta({ v: 2, staircase: false, roots: { page: 1 }, achievements: {}, counts: {} }).roots.page).toBe(1);
   });
 
   it('reads each bad field of a version 3 record as its default, and keeps the good ones', () => {
@@ -54,7 +55,7 @@ describe('the meta part: the record as the store reads it', () => {
   });
 
   it('reads a newer version as the default in read-only mode', () => {
-    expect(parseMeta({ v: 4, staircase: true })).toEqual({ ...defaultMeta(), readOnly: true });
+    expect(parseMeta({ v: 5, staircase: true })).toEqual({ ...defaultMeta(), readOnly: true });
   });
 });
 
@@ -91,7 +92,7 @@ describe('the photos part', () => {
 
 describe('planImport: the meta part and the refusals', () => {
   it('refuses a file whose meta version is higher than this build', () => {
-    expect(planImport(file({ meta: { v: 4, staircase: true } }), local())).toEqual({ ok: false, reason: 'newer' });
+    expect(planImport(file({ meta: { v: 5, staircase: true } }), local())).toEqual({ ok: false, reason: 'newer' });
   });
 
   it('refuses an import into a read-only record here', () => {
@@ -102,7 +103,7 @@ describe('planImport: the meta part and the refusals', () => {
   it('merges a version 1 file record, migrated', () => {
     const plan = planImport(file({ meta: { v: 1, staircase: true } }), local());
     expect(plan.ok && plan.meta.staircase).toBe(true);
-    expect(plan.ok && plan.meta.v).toBe(3);
+    expect(plan.ok && plan.meta.v).toBe(4);
   });
 });
 
