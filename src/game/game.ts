@@ -11561,7 +11561,8 @@ export class Game {
         this.hud.restartHoldProgress(0);
         if (this.sandbox) this.newSandbox(this.sandbox);
         else { const keep = this.rebirthKeep ?? undefined; this.rebirthKeep = null; this.newRun(undefined, keep); }
-        this.revealT = 0;
+        if (this.egoScene) this.hud.fadeIn();
+        else this.revealT = 0;
       }
     } else if (this.revealT >= 0) {
       // stay dark until the new world is meshed, so it never pops in

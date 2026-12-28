@@ -1828,7 +1828,7 @@ export const ES: Catalog = {
     'sun.platinum.light': 'En ti, la luz se vuelve alimento para el mundo.',
     'sun.platinum.fruit': 'Por tus frutos se te conocerá.',
     'sun.finale.return': 'Abrir los ojos',
-    'sun.finale.morning': 'Buenos días.',
+    'sun.finale.morning': 'Felicidades, has despertado.',
     'achievement.bestiary.full.name': 'Conócete a ti mismo',
     'achievement.bestiary.full.desc': 'Completa el bestiario: conoce cada criatura, presencia, guardián y manada, y ve cada proyección en negro, amarillo y rojo, hostil y como aliada.',
 

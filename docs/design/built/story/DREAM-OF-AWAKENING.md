@@ -2,7 +2,7 @@
 
 Up: [built story](README.md) · Issues [#1286](https://github.com/yeagob/sotano/issues/1286), [#1285](https://github.com/yeagob/sotano/issues/1285), [#1284](https://github.com/yeagob/sotano/issues/1284)
 
-Status: the premise, approach A and the guide are decided (owner, 2026-12-27). Built: the guide of the opening, the words of death, the Ego and the ending. Also built: [the opening](DREAM-INTRO.md) (#1285) and the home with its chalk (#1287). Not built: the voice of the ending.
+Status: the premise, approach A and the guide are decided (owner, 2026-12-27). Built: the guide of the opening, the words of death, the Ego and the ending. Also built: [the opening](DREAM-INTRO.md) (#1285) and the home with its chalk (#1287).
 
 ## 1. The premise (decided)
 
@@ -28,7 +28,7 @@ The rule in one line: **the light is the same on both sides of the dream; what c
 | Death | You stopped dreaming. That is not awakening | The death screen says so, and nothing else |
 | Starting again | You dream again, knowing more | The home, with the first chalk arrows |
 | The Ego | The one who wanted you asleep, because asleep it knew how to protect you | The cave as built, with three small text changes (§6) |
-| True awakening | You wake for real. The light no longer waits by the bed: you carry it | The ending as built; then the eyes open into the light, with no room and no old world, and the "good night" gets its "good morning" |
+| True awakening | You wake for real. The light no longer waits by the bed: you carry it | The ending as built; then the eyes open into the light, with no room and no old world, and the words say that you have awakened |
 
 The game never says what true reality looks like. It shows the eyes opening, and stops there.
 
@@ -89,7 +89,7 @@ The four lines of [Unity](../levels/totality/ILLUMINATION.md) stay word for word
 | Moment | Español | English |
 |---|---|---|
 | The return button (`sun.finale.return`) | Abrir los ojos | Open your eyes |
-| The voice of the first night, written on the light until its recording exists | Buenos días. | Good morning. |
+| The words on the light, after opening the eyes (owner, 2026-12-28) | Felicidades, has despertado. | Congratulations, you have awakened. |
 
 Then the light becomes the light of the next run, as today.
 
