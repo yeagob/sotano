@@ -671,6 +671,10 @@ export class Enemies {
     ascent.t = Math.min(TRANSCEND_SECONDS, ascent.t + dt);
     const gone = Math.max(0, ascent.t - BLOOM_SECONDS - HOLD_SECONDS) / (TRANSCEND_SECONDS - BLOOM_SECONDS - HOLD_SECONDS);
     view.group.position.y = ascent.y + ASCENT_RISE * gone * gone;
+    if (this.eye) {
+      const turn = Math.atan2(this.eye.x - e.body.x, this.eye.z - e.body.z) - view.group.rotation.y;
+      view.group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 4));
+    }
     for (const m of view.mats) m.emissive.setRGB(0, 0, 0);
     view.rig?.play(e.spec.motion, { dt, state: 'move', stage: e.stage, move: -1, act: 0, pulse: 0, speed: 0,
       health: barShare(e.hp, e.maxHp), flash: 0, allied: false, kin: 'peace', imagination: true }, null);
