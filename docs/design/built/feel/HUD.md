@@ -73,7 +73,7 @@ The seed is shown on the pause card, in the inventory and on the death screen. C
 
 ## The death screen
 
-The screen fades to night, and the title says that the intention faded. The line under it names the cause and the floor reached: a practice's name where a practice is the cause, or the projection's pattern (for example, Panic held you on a floor). A second line says that you open your eyes in the same old world ([the dream](../story/DREAM-OF-AWAKENING.md)). The screen also shows the practices you held and the seed, with a button to begin again. R starts a new run behind a short fade.
+The screen fades to night, and the title says that you stopped dreaming. The line under it names the cause and the floor reached: a practice's name where a practice is the cause, or the projection's pattern (for example, Panic held you on a floor). Nothing on it says that you are awake ([the dream](../story/DREAM-OF-AWAKENING.md)). The screen also shows the practices you held and the seed, with a button to dream again. R starts a new run behind a short fade.
 
 ## Debug readout
 
