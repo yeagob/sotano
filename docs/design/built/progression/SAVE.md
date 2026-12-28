@@ -1,14 +1,14 @@
-# The save record, version 3
+# The save record, version 4
 
 Up: [progression](README.md) · Status: built (issue #147). The page, the achievements and the mastery level are kept between runs; generation never reads the save. Code: `src/game/meta.ts` (the record, its reading, merging and writing); `main.ts` reads it once and gives it to `Game` with the browser store; `roots-keeper.ts` writes the page when a run advances; `achievement-keeper.ts` writes an unlock or a count at once. The sandbox and the lab never write.
 
-The record is version 3 under the browser key `the-roots.meta`. A version 1 record (`{ v: 1, staircase: boolean, metAt?: number }`) and a version 2 record are read and migrated (§2). Nothing in the game sets the staircase unlock yet: a new record keeps it `false`.
+The record is version 4 under the browser key `the-roots.meta`. A version 1 record (`{ v: 1, staircase: boolean, metAt?: number }`) and version 2 and 3 records are read and migrated (§2). Nothing in the game sets the staircase unlock yet: a new record keeps it `false`.
 
 ## 1. Fields
 
 ```ts
 interface MetaState {
-  v: 3;
+  v: 4;
   staircase: boolean;                 // as version 1
   metAt?: number;                     // as version 1
   pact?: true;                        // the Listener's pact has been made once (ACHIEVEMENTS, Mind Crafter); absent until then
@@ -26,6 +26,7 @@ interface MetaState {
 }
 ```
 
+
 - `bosses` is optional and added without a version bump (issue #537): a record without it reads as no boss allied, and nothing already saved is lost. It keeps only the bosses the player has changed. A boss persuaded stays allied in every later run; a boss turned hostile again is recorded as hostile at once. Each boss is kept on its own.
 - `firsts.bestiary` holds a projection as its variations, `<projection>:<tier>` and `<projection>:<tier>:ally` (issue #360, [COMPLETION](COMPLETION.md) §2); an older bare projection id reads as its Black hostile variation. No version bump: they are strings like the other ids.
 - `firsts` is optional and added without a version bump: a record without it reads as none, and nothing already saved is lost. Its ids are only ever added (a union on merge).
@@ -41,13 +42,14 @@ interface MetaState {
 
 | What is stored | What is read |
 |---|---|
-| Nothing | The default: `{ v: 3, staircase: false, roots: { page: 1 }, achievements: {}, counts: {} }` |
-| A version 1 record | Migrated: `staircase` and `metAt` kept, `roots.page` 1, no achievements, no counts. Written back as version 3 at the next save |
-| A version 2 record | Read as version 3, then its page moves one on when it is 5 or more: version 3 added a tutorial page at page 5 (`V3_INSERTED_PAGE`, owner 2026-11-29), so the player keeps reading the same words and does not skip the new page. Written back as version 3 at the next save |
-| A version 3 record | Each field checked on its own: a page that is not an integer ≥ 1 reads as 1; an achievement whose time is not a finite number is dropped; a count that is not an integer ≥ 0 is dropped; unknown fields are dropped |
-| A version 3 record with no `bosses` (before issue #537) | No boss is allied: the default. Nothing is written until a boss changes. A `bosses` entry whose `allied` is not a boolean or whose `at` is not a finite number is dropped on its own; `bosses` that is not an object reads as none |
+| Nothing | The default: `{ v: 4, staircase: false, roots: { page: 1 }, achievements: {}, counts: {} }` |
+| A version 1 record | Migrated: `staircase` and `metAt` kept, `roots.page` 1, no achievements, no counts. Written back as version 4 at the next save |
+| A version 2 record | Read as version 4, then its page moves one on when it is 5 or more: version 3 added a tutorial page at page 5 (`V3_INSERTED_PAGE`, owner 2026-11-29), so the player keeps reading the same words and does not skip the new page. The rule of version 3 follows |
+| A version 3 record | Its page moves one on when it is 2 or more: version 4 opened the book with the home's page (`V4_MOVED_PAGE`, issue #1287). A player on page 1 stays there. A run saved before it keeps its own numbering (`rootsHome` in its inputs is missing) and is read one page on |
+| A version 4 record | Each field checked on its own: a page that is not an integer ≥ 1 reads as 1; an achievement whose time is not a finite number is dropped; a count that is not an integer ≥ 0 is dropped; unknown fields are dropped |
+| A record with no `bosses` (before issue #537) | No boss is allied: the default. Nothing is written until a boss changes. A `bosses` entry whose `allied` is not a boolean or whose `at` is not a finite number is dropped on its own; `bosses` that is not an object reads as none |
 | Broken JSON, not an object, `v` missing | The default |
-| A version higher than 3 (a newer build wrote it) | The default **in read-only mode**: the game plays, earns nothing persistent and never writes, so an older build cannot destroy a newer record |
+| A version higher than 4 (a newer build wrote it) | The default **in read-only mode**: the game plays, earns nothing persistent and never writes, so an older build cannot destroy a newer record |
 
 Reading and writing never throw: blocked storage, a private window or a full quota read as the default and quietly skip the write, as version 1 does.
 

@@ -298,6 +298,13 @@ export class Input {
     return [PAD.A, PAD.B].some(i => this.padHeld.has(i) && !this.padPrev.has(i));
   }
 
+  get padPress(): boolean { return [...this.padHeld].some(i => !this.padPrev.has(i)); }
+
+  swallowPresses() {
+    this.suppress(...BUTTON_ACTIONS);
+    this.endFrame();
+  }
+
   /** Touch's crouch swipe (and any other toggle source): flips the crouch latch. */
   toggleCrouch() { this.crouchLatch = !this.crouchLatch; }
 

@@ -84,6 +84,7 @@ function rig(opts: { keys: number; polarity: Polarity; near?: boolean; spec?: Pa
     potions: { lockDiscount: () => 0, spendLock: () => null },
     input: { modal: false, device: 'gamepad', unlockFor() {}, release() {}, lock() {}, resume() {} },
     pools: { drawRuntime: () => null, isTaken: () => false },
+    inventory: { items: [] },
     keeper: { unlocked: () => false },
     polarityHint: { idle: () => false, mended: () => {} },
     ejectReward: vi.fn(),

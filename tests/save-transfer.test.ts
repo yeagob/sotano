@@ -45,7 +45,7 @@ describe('planImport: the union of progress never lowers it', () => {
     expect(m.pact).toBe(true);
     expect(m.requests).toBe(4);
     expect(m.firsts?.floors).toEqual(['2']);
-    expect(m.v).toBe(3);
+    expect(m.v).toBe(4);
   });
 
   it('never lowers an achievement the local record holds, or the page', () => {
@@ -59,10 +59,10 @@ describe('planImport: the union of progress never lowers it', () => {
     expect(plan.meta.counts.z).toBe(3);
   });
 
-  it('reads a version 2 file as migrated before the union (its page 5 moves to 6)', () => {
+  it('reads a version 2 file as migrated before the union (its page 5 moves to 7)', () => {
     const plan = planImport(file({ v: 2, roots: { page: 5 }, achievements: {}, counts: {} }), local());
     if (!plan.ok) throw new Error('refused');
-    expect(plan.meta.roots.page).toBe(6);
+    expect(plan.meta.roots.page).toBe(7);
   });
 });
 
@@ -144,7 +144,7 @@ describe('planImport: a run newer than this build is never written over (RUN-SAV
 
   it('a file run of this build is not applied when the local saved run is newer; the meta still imports', () => {
     const plan = planImport(
-      file({ v: 3, roots: { page: 6 }, fade: fileFade }, goodRun),
+      file({ v: 4, roots: { page: 6 }, fade: fileFade }, goodRun),
       local({ roots: { page: 2 }, fade: localFade }, { hasRun: true, savedRun: newerSaved }),
     );
     expect(plan).toMatchObject({ ok: true, run: 'localRunNewer', needsQuestion: false });

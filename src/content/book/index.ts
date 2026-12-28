@@ -19,6 +19,8 @@ export type Lang = 'en' | 'es';
 
 /** The visual end card is a normal editable spread, not a story the Elder can read. */
 export const BOOK_END_PAGE = 'book-end';
+export const HOME_PAGE = 'tutorial-home';
+export const LESSONS_PAGE = 2;
 
 /** The eleven rooms of the Roots that carry panels (their template ids). */
 export const ROOM_KEYS = [
@@ -232,48 +234,48 @@ const length = (s: string) => [...s].length;
 
 /** Semantic slugs for authored tutorial panels, keyed by their stable location ID. */
 const PANEL_IDS: Readonly<Record<string, string>> = {
-  '1-hall-s': '1-doubt-s',
-  '1-step-s': '1-place-jump-s',
-  '1-dig-n': '1-behind-wall-n',
-  '1-dig-s': '1-break-wall-s',
-  '1-mend-n': '1-potions-n',
-  '1-pit-n': '1-build-n',
-  '1-pit-s': '1-imagination-s',
-  '1-bridge-n': '1-map-n',
-  '1-bridge-s': '1-minimap-s',
-  '1-seal-n': '1-keys-bombs-n',
-  '1-seal-s': '1-negative-bombs-s',
-  '1-crates-n': '1-positive-bombs-n',
-  '1-crates-s': '1-crate-loot-s',
-  '1-spring-n': '1-kick-throw-n',
-  '1-gift-s': '1-practices-s',
-  '1-door-n': '1-return-n',
-  '1-door-s': '1-descent-s',
-  '2-hall-n': '2-potions-n',
-  '2-hall-s': '2-being-parts-s',
-  '2-step-n': '2-cook-meal-n',
-  '2-step-s': '2-alembic-s',
-  '2-dig-n': '2-ingredients-n',
-  '2-mend-s': '2-consume-s',
-  '2-pit-s': '2-active-hand-s',
-  '2-bridge-s': '2-allied-projections-s',
-  '2-seal-n': '2-alchemy-n',
-  '2-crates-n': '2-recipe-book-n',
-  '2-spring-n': '2-nourishment-n',
-  '2-gift-s': '2-ally-gifts-s',
-  '2-door-n': '2-beyond-the-roots-n',
-  '2-door-s': '2-light-meal-s',
-  '2-dig-s': '2-heart-red-s',
-  '2-mend-n': '2-heart-blue-n',
-  '2-pit-n': '2-heart-black-n',
-  '2-bridge-n': '2-heart-stone-n',
-  '2-seal-s': '2-heart-star-s',
-  '2-crates-s': '2-heart-berserker-s',
-  '2-spring-s': '2-heart-blood-s',
-  '2-gift-n': '2-hearty-meal-n',
-  '4-bridge-n': '4-celestial-realms-n',
-  '4-crates-n': '4-distant-lands-n',
-  '4-gift-n': '4-updraft-return-n',
+  '2-hall-s': '2-doubt-s',
+  '2-step-s': '2-place-jump-s',
+  '2-dig-n': '2-behind-wall-n',
+  '2-dig-s': '2-break-wall-s',
+  '2-mend-n': '2-potions-n',
+  '2-pit-n': '2-build-n',
+  '2-pit-s': '2-imagination-s',
+  '2-bridge-n': '2-map-n',
+  '2-bridge-s': '2-minimap-s',
+  '2-seal-n': '2-keys-bombs-n',
+  '2-seal-s': '2-negative-bombs-s',
+  '2-crates-n': '2-positive-bombs-n',
+  '2-crates-s': '2-crate-loot-s',
+  '2-spring-n': '2-kick-throw-n',
+  '2-gift-s': '2-practices-s',
+  '2-door-n': '2-return-n',
+  '2-door-s': '2-descent-s',
+  '3-hall-n': '3-potions-n',
+  '3-hall-s': '3-being-parts-s',
+  '3-step-n': '3-cook-meal-n',
+  '3-step-s': '3-alembic-s',
+  '3-dig-n': '3-ingredients-n',
+  '3-mend-s': '3-consume-s',
+  '3-pit-s': '3-active-hand-s',
+  '3-bridge-s': '3-allied-projections-s',
+  '3-seal-n': '3-alchemy-n',
+  '3-crates-n': '3-recipe-book-n',
+  '3-spring-n': '3-nourishment-n',
+  '3-gift-s': '3-ally-gifts-s',
+  '3-door-n': '3-beyond-the-roots-n',
+  '3-door-s': '3-light-meal-s',
+  '3-dig-s': '3-heart-red-s',
+  '3-mend-n': '3-heart-blue-n',
+  '3-pit-n': '3-heart-black-n',
+  '3-bridge-n': '3-heart-stone-n',
+  '3-seal-s': '3-heart-star-s',
+  '3-crates-s': '3-heart-berserker-s',
+  '3-spring-s': '3-heart-blood-s',
+  '3-gift-n': '3-hearty-meal-n',
+  '5-bridge-n': '5-celestial-realms-n',
+  '5-crates-n': '5-distant-lands-n',
+  '5-gift-n': '5-updraft-return-n',
 };
 
 /** Canonical ID for a stable panel slot. Unlisted slots retain the page-room-side ID (BOOK-DATA §2). */
@@ -394,9 +396,9 @@ function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, 
     }
     const training = layout === 'lesson' && typeof raw.image === 'string' && raw.image.startsWith('training/');
     const budget = training && field === 'text' ? 185
-      : raw.id === '2-potion-effects-s' && field === 'text' ? 225
-      : raw.id === '2-potion-effects-s' && field === 'title' ? 25
-      : raw.id === '2-recipe-book-n' && field === 'title' ? 25
+      : raw.id === '3-potion-effects-s' && field === 'text' ? 225
+      : raw.id === '3-potion-effects-s' && field === 'title' ? 25
+      : raw.id === '3-recipe-book-n' && field === 'title' ? 25
       : BUDGET[layout][field];
     const count = budget === undefined ? undefined : measured(refs, lang, value);
     if (budget !== undefined && count !== undefined && count > budget) {
@@ -517,10 +519,10 @@ function checkPage(
       checkPanelId(at, number, room as RoomKey, side as Side, slot[side], state.panelIds, problems);
     }
   }
-  if (index === 0) {
+  if (number <= LESSONS_PAGE) {
     for (const room of ROOM_KEYS) {
       for (const side of SIDES) {
-        if (slotOf(panels, room, side) === undefined) problems.push(`${where}: page 1 has no panel for ${room} ${side}`);
+        if (slotOf(panels, room, side) === undefined) problems.push(`${where}: page ${number} has no panel for ${room} ${side}`);
       }
     }
   }
@@ -696,7 +698,7 @@ export function bookPageMessages(lang: Lang, id: string, count: number): string[
 /** The number of messages a page gives the Elder (3 to 7, ELDER.md), the same in both languages: the fewer sentences of the two
  *  languages decide it. Undefined when the page cannot give three messages. */
 export function elderPageMessages(id: string): number | undefined {
-  if (id === BOOK_END_PAGE) return undefined;
+  if (id === BOOK_END_PAGE || id === HOME_PAGE) return undefined;
   return elderMessageCount([bookPageSentences('en', id).length, bookPageSentences('es', id).length]);
 }
 
@@ -770,11 +772,11 @@ export const BOOK_SLOT_MAP: Record<RoomKey, RoomKey> = {
 
 /**
  * The panel a slot shows on page `page` (1-based) in `layout` (EASY-LAYOUT §4), in this order:
- * 1. page `page`'s own panel, when `page` is 2 or more and the page fills the slot;
+ * 1. page `page`'s own panel, when the page fills the slot, except a lessons page's slot the easy layout remembers;
  * 2. in the easy layout, the slot's remembered panel, when it has one;
- * 3. page 1's panel.
+ * 3. the lessons page's panel (page 2).
  * The layout is optional and defaults to the teaching layout, which is today's rule. Throws on a page, room,
- * side or layout that does not exist; a validated book always has page 1's panel.
+ * side or layout that does not exist; a validated book always has the lessons page's panel.
  *
  * For book pages (kind === 'book'), the room key is remapped through BOOK_SLOT_MAP so that text
  * flows in reading order when the player walks the ring forward toward the Sanctuary.
@@ -791,17 +793,12 @@ export function panelAt(book: Book, page: number, room: RoomKey, side: Side, lay
   const pageObj = book.pages[page - 1];
   const slotRoom = pageObj.kind === 'book' ? BOOK_SLOT_MAP[room] : room;
 
-  if (page >= 2) {
-    const own = book.pages[page - 1].panels[slotRoom]?.[side];
-    if (own) return own;
-  }
-  // a blank page leaves its empty slots empty: no remembered panel, no page 1 panel
+  const own = pageObj.panels[slotRoom]?.[side];
+  const remembered = layout === 'easy' ? book.easy?.[room]?.[side] : undefined;
+  if (own && !(page === LESSONS_PAGE && remembered)) return own;
   if (pageObj.blank) return { id: panelIdOf(page, room, side), layout: 'blank' };
-  if (layout === 'easy') {
-    const remembered = book.easy?.[room]?.[side];
-    if (remembered) return remembered;
-  }
-  const first = book.pages[0].panels[room]?.[side];
-  if (!first) throw new RangeError(`page 1 has no panel for ${room} ${side}`);
+  if (remembered) return remembered;
+  const first = book.pages[LESSONS_PAGE - 1]?.panels[room]?.[side];
+  if (!first) throw new RangeError(`page ${LESSONS_PAGE} has no panel for ${room} ${side}`);
   return first;
 }

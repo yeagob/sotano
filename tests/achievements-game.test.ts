@@ -8,7 +8,7 @@ import { ACHIEVEMENTS, BESTIARY_ACHIEVEMENT } from '../src/content/achievements'
 import { chakrasComplete } from '../src/content/chakras';
 import { ITEM_BY_ID } from '../src/content/items';
 import { CRATE_DROP_MIN, crateChanceInBand } from '../src/content/tables/crates';
-import { CRATE_CHANCE_CAP, EXTRA_PRACTICE_BAND, FIXED_PRACTICES, gainsAt, rootsRewards, rootsCrateChance } from '../src/content/tables/roots-mastery';
+import { CRATE_CHANCE_CAP, EXTRA_PRACTICE_BAND, FIXED_PRACTICES, ROOTS_CURVE_PROGRESSIVE, ROOTS_CURVE_STARTER, gainsAt, rootsRewards, rootsCrateChance } from '../src/content/tables/roots-mastery';
 import { AchievementKeeper, cardKeys, gainParams, gainText, noticeKeys, noticeMillis, NOTICE_LONG_CHARS, sittingPayload, tollMayOpen, type AchievementNotice } from '../src/game/achievement-keeper';
 import { mastery, type Payload } from '../src/game/achievements';
 import { bestiaryVariations, completedCategories, completion, contentIds, variationsOf } from '../src/game/completion';
@@ -305,7 +305,7 @@ describe('the sandbox and the lab (ACHIEVEMENTS §2)', () => {
   });
 
   it('a record from a newer build is read-only: nothing is tracked or written', () => {
-    const store = memory(JSON.stringify({ ...defaultMeta(), v: 4 }));
+    const store = memory(JSON.stringify({ ...defaultMeta(), v: 5 }));
     const record = loadMeta(store);
     expect(record.readOnly).toBe(true);
     const k = session(record, store);
@@ -510,13 +510,13 @@ describe('the notice (ACHIEVEMENTS §4)', () => {
   });
 
   it('the gain line of a level with a practice names it up to ★★★, as the table gives', () => {
-    const level = 10;
+    const level = 25;
     const line = gainsAt(level).find(g => g.key === 'mastery.gain.practice')!;
     expect(line.params.stars).toBe(EXTRA_PRACTICE_BAND.max);
   });
 
   it('the card reads its words in the language it is drawn in: a change of language changes them', () => {
-    const line = gainsAt(10).find(g => g.key === 'mastery.gain.practice')!;
+    const line = gainsAt(25).find(g => g.key === 'mastery.gain.practice')!;
     setLocale('en');
     const en = gainText([line], t);
     setLocale('es');
@@ -609,22 +609,26 @@ describe('the Roots\' mastery on floor 0 (REWARDS §3-§6)', () => {
     expect(da).toEqual(db);
   });
 
-  it('gives the beginner Fartlek at level 0 and draws no extra practice at level 4', () => {
-    const fresh = buildRun(3, 1, undefined, { mastery: 0 });
-    const normal = buildRun(3, 1, undefined, { mastery: 4 });
-    expect([...drawRootsItems(fresh.pools, fresh.rr, fresh.floors[0], 0).values()]).toEqual(['fartlek']);
-    expect(drawRootsItems(normal.pools, normal.rr, normal.floors[0], 4).size).toBe(0);
+  it('gives Fartlek from level 0 to 15, while the curves of saved runs keep level 4 without it', () => {
+    for (const mastery of [0, 4, 15]) {
+      const f = buildRun(3, 1, undefined, { mastery });
+      expect([...drawRootsItems(f.pools, f.rr, f.floors[0], mastery).values()]).toEqual(['fartlek']);
+    }
+    for (const rootsCurve of [ROOTS_CURVE_PROGRESSIVE, ROOTS_CURVE_STARTER]) {
+      const f = buildRun(3, 1, undefined, { mastery: 4, rootsCurve });
+      expect(drawRootsItems(f.pools, f.rr, f.floors[0], 4, undefined, rootsCurve).size).toBe(0);
+    }
   });
 });
 
 
 // A keeper that is handed a record with the default fields reads them as the save does (SAVE §2).
 describe('the record the keeper writes', () => {
-  it('reads back as the same fields, version 3', () => {
+  it('reads back as the same fields, version 4', () => {
     const { record, store } = fresh();
     session(record, store).track('cook', { meal: 'meal-small', part: 'flesh' }, NOW);
     const back = loadMeta(store);
-    expect(back.v).toBe(3);
+    expect(back.v).toBe(4);
     expect(back.achievements).toEqual({ 'cook.first': NOW });
     expect(back.roots.page).toBe(1);
   });

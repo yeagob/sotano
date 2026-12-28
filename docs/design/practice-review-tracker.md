@@ -73,7 +73,7 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 
 | `luciddream` | Sueño lúcido; llaves, desbloqueo del Sol y nuevo icono | #1166 |
 
-| `manthinketh` | Manifestar; 25 % menos de caída; otros efectos e icono intactos | #1168 |
+| `manthinketh` | Manifestar; excavación +100 %, fuerza +50 %, velocidad de disparo +50 % y 25 % menos de caída, todo en porcentajes; icono intacto | #1168, #1320 |
 
 ## Revisión prioritaria 0.6 (rama conjunta, sin integrar)
 

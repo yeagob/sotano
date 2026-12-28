@@ -2,7 +2,7 @@
 
 Up: [the Roots](README.md) · Status: built (issue #147; the table is `src/content/tables/roots-mastery.ts`). The rules are the owner's: decision 9 of issue #147, and the corrections of 2026-11-12: level 0 gives exactly one key or one bomb; "five times lower" is the chance a crate gives anything; the Roots' two practices never change; an extra guaranteed practice from level 10 and a second from level 25; steps through level 40, the four page achievements being added on the same day; step lines in stars). Owner, 2026-11-12, later the same day: **star hearts are halved** (of little use in the Roots): only the first star heart is ever laid, and the step that would give a second gives a second blood heart; a repeated heart kind has its own line ("One more … heart", §7); the free chests draw three to five from level 70. Owner, issue #902: the loot was far too generous in the middle levels (mastery 36 felt like 67), so the counted loot and the crates now follow one curve, strong for ten levels and then slower and slower up to 100 (§2.1). Mastery itself is in [MASTERY](../../progression/MASTERY.md).
 
-Owner, issue #941: **in a new run at mastery 0–3, floor 0 lays the level-15 reward package.** At mastery 4 the usual rewards return, deliberately lower once the beginner help ends.
+Owner, issue #1311: **in a new run at real mastery 0–15, floor 0 lays the level-15 reward package.** From real mastery 16 it follows the normal curve.
 
 The Roots read one number when a run starts: the mastery level, 0 to 100. Everything below is a pure function of that level and the run's seed. It changes only floor 0's own sources; every other floor, and the surface, keep their numbers.
 
@@ -23,7 +23,7 @@ From level 7 the start room also holds the **Instant Camera**, floating over til
 
 ## 2. The table
 
-The rows below describe the normal curve, which remains in use from level 4 onward. Within that curve, every step is kept at higher levels. Two kinds of step:
+The rows below describe the normal curve, which applies from real level 16 onward. Within that curve, every step is kept at higher levels. Two kinds of step:
 
 - **Unlocks** sit at fixed levels and did not move with issue #902: the three extra practices (10, 25, 30), the free chests' draws (33, 70), the Roots' call (50), the altar (80, 90) and the second Sanctuary (100).
 - **Counted loot** (keys, bombs, hearts, free chests) and the **crate factor** follow the curve of §2.1. The crate factor moves at almost every level, so most levels without a named row still make crates a little more generous; a few late levels (82, 88, 92, 96, 99) change nothing on their own, the slowest end of the curve.
@@ -86,17 +86,15 @@ Mastery in the high 30s lays about 60 % of the loot and the 60s about 80 %, wher
 
 ### 2.2 Beginner rewards and saves
 
-With the current curve, a new run at levels 0, 1, 2 or 3 receives the whole level-15 floor reward package: two keys, two bombs, four hearts (two red, blue and stone), two free chests, a crate multiplier of 0.79 and Fartlek on its pedestal. The actual mastery, its display and unrelated rewards such as the Instant Camera at level 7 do not change. At level 4 the table is read at 4 again. No gain notice describes the end of the boost as a reward.
+With the current curve, a new run at levels 0 through 15 receives the whole level-15 floor reward package: two keys, two bombs, four hearts (two red, blue and stone), two free chests, a crate multiplier of 0.79 and Fartlek on its pedestal. The actual mastery, its display and unrelated rewards such as the Instant Camera at level 7 do not change. The table follows the real level from 16.
 
-Mastery is still the count of earned achievements, computed and never stored, so a save at mastery 36 or 67 loads at 36 or 67. Every unlock it earned stays at the same level (the practices, the Recipe Book, the call, the chest draws, the altar). What the new curve changes is what floor 0 lays at the **next** run. A run already under way when the build changes keeps the curve it was carved with: the run snapshot's generation inputs carry `rootsCurve` (3 with the beginner package, 2 for the progressive curve without it, and 1 or absent for the pre-#902 curve). Each is read as saved, so floor 0 regenerates exactly as it was carved. No save schema change or `GEN_VERSION` bump is needed.
+Mastery is still the count of earned achievements, computed and never stored, so a save at mastery 36 or 67 loads at 36 or 67. Every unlock it earned stays at the same level (the practices, the Recipe Book, the call, the chest draws, the altar). What the new curve changes is what floor 0 lays at the **next** run. For same-generation resumes, the run snapshot's generation inputs carry `rootsCurve` (4 for the minimum, 3 for the former beginner package, 2 for the progressive curve, and 1 or absent for the pre-#902 curve). Generation 67 migrates earlier runs to the foot of the giant tree, preserving supported belongings and progress while rebuilding the world.
 
 ### At a glance
 
 | Level | The floor (besides the Sanctuary chest and way-down pedestal, always there) |
 |---|---|
-| 0–3 (new runs) | The level-15 package: two keys, two bombs, four hearts, two free chests and Fartlek; crates 8–24% |
-| 5 | A key, a bomb, a red heart, one free chest; crates 4–13% |
-| 10 | Two keys, a bomb, red, blue and stone hearts, two free chests, crates 7–20%, **one extra practice (Fartlek)** |
+| 0–15 (new runs) | The level-15 package: two keys, two bombs, four hearts, two free chests and Fartlek; crates 8–24% |
 | 20 | Two keys, two bombs, four hearts (two red, blue, stone), two free chests, crates 9–28%, one extra practice |
 | 30 | Three keys, three bombs, six hearts (two red, blue, stone, blood, star), three free chests, crates 11–34%, **three extra practices (Fartlek, Child's Pose and the Book of Secrets)** |
 | 36 | Four keys, three bombs, six hearts, four free chests of two to four draws, crates 13–38%, three extra practices |
@@ -168,7 +166,7 @@ The achievement notice ([ACHIEVEMENTS §4](../../progression/ACHIEVEMENTS.md#4-t
 | `mastery.gain.altar` | An altar rises in the first room, with a practice up to {stars}. | Un altar se alza en la primera sala, con una práctica hasta {stars}. |
 | `mastery.gain.altarBest` | The altar's practice can reach {stars}. | La práctica del altar puede llegar a {stars}. |
 | `mastery.gain.sanctuary` | A second Boundary keeps a chest by the way down. | Un segundo Límite guarda un cofre junto a la bajada. |
-| `mastery.gain.call` (level 50) | The Roots call: at every waking, what they lay comes to you. The meditation still waits for you. | Las raíces te llaman: cada vez que despiertas, lo que guardan viene a ti. La meditación sigue esperándote. |
+| `mastery.gain.call` (level 50) | The Roots call: every time you dream again, what they lay comes to you. The meditation still waits for you. | Las raíces te llaman: cada vez que vuelves a soñar, lo que guardan viene a ti. La meditación sigue esperándote. |
 | `mastery.gain.recipeBook` | The Book of Secrets waits on a pedestal in the Roots: it opens the Recipe Book ({n} practices in all). | El libro de los secretos te espera en un pedestal de las raíces: abre el libro de recetas ({n} prácticas en total). |
 
 A fixed practice with its own `gain` key (the Book of Secrets at 30) names itself with that line in place of `mastery.gain.practice`; level 30 therefore shows two lines, the book first and the crate step last.

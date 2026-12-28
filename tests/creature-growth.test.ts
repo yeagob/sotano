@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { CREATURE_FADE_SECONDS, Enemies, type EnemyHost } from '../src/entities/enemies';
-import { birthHp } from '../src/enemies/types';
+import { birthHp, type EnemyDef } from '../src/enemies/types';
 import { GROWTH_MAX, GROWTH_STEP, grownScale, growsUnder, setScale } from '../src/entities/growth';
 import { claimCreatureGrowthGift } from '../src/content/tables/heart-gifts';
 import doubt from '../src/content/enemies/doubt';
@@ -35,9 +35,9 @@ const host = (): EnemyHost => ({
   affectActor: () => {}, arena: () => {}, summon: () => {}, cue: () => {}, quake: () => {}, drop: () => {}, suffocate: () => {},
 } as EnemyHost);
 
-/** A friendly creature (neutral, tagged as a creature) that stands still, so only its size moves. */
-const friend = (en: Enemies) => {
-  const def = CREATURE_BY_ID.get('huddler')!;
+const beast = (id: string) => ({ ...CREATURE_BY_ID.get(id)!, surface: undefined });
+
+const friend = (en: Enemies, def: EnemyDef = beast('huddler')) => {
   const e = en.spawn(def, 7, 0, 3, 0, 3, birthHp(def), def.speed, 0, new Set(['creature']));
   e.faction = 'neutral';
   e.spawning = 0;
@@ -196,6 +196,11 @@ function wiring(en: Enemies) {
     particles: { burst() {} },
     player: { id: 0, body: { x: 0, y: 0, z: 0, hw: 0.3, h: 1.8 } },
     damageActor: vi.fn(() => true),
+    habitats: { isTreeMember: () => false, release: vi.fn() },
+    actors: { remove: vi.fn() },
+    contacts: { forget: vi.fn() },
+    projectionSeq: new Map(),
+    bus: { off: vi.fn() },
     dropCreatureGrowthGift: vi.fn(),
     solid: () => false,
   });
@@ -203,7 +208,7 @@ function wiring(en: Enemies) {
 
 describe('the wiring of shots in Game (#102)', () => {
   const def = CREATURE_BY_ID.get('huddler')!;
-  const creature = (en: Enemies, id: number, scale = 1, kind = def) => {
+  const creature = (en: Enemies, id: number, scale = 1, kind: EnemyDef = beast('huddler')) => {
     const e = en.spawn(kind, id, 0, 3, 0, 3, birthHp(kind), kind.speed, 0, new Set(['creature']));
     e.faction = 'neutral';
     e.spawning = 0;
@@ -214,7 +219,7 @@ describe('the wiring of shots in Game (#102)', () => {
 
   it('a warm negative shot shrinks a grown creature one step, and still harms it', () => {
     // bubbler answers both polarities (huddler answers only positive ones)
-    const both = CREATURE_BY_ID.get('bubbler')!;
+    const both = beast('bubbler');
     expect(both.responds).toBeUndefined();
     const en = new Enemies(new THREE.Scene(), host());
     const g = wiring(en);
@@ -269,29 +274,27 @@ describe('the wiring of shots in Game (#102)', () => {
     const e = creature(en, 56, 1, CREATURE_BY_ID.get('mossling')!);
     e.hp = e.maxHp;
     const rig = en.viewOf(e.id)!.rig!;
-    for (let n = 0; n < 7; n++) {
+    for (let n = 0; n < 2; n++) {
       g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
       en.update(1 / 60);
       expect(rig.mood).toBe('happy');
     }
     expect(h.cue).not.toHaveBeenCalled();
     g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
-    expect(e.scale).toBe(GROWTH_MAX);
     expect(h.cue).toHaveBeenCalledTimes(1);
     expect(h.cue).toHaveBeenCalledWith('creatureJoy', e.body.x, e.body.y + e.body.h * 0.6, e.body.z);
-    g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
-    expect(h.cue).toHaveBeenCalledTimes(1);
-    expect(g.dropCreatureGrowthGift).toHaveBeenCalledTimes(1);
-    g.rooms = new Map();
-    g.hurtEnemy(e, 0.1, 0, 0, { polarity: 'negative', warm: true }, null, true);
-    en.update(1 / 60);
-    expect(rig.mood).toBe('hurt');
-    en.shrink(e);
-    g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
     en.update(1 / 60);
     expect(rig.mood).toBe('happy');
-    expect(h.cue).toHaveBeenCalledTimes(2);
+    g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
+    expect(e.alive).toBe(false);
+    expect(g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true)).toBe(false);
+    expect(h.cue).toHaveBeenCalledTimes(1);
     expect(g.dropCreatureGrowthGift).toHaveBeenCalledTimes(1);
+    const other = creature(en, 57, 1.5, CREATURE_BY_ID.get('mossling')!);
+    g.rooms = new Map();
+    g.hurtEnemy(other, 0.1, 0, 0, { polarity: 'negative', warm: true }, null, true);
+    en.update(1 / 60);
+    expect(en.viewOf(other.id)!.rig!.mood).toBe('hurt');
   });
 
   it('real max-growth dispatch gives independent species gift and usable part only once', () => {
@@ -300,7 +303,7 @@ describe('the wiring of shots in Game (#102)', () => {
     const e = creature(en, 54, 2.75, CREATURE_BY_ID.get('mossling')!);
     const chance = vi.fn(() => true), add = vi.fn((_type: string, ...args: unknown[]) => ({ args }));
     Object.assign(g, {
-      rooms: new Map([[0, { floor: 0 }]]), habitats: { isTreeMember: () => false }, seed: 1,
+      rooms: new Map([[0, { floor: 0 }]]), seed: 1,
       rng: { stream: () => ({ chance, pick: () => 'heart' }) }, pickups: { add }, ejectReward: vi.fn(),
       dropCreatureGrowthGift: (Game.prototype as any).dropCreatureGrowthGift,
       dropImaginationGrowthGifts: (Game.prototype as any).dropImaginationGrowthGifts,
@@ -312,14 +315,14 @@ describe('the wiring of shots in Game (#102)', () => {
     expect(add.mock.calls[0][0]).toBe('flask');
     expect(add.mock.calls[1][0]).toBe('part');
     expect((add.mock.calls[1] as unknown[])[7]).toMatchObject({ id: 'mossling.heart' });
-    en.shrink(e); g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
+    g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
     expect(add).toHaveBeenCalledTimes(2);
   });
 
   it('the presence push uses the grown box, so a grown presence pushes the player from further out', () => {
     const en = new Enemies(new THREE.Scene(), host());
     const g = wiring(en);
-    const pres = en.spawn(def, 60, 0, 10, 0, 10, birthHp(def), def.speed, 0, new Set(['presence']));
+    const pres = en.spawn(beast('huddler'), 60, 0, 10, 0, 10, birthHp(def), def.speed, 0, new Set(['presence']));
     pres.faction = 'neutral';
     pres.spawning = 0;
     setScale(pres, 3);
@@ -358,7 +361,7 @@ describe('friendly intention routing and destruction (#185)', () => {
 
   it('player-caused harm can release a neutral creature, environmental harm still hides it', () => {
     const en = new Enemies(new THREE.Scene(), host());
-    const e = friend(en), g = wiring(en);
+    const e = friend(en, CREATURE_BY_ID.get('huddler')!), g = wiring(en);
     g.rooms = new Map();
     for (let hit = 0; hit < 3; hit++) g.hurtEnemy(e, 99, 0, 0, { polarity: 'negative', warm: true }, null, true);
     expect(e.alive).toBe(false);
@@ -369,7 +372,7 @@ describe('friendly intention routing and destruction (#185)', () => {
   });
   it("the game damage pipeline allows the player's explosive damage to release a creature", () => {
     const en = new Enemies(new THREE.Scene(), host());
-    const e = friend(en), g = wiring(en);
+    const e = friend(en, CREATURE_BY_ID.get('huddler')!), g = wiring(en);
     g.damageActor = Game.prototype.damageActor;
     g.blasts = { current: null };
     g.bus = { emit: (_name: string, event: object) => ({ ...event, cancelled: false }) };
@@ -419,7 +422,7 @@ describe('three player impacts and a smooth creature release (#1279)', () => {
 
   it('a continuous negative beam stroke cannot spend three lives with its repeat ticks', () => {
     const en = new Enemies(new THREE.Scene(), host()), g = wiring(en);
-    const e = friend(en);
+    const e = friend(en, CREATURE_BY_ID.get('huddler')!);
     g.rooms = new Map();
     g.damageActor = Game.prototype.damageActor;
     g.blasts = { current: null };
@@ -434,12 +437,12 @@ describe('three player impacts and a smooth creature release (#1279)', () => {
 
   it('positive healing restores lives without changing the existing gift or growth mechanics', () => {
     const en = new Enemies(new THREE.Scene(), host()), g = wiring(en);
-    const e = friend(en); g.rooms = new Map();
+    const e = friend(en, CREATURE_BY_ID.get('huddler')!); g.rooms = new Map();
     g.hurtEnemy(e, 100, 0, 0, { polarity: 'negative', warm: true }, null, true);
     expect(e.hp).toBeCloseTo(e.maxHp * 2/3);
     g.intentTouch(e.id, 100, 0, 0, 'intent', 'intent', 'positive', true);
     expect(e.hp).toBe(e.maxHp);
-    expect(e.scale).toBe(1.25);
+    expect(e.scale).toBeCloseTo(1 + 2 / 3);
     for (let hit = 1; hit <= 3; hit++) {
       g.hurtEnemy(e, 100, 0, 0, { polarity: 'negative', warm: true }, null, true);
       expect(e.alive).toBe(hit < 3);

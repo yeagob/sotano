@@ -19,7 +19,7 @@ import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
 import { BASE_STATS, type StatName } from '../core/stats';
 import { fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
-import { chakraEffect, chakraName, effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
+import { chakraEffect, chakraName, effectMessage, deathCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
 import { chooseLocale } from '../i18n/dom';
 import { type ItemDef, type Req, type SynergyDef } from '../items/types';
 import { isBoundToRun } from '../items/pool';
@@ -226,6 +226,9 @@ export class Hud {
       (saved.hidden ? $('play') : saved).focus({ preventScroll: true });
     },
   });
+
+  keysTaken = false;
+
   get newsOpen() { return this.news.open; }
   /** The one way to open the news panel: an item of src/content/news, and what a ticked "Don't show this again" does. */
   openNews(id: string, o: { preview: boolean; dismiss: () => void }) { this.news.show(id, o); }
@@ -447,6 +450,7 @@ export class Hud {
       this.overlay.querySelector<HTMLElement>('[data-lang="' + locale() + '"]')?.focus();
     });
     addEventListener('keydown', e => {
+      if (this.keysTaken) return;
       if (this.news.key(e)) return;
       if (this.tollOpen && e.code === 'Tab') {
         e.preventDefault();
@@ -826,6 +830,10 @@ export class Hud {
     this.renderGraphics();
   }
 
+  setEvenLight(on: boolean) {
+    for (const id of ['light-practice', 'light-intention', 'light-torch', 'light-object']) $(id).closest<HTMLElement>('.row')!.hidden = on;
+  }
+
   setPickupPreview(on: boolean) {
     this.pickupPreviewShown = on;
     this.renderGraphics();
@@ -1003,7 +1011,7 @@ export class Hud {
     this.syncRecipesTab(g);
     this.syncControls(g);
     // the screen is the overlay's tab while it is open; otherwise the pause card shows the menu
-    if (g.input.playing && !this.screenOpen) this.menu.enteredPlay();
+    if (g.input.playing && !this.screenOpen && !this.keysTaken) this.menu.enteredPlay();
     this.showTab(this.screenOpen ? this.screenTab : 'menu');
     const menuVisible = !running && !this.tollOpen && !this.sanctuaryOpen && !g.player.dead;
     this.overlay.style.display = menuVisible ? 'flex' : 'none';
@@ -2080,9 +2088,8 @@ export class Hud {
   }
 
   private renderDeath(depth: number, items: readonly ItemDef[], source: string, tier?: Tier) {
-    const cause = tieredCause(source, tier);
     this.deathEl.innerHTML =
-      `<div class="card slate"><h1>${th('death.title')}</h1><p>${th('death.cause', { cause, n: depth })}</p>` +
+      `<div class="card slate"><h1>${th('death.title')}</h1><p>${esc(deathCause(source, depth, tier))}</p>` +
       `<div class="icons">${items.map(i => `<img src="${iconDataUrl(i, 3)}" title="${esc(itemText(i).name)}" alt="">`).join('')}</div>` +
       `${this.completionHtml()}<p class="seed">${th('seed.label', { seed: this.seedText })}</p><button type="button" class="go" data-act="restart">${th(forDevice('death.restart', activeDevice()))}</button></div>`;
   }

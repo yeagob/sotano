@@ -869,7 +869,7 @@ For active practice icons, the owner-approved 48 × 48 rule at the end of this l
 
 **Toll window, "the way down" (issue #224, 2026-11-19):** the notice's finish: the slate with a 2 `--u` `light.gold` accent bar on the left; the title 40 px and the section headings (◆ in `light.gold`), the chosen count (`light.gold`), the ✓ and the Go down / Stay labels 20 px Pixelify Sans; tiles cut by the 1 `--u` chamfer with the 2 px `ink.bevel` bevel. States read by shape: picked = 2 `--u` `light.gold` frame + ✓; cursor = 2 px `bone.paper` frame; both = the gold frame with a 1 `--u` paper frame inside; Go down framed in gold once the count is met, at 50 % while it is not. The cost line is an inset `ink.void` bar with a 1 `--u` `bone.dim` rule.
 
-**Death screen:** background `ui.night` → `ink.void` (vertical); an **ensō** drawn in `bone.paper` (2 `--u` weight) over 1.2 s that closes *almost* fully; "The intention faded" 40 px; the cause phrased with the pattern as agent: "Panic held you on floor 3" (never "Overcome by"); the run's hexagram small with completed stations lit; "Begin again" on a slate button. No blood red.
+**Death screen:** background `ui.night` → `ink.void` (vertical); an **ensō** drawn in `bone.paper` (2 `--u` weight) over 1.2 s that closes *almost* fully; "You stopped dreaming" 40 px; the cause phrased with the pattern as agent: "On floor 3, Panic made you stop dreaming" (never "Overcome by"); the run's hexagram small with completed stations lit; "Begin again" on a slate button. No blood red.
 
 ### 10.3 The run's hexagram
 
@@ -893,7 +893,7 @@ For active practice icons, the owner-approved 48 × 48 rule at the end of this l
 2. No words of a projection aimed at "you": no insults, no mocking laughter, never the player's failures quoted back. Pattern-level glyphs instead.
 3. No panic simulation on the player: no tunnel vision, no screen-wide heartbeat or breathing audio, no distortion, no trembling hands. Panic's danger is mechanical and telegraphed.
 4. Defeat releases, it doesn't wound: shards of light and grey dust, no blood, no gibs, no screams; the player's damage is a short muted vignette.
-5. Death is rest: "The intention faded", the ensō, "Begin again"; the pattern is the agent ("held you").
+5. Death is rest: "You stopped dreaming", the ensō, "Begin again"; the pattern is the agent ("made you stop dreaming").
 6. The hexagram is an image, not a fate.
 7. Darkness is a mood, not a wall: floor plane ≥ OKL 0.12; the room you are in always has a readable light source (lantern minimum).
 8. The HUD stays honest: hearts, counters, threats and crosshair never dissolve, distort or flicker to express a mood. "Fog thickens with Doubt", "HUD fades when you panic", "glitch text for the Critic" are rejected.
@@ -1406,7 +1406,8 @@ The beams and single cubes are the branch's own bough. The pale and shade boughs
 
 - **The light.** The screen whitens to `light.core`, the core of the player's own light, through the Fade's light tone (`Hud.lightLevel`): six steps over eight seconds, each easing in over 0.8 s, so nothing changes faster than one step every 1.33 s (far under 3 Hz, and not a flash: the flash budget is untouched). The card is drawn over it; the HUD goes under it. Meaning: the player becomes the light their intentions were made of.
 - **The rising platform** is the last checkpoint itself, its solar glass in a box with the chunk mesher's baked face shading (1, 0.82, 0.6), unlit. No new colour.
-- **The friends are white** (owner, 2026-11-26): every friend round the player, of every kind, is drawn wholly in `light.core` and glows with it (`FRIEND_WHITE`, `src/render/companion-view.ts`). The ally yellow of the tier work (port/338-projections, `ally.body`) is for the allies in play and is not used in the ending. No tier, no cold, no red. Read: they are turning into the same light as the screen.
+- **The deities keep their colours** (owner, 2026-12-28, #1318): beside the Sun they wear their new models as on their floors, with their material's colour × 1.2 and no emissive. This replaces the white for the deities only.
+- **The other friends are white** (owner, 2026-11-26): every other friend round the player is drawn wholly in `light.core` and glows with it (`FRIEND_WHITE`, `src/render/companion-view.ts`). The ally yellow of the tier work (port/338-projections, `ally.body`) is for the allies in play and is not used in the ending. No tier, no cold, no red. Read: they are turning into the same light as the screen.
 - Not gated in `?gallery` in this change: the friends and the light were not captured; the browser check is owed.
 
 ### 14.10 The bar: converting and killing are one value (build agent, Opus 5.5, 2026-11-26, the owner's ruling in [reviews/polarity.md](../reviews/polarity.md) §5; OWNER to confirm the look)

@@ -81,6 +81,7 @@ function inputs(x: unknown): GenInputs {
   if (o.wallSlideBranchOnly !== undefined) out.wallSlideBranchOnly = bool(o.wallSlideBranchOnly, 'wallSlideBranchOnly');
   if (o.finiteExterior !== undefined) out.finiteExterior = bool(o.finiteExterior, 'finiteExterior');
   if (o.rootsExitAltarBehind !== undefined) out.rootsExitAltarBehind = bool(o.rootsExitAltarBehind, 'rootsExitAltarBehind');
+  if (o.rootsHome !== undefined) out.rootsHome = bool(o.rootsHome, 'rootsHome');
   if (o.lucidUnlocked !== undefined) out.lucidUnlocked = bool(o.lucidUnlocked, 'lucidUnlocked');
   if (o.treeLayout !== undefined) {
     const layout = obj(o.treeLayout, 'treeLayout');
@@ -160,7 +161,9 @@ function things(x: unknown): ThingsPart {
       rewardIds.add(outerRewardId);
     }
     if (p.unexpectedSpent !== undefined && p.unexpectedSpent !== true) bad(w);
+    if (p.hailed !== undefined && p.hailed !== true) bad(w);
     return {
+      ...(p.hailed ? { hailed: true as const } : {}),
       ...(p.unexpectedSpent ? { unexpectedSpent: true as const } : {}),
       ...(outerRewardId !== undefined ? { outerRewardId } : {}),
       type: str(p.type, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), room: int(p.room, w),
@@ -468,7 +471,7 @@ function parseEgo(x: unknown): EgoCheckpoint {
   if (o.steps !== undefined) out.steps=coord(o.steps,0,1000000);
   if (o.position !== undefined) {
     if (!Array.isArray(o.position) || o.position.length !== 3) return bad('ego.position');
-    out.position = [coord(o.position[0], -64, 64), coord(o.position[1], -10, 95), coord(o.position[2], 0, 1024)];
+    out.position = [coord(o.position[0], -64, 64), coord(o.position[1], -10, 95), coord(o.position[2], -2, 1026)];
   }
   if (o.script !== undefined) {
     const script = decodeEgoScript(o.script);
@@ -494,7 +497,7 @@ function parseEgo(x: unknown): EgoCheckpoint {
       if (v === 'dead') clean[k]=v;
       else {
         const a=obj(v,'ego.actor');
-        clean[k]={x:coord(a.x,-64,64),y:coord(a.y,-10,95),z:coord(a.z,0,1024),hp:coord(a.hp,0,10000)};
+        clean[k]={x:coord(a.x,-64,64),y:coord(a.y,-10,95),z:coord(a.z,-8,1032),hp:coord(a.hp,0,10000)};
       }
     }
     out.roster={version:1,slots:clean};

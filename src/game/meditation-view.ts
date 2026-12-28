@@ -6,7 +6,7 @@
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import { palCss } from '../content/palette';
 import {
-  BREATH_KEY, MAX_SITTING_SEC, SECRET_SEQUENCES, SEQUENCE, SEQUENCES, blurbKey, lineKey, nameKey, palOf, partKey,
+  BREATH_KEY, MAX_SITTING_SEC, SECRET_SEQUENCES, SEQUENCE, SEQUENCES, blurbKey, lineKey, nameKey, palOf, partKey, rewardBand,
   type Moment, type Outcome, type PaletteRole, type SceneId, type SequenceId,
 } from '../content/presences/meditations';
 import { MeditationAudio } from '../audio/meditation';
@@ -73,6 +73,11 @@ export function savePrefs(p: Prefs, store: MetaStore = prefsStore) {
   store.write(JSON.stringify({ mute: p.mute, calm: p.calm, voice: p.voice }));
 }
 
+function rewardQuality(outcome: 'complete' | 'quick', rootsChest: boolean): string {
+  const [low, high] = rewardBand(outcome, rootsChest);
+  return t('sanctuary.quality', { range: low === high ? low : `${low}–${high}` });
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -117,6 +122,7 @@ export class MeditationView {
   private wake: { release(): Promise<void> } | null = null;
   /** The app's clock: real time, but no more than a short step per call, so a hidden tab does not count. */
   private clock = new AppClock();
+  private rootsChest = false;
 
   constructor() {
     onLocaleChange(() => { this.key = ''; });
@@ -157,8 +163,9 @@ export class MeditationView {
 
   /** Opens the app. `done` is called once, with the outcome that closed it, the meditation the app was on (its sequence)
    *  and the seconds of every sitting finished in the visit (each at its full length). */
-  show(done: (o: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, random: () => number = () => 0, onAnother?: (finished: SequenceId) => void, secret = false) {
+  show(done: (o: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, random: () => number = () => 0, onAnother?: (finished: SequenceId) => void, secret = false, rootsChest = false) {
     if (this.app) return;
+    this.rootsChest = rootsChest;
     this.mount();
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.app = new MeditationApp(loadPrefs(prefsStore, reduced), random, onAnother, secret);
@@ -371,10 +378,20 @@ export class MeditationView {
     if (app.screen === 'home') {
       const choices = el('div', 'choices');
       const earned = app.earned !== null;
-      choices.append(
-        this.tile('meditate', 'choice', app, el('b', '', t('sanctuary.meditate')), el('span', '', t('sanctuary.meditate.sub'))),
-        this.tile('quick', 'choice', app, el('b', '', t(earned ? 'sanctuary.earned' : 'sanctuary.quick')), el('span', '', t(earned ? 'sanctuary.earned.sub' : 'sanctuary.quick.sub'))),
-      );
+      const choice = (id: 'meditate' | 'quick') => {
+        const label = earned && id === 'quick' ? 'earned' : id;
+        const button = this.tile(id, 'choice', app, el('b', '', t(`sanctuary.${label}`)), el('span', '', t(`sanctuary.${label}.sub`)));
+        if (!earned) {
+          const lights = el('span', 'reward-lights');
+          lights.setAttribute('role', 'img');
+          lights.setAttribute('aria-label', rewardQuality(id === 'meditate' ? 'complete' : 'quick', this.rootsChest));
+          lights.append(t('sanctuary.rewardLabel'), el('i', 'spark'));
+          if (id === 'meditate') lights.append(el('i', 'spark'));
+          button.append(lights);
+        }
+        return button;
+      };
+      choices.append(choice('meditate'), choice('quick'));
       ui.append(this.closeButton('sanctuary.close'), el('i', 'mark'), el('h1', '', t('sanctuary.name')), el('p', 'lead', t('sanctuary.lead')), choices,
         el('p', 'note', t('sanctuary.once')), el('p', 'note', t('sanctuary.note')), this.switches(app), hint('sanctuary.hint'), hint('sanctuary.hint.switches'));
     } else if (app.screen === 'library') {

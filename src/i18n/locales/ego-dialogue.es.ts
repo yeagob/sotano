@@ -4,7 +4,7 @@ export const ES_EGO: EgoNarrationCatalog = {
   title: 'La ilusión de la separación',
   progress: '{n} / {total}',
   continue: 'Hacia la luz',
-  closing: 'Aquí no hacía falta romper nada. Ya puedo soltarlo. La luz es la misma a ambos lados.',
+  closing: 'Aquí no hacía falta romper nada. Ya puedo soltarlo. La luz es la misma a ambos lados del sueño.',
   beats: [
     ['Has recorrido mucho para ponerte tan cerca. Pensé que los pinchos te mantendrían lejos.', '¿Qué harás con este momento?', 'Quedarme aquí.', 'Aquí basta.', 'Mirar alrededor.', 'Hay sitio para mirar.'],
     ['Todo camino empieza antes de que pueda verse adónde lleva.', '¿Qué vuelve posible el primer paso?', 'Un sitio donde apoyar el pie.', 'Algo firme.', 'Un hueco por donde pasar.', 'Algo abierto.'],
@@ -14,7 +14,7 @@ export const ES_EGO: EgoNarrationCatalog = {
     ['Cuando las salas hondas se cerraron detrás de ti, el camino siguió ahí, aunque no lo vieras.', '¿Adónde llevarás la atención?', 'A lo que viene.', 'El siguiente movimiento sigue siendo tuyo.', 'A lo que ya caminé.', 'Puedes mirar la distancia sin desandarla.'],
     ['Llegaste hasta la Sombra y no tuvo que seguir siendo tu enemiga.', '¿Con qué parte te quedas?', 'Dejé de empujar.', 'La sala no se cerró cuando paraste.', 'Me acerqué lo suficiente.', 'De cerca viste algo que quedaba oculto a distancia.'],
     ['Arriba había hielo y abajo fuego. Entre los dos encontraste suelo.', '¿Adónde mirarás ahora?', 'Arriba, hacia el hielo.', 'También hay luz en el hielo.', 'A lo largo del suelo.', 'El suelo puede ser un hilo entre ambos.'],
-    ['Cada pincho me decía que era lo último que me mantenía a salvo. Luego otro decía lo mismo.', '¿Qué ves entre ellos?', 'Algo que se mueve.', 'Puedes mirarlo sin obligarlo a parar.', 'Un hueco.', 'Hasta un hueco pequeño puede bastar.'],
+    ['Quería que siguieras durmiendo. Cada pincho me decía que era lo último que me mantenía a salvo.', '¿Qué ves entre ellos?', 'Algo que se mueve.', 'Puedes mirarlo sin obligarlo a parar.', 'Un hueco.', 'Hasta un hueco pequeño puede bastar.'],
     ['Pensé que tenía que haber un muro entre nosotros para que estuviéramos aquí. Ya no lo encuentro.', '¿Cómo recibirás lo que viene?', 'Con los ojos abiertos.', 'Mira de dónde viene la luz.', 'Respiración a respiración.', 'No hace falta correr detrás de la luz.'],
   ],
   milestones: {

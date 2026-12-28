@@ -24,11 +24,6 @@ export const TORCH_LOW = 0.5;
 
 /** The dressing's own fixed face shade, in the order +X, -X, +Y (top), -Y (bottom), +Z, -Z. */
 export const DRESSING_SHADE: readonly number[] = [0.78, 0.78, 1, 0.42, 0.62, 0.62];
-/**
- * The blocks' face shade (src/world/mesher.ts FACES), same order. A dressing mesh baked with it can be attached to the room
- * light as `baked`, which swaps it for the continuous shade of the bent normal exactly as on the blocks (issue #860).
- */
-export const BLOCK_SHADE: readonly number[] = [0.8, 0.8, 1, 0.5, 0.65, 0.65];
 
 /** Accumulates cubes and flat boxes into one vertex-coloured geometry. Coordinates are the caller's own. */
 /** Boxes in palette colours with a fixed face shade (the dressing's own by default), merged into one geometry. */
@@ -280,7 +275,7 @@ function sanctuaryPendant(room: DressingRoom, world: DressingWorld, group: THREE
 
 /** The opening composition of the Roots (the first look and the turn to the Sanctuary): its fixtures are placed by hand. */
 type SconceMount = { column: number; side: 'z-' | 'z+' };
-const ROOTS_FIXTURES: Record<string, SconceMount[]> = {
+export const ROOTS_FIXTURES: Record<string, SconceMount[]> = {
   'roots-hall': [{ column: 4, side: 'z+' }],
   'roots-gift': [{ column: 6, side: 'z-' }, { column: 9, side: 'z+' }],
   'roots-door': [{ column: 8, side: 'z+' }],
@@ -318,54 +313,7 @@ function animateFlame(mesh: THREE.Mesh, motion: TorchMotion, time: number, dt: n
   (mesh.material as THREE.MeshBasicMaterial).color.copy(ember).lerp(white, motion.heat);
 }
 
-interface CeilingRoot {
-  readonly mesh: THREE.Mesh;
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
-
-/**
- * Small roots held by one ceiling block, so they disappear with their support. Seen from below, only their bottom faces
- * show. They take the blocks' face shade and the room light's baked swap, like the ceiling they hang from, and a ramp a
- * step lighter: with the dressing's darker bottom shade on the ramp's darkest steps, under the room's ambient they read
- * as black specks under the ceiling (issue #860).
- */
-export function ceilingRoot(room: DressingRoom, world: DressingWorld, column: number, row: number, light?: RoomLight): CeilingRoot | undefined {
-  const x = room.x0 + column, z = room.z0 + row;
-  let y = room.y0 + room.height - 1;
-  while (y <= room.y0 + room.height && !world.solid(x, y, z)) y++;
-  if (y > room.y0 + room.height || world.solid(x, y - 1, z)) return;
-  const b = new Batch(BLOCK_SHADE);
-  b.box(x + 0.125, y - 0.125, z + 0.375, x + 0.875, y, z + 0.625, 'mat.rootbark.hi');
-  b.box(x + 0.625, y - 0.3125, z + 0.375, x + 0.8125, y - 0.125, z + 0.5625, 'mat.rootbark.base');
-  b.box(x + 0.25, y - 0.1875, z + 0.5, x + 0.375, y - 0.125, z + 0.75, 'mat.rootbark.hi');
-  const material = solidMaterial();
-  light?.attach(material, true);
-  return { mesh: new THREE.Mesh(b.geometry(), material), x, y, z };
-}
-
-/** A small exposed root and a scattering of earth at the foot of a solid side wall. */
-function rootsAtWall(room: DressingRoom, world: DressingWorld, column: number, light?: RoomLight): CeilingRoot[] {
-  const x = room.x0 + column, z = room.z0, y = room.y0;
-  if (!world.solid(x, y, z - 1) || world.solid(x, y, z) || !world.solid(x, y - 1, z)) return [];
-  const roots: CeilingRoot[] = [];
-  const wall = new Batch();
-  wall.box(x + 0.25, y + 0.0625, z, x + 0.4375, y + 0.6875, z + 0.125, 'mat.rootbark.hi');
-  wall.box(x + 0.4375, y + 0.375, z, x + 0.6875, y + 0.5, z + 0.125, 'mat.rootbark.base');
-  const material = solidMaterial();
-  light?.attach(material);
-  roots.push({ mesh: new THREE.Mesh(wall.geometry(), material), x, y, z: z - 1 });
-  const sediment = new Batch();
-  sediment.box(x + 0.125, y, z + 0.0625, x + 0.5, y + 0.0625, z + 0.4375, 'mat.dirt.dark');
-  sediment.box(x + 0.25, y, z + 0.4375, x + 0.375, y + 0.0625, z + 0.625, 'mat.dirt.base');
-  const floorMaterial = solidMaterial();
-  light?.attach(floorMaterial);
-  roots.push({ mesh: new THREE.Mesh(sediment.geometry(), floorMaterial), x, y: y - 1, z });
-  return roots;
-}
-
-interface FloorDressing { readonly group: THREE.Group; readonly seal?: ReturnType<typeof templeSeal>; readonly lamps: LampView[]; readonly wicks: Wick[]; readonly roots: CeilingRoot[]; readonly world: DressingWorld }
+interface FloorDressing { readonly group: THREE.Group; readonly seal?: ReturnType<typeof templeSeal>; readonly lamps: LampView[]; readonly wicks: Wick[]; readonly world: DressingWorld }
 
 /** Every floor's dressing, under the dungeon's root. A floor is dressed once when it is carved; a new run disposes all. */
 export class RoomDressing {
@@ -384,7 +332,6 @@ export class RoomDressing {
     let seal: ReturnType<typeof templeSeal> | undefined;
     const lamps: LampView[] = [];
     const wicks: Wick[] = [];
-    const roots: CeilingRoot[] = [];
     this.light?.setFloor(floor, rooms.map(r => ({
       id: r.id, floor, centralTemple: r.template === 'central-temple', x0: r.x0, z0: r.z0, x1: r.x0 + r.w, z1: r.z0 + r.d, y0: r.y0, y1: r.y0 + r.height,
     })));
@@ -401,16 +348,6 @@ export class RoomDressing {
           const lamp: LampPlace = {x: room.x0 + 21 + side * 16, y: room.y0 + 3,
             z: room.z0 + 12 + dz, side: side < 0 ? 'x-' : 'x+'};
           wicks.push(rootsSconce(lamp, room.id, group, this.light, dz + side));
-        }
-      }
-      if (floor === 0 && (room.template === 'roots-hall' || room.template === 'roots-gift')) {
-        for (const [column, row] of [[2, 1], [room.w - 3, room.d - 2]]) {
-          const root = ceilingRoot(room, world, column!, row!, this.light);
-          if (root) { roots.push(root); group.add(root.mesh); }
-        }
-        for (const root of rootsAtWall(room, world, room.template === 'roots-gift' ? 9 : 5, this.light)) {
-          roots.push(root);
-          group.add(root.mesh);
         }
       }
       const panels = wallPanels.get(room.id) ?? [];
@@ -437,7 +374,7 @@ export class RoomDressing {
       group.add(new THREE.Mesh(tiles.geometry(), moss));
     }
     this.group.add(group);
-    this.floors.set(floor, { group, seal, lamps, wicks, roots, world });
+    this.floors.set(floor, { group, seal, lamps, wicks, world });
   }
 
   /** Derive the first still frame from the current room and support states without advancing the flame clock. */
@@ -458,9 +395,6 @@ export class RoomDressing {
     if (this.rootCheck <= 0) {
       this.rootCheck = 0.2;
       for (const floor of this.floors.values()) floor.seal?.refresh();
-      for (const { roots, world } of this.floors.values()) for (const root of roots) {
-        root.mesh.visible = world.solid(root.x, root.y, root.z);
-      }
     }
     for (const f of this.floors.values()) this.unhang(f);
     const shaded = !!this.light?.enabled;

@@ -53,6 +53,15 @@ export class LandingMenu {
     if (this.inSection) this.home();
   }
 
+  set awake(on: boolean) { this.overlay.classList.toggle('awake', on); }
+
+  title() {
+    this.entered = false;
+    this.overlay.dataset.phase = 'title';
+    this.refresh();
+    this.home();
+  }
+
   home() {
     this.history = [];
     this.show('home');

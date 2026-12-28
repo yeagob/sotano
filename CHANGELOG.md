@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.7.0 · 2026-12-28](#070--2026-12-28)
 - [0.6.1 · 2026-12-27](#061--2026-12-27)
 - [0.6.0.f3 · 2026-12-25](#060f3--2026-12-25)
 - [0.6.0.f2 · 2026-12-25](#060f2--2026-12-25)
@@ -78,6 +79,217 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.7.0 · 2026-12-28
+
+### #1320 — Manifest digs less, and shows percentages
+
+- **Manifest gives +100% digging (src/content/items/manthinketh.ts)**: it was +300%. Strength +50%, shot speed +50% and 25% less projectile drop stay the same.
+- **Its four changes read as percentages (src/game/practice-card.ts)**: in its description and in the inventory, in English and Spanish. The pickup card still shows the previous and the new value of each stat.
+
+Issue: https://github.com/yeagob/sotano/issues/1320
+
+#### Deployment notes
+
+No deployment action required. The seed, the generation and existing saves do not change. Runs that already hold Manifest get the new digging value when they continue.
+
+### #1318 — The deities beside the Sun wear their own colours
+
+- **The deities that rise with you to the Sun use their new models, colours and movements, a little brighter, instead of a white glow** (`src/render/companion-view.ts`).
+
+Issue: https://github.com/yeagob/sotano/issues/1318
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1317 — The last cave fights back
+
+- **Projections hunt you (src/ego/projection-hunt.ts)**: in the cave below the Shadow they notice you from 32 blocks, come for you and cut your way.
+- **More kinds, and some shoot (src/ego/native-projections.ts)**: fourteen kinds instead of eight. Inner Critic, The Tribunal and Diogenes shoot where you are running to, and Panic bursts.
+- **The Ego has 10,000 points of life (src/ego/separation-encounter.ts)**: it heals 20 a second, twice as much each time its life halves, and cannot be finished off.
+- **Negative bombs in the Ego zone (src/game/game.ts)**: they can be placed in the tunnel and the arena; positive ones cannot.
+
+Issue: https://github.com/yeagob/sotano/issues/1317
+
+#### Deployment notes
+
+No deployment action required. Runs saved inside the cave continue with the same places, health and releases; the kind of projection in each place can change.
+
+### #1315 — The beings of imagination transcend
+
+- **Positive intentions no longer make the thirteen beings of imagination bigger: three of them turn a being into its crystalline Prisma form, and the third can give its gift, once** (`src/entities/growth.ts`, `src/render/transcendence.ts`).
+- **A fourth positive intention lets the being go: it dissolves into light and rises** (`src/entities/enemies.ts`).
+- **Negative intentions take the being a step back and show its hurt face; three of them still release it.**
+
+Issue: https://github.com/yeagob/sotano/issues/1315
+
+#### Deployment notes
+
+No deployment action required. The save format does not change: a being fully grown in an earlier run loads in its evolved form, with its gift already spent.
+
+### #1312 — Compare Sanctuary rewards at a glance
+
+- **Sanctuary (src/game/meditation-view.ts)**: Two lights for meditation and one for the quick reward show which choice offers a stronger practice.
+
+Issue: https://github.com/yeagob/sotano/issues/1312
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1311 — Roots rewards keep their starting strength
+
+- **Roots mastery (src/content/tables/roots-mastery.ts)**: the starting rewards remain until real mastery exceeds 15, then grow with the usual progression.
+- **World generation 67**: older runs wake at the foot of the giant tree with supported belongings and progress; their world is rebuilt.
+
+#### Deployment notes
+
+The world generator moves to version 67. Existing runs migrate on Continue or import, and the original stays untouched until the new run is saved.
+
+### #1307 — Safe unexpected bomb copies
+
+- **Be Open to the Unexpected (src/content/items/serendipity.ts)**: duplicated bombs now appear as ordinary pickups instead of lit bombs.
+
+Issue: https://github.com/yeagob/sotano/issues/1307
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1305 — Luck favours your build
+
+- **Chests follow your build (src/items/build-luck.ts)**: when you are growing a build of bombs, meals, potions, destruction, force or fire rate, room chests and Sanctuary chests have a 10% chance to give a practice of that family, with the same stars. Each point of luck adds 5 points, up to 50%.
+
+Issue: https://github.com/yeagob/sotano/issues/1305
+
+#### Deployment notes
+
+No deployment action required. The seed, the generation and existing saves do not change.
+
+### #1299 — Lighter, clearer play on mobile
+
+- **Even light on mobile (src/render/room-light.ts)**: on touch devices, rooms and pits below ground have one low, comfortable ambient light in place of deep shade and torch light. PC keeps its light.
+- **Mobile graphics options (src/game/hud.ts)**: the light switches that have no effect on mobile are hidden there.
+
+Issue: https://github.com/yeagob/sotano/issues/1299
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1292 — Older runs wake at the foot of the giant tree
+
+- **Where an older run wakes (src/game/game.ts, src/world/tree-wake.ts)**: with the new world generation, a run of an earlier version wakes on the grass at the foot of the giant tree, facing its door, with its belongings and progress, and with the way down to the Roots open.
+- **Achievements (src/game/game.ts)**: that arrival gives only the one for reaching the surface. Those of the crown and the clouds have to be earned, and the ones already earned stay.
+
+Issue: https://github.com/yeagob/sotano/issues/1292
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1291 — Tier 4 practices are welcomed
+
+- **A light, a gesture and a sound of their own the first time you see a Tier 4 practice (src/game/tier-four.ts)**: golden roots for the body and the will, a breath of light for the mind, a leap with open hands for the emotions and the miracles. Once for each practice, also after Continue, and gentler with reduced motion.
+- **Taking a Tier 4 practice has its own sound (src/audio/sfx.ts)**: the end of the original sample «nebulosa».
+
+Issue: https://github.com/yeagob/sotano/issues/1291
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1290 — New sounds for practices, achievements and objects
+
+- **Practices sound by tier (src/audio/sfx.ts, src/game/game.ts)**: a different recording for Tiers 1, 2 and 3, and a singing bowl together with «nebulosa» for Tier 4.
+- **Achievements sound like the place where they are earned**: one melody on the surface, another in the roots.
+- **Taking an object** has a new wooden sound.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1290 — The ascent with an allied boss has its own sound
+
+- **Rising to the floor above in an allied boss's current (src/audio/sfx.ts, src/game/game.ts)** plays the original recording «expansion», and its hit lands on the arrival. Stepping out of the current early fades it out.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1289 — Lava surrounds the last cave
+
+- **Two blocks, then lava (src/world/ego-cave.ts)**: the floor, the ceiling and the four walls of the cave below the Shadow are two diggable blocks thick, with lava behind them instead of bedrock.
+- **Breaches let the lava in (src/ego/lava-flow.ts)**: it falls from the ceiling and the walls and rises through holes in the floor. A block placed in the breach stops it.
+- **Lava in the cave behaves as elsewhere (src/game/game.ts)**: you swim in it, and it burns you, projections and loose cubes.
+
+Issue: https://github.com/yeagob/sotano/issues/1289
+
+#### Deployment notes
+
+No deployment action required. Runs saved inside the cave continue, with lava where the old third layer was dug.
+
+### #1288 — Requiem CADE, the original song
+
+- **The Ego cave has its song (src/audio/music.ts)**: Requiem CADE, by Santiago and Anxo, starts on entering the cave and loops until the encounter is resolved.
+- **The climb to the Sun follows the song (src/audio/song-chain.ts)**: each checkpoint opens a block; arriving in time links the next one on the beat, arriving late lets it fade until the next checkpoint. The meditation voices speak over it.
+
+Issue: https://github.com/yeagob/sotano/issues/1288
+
+#### Deployment notes
+
+- No configuration needed: the 18 song blocks ship in `public/audio/requiem/`.
+- Verify: enter the Ego cave and hear the song from its first beat.
+
+### #1287 — The dream's home
+
+- **Floor 0 has a new look (src/render/home-dressing.ts)**: the rooms of the Roots are now a lived-in home.
+- **The tutorial was changed.** A first run learns the basics inside the rooms.
+- **Three chalk arrows stay (src/render/chalk-lessons.ts)**: later runs keep the first room's yellow arrows toward the first meditation.
+- **Saves (src/game/meta.ts)**: the save record goes to version 4. Older saves and runs under way keep their place.
+
+Issue: https://github.com/yeagob/sotano/issues/1287
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1286 — The words of the dream
+
+- **New words (src/i18n/locales)**: the death screen says what made you stop dreaming; updated texts in one encounter and at the end of the game, in English and Spanish.
+- **The light clears after the ending (src/game/game.ts)**: in the isolated Ego test, the screen no longer stays bright while a new run plays behind it.
+- **After the ending (src/game/morning.ts)**: a short new scene follows the last words, and the game returns to the menu instead of starting a run by itself. Any key skips it.
+- **The menu remembers (src/render/menu-light.ts)**: it changes for ever once the game has been completed, also for saves that had already done it.
+
+Issue: https://github.com/yeagob/sotano/issues/1286
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1285 — The dream's opening cinematic
+
+- **Falling asleep (src/game/dream-intro.ts)**: a first-person opening plays each time the page loads, just before the menu. A mother says good night, the eyes close, and the dream begins on the song's hit. If the browser blocks sound, a Start button opens the eyes, with a speaker under it that turns the sound on and off.
+- **The guided walk (src/game/vigil-lap.ts)**: the night light wakes as Morpheus, shows the home, with little decoration, and the way down, and explains that a finished meditation gives a reward twice as powerful as the quick one. It also says that breaking the crates gives rewards. The guide leaves down the hole, and the walk ends in the menu, which asks where to continue the dream.
+- **The way down on phones (src/render/room-light.ts)**: its hole is dark again in the even light of mobile.
+- **The screen stays lit (src/game/screen-awake.ts)**: a phone no longer dims during the opening.
+- **Skip at once (src/input/input.ts)**: any key, mouse button, controller button or touch ends it, and that press does nothing else.
+- **Voices and subtitles (src/audio/dream-audio.ts)**: in English and Spanish. The voices follow the effects volume, and the song, a cut of "Requiem CADE", follows the music's. With reduced motion the view holds still.
+
+Issue: https://github.com/yeagob/sotano/issues/1285
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1258 — Every heart plays the approved pickup sound
+
+- **One heart sound for all seven kinds (src/audio/sfx.ts, src/game/game.ts)**: red, blue, black, stone, blood, star and berserker hearts open with the approved pickup cue, each on its own notes; the special ones add their own signature right after it. Bombs and keys keep their sounds.
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.6.1 · 2026-12-27
 

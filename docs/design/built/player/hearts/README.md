@@ -32,7 +32,7 @@ Part of [the player](../README.md). Health itself (points, quarters, invulnerabi
 | Red | the rest (about 65 % to 82 %) |
 
 - **The look.** Gold on brown tones with light around each rare heart (a soft halo on the pickup), following the art guide. The art ruling is in [DECISIONS.md](../../../../art/DECISIONS.md).
-- **Feedback.** Every kind has its own pickup sound, a burst in its colour and a toast that says what it does; losing an extra heart bursts and toasts too.
+- **Feedback.** Every kind opens with the shared heart pickup sound, followed by its own signature where it has one (#1258), a burst in its colour and a toast that says what it does; losing an extra heart bursts and toasts too.
 
 Code: `src/entities/hearts.ts` (the rules and numbers), `src/content/tables/hearts.ts` (the chance ranges and the roll), `src/content/heart-art.ts` (the look), `src/game/game.ts` (`collectHeart`, `updateHearts`, the damage pipeline), `src/game/hud.ts` (the drawn hearts, the star glow and the berserker frame), `src/audio/sfx.ts` (`sfxHeart`, `starTheme`, `setEcho`).
 

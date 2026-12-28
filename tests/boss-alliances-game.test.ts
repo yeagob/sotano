@@ -53,7 +53,8 @@ vi.mock('../src/input/touch', async () => (await S())());
 vi.mock('../src/input/fullscreen-button', async () => (await S())());
 vi.mock('../src/game/hud', async () => (await S())());
 vi.mock('../src/realms/spinner', async () => (await S())());
-vi.mock('../src/audio/sfx', async () => (await S())());
+const { ascend, ascendCut } = vi.hoisted(() => ({ ascend: vi.fn(), ascendCut: vi.fn() }));
+vi.mock('../src/audio/sfx', async () => (await S())({ sfxWorld: new Proxy({}, { get: (_t, k) => k === 'ascend' ? ascend : k === 'ascendCut' ? ascendCut : () => {} }) }));
 vi.mock('../src/audio/music', async () => (await S())());
 vi.mock('../src/audio/meditation', async () => (await S())());
 vi.mock('../src/audio/meditation-voice', async () => (await S())({ clipUrl: () => '' }));
@@ -179,20 +180,28 @@ describe('Beginning the Ascent (#1136)', () => {
     live.noteBossCurrentArrival(top - .1);
     expect(ascents).not.toHaveBeenCalled();
 
+    expect(ascend).not.toHaveBeenCalled();
     const bottom = floorY(1);
     setBody(x, bottom, true);
     live.liftWind();
+    live.liftWind();
+    expect(ascend).toHaveBeenCalledTimes(1);
+    expect(ascendCut).not.toHaveBeenCalled();
     expect(live.ridingLift).toBe(1);
     expect(g.player.body.vy).toBe(7);
     expect(recordOf(store).achievements['climb.boss-current']).toBeUndefined();
     setBody(x + hole.size + 1, bottom + 1, false);
     live.liftWind();
     expect(live.ridingLift).toBeNull();
+    expect(ascendCut).toHaveBeenCalledTimes(1);
     expect(ascents).not.toHaveBeenCalled();
 
     // Enter the real dug shaft from its foot. No direct teleport to the upper landing for the positive case.
     setBody(x, bottom, true);
-    for (let i = 0; i < 250 && g.player.body.y < top; i++) g.step();
+    let rideSteps = 0;
+    for (; rideSteps < 250 && g.player.body.y < top; rideSteps++) g.step();
+    expect(rideSteps / 60).toBeGreaterThan(2.1);
+    expect(rideSteps / 60).toBeLessThan(2.5);
     expect(bandOf(g.player.body.y)).toBe(0);
     expect(g.player.body.y).toBeGreaterThanOrEqual(top);
     expect(ascents).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ from: 1, to: 0 }));
@@ -200,6 +209,8 @@ describe('Beginning the Ascent (#1136)', () => {
     expect(earned).toBeGreaterThan(0);
     expect(recordOf(store).achievements['climb.surface']).toBeUndefined();
     g.step();
+    expect(ascend).toHaveBeenCalledTimes(2);
+    expect(ascendCut).toHaveBeenCalledTimes(1);
     expect(ascents).toHaveBeenCalledTimes(1);
     expect(recordOf(store).achievements['climb.boss-current']).toBe(earned);
   });
@@ -505,12 +516,15 @@ describe('the connected Ego route', () => {
     expect(live.egoPhase.phase).toBe('cave');
     expect(live.egoEnemies.list.length).toBeGreaterThan(0);
     expect(live.egoRuntime.allowsIntention('positive')).toBe(false);
-    expect(live.egoRuntime.allowsBomb()).toBe(false);
+    expect(live.egoRuntime.allowsBomb('positive')).toBe(false);
+    expect(live.egoRuntime.allowsBomb('negative')).toBe(true);
+    live.player.bombs=7;
     const b=live.player.body;b.z=35.5;b.onGround=true;
     const cave=g.snapshot()!;
     const restored=decodeRunSnapshot(encodeRunSnapshot(cave));
     expect(restored?.ego?.position?.[2]).toBe(35.5);
     expect(restored?.ego?.phase).toBe('cave');
+    expect(restored?.player.bombs).toBe(7);
     expect(restored?.rooms.depth).toBe(9);
     const next=await world(memoryStore());
     expect(next.g.resume(restored!)).toEqual({ok:true});

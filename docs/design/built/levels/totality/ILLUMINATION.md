@@ -35,7 +35,7 @@ The timings are written once, in `ASCENSION` (`src/sky/totality/ascension.ts`): 
   - Then the first friend of each other kind, one kind every 1.5 seconds: a projection, a mended ally, a creature, a boss.
   - Then more and more as the player climbs, until the space is full: 40 at most, every friend shown once the player is 85 % of the way from the first checkpoint to the last. A fall takes no friend away.
 - **How they move.** Each friend has its own place on four rings round the player, from 5 to 10 blocks away, a little above or below. They follow the player smoothly: across at one rate, and up and down each at its own slower rate, so none stays at the player's exact height and they lag behind a jump and catch up after. Each newcomer starts three blocks below its place and rises into it. They face the player and sway slowly. They are seen and never touched: no body, no collision, nothing to hit.
-- **How they look.** Every friend is white (owner, 2026-11-26): its own model, with no tier, every part of it drawn in the light's core white and lit from inside by the same white, whatever its kind. The ally yellow belongs to the allies in play, not to the ending. They are becoming the light the screen turns into. A boss is drawn at half size and a deity at six tenths, so the rings hold them.
+- **How they look.** The deities wear the same model, colours and poses as on their own floors, a fifth brighter and with no inner glow (owner, 2026-12-28, #1318). Every other friend is white (owner, 2026-11-26): its own model, with no tier, every part of it drawn in the light's core white and lit from inside by the same white, whatever its kind. The ally yellow belongs to the allies in play, not to the ending. They are becoming the light the screen turns into. A boss is drawn at half size and a deity at six tenths, so the rings hold them.
 - **How they sound.** When the first friend of a kind appears, one of the meditations the player has heard plays its chime: the bells that open each of its parts. A meditation is heard once it has been sat to the end in this run, or its achievement is earned. They play in turn, one per kind. When the player has heard none yet, a soft Sanctuary bell plays instead.
 
 ## 3a. The meditations of the ascent (issue #380)
@@ -43,10 +43,10 @@ The timings are written once, in `ASCENSION` (`src/sky/totality/ascension.ts`): 
 From the same moment the friends begin (the first checkpoint), the sky and the sound run one cycle of 40-second blocks: the starry sky, then the six meditations in the Sanctuary's order (Grounding, Gratitude, Visualization, Box Breathing, Self-Compassion, Listening to the River), and again. The cycle runs on the ascent's own clock (it holds while the game is paused or the player is out of Totality) and never reads the seed, so every run gives the same cycle.
 
 - **The sky.** A meditation's block shows its background as the sky: its three stops (`med.<id>.high` at the zenith, `mid` on the horizon, `deep` below) on a low dome round the eye, drawn behind everything; the fog melts into its horizon and the stars dim to 40 %. The starry block is the strata's own sky. Each block cross-fades from the one before over its first 4 seconds.
-- **The sound.** The block's music and ambience are the meditation's own synthesised sound (MEDITATION-APP.md §7), rising over the same 4 seconds while the block before fades. Its reflections are spoken as game audio, no text: one guidance line of each part, in the parts' order (the first loop the first lines, the next loop the next ones), the first due 5 s into the block and each next one 6 s later, never sooner than 1.5 s after the one before ended, none begun after 31 s. The music is lowered while a line is spoken.
-- **The friends' chimes** (§3) still play as friends appear, a quieter layer on top (0.45 of the app's level, against 0.85 for the block's music and 0.6 while a line is spoken).
+- **The sound (#1288).** Requiem CADE plays under the voices in place of the meditation's synthesised music, one block of the song per checkpoint ([music rules](../../feel/music/RULES.md#requiem-cade-1288)). A block's reflections are spoken as game audio, no text: one guidance line of each part, in the parts' order (the first loop the first lines, the next loop the next ones), the first due 5 s into the block and each next one 6 s later, never sooner than 1.5 s after the one before ended, none begun after 31 s. The music is lowered while a line is spoken.
+- **The friends' chimes** (§3) still play as friends appear, a quieter layer on top (0.45 of the app's level, against 0.85 of the music bus for the song and 0.6 while a line is spoken).
 - **Muted.** With the Sanctuary's sound off, the blocks and the friends' chimes are silent; the sky still turns. The Sanctuary's voice switch does not apply here: the ascent speaks.
-- **The end.** When the rise into the Sun begins, no new block or line begins, the backgrounds clear over 4 s. Both alternating meditation players and companion chimes quiet down; the track has a 1.9 s release. The current reflection can finish naturally in the first 1.65 s; any remaining voice fades over 0.5 s. The first new bell enters at 2.5 s, after this sound handoff.
+- **The end.** When the rise into the Sun begins, no new block or line begins, the backgrounds clear over 4 s. The song and companion chimes quiet down; the song has a 1.9 s release. The current reflection can finish naturally in the first 1.65 s; any remaining voice fades over 0.5 s. The first new bell enters at 2.5 s, after this sound handoff.
 
 Code: `src/game/ascent-blocks.ts` (the cycle, timings in `ASCENT_BLOCKS`), `src/sky/render/meditation-sky.ts` (the dome), wired in `src/game/game.ts` (`beginAscentBlocks`, `ascentAtmosphere`). Tests: `tests/ascent-blocks.test.ts`. Not yet heard or seen on a device.
 
@@ -73,9 +73,31 @@ action and no early skip that can bypass the text or re-award the achievement.
 The return button appears after the final line has had time to be read. Keyboard and gamepad
 confirm it; mouse and touch have their own 44-pixel button. The translated lines are announced
 as they appear. Narrow and landscape devices use the same content, with line wrapping.
+
+Confirming “Open your eyes” clears the page and writes “Congratulations, you have awakened.” (“Felicidades, has despertado.”) on the light (owner, 2026-12-28).
+After 3 seconds, or on another confirm, the run ends and the waking begins.
+
+### The waking (owner, 2026-12-28)
+
+20.4 seconds, on every arrival in the Sun, Platinum included. Any key, button or touch skips it to the menu.
+
+| Seconds | What the player sees |
+|---|---|
+| 0.5 to 2.6 | The eyes open from the light: the bedroom of the opening, by day, with the shelf where Morpheus was empty |
+| 3.5 to 7 | One blink, and a look at the window, with the morning in it |
+| 6.4 to 14.8 | The bedroom comes apart block by block, from the ceiling down, and behind it is the cosmos |
+| 8.6 to 18.4 | The view rises through the stars toward a light above, until everything is light |
+| 18.8 to 20.4 | The light clears into the menu |
+
+With reduced motion the room and the cosmos change places under the light, with no rise.
+
 ## 5. The end of the run
 
-Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the player acknowledges the epilogue, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. The Roots' book page advances at the start of the next run, as it does after any run. On an ordinary completion nothing follows the epilogue inside the Sun.
+Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the player acknowledges the epilogue, the run ends: the next run is built behind the waking, and the menu opens over it as on a page load. Nothing starts until the player chooses. The Roots' book page advances at the start of the next run, as it does after any run. On an ordinary completion nothing follows the epilogue inside the Sun.
+
+**The menu, for ever.** Once "Turned to Light" is earned, a light comes in from above on the title: a shaft in the start room, with motes in it, and a glow at the top edge of the title and the pause card. It reads the achievement, so it is there after a reload, in every later run, and for saves that ended the game before it was built. It fades out when play begins.
+
+Code: `src/content/morning.ts` (timing), `src/game/morning.ts` (the scene over the game), `src/render/dream-bedroom.ts` (its day), `src/render/crumble.ts`, `src/render/cosmos.ts`, `src/render/menu-light.ts`, `Game.wakeInBed`, `Game.lightMenu`. Tests: `tests/morning.test.ts`.
 
 ## 6. The achievement
 

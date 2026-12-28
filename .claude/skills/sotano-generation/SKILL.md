@@ -1,11 +1,13 @@
 ---
 name: sotano-generation
-description: What to do every time The Roots raises its world generation version (GEN_VERSION in src/core/seed.ts). Use it EVERY time a change makes the same seed build a different world - terrain, floors, rooms, landmarks, tree, sky, homes, chest or pedestal reservations, practice pools and their weights - every time someone asks whether a change needs a new generation, and every time a release carries one. Covers when to raise it, how to reserve the number, the gate, the seeds, and the owner's rule that older runs are never lost - they wake in the clouds, above the new world. Also use sotano-persistence, sotano-levels, sotano-docs and changelog.
+description: What to do every time The Roots raises its world generation version (GEN_VERSION in src/core/seed.ts). Use it EVERY time a change makes the same seed build a different world - terrain, floors, rooms, landmarks, tree, sky, homes, chest or pedestal reservations, practice pools and their weights - every time someone asks whether a change needs a new generation, and every time a release carries one. Covers when to raise it, how to reserve the number, the gate, the seeds, and the owner's rule that older runs are never lost - they wake at the foot of the giant tree, in the new world. Also use sotano-persistence, sotano-levels, sotano-docs and changelog.
 ---
 
 # The Roots generation skill
 
-**The owner's rule (2026-12-26, #1283):** a new generation never costs a player their run. Every saved run from an earlier generation opens in the new world. Its player wakes in the sky, on the clouds, with everything that can be kept. What lies below is rebuilt. That is their run from then on. It is a wink to those who live through the development, and we do the same at every raise.
+**The owner's rule (2026-12-26, #1283):** a new generation never costs a player their run. Every saved run from an earlier generation opens in the new world. Its player wakes on the grass at the foot of the giant tree, with everything that can be kept. The world is rebuilt. That is their run from then on. It is a wink to those who live through the development, and we do the same at every raise.
+
+**Where they wake (2026-12-27, #1292):** generation 66 woke its players in the clouds, once, as an exceptional gift. From generation 67 on (`TREE_WAKE_GENERATION` in `src/world/tree-wake.ts`) they wake at the foot of the tree. The arrival never gives the achievements of the crown or the clouds. Reaching the surface gives its own, and everything already earned stays.
 
 This replaces the part of #944 that refused older saved runs. The rest of #944 stands: the game keeps one generator, and every seed link opens with the current one.
 
@@ -36,7 +38,7 @@ Gather the changes of one release under one raise. When unsure, compare the same
 4. Update the pins in `tests/rng.test.ts` and the tests that name the number. If a golden digest changes and your change does not explain it, stop: something else moved.
 5. Add the generation to `docs/architecture/RNG.md`: what changes, which forks it uses, and what stays the same.
 
-## 4. Older runs wake in the clouds
+## 4. Older runs wake at the foot of the tree
 
 The migration already exists and does not name any generation: `migrateRun` in `src/save/run-migrate.ts`. Normally a raise needs a new fixture and a review of the table, not new code. The rules and their limits are in [RUN-SAVE §9.4](../../../docs/design/not-built/progression/RUN-SAVE.md). At every raise:
 
@@ -48,21 +50,21 @@ The migration already exists and does not name any generation: `migrateRun` in `
 4. **Retired content.** An id that no longer exists drops only that piece, never the run.
 5. **Nothing twice.** A rebuilt world must not hand out again a unique practice, a Covenant piece, a boss reward or a once-per-run gift that the run already has.
 6. **Safety.** The original bytes stay untouched until the new run is built and saved. If anything fails, the old run stays protected, and it is never deleted. A run from a newer build stays read-only.
-7. **The welcome.** The player wakes in the current cloud sanctuary, or in the first one, and reads one short card, once. Reuse it. Change the words only if the owner asks.
-8. **The way down.** The descent from the ground to the Roots is open in every migrated run, as a gift for that run only, even when the save has not unlocked it (owner, 27 Dec 2026). `migrateRun` sets `inputs.staircase`; never write `meta.staircase`. Check that they can go down to the new world, and that Continue works both in the clouds and below.
+7. **The welcome.** The player wakes on open grass in front of a door of the trunk, facing the tree, and reads one short card (`wake.tree.*`), once. `treeWakeView` (`src/world/tree-wake.ts`) looks for firm ground with a clear way to the door; if a new world leaves none, the rebuild fails and the old run stays protected, so check it at every raise that touches the surface or the tree. Reuse it. Change the words only if the owner asks.
+8. **The way down.** The descent from the ground to the Roots is open in every migrated run, as a gift for that run only, even when the save has not unlocked it (owner, 27 Dec 2026). `migrateRun` sets `inputs.staircase`; never write `meta.staircase`. Check that they can walk into the tree and go down, and that Continue works both at the tree and below.
 
 An imported file with an older run follows the same path. Runs that a past build already deleted cannot come back: never promise them.
 
 ## 5. Check it
 
-- `npm run typecheck`, then `tests/rng.test.ts`, `tests/deep-pacing.test.ts`, the save tests (`tests/save-*.test.ts`), the migration tests, and the tests of what you changed. Then the full suite. The migration tests are `tests/save-old-runs.test.ts` (each fixture, unknown ids, broken bytes, failed write, files) and `tests/save-old-runs-game.test.ts` (whole game: the clouds, the way down, nothing twice).
+- `npm run typecheck`, then `tests/rng.test.ts`, `tests/deep-pacing.test.ts`, the save tests (`tests/save-*.test.ts`), the migration tests, and the tests of what you changed. Then the full suite. The migration tests are `tests/save-old-runs.test.ts` (each fixture, unknown ids, broken bytes, failed write, files) and `tests/save-old-runs-game.test.ts` (whole game under generation 66, set only inside the test: the clouds, the way down, nothing twice) and `tests/save-old-runs-tree.test.ts` (whole game under the current generation: the tree, the way down, the achievements, nothing twice). The cloud tests are history: leave them on 66.
 - The same seed before and after: only what you meant to change is different.
-- In the real browser, with the dev server running: `ROOTS_URL=<its address> node scripts/cloud-wake-check.mjs tests/fixtures/old-runs/g<number>-deep.rootsave`. It presses Continue, reads the card, reloads, goes down, reloads and continues, on desktop and phone. Look at its captures.
+- In the real browser, with the dev server running: `ROOTS_URL=<its address> node scripts/cloud-wake-check.mjs tests/fixtures/old-runs/g<number>-deep.rootsave`. Add `GEN=67` to try a generation before raising it. It presses Continue, reads the card, reloads, goes down, reloads and continues, on desktop and phone. Look at its captures.
 - A failed write and a corrupt save leave the old bytes as they were.
 
 ## 6. Tell people
 
-- The changelog fragment names the new generation and says that runs in progress wake in the clouds, with what is kept and what is rebuilt.
+- The changelog fragment names the new generation and says that runs in progress wake at the foot of the giant tree, with what is kept and what is rebuilt.
 - Tell the owner before the release that it carries a new generation. The owner decides when it goes out.
 - If the release has a [news item](../sotano-news/SKILL.md), propose a line about it.
 
@@ -74,6 +76,6 @@ An imported file with an older run follows the same path. Runs that a past build
 - [ ] Pins updated, with no unexplained digest.
 - [ ] The kept and rebuilt table reviewed, new fields and retired ids included.
 - [ ] Nothing unique can be collected twice.
-- [ ] Clouds, card, way down and Continue seen in the browser.
+- [ ] Tree, card, way down and Continue seen in the browser.
 - [ ] RNG.md, RUN-SAVE.md and the changelog updated.
 - [ ] The owner knows that the release carries a new generation.

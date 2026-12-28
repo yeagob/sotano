@@ -80,7 +80,7 @@ import { DEITIES } from '../src/sky/creatures/deities';
 import { Rng } from '../src/core/rng';
 import { AIR, MAT } from '../src/content/materials';
 import { POTIONS, type PotionId } from '../src/content/potions';
-import { ROOM_ID_STRIDE, inRoomSpace, type RoomInfo } from '../src/world/floor';
+import { ROOM_ID_STRIDE, SURFACE_Y, inRoomSpace, type RoomInfo } from '../src/world/floor';
 
 type Any = any; // the tests reach the Game's private parts, as the other game tests do
 
@@ -370,7 +370,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(Math.hypot(w.emerge[0] - b.x, w.emerge[1] - b.z)).toBeCloseTo(24);
   });
 
-  it('imports a v50 file: its progress merges and its run wakes in the clouds of the current generation (#1283)', T, async () => {
+  it('imports a v50 file: its progress merges and its run wakes at the foot of the tree of the current generation (#1292)', T, async () => {
     const { readFileSync } = await import('node:fs');
     const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v50.rootsave'));
     if (!decoded.ok) throw Error('historical fixture must decode');
@@ -383,7 +383,8 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(applyImport(step, { game: first.g, metaStore: store, autosave: first.autosave, runUnderWay: false })).toEqual({ run: step.run });
     expect(await resumeSaved(step.run!, { game: first.g, autosave: first.autosave, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
     expect(first.g.seedLabel).toMatch(new RegExp(`v${GEN_VERSION}$`));
-    expect((first.g as Any).realm).toBe('sky');
+    expect((first.g as Any).realm).toBe('dungeon');
+    expect(first.g.player.body.y).toBe(SURFACE_Y + 1);
     await first.autosave.flush();
     expect((await runs.read())!.header).toMatchObject({ genVersion: GEN_VERSION, runId: step.run!.header.runId });
   });

@@ -3,8 +3,7 @@
 // when the Roots are carved (package C2), the crate chance reads its factor, and the achievement notice
 // reads the gain lines of the new level (`gainsAt`).
 //
-// Every step is kept at higher levels on the base table. The current curve gives levels 0 to 3 a temporary
-// level-15 reward package (#941). Two kinds of step (issue #902): the unlocks (the extra
+// Two kinds of step (issue #902): the unlocks (the extra
 // practices, the chest draws, the call, the altar, the second Sanctuary) sit at fixed levels; the counted loot
 // (keys, bombs, hearts, free chests) and the crate factor follow `masteryCurve`, strong for ten levels and then
 // slower and slower up to 100.
@@ -83,14 +82,16 @@ export const ROOTS_LOOT_MAX = { keys: 6, bombs: 5, hearts: HEART_KINDS.length, f
  * Which curve lays the floor-0 rewards. 1 is the pre-#902 curve; 2 is the progressive curve; 3 adds
  * the temporary starter package. A saved run keeps its curve so that floor 0 can regenerate exactly.
  */
-export type RootsCurve = 1 | 2 | 3;
+export type RootsCurve = 1 | 2 | 3 | 4;
 export const ROOTS_CURVE_LEGACY: RootsCurve = 1;
 export const ROOTS_CURVE_PROGRESSIVE: RootsCurve = 2;
-export const ROOTS_CURVE: RootsCurve = 3;
+export const ROOTS_CURVE_STARTER: RootsCurve = 3;
+export const ROOTS_CURVE: RootsCurve = 4;
+export const ROOTS_MINIMUM = 15;
 
 /** Applies only to this floor’s reward table, never to the run’s real mastery or other unlocks. */
 function rewardLevel(level: number, curve: RootsCurve): number {
-  return curve === ROOTS_CURVE && level <= 3 ? 15 : level;
+  return curve === ROOTS_CURVE ? Math.max(ROOTS_MINIMUM, level) : curve === ROOTS_CURVE_STARTER && level <= 3 ? 15 : level;
 }
 
 /**
@@ -99,7 +100,7 @@ function rewardLevel(level: number, curve: RootsCurve): number {
  */
 export function rootsCurveOf(saved: number | undefined): RootsCurve {
   if (saved === undefined || saved === ROOTS_CURVE_LEGACY) return ROOTS_CURVE_LEGACY;
-  return saved === ROOTS_CURVE_PROGRESSIVE ? ROOTS_CURVE_PROGRESSIVE : ROOTS_CURVE;
+  return saved === ROOTS_CURVE_PROGRESSIVE ? ROOTS_CURVE_PROGRESSIVE : saved === ROOTS_CURVE_STARTER ? ROOTS_CURVE_STARTER : ROOTS_CURVE;
 }
 
 /** The share of level 100's loot reached in the first ten levels: a straight, strong start (2.5 % a level). */
@@ -175,7 +176,7 @@ const REBALANCED: CurveTable = {
   crateFactor: level => round2(CRATE_FACTOR_MIN + (CRATE_FACTOR_MAX - CRATE_FACTOR_MIN) * masteryCurve(level)),
 };
 
-const CURVES: Readonly<Record<RootsCurve, CurveTable>> = { 1: LEGACY, 2: REBALANCED, 3: REBALANCED };
+const CURVES: Readonly<Record<RootsCurve, CurveTable>> = { 1: LEGACY, 2: REBALANCED, 3: REBALANCED, 4: REBALANCED };
 
 const DRAWS_UP_AT = 33;
 const DRAWS_UP_AGAIN_AT = 70;
@@ -241,7 +242,6 @@ export interface GainLine { readonly key: string; readonly params: Readonly<Reco
 /**
  * The lines that name what the Roots gained when the player reaches `level`: the difference between the table at
  * level - 1 and at level. A level with two changes gives both lines, named steps first and the crate line last.
- * No gain is announced on leaving the starter package at level 4, or above the cap.
  */
 export function gainsAt(level: number): GainLine[] {
   const L = clampLevel(level);

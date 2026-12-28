@@ -21,7 +21,7 @@ describe('book editor changes', () => {
 
   it('edits words in one language and facts in both', () => {
     const pair = fresh();
-    const ref = { page: 1, room: 'roots-hall', side: 'north' } as const;
+    const ref = { page: 2, room: 'roots-hall', side: 'north' } as const;
     const originalEnglishTitle = panelOf(pair.en, ref)?.title;
     setField(pair, ref, 'title', 'Las raíces de todo', 'es');
     expect(panelOf(pair.es, ref)?.title).toBe('Las raíces de todo');
@@ -34,7 +34,7 @@ describe('book editor changes', () => {
 
   it('drops an emptied optional field and keeps the files’ field order', () => {
     const pair = fresh();
-    const ref = { page: 1, room: 'roots-hall', side: 'north' } as const;
+    const ref = { page: 2, room: 'roots-hall', side: 'north' } as const;
     setField(pair, ref, 'key', undefined);
     expect(Object.keys(panelOf(pair.en, ref)!)).toEqual(['id', 'layout', 'title', 'text', 'image']);
     setField(pair, ref, 'key', 'jump');
@@ -43,21 +43,21 @@ describe('book editor changes', () => {
 
   it('changes a layout in both files, keeping the words that fit', () => {
     const pair = fresh();
-    const ref = { page: 1, room: 'roots-hall', side: 'north' } as const;
+    const ref = { page: 2, room: 'roots-hall', side: 'north' } as const;
     setLayout(pair, ref, 'prose');
-    expect(panelOf(pair.en, ref)).toEqual({ id: '1-hall-n', layout: 'prose', text: panelOf(fresh().en, ref)!.text });
+    expect(panelOf(pair.en, ref)).toEqual({ id: '2-hall-n', layout: 'prose', text: panelOf(fresh().en, ref)!.text });
     expect(panelOf(pair.es, ref)?.layout).toBe('prose');
     expect(() => valid(pair)).not.toThrow();
   });
 
   it('swaps two slots and gives each panel the id of its new place', () => {
     const pair = fresh();
-    const a = { page: 3, room: 'roots-hall', side: 'north' } as const;
-    const b = { page: 3, room: 'roots-pit', side: 'south' } as const;
+    const a = { page: 4, room: 'roots-hall', side: 'north' } as const;
+    const b = { page: 4, room: 'roots-pit', side: 'south' } as const;
     const before = panelOf(pair.en, a)!.text;
     swapSlots(pair, a, b);
     expect(panelOf(pair.en, b)?.text).toBe(before);
-    expect(panelOf(pair.en, b)?.id).toBe('3-pit-s');
+    expect(panelOf(pair.en, b)?.id).toBe('4-pit-s');
     expect(() => valid(pair)).not.toThrow();
   });
 
@@ -65,10 +65,10 @@ describe('book editor changes', () => {
     const pair = fresh();
     const count = pair.en.pages.length;
     addBookPage(pair, count, 'book-new', true);
-    duplicatePage(pair, 6);
-    expect(pair.en.pages[7].id).toBe(`${pair.en.pages[6].id}-copy`);
-    movePage(pair, 7, 9);
-    deletePage(pair, 9);
+    duplicatePage(pair, 7);
+    expect(pair.en.pages[8].id).toBe(`${pair.en.pages[7].id}-copy`);
+    movePage(pair, 8, 10);
+    deletePage(pair, 10);
     expect(pair.en.pages.length).toBe(count + 1);
     expect(pair.en.pages.map(p => p.id)).toEqual(pair.es.pages.map(p => p.id));
     expect(() => valid(pair)).not.toThrow();
@@ -99,7 +99,7 @@ describe('book editor changes', () => {
 
   it('names the fields not translated yet', () => {
     const pair = fresh();
-    const ref = { page: 1, room: 'roots-hall', side: 'north' } as const;
+    const ref = { page: 2, room: 'roots-hall', side: 'north' } as const;
     expect(untranslated(pair, ref, 'es')).toEqual([]);
     setField(pair, ref, 'title', panelOf(pair.en, ref)?.title ?? '', 'es');
     expect(untranslated(pair, ref, 'es')).toEqual(['title']);

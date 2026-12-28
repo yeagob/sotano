@@ -33,6 +33,7 @@ export interface GenInputs {
   rapportTierThree?: boolean;
   /** New runs have a centred 3×3 Roots shaft and the pedestal behind it. Absent on earlier saves. */
   rootsExitAltarBehind?: boolean;
+  rootsHome?: boolean;
   /** The Roots' page the run started on (it decides floor 0's layout). */
   rootsPage: number;
   /** The Echo's floor and what it kept, as read at the start; null when no Echo waited. */
@@ -89,6 +90,7 @@ export interface RoomsPart {
 export type CarriedPlain = number | { part: string; unexpectedSpent?: true } | { potion: string; iced?: true; extraSeconds?: number; echo?: string; unexpectedSpent?: true };
 
 export interface SavedPickup {
+  hailed?: true;
   unexpectedSpent?: true;
   outerRewardId?: string;
   type: string;

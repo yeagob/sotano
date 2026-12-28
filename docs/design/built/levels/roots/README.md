@@ -2,7 +2,7 @@
 
 Up: [built levels](../README.md) · Status: built (issue #147). The Roots (floor 0) keep their eleven rooms, their plan and their doors. What the player meets here is built in the code named in each document. The floor itself is in [floors/ROOTS.md](../floors/ROOTS.md). What is still open is in [not-built/levels/roots](../../../not-built/levels/roots/README.md).
 
-The walls of the Roots carry a **book**: six pages of tutorial, then the first pages of a hidden book. The walls turn pages. The page moves on by one each time a run ends after the player has walked every room of the Roots, and a full lap of the ring, forward or in reverse, lets the player leaf through the pages already reached. The current page also decides the **layout**: on page 1 the rooms hold their exercises (the **teaching layout**); from page 2 on, every run is carved in the **easy layout**, the same rooms with the work already done, crossed on foot with no block to place or break ([EASY-LAYOUT](EASY-LAYOUT.md)).
+The walls of the Roots carry a **book**: seven pages of tutorial, the first one paintings of the home, then the first pages of a hidden book. The walls turn pages. The page moves on by one each time a run ends after the player has walked every room of the Roots, and a full lap of the ring, forward or in reverse, lets the player leaf through the pages already reached. The current page also decides the **layout**: on page 1 the rooms hold their exercises (the **teaching layout**); from page 2 on, every run is carved in the **easy layout**, the same rooms with the work already done, crossed on foot with no block to place or break ([EASY-LAYOUT](EASY-LAYOUT.md)).
 
 Separately, the Roots have a **mastery level** (0 to 100: the number of achievements unlocked, see [progression](../../progression/README.md)). It makes the floor's loose loot and crates start poorer, adds practices and an altar as it rises, and close to 100 prepares a well-equipped player. The two practices the Roots offer (the Sanctuary chest and the way-down pedestal) never change ([REWARDS](REWARDS.md)).
 
@@ -12,8 +12,9 @@ Every panel is short, warm and concrete, and true to what the room holds.
 
 | Document | Contents |
 |---|---|
+| [HOME.md](HOME.md) | Floor 0 as the home inside the dream: its look, the chalk tutorial of the first run, the bedroom door and the page of paintings |
 | [PAGES.md](PAGES.md) | The current page, when it advances, browsing by laps of the ring, the rule that keeps a change out of sight, the page stone |
-| [TUTORIAL-PAGES.md](TUTORIAL-PAGES.md) | The six tutorial pages (the prologue), slot by slot, and the fact in the code each one rests on |
+| [TUTORIAL-PAGES.md](TUTORIAL-PAGES.md) | The seven tutorial pages (the prologue), slot by slot, and the fact in the code each one rests on |
 | [EASY-LAYOUT.md](EASY-LAYOUT.md) | The easy layout from page 2 on: the six changed templates, the remembered panels, the panel mounts, how the layout is chosen |
 | [PANELS.md](PANELS.md) | The five layouts (lesson, plate, prose, quote, image) on the 896 × 512 slab: geometry, character budgets, key caps, where each panel hangs |
 | [BOOK-DATA.md](BOOK-DATA.md) | The two JSON files, every field, the validation rules, the image namespaces and the key caps |

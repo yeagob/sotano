@@ -17,7 +17,7 @@ The first full persistence of The Roots: the run in progress is saved so that a 
 
 1. **Scope**: save the run in progress, export it to a file and import it (issue #186 asks for both).
 2. **No encryption.** The file is plain; compression and base64 are allowed; no XOR, no key in the client. The issue's "light encryption" is dropped.
-3. **Another generator** (replaced on 2026-12-26, #1283): a new `GEN_VERSION` never costs a player their run. A run saved by an older generation opens in the new world and its player wakes in the clouds (§9.4, **proposed**). The first decision was to discard it ([WORLD-STORAGE](../levels/WORLD-STORAGE.md) decision 6).
+3. **Another generator** (replaced on 2026-12-26, #1283): a new `GEN_VERSION` never costs a player their run. A run saved by an older generation opens in the new world and its player wakes in the clouds in generation 66, and at the foot of the giant tree from 67 on (#1292) (§9.4, **proposed**). The first decision was to discard it ([WORLD-STORAGE](../levels/WORLD-STORAGE.md) decision 6).
 4. **What the world keeps**: only the player's changes, never cracks or flowing elements (WORLD-STORAGE decision 5). The tree is whole from the run's start (decision 3).
 5. **The meta part**: the save record v3 is built; the export carries it, and on import the meta part merges by the rules of [SAVE](../../built/progression/SAVE.md) §3; the run part is replaced.
 
@@ -178,7 +178,7 @@ They stay separate: the record is long-lived and migrates forward; a run lives f
 | Stored run | Result |
 |---|---|
 | Same `RUN_VERSION` and same `GEN_VERSION`, every field valid, fingerprints match | Resumable |
-| Lower schema or any older `GEN_VERSION` | **Continue**, with no warning. The run is rebuilt for this build and its player wakes in the clouds (§9.4). The stored bytes stay as they were until the rebuilt run is saved. If it cannot be read, no Continue, and the bytes stay behind the replacement prompt of New game. |
+| Lower schema or any older `GEN_VERSION` | **Continue**, with no warning. The run is rebuilt for this build and its player wakes at the foot of the giant tree (§9.4). The stored bytes stay as they were until the rebuilt run is saved. If it cannot be read, no Continue, and the bytes stay behind the replacement prompt of New game. |
 | Higher `RUN_VERSION` or higher `GEN_VERSION` (a newer build wrote it; an older build was opened) | **Read-only**: not offered, not deleted, never written over. Runs played in this build are not saved; a toast says so once. An older build never destroys a newer save (the rule of SAVE §2) |
 
 Decision 3's "the save version is bumped" is met by storing `GEN_VERSION` in the run part: a generator bump is a run-save bump.
@@ -206,6 +206,14 @@ Status: **proposed**, built on its branch and pending the owner's review.
 ![The player wakes on the first cloud with the welcome card](cloud-wake.webp)
 
 A saved run from any older generation opens in the current world. It is the same run (same id, seed and play time). Its player wakes on the current cloud sanctuary, or on the first one when no guardian is won yet, and reads one short Presence card (`wake.*`). From then on it is an ordinary run.
+
+**From generation 67 on (issue #1292, owner, 2026-12-27), the player wakes at the foot of the giant tree.** The clouds of generation 66 were an exceptional gift. What is kept, rebuilt and protected does not change; only the landing and the card do:
+
+- `Game.wakeAtTree` grows the foot of the tree, asks `treeWakeView` (`src/world/tree-wake.ts`) for firm, open grass in front of a door of the trunk, and faces the player towards it. The way to the door is clear, with no water, lava or fire. With no such place, the rebuild fails and the old run stays protected.
+- The card has its own words (`wake.tree.*`). It is shown again after a reload until it is read, and the player wakes at the tree again until the first normal save, which can be taken there.
+- The descent to the Roots, inside the trunk, is open in that run.
+- The arrival counts as reaching the surface, and gives that achievement if the player did not have it. It gives nothing of the crown or the clouds, nor the crown's piece of the Covenant. Everything already earned stays.
+- `wakesAtTree` (`src/world/tree-wake.ts`) decides by the generation of the build, which is 67 since #1311. `tests/save-old-runs-tree.test.ts` checks the tree with the real generation; `tests/save-old-runs-game.test.ts` keeps the clouds of generation 66, set only inside that test.
 
 **How it works**
 

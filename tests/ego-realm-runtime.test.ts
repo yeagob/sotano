@@ -43,10 +43,10 @@ describe('the isolated ego cave runtime',()=>{
     const restored=new EgoRealmRuntime({seed:123,scene:new THREE.Scene(),view,actors:adapter,spawnBudget:20,saved});fill(restored,0);
     expect(actors.has('0:0')).toBe(false);expect(actors.get('0:1')?.health).toBe(37);restored.dispose();
   });
-  it('does not spawn ordinary roster in final chunk; prevents positive intentions and bombs only through cave adapter',()=>{
+  it('does not spawn ordinary roster in final chunk; prevents positive intentions and positive bombs only through cave adapter',()=>{
     const {runtime,spawned}=fixture();fill(runtime,31*32+4);
     expect(spawned.some(s=>s.chunk===31)).toBe(false);expect(runtime.allowsIntention('positive')).toBe(false);
-    expect(runtime.allowsIntention('negative')).toBe(true);expect(runtime.allowsBomb()).toBe(false);runtime.dispose();
+    expect(runtime.allowsIntention('negative')).toBe(true);expect(runtime.allowsBomb('negative')).toBe(true);expect(runtime.allowsBomb('positive')).toBe(false);runtime.dispose();
   });
   it('honours dry walkable anchors and solid floor in actual cave formula',()=>{
     const {runtime}=fixture();for(const index of [0,1,9,20,30])for(const a of egoCaveChunk(123,index).spawns){
@@ -70,7 +70,7 @@ describe('the cave VoxelSpace adapter',()=>{
     const {AIR}=await import('../src/content/materials');
     const w=new EgoCaveWorld(123);
     for(const xyz of [[-60,4,0],[0,0,500],[63,95,1023]])expect(w.coords(w.idx(xyz[0],xyz[1],xyz[2]))).toEqual(xyz);
-    expect(w.inside(-64,0,0)).toBe(true);expect(w.inside(-65,0,0)).toBe(false);expect(w.inside(0,0,1024)).toBe(false);
+    expect(w.inside(-64,0,0)).toBe(true);expect(w.inside(-65,0,0)).toBe(false);expect(w.inside(0,0,1040)).toBe(false);
     let found=false;
     for(let z=20;z<80&&!found;z++)for(let x=-50;x<50&&!found;x++){
       const c=egoCaveColumn(123,x,z);if(c.lava){found=true;expect(w.get(x,c.floor,z)).toBe(AIR);expect(elemKind(w.elemAt(x,c.floor,z))).toBe(EL_LAVA);expect(w.solid(x,c.floor-1,z)).toBe(true);}

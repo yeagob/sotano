@@ -440,31 +440,57 @@ describe('the walls: sight sets and the out-of-sight swap', () => {
 
 describe('the page stone', () => {
   it('shows nothing on a tutorial page and the page number from the first book page on', () => {
-    expect(FIRST_BOOK_PAGE).toBe(7);
-    expect(makeBook(6, 9).pageStone()).toBeNull();
-    expect(makeBook(7, 9).pageStone()).toBe(7);
+    expect(FIRST_BOOK_PAGE).toBe(8);
+    expect(makeBook(7, 9).pageStone()).toBeNull();
     expect(makeBook(8, 9).pageStone()).toBe(8);
     expect(makeBook(9, 9).pageStone()).toBe(9);
-    expect(makeBook(6, 6).pageStone()).toBeNull();
+    expect(makeBook(7, 7).pageStone()).toBeNull();
   });
 
   it('changes under the start room rule: it keeps its number while the player is in sight, and turns after', () => {
+    const book = makeBook(9, 9);
+    reverseLapFrom(book, 0);
+    expect(book.shown).toBe(8);
+    expect(book.pageStone()).toBe(9);
+    book.enterRoom(GIFT);
+    expect(book.pageStone()).toBe(9);
+    book.enterRoom(SPRING);
+    expect(book.pageStone()).toBe(8);
+  });
+
+  it('the stone goes blank when the walls turn to a tutorial page', () => {
     const book = makeBook(8, 9);
     reverseLapFrom(book, 0);
     expect(book.shown).toBe(7);
     expect(book.pageStone()).toBe(8);
-    book.enterRoom(GIFT);
-    expect(book.pageStone()).toBe(8);
-    book.enterRoom(SPRING);
-    expect(book.pageStone()).toBe(7);
-  });
-
-  it('the stone goes blank when the walls turn to a tutorial page', () => {
-    const book = makeBook(7, 9);
-    reverseLapFrom(book, 0);
-    expect(book.shown).toBe(6);
-    expect(book.pageStone()).toBe(7);
     book.enterRoom(SPRING);
     expect(book.pageStone()).toBeNull();
+  });
+});
+
+describe('the first lap teaches and the second does not', () => {
+  for (const dir of [1, -1] as const) {
+    it(`walking ${dir > 0 ? 'west' : 'east'}, every lesson is over and out of sight when the lap ends`, () => {
+      const book = new RootsBook({ pages: 20, current: 1, inView: () => false });
+      const over = new Set<string>();
+      for (const [i, room] of moves(0, dir, 10).entries()) {
+        book.enterRoom(room);
+        for (const r of L.rooms) if (book.lessonDone(r) && book.unseen(r)) over.add(r);
+        if (i < 7) expect(over.size).toBe(0);
+        if (i < 9) expect(over.has(room), room).toBe(false);
+        if (i === 7) expect(over.has(HALL)).toBe(true);
+      }
+      for (const room of RING) expect(over.has(room), room).toBe(true);
+    });
+  }
+
+  it('keeps a room in view until the camera leaves it, and never changes the room the player stands in', () => {
+    let seen: string[] = [STEP];
+    const book = new RootsBook({ pages: 20, current: 2, inView: r => seen.includes(r) });
+    expect(book.lessonDone(HALL)).toBe(true);
+    expect(book.unseen(HALL)).toBe(false);
+    expect(book.unseen(STEP)).toBe(false);
+    seen = [];
+    expect(book.unseen(STEP)).toBe(true);
   });
 });

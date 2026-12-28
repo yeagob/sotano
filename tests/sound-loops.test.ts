@@ -59,7 +59,7 @@ const ARGS: Record<string, unknown[]> = {
   'sfx3.hiss': [true], 'sfx3.polarity': [true], 'sfx3.launch': [true], 'sfx3.splash': [20], 'sfx3.emerge': [8], 'sfx3.hurt': [0, 16],
   'sfx3.celestialBells': [[0, 0.4]], 'sfxWorld.floor': [12], 'sfxBoss.defeat': ['resistance'], 'sfxStat.changes': [[{ from: 0, to: 1 }]],
   'sfxWorld.wormCut': [0, 0, 0], 'sfxWorld.sandSettle': [0, 0, 0],
-  'sfxUi.play': ['confirm'],
+  'sfxUi.play': ['confirm'], 'sfxHeart.collected': ['stone'],
 };
 
 /** The function a cue's name points to ('sfx2.boom' → audio.sfx2.boom), called with its arguments. */

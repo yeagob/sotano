@@ -50,6 +50,7 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   const game = new Game(document.getElementById('game') as HTMLCanvasElement, seed ?? undefined, save, false, gen, egoScratch);
   screen.complete('world');
   initLanding(game);
+  let dreamt = Promise.resolve();
   if (!egoScratch) initEgoJournalSettings();
   else for(const key of ['saves','journal'])document.querySelector<HTMLElement>(`[data-page-link="${key}"]`)?.remove();
   // the run save (RUN-SAVE §10, issues #497, #504): IndexedDB, one slot; never in the sandbox, the lab or a sky debug start
@@ -59,12 +60,16 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
     game.attachRunSave(autosave);
     // #839: a saved run keeps the live title backdrop; no second Game or WebGL context rebuilds it before Continue
     initSaveMenu({ game, autosave, metaStore: browserStore, photoStore }, opened);
+    if (!navigator.webdriver || params.has('dream')) dreamt = game.enableDream();
   }
   // the menu's Achievements section reads the same record the game keeps (issue #503); it never writes it
   initAchievementsPage(game.hud.menu, save.meta);
   initBestiaryPage(game.hud.menu, save.meta, game);
   // ?sky: the run starts on the sky's deck (docs/architecture/SKY.md §15; R2 adds the floors)
   if (params.has('sky')) game.debugSky();
+  if (egoAvailable && params.get('sky') === 'ascent') {
+    const climb = setInterval(() => { if (game.debugAscent()) clearInterval(climb); }, 250);
+  }
   // ?sandbox[=scenario]: the creative room; &lab runs the scenario's script and prints its report
   // (docs/architecture/SANDBOX.md)
   let sb: Record<string, unknown> | null = null;
@@ -152,7 +157,7 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   document.getElementById('loading')?.classList.add('hide');
   // the menu is on screen: the news of this release, if it has any switched on (docs/design/built/feel/NEWS.md)
   if (!egoScratch && !params.has('sandbox') && !params.has('sky')) {
-    startNews((id, o) => game.hud.openNews(id, o), { build: APP_VERSION, preview: import.meta.env.DEV || EGO_TEST_PREVIEW ? params.get('news') : null });
+    void dreamt.then(() => startNews((id, o) => game.hud.openNews(id, o), { build: APP_VERSION, preview: import.meta.env.DEV || EGO_TEST_PREVIEW ? params.get('news') : null }));
   }
 
   const loop = (now: number) => {

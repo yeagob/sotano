@@ -5,11 +5,12 @@ export default defineItem({
   id: 'manthinketh',
   name: 'Manifest',
   description: 'Our intentions transform reality. We are instances of God.',
-  effect: 'Digging ×4 and strength ×1.5. Shot speed +50% and 25% less projectile drop.',
+  effect: 'Digging +100% and strength +50%. Shot speed +50% and 25% less projectile drop.',
   pools: { treasure: 1, vault: 2 },
   tags: ['brow', 'mind', 'mining'],
   color: pal('path.mind.glow'),
   quality: 4,
+  percentStats: true,
   icon: {
     rows: [
       '................................................',
@@ -64,7 +65,7 @@ export default defineItem({
     palette: { 'a': 0x211d32, 'b': 0x28615b, 'c': 0x5b487d, 'd': 0x7e69ac, 'e': 0x84d9b0, 'f': 0xb5a2ef, 'h': 0xffefc7 },
   },
   stats: [
-    { stat: 'mining', layer: 'mul', value: 4 },
+    { stat: 'mining', layer: 'mul', value: 2 },
     { stat: 'damage', layer: 'mul', value: 1.5 },
     { stat: 'shotSpeed', layer: 'add', value: 0.5 },
     { stat: 'gravity', layer: 'mul', value: 0.75 },

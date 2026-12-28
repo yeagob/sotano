@@ -113,7 +113,7 @@ export class EgoRealmRuntime<Handle> {
   unsafe(x:number,z:number):boolean {return !Number.isFinite(x)||!Number.isFinite(z)||!egoCaveSafe(this.options.seed,x,z);}
   /** Calls never mutate player's controls or state; installed only while in cave. */
   allowsIntention(polarity:'positive'|'negative'):boolean{return !this.ended && polarity==='negative';}
-  allowsBomb():boolean{return false;}
+  allowsBomb(polarity:'positive'|'negative'):boolean{return this.allowsIntention(polarity);}
 }
 // Deliberately testable utility for robust safe state validation by Game's decoder.
 export function isCaveRosterSave(value:unknown):value is CaveRosterSave {

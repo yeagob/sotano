@@ -1,4 +1,4 @@
-import { formattedMod, statDelta, statDiffers, statGlyph } from './stat-glyphs';
+import { formattedMod, percentMod, statDelta, statDiffers, statGlyph } from './stat-glyphs';
 // The two places a practice is read in full (sotano-popups): the practice card that opens when it is taken (the item
 // banner) and its detail in the inventory of the pause menu. Pure markup from a definition and its words, so the HUD
 // (hud.ts) and the practices editor (tools/book-editor) draw exactly the same thing. The labels come from the current
@@ -87,7 +87,7 @@ export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: Prac
   const steps = held > 1 ? practiceStatSteps(states) : [];
   const mods = copyMods(def, 0);
   const fx = mods.map((m, i) => {
-    const v = formattedMod(m), own = steps.find(s => s.stat === m.stat);
+    const v = def.percentStats ? percentMod(m) : formattedMod(m), own = steps.find(s => s.stat === m.stat);
     const dir = m.layer === 'mul' ? (m.value >= 1 ? 'up' : 'down') : m.layer === 'final' ? 'set' : m.value >= 0 ? 'up' : 'down';
     return `<li class="${dir}"><span aria-hidden="true">${statGlyph(m.stat)}</span><span class="fx-label">${esc(statLabel(m.stat))}</span><b>${esc(v)}</b>` +
       // two modifiers of one stat share its steps, under the last of them

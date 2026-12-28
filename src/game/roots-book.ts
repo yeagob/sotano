@@ -7,7 +7,7 @@ import { TUTORIAL_CELLS } from '../content/rooms';
 import { TUTORIAL_LAYOUT, tutorialPlan, type PlanRoom, type Side } from '../world/floorplan';
 
 /** The first page of the hidden book. Pages before it are tutorial pages (PAGES §4). */
-export const FIRST_BOOK_PAGE = 7;
+export const FIRST_BOOK_PAGE = 8;
 
 /** Net steps around the ring that make one lap (PAGES §2). */
 export const LAP_STEPS = 10;
@@ -370,6 +370,16 @@ export class RootsBook {
     if (inSight || this.inView(room)) return painted;
     this.painted.set(room, shown);
     return shown;
+  }
+
+  unseen(room: string): boolean {
+    if (this.here === undefined) return !this.inView(room);
+    return room !== this.here && (!this.layout.sight[this.here]!.includes(room) || !this.inView(room));
+  }
+
+  lessonDone(room: string): boolean {
+    const ring = this.layout.ring;
+    return this.shownPage > 1 || (ring.filter(r => this.visited.has(r)).length >= ring.length - 1 && (room === this.layout.door || this.visited.has(room)));
   }
 
   /** The number the page stone shows (PAGES §4): the start room's page, or null on a tutorial page. */

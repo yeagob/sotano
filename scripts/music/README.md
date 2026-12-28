@@ -44,3 +44,6 @@ With no interior silence crossing -40 dB for 0.4s, the edits use low-energy phra
 | Between the Roots | -12.14 / 9.7 | 51.25–75.25 | moving piano phrase emerging from the sparse intro, energy 2 |
 | What Faces You | -12.33 / 9.7 | 48.5–69.25 | quick, full pulse with a distinct ending, energy 3 |
 | The Weight of the Threshold | -11.66 / 7.5 | 77–103.25 | sustained high-energy central statement, not the quiet boss intro, energy 3 |
+
+## Requiem CADE
+`node scripts/music/requiem.mjs blocks <song.mp3>` cuts the 18 blocks into `public/audio/requiem/` (mp3, 44.1 kHz stereo, 96 kb/s, 2.9 MB in all). `node scripts/music/requiem.mjs intro <song.mp3> <outDir>` cuts the proposals for the opening cinematic. The script refuses any file whose SHA-256 is not the approved recording's. The whole song takes one fixed gain (-3.97 dB, from -12.03 to -16 LUFS), so its dynamics stay.
