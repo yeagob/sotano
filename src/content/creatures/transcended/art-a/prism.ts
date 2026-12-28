@@ -15,7 +15,7 @@ const varyings = `
 
 function crystal() {
   const mat = new T.MeshBasicMaterial({ vertexColors: true });
-  mat.customProgramCacheKey = () => 'imagination-prism-a-1';
+  mat.customProgramCacheKey = () => 'imagination-prism-a-2';
   mat.onBeforeCompile = shader => {
     shader.vertexShader = varyings + 'attribute vec4 cell;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
@@ -58,7 +58,7 @@ function crystal() {
       c += rim * band*(0.14+0.22*key)*detail;
       c *= (0.78+0.22*grain*detail)*(0.50+0.5*key);
       c += rim*0.14*interior*detail*high;
-      c += pow(max(0.,dot(reflect(-eye,n),normalize(vec3(-.25,.68,.71)))),24.)*.32*detail;
+      c += pow(max(0.,dot(reflect(-eye,n),normalize(vec3(-.25,.68,.71)))),24.)*.32*detail*mix(rim,vec3(1.),.3);
       c *= 0.66+0.34*smoothstep(.0,.25,unit.y);
       c = mix(c,rim,ridge*(0.50+high*0.40));
       c += rim*(0.53*ridge*step(0.67,unit.y+slope*0.3)*step(0.4,key));
@@ -75,7 +75,7 @@ function sparkle(token: PalToken) {
   const mat = new T.MeshBasicMaterial({
     color: pal(token), transparent: true, blending: T.AdditiveBlending, depthWrite: false,
   });
-  mat.customProgramCacheKey = () => 'imagination-sparkle-a-1';
+  mat.customProgramCacheKey = () => 'imagination-sparkle-a-2';
   mat.onBeforeCompile = shader => {
     const common = 'varying vec2 vFlake; varying vec2 vGlow;\n';
     shader.vertexShader = common + 'attribute vec4 flake;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
@@ -92,7 +92,8 @@ function sparkle(token: PalToken) {
       float sq = max(abs(vFlake.x),abs(vFlake.y));
       float f = (1.-smoothstep(.24,.29,sq))*vGlow.y;
       float edge = (1.-smoothstep(.036,.09,min(abs(vFlake.x),abs(vFlake.y))))*radius*radius*step(1.5,vGlow.y);
-      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(1.),.26*f+.44*edge);
+      vec3 hue = diffuseColor.rgb*diffuseColor.rgb/max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b);
+      diffuseColor.rgb = mix(hue,mix(diffuseColor.rgb,vec3(1.),.3),.3*f+.6*edge);
       diffuseColor.a *= vGlow.x*min(1.,radius*radius*radius+f*.7+edge);
     `);
   };
@@ -102,12 +103,13 @@ function sparkle(token: PalToken) {
 export function prism(tint: PalToken) {
   const parts: T.BufferGeometry[] = [];
   const lights: T.BufferGeometry[] = [];
-  function box(pos: Triple, size: Triple, token: PalToken, rot: Triple = [0,0,0], cut: Cut = 'stone') {
+  const turned = (pos: Triple, rot: Triple) => new T.Matrix4().makeRotationFromEuler(new T.Euler(...rot)).setPosition(...pos);
+  function add(matrix: T.Matrix4, size: Triple, token: PalToken, cut: Cut) {
     const g = new T.BoxGeometry(...size);
     const col = new T.Color(pal(token));
     const cells = [], pigments = [];
     const [w,h,d] = size;
-    const seed = (parts.length*.618033989+pos[1]*.031+10)%1;
+    const seed = (parts.length*.618033989+matrix.elements[13]*.031+10)%1;
     for (const [u,v] of [[d,h],[w,d],[w,h]]) {
       for (let i=0; i<8; i++) {
         cells.push(Math.ceil(u*2),Math.ceil(v*2),seed,cuts.indexOf(cut));
@@ -116,8 +118,15 @@ export function prism(tint: PalToken) {
     }
     g.setAttribute('cell',new T.Float32BufferAttribute(cells,4));
     g.setAttribute('color',new T.Float32BufferAttribute(pigments,3));
-    g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...rot)).setPosition(...pos));
+    g.applyMatrix4(matrix);
     parts.push(g);
+  }
+  function box(pos: Triple, size: Triple, token: PalToken, rot: Triple = [0,0,0], cut: Cut = 'stone') {
+    add(turned(pos,rot),size,token,cut);
+  }
+  function within(origin: Triple, turn: Triple): typeof box {
+    const frame = turned(origin,turn);
+    return (pos, size, token, rot = [0,0,0], cut = 'stone') => add(frame.clone().multiply(turned(pos,rot)),size,token,cut);
   }
   function glint(pos: Triple, radius: number, strength: number, kind: 0 | 1 | 2 = 1) {
     const g = new T.PlaneGeometry(0,0);
@@ -140,5 +149,5 @@ export function prism(tint: PalToken) {
       }
     } };
   }
-  return { box, glint, finish };
+  return { box, within, glint, finish };
 }

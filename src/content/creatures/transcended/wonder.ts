@@ -13,12 +13,12 @@ export default function wonder() {
     box([s*1.25,5.5,4],[1.5,1.75,1],'ink.void',undefined,'ink');
     box([s*1.25-.23,5.84,4.5],[.49,.49,.21],'paper.hi',undefined,'pearl');
     box([s*1.25,7.36,3.68],[.48,2.8,.72],'paper.dark',[.5,0,-s*.4]);
-    box([s*1.8,8.52,4.3],[.72,.8,.76],'light.hot',[.5,0,-s*.4],'lamp');
+    box([s*1.8,8.52,4.3],[.72,.8,.82],'light.hot',[.5,0,-s*.4],'lamp');
     glint([s*1.8,8.6,4.76],3,.57,0);
     const wing = (x:number,y:number,z:number) => [s*(4.25 + .825*x - .565*y),7.25 + .565*x + .825*y,z+.5] as [number,number,number];
     const tilt: [number,number,number] = [0,0,s*.6];
     box(wing(0,0,0),[7.5,.54,5.5],'paper.hi',tilt,'polish');
-    box(wing(.15,.26,2.45),[7.22,.31,.52],'sky.horizon',tilt,'polish');
+    box(wing(.15,.26,2.45),[7.1,.31,.52],'sky.horizon',tilt,'polish');
     box(wing(.55,0,-2.62),[6.1,.64,.59],'paper.dark',tilt);
     box(wing(1,0,.2),[2.62,.93,2.62],'ink.line',tilt);
     box(wing(1,0,.2),[1.68,1.02,1.68],'copper.hi',tilt,'polish');
@@ -30,7 +30,7 @@ export default function wonder() {
     box([s*3.25,3,-2.5],[5.5,.55,4.5],'paper.base',[0,0,-s*.45]);
     box([s*3.5,2.9,-1.5],[3.5,.91,.5],'ink.line',[0,0,-s*.45]);
     box([s*3.65,2.88,-3.17],[4,.68,.92],'sky.horizon',[0,s*.24,-s*.45],'polish');
-    box([s*5.42,1.96,-3.58],[1,.77,1.33],'light.hot',[0,s*.24,-s*.45],'lamp');
+    box([s*5.42,1.96,-3.58],[1,.84,1.33],'light.hot',[0,s*.24,-s*.45],'lamp');
     glint([s*7.68,9.12,-.1],2.65,.42,0);
     glint([s*8.6,6.2+s*1.15,.88],1.26,.79,2);
     glint([s*7.2,3.4-s*.72,-1],.76,.63);
