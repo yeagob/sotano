@@ -1835,7 +1835,7 @@ const messages = {
   'sun.platinum.light': 'In you, light becomes food for the world.',
   'sun.platinum.fruit': 'By your fruit you will be known.',
   'sun.finale.return': 'Open your eyes',
-  'sun.finale.morning': 'Good morning.',
+  'sun.finale.morning': 'Congratulations, you have awakened.',
   'sun.gate.name': 'The gods of nature',
   'sun.gate.line': 'Only the company and the approval of the gods of nature can take you toward totality.',
   'achievement.bestiary.full.name': 'Know Thyself',
