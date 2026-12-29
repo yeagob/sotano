@@ -7,9 +7,9 @@ it('keeps the in-game effect concise in both languages', () => {
   const previous = locale();
   try {
     setLocale('es');
-    expect(itemText(rapport).effect).toBe('Tus intenciones cargan los cubos sueltos, hasta 3 veces. Con la carga máxima, el cubo palpita y, si choca a gran velocidad, explota con la polaridad de su carga, donde las bombas funcionan. Al patear o lanzar un cubo cargado, lanza rayos a los seres cercanos: los rojos hacen daño; los blancos aumentan la barra de alianza o curan a tus aliados.');
+    expect(itemText(rapport).effect).toBe('Tus intenciones cargan los cubos sueltos, hasta 3 veces. Con la carga máxima, el cubo palpita y explota al chocar a gran velocidad, según su polaridad. En vuelo, un cubo cargado lanza rayos a los seres cercanos: los rojos hacen daño; los blancos aumentan la barra de alianza o curan a tus aliados.');
     setLocale('en');
-    expect(itemText(rapport).effect).toBe('Your intentions charge loose blocks, up to 3 times. At full charge the block pulses and, if it crashes at high speed, explodes with the polarity of its charge, where bombs work. Kicked or thrown charged blocks send rays to nearby beings: red rays deal damage; white rays build trust or heal allies.');
+    expect(itemText(rapport).effect).toBe('Your intentions charge loose blocks, up to 3 times. At full charge the block pulses and explodes when it crashes at high speed, by its polarity. In flight, a charged block sends rays to nearby beings: red rays deal damage; white rays build trust or heal allies.');
   } finally { setLocale(previous); }
 });
 
