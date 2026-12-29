@@ -88,7 +88,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
   // the dash's clock as a new player has it (no dash under way); kickFov ends it through the real Player method
   const player = {
     dead: false, id: 0, eye: { x: 0, y: 0, z: 0 }, body: { x: 0, y: 0, z: 0 }, walkPhase: 0, pitch: 0, yaw: 0,
-    dashAge: Infinity, dashDir: null, endDashFeel: (Player.prototype as any).endDashFeel,
+    dashAge: Infinity, dashDir: null, airTravelActive: false, observeAirHold: (Player.prototype as any).observeAirHold, endDashFeel: (Player.prototype as any).endDashFeel,
   };
   return Object.assign(g, {
     realm, depth: 1, maxDepth: 99, room: ROOM,
