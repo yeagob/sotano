@@ -9,7 +9,7 @@
 import { fx } from '../core/fx';
 import { mat } from '../content/materials';
 import type { Polarity } from '../combat/polarity';
-import { carryCharge, chargedCube, type ChargedCube, type CubeCharge } from './rapport-charge';
+import { carryCharge, chargedCube, rapportDetonates, type ChargedCube, type ChargeLevel, type CubeCharge } from './rapport-charge';
 
 export const DEBRIS_SIZE = 0.72;     // loose cube edge length
 /** A loose cube must fly at least this fast (blocks/s) to hurt what it hits: an actor (Game.cubeStrikes) or another cube
@@ -68,12 +68,12 @@ export class DebrisSystem {
   readonly dislodgedFrom = new Map<number, readonly [number, number, number]>();
   /** Sparse electrical charge is independent of impact hooks and never leaks through a recycled slot. */
   readonly rapport = new Map<number, ChargedCube>();
-  rapportLevel(i: number): 0 | 1 | 2 { return this.rapport.get(i)?.level ?? 0; }
+  rapportLevel(i: number): 0 | ChargeLevel { return this.rapport.get(i)?.level ?? 0; }
   carriedCharge(i: number): CubeCharge {
     const charge = this.rapport.get(i);
     return charge ? carryCharge(charge.level, charge.polarity) : 0;
   }
-  setRapportCharge(i: number, level: 1 | 2, polarity: Polarity = 'negative') {
+  setRapportCharge(i: number, level: ChargeLevel, polarity: Polarity = 'negative') {
     if (!this.isAlive(i) || this.isBomb(i)) return;
     const charge = this.rapport.get(i);
     if (charge) { charge.level = level; charge.polarity = polarity; }
@@ -100,6 +100,7 @@ export class DebrisSystem {
   onFuse: FuseFn = () => {};
   /** Set by the game: what a flying cube's hit on another cube does (`clash`). Batched to the end of `update`. */
   onClash: ClashFn = () => {};
+  onRapportBlast: (i: number) => void = () => {};
   private clashes: number[] = [];
   /** Seconds until this cube may hop again, and hops it has left before it gives up. */
   private readonly hopT: Float32Array;
@@ -417,7 +418,10 @@ export class DebrisSystem {
   /** Reports the clashes of this frame to `onClash`, once the cubes are separated. */
   private flushClashes() {
     const c = this.clashes;
-    for (let k = 0; k < c.length; k += 3) this.onClash(c[k], c[k + 1], c[k + 2]);
+    for (let k = 0; k < c.length; k += 3) {
+      this.onClash(c[k], c[k + 1], c[k + 2]);
+      if (this.isAlive(c[k]) && rapportDetonates(this.rapportLevel(c[k]), c[k + 2], c[k + 2])) this.onRapportBlast(c[k]);
+    }
     c.length = 0;
   }
 
@@ -486,6 +490,7 @@ export class DebrisSystem {
   private step(i: number, dt: number) {
     const i3 = i * 3;
     let vx = this.vel[i3], vy = this.vel[i3 + 1] - G * dt, vz = this.vel[i3 + 2];
+    const speed = Math.hypot(vx, vy, vz);
     let impact = 0;
     // substeps so fast cubes don't tunnel through walls
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz)) * dt / 0.3));
@@ -534,6 +539,7 @@ export class DebrisSystem {
       this.settleRotation(i);
     } else this.integrateSpin(i, dt);
     if (this.tags[i] && impact > 3.5) this.onImpact(i, this.pos[i3], this.pos[i3 + 1], this.pos[i3 + 2], impact);
+    if (this.isAlive(i) && rapportDetonates(this.rapportLevel(i), speed, impact)) this.onRapportBlast(i);
   }
 
   /** Starts a hop if the cube is not already rising and its cooldown is over. */

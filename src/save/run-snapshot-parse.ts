@@ -234,7 +234,7 @@ function player(x: unknown): PlayerPart {
   const o = obj(x, 'player');
   const hand = arr(o.hand, 'hand', carried);
   const handCharges = o.handCharges === undefined ? undefined : arr(o.handCharges, 'handCharges', (v, w): CubeCharge => {
-    if (v !== 0 && v !== 1 && v !== 2 && v !== -1 && v !== -2) return bad(w);
+    if (v !== 0 && v !== 1 && v !== 2 && v !== 3 && v !== -1 && v !== -2 && v !== -3) return bad(w);
     return v;
   });
   if (handCharges && (handCharges.length !== hand.length || handCharges.some((n, i) => n !== 0 && typeof hand[i] !== 'number'))) bad('handCharges');
