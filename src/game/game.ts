@@ -147,6 +147,7 @@ import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, ty
 import { legacyPotionSeconds, PotionEffects } from './potion-effects';
 import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
+import { recoveredLoadPosition } from './load-position';
 import { buildAtlas } from '../render/atlas';
 import { ChunkRenderer, EXTERIOR_VIEW, EXTERIOR_VOID_VIEW, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
 import { TreeLandmark } from '../render/tree-landmark';
@@ -1958,11 +1959,6 @@ export class Game {
     if (this.backdropOnly) this.doors.poseForBackdrop();
     this.restorePractices(s);
     this.restorePlayer(s);
-    // Continue may put an old player directly beside the new pickup. Merely loading that
-    // position is not collecting it: step away from its touch radius once, then return.
-    const journey = this.pickups.list.find(p => p.outerRewardId === JOURNEY_ANCHOR && !p.taken);
-    const feet = this.player.body;
-    this.journeyNeedsClear = !!journey && reachesItem(journey, feet.x, feet.y, feet.z);
     this.restoreStory(s);
     const remap = this.restoreProjections(s);
     if (this.inventory.has('comparison-burden')) updateComparison(this.stats, this.room, this.enemies.list);
@@ -1978,6 +1974,12 @@ export class Game {
     this.playStart = this.time - s.header.playMs / 1000;
     this.story = NaN;
     this.stream();
+    if (!this.recoverLoadedPlayer()) return { ok: false, reason: 'terrain', detail: 'No free space for the restored player' };
+    // Continue may put an old player directly beside the new pickup. Merely loading that
+    // position is not collecting it: step away from its touch radius once, then return.
+    const journey = this.pickups.list.find(p => p.outerRewardId === JOURNEY_ANCHOR && !p.taken);
+    const feet = this.player.body;
+    this.journeyNeedsClear = !!journey && reachesItem(journey, feet.x, feet.y, feet.z);
     this.hud.setItems(this.inventory.items.map(i => i.def));
     const f = this.floors.get(this.depth);
     if (f) this.hud.setFloor(f, this.depth);
@@ -2187,6 +2189,23 @@ export class Game {
     this.pools.importState(s.practices.pools);
     this.pools.reconcileHeld(this.inventory.items.map(i => i.def));
     this.syncWeapon();
+  }
+
+  private recoverLoadedPlayer(): boolean {
+    const p = this.player, b = p.body;
+    const fallback = [this.floors.get(this.depth)?.spawn, this.floors.get(FIRST_FLOOR)?.spawn]
+      .flatMap(at => at ? [{ x: at[0], y: at[1], z: at[2] }] : []);
+    for (let i = 0; i <= TREE_STORIES.length; i++) {
+      const at = recoveredLoadPosition((x, y, z) => this.solid(x, y, z),
+        (x, y, z) => !!elemDef(this.world.elemAt(x, y, z)), b, this.world.sy, fallback);
+      if (!at) return false;
+      if (at.x === b.x && at.y === b.y && at.z === b.z) return true;
+      Object.assign(b, at, { vx: 0, vy: 0, vz: 0, onGround: true });
+      this.groundBand = bandOf(at.y);
+      this.depth = depthOf(at.y);
+      this.stream();
+    }
+    return false;
   }
 
   private restorePlayer(s: RunSnapshot) {
