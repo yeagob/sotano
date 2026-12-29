@@ -1342,6 +1342,7 @@ export class Game {
     reservations.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
     this.pools = new ItemPools(generated.filter(i => this.runItemById.has(i.id)));
     this.pools.importState(reservations.exportState());
+    this.particles.crateOpenings.clear();
     this.chunks?.dispose();
     this.doors?.dispose();
     this.pickups?.dispose();
@@ -6691,11 +6692,11 @@ export class Game {
     const opening = crate && crateOpening && kind === 'intent';
     const ev = this.bus.emit('blockBreak', { x, y, z, material: id, kind, source, spawnDebris: debris && !crate, face, ...(opening ? { opening: true } : {}) });
     if (ev.cancelled) return false;
+    if (opening) this.noteBreakFx(this.particles.crateOpen(this.world, x, y, z, id, this.chunks.material, face));
     this.world.set(x, y, z, AIR);
     this.chunks.remeshNow(this.world.keysAround?.(x, y, z) ?? []);
     this.debris.wake(x, y, z);
-    if (opening) this.noteBreakFx(this.particles.crateOpen(x + 0.5, y + 0.5, z + 0.5, mat(id).colors, face, this.world.solid(x, y + 1, z)));
-    else if (this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(crate && kind !== 'fire'
+    if (!opening && this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(crate && kind !== 'fire'
       ? this.particles.crateShatter(x + 0.5, y + 0.5, z + 0.5, mat(id).colors)
       : this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 10, 3.5, 0.09));
     if (ev.spawnDebris && !crate) {
@@ -6713,7 +6714,7 @@ export class Game {
       this.digFall(x, y, z);
       this.tunnels.dig(x, y, z);
       // what burns away leaves nothing, not even loot an item would add (no burning loot farms)
-      if (kind !== 'fire' && id !== MAT.affirmedcrate) this.rollLoot(x, y, z, id, source);
+      if (kind !== 'fire' && id !== MAT.affirmedcrate) this.rollLoot(x, y, z, id, source, opening);
       // digging into the next floor's band activates it
       if (depthOf(y) > this.maxDepth) this.activate(depthOf(y));
     }
@@ -6726,7 +6727,7 @@ export class Game {
    * a heart or a small bomb (issue #6, `rollCrate`; its chance is the floor's, issue #48). The `blockLoot` event fires with those drops,
    * so an item can add more.
    */
-  private rollLoot(x: number, y: number, z: number, material: number, source: string) {
+  private rollLoot(x: number, y: number, z: number, material: number, source: string, opening = false) {
     const drops: PickupKind[] = [];
     let potion: PotionId | null = null;
     if (material === MAT.crate) {
@@ -6741,11 +6742,23 @@ export class Game {
       potion = reward.potion;
     }
     const ev = this.bus.emit('blockLoot', { x, y, z, material, source, drops });
-    this.ejectRewards(ev.drops.map(k => this.pickups.add(k, x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4)), 2.6, 3.5);
-    for (const k of ev.drops) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, PICKUP_FX[k], 14, 2.5, 0.07);
-    if (potion) {
-      this.ejectReward(this.pickups.add('flask', x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4, { potion }), 2.6, 3.5);
-      this.particles.burst(x + 0.5, y + 0.5, z + 0.5, pal('light.gold'), 14, 2.5, 0.07);
+    if (opening) {
+      const low = this.world.solid(x, y + 1, z);
+      const mouth = y + (low ? 0.35 : 0.6);
+      const rewards = ev.drops.map(k => this.pickups.add(k, x + 0.5, mouth, z + 0.5, this.room, null, 0.6));
+      if (potion) rewards.push(this.pickups.add('flask', x + 0.5, mouth, z + 0.5, this.room, null, 0.6, { potion }));
+      this.ejectRewards(rewards, 1.5 / 0.68, low ? 3.2 : 6.5);
+      if (rewards.length) {
+        this.particles.burst(x + 0.5, mouth, z + 0.5, pal('light.gold'), 10, 2.5, 0.07);
+        sfx3.spit();
+      }
+    } else {
+      this.ejectRewards(ev.drops.map(k => this.pickups.add(k, x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4)), 2.6, 3.5);
+      for (const k of ev.drops) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, PICKUP_FX[k], 14, 2.5, 0.07);
+      if (potion) {
+        this.ejectReward(this.pickups.add('flask', x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4, { potion }), 2.6, 3.5);
+        this.particles.burst(x + 0.5, y + 0.5, z + 0.5, pal('light.gold'), 14, 2.5, 0.07);
+      }
     }
   }
 

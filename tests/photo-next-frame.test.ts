@@ -153,9 +153,11 @@ describe('the shutter takes the photo once its break effects have settled (issue
     expect(x.world.get(4, 4, 4)).toBe(material);
     expect(opening ? x.intentHitsBlock({ x:4,y:4,z:4,nx:0,ny:0,nz:1 },4,'positive') : x.breakBlock(4, 4, 4, 'hit', 'test', false)).toBe(true);
     expect(x.world.get(4, 4, 4)).toBe(AIR);
-    expect(x.particles.list.length).toBeGreaterThan(0);
-    if (material === MAT.affirmedcrate) expect(x.particles.list.filter((p: { len?: number; crate?: unknown }) => opening ? p.crate : p.len)).toHaveLength(opening ? 34 : 12);
-    const breakParticles = x.particles.list.slice();
+    const effects = opening ? x.particles.crateOpenings.list : x.particles.list;
+    expect(effects.length).toBeGreaterThan(0);
+    if (opening) expect(effects).toHaveLength(1);
+    else if (material === MAT.affirmedcrate) expect(effects.filter((p: { len?: number }) => p.len)).toHaveLength(12);
+    const breakParticles = effects.slice();
     const lastLife = Math.max(...breakParticles.map((p: { life: number }) => p.life));
 
     const pressAt: number = x.time;
@@ -172,7 +174,7 @@ describe('the shutter takes the photo once its break effects have settled (issue
     expect(frames).toBeGreaterThan(1);
     expect(x.time).toBeGreaterThanOrEqual(settle - 1e-9);
     expect(x.time - 0.05).toBeLessThan(settle);
-    expect(breakParticles.every((p: unknown) => !x.particles.list.includes(p))).toBe(true);
+    expect(breakParticles.every((p: unknown) => !(opening ? x.particles.crateOpenings.list : x.particles.list).includes(p))).toBe(true);
     expect(pressAt).toBeLessThanOrEqual(x.time);
     expect(x.album.count).toBe(1);
     expect(probe.shutter).toHaveBeenCalledTimes(1);

@@ -190,4 +190,4 @@ A feature is done only when all of this is true:
 
 - **A broken crate is gone, not another block to collect (owner, 2026-12-29, #1345):** distinguish containers from ordinary rubble. Both original and copied crates splinter into short-lived, non-collectible wood particles on destruction, keeping only the existing possible reward and never rolling it twice. Existing carried crates continue to work until broken.
 
-- **A positive intention opens a crate instead of breaking it (owner, 2026-12-29, #1350):** the same threshold and reward as the destructive route, but the hinged lid opens and the hollow vessel vanishes peacefully, without a recoverable cube.
+- **A positive intention opens a crate instead of breaking it (owner, 2026-12-29, #1350):** the same threshold and reward as the destructive route, but the hinged lid opens without changing the original crate texture or lighting, any reward spits from the mouth like a chest, and the hollow vessel vanishes peacefully, without a recoverable cube.
