@@ -2049,7 +2049,7 @@ export const ES: Catalog = {
       rapport: {
         name: 'Transmitir tu energía',
         description: 'Que tu energía nutra a las personas y los lugares que habitas',
-        effect: 'Las intenciones negativas cargan los cubos sueltos. El tercer impacto detona el cubo como una bomba, donde las bombas funcionan. Al patear o lanzar un cubo cargado, electrocuta a las proyecciones hostiles mientras se mueve.',
+        effect: 'Tus intenciones cargan los cubos sueltos, hasta 3 veces. Con la carga máxima, el cubo palpita y, si choca a gran velocidad, explota con la polaridad de su carga, donde las bombas funcionan. Al patear o lanzar un cubo cargado, lanza rayos a los seres cercanos: los rojos hacen daño; los blancos aumentan la barra de alianza o curan a tus aliados.',
       },
       teaceremony: {
         name: 'Ceremonia del té',

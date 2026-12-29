@@ -9,7 +9,7 @@ import { carriedDef } from '../content/potions';
 import type { Carried } from '../entities/player';
 import { materialTexture } from './atlas';
 import { glowTexture, iconTexture } from './icons';
-import { rapportSparkColor, unpackCharge, type CubeCharge } from '../physics/rapport-charge';
+import { rapportScale, rapportSparkColor, unpackCharge, type CubeCharge } from '../physics/rapport-charge';
 
 // The hands (docs/art/DECISIONS.md §9): skin (a player setting later; t3 today), the knitted
 // jumper from the house above with a cuff band, a thumb so it reads as a hand. Whole texels.
@@ -214,6 +214,8 @@ export class Hands {
     const raising = this.holdT > 0;
     this.showCarried(this.block, this.card, held, !raising);
     this.showCarried(this.second, this.cardSecond, second, !raising);
+    this.block.scale.setScalar(rapportScale(charge ? unpackCharge(charge).level : 0, this.sparkTime));
+    this.second.scale.setScalar(rapportScale(chargeSecond ? unpackCharge(chargeSecond).level : 0, this.sparkTime));
     this.drawCubeSparks(this.firstSparks, this.block.visible ? charge : 0);
     this.drawCubeSparks(this.secondSparks, this.second.visible ? chargeSecond : 0);
   }
