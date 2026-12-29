@@ -1,13 +1,13 @@
 import { pal } from '../palette';
 import { defineItem, hook } from '../../items/types';
 
-const HUM_PER_INTENTION = 0.01;
+export const RESONANCE_FORCE = 0.015;
 
 export default defineItem({
   id: 'resonance',
   name: 'Resonance',
   description: 'When one thought rings true, the ones near it start to hum.',
-  effect: 'Each other intention in flight in the room adds 1% to the force of the intention you fire.',
+  effect: 'Each intention in flight raises the current force of every other one by 1.5% while they fly together, and their rings show it.',
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'electric', 'intent'],
   color: pal('path.mind.glow'),
@@ -66,8 +66,8 @@ export default defineItem({
     palette: { 'a': 0x211d32, 'b': 0x7e69ac, 'c': 0xb5a2ef, 'd': 0xffefc7, 'e': 0xfffbec },
   },
   hooks: [
-    hook('fire', (e, api) => {
-      e.intent.damage *= 1 + HUM_PER_INTENTION * api.intentsHere();
+    hook('fire', e => {
+      e.intent.resonance = (e.intent.resonance ?? 0) + RESONANCE_FORCE;
     }, { id: 'hum', priority: 90 }),
   ],
 });

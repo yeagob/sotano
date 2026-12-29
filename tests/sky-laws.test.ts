@@ -147,10 +147,19 @@ describe('3.2 player blocks are the exception: ownership', () => {
     expect(world.get(10, 0, 10)).toBe(stone);
   });
 
-  it('a block broken in the sky gives no loose cube', () => {
+  it.each([['intent', 'intent'], ['explosion', 'explosion:bomb'], ['crush', 'head']] as const)('an original block broken by %s keeps its loose cube', (kind, source) => {
     const { world, bus, host } = setup();
     new Ownership(world, host).install(bus);
-    const ev = bus.emit('blockBreak', { x: 10, y: 0, z: 10, material: stone, kind: 'intent', source: 'intent', spawnDebris: true });
+    const ev = bus.emit('blockBreak', { x: 10, y: 0, z: 10, material: stone, kind, source, spawnDebris: true });
+    expect(ev.spawnDebris).toBe(true);
+    expect(ev.cancelled).toBe(false);
+  });
+
+  it('a timed block of a hindrance gives no loose cube', () => {
+    const { world, bus, host } = setup();
+    new Ownership(world, host).install(bus);
+    world.setTransient(20, 1, 20, MAT.cloud, 10, 4);
+    const ev = bus.emit('blockBreak', { x: 20, y: 1, z: 20, material: MAT.cloud, kind: 'intent', source: 'intent', spawnDebris: true });
     expect(ev.spawnDebris).toBe(false);
     expect(ev.cancelled).toBe(false);
   });

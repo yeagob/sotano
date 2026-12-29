@@ -369,14 +369,13 @@ describe('split damage', () => {
 });
 
 describe('resonance', () => {
-  it('each other intention in the room adds 1% damage to the one fired', () => {
+  it('marks the fired intention, and each copy adds its force', () => {
     const fire = resonance.hooks!.find(h => h.event === 'fire')!;
-    const busy = { damage: 10 };
-    fire.fn({ intent: busy } as never, { intentsHere: () => 5 } as never);
-    expect(busy.damage).toBeCloseTo(10.5);
-    const alone = { damage: 10 };
-    fire.fn({ intent: alone } as never, { intentsHere: () => 0 } as never);
-    expect(alone.damage).toBe(10);
+    const intent: { damage: number; resonance?: number } = { damage: 10 };
+    fire.fn({ intent } as never, {} as never);
+    expect(intent).toEqual({ damage: 10, resonance: 0.015 });
+    fire.fn({ intent } as never, {} as never);
+    expect(intent.resonance).toBeCloseTo(0.03);
   });
 });
 
