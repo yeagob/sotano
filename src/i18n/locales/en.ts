@@ -404,6 +404,7 @@ const messages = {
   'map.place.wanderer': 'Road camp',
   'hud.phase.left': '{n} s',
   'hud.spirit': 'Spirit',
+  'hud.spiritRestored': 'Spirit restored',
   'level.roots': 'The roots',
   'level.circle1': 'Limbo',
   'level.circle2': 'The winds',

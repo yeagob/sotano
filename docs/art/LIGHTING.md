@@ -16,6 +16,8 @@ Vessel Light: the world is a husk, light is what it holds, and **warm light is a
 - **Gentle.** Nothing flickers or pulses faster than 3 Hz; no flash; reduced motion freezes decorative motion.
 - **Cheap.** No three.js scene light touches a block. Light is baked into vertex colour, or added in the material's shader from a fixed number of uniforms, or drawn as emissive texels and additive quads. Changing how many lights are on never recompiles a shader.
 
+**Spirit recharge (#1359).** A genuine return to the Roots briefly restores the HUD's warm `light.core` ring with a gentle `light.gold` glow; sixteen small warm motes in front of the player mark the refill, omitted with reduced motion. No scene lights, room-light change, full-screen flash or shared shader change.
+
 ## 2. The model (built)
 
 Every cube is drawn with `MeshBasicMaterial` (unlit). Its colour is:

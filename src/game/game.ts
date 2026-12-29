@@ -131,7 +131,7 @@ import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
 import type { BuildFavour } from '../items/build-luck';
 import { CHOICE_MAX_QUALITY, ItemPools, canRerollAny, choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, isHandedOut, isBoundToRun, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
-import { pickFallLoss } from '../items/fall-loss';
+import { fallLoss, pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { CUBE_HIT_SPEED, DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
@@ -680,6 +680,7 @@ export class Game {
   /** The floor the next passage down lands on (SkyHost.sendUnderground), carved when the passage runs. */
   private underground: number | null = null;
   private fallLost = 0;
+  private fallPracticeLost: number | null = null;
   floors = new Map<number, FloorResult>();
   /** The laboratories' alembics, keyed only by the hearth (left) cell (game/alembic.ts). */
   private labs = new Map<number, Alembic>();
@@ -1301,6 +1302,8 @@ export class Game {
     this.leaveSky();
     this.dimensionGiven = false; this.inPortal = false;
     if (this.portalView) { this.dungeonRoot.remove(this.portalView); this.portalView.geometry.dispose(); (this.portalView.material as THREE.Material).dispose(); this.portalView = null; }
+    this.hud.clearSpiritRefill();
+    this.fallLost = 0; this.fallPracticeLost = null;
     this.spirit = SPIRIT_MAX; this.cloudWins=[];this.cloudGifts=[]; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
@@ -2658,7 +2661,6 @@ export class Game {
     // the first-time records of the completion percentage (COMPLETION.md): each kept once, shown on the pause card and the death screen
     const first = 'completion';
     this.bus.on('floorEnter', { priority: 300, source: first, fn: p => this.firstTime('floors', String(p.depth)) });
-    this.bus.on('floorEnter', { priority: 300, source: 'spirit', fn: p => { if (p.depth === FIRST_FLOOR) this.refillSpirit(); } });
     this.bus.on('itemGained', { priority: 300, source: first, fn: p => this.firstTime('practices', p.id) });
     // the Mender's Thread is the Covenant's Thread once the Thread the Mender dropped is picked up (thread.ts)
     this.bus.on('itemGained', { priority: 300, source: 'covenant', fn: p => { if (gainKeepsThread(p.id, this.threadDropped)) this.keepCovenantPiece('mender'); } });
@@ -3593,35 +3595,72 @@ export class Game {
   }
 
   private sendUnderground(floors: readonly number[], rng: Rng): boolean {
-    if (!floors.length || this.gate.busy) return false;
+    if (!floors.length || this.gate.busy || this.fallPracticeLost != null) return false;
     this.underground = floors[rng.int(0, floors.length - 1)];
-    this.fallLost = this.loseHalf(rng);
+    const lost = this.loseHalf(rng);
+    this.fallLost = lost.total; this.fallPracticeLost = lost.practices;
     this.gate.start({ to: 'dungeon', at: this.skyBounds().crown, float: true });
     return true;
   }
 
-  private loseHalf(rng: Rng): number {
+  private loseHalf(rng: Rng): { total: number; practices: number } {
     const p = this.player;
-    const units: FallUnit[] = [
-      // a promised piece and a guardian's practice (a sky gift, issue #387) are never taken
-      ...this.inventory.items.filter(i => !isBoundToRun(i.def) && !isSkyGift(i.def)).map((i): FallUnit => ({ kind: 'item', id: i.def.id })),
+    const practices: FallUnit[] = this.inventory.items.filter(i => !isBoundToRun(i.def) && !isSkyGift(i.def)).map(i => ({ kind: 'item', id: i.def.id }));
+    const other: FallUnit[] = [
       ...Array.from({ length: p.keys }, (): FallUnit => ({ kind: 'key' })),
       ...Array.from({ length: p.bombs }, (): FallUnit => ({ kind: 'bomb' })),
       ...p.hand.map((_, at): FallUnit => ({ kind: 'hand', at })),
     ];
-    const taken = pickFallLoss(units, rng);
+    const lostPractices = pickFallLoss(practices, rng);
+    const taken = [...lostPractices, ...pickFallLoss(other, rng, fallLoss(practices.length + other.length) - lostPractices.length)];
     const hands: number[] = [];
+    let actual = 0, actualPractices = 0;
     for (const u of taken) {
-      if (u.kind === 'item') { if (this.loseItem(u.id) && !this.inventory.items.some(i => i.def.id === u.id)) this.pools.giveBack(u.id); }
-      else if (u.kind === 'key') p.keys--;
-      else if (u.kind === 'bomb') p.bombs--;
+      if (u.kind === 'item') {
+        if (this.loseItem(u.id)) {
+          actual++; actualPractices++;
+          if (!this.inventory.items.some(i => i.def.id === u.id)) this.pools.giveBack(u.id);
+        }
+      }
+      else if (u.kind === 'key') { p.keys--; actual++; }
+      else if (u.kind === 'bomb') { p.bombs--; actual++; }
       else hands.push(u.at);
     }
-    for (const i of hands.sort((a, b) => b - a)) p.removeAt(i);
-    return taken.length;
+    for (const i of hands.sort((a, b) => b - a)) { p.removeAt(i); actual++; }
+    return { total: actual, practices: actualPractices };
+  }
+
+  private announceSpiritFall(room: RoomInfo | null) {
+    if (this.fallPracticeLost == null || !this.isInRootsRoom(room)) return;
+    const other = this.fallLost - this.fallPracticeLost;
+    if (this.fallPracticeLost > 0) this.hud.toast(other > 0 ? 'toast.spiritFallPracticesAndOther' : 'toast.spiritFallPractices', { n: this.fallPracticeLost, other, count: other });
+    else this.hud.toast(this.fallLost > 0 ? 'toast.spiritFallOther' : 'toast.spiritFallNothing', { n: this.fallLost });
+    this.fallLost = 0; this.fallPracticeLost = null;
   }
 
   refillSpirit() { this.spirit = SPIRIT_MAX; }
+
+  private isInRootsRoom(room: RoomInfo | null): boolean {
+    if (this.realm !== 'dungeon' || this.world !== this.dw ||
+        this.sandbox || this.backdropOnly || this.dimension || this.returning || this.transitioning || this.player.dead) return false;
+    const b = this.player.body, feet = b.y + 0.1;
+    return room?.floor === FIRST_FLOOR && bandOf(feet) === FIRST_FLOOR &&
+        feet >= room.y0 && feet < room.y0 + room.height && inRoomSpace(room, b.x, b.z);
+  }
+
+  private rechargeSpiritAtRoots(room: RoomInfo | null) {
+    if (this.spirit >= SPIRIT_MAX || !this.isInRootsRoom(room)) return;
+    const from = this.spirit;
+    this.spirit = SPIRIT_MAX;
+    this.hud.showSpiritRefill(from);
+    if (!prefersReducedMotion()) {
+      const eye = this.player.eye, aim = this.player.forward;
+      this.particles.burst(eye.x + aim.x * 1.2, eye.y + aim.y * 1.2, eye.z + aim.z * 1.2, pal('light.gold'), 16, 0.85, 0.05, true);
+    }
+    const eye = this.player.eye;
+    playSkyCue('core.shimmer', eye.x, eye.y, eye.z);
+    this.runSave?.request();
+  }
 
   /**
    * `?test` (debug/test-bench.ts): stands the player in floor k's start room, skipping the floors and tolls above it.
@@ -3729,9 +3768,11 @@ export class Game {
     // the sky's deck and halls have their round map (roundMap); the HUD hides the map on Totality's platforms
     this.hud.setMinimap(true);
     // the HUD names this place again on the next frame (updateLoop writes the zone label when it differs)
-    if (t.to === 'dungeon') this.zone = 'sky';
-    if (!this.waking) this.hud.toast(t.to === 'sky' ? 'toast.skyEnter' : !fell ? 'toast.skyLeave' : this.fallLost ? 'toast.spiritFall' : 'toast.spiritFallNothing');
-    this.fallLost = 0;
+    if (t.to === 'dungeon') { this.zone = 'sky'; this.runSave?.request(); }
+    if (!this.waking) {
+      if (t.to === 'sky') this.hud.toast('toast.skyEnter');
+      else if (!fell) this.hud.toast('toast.skyLeave');
+    }
     sfx3.rumble();
   }
 
@@ -10988,7 +11029,6 @@ export class Game {
     if (this.falling && b.y <= floorY(LAST_FLOOR)) this.falling = false;
     const raw = bandOf(b.y);
     this.noteSurfaceArrival(raw);
-    if (raw === FIRST_FLOOR && this.rawBand !== FIRST_FLOOR) this.refillSpirit();
     this.rawBand = raw;
     // the story of the giant tree the body is in, above the surface: its canopy is the crown (ACHIEVEMENTS §1)
     if (raw === SURFACE && this.tree) {
@@ -11005,6 +11045,7 @@ export class Game {
     // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
     for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
     const r = this.placeRoom(b);
+    this.rechargeSpiritAtRoots(r);
     if (r && r.id !== this.room) {
       // allies come through the door with the player, inside one floor only (issue #327)
       const from = this.rooms.get(this.room);
@@ -11049,6 +11090,7 @@ export class Game {
     // the room the projections read as the player's ends the frame as the game's room, even when the early read in
     // simulate (playerRoom) saw the body in a room it was pushed out of later in the same frame (issue #471)
     this.player.room = this.room;
+    this.announceSpiritFall(r);
   }
 
   /** The room the body's feet stand in, as trackPlace counts it: a boss room's cell holds the whole height band,

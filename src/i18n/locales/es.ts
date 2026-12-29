@@ -403,6 +403,7 @@ export const ES: Catalog = {
     'map.place.wanderer': 'Fuego del camino',
     'hud.phase.left': '{n} s',
     'hud.spirit': 'Espíritu',
+    'hud.spiritRestored': 'Espíritu restaurado',
     'level.roots': 'Las raíces',
     'level.circle1': 'El limbo',
     'level.circle2': 'Los vientos',

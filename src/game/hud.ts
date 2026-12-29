@@ -166,6 +166,9 @@ export class Hud {
   private spiritRing = createSpiritRing();
   private spiritNum = $('spirit-num');
   private spiritShown = -1;
+  private spiritRefillFrom = 100;
+  private spiritRefillAt = -Infinity;
+  private spiritRefillLabel = $('spirit-refilled');
   private breathEl = $('breath');
   private breathKey = '';
   private bombsEl = $('bombs');
@@ -528,6 +531,7 @@ export class Hud {
     const name = t('hud.spirit');
     this.spiritNum.setAttribute('aria-label', name);
     this.spiritNum.title = name;
+    if (!this.spiritRefillLabel.hidden) this.spiritRefillLabel.textContent = t('hud.spiritRestored');
   }
 
   private applyDevice(d: Device) {
@@ -1047,10 +1051,14 @@ export class Hud {
       this.starEl.classList.toggle('on', star);
     }
     // spirit: only in the sky; the outline slides (CSS) to the new length, and the number is whole
-    const sky = g.inSky;
+    const sky = g.inSky, age = (performance.now() - this.spiritRefillAt) / 1000;
+    const refill = !sky && !p.dead && age < 1.8;
     this.heartsRow.classList.toggle('sky', sky);
-    if (sky) {
-      const spirit = Math.round(g.spiritNow);
+    this.heartsRow.classList.toggle('spirit-refill', refill);
+    this.spiritRefillLabel.hidden = !refill;
+    if (sky || refill) {
+      const progress = refill && !prefersReducedMotion() ? Math.max(0, Math.min(1, age / 0.65)) : 1;
+      const spirit = Math.round(refill ? this.spiritRefillFrom + (g.spiritNow - this.spiritRefillFrom) * progress : g.spiritNow);
       if (spirit !== this.spiritShown) {
         this.spiritShown = spirit;
         paintSpiritRing(this.spiritRing, spirit);
@@ -1979,6 +1987,20 @@ export class Hud {
   shakeAmount() { return this.shakeT > 0 ? Math.min(0.25, this.shakeT * 0.6) : 0; }
 
   /** A short notice that fades: a message key, in the player's language. */
+  showSpiritRefill(from: number) {
+    this.spiritRefillFrom = from;
+    this.spiritRefillAt = performance.now();
+    this.spiritRefillLabel.hidden = false;
+    this.spiritRefillLabel.textContent = t('hud.spiritRestored');
+  }
+
+  clearSpiritRefill() {
+    this.spiritRefillAt = -Infinity;
+    this.heartsRow.classList.remove('spirit-refill');
+    this.spiritRefillLabel.hidden = true;
+    this.spiritRefillLabel.textContent = '';
+  }
+
   toast(key: MessageKey, params?: Params) { this.showToast(t(key, params)); }
 
   polarityHint(params: Params, marked: boolean) {
