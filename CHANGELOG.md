@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.7.1 · 2026-12-29](#071--2026-12-29)
 - [0.7.0 · 2026-12-28](#070--2026-12-28)
 - [0.6.1 · 2026-12-27](#061--2026-12-27)
 - [0.6.0.f3 · 2026-12-25](#060f3--2026-12-25)
@@ -79,6 +80,83 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.7.1 · 2026-12-29
+
+### #1338 — Free a player from blocks when loading
+
+- **Continue and Load from file (src/game/load-position.ts)**: if the saved player is trapped in solid blocks, loading places them in the first safe space above, without removing any blocks or losing their progress.
+
+Issue: https://github.com/yeagob/sotano/issues/1338
+
+#### Deployment notes
+
+No deployment action required. No save format or world generation change.
+
+### #1335 — Safe sandworm dismounts
+
+- **Sandworm dismount (src/entities/sand-worm.ts)**: the rider steps off onto clear solid ground, not inside walls or from a height with no safe landing. If all exits are blocked, the rider stays mounted and can steer to a clear place.
+
+Issue: https://github.com/yeagob/sotano/issues/1335
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1334 — Sustained airborne Irimi
+
+- **Irimi (src/entities/player.ts)**: the fast airborne travel and its camera feedback remain active until landing, including when aiming steeply or descending gently.
+- **Wall Jump (src/entities/player.ts)**: a new airborne wall contact restores Irimi, including its cooldown.
+
+Issue: https://github.com/yeagob/sotano/issues/1334
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1330 — Taking a Step Back and Resonance can be seen
+
+- **Taking a Step Back grows in plain sight (src/combat/intents.ts)**: an intention grows from half to three times its size along its flight, and its burst on a hit is as big as the force it gained. The force itself does not change.
+- **Resonance has its own look (src/combat/resonance-view.ts)**: intentions that fly together ring, share a thread of light, grow and leave a violet trail.
+- **Resonance feeds every intention in flight (src/content/items/resonance.ts)**: each one adds 1.5% of the current force to all the others until they hit, instead of 1% to the one being fired. Copies add up.
+
+Issue: https://github.com/yeagob/sotano/issues/1330
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1329 — Transmit Your Energy: a pulsing maximum charge that explodes when it crashes
+
+- **Shooting a charged block no longer makes it explode (src/game/game.ts)**: the third hit takes it to its maximum charge, where it pulses in size, on the floor and in your hand. More hits change nothing.
+- **A block at maximum charge explodes when it crashes at speed (src/physics/rapport-charge.ts)**: against a wall, the floor, a projection or another loose block, with the polarity it was charged with.
+- **The rays of a charged block in flight can be seen (src/game/game.ts)**: they are the rays of Receiving Insight, red or white by polarity. At maximum charge they reach 6 blocks and deal triple damage.
+
+Issue: https://github.com/yeagob/sotano/issues/1329
+
+#### Deployment notes
+
+No deployment action required. Older saves load unchanged. A run saved while holding a block at maximum charge cannot be continued in 0.7.0 if the release is rolled back.
+
+### #1328 — Cloud blocks give their cube
+
+- **Blocks broken in the cloud zone leave a loose cube again (src/sky/laws/ownership.ts)**: with intentions, bombs or head blows, you can pick it up and place it. The cloud still grows back once the cube is out of the hole.
+
+Issue: https://github.com/yeagob/sotano/issues/1328
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1287 — Fix flickering wall drawings
+
+- **Wall drawings (src/render/home-props.ts)**: the paper now hangs in front of the plaster without flickering.
+
+Issue: https://github.com/yeagob/sotano/issues/1287
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.7.0 · 2026-12-28
 
