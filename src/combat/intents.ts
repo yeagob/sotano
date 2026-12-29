@@ -9,6 +9,7 @@ import type { IntentBounce, Formation, IntentSpec } from '../game/events';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import type { Polarity } from './polarity';
 import { fadeNearCamera } from './near-fade';
+import { RESONANCE_COLOR, ResonanceView } from './resonance-view';
 import {
   LIFE_HELIX_CONTACT_RADIUS, LIFE_HELIX_CONTACT_STEP,
   lifeHelixAimDepth, lifeHelixBasis, lifeHelixObstruction, lifeHelixPoint, LifeHelixCooldown,
@@ -28,9 +29,26 @@ export function flightDamage(spec: IntentSpec, flown: number): number {
   return spec.damage * distanceFactor(flown, flightReach(spec)) * (spec.radius / BASE_RADIUS);
 }
 
+export function impactDamage(spec: IntentSpec, flown: number, others: number): number {
+  return (spec.flightDamage ? flightDamage(spec, flown) : spec.damage) * (1 + (spec.resonance ?? 0) * Math.max(0, others));
+}
+
+function atImpact(spec: IntentSpec, flown: number, others: number): IntentSpec {
+  return spec.flightDamage || spec.resonance ? { ...spec, damage: impactDamage(spec, flown, others) } : spec;
+}
+
+export const FLIGHT_GROWTH_START = 0.5;
+export const FLIGHT_GROWTH_END = 5;
+
+const RESONANCE_SIZE = 0.1;
+export const RESONANCE_FULL = 6;
+export function resonanceScale(spec: IntentSpec, others: number): number {
+  return spec.resonance ? 1 + RESONANCE_SIZE * Math.min(RESONANCE_FULL, Math.max(0, others)) : 1;
+}
+
 /**
  * How much an intention is drawn bigger or smaller than its normal size at this distance (Self-Distancing, owner #472):
- * a straight line from ×0.5 at launch to ×2 at the end of its straight flight (×1.25 at half of it), held at ×2 beyond.
+ * a straight line from FLIGHT_GROWTH_START at launch to FLIGHT_GROWTH_END at the end of its straight flight, held beyond.
  * Only the drawn size: the collision radius (`spec.radius`) and the damage formula (`distanceFactor`) do not read it.
  * An intention without the practice is 1.
  */
@@ -39,7 +57,7 @@ export function visualScale(spec: IntentSpec, flown: number): number {
   const reach = flightReach(spec);
   if (!(reach > 0) || !Number.isFinite(flown)) return 1;
   const u = Math.min(1, Math.max(0, flown / reach));
-  return 0.5 + 1.5 * u;
+  return FLIGHT_GROWTH_START + (FLIGHT_GROWTH_END - FLIGHT_GROWTH_START) * u;
 }
 
 /** How hard an intention pushes a loose cube it touches (the shot's knock). The cuts and the beam push with it too. */
@@ -264,7 +282,7 @@ export interface IntentHooks {
   /** An intention reaches a shootable light (a tutorial projector's lamp, a torch or a wall lamp; issue #1086). True when
    *  the light took the hit: the intention ends there. Any polarity may hit; what the light does is the game's rule. */
   shootLight?(x: number, y: number, z: number, r: number, polarity: Polarity): boolean;
-  splash(p: THREE.Vector3, color: number, big: boolean): void;
+  splash(p: THREE.Vector3, color: number, big: boolean, force?: number): void;
   /** The element at a point ('water' slows an intention, 'lava' puts it out), or null. */
   elementAt?(x: number, y: number, z: number): 'water' | 'lava' | 'fire' | null;
   /** An intention went out in lava (effects only). */
@@ -298,6 +316,7 @@ export class Intents {
   private lifeHelixRibbons: HelixRibbon[] = [];
   private lifeHelixWake: THREE.InstancedMesh | null = null;
   private lifeHelixTips: THREE.InstancedMesh | null = null;
+  private resonance: ResonanceView | null = null;
 
   constructor(private scene: THREE.Scene, private hooks: IntentHooks, private max = 200) {
     const geo = new THREE.IcosahedronGeometry(1, 0);
@@ -328,6 +347,8 @@ export class Intents {
     this.clear();
     if(this.lifeHelixWake) { this.lifeHelixWake.removeFromParent(); this.lifeHelixWake.geometry.dispose(); (this.lifeHelixWake.material as THREE.Material).dispose(); }
     if(this.lifeHelixTips) { this.lifeHelixTips.removeFromParent(); this.lifeHelixTips.geometry.dispose(); (this.lifeHelixTips.material as THREE.Material).dispose(); }
+    this.resonance?.dispose();
+    this.resonance = null;
     const geometry = new Set(this.meshes.map(m=>m.geometry));
     for (const mesh of this.meshes) {
       mesh.removeFromParent();
@@ -497,8 +518,8 @@ export class Intents {
                 }
                 head.inEl=el;
               }
-              const damage=r.spec.flightDamage?flightDamage(r.spec,at):r.spec.damage;
-              const spec=r.spec.flightDamage?{...r.spec,damage}:r.spec;
+              const spec=atImpact(r.spec,at,this.othersThan(head));
+              const damage=spec.damage;
               let blocked=false;
               if(el==='lava' && advancing) {
                 h.quenched?.(point);
@@ -536,7 +557,7 @@ export class Intents {
             // One real visible advancing contact can affect the wall, not a hidden chord.
             if(wasActive && !state.wallHit && next>=state.checkedDepth-1e-8 && z>=start && a.distanceToSquared(b)>1e-10) {
               state.wallHit=true;
-              const headSpec=r.spec.flightDamage?{...r.spec,damage:flightDamage(r.spec,next)}:r.spec;
+              const headSpec=atImpact(r.spec,next,this.othersThan(activeHead));
               const normal=new THREE.Vector3(obstruction.nx,obstruction.ny,obstruction.nz);
               if(h.hitPanel?.(b,normal,headSpec))h.splash(b,headSpec.color,false);
               else {
@@ -561,7 +582,7 @@ export class Intents {
             const contact=(p: THREE.Vector3,contactRadius: number,d: number)=>{
               const id=h.enemyAt(p.x,p.y,p.z,contactRadius,r.spec.polarity);
               if(id<0 || !this.helixTarget(id,p,delta,center) || !this.lifeHelixCooldown.accept(id,this.lifeHelixClock))return;
-              const spec=r.spec.flightDamage?{...r.spec,damage:flightDamage(r.spec,d)}:r.spec;
+              const spec=atImpact(r.spec,d,this.othersThan(state.head));
               h.hitEnemy(id,velocity,spec,p);
               h.hit('actor',id,p,NO_NORMAL,velocity,spec);
             };
@@ -664,9 +685,17 @@ export class Intents {
     return b;
   }
 
+  private visible(t: Intent): boolean {
+    return !t.lifeHelix || t.lifeHelix.ribbon.strands[t.lifeHelix.strand].visibleTip;
+  }
+
+  private othersThan(t: Intent | undefined): number {
+    return this.within(() => true) - (t && this.visible(t) ? 1 : 0);
+  }
+
   within(test: (p: THREE.Vector3) => boolean): number {
     let n = 0;
-    for (const t of this.list) if ((!t.lifeHelix || t.lifeHelix.ribbon.strands[t.lifeHelix.strand].visibleTip) && test(t.pos)) n++;
+    for (const t of this.list) if (this.visible(t) && test(t.pos)) n++;
     return n;
   }
 
@@ -740,15 +769,15 @@ export class Intents {
 
       // against loose cubes: push them
       // against projections: damage and knock them back
-      if (h.touched?.(t.pos.x, t.pos.y, t.pos.z, t.spec.polarity, t.spec.mining, t.spec.flightDamage ? flightDamage(t.spec, flown) : t.spec.damage, t)) { h.splash(t.pos, t.spec.color, true); this.list.splice(i, 1); continue; }
+      if (h.touched?.(t.pos.x, t.pos.y, t.pos.z, t.spec.polarity, t.spec.mining, impactDamage(t.spec, flown, this.othersThan(t)), t)) { h.splash(t.pos, t.spec.color, true); this.list.splice(i, 1); continue; }
       if (h.shootLight?.(t.pos.x, t.pos.y, t.pos.z, t.spec.radius, t.spec.polarity)) { h.splash(t.pos, t.spec.color, false); this.list.splice(i, 1); continue; }
       const seen = h.enemyAt(t.pos.x, t.pos.y, t.pos.z, t.spec.radius, t.spec.polarity);
       const foe = seen >= 0 && t.calm && t.calm[0] === seen && t.age < t.calm[1] ? -1 : seen;
       if (foe >= 0) {
         const axis = h.mirrorAxis?.(foe) ?? null;
-        const spec = t.spec.flightDamage ? { ...t.spec, damage: flightDamage(t.spec, flown) } : t.spec;
+        const spec = atImpact(t.spec, flown, this.othersThan(t));
         h.hitEnemy(foe, t.vel, spec, t.pos);
-        h.splash(t.pos, t.spec.color, true);
+        h.splash(t.pos, t.spec.color, true, spec.damage / t.spec.damage);
         h.hit('actor', foe, t.pos, NO_NORMAL, t.vel, spec);
         if (axis) {
           if (axis === 'x') t.vel.x = -t.vel.x; else t.vel.z = -t.vel.z;
@@ -844,7 +873,7 @@ export class Intents {
     t.aura ??= new Map();
     if ((t.aura.get(foe) ?? -Infinity) > t.age) return;
     t.aura.set(foe, t.age + AURA_CALM);
-    h.hitEnemy(foe, t.vel, t.spec, t.pos);
+    h.hitEnemy(foe, t.vel, atImpact(t.spec, t.flown, this.othersThan(t)), t.pos);
   }
 
   /** The look of every intention in flight, in the order drawn (for tests and the gallery). */
@@ -858,18 +887,28 @@ export class Intents {
 
   private draw() {
     let n = 0, s = 0;
+    const flying = this.within(() => true);
+    this.resonance?.begin();
     for (const t of this.list) {
+      const others = flying - 1;
+      if (t.spec.resonance && others > 0 && this.visible(t)) {
+        this.resonance ??= new ResonanceView(this.scene, this.max);
+        const size = t.lifeHelix ? t.spec.radius : Math.min(GROWN_RADIUS_MAX, this.lookOf(t).radius * visualScale(t.spec, t.flown) * resonanceScale(t.spec, others));
+        this.resonance.add(t.pos, t.vel, size, t.age, others);
+      }
       if(t.lifeHelix) continue;
-      const look = this.lookOf(t);
+      const look = t.spec.flightDamage || t.spec.resonance
+        ? { ...intentLook(atImpact(t.spec, t.flown, others)), radius: this.lookOf(t).radius }
+        : this.lookOf(t);
       // the shell, core, halo and trail follow the drawn size; the collision radius (spec.radius) stays as it was
-      const r = Math.min(GROWN_RADIUS_MAX, look.radius * visualScale(t.spec, t.flown));
+      const r = Math.min(GROWN_RADIUS_MAX, look.radius * visualScale(t.spec, t.flown) * resonanceScale(t.spec, others));
       const neg = t.spec.polarity === 'negative';
       this.m.makeScale(r, r, r).setPosition(t.pos);
       this.mesh.setMatrixAt(s, this.m);
       this.mesh.setColorAt(s++, this.c.setHex(t.spec.color));
       // the trail: ghosts back along the flight, shrinking 0.8 → 0.2; never further back than it has flown.
       // An untinted intention trails ember (positive) or ash (negative); a tinted one trails its tint.
-      const trail = t.spec.color === DEFAULT_SHELL || t.spec.color === DEFAULT_SHELL_NEGATIVE ? (neg ? TRAIL_NEGATIVE : TRAIL_POSITIVE) : t.spec.color;
+      const trail = t.spec.resonance && others > 0 ? RESONANCE_COLOR : t.spec.color === DEFAULT_SHELL || t.spec.color === DEFAULT_SHELL_NEGATIVE ? (neg ? TRAIL_NEGATIVE : TRAIL_POSITIVE) : t.spec.color;
       for (let k = 1; k <= look.ghosts; k++) {
         const back = Math.min(k * GHOST_DT, t.age);
         if (back <= 0) break;
@@ -884,12 +923,14 @@ export class Intents {
       this.m.makeScale(r * 0.55, r * 0.55, r * 0.55).setPosition(t.pos);
       this.core.setMatrixAt(n, this.m);
       this.core.setColorAt(n, neg ? CORE_NEGATIVE : CORE_POSITIVE);
-      const h = r * look.halo;
+      const grown = Math.max(1, visualScale(t.spec, t.flown));
+      const h = Math.max(r * 1.25, r * look.halo / Math.sqrt(grown));
       this.m.makeScale(h, h, h).setPosition(t.pos);
       this.halo.setMatrixAt(n, this.m);
       this.halo.setColorAt(n, this.c.setScalar(look.glow * (neg ? HALO_NEGATIVE : 1)));
       n++;
     }
+    this.resonance?.end();
     this.mesh.count = s;
     this.core.count = n;
     this.halo.count = n;

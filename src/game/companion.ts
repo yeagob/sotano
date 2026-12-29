@@ -31,6 +31,7 @@ export function fireCompanion(def: ItemDef | undefined, intents: Pick<Intents, '
     gravity: shot.gravity, radius: shot.radius * 0.8, polarity: shot.polarity, color: shot.color,
     pierce: 0, pierceTier: 0, phase: 0, volley: 1, bounces: 0, homing: 0, homingTarget: 'block',
     tags: new Set([def.id]),
+    ...(shot.resonance ? { resonance: shot.resonance } : {}),
   };
   intents.fire(echo, from, dir, new Vector3());
 }
