@@ -64,6 +64,38 @@ describe('the home on floor 0', () => {
     });
   }
 
+  it('hangs nothing in the same plane as the plaster of a wall', () => {
+    const { f, scene, home } = dress(false), shared: string[] = [];
+    const corner = new THREE.Vector3(), colour = new THREE.Color(), face = new THREE.Triangle(), normal = new THREE.Vector3();
+    const faces: { room: string; wall: string; u0: number; u1: number; v0: number; v1: number; tint: string }[] = [];
+    scene.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const p = o.geometry.getAttribute('position'), c = o.geometry.getAttribute('color');
+      if (!c) return;
+      for (let i = 0; i < p.count; i += 4) {
+        const box = new THREE.Box3();
+        for (let j = 0; j < 4; j++) box.expandByPoint(corner.fromBufferAttribute(p, i + j).add(o.position));
+        const r = f.rooms.find(q => box.min.x >= q.x0 - 0.01 && box.max.x <= q.x0 + 13.01 && box.min.z >= q.z0 - 0.01 && box.max.z <= q.z0 + 7.01);
+        if (!r) continue;
+        const flatX = box.max.x - box.min.x < 1e-4, flatZ = box.max.z - box.min.z < 1e-4;
+        face.a.fromBufferAttribute(p, i); face.b.fromBufferAttribute(p, i + 1); face.c.fromBufferAttribute(p, i + 2);
+        face.getNormal(normal);
+        const near = (d: number) => Math.abs(d - 0.012) < 0.004;
+        const wall = flatX && normal.x > 0 && near(box.min.x - r.x0) ? 'x-' : flatX && normal.x < 0 && near(r.x0 + 13 - box.min.x) ? 'x+' : flatZ && normal.z > 0 && near(box.min.z - r.z0) ? 'z-' : flatZ && normal.z < 0 && near(r.z0 + 7 - box.min.z) ? 'z+' : '';
+        if (!wall) continue;
+        const along = flatX ? 'z' : 'x';
+        faces.push({ room: roomKeyOf(r), wall, u0: box.min[along], u1: box.max[along], v0: box.min.y, v1: box.max.y, tint: colour.fromBufferAttribute(c, i).getHexString() });
+      }
+    });
+    for (const [i, a] of faces.entries()) for (const b of faces.slice(i + 1)) {
+      if (a.room !== b.room || a.wall !== b.wall || a.tint === b.tint) continue;
+      if (Math.min(a.u1, b.u1) - Math.max(a.u0, b.u0) > 0.01 && Math.min(a.v1, b.v1) - Math.max(a.v0, b.v0) > 0.01) shared.push(`${a.room} ${a.wall}`);
+    }
+    expect(faces.length).toBeGreaterThan(500);
+    expect([...new Set(shared)]).toEqual([]);
+    home.dispose();
+  });
+
   it('keeps the first lap plain and dresses a room for the second, back and forth', () => {
     const { f, scene, home } = dress(false), group = scene.children[0]!;
     const placed = () => home.stats.reduce((n, s) => n + s.placed, 0), full = placed();
