@@ -2,7 +2,7 @@
 
 Up: [Architecture](README.md)
 
-**Generation 57:** [Cloud sanctuaries](../design/built/levels/CLOUD-SANCTUARIES.md) supersede the fixed tower topology below. Generations 50–56 keep that original layout. Gameplay systems and the Totality chain remain shared.
+**Generation 57:** [Cloud sanctuaries](../design/built/levels/CLOUD-SANCTUARIES.md) supersede the fixed tower topology below. Generations 50–56 keep that original layout. Gameplay systems and the Totality chain remain shared. The cloud frontier appends a post-victory inner ramp on the Elephant’s north-west side after the Lion sanctuary is revealed (#1356). Its cloud tread and clearance shapes are included in the existing touched-layout invalidation and replayed from the earned victory prefix, with no change to the untouched arena, save format, or guardian reward position.
 
 Status: **accepted with changes, not built.** Engineer's proposal (2026-11-03), critiqued by the architect and ruled by the mediator in the three-party review: [../reviews/sky.md](../reviews/sky.md). This page is the plan the work packages of §16 build. Ids in brackets (B1, M5, m9…) point to the review's rulings.
 

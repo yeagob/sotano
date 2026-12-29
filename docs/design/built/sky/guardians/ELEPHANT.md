@@ -32,7 +32,7 @@ How each one warns, in the body and in the world: [FIGHT.md](FIGHT.md#warnings).
 
 ## Won
 
-At 36 positive hits the elephant sets its weight down and the water drains ("The elephant sets its weight down. The water drains from the channels."), the floor's way up over the tusk line opens. Ally elephants in the waterhole answer its trumpet with their own: one hit every 6 s, with no cap below the hit count (allies alone may win slowly, provisional).
+At 36 positive hits the elephant sets its weight down and the water drains ("The elephant sets its weight down. The water drains from the channels."), the floor's way up over the tusk line opens. In the cloud sanctuaries, the same victory also reveals an inner staircase from the north-west edge of the mesa to the north landing (#1356), with room for ordinary jumps under the next island. The original tusk route and guardian gift remain available. Ally elephants in the waterhole answer its trumpet with their own: one hit every 6 s, with no cap below the hit count (allies alone may win slowly, provisional).
 
 ## Not built
 

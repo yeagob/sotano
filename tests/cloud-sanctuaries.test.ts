@@ -11,6 +11,7 @@ import { CLOUD_ORDER, CloudSanctuaries, cloudPracticeLanding, inBasinWater, stai
 import { DEITIES } from '../src/sky/creatures/deities';
 import { buildSkyLayout } from '../src/sky/layout';
 import { CROWN_Y, SKY_AXIS } from '../src/sky/floors/tree';
+import { walkRoute, type Waypoint } from './helpers/walker';
 import type { Body } from '../src/physics/voxel-collide';
 import type { SkyHost, SkyRealmSet, FloorIndex } from '../src/sky/types';
 
@@ -139,6 +140,48 @@ describe('generation 57: cloud sanctuaries',()=>{
         }
       }
       expect(reached, `stair ${n} reaches its destination`).toBe(true);
+    }
+  });
+
+  it('opens a dry walkable inner ramp to the Elephant stair only after its victory, including restored wins', () => {
+    for (const restored of [false, true]) {
+      const wins = restored ? ['koala', 'panda', 'elephant'] : ['panda', 'koala', 'elephant'];
+      const {r,h,gift}=setup(restored ? wins : []);
+      r.restoreCloudWins(wins.slice(0, 2));
+      const w=r.set.world, base=r.plans.floors[2].y0, {x,z}=SKY_AXIS;
+      const start = {x:x-3.5,y:base+26,z:z-3.5};
+      const route: Waypoint[] = [{x:x-4.5,y:base+26,z:z-4.5}];
+      for (let i=1;i<=9;i++) route.push({x:x-4.5,y:base+26+i,z:z-5-2*i+0.5});
+      route.push({x:x-4.5,y:base+35,z:z-25.5}, {x:x-4.5,y:base+35,z:z-37.5});
+      for(let i=1;i<=3;i++) route.push({x:x-4.5,y:base+35+i,z:z-38-2*i+1.5});
+      route.push({x:x-4.5,y:base+38,z:z-46.5}, cloudPracticeLanding(3), {x:x+4.5,y:base+38,z:z-46.5});
+      for(let i=1;i<=4;i++) route.push({x:x+4.5,y:base+38+i,z:z-44+2*i-.5});
+      route.push({x:x+4.5,y:base+42,z:z-27.5});
+      const mid = route[5];
+      expect(w.base(Math.floor(mid.x),mid.y-1,Math.floor(mid.z))).toBe(AIR);
+      if (restored) r.restoreCloudWins(wins, ['like-water']);
+      else {
+        const a=r.creatures.all().find(a=>a.role==='deity'&&a.animal==='elephant')!;
+        r.creatures.update(.01,3);
+        const player=h.player();h.player=()=>({...player,eye:{x:a.body.x,y:a.body.y+1,z:a.body.z}});
+        for(let i=0;i<DEITIES.elephant.hits;i++)r.creatures.touch(a.id,'positive',true,a.body,'intent');
+        const landing=cloudPracticeLanding(3);
+        expect(gift).toHaveBeenLastCalledWith('like-water',landing.x,landing.y,landing.z,true);
+      }
+      expect(r.plans.floors[3].animal).toBe('lion');
+      expect(w.elemAt(Math.floor(mid.x),mid.y,Math.floor(mid.z))).toBe(0);
+      for(const point of [start,...route]) {
+        const px=Math.floor(point.x),pz=Math.floor(point.z);
+        expect(w.get(px,point.y-1,pz), JSON.stringify(point)).not.toBe(AIR);
+        expect(w.get(px,point.y,pz), JSON.stringify(point)).toBe(AIR);
+        expect(w.get(px,point.y+1,pz), JSON.stringify(point)).toBe(AIR);
+        if(point.y<=base+35 && point.z>=z-26) expect(w.get(px,point.y+2,pz), JSON.stringify(point)).toBe(AIR);
+      }
+      const result=walkRoute((px,py,pz)=>w.solid(px,py,pz),start,route);
+      expect(result,JSON.stringify(result)).toMatchObject({ok:true});
+      const count=r.plans.layout.shapes.length;
+      r.restoreCloudWins(wins,['like-water']);
+      expect(r.plans.layout.shapes.length).toBe(count);
     }
   });
 
