@@ -11,7 +11,8 @@ import { Beam, GreatCut, type WeaponHost } from '../src/combat/weapons';
 import type { Polarity } from '../src/combat/polarity';
 import { TouchRouter } from '../src/combat/touch-router';
 import { BASE_STATS } from '../src/core/stats';
-import { t } from '../src/i18n';
+import { t, setLocale } from '../src/i18n';
+import { alembicOutput } from '../src/game/alembic-output';
 
 // game.ts makes no canvas or audio at load, but it reads matchMedia at module load; the sound
 // module is silenced so that the real Game methods below can run in node.
@@ -201,12 +202,12 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
     for (const item of bulb) expect(feed(lab, item)).toBe('fed');
 
     const world = {
-      get: (x: number, y: number, z: number) => ((at(x, y, z) === LAB || at(x - 1, y, z) === LAB) ? MAT.alembic : AIR),
+      get: (x: number, y: number, z: number) => y===0?MAT.stone:((at(x, y, z) === LAB || at(x - 1, y, z) === LAB) ? MAT.alembic : AIR),
       idx: (x: number, y: number, z: number) => at(x, y, z),
       damaged: new Set<string>(),
     };
     const hud = { toast: vi.fn(), toastDrinkHint: vi.fn(), shake: () => {} };
-    const pickups = { add: vi.fn() };
+    const pickups = { add: vi.fn((..._args: unknown[]) => ({})), launch: vi.fn() };
 
     const g = Object.assign(Object.create(Game.prototype), {
       world,
@@ -217,7 +218,8 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
       router: new TouchRouter(),
       stroke: undefined,
       strikeDebris: 0,
-      player: { eye: new THREE.Vector3(0.5, 1.6, 0.5), forward: new THREE.Vector3(0, 0, -1) },
+      player: { body: {x:.5,y:1,z:.5}, eye: new THREE.Vector3(0.5, 1.6, 0.5), forward: new THREE.Vector3(0, 0, -1) },
+      elementAt: () => null,
       stats: { all: BASE_STATS },
       input: { held: () => state.casting },
       hands: { holding: false, fire: () => {}, charge: () => {}, holdUp: () => {} },
@@ -276,9 +278,21 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
     real.intentHitsBlock({ x: 0, y: 1, z: -2 }, 1, 'negative');
     expect(seen).toHaveLength(1);
     expect(pickups.add).toHaveBeenCalledTimes(1);
-    expect(pickups.add.mock.calls[0].slice(0, 4)).toEqual(['flask', 1.5, 2, -1.5]);
+    expect(pickups.launch).toHaveBeenCalledExactlyOnceWith(expect.anything(),0,2.1,.38);
+    expect(pickups.add.mock.calls[0].slice(0, 4)).toEqual(['flask', .5, 1.05, -.5]);
     expect(lab.brews).toBe(BREWS - 1);
     expect(lab.bulb).toEqual([]);
+  });
+
+  it('a blocked alembic output keeps the ingredients and brew charge', () => {
+    const r=rig('negative');
+    r.g.solid=()=>true;
+    r.shoot();
+    expect(r.hud.toast).toHaveBeenCalledWith('lab.blockedOutput');
+    expect(r.lab.bulb).toHaveLength(3);
+    expect(r.lab.brews).toBe(BREWS);
+    expect(r.seen).toHaveLength(0);
+    expect(r.pickups.add).not.toHaveBeenCalled();
   });
 
   it('the negative shot brews three fed items once, and the bulb is empty after it', () => {
@@ -287,7 +301,7 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
     expect(r.seen).toHaveLength(1);
     expect(r.pickups.add).toHaveBeenCalledTimes(1);
     expect(r.pickups.add.mock.calls[0][7]).toEqual({ potion: 'lucid-cordial' });
-    expect(r.pickups.add.mock.calls[0].slice(0, 4)).toEqual(['flask', 1.5, 2, -1.5]);
+    expect(r.pickups.add.mock.calls[0].slice(0, 4)).toEqual(['flask', .5, 1.05, -.5]);
     expect(r.lab.bulb).toEqual([]);
     expect(r.lab.brews).toBe(BREWS - 1);
   });
@@ -313,7 +327,7 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
     expect(r.seen).toHaveLength(1);
     expect(r.pickups.add).toHaveBeenCalledTimes(1);
     expect(r.pickups.add.mock.calls[0][7]).toEqual({ potion: 'lucid-cordial' });
-    expect(r.pickups.add.mock.calls[0].slice(0, 4)).toEqual(['flask', 1.5, 2, -1.5]);
+    expect(r.pickups.add.mock.calls[0].slice(0, 4)).toEqual(['flask', .5, 1.05, -.5]);
     expect(r.lab.bulb).toEqual([]);
     expect(r.lab.brews).toBe(BREWS - 1);
   });
@@ -356,5 +370,44 @@ describe('tree alembics', () => {
     }
     expect(a.brews).toBe(BREWS);
     expect(Number.isFinite(a.brews)).toBe(true);
+  });
+});
+
+
+describe('alembic clarity and reachable output', () => {
+  it('localizes a maximum rather than a recipe requirement at every count', () => {
+    for(const n of [0,1,2,3]) {
+      setLocale('es');
+      expect(t('lab.fed',{n,total:BULB})).toBe('En el alambique: '+n+' / máx. 3');
+      setLocale('en');
+      expect(t('lab.fed',{n,total:BULB})).toBe('In the alembic: '+n+' / max. 3');
+    }
+  });
+  it('two clouds work; a third ordinary block is not silently discarded', () => {
+    for(const [items,potion] of [
+      [[MAT.cloud,MAT.cloud],'skyward-draught'],
+      [[MAT.cloud,MAT.cloud,MAT.stone],'plain-tonic'],
+      [[MAT.cloud,MAT.cloud,MAT.ice],'skyward-draught'],
+    ] as const) {
+      const a=newAlembic();
+      for(const item of items) feed(a,item);
+      expect(brew(a,'positive',createBus(),0,1,0).flask?.potion).toBe(potion);
+      expect(a.brews).toBe(BREWS-1);
+    }
+  });
+  it('chooses a supported clear side closest to the standing player', () => {
+    const solid=(x:number,y:number,z:number)=>y===0 || y===1&&z===0&&(x===0||x===1);
+    const output=alembicOutput(0,1,0,{x:.5,y:1,z:2},{solid,element:()=>false});
+    expect(output).toEqual({x:.5,y:1.05,z:1.5,vx:0,vz:.38});
+  });
+  it('does not use a blocked, wet or unsupported side; accepts a clear alternative', () => {
+    const solid=(x:number,y:number,z:number)=>y===0&&x!==2 || y===1&&(z===0&&x>=0&&x<=1||z===1&&x===0);
+    const output=alembicOutput(0,1,0,{x:.5,y:1,z:2},{solid,element:(x,_y,z)=>z===1&&x===1});
+    expect(output).not.toBeNull();
+    expect(output!.z).not.toBe(1.5);
+    expect(output!.x).not.toBe(2.5);
+  });
+  it('a wholly blocked station has no safe output instead of dropping into a wall', () => {
+    expect(alembicOutput(0,1,0,{x:.5,y:1,z:2},{solid:()=>true,element:()=>false})).toBeNull();
   });
 });

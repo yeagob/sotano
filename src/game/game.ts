@@ -143,7 +143,8 @@ import { GrappleRopeView } from '../render/grapple-rope';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
 import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_REACH, type KairosMark } from './kairos';
 import { worldFrame } from './time-scale';
-import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
+import { BREWS, BULB, brew as labBrew, brewPolarity, isCold, HIT_GAP as LAB_HIT_GAP, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
+import { alembicOutput } from './alembic-output';
 import { legacyPotionSeconds, PotionEffects } from './potion-effects';
 import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
@@ -8383,13 +8384,24 @@ export class Game {
     x = this.labAnchorX(x, y, z);
     const a = this.labs.get(this.stationKey(x, y, z));
     if (!a) return;
+    const wantsBrew=!isCold(a) && a.cool<=0 && a.bulb.length>0 && brewPolarity(a.bulb)===polarity;
+    const output=wantsBrew?alembicOutput(x,y,z,this.player.body,{
+      solid:(px,py,pz)=>this.solid(px,py,pz),
+      element:(px,py,pz)=>this.elementAt(px+.5,py+.01,pz+.5)!==null,
+    }):null;
+    if (wantsBrew && !output) {
+      a.cool=LAB_HIT_GAP;
+      sfx.denied();
+      this.hud.toast('lab.blockedOutput');
+      return;
+    }
     const { result: r, flask } = labBrew(a, polarity, this.bus, x, y, z);
     devlog.line(`alembic ${cell(x, y, z)}: intention ${polarity} -> ${r}${flask ? ` (${flask.potion}${flask.echo ? ` ${flask.echo}` : ''})` : ''}`);
-    if (r === 'brew' && flask) {
+    if (r === 'brew' && flask && output) {
       this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('light.gold'), 30, 3, 0.07);
       sfx3.reveal();
-      // the brewed flask is left on the alembic; it is held up in both hands only when taken out (the pickup hold); the toast names it (lab.brewed)
-      this.pickups.add('flask', x + 1.5, y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
+      const pickup=this.pickups.add('flask',output.x,output.y,output.z,this.room,null,PART_DROP_DELAY,flask);
+      this.pickups.launch(pickup,output.vx,2.1,output.vz);
       if (a.unlimited) this.hud.toastDrinkHint('lab.brewedUnlimited', { name: flaskName(flask) });
       else this.hud.toastDrinkHint('lab.brewed', { name: flaskName(flask), left: BREWS - a.brews, total: BREWS });
     } else if (r === 'needs-positive' || r === 'needs-negative') {

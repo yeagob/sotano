@@ -115,7 +115,7 @@
           "south": { "id": "3-alembic-s", "layout": "lesson", "title": "The alembic", "text": "Some floors have an alembic. Add ingredients to brew potions with unique effects.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-dig": {
-          "north": { "id": "3-ingredients-n", "layout": "lesson", "title": "Ingredients", "text": "Use up to 3 parts of beings or blocks. Parts require a negative intention; plants and minerals require a positive one.", "image": "lesson/alembic-ingredients" },
+          "north": { "id": "3-ingredients-n", "layout": "lesson", "title": "Ingredients", "text": "Potions use one, two or three ingredients: being parts or blocks. Parts require a negative intention; plants and minerals require a positive one.", "image": "lesson/alembic-ingredients" },
           "south": { "id": "3-heart-red-s", "layout": "lesson", "title": "Eating and drinking", "text": "Select the meal or potion in your active hand and use the control below to consume it.", "image": "lesson/drink", "key": "drink" }
         },
         "roots-mend": {
