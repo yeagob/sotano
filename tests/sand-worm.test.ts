@@ -402,6 +402,73 @@ describe('the worm of the deep desert (#354)', () => {
 
 });
 
+describe('safe tame dismounts in live voxel terrain', () => {
+  function seat(solidTerrain: NonNullable<WormHost['solidTerrain']>, overrides: Partial<WormHost> = {}) {
+    let live = false;
+    const r = rig(7, { ...overrides, solidTerrain: (x, y, z) => y < GROUND || (live && solidTerrain(x, y, z)) });
+    const { worm, body } = r;
+    swimLevel(worm, body);
+    standOn(worm, body, 0);
+    const h = worm.segments[0];
+    worm.intention(h.x, h.top - 1, h.z, true, WORM.tamePower);
+    expect(worm.seated).toBe(true);
+    frame(worm, body);
+    Object.assign(worm.segments[0], { x: .5, y: GROUND - 2, z: .5, top: GROUND + 6, hx: 1, hz: 0 });
+    Object.assign(body, { x: .5, y: GROUND + 6, z: .5 });
+    live = true;
+    return r;
+  }
+
+  it('tries the opposite flank instead of placing the body inside the diamond wall', () => {
+    const wall = (x: number, y: number, z: number) => x === 0 && z === 11 && y >= GROUND;
+    const { worm, body } = seat(wall);
+    expect(worm.support(body, true)).toBe('dismounted');
+    expect(body.z).toBeLessThan(0);
+    expect(body.y).toBe(GROUND);
+    expect(body.onGround).toBe(true);
+    expect(boxHits(wall, body.x, body.y, body.z, body.hw, body.h)).toBe(false);
+  });
+
+  it('lands on a real raised terrace rather than inside the procedural ground column', () => {
+    const terrace = (_x: number, y: number, z: number) => z >= 10 && y < GROUND + 2;
+    const { worm, body } = seat(terrace);
+    expect(worm.support(body, true)).toBe('dismounted');
+    expect(body.z).toBeGreaterThan(10);
+    expect(body.y).toBe(GROUND + 2);
+    expect(boxHits(terrace, body.x, body.y, body.z, body.hw, body.h)).toBe(false);
+  });
+
+  it('does not cross enclosing walls or award the dismount until an exit is available', () => {
+    let closed = true;
+    const { worm, body } = seat((x, _y, z) => closed && (Math.abs(x) === 1 || Math.abs(z) === 1));
+    const before = { ...body };
+    expect(worm.support(body, true)).toBe('none');
+    expect(body).toEqual(before);
+    expect(worm.seated).toBe(true);
+    expect(worm.rewarded).toBe(false);
+    closed = false;
+    expect(worm.support(body, true)).toBe('dismounted');
+    expect(worm.support(body, true)).not.toBe('dismounted');
+  });
+
+  it('rejects hazards and does not award an automatic dismount to an overlapping body', () => {
+    const hazard = (_x: number, y: number, z: number) => z >= 10 && y === GROUND;
+    const block = (x: number, y: number) => x === 60 && y === GROUND + 1;
+    const manual = seat(block, { dismountHazard: hazard });
+    expect(manual.worm.support(manual.body, true)).toBe('dismounted');
+    expect(manual.body.z).toBeLessThan(0);
+    const { worm, body } = seat(block);
+    worm.rider = null;
+    Object.assign(body, { x: 60.5, y: GROUND, z: .5, onGround: true });
+    expect(worm.support(body, false)).toBe('none');
+    expect(worm.rewarded).toBe(false);
+    body.x = 62.5; body.y = GROUND + 1;
+    expect(worm.support(body, false)).toBe('none');
+    body.y = GROUND;
+    expect(worm.support(body, false)).toBe('dismounted');
+  });
+});
+
 describe('taming is a calm filled by positive force, shown as the worm\'s colour (#648, the owner\'s answers)', () => {
   /** A worm swimming, the body seated on its head. */
   function onHead(seed = 7) {

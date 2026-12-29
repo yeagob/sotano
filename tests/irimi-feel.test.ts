@@ -150,6 +150,21 @@ describe('the camera push: active through the dash, ended after it', () => {
     for (const d of DIRS) for (let a = 0; a < 0.5; a += 0.01) expect(dashFovKick(a, d, true)).toBe(0);
   });
 
+  it('keeps the widened view during sustained travel and relaxes after landing', () => {
+    const r = rig(); r.p.spawnAt(0.5, 20, 0.5); r.step();
+    const { g, camera } = gameRig(r.p);
+    r.step('forward');
+    for (let i = 0; i < 40; i++) r.step();
+    expect(r.p.airTravelActive).toBe(true);
+    g.kickFov(true);
+    expect(camera.fov).toBeCloseTo(75 + DASH_FOV_FORWARD);
+    for (let i = 0; i < 300 && r.p.airTravelActive; i++) r.step();
+    expect(r.p.airTravelActive).toBe(false);
+    for (let i = 0; i < 12; i++) r.step();
+    g.kickFov(true);
+    expect(camera.fov).toBe(75);
+  });
+
   it('in the game, the field of view widens during the dash and is back at its own value after it', () => {
     const r = rig();
     const { g, camera } = gameRig(r.p);
