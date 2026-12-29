@@ -82,7 +82,7 @@ When it is tamed, the presence card above announces that it obeys, and a toast t
 
 ## The dismount
 
-- **Stepping off (owner, #648).** Two ways, both work: **hold jump** (0.6 s; a press is the rise, so the head rises a step first), or **crouch** (C, R3, or the body button on touch, which shows while seated on a tame head even without a crouch practice). The rider is set down on the sand beside its head, as from a mount, standing: the crouch spent on stepping off does not leave the body crouched. Walking or falling off a tame worm onto the ground counts the same.
+- **Stepping off (owner, #648).** Two ways, both work: **hold jump** (0.6 s; a press is the rise, so the head rises a step first), or **crouch** (C, R3, or the body button on touch, which shows while seated on a tame head even without a crouch practice). The rider steps off onto a live solid surface beside the head, not the dune height inferred from generation. The route and standing body must be clear of walls and hazardous or wet cells, including inside the Diamond Palace. An obstructed flank can send the rider to another side; if none is safe, the rider remains in control and can try again after steering to open ground. The crouch spent on stepping off does not leave the body crouched. Walking or falling off a tame worm only counts when the body is clear and standing on solid ground.
 - **What it gives.** On the dismount, never before: the practice **Prescience** (with its card) and the achievement **Rider of the Sands** (owner: the grant happens on the dismount, not on the taming). Both are provisional names.
 - **Then it leaves.** The worm dives and does not rise again this run.
 

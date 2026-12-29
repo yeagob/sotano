@@ -25,11 +25,11 @@
 import { STAT_LIMITS } from '../core/stats';
 import { JUMP_V, WALK } from '../physics/jump';
 import { DUNE_PACE } from '../physics/sand-travel';
-import { RUN_SPEED } from './stance';
+import { RUN_SPEED, STAND_H } from './stance';
 import { wormReleaseImpulse, type WormImpulse } from './worm-escape';
 import { bodySweepHits, boxHits, horizontalSweepHits } from '../physics/voxel-collide';
 import { WORM_STEER_R } from '../world/worm-desert';
-import { RIDE, clearHeight, easeRise, heldByStep, plateLocal, plateWorld, rampOver, spotFrom, spotHolds, type RideSpot } from './worm-ride';
+import { RIDE, clearHeight, dismountHeight, dismountSupported, easeRise, heldByStep, plateLocal, plateWorld, rampOver, spotFrom, spotHolds, type RideSpot } from './worm-ride';
 
 export const WORM = {
   /** Half the body's width and height: a diameter of 16 blocks (owner: 15 to 20). */
@@ -193,6 +193,7 @@ export interface WormHost {
   isSand?(x: number, y: number, z: number): boolean;
   /** A worm separating from a non-rider may not sweep a standing body through terrain. */
   solidTerrain?(x: number, y: number, z: number): boolean;
+  dismountHazard?(x: number, y: number, z: number): boolean;
   burrow?(x: number, y: number, z: number): void;
   /** The ambush begins: the ground trembles before the first crack (the game plays the tremor). */
   rumble?(): void;
@@ -1186,8 +1187,10 @@ export class SandWorm {
 
   /** The body left the back: the dismount when the worm was tame and carried it, and the body stands on the ground. */
   private leftTame(b: WormBody): RideEvent {
-    if (this.rodeTame && !this.rewarded && b.onGround) return this.reward();
-    return 'none';
+    if (!this.rodeTame || this.rewarded || !b.onGround) return 'none';
+    const solid = this.host.solidTerrain;
+    if (solid && !dismountSupported(solid, this.dismountBlocked(solid), { ...b, h: Math.max(b.h, STAND_H) })) return 'none';
+    return this.reward();
   }
 
   private reward(): RideEvent {
@@ -1203,11 +1206,41 @@ export class SandWorm {
   private dismountTo(b: WormBody): RideEvent {
     const s = this.segs[0];
     const side = (this.rider?.w ?? 0) >= 0 ? 1 : -1;
-    const [x, z] = plateWorld(s, 0, side * (WORM.radius + 3));
-    b.x = x; b.z = z; b.y = this.host.ground(x, z);
+    const target = this.dismountSpot(b, s, side);
+    if (!target) return 'none';
+    [b.x, b.y, b.z] = target;
     b.vx = b.vy = b.vz = 0; b.onGround = true;
     this.rider = null;
     return this.rodeTame ? this.reward() : 'none';
+  }
+
+  private dismountBlocked(solid: NonNullable<WormHost['solidTerrain']>): NonNullable<WormHost['solidTerrain']> {
+    return (x, y, z) => solid(x, y, z) || !!this.host.dismountHazard?.(x, y, z);
+  }
+
+  private dismountSpot(b: WormBody, s: WormSegment, side: number): [number, number, number] | null {
+    const solid = this.host.solidTerrain;
+    const preferred = WORM.radius + 3;
+    if (!solid) {
+      const [x, z] = plateWorld(s, 0, side * preferred);
+      return [x, this.host.ground(x, z), z];
+    }
+    const standing = { ...b, h: Math.max(b.h, STAND_H) }, blocked = this.dismountBlocked(solid);
+    for (const distance of [preferred, WORM.radius + 1, WORM.radius + 5]) {
+      for (const angle of [2, -2, 1, -1, 3, -3, 0, 4]) {
+        const a = angle * Math.PI / 4;
+        const [x, z] = plateWorld(s, Math.cos(a) * distance, Math.sin(a) * side * distance);
+        const y = dismountHeight(solid, blocked, standing, x, z, 18);
+        if (y === null) continue;
+        if (this.segs.some(p => {
+          const [u, w] = plateLocal(p, x, z);
+          return Math.abs(u) <= WORM.plate / 2 + b.hw && Math.abs(w) <= WORM.radius + b.hw &&
+            y < p.top && y + standing.h > p.y - WORM.radius;
+        })) continue;
+        return [x, y, z];
+      }
+    }
+    return null;
   }
 
   /**

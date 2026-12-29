@@ -4374,6 +4374,10 @@ export class Game {
       },
       isSand: (x, y, z) => this.world.get(x, y, z) === MAT.sand,
       solidTerrain: solid,
+      dismountHazard: (x, y, z) => {
+        const element = elemDef(this.world.elemAt(x, y, z));
+        return !!element && (!!element.fluid || element.harm > 0);
+      },
       burrow: (x, y, z) => {
         if (!t.deepAt(x, z) || this.bodyIn(x, y, z)) return;
         if (!t.biomes.outerLandmarks?.desert) { this.sandFall.remove(x, y, z); return; }

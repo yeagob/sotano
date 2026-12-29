@@ -82,3 +82,18 @@ export function clearHeight(solid: Solid | undefined, b: Body, x: number, y: num
   }
   return null;
 }
+
+export function dismountSupported(solid: Solid, blocked: Solid, b: Body): boolean {
+  return !boxHits(blocked, b.x, b.y, b.z, b.hw, b.h) &&
+    !boxHits((x, y, z) => !solid(x, y, z), b.x, b.y - .02, b.z, b.hw, .02);
+}
+
+export function dismountHeight(solid: Solid, blocked: Solid, b: Body, x: number, z: number, maxDrop: number): number | null {
+  if (horizontalSweepHits(blocked, b, x, b.y, z)) return null;
+  const over = { ...b, x, z };
+  for (let y = Math.floor(b.y); y >= b.y - maxDrop; y--) {
+    if (!boxHits(solid, x, y - .02, z, b.hw, .02)) continue;
+    return dismountSupported(solid, blocked, { ...over, y }) && !bodySweepHits(blocked, over, x, y, z) ? y : null;
+  }
+  return null;
+}
