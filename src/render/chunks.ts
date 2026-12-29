@@ -218,7 +218,10 @@ export class ChunkRenderer {
       dirty.delete(key);
       if (outer && outerDeadline === undefined) outerDeadline = performance.now() + OUTER_PREP_MS[layer];
       // a world that knows its empty chunks (the sky) spares the worker; the dungeon's does not offer it
-      if (this.world.emptyChunk && skipChunk(this.world.emptyChunk(cx, cy, cz), this.meshes[layer].has(key))) continue;
+      if (this.world.emptyChunk && skipChunk(this.world.emptyChunk(cx, cy, cz), this.meshes[layer].has(key))) {
+        if (outer && layer === 'blocks') this.blockRevision++;
+        continue;
+      }
       const v = (this.version[layer].get(key) ?? 0) + 1;
       this.version[layer].set(key, v);
       const req: MeshRequest = {
