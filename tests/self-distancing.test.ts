@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { BASE_RADIUS, GROWN_RADIUS_MAX, Intents, distanceFactor, flightDamage, flightReach, intentFromStats, visualScale, type IntentHooks } from '../src/combat/intents';
+import { BASE_RADIUS, FLIGHT_GROWTH_END, FLIGHT_GROWTH_START, GROWN_RADIUS_MAX, Intents, distanceFactor, flightDamage, flightReach, intentFromStats, visualScale, type IntentHooks } from '../src/combat/intents';
 import { BASE_STATS, computeStats } from '../src/core/stats';
 import type { IntentSpec } from '../src/game/events';
 import selfDistancing from '../src/content/items/self-distancing';
@@ -100,14 +100,13 @@ describe('Self-Distancing, tier and visual growth (#472)', () => {
     expect(keepablePractices([selfDistancing])).toEqual([]);
   });
 
-  it('the visual scale is a straight line: ×0.5 at launch, ×1.25 at half the straight flight, ×2 at its end, held beyond', () => {
+  it('the visual scale is a straight line: from its start at launch to its end at the end of the straight flight, held beyond', () => {
     const spec = held();
     const reach = flightReach(spec);
-    expect(visualScale(spec, 0)).toBe(0.5);
-    expect(visualScale(spec, reach / 4)).toBeCloseTo(0.875, 10);
-    expect(visualScale(spec, reach / 2)).toBeCloseTo(1.25, 10);
-    expect(visualScale(spec, reach)).toBe(2);
-    expect(visualScale(spec, reach * 3)).toBe(2);
+    expect(visualScale(spec, 0)).toBe(FLIGHT_GROWTH_START);
+    expect(visualScale(spec, reach / 2)).toBeCloseTo((FLIGHT_GROWTH_START + FLIGHT_GROWTH_END) / 2, 10);
+    expect(visualScale(spec, reach)).toBe(FLIGHT_GROWTH_END);
+    expect(visualScale(spec, reach * 3)).toBe(FLIGHT_GROWTH_END);
   });
 
   it('an intention without the practice is drawn at its normal size at every distance', () => {
@@ -116,24 +115,25 @@ describe('Self-Distancing, tier and visual growth (#472)', () => {
     expect(visualScale(plain, flightReach(plain) * 2)).toBe(1);
   });
 
-  it('the drawn shell is ×0.5 at launch, ×1.25 at mid-flight and ×2 at the end, on the same line the scale draws', () => {
+  it('the drawn shell at launch and at mid-flight is on the same line the scale draws', () => {
     const spec = held();
     const reach = flightReach(spec);
     // 0.25 s at speed 16 flies 4 blocks, half the 8-block straight flight
     const mid = flyStraight(reach / 2 / 16, spec);
-    expect(mid.atLaunch).toBeCloseTo(BASE_RADIUS * 0.5, 6);
-    expect(mid.atEnd).toBeCloseTo(BASE_RADIUS * 1.25, 6);
+    expect(mid.atLaunch).toBeCloseTo(BASE_RADIUS * FLIGHT_GROWTH_START, 6);
+    expect(mid.atEnd).toBeCloseTo(BASE_RADIUS * (FLIGHT_GROWTH_START + FLIGHT_GROWTH_END) / 2, 6);
   });
 
-  it('the drawn shell, core and halo are ×0.5 at launch and ×2 at the end of the flight', () => {
+  it('the drawn shell and core grow together, and the halo stays around them', () => {
     const spec = held();
     const f = flyStraight(0.6, spec);
-    expect(f.atLaunch / (BASE_RADIUS * 0.5)).toBeCloseTo(1, 5);
-    expect(f.atEnd / (BASE_RADIUS * 2)).toBeCloseTo(1, 5);
-    // the core and the halo follow the shell: their size relative to it is the same at launch and at the end
+    expect(f.atLaunch / (BASE_RADIUS * FLIGHT_GROWTH_START)).toBeCloseTo(1, 5);
+    expect(f.atEnd / (BASE_RADIUS * FLIGHT_GROWTH_END)).toBeCloseTo(1, 5);
     const launch = flyStraight(0, spec);
     const relative = (scene: THREE.Scene, name: 'core' | 'halo') => drawnScale(meshesOf(scene)[name], 0) / drawnScale(meshesOf(scene).shell, 0);
-    for (const name of ['core', 'halo'] as const) expect(relative(f.scene, name)).toBeCloseTo(relative(launch.scene, name), 5);
+    expect(relative(f.scene, 'core')).toBeCloseTo(relative(launch.scene, 'core'), 5);
+    expect(drawnScale(meshesOf(f.scene).halo, 0)).toBeGreaterThan(drawnScale(meshesOf(launch.scene).halo, 0));
+    expect(relative(f.scene, 'halo')).toBeGreaterThanOrEqual(1.25);
   });
 
   it('the collision radius does not grow with the drawn size: it is the same at launch and at the end', () => {
@@ -143,12 +143,12 @@ describe('Self-Distancing, tier and visual growth (#472)', () => {
     for (const r of f.radii) expect(r).toBe(BASE_RADIUS);
   });
 
-  it('a grown intention is not clamped to the bead cap: a size-four shot is drawn at 0.84 at its end, and a normal one stops at 0.42', () => {
+  it('a grown intention is not clamped to the bead cap: a size-four shot is drawn at GROWN_RADIUS_MAX at its end, and a normal one stops at 0.42', () => {
     const size4 = [{ stat: 'size' as const, layer: 'mul' as const, value: 4, source: 'test' }];
     const grown = intentFromStats(computeStats([...copyMods(selfDistancing, 0).map(s => ({ ...s, source: 'self-distancing' })), ...size4]), 'positive');
     const f = flyStraight(0.6, grown);
     expect(f.atEnd).toBeCloseTo(GROWN_RADIUS_MAX, 6);
-    expect(f.atLaunch).toBeCloseTo(GROWN_RADIUS_MAX / 4, 6);
+    expect(f.atLaunch).toBeCloseTo(0.42 * FLIGHT_GROWTH_START, 6);
     const normal = intentFromStats(computeStats(size4), 'positive');
     expect(flyStraight(0, normal).atLaunch).toBeCloseTo(0.42, 6);
   });

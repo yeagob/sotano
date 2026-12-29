@@ -11,7 +11,7 @@ Status: built in code, waits for the owner's acceptance. The name "Wall Jump" an
 - While you hold the Wall Jump, press jump while you are off the ground and a solid block touches your side (your body is against a wall or a block). The jump happens there and nowhere else in open air.
 - Like every air jump, it does not happen with ground within 0.6 blocks below your feet, so a press beside a wall just above the floor waits and becomes a ground jump on landing.
 - It rises like the next air jump on the ladder: twice a ground jump as the first air jump, eight times as the second. It pushes you nowhere forward; you keep the speed you had.
-- Landing and a new sideways contact with a solid wall restore the full jump ladder without a jump press. Remaining against the wall does not restore it again.
+- Landing and a new sideways contact with a solid wall restore the full jump ladder without a jump press. Remaining against the wall does not restore it again. With Irimi, that same new airborne lateral contact also restores the air dash and clears its cooldown.
 - Copies add wall-only charges. These can fill the first two air rungs after open-air jumps; the third air rung requires three ordinary air jumps. A new wall contact still refills the whole ladder.
 
 The rule behind it: the jump is the one button, and the Wall Jump is a new meaning of that button beside a wall, so the player needs no new control.

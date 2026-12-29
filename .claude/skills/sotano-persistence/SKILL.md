@@ -122,6 +122,8 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 
 ### Log
 
+- 2026-12-29 (#1338): Continue and Load from file check a restored player's full collision box after world restoration. Only an overlapping body moves: first vertically to the nearest safe supported standing space, then a safe floor spawn if the column is sealed. No world edits, inventory loss or version change; if no safe spot is available, the existing refused-rebuild path preserves the stored run.
+
 - 2026-12-27 (#1292): from generation 67 on, an older run wakes at the foot of the giant tree instead of the clouds. `wake` keeps its two values; it is not saved over by an ordinary save until its card has been shown. No key, `RUN_VERSION`, `GEN_VERSION` or `META_VERSION` change. Tests: `tests/save-old-runs-tree.test.ts`.
 - 2026-12-26 (#1283): optional `extra.homeMeetings` `{ met, done, garden?, blocks?, page?, entered?, ways? }` in the run save: the Presences met and done at home, what is half given there, the castles entered and the places revealed by a guide. Absent in older saves, which read as none. The Echo at home reads the run's own `inputs.echoKept` and takes the given practice out of the record's `fade.kept.pool`; `fade.kept.item` is not touched. No `META_VERSION` or `RUN_VERSION` change. Tests: `tests/presence-residents-game.test.ts`, `tests/home-meetings.test.ts`.
 - 2026-12-22 (#1188): new key `the-roots.news`, `{ v: 1, dismissed: [ids] }`: the news items dismissed for good. Not part of the save record, the reset or the export file. No `META_VERSION`, `RUN_VERSION` or `GEN_VERSION` change. Tests: `tests/news.test.ts`.

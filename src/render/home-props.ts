@@ -106,9 +106,9 @@ export const frame = (w: number, h: number, wood: Wood, fill?: Prop): Prop => p 
 
 export const drawing = (rows: readonly string[], map: Readonly<Record<string, PalToken>>): Prop => p => {
   const w = rows[0]!.length * T + 0.12, h = rows.length * T + 0.12;
-  p(-w / 2, 0, 0, w / 2, h, 0.012, 'bone.paper');
-  art(at(p, 0, 0.06, 0), rows, map, T, 0.012, 0.02);
-  p(-0.03, h - 0.05, 0.012, 0.03, h + 0.01, 0.04, 'copper.base');
+  p(-w / 2, 0, 0, w / 2, h, 0.03, 'bone.paper');
+  art(at(p, 0, 0.06, 0), rows, map, T, 0.03, 0.038);
+  p(-0.03, h - 0.05, 0.03, 0.03, h + 0.01, 0.058, 'copper.base');
 };
 
 export const DRAWINGS = {

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mat } from '../content/materials';
 import { ATLAS_COLS, ATLAS_ROWS, CRACK_STAGES, tileFor } from '../content/tiles';
 import { DEBRIS_SIZE, type DebrisSystem } from '../physics/debris';
+import { rapportScale } from '../physics/rapport-charge';
 import type { VoxelSpace } from '../world/space';
 import { crackTexture } from './atlas';
 import { buildSeed, disposeSeed, fuseSeed, SEED_H, SEED_VOXEL, type SeedKind, type SeedModel } from './seed-model';
@@ -60,7 +61,7 @@ export class DebrisView {
       if (sys.isBomb(i)) { this.seed(sys, i); continue; }
       this.p.set(sys.pos[i3], sys.pos[i3 + 1], sys.pos[i3 + 2]);
       this.q.set(sys.quat[i4], sys.quat[i4 + 1], sys.quat[i4 + 2], sys.quat[i4 + 3]);
-      const k = Math.min(1, 0.6 + sys.age[i] * 4) * sys.scale(i); // small spawn "pop", and a slow shrink at the end
+      const k = Math.min(1, 0.6 + sys.age[i] * 4) * sys.scale(i) * rapportScale(sys.rapportLevel(i), sys.age[i]); // small spawn "pop", and a slow shrink at the end
       this.s.set(k, k, k);
       this.m.compose(this.p, this.q, this.s);
       this.mesh.setMatrixAt(n, this.m);

@@ -21,6 +21,7 @@ import { insightColor, insightRay } from '../render/insight';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
 import { Patience, patienceBurst } from './patience';
 import { intentFromStats, Intents } from '../combat/intents';
+import { splashBurst } from '../combat/splash';
 import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
 import { TouchRouter } from '../combat/touch-router';
@@ -134,7 +135,7 @@ import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { CUBE_HIT_SPEED, DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
-import { RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight, rapportSparkColor, unpackCharge } from '../physics/rapport-charge';
+import { RAPPORT_MAX_LEVEL, RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportDetonates, rapportFlight, rapportSparkColor, unpackCharge, type ChargeLevel } from '../physics/rapport-charge';
 import { rayBox, raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { castHook, HOOK_RANGE, hookMiss, missPoint, ropeHolds, TIE_Y } from '../physics/grapple';
 import { rightButtonVerb } from '../input/context-button';
@@ -146,6 +147,7 @@ import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, ty
 import { legacyPotionSeconds, PotionEffects } from './potion-effects';
 import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
+import { recoveredLoadPosition } from './load-position';
 import { buildAtlas } from '../render/atlas';
 import { ChunkRenderer, EXTERIOR_VIEW, EXTERIOR_VOID_VIEW, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
 import { TreeLandmark } from '../render/tree-landmark';
@@ -1173,7 +1175,7 @@ export class Game {
         const l = Math.hypot(v.x, v.z) || 1;
         this.intentTouch(uid, t.damage, v.x / l, v.z / l, 'intent', 'intent', t.polarity, true, undefined, at);
       },
-      splash: (p, color, big) => this.particles.burst(p.x, p.y, p.z, color, big ? 10 : 5, big ? 3 : 2, 0.06),
+      splash: (p, color, big, force) => splashBurst(this.particles, p, color, big, force),
       elementAt: (x, y, z) => this.elementAt(x, y, z)?.key ?? null,
       quenched: p => this.elementFx('hiss', Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)),
       entered: (spec, x, y, z, element) => { this.bus.emit('intentElement', { intent: spec, x, y, z, element }); },
@@ -1957,11 +1959,6 @@ export class Game {
     if (this.backdropOnly) this.doors.poseForBackdrop();
     this.restorePractices(s);
     this.restorePlayer(s);
-    // Continue may put an old player directly beside the new pickup. Merely loading that
-    // position is not collecting it: step away from its touch radius once, then return.
-    const journey = this.pickups.list.find(p => p.outerRewardId === JOURNEY_ANCHOR && !p.taken);
-    const feet = this.player.body;
-    this.journeyNeedsClear = !!journey && reachesItem(journey, feet.x, feet.y, feet.z);
     this.restoreStory(s);
     const remap = this.restoreProjections(s);
     if (this.inventory.has('comparison-burden')) updateComparison(this.stats, this.room, this.enemies.list);
@@ -1977,6 +1974,12 @@ export class Game {
     this.playStart = this.time - s.header.playMs / 1000;
     this.story = NaN;
     this.stream();
+    if (!this.recoverLoadedPlayer()) return { ok: false, reason: 'terrain', detail: 'No free space for the restored player' };
+    // Continue may put an old player directly beside the new pickup. Merely loading that
+    // position is not collecting it: step away from its touch radius once, then return.
+    const journey = this.pickups.list.find(p => p.outerRewardId === JOURNEY_ANCHOR && !p.taken);
+    const feet = this.player.body;
+    this.journeyNeedsClear = !!journey && reachesItem(journey, feet.x, feet.y, feet.z);
     this.hud.setItems(this.inventory.items.map(i => i.def));
     const f = this.floors.get(this.depth);
     if (f) this.hud.setFloor(f, this.depth);
@@ -2186,6 +2189,23 @@ export class Game {
     this.pools.importState(s.practices.pools);
     this.pools.reconcileHeld(this.inventory.items.map(i => i.def));
     this.syncWeapon();
+  }
+
+  private recoverLoadedPlayer(): boolean {
+    const p = this.player, b = p.body;
+    const fallback = [this.floors.get(this.depth)?.spawn, this.floors.get(FIRST_FLOOR)?.spawn]
+      .flatMap(at => at ? [{ x: at[0], y: at[1], z: at[2] }] : []);
+    for (let i = 0; i <= TREE_STORIES.length; i++) {
+      const at = recoveredLoadPosition((x, y, z) => this.solid(x, y, z),
+        (x, y, z) => !!elemDef(this.world.elemAt(x, y, z)), b, this.world.sy, fallback);
+      if (!at) return false;
+      if (at.x === b.x && at.y === b.y && at.z === b.z) return true;
+      Object.assign(b, at, { vx: 0, vy: 0, vz: 0, onGround: true });
+      this.groundBand = bandOf(at.y);
+      this.depth = depthOf(at.y);
+      this.stream();
+    }
+    return false;
   }
 
   private restorePlayer(s: RunSnapshot) {
@@ -3430,6 +3450,7 @@ export class Game {
   private newDebris(): DebrisSystem {
     const debris = new DebrisSystem(MAX_CUBES, (x, y, z) => this.solid(x, y, z), (i, x, y, z, s) => this.onDebrisImpact(i, x, y, z, s));
     debris.onClash = (a, t, speed) => this.cubeClash(a, t, speed);
+    debris.onRapportBlast = i => this.detonateRapportCube(i);
     debris.onFuse = (i, x, y, z, love) => {
       const chain = this.bombCause.get(i), other = this.bombBlast.get(i);
       this.bombCause.delete(i); this.bombBlast.delete(i);
@@ -3940,7 +3961,7 @@ export class Game {
         if(this.egoWorld&&spec.polarity==='positive')return;
         (this.egoIntents??this.intents).fire(spec,new THREE.Vector3(x,y,z),new THREE.Vector3(dx,dy,dz),new THREE.Vector3());
       },
-      intentsHere: () => this.egoIntents ? this.egoIntents.within(()=>true) : this.intents.within(p => this.roomAt(p.x, p.y, p.z)?.id === this.room),
+      intentsHere: () => this.egoIntents ? this.egoIntents.within(()=>true) : this.intents.within(() => true),
       tagCube: (cube, tag) => this.egoBlocks ? this.withEgoBlocks(()=>this.tagCube(cube,tag)) : this.tagCube(cube, tag),
       placeBlock: (x, y, z, m, src) => this.placeItemBlock(x, y, z, m, src),
       consumeCopy: id => this.loseItem(id),
@@ -4016,7 +4037,9 @@ export class Game {
       // a beam is a shot first: `fire` runs as for an intention (Dual Process, Eye Contact...), and a cancel gives the charge back
       shot: () => {
         const ev = this.bus.emit('fire', { intent: intentFromStats(this.castingStats(), this.polarity) });
-        return ev.cancelled ? null : ev.intent;
+        if (ev.cancelled) return null;
+        if (ev.intent.resonance) ev.intent.damage *= 1 + ev.intent.resonance * this.api.intentsHere();
+        return ev.intent;
       },
       patienceBeam: () => this.patience?.consume(this.inventory?.has('kaizen') ?? false) ?? false,
       strike: (weapon, damage, mining, reach, shot) => {
@@ -4370,6 +4393,10 @@ export class Game {
       },
       isSand: (x, y, z) => this.world.get(x, y, z) === MAT.sand,
       solidTerrain: solid,
+      dismountHazard: (x, y, z) => {
+        const element = elemDef(this.world.elemAt(x, y, z));
+        return !!element && (!!element.fluid || element.harm > 0);
+      },
       burrow: (x, y, z) => {
         if (!t.deepAt(x, z) || this.bodyIn(x, y, z)) return;
         if (!t.biomes.outerLandmarks?.desert) { this.sandFall.remove(x, y, z); return; }
@@ -6949,6 +6976,7 @@ export class Game {
       const distance = Math.hypot(dx, dy, dz);
       if (distance > radius) continue;
       const l = Math.hypot(dx, dz) || 1;
+      if (source === 'rapport') this.insightBolt(x, y, z, b, 'negative');
       // Only Attitude's landing wave weakens towards its edge; all other pulses keep their existing push.
       const strength = source === 'discharge' && radius > 0 ? Math.max(0, 1 - distance / radius) : 1;
       this.damageActor(a, damage, 'item', source, p.id, dx / l * knock * strength / 3, dz / l * knock * strength / 3);
@@ -6998,20 +7026,22 @@ export class Game {
   private arc(x: number, y: number, z: number, to: number, damage: number, source: string, polarity: Polarity) {
     const t = this.enemies.get(to);
     if (!t) return;
-    if (source === 'boltfromtheblue') {
-      const b = t.body;
-      insightRay(this.particles, x, y, z, b.x, b.y + b.h / 2, b.z, polarity);
-      spatial.cue('bolt', b.x, b.y + b.h / 2, b.z);
-    } else this.bolt(x, y, z, t.body, source === 'rapport' && polarity === 'positive' ? pal('outer.hint.port') : pal('light.core'));
+    if (source === 'boltfromtheblue' || source === 'rapport') this.insightBolt(x, y, z, t.body, polarity);
+    else this.bolt(x, y, z, t.body);
     const dx = t.body.x - x, dz = t.body.z - z, l = Math.hypot(dx, dz) || 1;
     this.intentTouch(to, damage, dx / l, dz / l, 'item', source, polarity, false);
   }
 
-  private bolt(ax: number, ay: number, az: number, b: Body, color = pal('light.core')) {
+  private insightBolt(x: number, y: number, z: number, b: Body, polarity: Polarity) {
+    insightRay(this.particles, x, y, z, b.x, b.y + b.h / 2, b.z, polarity);
+    spatial.cue('bolt', b.x, b.y + b.h / 2, b.z);
+  }
+
+  private bolt(ax: number, ay: number, az: number, b: Body) {
     const bx = b.x, by = b.y + b.h / 2, bz = b.z;
     for (let k = 1; k < 6; k++) {
       const t = k / 6, j = () => (fx.random() - 0.5) * 0.4;
-      this.particles.burst(ax + (bx - ax) * t + j(), ay + (by - ay) * t + j(), az + (bz - az) * t + j(), color, 2, 0.6, 0.06);
+      this.particles.burst(ax + (bx - ax) * t + j(), ay + (by - ay) * t + j(), az + (bz - az) * t + j(), pal('light.core'), 2, 0.6, 0.06);
     }
     spatial.cue('bolt', bx, by, bz);
   }
@@ -7291,21 +7321,24 @@ export class Game {
     const previous = d.rapport.get(i);
     // Opposite hits start their own charge at stage one: no mixed shortcut to either blast.
     const level = previous?.polarity === polarity ? previous.level : 0;
-    if (level === 2) {
-      if (this.egoBlocks && polarity === 'positive') { this.rapportSparks(x, y, z, 2, polarity); return; }
-      // Remove before queuing the blast so the cube cannot charge itself or be detonated twice.
-      d.remove(i);
-      if (polarity === 'positive') this.loveBlast(x, y, z, 'bomb');
-      else this.detonatePlayerBomb(x, y, z);
-    } else {
-      d.setRapportCharge(i, level === 0 ? 1 : 2, polarity);
-      this.rapportSparks(x, y, z, level === 0 ? 1 : 2, polarity);
-    }
+    const next = Math.min(RAPPORT_MAX_LEVEL, level + 1) as ChargeLevel;
+    d.setRapportCharge(i, next, polarity);
+    this.rapportSparks(x, y, z, next, polarity);
   }
 
-  private rapportSparks(x: number, y: number, z: number, level: 1 | 2, polarity: Polarity) {
-    this.particles.burst(x, y, z, pal(rapportSparkColor(polarity)), level === 1 ? 5 : 11, level === 1 ? 1.9 : 3.2, level === 1 ? 0.06 : 0.075);
-    if (level === 2) this.particles.burst(x, y, z, pal(polarity === 'positive' ? 'outer.hint.highlight' : 'light.gold'), 4, 2.2, 0.06);
+  private detonateRapportCube(i: number): boolean {
+    const d = this.debris, i3 = i * 3, charge = d.rapport.get(i);
+    if (!charge || (this.egoBlocks && charge.polarity === 'positive')) return false;
+    const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], { polarity } = charge;
+    d.remove(i);
+    if (polarity === 'positive') this.loveBlast(x, y, z, 'bomb');
+    else this.detonatePlayerBomb(x, y, z);
+    return true;
+  }
+
+  private rapportSparks(x: number, y: number, z: number, level: ChargeLevel, polarity: Polarity) {
+    this.particles.burst(x, y, z, pal(rapportSparkColor(polarity)), [5, 11, 17][level - 1], [1.9, 3.2, 4][level - 1], [0.06, 0.075, 0.085][level - 1]);
+    if (level > 1) this.particles.burst(x, y, z, pal(polarity === 'positive' ? 'outer.hint.highlight' : 'light.gold'), 4, 2.2, 0.06);
   }
 
   private tickRapportCubes(dt: number) {
@@ -7315,7 +7348,7 @@ export class Game {
       const i3 = i * 3, x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2];
       if ((charge.nextSpark -= dt) <= 0) {
         this.rapportSparks(x, y, z, charge.level, charge.polarity);
-        charge.nextSpark = charge.level === 1 ? 0.30 : 0.18;
+        charge.nextSpark = [0.30, 0.18, 0.12][charge.level - 1];
       }
       if (!charge.flying) continue;
       charge.nextPulse -= dt;
@@ -7400,6 +7433,7 @@ export class Game {
         const thrown = d.thrown[i] === 1;
         const hit = this.damageActor(e, dmg, 'kick', 'cube', this.player.id, vx / l, vz / l);
         if (thrown && hit && e.alive) this.throwKnock(e, cx, cz, vx, vz, speed);
+        if (rapportDetonates(d.rapportLevel(i), speed, speed) && this.detonateRapportCube(i)) continue;
         d.launch(i, -vx * 0.25 + fx.spread(1), Math.abs(vy) * 0.3 + 1.5, -vz * 0.25 + fx.spread(1));
         this.particles.burst(cx, cy, cz, mat(d.material[i]).colors[0], 8, 2.5, 0.07);
         sfx.kick();
@@ -7508,7 +7542,7 @@ export class Game {
     }
   }
 
-  /** Shared ordinary negative-bomb entry point, used by a spent fuse or a third Sintonía hit. */
+  /** Shared ordinary negative-bomb entry point, used by a spent fuse or a fully charged Rapport cube. */
   private detonatePlayerBomb(x: number, y: number, z: number) {
     this.explode(x, y, z, this.stats.get('bombRadius'), this.stats.get('bombDamage'), 'bomb', this.player.id);
   }
@@ -12299,6 +12333,7 @@ export class Game {
     this.egoScene.add(new THREE.AmbientLight(pal(EGO_CAVE_AMBIENT.token),EGO_CAVE_AMBIENT.intensity));
     const world = this.egoWorld = new EgoCaveWorld(this.seed,this.egoPhase?.edits);
     this.egoBlocks=new EgoBlockPlay(world,this.egoScene,this.atlas,(...args)=>this.withEgoBlocks(()=>this.onDebrisImpact(...args)));
+    this.egoBlocks.debris.onRapportBlast=i=>this.withEgoBlocks(()=>this.detonateRapportCube(i));
     this.egoBlocks.debris.onFuse=(_i,x,y,z,love)=>{if(!love)this.detonatePlayerBomb(x,y,z);};
     this.egoFlow=new EgoLavaFlow(world,(kind,x,y,z)=>this.withEgoBlocks(()=>this.elementFx(kind,x,y,z)));
     this.egoFlowView?.dispose();
@@ -12376,7 +12411,7 @@ export class Game {
         const a=encounter.contact;
         return Math.hypot(x-a.x,z-a.z)<2.6&&Math.abs(y-a.y-1)<2.3 && encounter.hit(d,p==='positive');
       },
-      splash:(p,color,big)=>feedback.particles.burst(p.x,p.y,p.z,color,big?10:5,big?3:2,0.06),
+      splash:(p,color,big,force)=>splashBurst(feedback.particles,p,color,big,force),
       elementAt:(x,y,z)=>rt.element(x,y,z)?'lava':null,
       hit:(kind,target,p,n,v,spec,block)=>this.withEgoBlocks(()=>this.intentHit(kind,target,p,n,v,spec,block)),
       nearestBlock:(p,r)=>this.nearestSolid(p,Math.min(8,r)),

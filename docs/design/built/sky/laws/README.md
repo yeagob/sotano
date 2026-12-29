@@ -6,7 +6,7 @@ The sky keeps its own laws, written by the owner in [not-built/sky](../../../not
 
 | Document | Law | What the player meets |
 |---|---|---|
-| [REGROWTH.md](REGROWTH.md) | 3.1 | A broken sky block shimmers and comes back; it drops no cube |
+| [REGROWTH.md](REGROWTH.md) | 3.1 | A broken sky block shimmers and comes back; it drops its cube |
 | [PLAYER-BLOCKS.md](PLAYER-BLOCKS.md) | 3.2 | Blocks the player places stand against everything but a positive intention |
 | [TOUCH.md](TOUCH.md) | 3.3 | Every shot, stroke and blast reaches a sky creature; a negative one is a puff |
 | [NO-HARM.md](NO-HARM.md) | 3.7, 3.10, 3.11 | Nothing dies, the player's health is never taken, no item room events |
