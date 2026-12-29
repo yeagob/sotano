@@ -22,7 +22,7 @@ Both add homing only. Neither lowers damage. Both have a found-in of treasure ro
 ## Affirmation (changed)
 
 - No aim any more: the homing hook is gone.
-- A positive intention that hits a block places a copy of that block in the empty cell beside the face it hit. At most one copy per intention.
+- A positive intention that hits a block places a copy of that block in the empty cell beside the face it hit. At most one copy per intention, and at most one successful copy in any one-second simulation interval for the player, across every intention and weapon. A failed placement does not start the cooldown.
 - The copy is an ordinary placed block, through the same world write as the player's placement, but it emits no `blockPlace` or `blockPlaced` event.
 - Refused, and the intention keeps its chance: the cell is not empty, a body (the player or any projection) is in it, the cell is not interior room space (a wall, a door, a doorway, outside the room), there is an element in it, or the material may not be copied. Copies are allowed for ordinary blocks with finite health; never for the unbreakable blocks, the chests, the alembic, the kitchen, the door frames, the pedestal or the bomb.
 - It never traps you: a copy is never placed into the player's body.

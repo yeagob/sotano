@@ -31,6 +31,21 @@ describe('the run snapshot (RUN-SAVE §6, §8)', () => {
     expect(decodeRunSnapshot(encodeRunSnapshot(s))).toEqual(s);
   });
 
+  it('keeps only a bounded optional Affirmation cooldown in run snapshots', () => {
+    const s = sampleSnapshot();
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.player).not.toHaveProperty('affirmationCooldownMs');
+    for (const ms of [1, 684, 1000]) {
+      s.player.affirmationCooldownMs = ms;
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.player.affirmationCooldownMs).toBe(ms);
+    }
+    s.player.affirmationCooldownMs = 0;
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.player).not.toHaveProperty('affirmationCooldownMs');
+    for (const ms of [-1, 1001, 0.5]) {
+      s.player.affirmationCooldownMs = ms;
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))).toBeNull();
+    }
+  });
+
   it('keeps the taperedTrunk choice local to new runs and rejects non-boolean choices', () => {
     const s = sampleSnapshot();
     expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('treeLayout');

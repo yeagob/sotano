@@ -45,7 +45,7 @@ export const RUN_FATES: RunFates = {
   player: {
     hp: 'kept', layers: 'kept', starT: 'kept', blood: 'kept', keys: 'kept', bombs: 'kept', hand: 'kept',
     handCharges: 'kept', activeSlot: 'kept', polarity: 'kept', berserk: 'kept', potions: 'kept',
-    x: 'rebuilt', y: 'rebuilt', z: 'rebuilt', yaw: 'rebuilt', pitch: 'rebuilt', breath: 'rebuilt', statuses: 'rebuilt',
+    x: 'rebuilt', y: 'rebuilt', z: 'rebuilt', yaw: 'rebuilt', pitch: 'rebuilt', breath: 'rebuilt', statuses: 'rebuilt', affirmationCooldownMs: 'kept',
   },
   practices: { items: 'kept', memory: 'kept', pools: 'kept' },
   story: { flags: 'kept', counters: 'kept', lists: 'kept', numbers: 'kept' },

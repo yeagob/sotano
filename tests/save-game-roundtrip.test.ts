@@ -680,6 +680,38 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     expect((h as Any).lavaSpent).toBe(1.75);
   });
 
+  it.each(['continue', 'import'] as const)('Affirmation preserves its global successful-copy cooldown upon %s', T, async origin => {
+    const { Game } = await import('../src/game/game');
+    const g = await calmGame(), x = g as Any;
+    expect(g.grant('affirmation')).toBe(true);
+    const r = x.rooms.get(x.room);
+    expect(r).toBeDefined();
+    let placed = false;
+    for (let z = r.z0; z < r.z0 + r.d && !placed; z++) for (let cx = r.x0; cx < r.x0 + r.w && !placed; cx++) {
+      placed = x.placeItemBlock(cx, r.y0, z, MAT.stone, 'affirmation');
+    }
+    expect(placed).toBe(true);
+    x.time += 0.25;
+    expect(x.affirmationCooldownPart()).toEqual({ affirmationCooldownMs: 750 });
+    const first = g.snapshot(1000)!;
+    expect(first.player.affirmationCooldownMs).toBe(750);
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    const autosave = new RunAutosave(new MemoryRunStore(), () => 1000);
+    await autosave.open();
+    expect(await resumeSaved(decodeRunSnapshot(encodeRunSnapshot(first))!, { game: h, autosave, origin, runUnderWay: false })).toEqual({ ok: true });
+    expect(h.snapshot(1000)!.player.affirmationCooldownMs).toBe(750);
+    const hx = h as Any, resumedAt = hx.time;
+    expect(hx.affirmationCooldownPart()).toEqual({ affirmationCooldownMs: 750 });
+    hx.time = resumedAt + 0.749;
+    expect(hx.affirmationCooldownPart()).toEqual({ affirmationCooldownMs: 1 });
+    hx.time = resumedAt + 0.75;
+    expect(hx.affirmationCooldownPart()).toEqual({});
+    const legacy = structuredClone(first);
+    delete legacy.player.affirmationCooldownMs;
+    expect(h.resume(decodeRunSnapshot(encodeRunSnapshot(legacy))!)).toEqual({ ok: true });
+    expect(hx.affirmationCooldownPart()).toEqual({});
+  });
+
   it('phase: a Lucid Dream is not saved, and the resumed game has no phase', T, async () => {
     const g = await calmGame(), x = g as Any;
     x.statuses.set('phase', 2.5);

@@ -819,6 +819,7 @@ export class Game {
   private intents: Intents;
   private api: HostApi;
   private time = 0;
+  private affirmationNextAt = 0;
   /** Simulation frames run so far, and the frame of the last fluid conversion (one per frame: `convertFluid`). */
   private simFrame = 0;
   private fluidFrame = -1;
@@ -1419,6 +1420,7 @@ export class Game {
     this.runId = randomRoot().toString(16).padStart(8, '0');
     if (this.runDebug) this.markDebugCommand();
     this.playStart = this.time;
+    this.affirmationNextAt = this.time;
     this.dw = createDungeonWorld(this.rng, this.dungeon, outerFactory, this.startInputs.finiteExterior === true);
     this.world = this.dw;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
@@ -1828,6 +1830,7 @@ export class Game {
         hand: p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
         // the phase is not saved (Lucid Dream, owner decision #613): a resumed run has no phase
         statuses: [...this.statuses].filter(([id]) => id !== PHASE_STATUS),
+        ...this.affirmationCooldownPart(),
         potions: this.potions.active.map(a => ({ potion: a.potion, rooms: Math.ceil(a.seconds / 60), locks: a.locks, seconds: a.seconds, totalSeconds: a.totalSeconds, ...(a.echo !== undefined ? { echo: a.echo } : {}) })),
       },
       practices: { items: this.inventory.serialize(), memory: this.inventory.memoryState(), pools: this.pools.exportState() },
@@ -2226,6 +2229,7 @@ export class Game {
     this.setBerserk(q.berserk, true);
     this.setBerserkLevel(q.berserk ? berserkLevel(p.layers, true) : 0);
     this.statuses = new Map(q.statuses.filter(([id]) => id !== PHASE_STATUS));
+    this.affirmationNextAt = this.time + (q.affirmationCooldownMs ?? 0) / 1000;
     this.potions.clear();
     for (const a of q.potions) {
       const f: Flask = { potion: a.potion as PotionId };
@@ -6902,7 +6906,20 @@ export class Game {
   /** An item places one copy of a block (Affirmation) into an empty cell of the player's room. Only interior
    *  room space (never a wall, a door or a doorway), no body in the cell, no element on it, and only materials
    *  isPlaceable allows. It writes the world as the player's placement does, but emits no blockPlace or blockPlaced. */
-  private placeItemBlock(x: number, y: number, z: number, m: number, _source: string): boolean {
+  private placeItemBlock(x: number, y: number, z: number, m: number, source: string): boolean {
+    const affirmation = source === 'affirmation';
+    if (affirmation && this.time + 1e-9 < this.affirmationNextAt) return false;
+    const placed = this.tryPlaceItemBlock(x, y, z, m, source);
+    if (placed && affirmation) this.affirmationNextAt = this.time + 1;
+    return placed;
+  }
+
+  private affirmationCooldownPart(): { affirmationCooldownMs?: number } {
+    const ms = Math.min(1000, Math.ceil((this.affirmationNextAt - this.time) * 1000 - 1e-6));
+    return ms > 0 ? { affirmationCooldownMs: ms } : {};
+  }
+
+  private tryPlaceItemBlock(x: number, y: number, z: number, m: number, _source: string): boolean {
     // Preserve copied crates as an explicit material through world edits, debris and saves.
     if (_source === 'affirmation' && m === MAT.crate) m = MAT.affirmedcrate;
     if(this.egoBlocks){
@@ -12251,8 +12268,10 @@ export class Game {
     }
     if(this.egoWorld)checkpoint.edits=this.egoWorld.snapshotEdits();
     const p=this.player;
-    return { ...base, egoJournal:this.egoJournalPart(), player: { ...base.player, hp:p.hp, bombs:p.bombs, blood:p.blood ? {t:p.blood.t} : null,
-      layers:p.layers.map(l=>({...l})), hand:p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot:p.activeSlot, polarity:this.polarity },
+    const { affirmationCooldownMs: _previousCooldown, ...basePlayer } = base.player;
+    return { ...base, egoJournal:this.egoJournalPart(), player: { ...basePlayer, hp:p.hp, bombs:p.bombs, blood:p.blood ? {t:p.blood.t} : null,
+      layers:p.layers.map(l=>({...l})), hand:p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot:p.activeSlot, polarity:this.polarity,
+      ...this.affirmationCooldownPart() },
       header: { ...base.header, savedAt: now, floor: 10 }, ego: checkpoint };
 
   }

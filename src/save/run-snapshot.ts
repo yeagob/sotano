@@ -158,6 +158,7 @@ export interface PlayerPart {
   polarity: 'positive' | 'negative';
   berserk: boolean;
   statuses: [string, number][];
+  affirmationCooldownMs?: number;
   potions: { potion: string; rooms: number; locks: number; echo?: string; seconds?: number; totalSeconds?: number }[];
 }
 

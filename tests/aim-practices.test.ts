@@ -77,8 +77,8 @@ describe('placeable materials (Affirmation copies only ordinary blocks)', () => 
   });
 });
 
-describe('Affirmation during a real multi-shot volley (#948)', () => {
-  it('lets separate shots copy forward copies until placement is blocked', () => {
+describe('Affirmation hit geometry independent of the host cooldown (#948)', () => {
+  it('recovers the entry face when successive shots find new copies in their path', () => {
     const cells = new Map<string, number>([['4,0,0', MAT.stone]]);
     const bus: GameBus = createBus();
     const stats = new StatSheet();

@@ -7,6 +7,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { BlastQueue } from '../src/combat/blasts';
+import { intentFromStats } from '../src/combat/intents';
+import affirmation, { COPIED } from '../src/content/items/affirmation';
+import { BASE_STATS, StatSheet } from '../src/core/stats';
+import { Inventory } from '../src/items/inventory';
 import { TouchRouter } from '../src/combat/touch-router';
 import { seedFx } from '../src/core/fx';
 import { RunRandom } from '../src/core/rng';
@@ -238,6 +242,8 @@ describe('an Affirmation copy placed into a cell with a pickup (issue #615)', ()
     const { g, w } = mendRig();
     g.realm = 'dungeon'; // Game.below is realm === 'dungeon'
     g.room = 0;
+    g.time = 10;
+    g.affirmationNextAt = 10;
     g.roomAt = () => ({ id: 0, x0: 4, z0: 4, w: 4, d: 4, open: new Uint8Array(16).fill(1), y0: 1, height: 1 });
     return { g, w };
   }
@@ -269,6 +275,7 @@ describe('an Affirmation copy placed into a cell with a pickup (issue #615)', ()
     w.set(4, 1, 5, MAT.crate);
     expect(g.placeItemBlock(5, 1, 5, w.get(4, 1, 5), 'affirmation')).toBe(true);
     expect(w.get(5, 1, 5)).toBe(MAT.affirmedcrate);
+    g.time += 1;
     expect(g.placeItemBlock(6, 1, 5, w.get(5, 1, 5), 'affirmation')).toBe(true);
     expect(w.get(6, 1, 5)).toBe(MAT.affirmedcrate);
     // The world-save codec retains the material ID; its texture is the original crate's.
@@ -282,6 +289,49 @@ describe('an Affirmation copy placed into a cell with a pickup (issue #615)', ()
     expect(g.breakBlock(4, 1, 5, 'intent', 'test', false)).toBe(true);
     expect(lootEvents).toBe(1);
     expect(g.pickups.list.some((p: { type: string }) => p.type === 'key')).toBe(true);
+  });
+
+  it('shares one successful global copy across a volley, beam fallback and copies of copies', () => {
+    const { g, w } = roomRig();
+    g.stats = new StatSheet();
+    g.inventory = new Inventory(new Map([['affirmation', affirmation]]), [], g.stats, () => g.bus, () => g.makeApi());
+    expect(g.inventory.gain('affirmation')).not.toBeNull();
+    for (const z of [4, 5, 6, 7]) w.set(4, 1, z, STONE);
+    const shoot = (x: number, z: number) => {
+      const intent = intentFromStats(BASE_STATS, 'positive');
+      g.bus.emit('intentHit', { kind: 'block', target: -1, x: x + 1, y: 1.5, z: z + 0.5,
+        nx: 1, ny: 0, nz: 0, vx: -1, vy: 0, vz: 0, intent, block: { x, y: 1, z } });
+      return intent.tags.has(COPIED);
+    };
+    const host = g.makeWeaponHost();
+    const beam = (z: number) => host.affirmBeam({ x: 4, y: 1, z, nx: 1, ny: 0, nz: 0 });
+    expect(shoot(4, 4)).toBe(true);
+    for (let i = 0; i < 10; i++) expect(shoot(4, 5 + i % 3)).toBe(false);
+    expect(beam(5)).toBe(false);
+    expect(w.get(5, 1, 5)).toBe(AIR);
+    g.time = 10.999;
+    expect(beam(5)).toBe(false);
+    expect(shoot(5, 4)).toBe(false);
+    g.time = 11;
+    expect(beam(5)).toBe(true);
+    expect(shoot(5, 4)).toBe(false);
+    g.time = 12;
+    expect(shoot(5, 4)).toBe(true);
+    expect(w.get(6, 1, 4)).toBe(STONE);
+    expect(g.affirmationCooldownPart()).toEqual({ affirmationCooldownMs: 1000 });
+  });
+
+  it('does not spend time on refused placement or limit another source', () => {
+    const { g, w } = roomRig();
+    w.set(5, 1, 5, BRICK);
+    expect(g.placeItemBlock(5, 1, 5, STONE, 'affirmation')).toBe(false);
+    expect(g.affirmationCooldownPart()).toEqual({});
+    expect(g.placeItemBlock(6, 1, 5, STONE, 'affirmation')).toBe(true);
+    expect(g.placeItemBlock(7, 1, 5, STONE, 'other')).toBe(true);
+    expect(g.placeItemBlock(6, 1, 6, STONE, 'affirmation')).toBe(false);
+    g.time = 20;
+    expect(g.placeItemBlock(6, 1, 6, STONE, 'affirmation')).toBe(true);
+    expect(g.placeItemBlock(7, 1, 6, STONE, 'affirmation')).toBe(false);
   });
 
   it('is refused, and writes nothing, when no free cell exists anywhere in the world', () => {

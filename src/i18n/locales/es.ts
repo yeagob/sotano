@@ -2251,7 +2251,7 @@ export const ES: Catalog = {
       affirmation: {
         name: 'Afirmación',
         description: 'Lo que repites no siempre es verdad, pero con el tiempo acabará siéndolo.',
-        effect: 'Una intención positiva copia el bloque que alcanza y coloca otro del mismo material junto a él, si hay espacio libre dentro de la sala. También puedes copiar los bloques que ya has creado.',
+        effect: 'Una intención positiva copia el bloque que alcanza y coloca otro del mismo material junto a él, si hay espacio libre dentro de la sala.',
       },
       thoughtstopping: {
         name: 'Detención del pensamiento',

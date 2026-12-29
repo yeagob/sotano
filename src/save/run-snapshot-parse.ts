@@ -238,6 +238,8 @@ function player(x: unknown): PlayerPart {
     return v;
   });
   if (handCharges && (handCharges.length !== hand.length || handCharges.some((n, i) => n !== 0 && typeof hand[i] !== 'number'))) bad('handCharges');
+  const affirmationCooldownMs = o.affirmationCooldownMs === undefined ? 0 : int(o.affirmationCooldownMs, 'affirmationCooldownMs');
+  if (affirmationCooldownMs < 0 || affirmationCooldownMs > 1000) bad('affirmationCooldownMs');
   return {
     x: num(o.x, 'x'), y: num(o.y, 'y'), z: num(o.z, 'z'), yaw: num(o.yaw, 'yaw'), pitch: num(o.pitch, 'pitch'),
     hp: num(o.hp, 'hp'),
@@ -248,6 +250,7 @@ function player(x: unknown): PlayerPart {
     hand, ...(handCharges?.some(Boolean) ? { handCharges } : {}), activeSlot: int(o.activeSlot, 'activeSlot'),
     polarity: oneOf(o.polarity, 'polarity', ['positive', 'negative'] as const), berserk: bool(o.berserk, 'berserk'),
     statuses: arr(o.statuses, 'statuses', (v, w) => pair(v, w, str, num)),
+    ...(affirmationCooldownMs > 0 ? { affirmationCooldownMs } : {}),
     potions: arr(o.potions, 'potions', (v, w) => {
       const p = obj(v, w);
       const out: PlayerPart['potions'][number] = { potion: str(p.potion, w), rooms: num(p.rooms, w), locks: num(p.locks, w) };

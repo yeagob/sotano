@@ -37,7 +37,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   marineAllies: S('story.lists.marineAllies, stable individually converted home IDs'),
   marinePeace: S('story.flags.marinePeace; older unique Wu Wei holders migrate on Continue'),
   habitatTerrain: D('a cache'), heightWatch: D('a warning once a run'), contacts: D(FX), roomWatch: D(FX), recountRooms: D(FX),
-  time: D('the game clock; the play time is header.playMs'), simFrame: D(FX), fluidFrame: D(FX), playerLastVy: D(FX),
+  time: D('the game clock; the play time is header.playMs'), affirmationNextAt: S('player.affirmationCooldownMs, remaining simulation time'), simFrame: D(FX), fluidFrame: D(FX), playerLastVy: D(FX),
   playerMedium: D('recomputed each frame'), playerIn: D(CALM),
   // in flight: the calm rule keeps them empty
   bus: D('rebuilt by begin (inventory.rebuild, listenAchievements)'), debris: D('loose cubes; bombs refused by the calm rule'),
