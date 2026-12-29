@@ -459,7 +459,7 @@ describe('the koala deity: the guard and defeat (B2, B4)', () => {
     r.frame();
     expect(r.deity.state).toBe('Won');
     expect(r.log.won).toEqual([2]);
-    expect(r.log.toasts).toContain('toast.skyKoalaWon');
+    expect(r.log.toasts).not.toContain('toast.skyKoalaWon');
     expect(r.log.cues).toContain('koala.letgo');
     r.runner.clear();
     r.run(20);

@@ -291,7 +291,7 @@ describe('the elephant deity (ELEPHANT.md B2–B4)', () => {
     expect(r.actor.side).toBe('ally');
     expect(r.actor.alive).toBe(true);
     expect(won).toBe(1);
-    expect(r.log.toasts).toContain(WON_TOAST);
+    expect(r.log.toasts).not.toContain(WON_TOAST);
     expect(mindOf(r.actor).stones).toHaveLength(0);
   });
 

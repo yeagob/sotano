@@ -1,5 +1,5 @@
 // The deities' words at their defeat (issue #359, docs/design/built/sky/guardians/README.md "Words"): each deity
-// speaks a short ecological monologue once, on the existing Presence card (host.card), after its toast and its gift;
+// speaks a short ecological monologue once, on the existing Presence card (host.card), after its gift, without a duplicate toast;
 // every line exists in English and Spanish.
 
 import { readFileSync } from 'node:fs';
@@ -65,14 +65,14 @@ function rig(won: DeityDef['won']) {
 }
 
 describe('a deity speaks at its defeat', () => {
-  it('shows its words once, on a Presence card, after its toast and its gift', () => {
+  it('shows its words once, on a Presence card, after its gift, without a duplicate toast', () => {
     const r = rig({ toast: 'sky.panda.won', gift: 'self-distancing', words: DEITY_WORDS.panda, play: () => {} });
     r.step();
     r.touch(23);
     expect(r.cards).toEqual([]);
     r.touch(1);
     expect(r.actor.state).toBe('Won');
-    expect(r.calls).toEqual(['toast:sky.panda.won', 'gift:self-distancing', 'card:sky.panda.name']);
+    expect(r.calls).toEqual(['gift:self-distancing', 'card:sky.panda.name']);
     expect(r.cards).toEqual([{ name: 'sky.panda.name', lines: DEITY_WORDS.panda.lines }]);
     // more touches and time after the win never open the card again
     r.touch(10);

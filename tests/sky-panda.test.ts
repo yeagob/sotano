@@ -461,7 +461,7 @@ describe('defeat by positive hits (B4)', () => {
     r.run(1);
     expect([r.deity.state, r.deity.side, r.deity.alive]).toEqual(['Won', 'ally', true]);
     expect(r.won).toEqual([r.deity.id]);
-    expect(r.toasts).toContain('sky.panda.won');
+    expect(r.toasts).not.toContain('sky.panda.won');
     r.touch(5);
     r.run(10);
     expect(r.won.length).toBe(1);

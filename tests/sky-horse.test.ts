@@ -327,7 +327,7 @@ describe('the horse deity: startle, calm and defeat', () => {
     r.hit(HORSE_HITS);
     expect(r.deity.state).toBe('Won');
     expect(r.deity.side).toBe('ally');
-    expect(r.log.toasts).toContain('toast.horseWon');
+    expect(r.log.toasts).not.toContain('toast.horseWon');
     expect(r.log.gifts).toEqual(['triple-jump']);
     r.step(200);
     expect(r.deity.state).toBe('Won');

@@ -920,6 +920,7 @@ export interface SkyHost {
   expel(): void;
   toast(key: MessageKey, params?: Params): void;
   card(name: MessageKey, lines: readonly MessageKey[]): void;
+  victory?(actor: SkyActor, name: MessageKey, lines: readonly MessageKey[]): void;
   /** The active deity's alliance meter, not a measure of health. */
   bar(b: { name: MessageKey; hits: number; target: number } | null): void;
   /** The HUD's place label. */

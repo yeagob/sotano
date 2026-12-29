@@ -105,6 +105,7 @@ export class Deity implements DeityApi {
   private warnFor = 1;
   private warnRuns: number[] = [];
 
+  private victoryAnchor: Vec3 | null = null;
   private level: Stage = 0;
   private wonFlag = false;
   /** The underlying state. actor.state shows Hurt while the overlay is up. */
@@ -243,11 +244,14 @@ export class Deity implements DeityApi {
           this.chaser?.end();
           this.ice.end();
           def.won.play(this.ctx);
-          if (def.won.toast) host.toast(def.won.toast);
+          if (!def.won.words && def.won.toast) host.toast(def.won.toast);
           if (giftAtSeat && def.won.gift) host.gift(def.won.gift, plan.seat.x + 0.5, plan.seat.y, plan.seat.z + 0.5);
           // Cloud realms place the gift after opening their stair in the onWon callback.
-          if (def.won.words) host.card(def.won.words.name, def.won.words.lines);
           this.onWon?.(actor);
+          if (def.won.words) {
+            if (host.victory) host.victory(actor, def.won.words.name, def.won.words.lines);
+            else host.card(def.won.words.name, def.won.words.lines);
+          }
         },
         next: () => null,
       },
@@ -275,6 +279,7 @@ export class Deity implements DeityApi {
   get targeted(): boolean { return !this.wonFlag && this.clock - this.shotClock <= SHOT_FOR; }
 
   get homePoint(): Vec3 { return this.home; }
+  get floorPlan(): SkyFloorPlan { return this.plan; }
 
   markShot() {
     if (!this.wonFlag) this.shotClock = this.clock;
@@ -404,7 +409,7 @@ export class Deity implements DeityApi {
       if (next !== null) this.go(next);
     }
     if (this.chaser) this.chaser.tick(move, this.chaseView(), this.chaseFree());
-    if (this.wonFlag) this.settle(move);
+    if (this.wonFlag && !this.victoryAnchor) this.settle(move);
     this.stepWarn(dt);
     this.stepYaw(dt);
     this.placeBody(dt);
@@ -470,6 +475,14 @@ export class Deity implements DeityApi {
     if (!c) return false;
     const winding = (this.core === 'Attacking' && !this.acted) || !!c.ward?.includes(this.core);
     return winding && this.distanceToPlayer() > c.answer;
+  }
+
+  pinVictory(at: Vec3) {
+    this.victoryAnchor = {...at};
+    const b = this.actor.body;
+    Object.assign(b, at, {vx:0,vy:0,vz:0});
+    const p = this.host.player().eye;
+    this.yaw = Math.atan2(p.x-b.x,p.z-b.z);
   }
 
   private settle(dt: number) {
@@ -553,6 +566,10 @@ export class Deity implements DeityApi {
 
   /** Levitation: a bob and a slow drift round the home. A walking deity (hover null) stays where its files put it. */
   private placeBody(_dt: number) {
+    if (this.wonFlag && this.victoryAnchor) {
+      Object.assign(this.actor.body, this.victoryAnchor, {vx:0,vy:0,vz:0});
+      return;
+    }
     if (!this.anchored || this.def.hover === null) return;
     const a = this.moveClock * DRIFT_RATE;
     const b = this.actor.body;

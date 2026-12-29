@@ -92,7 +92,7 @@ export type CardLine = MessageKey | (() => string);
 /** A Presence card with the listening option (issue #470, the Elder): its text is revealed letter by letter, and it has two
  *  buttons, Stop listening (always) and Continue listening (enabled after ELDER_CONTINUE_MS). `text` gives the message. */
 interface ListenSpec { text: () => string }
-interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void; low?: boolean; listen?: ListenSpec }
+interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void; low?: boolean; deity?: boolean; listen?: ListenSpec }
 /** A heart's name in the toll window, with its quarters when it is not whole (the window's tiles show them). */
 const tollHeartLabel = (name: string, quarters: number) => (quarters >= 4 ? name : t('toll.heartPart', { name, q: quarters }));
 
@@ -1538,8 +1538,8 @@ export class Hud {
     }).catch(() => { if (isCurrent()) { button.textContent = t('panel.shareError'); } });
   }
 
-  presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void, low = false) {
-    this.openCard({ nameKey, lineKeys, params, kicker, onRead, low });
+  presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void, low = false, deity = false) {
+    this.openCard({ nameKey, lineKeys, params, kicker, onRead, low, deity });
   }
 
   /**
@@ -1556,6 +1556,8 @@ export class Hud {
   }
 
   /** The listening card is on screen (its buttons, not the card, answer the player). */
+  get deityCardOpen(): boolean { return this.bannerOpen && this.lastCard?.deity === true; }
+
   get listenOpen(): boolean { return this.bannerOpen && this.lastCard?.listen !== undefined; }
 
   /** "Continue listening" is enabled on the card on screen. */
@@ -1568,6 +1570,12 @@ export class Hud {
     this.lastCard = card;
     this.clearPresenceOfferState();
     if (card.low) this.bannerEl.dataset.low = 'true';
+    if (card.deity) {
+      this.bannerEl.dataset.deity = 'true';
+      this.bannerEl.setAttribute('role','dialog');
+      this.bannerEl.setAttribute('aria-modal','true');
+      this.bannerEl.setAttribute('aria-label',t(card.nameKey));
+    }
     this.renderCard(card);
     this.bannerEl.classList.remove('show');
     void this.bannerEl.offsetWidth;
@@ -1613,7 +1621,7 @@ export class Hud {
     const body = c.listen
       ? this.listenMarkup()
       : c.lineKeys.map(k => `<span>${typeof k === 'function' ? esc(k()) : th(k, params)}</span>`).join('') +
-        `<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p>`;
+        (c.deity ? `<button type="button" class="dismiss deity-continue" data-act="deity-continue">${th(forDevice('banner.continue', activeDevice()))}</button>` : `<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p>`);
     this.bannerEl.innerHTML =
       `<div class="ribbon slate"><div>${c.kicker ? `<em class="kicker">${th(c.kicker)}</em>` : ''}<b>${th(c.nameKey)}</b>` +
       body + '</div></div>';
@@ -1746,8 +1754,10 @@ export class Hud {
     delete this.bannerEl.dataset.bookPanel;
     delete this.bannerEl.dataset.listen;
     delete this.bannerEl.dataset.low;
+    delete this.bannerEl.dataset.deity;
     this.bannerEl.removeAttribute('role');
     this.bannerEl.removeAttribute('aria-modal');
+    this.bannerEl.removeAttribute('aria-label');
     this.bannerEl.removeAttribute('aria-labelledby');
     this.bannerEl.removeAttribute('aria-describedby');
   }

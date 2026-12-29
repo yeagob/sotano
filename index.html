@@ -269,6 +269,11 @@
     @media (prefers-reduced-motion: reduce) { #banner.show { animation: none; opacity: 1; transform: translate(-50%, 0); } }
     #banner[data-low="true"] { --wake-map-width: min(var(--map-size, 360px), 45vw); top: auto; bottom: 6%; left: calc((100vw - var(--wake-map-width) - 24px) / 2); width: min(640px, calc(100vw - var(--wake-map-width) - 40px)); max-width: none; box-sizing: border-box; }
     body.dev-touch #banner[data-low="true"] { --wake-map-width: min(var(--map-size, 130px), 32vw); top: auto; max-width: none; }
+    #banner[data-deity="true"] { z-index: 51; pointer-events: auto; top: auto; bottom: max(5%, env(safe-area-inset-bottom)); left: 25%; width: min(600px, 47vw); max-width: none; max-height: 82dvh; overflow-y: auto; box-sizing: border-box; }
+    #banner[data-deity="true"] .deity-continue { display: block; margin-left: auto; padding: 8px; min-height: 44px; background: transparent; border: 0; color: var(--ui-gold); font: inherit; cursor: pointer; }
+    #banner[data-deity="true"] .deity-continue:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+    body:has(#banner[data-deity="true"].show) #corner { visibility: hidden; }
+    body.game-menu-visible #banner[data-deity="true"] { visibility: hidden; }
     #banner .dismiss { margin: 8px 0 0; font-size: 14px; color: var(--ui-faded); text-align: right; }
     /* the practice card (#375): it takes the pointer, its text scrolls (touch pans it, the wheel and the keys scroll it),
        and a drag never reaches the game or closes it */

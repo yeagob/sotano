@@ -316,7 +316,7 @@ import { MeditationSky, STAR_DIM } from '../sky/render/meditation-sky';
 import { mixColour } from '../sky/atmosphere';
 import { loadPrefs } from './meditation-view';
 import { SEQUENCE, SEQUENCE_IDS } from '../content/presences/meditations';
-import { SPIRIT_MAX, type Cell as SkyCell, type RealmGateHost, type RealmHost, type RealmKind, type RealmSet, type SkyBounds, type SkyHost, type SkyLayout, type SkyPlayer, type SkyRealmSet, type SkyFx, type SkyWorldApi, type Travel } from '../sky/types';
+import { SPIRIT_MAX, type Cell as SkyCell, type RealmGateHost, type RealmHost, type RealmKind, type RealmSet, type SkyBounds, type SkyHost, type SkyActor, type SkyLayout, type SkyPlayer, type SkyRealmSet, type SkyFx, type SkyWorldApi, type Travel } from '../sky/types';
 import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
@@ -608,6 +608,8 @@ export class Game {
   /** The inactive world's set: the dungeon's while in the sky, the sky's below. Null until the sky is first reached. */
   private stash: RealmSet | null = null;
   private sky: SkyRealm | null = null;
+  private deityVictoryQueue: {actor:SkyActor;name:MessageKey;lines:readonly MessageKey[]}[] = [];
+  private deityVictory: {actor:SkyActor;depart:number} | null = null;
   /** The run's friends by kind (ally-tally.ts), fed from factionChange and the sky's won guardians; never saved. */
   private allies = new AllyTally();
   /** Projection gift identities are not runtime actor IDs, which can change on Continue. */
@@ -2854,7 +2856,7 @@ export class Game {
    * the walls and the passage settled (ACHIEVEMENTS §4). One card at a time; the next waits for the player to confirm it.
    */
   private showAchievement(ctx: string) {
-    if (ctx !== 'play' || this.keeper.pending === 0 || !this.keeper.live || this.hud.achievementOpen || this.rite.active) return;
+    if (this.deityVictory || this.deityVictoryQueue?.length || ctx !== 'play' || this.keeper.pending === 0 || !this.keeper.live || this.hud.achievementOpen || this.rite.active) return;
     if (this.transitioning || this.gate.busy || this.restartT > 0 || this.revealT >= 0) return;
     const rs = this.roomState.get(this.room);
     if (rs?.sealed && !rs.cleared) return;
@@ -3530,6 +3532,7 @@ export class Game {
       expel: () => this.expelFromSun(),
       toast: (key, params) => this.hud.toast(key, params),
       card: (name, lines) => this.hud.presenceCard(name, lines),
+      victory: (actor, name, lines) => this.deityVictoryQueue.push({actor,name,lines}),
       bar: b => this.hud.deityBar(b ? { name: t('sky.allianceProgress', { name: t(b.name), hits: b.hits, target: b.target }), ratio: b.hits / b.target } : null),
       place: key => this.hud.placeLabel(key),
       meetFloor: animal => this.meetSkyFloor(animal),
@@ -3712,6 +3715,7 @@ export class Game {
 
   /** The gate's passage, at full black: the world is swapped, then the player is placed in the new one. */
   private passRealm(t: Travel) {
+    this.cancelDeityVictory();
     if (t.to === this.realm) { this.placeWithin(t); return; }
     const incoming = t.to === 'sky' ? this.skyRealm().set : this.stash!;
     this.stash = swapRealm(this.realmHost(), incoming, this.dungeonRoot, this.skyRoot);
@@ -3755,6 +3759,7 @@ export class Game {
 
   /** A new run starts in the dungeon: the gate stops, the sky is set aside and its set disposed (SKY.md §2.1). */
   private leaveSky() {
+    this.cancelDeityVictory();
     this.gate.cancel();
     // a run from the dungeon shows its minimap (passRealm hides it in the sky); begin() comes here too
     this.hud.setMinimap(true);
@@ -11543,6 +11548,62 @@ export class Game {
     this.hands.camera.aspect = w / h; this.hands.camera.updateProjectionMatrix();
   }
 
+  private cancelDeityVictory() {
+    const active=this.deityVictory;
+    if (this.deityVictoryQueue) this.deityVictoryQueue.length=0;
+    this.deityVictory=null;
+    if (!active) return;
+    this.sky?.creatures.finishVictory(active.actor);
+    this.hud.dismissBanner();
+    this.input.modal=false;
+    this.input.swallowPresses();
+  }
+
+  private deityVictoryFrame(dt:number,playing:boolean) {
+    if (!this.inSky || !this.sky || this.player.dead || this.gate.busy || this.transitioning || this.restartT>0) {
+      this.cancelDeityVictory();
+      return;
+    }
+    const active=this.deityVictory;
+    if (active) {
+      if (!playing || this.paused || this.hud.screenOpen || this.hud.newsOpen) return;
+      if (!this.hud.bannerOpen && active.depart<0) active.depart=0;
+      if (active.depart>=0) {
+        active.depart+=dt;
+        const span=prefersReducedMotion()?0:.65;
+        this.sky.creatures.presentVictory(active.actor,dt,span?Math.max(.03,1-active.depart/span):.03);
+        if (active.depart>=span) {
+          this.sky.creatures.finishVictory(active.actor);
+          this.deityVictory=null;
+          this.input.modal=false;
+          this.input.swallowPresses();
+        }
+      } else this.sky.creatures.presentVictory(active.actor,dt);
+      this.particles.update(dt,this.camera.position);
+      return;
+    }
+    if (!playing || this.paused || this.hud.bannerOpen || this.hud.screenOpen || this.hud.newsOpen ||
+      this.hud.tollOpen || this.hud.sanctuaryOpen || this.input.modal || this.rite.active || this.waking) return;
+    const queued=this.deityVictoryQueue.shift();
+    if (!queued) return;
+    this.deityVictory={actor:queued.actor,depart:-1};
+    this.input.modal=true;
+    this.input.unlockFor();
+    this.input.swallowPresses();
+    this.touch.clear();
+    this.hud.deityBar(null);
+    const at=this.sky.creatures.beginVictory(queued.actor);
+    if (at) {
+      const eye=this.player.eye, dx=at.x-eye.x, dy=at.y-eye.y, dz=at.z-eye.z;
+      const offset=Math.atan(Math.tan(this.camera.fov*Math.PI/360)*this.camera.aspect*.4);
+      this.player.yaw=Math.atan2(-dx,-dz)+offset;
+      this.player.pitch=Math.atan2(dy,Math.hypot(dx,dz));
+    }
+    this.hud.presenceCard(queued.name,queued.lines,undefined,undefined,()=>{
+      if (this.deityVictory?.actor===queued.actor) this.deityVictory.depart=0;
+    },false,true);
+  }
+
   frame(dt: number) {
     if (this.realmFrame()) {
       this.input.keyboardRestartProgress(false);
@@ -11565,7 +11626,10 @@ export class Game {
     }
     this.deadT = this.player.dead ? this.deadT + dt : 0;
     const playing = inp.playing || this.simulateUnlocked;
-    const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
+    const deityWasActive=!!this.deityVictory;
+    this.deityVictoryFrame(presentationDt,playing);
+    const deityHeld=deityWasActive || !!this.deityVictory;
+    const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen || deityHeld ? 'prompt' : 'play';
     if(ctx==='play') this.updateEgoJournal(dt);
     // the press that closed the practice card on its release is the card's: its actions wait until it is up, so the
     // click (a mouse press, or a touch tap that came with it) fires nothing in the play that follows (#552)
@@ -11593,7 +11657,7 @@ export class Game {
     if ((photoBy === 'keyboard' && ctx === 'play') || (photoBy === 'gamepad' && ctx === 'paused')) this.act('photo');
     else if (ctx === 'paused' && inp.hitBy('confirm') === 'gamepad') this.hud.menu.activate();
     else if (ctx === 'paused' && inp.hitBy('pause') === 'gamepad' && this.hud.menu.started) this.act('resume');
-    else if (ctx === 'play' && inp.hit('pause')) inp.release();
+    else if ((ctx === 'play' || deityHeld && ctx === 'prompt') && inp.hit('pause')) inp.release();
     this.autosave(dt, ctx);
     if (this.expelT > 0) {
       this.expelT -= dt;
@@ -11651,7 +11715,7 @@ export class Game {
       // (hud.practiceRelease)
       this.hud.confirmBanner();
       inp.suppressPressedInputs();
-    } else if (ctx === 'prompt' && !this.hud.practiceOpen && inp.hit('confirm')) {
+    } else if (ctx === 'prompt' && !this.hud.practiceOpen && (inp.hit('confirm') || !!this.deityVictory && inp.hit('jump'))) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {
@@ -11716,7 +11780,7 @@ export class Game {
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
     // the sandbox moves in fixed steps, one per frame, so a session can be replayed
     if (this.rite.active) this.guard('simulate', () => this.riteFrame(dt));
-    else if (running && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
+    else if (running && !deityHeld && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
     // Walk Slowly: the sound follows the slowed world; menus, pauses and Kairos's stop sound as they always did
     setWorldTimeScale(running && !this.paused && !this.kairos.stopped ? this.timeScale : 1);
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
@@ -11870,7 +11934,7 @@ export class Game {
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
       this.renderer.clearDepth();
-      if (!this.photo && !rite && !this.dream && !this.morning) this.renderer.render(this.hands.scene, this.hands.camera);
+      if (!this.photo && !rite && !this.dream && !this.morning && !this.deityVictory) this.renderer.render(this.hands.scene, this.hands.camera);
     }
     this.takePendingPhoto();
     return true;
@@ -13135,6 +13199,13 @@ export class Game {
   }
 
   act(act: string) {
+    if (act==='deity-continue') {
+      if (this.deityVictory && this.hud.deityCardOpen) {
+        this.hud.confirmBanner();
+        this.input.swallowPresses();
+      }
+      return;
+    }
     const ui = uiCueFor(act);
     if (ui) sfxUi.play(ui);
     if (act === 'book-download') { if (this.keeper.completion.percent >= 100) downloadRootsBook(); return; }

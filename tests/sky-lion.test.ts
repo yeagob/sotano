@@ -433,7 +433,7 @@ describe('defeat by 1920 positive hits (B4)', () => {
     r.touch(1);
     expect(r.actor.hits).toBe(1920);
     expect([r.actor.state, r.actor.side, r.actor.alive]).toEqual(['Won', 'ally', true]);
-    expect(r.log.toasts).toContain('toast.skyLionWon');
+    expect(r.log.toasts).not.toContain('toast.skyLionWon');
     r.seconds(3);
     expect(m.state).toBe(CALM);
     for (let i = 0; i < 300; i++) { aim(r, false); r.step(); }
