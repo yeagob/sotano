@@ -1,7 +1,6 @@
 // Law 3.2, player blocks are the exception (docs/architecture/SKY.md §4, docs/design/not-built/sky/README.md §3.2).
 // A block the player placed is not original: no damage touches it (a bomb, a blast, contact or a
 // hindrance does nothing), and only a positive intention can take it away, for good, with no cube back.
-// Also: a block broken in the sky gives no loose cube (law 3.1 and the positive removal above).
 
 import { AIR } from '../../content/materials';
 import type { GameBus } from '../../game/events';
@@ -16,10 +15,9 @@ export class Ownership implements OwnershipApi {
       priority: 150, source: 'sky', id: 'placed',
       fn: e => { if (this.placedAt(e.x, e.y, e.z)) e.cancel(); },
     });
-    // Modify band: a block broken in the sky drops no loose cube.
     bus.on('blockBreak', {
-      priority: 50, source: 'sky', id: 'no-cube',
-      fn: e => { e.spawnDebris = false; },
+      priority: 50, source: 'sky', id: 'transient-no-cube',
+      fn: e => { if (this.kindAt(e.x, e.y, e.z) === ExceptionKind.Transient) e.spawnDebris = false; },
     });
     // Cancel band: a placed block is not broken by any other route either (a fire, the lab's break).
     bus.on('blockBreak', {
@@ -38,6 +36,10 @@ export class Ownership implements OwnershipApi {
   }
 
   private placedAt(x: number, y: number, z: number): boolean {
-    return this.world.inside(x, y, z) && this.world.kindAt(this.world.idx(x, y, z)) === ExceptionKind.Placed;
+    return this.kindAt(x, y, z) === ExceptionKind.Placed;
+  }
+
+  private kindAt(x: number, y: number, z: number): ExceptionKind | 0 {
+    return this.world.inside(x, y, z) ? this.world.kindAt(this.world.idx(x, y, z)) : 0;
   }
 }

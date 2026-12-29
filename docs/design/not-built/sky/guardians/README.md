@@ -101,7 +101,7 @@ The exact behaviour of every guardian and every minion is not decided here. It i
 6. **Phases of the fight.** Answered (owner, 2026-11-05): each deity has two or three phases. Provisional, to confirm: the panda has two, the koala, the elephant, the lion and the horse three. Which deities have two is for the owner to confirm.
 7. **The hit count and its sign.** The number of positive hits per deity and the visible sign of progress are targets (section 6.5). The owner has to confirm them.
 8. **Block nests.** The specifications give every floor nests of loose cubes that refill (section 6.3), so building never needs a negative intention. Does the owner want nests, or should blocks come only from breaking the original world?
-9. **Broken cubes as player blocks.** A cube from a broken original block, once placed, counts as a player block in the specifications. Is that the owner's reading of the realm's law 3.2? Provisional (law 3.1, owner to confirm): a broken original sky block drops no cube, so this does not arise until the owner confirms otherwise.
+9. **Broken cubes as player blocks.** A cube from a broken original block, once placed, counts as a player block in the specifications. Is that the owner's reading of the realm's law 3.2? A broken original sky block drops its cube (law 3.1, owner, 2026-12-29), and once placed it is a player block.
 10. **Winning by allies alone.** Allies add positive hits with no cap on four floors. Can a floor be won with no positive hit from the player's own hand?
 11. **Harm.** Decided (owner, 2026-11-03): no health damage in the sky. Certain special attacks drain spirit, and a capture takes one practice (section 6.6, realm [law 3.10](../README.md#310-the-player-cannot-die-in-the-sky)). Each guardian document proposes its special attacks and drains (B3b); the owner accepts the drain amounts for now, to adjust later (2026-11-05). See [abilities](../abilities/README.md#4-open-questions).
 12. **The telegraph ladder.** The warnings shorten from 1.4 s on the first floor to 0.9 s on the fifth (section 6.4). Confirm that the shortening is the sky's rising difficulty.
@@ -146,7 +146,7 @@ The cycle is Idle, Watching, Attacking, Recovering, then Watching again while th
 
 - **Regrowth.** An original block of a sky floor that breaks comes back after target 5 s. Target 1 s before it returns, its cell shimmers. A block never returns into a cell that holds the player, a minion or a player block; it waits until the cell is free.
 - **Block nests.** Each floor has nests: hollows that hold target 3 loose cubes of the floor's material. A cube taken from a nest is replaced after target 6 s. Nests let a player with no practices build without ever using a negative intention.
-- **Broken cubes.** Provisional (owner, 2026-11-03, to confirm): a broken original sky block drops no cube. The nests are where loose cubes come from.
+- **Broken cubes.** A broken original sky block drops its loose cube (owner, 2026-12-29), so cubes come from the nests and from breaking.
 - **Placed is the player's.** A cube the player places becomes a player block (the realm's [law 3.2](../README.md#32-blocks-the-player-makes-are-the-exception)). Hindrances never change a player block, and only a positive intention destroys one. A tower knocked down by a deity follows the tower rule (section 6.2); its blocks fall as loose cubes the player can gather again (provisional, owner, 2026-11-03).
 
 ### 6.4 Telegraphs
