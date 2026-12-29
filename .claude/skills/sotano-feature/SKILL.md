@@ -187,3 +187,5 @@ A feature is done only when all of this is true:
 
 - **A sustained dash must feel sustained (owner, 2026-12-29, #1334):** keep the fast horizontal travel rate and camera feedback throughout airborne Irimi, including steep aim and gentle descent. With Wall Jump, recharge Irimi once per new lateral contact; keep the short strike and existing collision rules.
 - **A mount always sets you on top of solid blocks (owner, 2026-12-29, #1335):** validate actual floor, full standing clearance and the route, not a procedural elevation or an on-ground flag alone. A blocked exit keeps the mount under control and never pays a dismount reward until feet are clear and supported.
+
+- **Held airborne Irimi (owner, 2026-12-29, #1358):** sustain flight only while the initiating direction stays held. Release or direction change stops the sustained speed and camera push, without a new gesture or recharge. The initial finite impulse remains; a short tap never becomes uncontrolled flight.

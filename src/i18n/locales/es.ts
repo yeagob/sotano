@@ -332,9 +332,9 @@ export const ES: Catalog = {
     'controls.launch.pad': 'Doble RT rápido',
     'controls.launch.touch': 'Doble toque rápido en la cuenta de luz',
     'controls.launch': 'lanzar una bomba como misil',
-    'controls.dash.key': 'Doble toque en una dirección',
-    'controls.dash.pad': 'Doble empujón del stick izquierdo',
-    'controls.dash.touch': 'El botón del cuerpo mientras te mueves, o desliza por el lado izquierdo',
+    'controls.dash.key': 'Doble toque y mantener una dirección',
+    'controls.dash.pad': 'Doble empujón y mantener el stick izquierdo',
+    'controls.dash.touch': 'Mantén el botón del cuerpo, o desliza y mantén por el lado izquierdo',
     'controls.dash': 'impulso de 4,5 bloques en esa dirección, intocable mientras avanzas',
     'controls.run.key': 'Mayús',
     'controls.run.pad': 'L3',
@@ -2362,7 +2362,7 @@ export const ES: Catalog = {
       irimi: {
         name: 'Irimi',
         description: "Muévete deprisa sin perder tu centro.",
-        effect: 'Doble toque en una dirección (doble empujón del stick, o el botón del cuerpo en el móvil) para impulsarte 4,5 bloques en esa dirección. Impulso hacia delante mirando hacia arriba para subir (hasta 3,5 bloques). Intocable mientras impulsas: cada proyección que atraviesas recibe 7 de daño, y los bloques a tu paso se rompen.',
+        effect: 'Doble toque en una dirección (doble empujón del stick, o el botón del cuerpo en el móvil) para impulsarte 4,5 bloques en esa dirección. Impulso hacia delante mirando hacia arriba para subir (hasta 3,5 bloques). Mantén pulsado para volar rápido; suelta para frenar. Intocable mientras impulsas: cada proyección que atraviesas recibe 7 de daño, y los bloques a tu paso se rompen.',
       },
       fartlek: {
         name: "Caminar a tu propio ritmo",

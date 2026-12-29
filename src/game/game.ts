@@ -7738,7 +7738,7 @@ export class Game {
     const p = this.player;
     // a pause, a death or any screen that holds the world ends the push at once: the dash's clock stops with the
     // world, so the view would stay widened; the dash itself (its way, its invulnerability) is untouched
-    if (!running) p.endDashFeel();
+    if (!running) p.endDashFeel(this.input);
     const want = this.viewFov() + dashFovKick(p.dashAge, p.dashDir, prefersReducedMotion()) + (running ? this.tierFour.fov : 0);
     if (Math.abs(this.camera.fov - want) < 1e-3) return;
     this.camera.fov = want;
