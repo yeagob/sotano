@@ -42,7 +42,7 @@ These laws hold for every sky creature, every floor and every hindrance.
 
 Status: decided. Built: [REGROWTH](../../built/sky/laws/REGROWTH.md) (the shimmer's chime is silent).
 
-Blocks that belong to the original world can be broken by the player. A broken block comes back after a few seconds. The sky never keeps a hole the player made in the original world. A broken original sky block drops no loose cube (provisional, owner to confirm): with regrowth every block would be an endless supply, and the nests exist because cubes are scarce up there.
+Blocks that belong to the original world can be broken by the player. A broken block comes back after a few seconds. The sky never keeps a hole the player made in the original world. A broken original sky block drops its loose cube (owner, 2026-12-29).
 
 ### 3.2 Blocks the player makes are the exception
 
