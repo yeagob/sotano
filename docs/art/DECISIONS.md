@@ -511,9 +511,9 @@ Each doubling of damage is one step (+18 % size, +0.5 halo radii, +30 % glow, +1
 
 **Item modifiers** only through these knobs: size, rim/trail colour, halo radius, ghost count, and **one** special slot (ember, arc, ripple, spiral); newest wins, older ones fold into the trail colour (Mat). Core and shell never change colour. Items that "tint intentions" tint the rim/trail. Mea's Platonic-solid intention shapes lost: the cube would collide with the hostile shape; the solids live on in the glyphs.
 
-#### 7.1.2 Force gained in flight (owner request, 2026-12-29; look waits for the owner's review)
+#### 7.1.2 Force gained in flight (owner, approved 2026-12-29)
 
-- **Taking a Step Back**: the shell goes from ×0.5 to ×5 over the straight flight, at most 0.84 m. Perspective shrinks a shot eight times over eight blocks, so the old ×2 could not be seen. The halo grows with the square root of the shell's growth.
+- **Taking a Step Back**: the shell goes from ×0.5 to ×3 over the straight flight (the owner's number), at most 0.84 m. Perspective shrinks a shot eight times over eight blocks, so the old ×2 could not be seen. The halo grows with the square root of the shell's growth.
 - **Resonance**: the special slot is a ripple with its thread, one motif. One to three thin rings (`path.mind.glow`, additive, one per other intention in flight) open across the flight at 1.4 Hz, at most 1 m, and a swaying thread joins nearest neighbours. The trail takes the same glow. Core and shell keep their colours. A smooth 1.4 Hz fade, no flash.
 - **The burst of a hit** scales with the force gained in flight, from half to four times the particles (`src/combat/splash.ts`).
 

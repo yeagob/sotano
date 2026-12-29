@@ -38,7 +38,7 @@ function atImpact(spec: IntentSpec, flown: number, others: number): IntentSpec {
 }
 
 export const FLIGHT_GROWTH_START = 0.5;
-export const FLIGHT_GROWTH_END = 5;
+export const FLIGHT_GROWTH_END = 3;
 
 const RESONANCE_SIZE = 0.1;
 export const RESONANCE_FULL = 6;
