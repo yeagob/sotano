@@ -1,8 +1,23 @@
-# Adaptive graphics · design review
+# Adaptive graphics · design review · V2
 
 Up to [Reviews](README.md) · [Engineering proposal](../architecture/ADAPTIVE-GRAPHICS.md) · [Player decision](../design/not-built/feel/ADAPTIVE-GRAPHICS.md)
 
 **Status: proposal** · [#1341](https://github.com/yeagob/sotano/issues/1341) · Baseline `1f39e1f8efd6f3a18869eb0d3689250a390017d9`. The following rulings apply to the plan only. Santiago's approval and physical-device validation are pending.
+
+
+## V2 · CPU and GPU work
+
+[Previous proposal and review](https://github.com/yeagob/sotano/blob/13b5873b86d93192e0bf260c2d177eaf3d5e9d50/docs/reviews/adaptive-graphics.md) · The engineer proposed a faster response, independent resolution and decorative trials, plus lossless work reduction. The architect and mediator reviewed this revision against the existing game paths. These are design rulings. No performance trial has run.
+
+| Architect finding | Mediator ruling | Resolution in V2 |
+|---|---|---|
+| High · A 30 FPS dream and title can share a bottleneck on a 60 Hz panel. | Now | Treat the cap as provisional. Conflicting faster clean loading windows or a high pixel workload can justify one reversible test in real play. Honor a true cap after a failed test. |
+| High · A two-step startup downgrade or nested trial could leave an unverified setting. | Now | Start at most one step below the confirmed ceiling on one axis. Budget three writes for provisional, return and possible confirmation. Restore on interruption or timeout. No nested trials. |
+| Medium · Driver waits can masquerade as CPU work. | Now | Separate non-submission wall time from world and hands submissions. Permit one bounded resolution test when submission dominates and no applicable CPU control exists. Suppress repeats on failure. |
+
+The 1× limitation identified in V1 changes in V2. Sub-native resolution is part of the proposed trial, gated by short-side size, real-device legibility and owner review. The other V1 protections carry forward.
+
+## V1 · original rulings
 
 The engineer proposed passive measurement with a reversible resolution trial. An independent architect reviewed the proposal against the entry and render paths. A mediator checked each finding against the code and the player's interests. The engineer incorporated the following changes.
 

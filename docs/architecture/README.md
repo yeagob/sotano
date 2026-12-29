@@ -5,7 +5,7 @@ How the code that exists today works. Proposals are marked explicitly.
 | Document | Contents |
 |---|---|
 | [OVERVIEW.md](OVERVIEW.md) | Module map, runs and floors, frame order, core systems (event bus, stats, damage, RNG), world, physics, entities, rendering, HUD, debug console, tests |
-| [ADAPTIVE-GRAPHICS.md](ADAPTIVE-GRAPHICS.md) | Proposal #1341, baseline render audit, timing policy, preference migration and verification |
+| [ADAPTIVE-GRAPHICS.md](ADAPTIVE-GRAPHICS.md) | V2 proposal #1341, CPU and GPU costs, startup profiles, trial policy and verification |
 | [WEAPONS.md](WEAPONS.md) | Weapons that replace the intention (Isaac-style): the active weapon, the `strike` event, the blade, the beam and the great cut, budgets |
 | [ITEMS.md](ITEMS.md) | Items, synergies and exceptions: defining an item, the stat and event contract, priorities and chain reactions, synergies and suppression, installing (`Inventory.rebuild`), storing, debugging, deferred decisions |
 | [ROOMS.md](ROOMS.md) | Floors and rooms: the Isaac-style plan, from plan to voxels, doors and keys, the room template format and rules (height, layers, elements, floor ranges), how to add a template |
