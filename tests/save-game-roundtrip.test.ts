@@ -223,6 +223,31 @@ async function roundTrip(g: GameT): Promise<{ h: GameT; first: RunSnapshot; seco
   return { h, first, second };
 }
 
+describe('recovery of an embedded saved player (#1338)', () => {
+  it.each(['continue', 'import'] as const)('uses the first free supported height on %s and preserves edits and inventory', { timeout: 60000 }, async origin => {
+    const { Game } = await import('../src/game/game');
+    const { boxHits } = await import('../src/physics/voxel-collide');
+    const g = await calmGame(), b = g.player.body;
+    const x = Math.floor(b.x), y = Math.floor(b.y), z = Math.floor(b.z);
+    expect(g.grant('irimi')).toBe(true);
+    g.player.keys = 4;
+    for (let cy = y; cy < y + 5; cy++) g.dw.set(x, cy, z, MAT.diamond);
+    for (let cy = y + 5; cy < y + 7; cy++) g.dw.set(x, cy, z, AIR);
+    const s = g.snapshot(1000)!;
+    expect(s).not.toBeNull();
+    expect(boxHits((cx, cy, cz) => g.solid(cx, cy, cz), s.player.x, s.player.y, s.player.z, b.hw, b.h)).toBe(true);
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    const autosave = new RunAutosave(new MemoryRunStore(), () => 1000);
+    await autosave.open();
+    expect(await resumeSaved(decodeRunSnapshot(encodeRunSnapshot(s))!, { game: h, autosave, origin, runUnderWay: false })).toEqual({ ok: true });
+    expect(h.player.body).toMatchObject({ x: s.player.x, y: y + 5, z: s.player.z, vx: 0, vy: 0, vz: 0, onGround: true });
+    expect(boxHits((cx, cy, cz) => h.solid(cx, cy, cz), h.player.body.x, h.player.body.y, h.player.body.z, b.hw, b.h)).toBe(false);
+    expect(h.player.keys).toBe(4);
+    expect(h.inventory.has('irimi')).toBe(true);
+    for (let cy = y; cy < y + 5; cy++) expect(h.dw.get(x, cy, z)).toBe(MAT.diamond);
+  });
+});
+
 /** The beings of the dungeon's rooms, alive. */
 const beings = (g: GameT): Any[] => (g as Any).enemies.list.filter((e: Any) => e.alive && (g as Any).rooms.has(e.room));
 /** The being of `h` at the same place and of the same kind as `e` of the other Game. */

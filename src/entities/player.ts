@@ -21,7 +21,7 @@ import type { Flask } from '../content/potions';
 import type { Actor, ActorId, Faction } from './actors';
 import type { BloodCharge, HeartLayer } from './hearts';
 import type { DashDir } from '../input/gestures';
-import { dashCells, irimiDash, DASH_SAMPLE, DASH_TIME } from './dash';
+import { dashCells, irimiDash, DASH_DIST, DASH_SAMPLE, DASH_TIME } from './dash';
 import { CROUCH_H, CROUCH_SPEED, EYE_CROUCH, EYE_STAND, runSpeedMultiplier, roomToStand, STAND_H, supportedAt } from './stance';
 
 export const EYE = EYE_STAND;
@@ -139,13 +139,13 @@ export class Player implements Actor {
   dashHits = new Set<ActorId>();
   private dashFloor = 0;
   private dashFollowsGravity = false;
+  private dashCruiseScale = 1;
   /** Dry airborne Irimi continues travelling after its short combat dash, until supported again. */
   private dashAirTravel = false;
   get airTravelActive() { return this.dashAirTravel && !this.body.onGround; }
   private dashV = { x: 0, y: 0, z: 0 };
   /** How far through the dash the body is, 0 to 1 (0 when it is not dashing). */
   get dashProgress() { return this.dashT > 0 ? 1 - this.dashT / DASH_TIME : 0; }
-  /** Seconds since the last dash started (Infinity before the first): the camera's push outlasts the dash (issue #306). */
   dashAge = Infinity;
   /** The way the dash under way runs, in blocks per second (zero on an axis a wall stopped). */
   get dashVelocity(): Readonly<{ x: number; y: number; z: number }> { return this.dashV; }
@@ -315,7 +315,7 @@ export class Player implements Actor {
     this.muteT = 0;
     this.float = false;
     this.dashT = 0; this.dashCool = 0; this.dashAirUsed = false; this.dashAge = Infinity;
-    this.dashAirTravel = false; this.dashFollowsGravity = false;
+    this.dashAirTravel = false; this.dashFollowsGravity = false; this.dashCruiseScale = 1;
   }
 
   /**
@@ -338,9 +338,11 @@ export class Player implements Actor {
     }
     const wet = !!(medium.feet?.fluid || medium.head?.swim);
     const { displacement: d, cooldown, airTravel, followsGravity } = irimiDash(dir, this.yaw, this.pitch, wet, dashStat,
-      allowAirTravel && !b.onGround && !this.flying && !this.float && !this.ghost);
+      allowAirTravel && !b.onGround && !this.flying && !this.ghost);
     this.dashAirTravel = airTravel;
     this.dashFollowsGravity = followsGravity;
+    const horizontalDistance = Math.hypot(d.x, d.z);
+    this.dashCruiseScale = airTravel && !followsGravity && horizontalDistance > 1e-6 ? DASH_DIST / horizontalDistance : 1;
     this.dashV = { x: d.x / DASH_TIME, y: d.y / DASH_TIME, z: d.z / DASH_TIME };
     this.dashT = DASH_TIME;
     this.dashCool = cooldown;
@@ -361,6 +363,7 @@ export class Player implements Actor {
     if (!this.dashAirTravel) return;
     this.dashAirTravel = false;
     this.dashFollowsGravity = false;
+    this.dashCruiseScale = 1;
     this.dashT = 0;
     this.dashV = { x: 0, y: 0, z: 0 };
     if (stopVelocity) this.body.vx = this.body.vz = 0;
@@ -373,7 +376,7 @@ export class Player implements Actor {
     const b = this.body, v = this.dashV;
     if (this.dashFollowsGravity) {
       // Airborne horizontal travel uses normal gravity and bounded collision/mining steps.
-      b.vy = Math.max(-40, b.vy - GRAVITY * dt);
+      b.vy = Math.max(this.float ? -6 : -40, b.vy - GRAVITY * (this.float ? 0.15 : 1) * dt);
       const rise = b.vy, beganGrounded = b.onGround;
       const n = Math.max(1, Math.ceil(Math.hypot(v.x, b.vy, v.z) * step / DASH_SAMPLE));
       for (let i = 0; i < n; i++) {
@@ -391,7 +394,8 @@ export class Player implements Actor {
         b.vx = v.x; b.vz = v.z;
         moveBody(solid, b, dt - step);
       }
-      if (b.onGround && !beganGrounded && rise < -2) hooks.land(-rise, b.x, b.y, b.z);
+      if (b.onGround && this.float) this.float = false;
+      else if (b.onGround && !beganGrounded && rise < -2) hooks.land(-rise, b.x, b.y, b.z);
       if (rise > 0 && b.vy === 0 && !b.onGround) b.vy = hooks.bump(rise);
     } else {
       if (hooks.dashBreak) this.dashClear(step, solid, hooks.dashBreak);
@@ -406,6 +410,10 @@ export class Player implements Actor {
       this.dashT = 0;
       // no fall build-up after a dash: the vertical speed restarts at 0
       if (!this.dashAirTravel) b.vx = b.vz = 0;
+      else if (!this.dashFollowsGravity) {
+        v.x *= this.dashCruiseScale; v.z *= this.dashCruiseScale;
+        b.vx = v.x; b.vz = v.z;
+      }
       if (!this.dashFollowsGravity) b.vy = 0;
       v.y = 0;
     }
@@ -493,13 +501,16 @@ export class Player implements Actor {
     this.ropeReleasedByMove = false;
     this.dashCool = Math.max(0, this.dashCool - dt);
     if (b.onGround) this.dashAirUsed = false;
-    if (b.onGround || medium.feet?.fluid || medium.head?.swim || this.flying || this.float || opts.phased || this.carrying || this.ghost || this.dead || this.heldT > 0 || stats.dash < 1 || this.grapple.rope)
+    if (b.onGround || medium.feet?.fluid || medium.head?.swim || this.flying || opts.phased || this.carrying || this.ghost || this.dead || this.heldT > 0 || stats.dash < 1 || this.grapple.rope)
       this.endAirTravel(b.onGround || !!medium.feet?.fluid || !!medium.head?.swim);
     // crouching is a stance, not a move: it changes the body's height before anything moves it (a dash keeps it)
     // A crouch press lowers the camera immediately; keep the lip visible just before that press for this tick.
     const eyeBeforeStance = b.y + this.eyeHeight;
     this.setStance(stats.crouch >= 1 && input.held('crouch'), solid);
-    if (input.hit('dash') && input.dashDir) this.startDash(input.dashDir, stats.dash, medium, !opts.phased);
+    if (input.hit('dash') && input.dashDir) {
+      this.refreshJumpsAtWall(stats, solid);
+      this.startDash(input.dashDir, stats.dash, medium, !opts.phased);
+    }
     this.airForce.x = this.airForce.z = 0; this.airControl = 0;
     this.sandGliding = false;
     if (!opts.dune || !b.onGround || this.carrying || this.dashT > 0 || this.flying || opts.phased) this.duneStride.stop();
@@ -508,7 +519,10 @@ export class Player implements Actor {
     // a carry, flight, a phase or a ghost body is not held by a rope: it ends (#1076)
     if (this.grapple.rope && (this.carrying || this.flying || opts.phased || this.ghost || this.dead)) this.grapple.cut();
     if (this.carrying) this.carryStep(dt, solid);
-    else if (this.dashT > 0) this.dashStep(dt, solid, hooks);
+    else if (this.dashT > 0) {
+      this.dashStep(dt, solid, hooks);
+      this.refreshJumpsAtWall(stats, solid);
+    }
     else if (this.flying || opts.phased) this.flyStep(dt, input, solid);
     else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, eyeBeforeStance, opts.air, opts.dune);
     if (this.dashAirTravel) {
@@ -520,6 +534,9 @@ export class Player implements Actor {
       }
     }
     this.dashAge += dt;
+    if (Number.isFinite(this.dashAge) && this.airTravelActive && Math.hypot(this.dashV.x, this.dashV.z) > 1e-6) {
+      this.dashAge = Math.min(this.dashAge, DASH_TIME);
+    }
     if (b.onGround && !this.sandGliding) this.walkPhase += Math.hypot(b.vx, b.vz) * dt;
     this.fireCooldown -= dt;
     this.invulnT = Math.max(0, this.invulnT - dt);
@@ -838,7 +855,13 @@ export class Player implements Actor {
   /** A new lateral contact restores the entire jump ladder, not every frame spent against a wall. */
   private refreshJumpsAtWall(stats: Stats, solid: (x: number, y: number, z: number) => boolean): void {
     const touching = !this.ghost && stats.wallJumps >= 1 && this.touchesWall(solid);
-    if (touching && !this.jumpWallContact) this.airStep = 0;
+    if (touching && !this.jumpWallContact) {
+      this.airStep = 0;
+      if (!this.body.onGround && stats.dash >= 1 && !supportedAt(solid, this.body, this.body.x, this.body.z)) {
+        this.dashAirUsed = false;
+        this.dashCool = 0;
+      }
+    }
     this.jumpWallContact = touching;
   }
 

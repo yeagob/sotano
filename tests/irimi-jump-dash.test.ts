@@ -8,7 +8,7 @@ import type { Input } from '../src/input/input';
 const dt = 0.01;
 const dry: PlayerMedium = { feet: null, head: null };
 const floor = (_x: number, y: number) => y < 0;
-function rig(copies = 1, solid = floor) {
+function rig(copies = 1, solid = floor, frameDt = dt) {
   const p = new Player();
   p.spawnAt(0.5, 0, 0.5);
   p.yaw = -Math.PI / 2;
@@ -21,7 +21,7 @@ function rig(copies = 1, solid = floor) {
     move, lookDX: 0, lookDY: 0, sensitivity: 1,
   } as unknown as Input;
   const hooks: PlayerHooks = { jump: v => v, land: () => {}, bump: () => 0 };
-  function step(jump = false, medium = dry) { pressed = jump; p.update(dt, input, stats, solid, hooks, medium); }
+  function step(jump = false, medium = dry) { pressed = jump; p.update(frameDt, input, stats, solid, hooks, medium); }
   function jump(count: number) {
     step();
     for (let i = 0; i < count; i++) {
@@ -80,6 +80,32 @@ describe('Irimi sustained airborne travel', () => {
     expect(r.p.body.x - x).toBeCloseTo(4.5, 8);
   });
 
+  it.each([1 / 60, 1 / 30, 0.05])('keeps 25 blocks/s throughout gentle airborne descent at frame step %s', frameDt => {
+    const r = rig(1, floor, frameDt), control = rig(1, floor, frameDt);
+    for (const a of [r, control]) { a.p.spawnAt(0.5, 25, 0.5); a.p.float = true; a.step(); }
+    expect(r.p.startDash('forward', 1, dry)).toBe(true);
+    for (let i = 0; i < Math.ceil(1 / frameDt); i++) { r.step(); control.step(); }
+    expect(r.p.airTravelActive).toBe(true);
+    expect(r.p.body.x - 0.5).toBeCloseTo(25 * Math.ceil(1 / frameDt) * frameDt, 5);
+    expect(r.p.body.y).toBeCloseTo(control.p.body.y, 5);
+    expect(r.p.body.vy).toBeCloseTo(control.p.body.vy, 5);
+    expect(r.p.invulnT).toBe(0);
+  });
+
+  it.each([1.2, -1.2])('keeps normal travel speed after a steeply aimed airborne impulse (%s radians)', pitch => {
+    const r = rig(); r.p.spawnAt(0.5, 25, 0.5); r.step(); r.p.pitch = pitch;
+    expect(r.p.startDash('forward', 1, dry)).toBe(true);
+    span(r);
+    expect(r.p.body.x - 0.5).toBeCloseTo(4.5 * Math.cos(pitch), 7);
+    const x = r.p.body.x;
+    r.move.y = -1;
+    span(r, 30);
+    expect(r.p.body.x - x).toBeCloseTo(7.5, 7);
+    expect(r.p.body.vx).toBeCloseTo(25, 7);
+    expect(r.p.airTravelActive).toBe(true);
+    expect(r.p.invulnT).toBe(0);
+  });
+
   it('cancelled jump still uses ordinary ground dash; copies retain ordinary rate and cooldown, not jump multipliers', () => {
     const cancelled = rig();
     cancelled.hooks.jump = () => null;
@@ -123,6 +149,30 @@ describe('Irimi sustained airborne travel', () => {
     expect(r.p.airTravelActive).toBe(true); // the remaining flight is still airborne, only the horizontal path has stopped
     expect(mined).not.toContain(hard);
     expect(mined).not.toContain(soft);
+  });
+
+  it.each([3, 8])('Wall Jump restores Irimi on new lateral contact at x=%s, even before cooldown ends', wall => {
+    const r = rig(1, (x, y) => y < 0 || x === wall); r.stats.wallJumps = 1;
+    r.p.spawnAt(0.5, 20, 0.5); r.step();
+    expect(r.p.startDash('forward', 1, dry)).toBe(true);
+    for (let i = 0; i < 80 && r.p.dashAirUsed; i++) r.step();
+    expect(r.p.dashAirUsed).toBe(false);
+    expect(r.p.dashCool).toBe(0);
+    while (r.p.dashT > 0) r.step();
+    expect(r.p.startDash('forward', 1, dry)).toBe(true);
+    span(r, 30);
+    expect(r.p.dashAirUsed).toBe(true);
+    expect(r.p.dashCool).toBeGreaterThan(0);
+    expect(r.p.startDash('back', 1, dry)).toBe(false);
+  });
+
+  it('without Wall Jump a lateral collision does not restore Irimi', () => {
+    const r = rig(1, (x, y) => y < 0 || x === 3);
+    r.p.spawnAt(0.5, 20, 0.5); r.step();
+    expect(r.p.startDash('forward', 1, dry)).toBe(true);
+    span(r, 30);
+    expect(r.p.dashAirUsed).toBe(true);
+    expect(r.p.startDash('back', 1, dry)).toBe(false);
   });
 
   it('a newly attached rope ends the air-travel state without changing the existing intentional dash release', () => {
