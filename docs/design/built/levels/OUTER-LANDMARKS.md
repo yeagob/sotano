@@ -33,3 +33,5 @@ Eight of the ten Presences have their home in these four places, two in each; th
 ### Sea life and Wu Wei
 
 New harbours (G56+) distribute rays between six paired reefs and giant sharks between five distinct nearshore/offshore patrol lanes. Proximity activates only nearby fish. Older world versions retain their original roster and all old reef home IDs. Wild fish use the same midpoint release/conversion bar as projections; Wu Wei befriends the entire sea. See [Exterior creatures](../encounters/EXTERIOR-CREATURES.md) for ecology and persistence.
+
+**Mountain visibility (#1344).** The summit temple remains legible throughout the handoff from distant silhouette to the real streamed voxel castle. Ready native rows and columns own the picture; the distant shape never paints over them. The summit haze is shared locally, so the real structure does not disappear behind a fully fogged surface in the middle of the approach. This is presentation only: the terrain, blocks, paths, rewards, seeds and save format are unchanged.

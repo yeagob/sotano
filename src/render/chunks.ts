@@ -11,6 +11,7 @@ import { meshLayer } from '../world/elem-mesher';
 import type { MeshRequest } from '../world/mesher.worker';
 import { elementTextures } from './element-textures';
 import { scenicGroundFog, scenicRootContact, scenicTileSample, type ScenicRootContact } from './scenic-tile';
+import { fillMountainNativeMask, mountainHandoffFog, type MountainMaskBounds } from './mountain-handoff';
 
 type Layer = 'blocks' | 'elem';
 type Reply = MeshData & { key: string; version: number; layer: Layer; groups: [number, number][] | null };
@@ -63,6 +64,7 @@ export class ChunkRenderer {
   private readonly storedCeiling = { value: 1e6 };
   private readonly scenic = { value: false };
   private readonly groundHorizon = { value: 0 };
+  private readonly mountainFog = { value: new THREE.Vector3() };
   private readonly rootContactMap = { value: null as THREE.DataTexture | null };
   private readonly rootContactOrigin = { value: new THREE.Vector3() };
   private readonly rootContactStrength = { value: 0 };
@@ -74,18 +76,24 @@ export class ChunkRenderer {
         shader.uniforms.storedCeiling = this.storedCeiling;
         shader.uniforms.scenicTiles = this.scenic;
         shader.uniforms.groundHorizon = this.groundHorizon;
+        shader.uniforms.mountainFog = this.mountainFog;
         shader.uniforms.rootContactMap = this.rootContactMap;
         shader.uniforms.rootContactOrigin = this.rootContactOrigin;
         shader.uniforms.rootContactStrength = this.rootContactStrength;
         shader.uniforms.storedExtent = { value: new THREE.Vector2(world.ncx * CHUNK, world.ncz * CHUNK) };
         shader.vertexShader = 'varying vec3 vChunkWorld;\n' + shader.vertexShader.replace('#include <begin_vertex>',
           '#include <begin_vertex>\nvChunkWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-        shader.fragmentShader = 'varying vec3 vChunkWorld; uniform float storedCeiling, groundHorizon; uniform vec2 storedExtent; uniform bool scenicTiles;\n' + scenicGroundFog + scenicRootContact
+        shader.fragmentShader = 'varying vec3 vChunkWorld; uniform float storedCeiling, groundHorizon; uniform vec2 storedExtent; uniform bool scenicTiles; uniform vec3 mountainFog;\n' + scenicGroundFog + scenicRootContact + mountainHandoffFog
           + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
             if (vChunkWorld.y > storedCeiling && all(greaterThanEqual(vChunkWorld.xz, vec2(0.0)))
               && all(lessThanEqual(vChunkWorld.xz, storedExtent))) discard;`)
           .replace('#include <map_fragment>', `if (scenicTiles) {
-            ${scenicTileSample}
+            float mountainFootprint = 1.0;
+            if (mountainFog.z > 0.0) {
+              float range = distance(cameraPosition.xz, vChunkWorld.xz);
+              mountainFootprint += mountainFog.z * mountainHandoffWeight(range, distance(vChunkWorld.xz, mountainFog.xy));
+            }
+            ${scenicTileSample('mountainFootprint')}
           } else {
             #include <map_fragment>
           }
@@ -95,6 +103,11 @@ export class ChunkRenderer {
             if (groundHorizon > 0.0) {
               float landscapeMist = scenicMist(distance(cameraPosition.xz, vChunkWorld.xz));
               originalMist = mix(originalMist, landscapeMist, groundHorizon);
+            }
+            if (mountainFog.z > 0.0) {
+              float range = distance(cameraPosition.xz, vChunkWorld.xz);
+              float weight = mountainFog.z * mountainHandoffWeight(range, distance(vChunkWorld.xz, mountainFog.xy));
+              originalMist = mix(originalMist, scenicMist(range), weight);
             }
             gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, originalMist);
           #endif`);
@@ -132,6 +145,7 @@ export class ChunkRenderer {
   setExteriorLook(exterior: boolean, ceiling = 1e6, groundHorizon = 0, rootContact?: ScenicRootContact) {
     this.material.map = exterior ? this.scenicAtlas : this.atlas;
     this.scenic.value = exterior;
+    this.mountainFog.value.z = 0;
     this.groundHorizon.value = groundHorizon;
     this.rootContactStrength.value = rootContact?.strength ?? 0;
     if (rootContact && this.rootContactMap.value !== rootContact.map) {
@@ -139,6 +153,16 @@ export class ChunkRenderer {
       this.rootContactOrigin.value.copy(rootContact.origin);
     } else if (!rootContact) this.rootContactMap.value = null;
     this.storedCeiling.value = ceiling;
+  }
+
+  setMountainHandoff(x: number, z: number, reveal: number) {
+    this.mountainFog.value.set(x, z, reveal);
+  }
+
+  get mountainCoverageKey() { return `${this.outerAt}:${this.blockRevision}`; }
+
+  mountainNativeMask(pixels: Uint8Array, bounds: MountainMaskBounds, minRow: number) {
+    fillMountainNativeMask(pixels, bounds, this.outerKeys, (x, y, z) => this.nativeBlockReady(x, y, z), minRow);
   }
 
   /** Sends dirty chunks off to be meshed: at most `perFrame` block chunks and `elemPerFrame` element chunks. */

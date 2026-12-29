@@ -10,6 +10,9 @@ import { SUMMIT_HALF, SUMMIT_STEP, type SightlineMesh } from '../world/outer-sig
 import type { OuterSightlineRequest } from '../world/outer-sightline.worker';
 import type { TreeLandmarkSource } from '../world/tree-landmark';
 import { landmarkFog, landmarkTileSample } from './scenic-tile';
+import { CHUNK } from '../world/world';
+import type { ChunkRenderer } from './chunks';
+import { MOUNTAIN_MASK_ROWS, mountainMaskBounds, mountainHandoffFog } from './mountain-handoff';
 
 const sm = THREE.MathUtils.smoothstep;
 const activeKeys = ['ice', 'mountain', 'desert', 'port'] as const;
@@ -48,6 +51,9 @@ export class OuterSightlineView {
   private readonly shoulder = { value: 0 };
   private summit?: THREE.Mesh;
   private readonly shapeWeight = { value: 0 };
+  private readonly nativeBounds;
+  private readonly nativeMask: THREE.DataTexture;
+  private nativeKey = '';
   private readonly occluder = { value: new THREE.Vector3(-1e4, -1e4, -1e4) };
   private readonly targetOrigin = { value: new THREE.Vector2() };
   private readonly across = { value: new THREE.Vector2() };
@@ -61,15 +67,36 @@ export class OuterSightlineView {
     private readonly source: TreeLandmarkSource, private readonly solid: (x: number, y: number, z: number) => boolean) {
     this.relief = (x, z) => terrain.surfaceY + 1 + Math.max(0, terrain.heightOf(x, z));
     for (const k of activeKeys) { const route = outerSightline(terrain, k); if (route) this.routes.set(k, route); }
+    const peak = this.routes.get('mountain')?.center;
+    this.nativeBounds = mountainMaskBounds(peak?.x ?? 0, peak?.z ?? 0);
+    const b = this.nativeBounds;
+    this.nativeMask = new THREE.DataTexture(new Uint8Array(b.nx * b.nz * MOUNTAIN_MASK_ROWS),
+      b.nx * b.nz, MOUNTAIN_MASK_ROWS, THREE.RedFormat, THREE.UnsignedByteType);
+    this.nativeMask.needsUpdate = true;
     this.shapeMaterial = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, transparent: true });
     this.shapeMaterial.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, { hasSummit: this.hasSummit, shapeShoulder: this.shoulder, shapeWeight: this.shapeWeight, shapeHorizon: this.occluder,
-        shapeCenter: this.targetOrigin, shapeAcross: this.across });
+        shapeCenter: this.targetOrigin, shapeAcross: this.across,
+        nativeMask: { value: this.nativeMask }, nativeOrigin: { value: new THREE.Vector2(b.x0, b.z0) },
+        nativeSize: { value: new THREE.Vector2(b.nx, b.nz) } });
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float groundY; varying float vGround; varying vec3 vSightShape;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSightShape = position; vGround = groundY;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vSightShape; varying float vGround; uniform bool hasSummit; uniform float shapeWeight, shapeShoulder; uniform vec3 shapeHorizon; uniform vec2 shapeCenter, shapeAcross;' + landmarkFog)
+        .replace('#include <common>', '#include <common>\nvarying vec3 vSightShape; varying float vGround; uniform bool hasSummit; uniform float shapeWeight, shapeShoulder; uniform vec3 shapeHorizon; uniform vec2 shapeCenter, shapeAcross; uniform sampler2D nativeMask; uniform vec2 nativeOrigin, nativeSize;' + landmarkFog + mountainHandoffFog)
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          if (hasSummit) {
+            vec3 inward = vSightShape;
+            if (vGround >= 0.0) inward -= normalize(cross(dFdx(vSightShape), dFdy(vSightShape))) * 0.02;
+            vec2 column = floor(inward.xz / ${CHUNK}.0) - nativeOrigin;
+            if (all(greaterThanEqual(column, vec2(0.0))) && all(lessThan(column, nativeSize))) {
+              float u = (column.x + column.y * nativeSize.x + 0.5) / (nativeSize.x * nativeSize.y);
+              float row = floor(inward.y / ${CHUNK}.0);
+              if (texture2D(nativeMask, vec2(u, ${MOUNTAIN_MASK_ROWS - 0.5} / ${MOUNTAIN_MASK_ROWS}.0)).r > 0.5) discard;
+              if (row >= 0.0 && row < ${MOUNTAIN_MASK_ROWS - 1}.0 &&
+                texture2D(nativeMask, vec2(u, (row + 0.5) / ${MOUNTAIN_MASK_ROWS}.0)).r > 0.5) discard;
+            }
+          }`)
         .replace('#include <map_fragment>', landmarkTileSample('vSightShape', '1.0', 'vGround >= 0.0'))
         .replace('#include <fog_fragment>', `#ifdef USE_FOG
           float side = clamp(dot(vSightShape.xz - shapeCenter, shapeAcross) / 19.0, -1.0, 1.0);
@@ -94,6 +121,7 @@ export class OuterSightlineView {
             haze = landmarkMist(h, shapeShoulder, roof, foot);
             alpha *= hasSummit ? smoothstep(-3.0, 0.0, h) : smoothstep(-0.8, 0.25 * shapeShoulder, h);
           }
+          if (hasSummit) haze = mix(haze, scenicMist(d), mountainHandoffWeight(d, distance(vSightShape.xz, shapeCenter)));
           if (alpha < 0.005) discard;
           gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, haze);
           gl_FragColor.a *= alpha;
@@ -166,7 +194,7 @@ export class OuterSightlineView {
     this.blockedNear = nearSightlineBlocked(eye, { x: c.x, y: roof - 2, z: c.z }, this.solid);
   }
 
-  show(eye: ExteriorPoint, yaw: number, time: number) {
+  show(eye: ExteriorPoint, yaw: number, time: number, chunks: ChunkRenderer, minY: number) {
     const key = exteriorApproach(eye.x - this.terrain.cx, eye.z - this.terrain.cz, this.terrain);
     const route = this.routes.get(key);
     if (!route) { this.hide(); return; }
@@ -186,6 +214,16 @@ export class OuterSightlineView {
     const model = this.models.get(key);
     this.shapeWeight.value = reveal * sm(shapeDistance, 102, 150);
     this.hasSummit.value = key === 'mountain';
+    if (key === 'mountain') {
+      chunks.setMountainHandoff(route.center.x, route.center.z, reveal);
+      const minRow = Math.floor(minY / CHUNK);
+      const nativeKey = `${chunks.mountainCoverageKey}:${minRow}`;
+      if (model && this.shapeWeight.value > 0.005 && nativeKey !== this.nativeKey) {
+        this.nativeKey = nativeKey;
+        chunks.mountainNativeMask(this.nativeMask.image.data as Uint8Array, this.nativeBounds, minRow);
+        this.nativeMask.needsUpdate = true;
+      }
+    }
     this.shoulder.value = key === 'port' ? 9 : key === 'mountain' ? 15 : key === 'ice' ? 27 : 36;
     const actualRoof = model?.geometry.boundingBox?.max.y ?? route.center.y;
     const visibleRoof = actualRoof - Math.max(hill.y, Math.min(hill.x, hill.z));
@@ -218,6 +256,7 @@ export class OuterSightlineView {
     for (const m of this.models.values()) m.geometry.dispose();
     this.summit?.geometry.dispose();
     this.shapeMaterial.dispose();
+    this.nativeMask.dispose();
     for (const m of this.lamps) m.material.dispose();
     this.glimmer.dispose();
     this.root.removeFromParent();

@@ -11814,7 +11814,7 @@ export class Game {
         sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
         seed: this.rng.root, generation: this.rng.genVersion, walkway: this.cornerAscent(),
       }, (x, y, z) => this.dw.solid(x, y, z));
-      this.outerSightlines.show(e, p.yaw, this.time);
+      this.outerSightlines.show(e, p.yaw, this.time, this.chunks, inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : visibleY0);
     } else this.outerSightlines?.hide();
 
     // fog: dark dungeon below, sky above; the element your eyes are in closes it in
