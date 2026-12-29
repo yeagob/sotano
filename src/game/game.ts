@@ -4018,7 +4018,7 @@ export class Game {
       shot: () => {
         const ev = this.bus.emit('fire', { intent: intentFromStats(this.castingStats(), this.polarity) });
         if (ev.cancelled) return null;
-        ev.intent.damage *= 1 + (ev.intent.resonance ?? 0) * this.api.intentsHere();
+        if (ev.intent.resonance) ev.intent.damage *= 1 + ev.intent.resonance * this.api.intentsHere();
         return ev.intent;
       },
       patienceBeam: () => this.patience?.consume(this.inventory?.has('kaizen') ?? false) ?? false,

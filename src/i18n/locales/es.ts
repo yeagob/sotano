@@ -2118,7 +2118,7 @@ export const ES: Catalog = {
       resonance: {
         name: 'Resonancia',
         description: 'Cuando un pensamiento suena verdadero, los que están cerca empiezan a vibrar.',
-        effect: 'Cada intención en vuelo suma a todas las demás un 1,5% de su fuerza actual mientras vuelan juntas, y sus ondas lo muestran. Cada copia suma otro 1,5%.',
+        effect: 'Cada intención en vuelo suma a todas las demás un 1,5% de su fuerza actual mientras vuelan juntas, y sus ondas lo muestran.',
       },
       discharge: {
         name: 'Actitud',
