@@ -5,7 +5,7 @@ export default defineItem({
   id: 'rapport',
   name: 'Transmit Your Energy',
   description: 'Let your energy nourish the people around you and the places you inhabit.',
-  effect: 'Negative intentions charge loose blocks. The third hit detonates the block like a bomb, where bombs work. Kicked or thrown charged blocks zap hostile projections while moving.',
+  effect: 'Your intentions charge loose blocks, up to 3 times. At full charge the block pulses and explodes when it crashes at high speed, by its polarity. In flight, a charged block sends rays to nearby beings: red rays deal damage; white rays build trust or heal allies.',
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'electric', 'blocks'],
   color: pal('path.emotion.glow'),
