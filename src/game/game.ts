@@ -6656,7 +6656,7 @@ export class Game {
   // ───────────────────────── blocks ─────────────────────────
 
   /** Damages a block through the shared pipeline (`amount` is block damage, before armor). Returns true if it breaks. */
-  damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }): boolean {
+  damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }, crateOpening = false): boolean {
     if(this.egoBlocks)return this.damageEgoBlock(x,y,z,amount,kind,source,debris,face);
     const id = this.world.get(x, y, z);
     // the mountains outside the array are a formula with exceptions: every block of the surface's soil breaks (issues #10, #330)
@@ -6674,7 +6674,7 @@ export class Game {
       holeMarksOf(this.world).playerWrote(key);
       return false;
     }
-    return this.breakBlock(x, y, z, kind, source, debris, face);
+    return this.breakBlock(x, y, z, kind, source, debris, face, crateOpening);
   }
 
   /** `debris = false` starts the event with no loose cube (hooks may still ask for one). */
@@ -6682,18 +6682,20 @@ export class Game {
     return this.world.damageKey?.(x, y, z) ?? this.world.idx(x, y, z);
   }
 
-  breakBlock(x: number, y: number, z: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }): boolean {
+  breakBlock(x: number, y: number, z: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }, crateOpening = false): boolean {
     if(this.egoBlocks)return this.breakEgoBlock(x,y,z,kind,source,debris,face);
     if (!this.world.inside(x, y, z) && !this.world.breakable?.(x, y, z)) return false;
     const id = this.world.get(x, y, z);
     if (id === AIR) return false;
     const crate = sameMaterial(id, MAT.crate);
-    const ev = this.bus.emit('blockBreak', { x, y, z, material: id, kind, source, spawnDebris: debris && !crate, face });
+    const opening = crate && crateOpening && kind === 'intent';
+    const ev = this.bus.emit('blockBreak', { x, y, z, material: id, kind, source, spawnDebris: debris && !crate, face, ...(opening ? { opening: true } : {}) });
     if (ev.cancelled) return false;
     this.world.set(x, y, z, AIR);
     this.chunks.remeshNow(this.world.keysAround?.(x, y, z) ?? []);
     this.debris.wake(x, y, z);
-    if (this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(crate && kind !== 'fire'
+    if (opening) this.noteBreakFx(this.particles.crateOpen(x + 0.5, y + 0.5, z + 0.5, mat(id).colors, face, this.world.solid(x, y + 1, z)));
+    else if (this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(crate && kind !== 'fire'
       ? this.particles.crateShatter(x + 0.5, y + 0.5, z + 0.5, mat(id).colors)
       : this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 10, 3.5, 0.09));
     if (ev.spawnDebris && !crate) {
@@ -6703,7 +6705,9 @@ export class Game {
       // rubble a projection breaks loose does not hurt it (a charging boss must not beat itself)
       if (source.startsWith('enemy:')) this.shed(i);
     }
-    if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.break(Math.min(3, mat(id).tier));
+    if (this.breakSfx++ < BREAK_SFX_PER_FRAME) {
+      if (opening) sfx.mend(); else sfx.break(Math.min(3, mat(id).tier));
+    }
     // dungeon only: no loot and no floor activation in the sky (SKY.md §2.5a)
     if (this.below) {
       this.digFall(x, y, z);
@@ -6826,7 +6830,6 @@ export class Game {
     return this.realm === 'sky' && !!this.sky?.positiveHitsBlock({ x, y, z, cell: this.world.idx(x, y, z), actor: -1, weapon, warm: true });
   }
 
-  /** A positive intention mends a damaged block and never breaks one; a negative one damages it. */
   private readWallPanel(canvas: HTMLCanvasElement) {
     this.input.modal = true;
     this.input.unlockFor();
@@ -6860,6 +6863,11 @@ export class Game {
     if (polarity === 'negative' && this.photoBlocks.some(([x, y, z]) => x === hit.x && y === hit.y && z === hit.z)) return false;
     if (polarity === 'positive') {
       if (this.skyPositiveBlock(hit.x, hit.y, hit.z, 'intent')) return true;
+      if (sameMaterial(id, MAT.crate)) {
+        const opened = this.damageBlock(hit.x, hit.y, hit.z, mining, 'intent', 'intent', false, { x: hit.nx, y: hit.ny, z: hit.nz }, true);
+        if (!opened && this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.mend();
+        return opened;
+      }
       const block = this.world.idx(hit.x, hit.y, hit.z);
       const device = activeDevice();
       if (this.repairBlock(hit.x, hit.y, hit.z, mining)) this.polarityHint.mended();

@@ -9,10 +9,13 @@ import { HEART_PICKUP } from '../content/heart-art';
 const BURST_LIFE_MIN = 0.35;
 const BURST_LIFE_MAX = 0.75;
 
+type CratePiece = { x: number; y: number; z: number; sx: number; sy: number; sz: number; yaw: number; lid: boolean; low: boolean };
+
 interface P {
   x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; s: number; calm?: boolean;
   /** A streak: a thin box `len` blocks long, laid along (ux, uy, uz). */
   len?: number; ux?: number; uy?: number; uz?: number;
+  crate?: CratePiece;
 }
 
 /** One mote with its own velocity and life (no spread): `len` and `dir` make it a streak laid along `dir`. */
@@ -76,6 +79,8 @@ export class Particles {
   private v = new THREE.Vector3();
   private k = new THREE.Vector3();
   private zAxis = new THREE.Vector3(0, 0, 1);
+  private crateAxis = new THREE.Vector3(1, 0, 0);
+  private crateRotation = new THREE.Quaternion();
 
   constructor(scene: THREE.Scene, private max = 600, private maxHearts = 120) {
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), max);
@@ -173,6 +178,38 @@ export class Particles {
     return Math.max(life, this.burstRamp(x, y, z, colors, 8, 2.8, 0.07));
   }
 
+  crateOpen(x: number, y: number, z: number, colors: readonly [number, number, number], face?: { x: number; y: number; z: number }, low = false): number {
+    const life = 0.85;
+    const yaw = face && (face.x || face.z) ? Math.atan2(face.x, face.z) : 0;
+    const add = (px: number, py: number, pz: number, sx: number, sy: number, sz: number, shade: number, lid = false) => {
+      if (this.list.length >= this.max) { this.list.shift(); this.rgb.shift(); }
+      this.list.push({ x, y, z, vx: 0, vy: 0, vz: 0, life, max: life, s: 1, calm: true,
+        crate: { x: px, y: py, z: pz, sx, sy, sz, yaw, lid, low } });
+      this.rgb.push(colors[shade]);
+    };
+    add(0, -0.4375, 0, 1, 0.125, 1, 1);
+    add(-0.434, 0, 0, 0.118, 0.75, 0.75, 0);
+    add(0.434, 0, 0, 0.118, 0.75, 0.75, 1);
+    add(0, 0, -0.434, 0.986, 0.75, 0.118, 1);
+    add(0, 0, 0.434, 0.986, 0.75, 0.118, 0);
+    for (let i = 0; i < 3; i++) add((i - 1) * 0.333, 0.4375, 0, 0.315, 0.125, 1, i % 2 ? 0 : 2, true);
+    for (const edge of [-0.4375, 0.4375]) add(0, 0.39, edge, 1, 0.06, 0.125, 1, true);
+    for (const side of [-1, 1]) {
+      for (const edge of [-0.415, 0.415]) {
+        add(edge, 0, side * 0.497, 0.125, 0.75, 0.006, edge < 0 ? 2 : 1);
+        add(side * 0.497, 0, edge, 0.006, 0.75, 0.125, edge < 0 ? 2 : 1);
+      }
+      for (const row of [-0.32, -0.125, 0.125, 0.32]) {
+        const rail = Math.abs(row) > 0.3;
+        const shade = row > 0.3 ? 2 : 1;
+        const h = rail ? 0.11 : 0.03125;
+        add(0, row, side * 0.497, 0.705, h, 0.006, shade);
+        add(side * 0.497, row, 0, 0.006, h, 0.705, shade);
+      }
+    }
+    return life;
+  }
+
   /** One mote exactly as given (Irimi's aura and speed streaks, issue #306). */
   mote(m: MoteSpec) {
     if (this.list.length >= this.max) { this.list.shift(); this.rgb.shift(); }
@@ -221,7 +258,26 @@ export class Particles {
     for (let i = 0; i < this.list.length; i++) {
       const p = this.list[i];
       const s = p.s * Math.min(1, p.life / p.max * 2);
-      if (p.len) {
+      if (p.crate) {
+        const c = p.crate;
+        const t = 1 - p.life / p.max;
+        const open = Math.min(1, t / 0.48);
+        const angle = -Math.PI * 0.49 * (1 - (1 - open) ** 3);
+        const settle = Math.max(0, 1 - Math.max(0, t - 0.58) / 0.42);
+        const scale = settle * (c.low ? 1 - open * 0.5 : 1);
+        let cy = c.y, cz = c.z;
+        this.q.setFromAxisAngle(this.up, c.yaw);
+        if (c.lid) {
+          const dy = c.y - 0.4375, dz = c.z + 0.4375;
+          cy = 0.4375 + dy * Math.cos(angle) - dz * Math.sin(angle);
+          cz = -0.4375 + dy * Math.sin(angle) + dz * Math.cos(angle);
+          this.crateRotation.setFromAxisAngle(this.crateAxis, angle);
+        }
+        this.v.set(c.x * scale, (cy + 0.5) * scale, cz * scale).applyQuaternion(this.q);
+        this.v.add(this.k.set(p.x, p.y - 0.5, p.z));
+        if (c.lid) this.q.multiply(this.crateRotation);
+        this.m.compose(this.v, this.q, this.k.set(c.sx * scale, c.sy * scale, c.sz * scale));
+      } else if (p.len) {
         // a streak keeps its thickness and shortens as it fades
         this.q.setFromUnitVectors(this.zAxis, this.v.set(p.ux!, p.uy!, p.uz!));
         this.m.compose(this.v.set(p.x, p.y, p.z), this.q, this.k.set(p.s, p.s, p.len * Math.min(1, p.life / p.max * 2)));

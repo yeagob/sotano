@@ -143,7 +143,7 @@ describe('the shutter takes the photo once its break effects have settled (issue
     expect(probe.toast).toHaveBeenCalledTimes(1);
   });
 
-  it.each([MAT.stone, MAT.affirmedcrate])('a block-break effect of material %i alive at the press holds the photo until the effect has ended', { timeout: 120000 }, async (material) => {
+  it.each([[MAT.stone, false], [MAT.affirmedcrate, false], [MAT.affirmedcrate, true]])('a block-break effect of material %i (opened=%s) alive at the press holds the photo until the effect has ended', { timeout: 120000 }, async (material, opening) => {
     const x = await realGame();
     resetProbe();
     x.enterPhoto('key');
@@ -151,10 +151,10 @@ describe('the shutter takes the photo once its break effects have settled (issue
     // a real break: the block's chips are real particles with their own lifetimes
     x.world.set(4, 4, 4, material);
     expect(x.world.get(4, 4, 4)).toBe(material);
-    expect(x.breakBlock(4, 4, 4, 'hit', 'test', false)).toBe(true);
+    expect(opening ? x.intentHitsBlock({ x:4,y:4,z:4,nx:0,ny:0,nz:1 },4,'positive') : x.breakBlock(4, 4, 4, 'hit', 'test', false)).toBe(true);
     expect(x.world.get(4, 4, 4)).toBe(AIR);
     expect(x.particles.list.length).toBeGreaterThan(0);
-    if (material === MAT.affirmedcrate) expect(x.particles.list.filter((p: { len?: number }) => p.len)).toHaveLength(12);
+    if (material === MAT.affirmedcrate) expect(x.particles.list.filter((p: { len?: number; crate?: unknown }) => opening ? p.crate : p.len)).toHaveLength(opening ? 34 : 12);
     const breakParticles = x.particles.list.slice();
     const lastLife = Math.max(...breakParticles.map((p: { life: number }) => p.life));
 
