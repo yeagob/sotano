@@ -208,7 +208,7 @@ describe('the deities hunt the player (#357)', () => {
     const at = r.spot('panda');
     r.run(4, at);
     const d = r.deity('panda');
-    for (let i = 0; i < DEITIES.panda.hits + 10; i++) r.shoot(d);
+    for (let i = 0; i < DEITIES.panda.hits / 15 + 10; i++) r.shoot(d);
     r.run(10, at);
     expect([d.side, d.state]).toEqual(['ally', 'Won']);
     expect(r.log.gifts).toEqual(['self-distancing']);

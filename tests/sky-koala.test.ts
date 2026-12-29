@@ -423,7 +423,7 @@ describe('the koala deity: the guard and defeat (B2, B4)', () => {
     Object.assign(ally.body, { x: r.deity.body.x, y: r.deity.body.y, z: r.deity.body.z });
     const h = r.deity.hits;
     r.touchDeity();
-    expect(r.deity.hits).toBe(h + 1);
+    expect(r.deity.hits).toBe(h + 15);
   });
 
   it('24 clean positive blasts befriend the Koala; cold and negative blasts do not count', () => {
@@ -434,18 +434,18 @@ describe('the koala deity: the guard and defeat (B2, B4)', () => {
     r.creatures.touch(r.deity.id, 'negative', true, at, 'explosion');
     r.creatures.touch(r.deity.id, 'positive', false, at, 'explosion');
     expect(r.deity.hits).toBe(0);
-    for (let i = 0; i < 23; i++) r.creatures.touch(r.deity.id, 'positive', true, at, 'explosion');
-    expect(r.deity.hits).toBe(460);
+    for (let i = 0; i < 23; i++) r.creatures.touch(r.deity.id, 'positive', true, at, 'explosion', 999);
+    expect(r.deity.hits).toBe(6900);
     r.frame();
-    expect(r.log.bars.at(-1)).toEqual({ name: 'sky.deity.koala', hits: 460, target: 480 });
+    expect(r.log.bars.at(-1)).toEqual({ name: 'sky.deity.koala', hits: 6900, target: 7200 });
     expect(r.deity.side).not.toBe('ally');
     r.creatures.touch(r.deity.id, 'positive', true, at, 'explosion');
     r.creatures.touch(r.deity.id, 'positive', true, at, 'explosion');
-    expect(r.deity.hits).toBe(480);
+    expect(r.deity.hits).toBe(7200);
     expect(r.deity.side).toBe('ally');
     expect(r.log.won).toEqual([2]);
     r.frame();
-    expect(r.log.bars.at(-1)).toEqual({ name: 'sky.deity.koala', hits: 480, target: 480 });
+    expect(r.log.bars.at(-1)).toEqual({ name: 'sky.deity.koala', hits: 7200, target: 7200 });
     r.creatures.update(DT, 0);
     expect(r.log.bars.at(-1)).toBeNull();
   });
@@ -454,7 +454,7 @@ describe('the koala deity: the guard and defeat (B2, B4)', () => {
     const r = rig();
     awake(r);
     r.touchDeity(485);
-    expect(r.deity.hits).toBe(480);
+    expect(r.deity.hits).toBe(7200);
     expect(r.deity.side).toBe('ally');
     r.frame();
     expect(r.deity.state).toBe('Won');

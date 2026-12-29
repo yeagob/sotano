@@ -583,7 +583,7 @@ export function lionReadout(d: SkyActor): { stare: number; faced: number; soothe
 
 export const lionDeity: DeityDef = {
   animal: 'lion', floor: 4,
-  hits: 1920,
+  hits: 28800,
   telegraph: TELEGRAPH[3],
   recover: 2,
   rest: [3, 2.5, 2],
@@ -594,7 +594,7 @@ export const lionDeity: DeityDef = {
   states: [basking, pouncing, scruffing, glaring],
   rules: [lionRule],
   // B4: an ally adds a hit every 5 s while it stays; the floor's cap is a third of the target (provisional)
-  ally: { act: 'rub', every: 5, cap: 14 },
+  ally: { act: 'rub', every: 5, cap: 210 },
   knock: 'paw',
   chase: LION_CHASE,
   won: {

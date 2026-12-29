@@ -114,7 +114,7 @@ describe('sky registries', () => {
       expect(d.telegraph).toBe(TELEGRAPH[n]);
       expect(d.telegraph).toBeGreaterThanOrEqual(MIN_TELEGRAPH);
     });
-    expect(ANIMALS.map(a => DEITIES[a].hits)).toEqual([240, 480, 960, 1920, 3840]);
+    expect(ANIMALS.map(a => DEITIES[a].hits)).toEqual([3600, 7200, 14400, 28800, 57600]);
     expect(ANIMALS.map(a => DEITIES[a].teleport)).toEqual([false, true, false, false, true]);
     expect(DEITIES.horse.hover).toBeNull();
     expect(ANIMALS.map(a => MINIONS[a].hitsToTurn)).toEqual([3, 3, 5, 4, 4]);

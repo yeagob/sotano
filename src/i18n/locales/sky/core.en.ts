@@ -8,7 +8,7 @@ export const SKY_CORE_EN = {
   'toast.spiritFall': 'You fall into the depths. Half of what you carried is gone.',
   'toast.spiritFallNothing': 'You fall into the depths. You had nothing to lose.',
   'toast.skyPuff': 'Only a good intention lands here. The rest puffs away.',
-  'sky.allianceProgress': '{name} · Alliance {hits}/{target}',
+  'sky.allianceProgress': '{name} · Alliance force {hits}/{target}',
   'sky.deity.panda': 'Panda',
   'sky.deity.koala': 'Koala',
   'sky.deity.elephant': 'Elephant',

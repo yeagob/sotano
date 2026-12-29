@@ -11,7 +11,7 @@ The third deity: a great grey elephant head on a small plush body, floating one 
 - **Memory, its own rule.** The elephant keeps the place where the player stood longest in the last 10 s. Trunk spray, Memory stone and Dust bath aim there, not at the player: a player who keeps moving is never where they land.
 - **The rim, its guard.** The Basin has a rim two blocks high. A positive hit counts only when the player's eye sees the small body over the rim, or the head while the trunk is raised (in Trunk spray, Trumpet and Trunk lift, and 1.5 s after a spray or a trumpet). Anything else puffs.
 - **Drinking, its recovery.** After each attack it drinks for 2.5 s, its trunk down in the pool.
-- **Three phases**, at a third and two thirds of its 36 hits; the rest between attacks is 3 s, then 2.5 s, then 2 s.
+- **Three phases**, at a third and two thirds of its 14400 alliance force; the rest between attacks is 3 s, then 2.5 s, then 2 s.
 
 ## Attacks
 
@@ -32,7 +32,7 @@ How each one warns, in the body and in the world: [FIGHT.md](FIGHT.md#warnings).
 
 ## Won
 
-At 36 positive hits the elephant sets its weight down and the water drains ("The elephant sets its weight down. The water drains from the channels."), the floor's way up over the tusk line opens. Ally elephants in the waterhole answer its trumpet with their own: one hit every 6 s, with no cap below the hit count (allies alone may win slowly, provisional).
+At 14400 alliance force the elephant sets its weight down and the water drains ("The elephant sets its weight down. The water drains from the channels."), the floor's way up over the tusk line opens. Ally elephants in the waterhole answer its trumpet with their own: 15 alliance force every 6 s, with no cap below the alliance target (allies alone may win slowly, provisional).
 
 ## Not built
 

@@ -52,8 +52,8 @@ function rig(won: DeityDef['won']) {
   } as unknown as SkyFloorPlan;
   const model: DeityModel = { body: [], head: [], hw: 0.5, h: 1, progress: () => {} };
   const def: DeityDef = {
-    animal: 'panda', floor: 1, hits: 24, telegraph: 1, recover: 1, rest: [1, 1, 1], sight: 10, hover: 0, teleport: false,
-    attacks: [], ally: { act: 'sit', every: 4, cap: 2 }, knock: 'nudge', won, model,
+    animal: 'panda', floor: 1, hits: 360, telegraph: 1, recover: 1, rest: [1, 1, 1], sight: 10, hover: 0, teleport: false,
+    attacks: [], ally: { act: 'sit', every: 4, cap: 30 }, knock: 'nudge', won, model,
   };
   const creatures = new SkyCreatures(new THREE.Group(), host, deps);
   const actor = creatures.spawnDeity(def, plan);

@@ -549,7 +549,7 @@ describe('the autosave in a whole Game (#497)', () => {
     const k = panda.actor;
     first.g.player.spawnAt(k.body.x + 1, k.body.y, k.body.z);
     sky.creatures.update(.01, 1);
-    for (let i = 0; i < DEITIES.panda.hits; i++) sky.creatures.touch(k.id, 'positive', true, k.body, 'intent');
+    for (let i = 0; i < DEITIES.panda.hits / 15; i++) sky.creatures.touch(k.id, 'positive', true, k.body, 'intent');
     const giftId = DEITIES.panda.won.gift!;
     expect(live.pickups.list.some((q: Any) => q.item?.id === giftId)).toBe(true);
     await first.autosave.flush();

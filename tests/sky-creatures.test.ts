@@ -50,8 +50,8 @@ const attack = (id: string, stage: Stage, act: (ctx: DeityCtx) => void = () => {
 function deityDef(over: Partial<DeityDef> = {}): DeityDef {
   const model: DeityModel = { body: [], head: [], hw: 0.5, h: 1, progress: () => {} };
   return {
-    animal: 'panda', floor: 1, hits: 24, telegraph: 1, recover: 1, rest: [1, 1, 1], sight: 10, hover: 0, teleport: false,
-    attacks: [attack('a', 0), attack('b', 0)], ally: { act: 'sit', every: 4, cap: 2 }, knock: 'nudge',
+    animal: 'panda', floor: 1, hits: 360, telegraph: 1, recover: 1, rest: [1, 1, 1], sight: 10, hover: 0, teleport: false,
+    attacks: [attack('a', 0), attack('b', 0)], ally: { act: 'sit', every: 4, cap: 30 }, knock: 'nudge',
     won: { toast: null, play: () => {} }, model,
     ...over,
   };
@@ -206,7 +206,7 @@ describe('stages and positive hits', () => {
     step(r, 4);
     expect(r.actor.state).toBe('Watching');
     touch(r, 1);
-    expect(r.actor.hits).toBe(8);
+    expect(r.actor.hits).toBe(120);
     step(r, 4);
     expect(r.actor.state).toBe('Rallying');
     step(r, 25);
@@ -225,9 +225,27 @@ describe('stages and positive hits', () => {
     const r = rig({ rest: [100, 100, 100] });
     step(r);
     touch(r, 3);
-    expect(r.actor.hits).toBe(3);
+    expect(r.actor.hits).toBe(45);
     expect(r.log.fx.filter(k => k === 'gold')).toHaveLength(3);
     expect(r.log.cues.filter(k => k === 'core.gold')).toHaveLength(3);
+    expect(marks(r)).toBe(3);
+  });
+
+  it('uses actual positive force with fractional progress and never counts cold repeats', () => {
+    const r = rig({ rest: [100, 100, 100] });
+    step(r);
+    const at = r.actor.body;
+    r.creatures.touch(r.actor.id, 'positive', true, at, 'intent', 15);
+    expect(r.actor.hits).toBe(15);
+    r.creatures.touch(r.actor.id, 'positive', true, at, 'intent', 30);
+    expect(r.actor.hits).toBe(45);
+    r.creatures.touch(r.actor.id, 'positive', true, at, 'beam', 7.25);
+    for (let i = 0; i < 10; i++) r.creatures.touch(r.actor.id, 'positive', false, at, 'beam', 30);
+    r.creatures.touch(r.actor.id, 'negative', true, at, 'intent', 100);
+    r.creatures.touch(r.actor.id, 'positive', true, at, 'intent', NaN);
+    r.creatures.touch(r.actor.id, 'positive', true, at, 'intent', -1);
+    expect(r.actor.hits).toBe(52.25);
+    expect(r.actor.hp).toBe(1);
     expect(marks(r)).toBe(3);
   });
 
@@ -252,7 +270,7 @@ describe('stages and positive hits', () => {
     const r = rig({ rules: [{ id: 'gentle', worth: () => 2 }], rest: [100, 100, 100] });
     step(r);
     touch(r, 4);
-    expect(r.actor.hits).toBe(8);
+    expect(r.actor.hits).toBe(120);
   });
 
   it('the marks never exceed the target', () => {
@@ -285,7 +303,7 @@ describe('won', () => {
     r.creatures.onWon = onWon;
     step(r);
     touch(r, 24);
-    expect(r.actor.hits).toBe(24);
+    expect(r.actor.hits).toBe(360);
     expect(r.actor.side).toBe('ally');
     expect(r.actor.faction).toBe('self');
     expect(r.actor.state).toBe('Won');
@@ -297,7 +315,7 @@ describe('won', () => {
     touch(r, 5);
     touch(r, 2, 'negative');
     step(r, 30);
-    expect(r.actor.hits).toBe(24);
+    expect(r.actor.hits).toBe(360);
     expect(r.actor.state).toBe('Won');
     expect(play).toHaveBeenCalledTimes(1);
     expect(onWon).toHaveBeenCalledTimes(1);

@@ -11,6 +11,7 @@ import { waterPace, worldOf } from '../laws/water';
 import { FRONT_WAIT, FRONT_WAIT_WALKER } from './front';
 import { SIGN_EVERY, signOf } from './signs';
 import { wardPoint } from './ward';
+import { allianceForce, REFERENCE_ALLIANCE_FORCE } from './alliance-force';
 import { Chaser, type ChaseView } from './chase';
 import {
   MIN_TELEGRAPH, type AttackDef, type CreatureDeps, type CustomState, type DeityApi, type DeityCtx, type DeityDef,
@@ -33,7 +34,6 @@ export const DRIFT_RADIUS = 1;
 export const DRIFT_RATE = 0.1;
 /** Watching ends when the player is this many sights away (hysteresis, so it does not flicker at the edge). */
 const LOSE = 1.5;
-const POSITIVE_BLAST_ALLIANCE_MULTIPLIER = 20;
 /** Horizontal speed below which the player counts as standing still. */
 const STILL_SPEED = 0.05;
 /** Two states beyond the six of CoreState: Teleporting (provisional, koala and horse) and Won (the player's ally). */
@@ -427,14 +427,16 @@ export class Deity implements DeityApi {
   }
 
   /** A warm positive touch adds hits. A beam's cold repeat ticks add nothing. A negative touch only puffs (law 3.3). */
-  touch(polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
+  touch(polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind, force = REFERENCE_ALLIANCE_FORCE) {
     if (polarity === 'negative') { this.blockAt(p); return; }
     if (this.wonFlag && warm) this.smile = 1;
     if (this.wonFlag || !warm) return;
+    const baseForce = allianceForce(kind, force);
+    if (baseForce <= 0) return;
     if (this.warded() || this.def.guard?.(this.actor, this.ctx)) { this.deps.puff.at(p, false); return; }
     // The touch carries no weapon id here; R2 may pass one later (only a rule's worth reads it).
     const hit: PositiveHit = { x: p.x, y: p.y, z: p.z, cell: -1, actor: this.actor.id, weapon: 'intent', warm };
-    const alliance = this.worth(hit) * (kind === 'explosion' ? POSITIVE_BLAST_ALLIANCE_MULTIPLIER : 1);
+    const alliance = this.worth(hit) * baseForce;
     this.actor.hits = Math.min(this.def.hits, this.actor.hits + alliance);
     this.host.fx('gold', p.x, p.y, p.z, 3);
     this.host.cue('core.gold', p.x, p.y, p.z);

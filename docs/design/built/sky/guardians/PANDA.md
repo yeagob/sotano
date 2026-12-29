@@ -9,7 +9,7 @@ The first deity: a giant panda head on a small plush body, floating over the Bam
 - **Where.** The panda floats 1.5 blocks over the top of the Bamboo Seat, the tallest column of the floor, and drifts slowly round it. It does not teleport.
 - **Waking.** It watches the player within 12 blocks, or a player who has climbed above height 8 within 18.
 - **The rest beat.** A player who stands still on a column top for 2 s while the panda watches delays its next attack by 2 s more. From the moment they stop, the panda's chewing slows, its lids droop and leaves settle round the player's feet, so the player sees they are doing it right.
-- **Two phases.** The first, up to 12 hits, rests 3.5 s between attacks; at 12 hits the panda rallies once (a yawn and a stretch) and the second phase rests 2.5 s and adds its attacks. A short nap follows the rally.
+- **Two phases.** The first, up to 1800 alliance force, rests 3.5 s between attacks; at 1800 alliance force the panda rallies once (a yawn and a stretch) and the second phase rests 2.5 s and adds its attacks. A short nap follows the rally.
 
 ## Attacks
 
@@ -32,7 +32,7 @@ The bamboo stump and the thicket are the panda's own hindrance (`panda-bamboo`):
 
 ## Won
 
-At 24 positive hits the panda settles on its seat, wide awake and friendly ("The panda settles on its seat, wide awake and friendly."), the floor's way up over the ledge strip opens. An ally panda sitting against the deity adds a hit every 4 s, with no cap below the hit count (provisional).
+At 3600 alliance force the panda settles on its seat, wide awake and friendly ("The panda settles on its seat, wide awake and friendly."), the floor's way up over the ledge strip opens. An ally panda sitting against the deity adds 15 alliance force every 4 s, with no cap below the alliance target (provisional).
 
 ## Not built
 

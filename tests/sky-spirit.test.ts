@@ -64,8 +64,8 @@ const attack = (id: string, act: (ctx: DeityCtx) => void, spirit?: number): Atta
 function deityDef(attacks: AttackDef[], recover = 1): DeityDef {
   const model: DeityModel = { body: [], head: [], hw: 0.5, h: 1, progress: () => {} };
   return {
-    animal: 'panda', floor: 1, hits: 24, telegraph: 1, recover, rest: [1, 1, 1], sight: 10, hover: 0, teleport: false,
-    attacks, ally: { act: 'sit', every: 4, cap: 2 }, knock: 'nudge', won: { toast: null, play: () => {} }, model,
+    animal: 'panda', floor: 1, hits: 360, telegraph: 1, recover, rest: [1, 1, 1], sight: 10, hover: 0, teleport: false,
+    attacks, ally: { act: 'sit', every: 4, cap: 30 }, knock: 'nudge', won: { toast: null, play: () => {} }, model,
   };
 }
 

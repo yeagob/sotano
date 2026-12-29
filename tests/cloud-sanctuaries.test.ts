@@ -51,8 +51,10 @@ describe('generation 57: cloud sanctuaries',()=>{
       const n=(i+1) as FloorIndex,a=r.creatures.all().find(a=>a.animal===name)!;
       expect(r.fiveWon).toBe(false);r.creatures.update(.01,n);
       const player=h.player();h.player=()=>({...player,eye:{x:a.body.x,y:a.body.y+1,z:a.body.z}});
-      const touch=()=>r.creatures.touch(a.id,'positive',true,a.body,'intent');
-      for(let j=0;j<DEITIES[name].hits-1;j++)touch();
+      const touch=(force=15)=>r.creatures.touch(a.id,'positive',true,a.body,'intent',force);
+      touch(15); expect(a.hits).toBe(15);
+      touch(30); expect(a.hits).toBe(45);
+      for(let j=3;j<DEITIES[name].hits / 15-1;j++)touch();
       expect(r.plans.floors.length).toBe(n);
       expect(gift).toHaveBeenCalledTimes(i);
       touch();
@@ -79,6 +81,7 @@ describe('generation 57: cloud sanctuaries',()=>{
     const first=r.plans.totality.platforms[0];expect(r.set.world.get(first.x,first.y-1,first.z)).toBe(AIR);
     r.restoreCloudWins(['panda','lion']);expect(r.plans.floors.length).toBe(2);
     r.restoreCloudWins(CLOUD_ORDER);expect(r.fiveWon).toBe(true);
+    for (const a of r.creatures.all().filter(a => a.role === 'deity')) expect(a.hits).toBe(DEITIES[a.animal].hits);
     expect(r.set.world.get(first.x,first.y-1,first.z)).not.toBe(AIR);expect(gift).not.toHaveBeenCalled();expect(cb).not.toHaveBeenCalled();
   });
   it('keeps a legacy Koala-first winning prefix and does not give a claimed practice again',()=>{

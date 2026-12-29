@@ -327,7 +327,7 @@ const watch: DeityRule = {
 
 export const koalaDeity: DeityDef = {
   animal: 'koala', floor: 2,
-  hits: 480,
+  hits: 7200,
   telegraph: TELEGRAPH[1],
   recover: DOZE,
   rest: [3, 2.5, 2],
@@ -340,7 +340,7 @@ export const koalaDeity: DeityDef = {
   states: [asleep, stirring, clinging, dozing],
   rules: [watch],
   // B4: an ally hugging it adds one hit every 4 s. The floor's cap is not in the document: a third of the target (provisional).
-  ally: { act: 'hug', every: 4, cap: 10 },
+  ally: { act: 'hug', every: 4, cap: 150 },
   knock: 'hug',
   chase: KOALA_CHASE,
   won: {

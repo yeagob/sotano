@@ -11,7 +11,7 @@ export const SKY_CORE_ES: { [K in keyof typeof SKY_CORE_EN]: Message } = {
   'toast.spiritFall': 'Caes a las profundidades. Se pierde la mitad de lo que llevabas.',
   'toast.spiritFallNothing': 'Caes a las profundidades. No llevabas nada que perder.',
   'toast.skyPuff': 'Solo una buena intención llega hasta aquí. Lo demás se disipa.',
-  'sky.allianceProgress': '{name} · Alianza {hits}/{target}',
+  'sky.allianceProgress': '{name} · Fuerza de alianza {hits}/{target}',
   'sky.deity.panda': 'Panda',
   'sky.deity.koala': 'Koala',
   'sky.deity.elephant': 'Elefante',

@@ -567,7 +567,7 @@ export interface DeityApi extends DeitySignals {
   readonly stage: Stage;
   readonly won: boolean;
   update(dt: number): void;
-  touch(polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind): void;
+  touch(polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind, force?: number): void;
   onWon: ((d: SkyActor) => void) | null;
   readonly targeted: boolean;
   readonly frozen: number;
@@ -950,5 +950,5 @@ export interface TouchProvider {
   shieldCross?(a: Vec3, b: Vec3): { id: number; t: number } | null;
   shieldTargets?(): readonly TouchTarget[];
   contact?(id: number, from: Vec3): Vec3 | null;
-  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind): void;
+  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind, force?: number): void;
 }

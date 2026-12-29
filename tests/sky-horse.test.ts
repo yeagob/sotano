@@ -315,16 +315,16 @@ describe('the horse deity: startle, calm and defeat', () => {
     r.until(() => r.deity.state === 'Gentled', 60);
     expect(r.deity.state).toBe('Gentled');
     r.hit(3);
-    expect(r.deity.hits).toBe(6);
+    expect(r.deity.hits).toBe(90);
     r.until(() => r.deity.state === 'Watching', 80);
     r.hit(1);
-    expect(r.deity.hits).toBe(7);
+    expect(r.deity.hits).toBe(105);
   });
 
   it('3840 positive hits win it: its outcome, the toast, the gift, and the herd goes calm; it never dies', () => {
     const r = rig(towardCentre(10));
     r.step();
-    r.hit(HORSE_HITS);
+    r.hit(HORSE_HITS / 15);
     expect(r.deity.state).toBe('Won');
     expect(r.deity.side).toBe('ally');
     expect(r.log.toasts).toContain('toast.horseWon');

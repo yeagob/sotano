@@ -17,6 +17,7 @@ import { WardView } from '../render/ward-view';
 import { CreatureView, HOLDER } from '../render/creature-view';
 import { isFrosted } from '../../render/frost-tint';
 import { Deity } from './deity';
+import { REFERENCE_ALLIANCE_FORCE } from './alliance-force';
 import { bodyPoint, inWard, wardCross, wardOf } from './ward';
 import { Minion } from './minion';
 import { pushSkyMinion } from './knockback';
@@ -90,7 +91,7 @@ export class SkyCreatures implements SkyCreaturesApi {
     this.view.add(actor, def.model);
     const holder = this.view.parts(actor.id)?.get(HOLDER) ?? this.root;
     const deity = new Deity(actor, def, plan, this.deps, this.host, this.host.fork('sky', 'floor', plan.index, 'creature', this.seq++), giftAtSeat);
-    const entry: DeityEntry = { deity, actor, def, marks: new HitMarks(holder, def.hits), seen: 0, bloom: new GoldBloom(holder), ward: new WardView(this.root) };
+    const entry: DeityEntry = { deity, actor, def, marks: new HitMarks(holder, Math.ceil(def.hits / REFERENCE_ALLIANCE_FORCE)), seen: 0, bloom: new GoldBloom(holder), ward: new WardView(this.root) };
     deity.onWon = d => this.onWon?.(d, def.floor);
     this.deities.push(entry);
     this.byId.set(actor.id, entry);
@@ -199,7 +200,7 @@ export class SkyCreatures implements SkyCreaturesApi {
   }
 
   /** A touch on a creature: a warm positive one may count a hit (and leaves a gold mark); anything else puffs or does nothing. */
-  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
+  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind, force = REFERENCE_ALLIANCE_FORCE) {
     const m = this.minionById.get(id);
     if (m) {
       if (!m.actor.parked && m.actor.spawning <= 0) {
@@ -220,7 +221,7 @@ export class SkyCreatures implements SkyCreaturesApi {
       this.bloomAt(e, p);
     }
     e.deity.markShot();
-    e.deity.touch(polarity, warm, p, kind);
+    e.deity.touch(polarity, warm, p, kind, force);
     const a = e.actor;
     if (polarity === 'negative') { if (!a.parked) e.ward.hit(a, e.deity.blockPoint); return; }
     if (a.hits > e.seen) {

@@ -3530,7 +3530,7 @@ export class Game {
       expel: () => this.expelFromSun(),
       toast: (key, params) => this.hud.toast(key, params),
       card: (name, lines) => this.hud.presenceCard(name, lines),
-      bar: b => this.hud.deityBar(b ? { name: t('sky.allianceProgress', { name: t(b.name), hits: b.hits, target: b.target }), ratio: b.hits / b.target } : null),
+      bar: b => this.hud.deityBar(b ? { name: t('sky.allianceProgress', { name: t(b.name), hits: Math.floor(b.hits), target: b.target }), ratio: b.hits / b.target } : null),
       place: key => this.hud.placeLabel(key),
       meetFloor: animal => this.meetSkyFloor(animal),
       gift: (itemId, x, y, z, stationary) => {
@@ -5825,7 +5825,7 @@ export class Game {
    * repeat ticks of a beam (only a creature's growth reads it).
    */
   private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean, fromAlly?: true, from?: { x: number; y: number; z: number }): boolean {
-    if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind, from); return true; }
+    if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind, from, damage); return true; }
     const e = this.enemies.get(id);
     if (!e) return false;
     // One sustained negative beam stroke counts as one impact on a being, never three frame ticks.

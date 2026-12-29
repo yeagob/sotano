@@ -241,7 +241,16 @@ describe('the touch router reaches sky creatures (SKY.md §5.7)', () => {
     rig.g.enemies.get = get;
     rig.g.intentTouch(9, 10, 1, 0, 'intent', 'intent', 'negative', true);
     expect(get).not.toHaveBeenCalled();
-    expect(c.touches).toEqual([[9, 'negative', true, { x: 2.5, y: 0.9, z: 2.5 }, 'intent']]);
+    expect(c.touches).toEqual([[9, 'negative', true, { x: 2.5, y: 0.9, z: 2.5 }, 'intent', 10]]);
+  });
+
+  it('passes the effective positive intention force from the game to the sky provider', () => {
+    const rig = skyRig();
+    const c = creatures([BOX9]);
+    rig.g.router.add(c);
+    rig.g.intentTouch(9, 15, 1, 0, 'intent', 'intent', 'positive', true);
+    rig.g.intentTouch(9, 30, 1, 0, 'intent', 'intent', 'positive', true);
+    expect(c.touches.map(t => t[5])).toEqual([15, 30]);
   });
 
   it('a parked sky creature is not routed, and is looked up as an enemy (which finds none)', () => {

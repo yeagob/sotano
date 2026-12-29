@@ -261,7 +261,7 @@ describe('the elephant deity (ELEPHANT.md B2–B4)', () => {
     expect(r.actor.hits).toBe(0);
     r.stand({ ...SHORE, y: SHORE.y + 1 });
     r.deity.touch('positive', true, p, 'intent');
-    expect(r.actor.hits).toBe(1);
+    expect(r.actor.hits).toBe(15);
   });
 
   it('the rim: the head counts from the shore only while the trunk is raised (Trumpet)', () => {
@@ -274,7 +274,7 @@ describe('the elephant deity (ELEPHANT.md B2–B4)', () => {
     untilAttack(r);
     r.frame();
     r.deity.touch('positive', true, head(), 'intent');
-    expect(r.actor.hits).toBe(1);
+    expect(r.actor.hits).toBe(15);
   });
 
   it('is won by 36 positive hits, never more: it turns ally, says so, and its stones dissolve', () => {
@@ -282,7 +282,7 @@ describe('the elephant deity (ELEPHANT.md B2–B4)', () => {
     r.stand({ ...SHORE, y: SHORE.y + 1 });
     let won = 0;
     r.deity.onWon = () => { won++; };
-    for (let i = 0; i < HITS + 5; i++) {
+    for (let i = 0; i < HITS / 15 + 5; i++) {
       r.deity.touch('positive', true, { x: r.actor.body.x, y: r.actor.body.y + 0.7, z: r.actor.body.z }, 'intent');
       r.run(0.4);
     }
