@@ -21,6 +21,7 @@ import { insightColor, insightRay } from '../render/insight';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
 import { Patience, patienceBurst } from './patience';
 import { intentFromStats, Intents } from '../combat/intents';
+import { splashBurst } from '../combat/splash';
 import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
 import { TouchRouter } from '../combat/touch-router';
@@ -1173,7 +1174,7 @@ export class Game {
         const l = Math.hypot(v.x, v.z) || 1;
         this.intentTouch(uid, t.damage, v.x / l, v.z / l, 'intent', 'intent', t.polarity, true, undefined, at);
       },
-      splash: (p, color, big) => this.particles.burst(p.x, p.y, p.z, color, big ? 10 : 5, big ? 3 : 2, 0.06),
+      splash: (p, color, big, force) => splashBurst(this.particles, p, color, big, force),
       elementAt: (x, y, z) => this.elementAt(x, y, z)?.key ?? null,
       quenched: p => this.elementFx('hiss', Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)),
       entered: (spec, x, y, z, element) => { this.bus.emit('intentElement', { intent: spec, x, y, z, element }); },
@@ -3941,7 +3942,7 @@ export class Game {
         if(this.egoWorld&&spec.polarity==='positive')return;
         (this.egoIntents??this.intents).fire(spec,new THREE.Vector3(x,y,z),new THREE.Vector3(dx,dy,dz),new THREE.Vector3());
       },
-      intentsHere: () => this.egoIntents ? this.egoIntents.within(()=>true) : this.intents.within(p => this.roomAt(p.x, p.y, p.z)?.id === this.room),
+      intentsHere: () => this.egoIntents ? this.egoIntents.within(()=>true) : this.intents.within(() => true),
       tagCube: (cube, tag) => this.egoBlocks ? this.withEgoBlocks(()=>this.tagCube(cube,tag)) : this.tagCube(cube, tag),
       placeBlock: (x, y, z, m, src) => this.placeItemBlock(x, y, z, m, src),
       consumeCopy: id => this.loseItem(id),
@@ -4017,7 +4018,9 @@ export class Game {
       // a beam is a shot first: `fire` runs as for an intention (Dual Process, Eye Contact...), and a cancel gives the charge back
       shot: () => {
         const ev = this.bus.emit('fire', { intent: intentFromStats(this.castingStats(), this.polarity) });
-        return ev.cancelled ? null : ev.intent;
+        if (ev.cancelled) return null;
+        if (ev.intent.resonance) ev.intent.damage *= 1 + ev.intent.resonance * this.api.intentsHere();
+        return ev.intent;
       },
       patienceBeam: () => this.patience?.consume(this.inventory?.has('kaizen') ?? false) ?? false,
       strike: (weapon, damage, mining, reach, shot) => {
@@ -12385,7 +12388,7 @@ export class Game {
         const a=encounter.contact;
         return Math.hypot(x-a.x,z-a.z)<2.6&&Math.abs(y-a.y-1)<2.3 && encounter.hit(d,p==='positive');
       },
-      splash:(p,color,big)=>feedback.particles.burst(p.x,p.y,p.z,color,big?10:5,big?3:2,0.06),
+      splash:(p,color,big,force)=>splashBurst(feedback.particles,p,color,big,force),
       elementAt:(x,y,z)=>rt.element(x,y,z)?'lava':null,
       hit:(kind,target,p,n,v,spec,block)=>this.withEgoBlocks(()=>this.intentHit(kind,target,p,n,v,spec,block)),
       nearestBlock:(p,r)=>this.nearestSolid(p,Math.min(8,r)),

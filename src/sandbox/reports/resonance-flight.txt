@@ -1,4 +1,4 @@
-# resonance-flight — Resonance: each other intention in flight in the room adds 1% damage to the one you fire
+# resonance-flight — Resonance: each other intention in flight adds 1.5% to the damage of the ones that fly with it
 floor 1 · seed 1 · room 13×7×5 · 180 ticks (3.0 s)
 
 t 0 (0.0 s)

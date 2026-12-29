@@ -298,6 +298,7 @@ export interface IntentSpec {
   /** How the intention flies as three strands (combat/intents.ts): set from the `triad` and `spiral` stats. */
   formation?: Formation;
   flightDamage?: boolean;
+  resonance?: number;
 }
 
 /** The shape of an intention's strands: a triangle that widens over the flight (`triad`, Rule of Three),
