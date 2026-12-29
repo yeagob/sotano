@@ -2,7 +2,7 @@ import { homeGardenAsks } from '../content/presences/homes';
 import { CHILD_BUILD_BLOCKS } from '../game/build-count';
 import { HOME_IDS, type HomeRecord } from '../game/home-meetings';
 import { OUTER_LANDMARK_KEYS } from '../world/outer-landmark';
-import type { CubeCharge } from '../physics/rapport-charge';
+import { decodeSavedCharge, RAPPORT_HAND_CHARGE_VERSION, type CubeCharge } from '../physics/rapport-charge';
 import { validateEgoCaveEdits } from '../ego/cave-world';
 import { cleanEgoJournalSummary, decodeEgoJournalHandle } from '../ego/dialogue/journal';
 import { decodeEgoScript } from '../ego/dialogue/protocol';
@@ -233,9 +233,9 @@ function projections(x: unknown): ProjectionsPart {
 function player(x: unknown): PlayerPart {
   const o = obj(x, 'player');
   const hand = arr(o.hand, 'hand', carried);
+  if (o.handChargeVersion !== undefined && o.handChargeVersion !== RAPPORT_HAND_CHARGE_VERSION) bad('handChargeVersion');
   const handCharges = o.handCharges === undefined ? undefined : arr(o.handCharges, 'handCharges', (v, w): CubeCharge => {
-    if (v !== 0 && v !== 1 && v !== 2 && v !== 3 && v !== -1 && v !== -2 && v !== -3) return bad(w);
-    return v;
+    return decodeSavedCharge(v, o.handChargeVersion) ?? bad(w);
   });
   if (handCharges && (handCharges.length !== hand.length || handCharges.some((n, i) => n !== 0 && typeof hand[i] !== 'number'))) bad('handCharges');
   return {
@@ -245,7 +245,7 @@ function player(x: unknown): PlayerPart {
     starT: num(o.starT, 'starT'),
     blood: nullable(o.blood, 'blood', (v, w) => { const b = obj(v, w); return { t: num(b.t, w) }; }),
     breath: num(o.breath, 'breath'), keys: int(o.keys, 'keys'), bombs: int(o.bombs, 'bombs'),
-    hand, ...(handCharges?.some(Boolean) ? { handCharges } : {}), activeSlot: int(o.activeSlot, 'activeSlot'),
+    hand, ...(handCharges?.some(Boolean) ? { handCharges, handChargeVersion: RAPPORT_HAND_CHARGE_VERSION } : {}), activeSlot: int(o.activeSlot, 'activeSlot'),
     polarity: oneOf(o.polarity, 'polarity', ['positive', 'negative'] as const), berserk: bool(o.berserk, 'berserk'),
     statuses: arr(o.statuses, 'statuses', (v, w) => pair(v, w, str, num)),
     potions: arr(o.potions, 'potions', (v, w) => {

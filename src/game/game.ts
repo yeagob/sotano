@@ -135,7 +135,7 @@ import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { CUBE_HIT_SPEED, DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
-import { RAPPORT_MAX_LEVEL, RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportDetonates, rapportFlight, rapportSparkColor, unpackCharge, type ChargeLevel } from '../physics/rapport-charge';
+import { RAPPORT_MAX_LEVEL, RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight, rapportSparkColor, unpackCharge, type ChargeLevel } from '../physics/rapport-charge';
 import { rayBox, raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { castHook, HOOK_RANGE, hookMiss, missPoint, ropeHolds, TIE_Y } from '../physics/grapple';
 import { rightButtonVerb } from '../input/context-button';
@@ -7213,7 +7213,7 @@ export class Game {
   private hitCube(i: number, vx: number, vy: number, vz: number, polarity: Polarity, seen?: Set<number>) {
     const d = this.debris, i3 = i * 3;
     if (!d.isAlive(i)) return;
-    if ((polarity === 'negative' || this.inventory?.has('rapport')) && this.tryChargeCube(i, polarity, seen)) return;
+    if ((polarity === 'negative' || this.inventory?.has('rapport') || d.rapportLevel(i) === RAPPORT_MAX_LEVEL) && this.tryChargeCube(i, polarity, seen)) return;
     if (polarity === 'positive' && !d.isBomb(i)) { this.mendCube(i, vx, vy, vz); return; }
     if (!d.hit(i, vx, vy, vz)) return;
     const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], m = d.material[i];
@@ -7307,8 +7307,14 @@ export class Game {
 
   private tryChargeCube(i: number, polarity: Polarity, seen?: Set<number>): boolean {
     const d = this.debris;
-    if (d.isBomb(i) || !isPlaceable(d.material[i]) || d.tags[i]?.size) return false;
+    if (d.isBomb(i) || !isPlaceable(d.material[i])) return false;
     if (seen?.has(i)) return true;
+    if (d.rapportLevel(i) === RAPPORT_MAX_LEVEL) {
+      seen?.add(i);
+      d.rapport.delete(i);
+      return false;
+    }
+    if (d.tags[i]?.size) return false;
     if (!this.bus.emit('looseCubeHit', { cube: i, material: d.material[i], chargeInstead: false }).chargeInstead) return false;
     seen?.add(i);
     this.chargeRapportCube(i, polarity);
@@ -7318,9 +7324,7 @@ export class Game {
   private chargeRapportCube(i: number, polarity: Polarity) {
     const d = this.debris, i3 = i * 3;
     const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2];
-    const previous = d.rapport.get(i);
-    // Opposite hits start their own charge at stage one: no mixed shortcut to either blast.
-    const level = previous?.polarity === polarity ? previous.level : 0;
+    const level = d.rapportLevel(i);
     const next = Math.min(RAPPORT_MAX_LEVEL, level + 1) as ChargeLevel;
     d.setRapportCharge(i, next, polarity);
     this.rapportSparks(x, y, z, next, polarity);
@@ -7337,7 +7341,7 @@ export class Game {
   }
 
   private rapportSparks(x: number, y: number, z: number, level: ChargeLevel, polarity: Polarity) {
-    this.particles.burst(x, y, z, pal(rapportSparkColor(polarity)), [5, 11, 17][level - 1], [1.9, 3.2, 4][level - 1], [0.06, 0.075, 0.085][level - 1]);
+    this.particles.burst(x, y, z, pal(rapportSparkColor(polarity)), [5, 11, 14, 17][level - 1], [1.9, 3.2, 3.6, 4][level - 1], [0.06, 0.075, 0.08, 0.085][level - 1]);
     if (level > 1) this.particles.burst(x, y, z, pal(polarity === 'positive' ? 'outer.hint.highlight' : 'light.gold'), 4, 2.2, 0.06);
   }
 
@@ -7348,7 +7352,7 @@ export class Game {
       const i3 = i * 3, x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2];
       if ((charge.nextSpark -= dt) <= 0) {
         this.rapportSparks(x, y, z, charge.level, charge.polarity);
-        charge.nextSpark = [0.30, 0.18, 0.12][charge.level - 1];
+        charge.nextSpark = [0.30, 0.18, 0.15, 0.12][charge.level - 1];
       }
       if (!charge.flying) continue;
       charge.nextPulse -= dt;
@@ -7427,13 +7431,14 @@ export class Game {
         // only a cube coming at the body hits it: one the projection itself shoves or runs through
         // flies away from it, however fast (a charging boss must not be beaten by its own rubble)
         const nx = b.x - cx, ny = b.y + b.h / 2 - cy, nz = b.z - cz, nl = Math.hypot(nx, ny, nz) || 1;
-        if ((vx * nx + vy * ny + vz * nz) / nl < CUBE_HIT_SPEED) continue;
+        const impact = (vx * nx + vy * ny + vz * nz) / nl;
+        if (impact < CUBE_HIT_SPEED) continue;
         const dmg = cubeDamage(d.material[i], speed);
         const l = Math.hypot(vx, vz) || 1;
         const thrown = d.thrown[i] === 1;
         const hit = this.damageActor(e, dmg, 'kick', 'cube', this.player.id, vx / l, vz / l);
         if (thrown && hit && e.alive) this.throwKnock(e, cx, cz, vx, vz, speed);
-        if (rapportDetonates(d.rapportLevel(i), speed, speed) && this.detonateRapportCube(i)) continue;
+        if (d.rapportCanDetonate(i, speed, impact) && this.detonateRapportCube(i)) continue;
         d.launch(i, -vx * 0.25 + fx.spread(1), Math.abs(vy) * 0.3 + 1.5, -vz * 0.25 + fx.spread(1));
         this.particles.burst(cx, cy, cz, mat(d.material[i]).colors[0], 8, 2.5, 0.07);
         sfx.kick();

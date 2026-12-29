@@ -1,4 +1,4 @@
-import type { CubeCharge } from '../physics/rapport-charge';
+import { RAPPORT_HAND_CHARGE_VERSION, type CubeCharge } from '../physics/rapport-charge';
 import { clingSide, moveAlongWall, wallWish, wallAt } from '../physics/wall-slide';
 import { WU_WEI_ASCENT, WU_WEI_BREACH_HEIGHT, WU_WEI_SWIM } from '../physics/wu-wei';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
@@ -107,9 +107,9 @@ export class Player implements Actor {
   get hand(): Carried[] { return this.carriedItems; }
   set hand(items: Carried[]) { this.carriedItems = items; this.handCharges = []; }
   chargeAt(i: number): CubeCharge { return typeof this.hand[i] === 'number' ? (this.handCharges[i] ?? 0) : 0; }
-  storeHandCharges(): { handCharges?: CubeCharge[] } {
+  storeHandCharges(): { handCharges?: CubeCharge[]; handChargeVersion?: typeof RAPPORT_HAND_CHARGE_VERSION } {
     const charges = this.hand.map((_, i) => this.chargeAt(i));
-    return charges.some(Boolean) ? { handCharges: charges } : {};
+    return charges.some(Boolean) ? { handCharges: charges, handChargeVersion: RAPPORT_HAND_CHARGE_VERSION } : {};
   }
   restoreHandCharges(charges: readonly CubeCharge[] | undefined) {
     this.handCharges = this.hand.map((item, i) => typeof item === 'number' ? charges?.[i] ?? 0 : 0);

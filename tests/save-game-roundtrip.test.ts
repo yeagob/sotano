@@ -223,6 +223,33 @@ async function roundTrip(g: GameT): Promise<{ h: GameT; first: RunSnapshot; seco
   return { h, first, second };
 }
 
+describe('legacy Rapport charge on a whole Game load (#1352)', () => {
+  it.each(['continue', 'import'] as const)('preserves a full legacy charge on %s and a new stage three on resave', { timeout: 120000 }, async origin => {
+    const { Game } = await import('../src/game/game');
+    const g = await calmGame();
+    expect(g.grant('rapport')).toBe(true);
+    const legacy = g.snapshot(1000)!;
+    legacy.player.hand = [MAT.brick, MAT.stone];
+    legacy.player.handCharges = [-3, 3];
+    delete legacy.player.handChargeVersion;
+    const parsed = decodeRunSnapshot(encodeRunSnapshot(legacy))!;
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    const autosave = new RunAutosave(new MemoryRunStore(), () => 1000);
+    await autosave.open();
+    expect(await resumeSaved(parsed, { game: h, autosave, origin, runUnderWay: false })).toEqual({ ok: true });
+    expect(h.player.chargeAt(0)).toBe(-4);
+    expect(h.player.chargeAt(1)).toBe(4);
+    expect(h.player.hand).toEqual(legacy.player.hand);
+    expect(h.snapshot(1000)!.player.handChargeVersion).toBe(2);
+    h.player.restoreHandCharges([-3, 4]);
+    const current = decodeRunSnapshot(encodeRunSnapshot(h.snapshot(1000)!))!;
+    expect(current.player.handCharges).toEqual([-3, 4]);
+    expect(current.player.handChargeVersion).toBe(2);
+    expect(current.header.genVersion).toBe(legacy.header.genVersion);
+    expect(current.world).toEqual(legacy.world);
+  });
+});
+
 describe('recovery of an embedded saved player (#1338)', () => {
   it.each(['continue', 'import'] as const)('uses the first free supported height on %s and preserves edits and inventory', { timeout: 60000 }, async origin => {
     const { Game } = await import('../src/game/game');

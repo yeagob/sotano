@@ -2049,7 +2049,7 @@ export const ES: Catalog = {
       rapport: {
         name: 'Transmitir tu energía',
         description: 'Que tu energía nutra a las personas y los lugares que habitas',
-        effect: 'Tus intenciones cargan los cubos sueltos, hasta 3 veces. Con la carga máxima, el cubo palpita y explota al chocar a gran velocidad, según su polaridad. En vuelo, un cubo cargado lanza rayos a los seres cercanos: los rojos hacen daño; los blancos aumentan la barra de alianza o curan a tus aliados.',
+        effect: 'Cuatro intenciones cargan un cubo suelto. La quinta lo rompe (negativa) o lo coloca (positiva). Con carga máxima palpita y explota según su polaridad al chocar rápido tras un lanzamiento o patada. En vuelo, los rayos rojos dañan; los blancos aumentan la alianza o curan a tus aliados.',
       },
       teaceremony: {
         name: 'Ceremonia del té',
