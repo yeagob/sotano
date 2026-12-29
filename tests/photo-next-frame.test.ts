@@ -12,6 +12,7 @@ import { StatSheet } from '../src/core/stats';
 import { PhotoAlbum } from '../src/game/polaroid';
 import { noStore } from '../src/game/meta';
 import { Particles } from '../src/render/particles';
+import { AIR, MAT } from '../src/content/materials';
 
 const probe = vi.hoisted(() => ({
   captures: [] as { renderer: unknown; pos: [number, number, number] }[],
@@ -142,20 +143,27 @@ describe('the shutter takes the photo once its break effects have settled (issue
     expect(probe.toast).toHaveBeenCalledTimes(1);
   });
 
-  it('a block-break effect alive at the press holds the photo until the effect has ended', { timeout: 120000 }, async () => {
+  it.each([MAT.stone, MAT.affirmedcrate])('a block-break effect of material %i alive at the press holds the photo until the effect has ended', { timeout: 120000 }, async (material) => {
     const x = await realGame();
     resetProbe();
     x.enterPhoto('key');
     x.camera.position.set(1, 2, 3);
     // a real break: the block's chips are real particles with their own lifetimes
-    x.breakBlock(4, 4, 4, 'hit', 'test', false);
+    x.world.set(4, 4, 4, material);
+    expect(x.world.get(4, 4, 4)).toBe(material);
+    expect(x.breakBlock(4, 4, 4, 'hit', 'test', false)).toBe(true);
+    expect(x.world.get(4, 4, 4)).toBe(AIR);
     expect(x.particles.list.length).toBeGreaterThan(0);
+    if (material === MAT.affirmedcrate) expect(x.particles.list.filter((p: { len?: number }) => p.len)).toHaveLength(12);
+    const breakParticles = x.particles.list.slice();
+    const lastLife = Math.max(...breakParticles.map((p: { life: number }) => p.life));
 
     const pressAt: number = x.time;
     x.shutter();
     x.drawWorld(0.016, true);
     const settle: number = x.pendingShot.settleAt;
     expect(settle).toBeGreaterThan(x.time);
+    expect(settle).toBeCloseTo(pressAt + lastLife, 9);
 
     // the frames run until the photo is taken: it is taken on the first frame at or after the end of the effect
     let frames = 0;
@@ -164,6 +172,7 @@ describe('the shutter takes the photo once its break effects have settled (issue
     expect(frames).toBeGreaterThan(1);
     expect(x.time).toBeGreaterThanOrEqual(settle - 1e-9);
     expect(x.time - 0.05).toBeLessThan(settle);
+    expect(breakParticles.every((p: unknown) => !x.particles.list.includes(p))).toBe(true);
     expect(pressAt).toBeLessThanOrEqual(x.time);
     expect(x.album.count).toBe(1);
     expect(probe.shutter).toHaveBeenCalledTimes(1);

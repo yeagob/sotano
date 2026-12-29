@@ -161,7 +161,7 @@ function mendRig() {
     player: { id: 0, hp: 8, body: { x: 50.5, y: 1, z: 50.5, hw: 0.3, h: 1.8 }, forward: new THREE.Vector3(0, 0, -1) },
     hud: { shake() {}, toast() {}, presenceCard() {} },
     stats: { get: () => 0 },
-    particles: { burst() {}, hearts() {} },
+    particles: { burst: vi.fn(() => 0), hearts() {}, crateShatter: vi.fn(() => 0.65) },
     elements: { wakeAround() {} },
     chunks: { remeshNow() {} },
     actors: { all: () => [] },
@@ -278,10 +278,14 @@ describe('an Affirmation copy placed into a cell with a pickup (issue #615)', ()
     expect(g.breakBlock(6, 1, 5, 'explosion', 'test', false)).toBe(true);
     expect(lootEvents).toBe(0);
     expect(g.pickups.list).toHaveLength(0);
+    expect(g.debris.count).toBe(0);
+    expect(g.particles.crateShatter).toHaveBeenCalledTimes(2);
     // Positive control: an ordinary crate still runs the real loot pipeline and item hooks.
     expect(g.breakBlock(4, 1, 5, 'intent', 'test', false)).toBe(true);
     expect(lootEvents).toBe(1);
     expect(g.pickups.list.some((p: { type: string }) => p.type === 'key')).toBe(true);
+    expect(g.debris.count).toBe(0);
+    expect(g.particles.crateShatter).toHaveBeenCalledTimes(3);
   });
 
   it('is refused, and writes nothing, when no free cell exists anywhere in the world', () => {

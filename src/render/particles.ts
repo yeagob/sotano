@@ -170,8 +170,7 @@ export class Particles {
         len: length, dir: { x: dz / norm, y: pitch / norm, z: -dx / norm },
       });
     }
-    this.burstRamp(x, y, z, colors, 8, 2.8, 0.07);
-    return Math.max(life, BURST_LIFE_MAX);
+    return Math.max(life, this.burstRamp(x, y, z, colors, 8, 2.8, 0.07));
   }
 
   /** One mote exactly as given (Irimi's aura and speed streaks, issue #306). */
@@ -204,7 +203,9 @@ export class Particles {
   /** Matter chips in a material's ramp, split 50 % base, 30 % dark, 20 % hi (DECISIONS §7.3). */
   burstRamp(x: number, y: number, z: number, colors: readonly [number, number, number], n: number, speed = 3, size = 0.08) {
     const counts = rampSplit(n);
-    for (let k = 0; k < 3; k++) if (counts[k] > 0) this.burst(x, y, z, colors[k], counts[k], speed, size);
+    let longest = 0;
+    for (let k = 0; k < 3; k++) if (counts[k] > 0) longest = Math.max(longest, this.burst(x, y, z, colors[k], counts[k], speed, size));
+    return longest;
   }
 
   update(dt: number, eye?: { x: number; z: number }) {
@@ -213,7 +214,7 @@ export class Particles {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const p = this.list[i];
       p.life -= dt;
-      if (p.life <= 0) { this.list.splice(i, 1); this.rgb.splice(i, 1); continue; }
+      if (p.life <= 1e-9) { this.list.splice(i, 1); this.rgb.splice(i, 1); continue; }
       if (!p.calm) p.vy -= 18 * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
     }
