@@ -43,7 +43,7 @@ import { GENERATION_ITEMS, ITEM_BY_ID, ITEMS, RETIRED_ITEM_BY_ID, branchMobility
 import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
 import { SECRETS_ITEM } from '../content/items/bookofsecrets';
 import type { RecipeAccess, RecipeTab } from './recipe-navigation';
-import { AIR, MAT, mat, MATERIALS, isPlaceable } from '../content/materials';
+import { AIR, MAT, mat, MATERIALS, isPlaceable, sameMaterial } from '../content/materials';
 import {
   DEFAULT_AFFINITY, ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemByte, elemDef, elemKind, elemLevel, fluidHeight, isFalling, type ElementDef, type ElementKey,
 } from '../content/elements';
@@ -6686,13 +6686,17 @@ export class Game {
     if(this.egoBlocks)return this.breakEgoBlock(x,y,z,kind,source,debris,face);
     if (!this.world.inside(x, y, z) && !this.world.breakable?.(x, y, z)) return false;
     const id = this.world.get(x, y, z);
-    const ev = this.bus.emit('blockBreak', { x, y, z, material: id, kind, source, spawnDebris: debris, face });
+    if (id === AIR) return false;
+    const crate = sameMaterial(id, MAT.crate);
+    const ev = this.bus.emit('blockBreak', { x, y, z, material: id, kind, source, spawnDebris: debris && !crate, face });
     if (ev.cancelled) return false;
     this.world.set(x, y, z, AIR);
     this.chunks.remeshNow(this.world.keysAround?.(x, y, z) ?? []);
     this.debris.wake(x, y, z);
-    if (this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 10, 3.5, 0.09));
-    if (ev.spawnDebris) {
+    if (this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(crate && kind !== 'fire'
+      ? this.particles.crateShatter(x + 0.5, y + 0.5, z + 0.5, mat(id).colors)
+      : this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 10, 3.5, 0.09));
+    if (ev.spawnDebris && !crate) {
       // launch direction is cosmetic (variable dt means debris never replays anyway)
       const i = this.debris.spawn(id, x + 0.5, y + 0.5, z + 0.5, fx.spread(1.6), fx.range(1, 2.8), fx.spread(1.6));
       if (this.below && this.world === this.dw && isPlaceable(id)) this.debris.dislodgedFrom.set(i, [x, y, z]);
@@ -7218,7 +7222,8 @@ export class Game {
     if (!d.hit(i, vx, vy, vz)) return;
     const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], m = d.material[i];
     d.remove(i);
-    this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
+    if (sameMaterial(m, MAT.crate)) this.particles.crateShatter(x, y, z, mat(m).colors);
+    else this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
     sfx.break(Math.min(3, mat(m).tier));
   }
 
@@ -7454,7 +7459,8 @@ export class Game {
       return;
     }
     d.remove(t);
-    this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
+    if (sameMaterial(m, MAT.crate)) this.particles.crateShatter(x, y, z, mat(m).colors);
+    else this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
     sfx.break(Math.min(3, mat(m).tier));
   }
 
@@ -12779,14 +12785,18 @@ export class Game {
     if(!cave||this.egoEncounter?.phase!=='approach'||!cave.world.breakable(x,y,z))return false;
     const w=cave.world,id=w.get(x,y,z);
     return this.withEgoBlocks(()=>{
-      const ev=this.bus.emit('blockBreak',{x,y,z,material:id,kind,source,spawnDebris:debris,face});
+      const crate=sameMaterial(id,MAT.crate);
+      const ev=this.bus.emit('blockBreak',{x,y,z,material:id,kind,source,spawnDebris:debris&&!crate,face});
       if(ev.cancelled||!w.set(x,y,z,AIR))return false;
       cave.debris.wake(x,y,z);
-      if(ev.spawnDebris){
+      if(ev.spawnDebris&&!crate){
         const i=cave.debris.spawn(id,x+.5,y+.5,z+.5,fx.spread(1.6),fx.range(1,2.8),fx.spread(1.6));
         if(source.startsWith('enemy:'))this.shed(i);
       }
-      if(this.breakFx++<BREAK_FX_PER_FRAME)this.egoFeedback?.particles.burst(x+.5,y+.5,z+.5,mat(id).colors[0],10,3.5,.09);
+      if(this.breakFx++<BREAK_FX_PER_FRAME){
+        if(crate&&kind!=='fire')this.egoFeedback?.particles.crateShatter(x+.5,y+.5,z+.5,mat(id).colors);
+        else this.egoFeedback?.particles.burst(x+.5,y+.5,z+.5,mat(id).colors[0],10,3.5,.09);
+      }
       if(this.breakSfx++<BREAK_SFX_PER_FRAME)sfx.break(Math.min(3,mat(id).tier));
       return true;
     });

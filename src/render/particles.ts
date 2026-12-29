@@ -154,6 +154,26 @@ export class Particles {
     return longest;
   }
 
+  crateShatter(x: number, y: number, z: number, colors: readonly [number, number, number]): number {
+    const count = 12;
+    const life = 0.65;
+    for (let i = 0; i < count; i++) {
+      const a = i * Math.PI * 2 / count;
+      const side = i % 2 === 0 ? 1 : -1;
+      const dx = Math.cos(a), dz = Math.sin(a);
+      const pitch = side * 0.45, length = 0.34 + 0.09 * (i % 3);
+      const norm = Math.hypot(dx, pitch, dz);
+      this.mote({
+        x: x + dx * 0.35, y: y + side * 0.31, z: z + dz * 0.35,
+        vx: dx * 2.4, vy: 2.3 + i % 4 * 0.45, vz: dz * 2.4,
+        color: colors[i % 3], size: 0.09, life, calm: false,
+        len: length, dir: { x: dz / norm, y: pitch / norm, z: -dx / norm },
+      });
+    }
+    this.burstRamp(x, y, z, colors, 8, 2.8, 0.07);
+    return Math.max(life, BURST_LIFE_MAX);
+  }
+
   /** One mote exactly as given (Irimi's aura and speed streaks, issue #306). */
   mote(m: MoteSpec) {
     if (this.list.length >= this.max) { this.list.shift(); this.rgb.shift(); }
