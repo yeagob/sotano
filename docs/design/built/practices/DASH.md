@@ -2,7 +2,7 @@
 
 Up: [built practices](README.md)
 
-Irimi is the entering step of aikido: step into the movement instead of away from it. Its practice gives the Roots a dash: a quick step, four and a half blocks, in the direction you choose, untouchable while it lasts. Whatever it passes through feels it: each projection it touches takes damage, and the blocks in its way break. It is a **body** practice (path tags `body`, `movement`), quality 4 (issue #261; it was 3), found in treasure rooms.
+Irimi is the entering step of aikido: step into the movement instead of away from it. Its practice gives the Roots a dash: a quick step, four and a half blocks, in the direction you choose, untouchable while it lasts. Whatever it passes through feels it: each projection it touches takes damage, and the blocks in its way break. It is a **body** practice (path tags `body`, `movement`), quality 4 (issue #261; it was 3), found in treasure rooms. It can only be held once (#1346).
 
 - **Code:** `src/content/items/irimi.ts` (the practice), the `dash` stat (`src/core/stats.ts`), `Player.startDash` and `dashStep` (`src/entities/player.ts`), the geometry, the cells it breaks and the touch along its path (`src/entities/dash.ts`: `dashDisplacement`, `dashCells`, `dashTouches`), the strike, the breaking and the trail (`Game.dashStrike`, `Game.dashBreak`, `Game.dashTrail` in `src/game/game.ts`), the gestures (`src/input/gestures.ts`, `src/input/input.ts`, `src/input/touch.ts`), the action `dash` in `src/input/bindings.ts`.
 - **Tests:** `tests/dash.test.ts`, `tests/irimi-dash.test.ts`, `tests/irimi-feel.test.ts` (streaks, aura, camera push), `tests/controls.test.ts`. **Sandbox:** `src/sandbox/scenarios/irimi-*.json`.
@@ -23,7 +23,7 @@ The direction is the camera's: forward, back, left or right.
 | Rule | Value |
 |---|---|
 | Distance | 4.5 blocks. A dry airborne dash keeps the normal 25 blocks/s horizontal speed until the body lands, irrespective of how many jumps it made or whether it fell without jumping; releasing the control does not end travel. Forward counts as horizontal within 15° of level. An aimed vertical dash keeps its finite initial rise/descent, then travels at the normal horizontal speed in its aimed heading (unless an axis was blocked); gentle descent from heaven retains its gentle gravity. |
-| Copies | Each additional effective copy adds 10 percentage points to dry horizontal range and subtracts 0.1 s from cooldown. The bonuses cap at four effective copies (+30%, 0.5 s), for a maximum of 32.5 blocks/s in dry airborne horizontal travel. Fluid and aimed vertical dashes keep their original distances. |
+| Copies | One only: Irimi cannot stack or be duplicated by potions; held Irimi is excluded from further pool draws, including the exhausted-pool fallback. An existing run with multiple saved copies restores one Irimi through the normal unique-practice rule. Single-copy speed and cooldown stay unchanged. |
 | Duration | 0.18 s (25 blocks/s) for the strike/mining/invulnerability; sustained dry airborne travel lasts until landing. |
 | Cooldown | 0.8 s from the start of a dash |
 | Air | one dash before landing; landing refreshes it. With Wall Jump, every new lateral contact in the air resets the air dash and cooldown, without repeated resets while touching the same wall. |

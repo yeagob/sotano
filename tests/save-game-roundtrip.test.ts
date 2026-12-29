@@ -223,6 +223,34 @@ async function roundTrip(g: GameT): Promise<{ h: GameT; first: RunSnapshot; seco
   return { h, first, second };
 }
 
+describe('Irimi is unique in a restored run (#1346)', () => {
+  it.each(['continue', 'import'] as const)('restores legacy duplicates as one Irimi on %s and refuses another pickup', { timeout: 60000 }, async origin => {
+    const { Game } = await import('../src/game/game');
+    const g = await calmGame();
+    expect(g.grant('irimi')).toBe(true);
+    expect(g.grant('wall-jump')).toBe(true);
+    expect(g.grant('irimi')).toBe(false);
+    const s = g.snapshot(1000)!;
+    s.practices.items.push('irimi', 'irimi');
+    s.practices.pools.taken = s.practices.pools.taken.filter(id => id !== 'irimi');
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    const autosave = new RunAutosave(new MemoryRunStore(), () => 1000);
+    await autosave.open();
+    expect(await resumeSaved(decodeRunSnapshot(encodeRunSnapshot(s))!, { game: h, autosave, origin, runUnderWay: false })).toEqual({ ok: true });
+    expect(h.inventory.copyCount('irimi')).toBe(1);
+    expect(h.inventory.has('wall-jump')).toBe(true);
+    expect(h.inventory.stats.get('dash')).toBe(1);
+    expect((h as Any).pools.isTaken('irimi')).toBe(true);
+    const item = h.inventory.items.find(i => i.def.id === 'irimi')!.def;
+    const b = h.player.body;
+    const pickup = h.pickups.add('item', b.x, b.y, b.z, h.room, item);
+    expect((h as Any).absorbPickup(pickup)).toBe(false);
+    expect(h.inventory.copyCount('irimi')).toBe(1);
+    expect(h.grant('irimi')).toBe(false);
+    expect(h.snapshot(1000)!.practices.items).toEqual(['irimi', 'wall-jump']);
+  });
+});
+
 describe('recovery of an embedded saved player (#1338)', () => {
   it.each(['continue', 'import'] as const)('uses the first free supported height on %s and preserves edits and inventory', { timeout: 60000 }, async origin => {
     const { Game } = await import('../src/game/game');

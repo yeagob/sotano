@@ -13,6 +13,8 @@ export default defineItem({
   tags: ['root', 'body', 'movement'],
   color: pal('path.body.glow'),
   quality: 4,
+  stackable: false,
+  maxCopies: 1,
   icon: {
     rows: [
       '................................................',
