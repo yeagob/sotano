@@ -1,12 +1,12 @@
 # Loose cubes
 
-A broken block does not vanish or drop an item: it becomes a loose cube, a physical piece of the same material, which falls, bounces, can be carried and then disappears.
+An ordinary broken block does not vanish or drop an item: it becomes a loose cube, a physical piece of the same material, which falls, bounces, can be carried and then disappears.
 
 Part of [blocks](README.md).
 
 ## What the player sees and feels
 
-- A broken block turns into a cube a little smaller than a block, with the same look. It falls, bounces and rolls; there is no floating item to collect.
+- An ordinary broken block turns into a cube a little smaller than a block, with the same look. It falls, bounces and rolls; there is no floating item to collect. Crates are the exception: they splinter entirely, leaving only their possible reward, never a loose crate.
 - A cube pressed against a wall hops up over the obstacle, a few times at most, then gives up and stays.
 - A cube that lands right beside another cube, on the edge of one, or packed tight among others in a small space comes to rest and stays still. It never keeps turning in place, and when it settles it keeps the way it was facing.
 - A cube lives about ninety seconds. For the last eight seconds it shrinks smoothly to nothing.
@@ -21,7 +21,7 @@ Part of [blocks](README.md).
 
 ## The rule behind it
 
-There is no floating item drop, as in Minecraft: the broken block *is* the object. A broken block stays in the world as itself, which is why it can be picked up, kicked, thrown, pushed and placed again.
+There is no floating item drop, as in Minecraft: the ordinary broken block *is* the object. It stays in the world as itself, which is why it can be picked up, kicked, thrown, pushed and placed again.
 
 Code: `src/physics/debris.ts` (the constants: the size, the lifetime, the shrink and the hops, lines 11-18; the spawn and the cap, lines 107-137; the shatter on a negative hit, `hit`; the cell test for a placed cube, `holds`; the update of the cube, lines 216-273), `src/game/game.ts` (`cubeClash`: a flying cube hurting a loose cube; `hitCube`: the polarity split; `mendCube`: the placing back and the push; `cubeCellFree`: the cell test; the enemies shoving cubes; the walk-into rule; the water rule for debris), `src/combat/intents.ts` (`hitDebris`: the hook that hands the intention's polarity on).
 

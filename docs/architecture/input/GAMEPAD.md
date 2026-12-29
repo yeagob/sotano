@@ -21,7 +21,7 @@ Any controller the browser exposes with the **standard mapping** (Xbox, PlayStat
 | the full-screen photo (issue #529) | the d-pad pans; RT and LT zoom in and out, one step a press and again every 150 ms while held; A toggles 1 and 2; RB shares; LB downloads; B returns to the grid |
 | bomb | RB |
 | polarity | LB |
-| dash | press | play | double-flick the left stick (push past 0.8, return under 0.3, push again the same way within 0.25 s) | `doubleFlick: left`; no button |
+| dash | press | play | double-flick the left stick (push past 0.8, return under 0.3, push again the same way within 0.25 s, then hold the stick in that direction for airborne travel) | `doubleFlick: left`; no button |
 | run | hold | play | L3 toggles running until the left stick returns to centre; the left stick pushed past 95 % of its radius also runs | `buttons: [LS]` and the stick's edge (the latch lives in the input layer) |
 | crouch | hold | play | R3 toggles crouching | `buttons: [RS]` (the latch lives in the input layer) |
 | choose the active carried item | d-pad left (previous) and right (next); in the inventory, A picks the highlighted item |

@@ -120,6 +120,40 @@ describe('loose cubes under positive and negative intentions (issue #479)', () =
     expect(w.get(5, 0, 5)).toBe(STONE);
   });
 
+  it('places and discharges a fully charged cube on the fifth positive hit, including mixed polarity', () => {
+    const { g, w } = rig('positive');
+    g.inventory = { has: (id: string) => id === 'rapport' };
+    g.bus.on('looseCubeHit', { source: 'rapport', priority: 0, fn: (e: any) => { e.chargeInstead = true; } });
+    w.set(6, 1, 5, BRICK);
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    for (let n = 0; n < 4; n++) {
+      g.hitCube(c, 4, 0, 0, n % 2 === 0 ? 'positive' : 'negative');
+      expect(g.debris.rapportLevel(c)).toBe(n + 1);
+      expect(w.get(5, 1, 5)).toBe(AIR);
+    }
+    g.hitCube(c, 4, 0, 0, 'positive');
+    expect(g.debris.isAlive(c)).toBe(false);
+    expect(g.debris.rapportLevel(c)).toBe(0);
+    expect(w.get(5, 1, 5)).toBe(STONE);
+    expect(g.blasts.pending).toBe(0);
+  });
+
+  it('discharges without placing when the fifth hit meets an occupied cell and can be charged again', () => {
+    const { g, w } = rig('positive');
+    g.inventory = { has: (id: string) => id === 'rapport' };
+    g.bus.on('looseCubeHit', { source: 'rapport', priority: 0, fn: (e: any) => { e.chargeInstead = true; } });
+    w.set(5, 0, 5, BRICK);
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.debris.spawn(STONE, 5.3, 1.6, 5.3);
+    for (let n = 0; n < 5; n++) g.hitCube(c, 4, 0, 0, 'positive');
+    expect(g.debris.isAlive(c)).toBe(true);
+    expect(g.debris.rapportLevel(c)).toBe(0);
+    expect(w.get(5, 1, 5)).toBe(AIR);
+    expect(g.debris.vel[c * 3]).toBeCloseTo(4);
+    g.hitCube(c, 4, 0, 0, 'negative');
+    expect(g.debris.rapportLevel(c)).toBe(1);
+  });
+
   it('a positive hit pushes instead of placing when the cell is occupied by another loose cube', () => {
     const { g, w } = rig('positive');
     w.set(5, 0, 5, BRICK); // the floor of cell (5, 1, 5)
@@ -339,6 +373,38 @@ describe('Remember Breathing and the loose cubes in its path (issue #641)', () =
     const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
     runBreath();
     expect(g.debris.carriedCharge(c)).toBe(polarity === 'positive' ? -1 : 1);
+  });
+
+  it.each(['positive', 'negative'] as const)('four distinct %s breaths charge once each; the fifth resolves once', polarity => {
+    const { g, w, runBreath } = breath(polarity);
+    g.inventory = { has: (id: string) => id === 'rapport' };
+    g.bus.on('looseCubeHit', { source: 'rapport', priority: 0, fn: (e: any) => { e.chargeInstead = true; } });
+    w.set(6, 1, 5, BRICK);
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    for (let n = 1; n <= 4; n++) {
+      runBreath();
+      expect(g.debris.rapportLevel(c)).toBe(n);
+      expect(g.debris.isAlive(c)).toBe(true);
+    }
+    runBreath();
+    expect(g.debris.isAlive(c)).toBe(false);
+    expect(g.debris.rapportLevel(c)).toBe(0);
+    expect(w.get(5, 1, 5)).toBe(polarity === 'positive' ? STONE : AIR);
+    expect(g.blasts.pending).toBe(0);
+  });
+
+  it('a fifth positive breath does not begin a new charge while a blocked placement stays in its path', () => {
+    const { g, w, runBreath } = breath('positive');
+    g.inventory = { has: (id: string) => id === 'rapport' };
+    g.bus.on('looseCubeHit', { source: 'rapport', priority: 0, fn: (e: any) => { e.chargeInstead = true; } });
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.debris.setRapportCharge(c, 4);
+    runBreath();
+    expect(g.debris.isAlive(c)).toBe(true);
+    expect(g.debris.rapportLevel(c)).toBe(0);
+    expect(w.get(5, 1, 5)).toBe(AIR);
+    runBreath();
+    expect(g.debris.rapportLevel(c)).toBe(1);
   });
 
   it('a negative breath still destroys a loose cube in its path', () => {

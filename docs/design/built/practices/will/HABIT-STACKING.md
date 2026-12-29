@@ -17,7 +17,7 @@ One favor inspires another. The impact spreads to a small, bounded square of sur
 
 ## What it does
 
-When a directed hit breaks a block, the first copy damages the eight surrounding cells of the same impact plane (3×3 including the original block), by 60% of the original hardness. The second copy expands to a 5×5 square: inner ring 90%, outer ring 60%. Max two copies; no depth, no recursive propagation. Directionless breaks do not trigger spread.
+When a directed hit breaks a block, the first copy damages the eight surrounding cells of the same impact plane (3×3 including the original block), by 60% of the original hardness. The second copy expands to a 5×5 square: inner ring 90%, outer ring 60%. Max two copies; no depth, no recursive propagation. Directionless breaks and peaceful positive crate openings do not trigger destructive spread.
 
 ## Stats and events
 

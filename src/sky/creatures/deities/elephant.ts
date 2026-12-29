@@ -37,7 +37,7 @@ export const ELEPHANT_CHASE: ChaseSpec = {
 
 // ───────────────────────── numbers (ELEPHANT.md B2–B4, B9: every one a target) ─────────────────────────
 
-export const HITS = 960;
+export const HITS = 14400;
 export const RECOVER = 2.5;
 export const REST: readonly [number, number, number] = [3, 2.5, 2];
 /** Levitation over the seat (the water line): the small body hangs from 27, the head reaches about 30. */

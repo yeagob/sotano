@@ -64,8 +64,8 @@ const attack = (id: string, act: (ctx: DeityCtx) => void, spirit?: number): Atta
 function deityDef(attacks: AttackDef[], recover = 1): DeityDef {
   const model: DeityModel = { body: [], head: [], hw: 0.5, h: 1, progress: () => {} };
   return {
-    animal: 'panda', floor: 1, hits: 24, telegraph: 1, recover, rest: [1, 1, 1], sight: 10, hover: 0, teleport: false,
-    attacks, ally: { act: 'sit', every: 4, cap: 2 }, knock: 'nudge', won: { toast: null, play: () => {} }, model,
+    animal: 'panda', floor: 1, hits: 360, telegraph: 1, recover, rest: [1, 1, 1], sight: 10, hover: 0, teleport: false,
+    attacks, ally: { act: 'sit', every: 4, cap: 30 }, knock: 'nudge', won: { toast: null, play: () => {} }, model,
   };
 }
 
@@ -182,6 +182,21 @@ describe('the spirit gate (SpiritLaw)', () => {
     expect(h.calls.sendUnderground.length).toBe(1);
   });
 
+  it('a loaded zero owes one fall without another hit and can fall again after replenishing', () => {
+    const h = fakeHost(0);
+    const law = new SpiritLaw(h.host);
+    law.update();
+    expect(h.calls.sendUnderground).toHaveLength(1);
+    h.state.busy = false;
+    law.update();
+    law.contact(4);
+    expect(h.calls.sendUnderground).toHaveLength(1);
+    h.state.spirit = 100;
+    law.update();
+    law.contact(100);
+    expect(h.calls.sendUnderground).toHaveLength(2);
+  });
+
   it('a zero that is refilled before the fall is taken owes nothing', () => {
     const h = fakeHost(6);
     const law = new SpiritLaw(h.host);
@@ -263,9 +278,8 @@ describe('a deity drains through the gate', () => {
     const r = rig([attack('d', ctx => ctx.drain(6), 6)], fakeHost(6));
     until(r, () => r.h.calls.sendUnderground.length > 0);
     expect(r.h.calls.sendUnderground).toEqual([{ floors: [0] }]);
-    // the gate stays busy until the player arrives: the deity keeps attacking at zero, and each fall is refused
     tick(r, 300);
-    expect(r.h.calls.refused).toBeGreaterThan(0);
+    expect(r.h.calls.refused).toBe(0);
     expect(r.h.calls.sendUnderground.length).toBe(1);
     expect(r.h.state.spirit).toBe(0);
   });

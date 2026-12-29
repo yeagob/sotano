@@ -115,7 +115,7 @@
           "south": { "id": "3-alembic-s", "layout": "lesson", "title": "El alambique", "text": "En algunos pisos aparece el alambique. Añade a él ingredientes y podrás crear pociones con efectos únicos.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-dig": {
-          "north": { "id": "3-ingredients-n", "layout": "lesson", "title": "Ingredientes", "text": "Usa hasta 3 partes de seres o bloques. Las partes requieren una intención negativa; los vegetales y minerales, una positiva.", "image": "lesson/alembic-ingredients" },
+          "north": { "id": "3-ingredients-n", "layout": "lesson", "title": "Ingredientes", "text": "Las pociones se preparan con uno, dos o tres ingredientes: partes de seres o bloques. Las partes requieren una intención negativa; los vegetales y minerales, una positiva.", "image": "lesson/alembic-ingredients" },
           "south": { "id": "3-heart-red-s", "layout": "lesson", "title": "Comer y beber", "text": "Selecciona la comida o la poción en la mano activa y pulsa el control de abajo para consumirla.", "image": "lesson/drink", "key": "drink" }
         },
         "roots-mend": {

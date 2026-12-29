@@ -17,6 +17,8 @@ import { WardView } from '../render/ward-view';
 import { CreatureView, HOLDER } from '../render/creature-view';
 import { isFrosted } from '../../render/frost-tint';
 import { Deity } from './deity';
+import { clearVictoryPose, frontalVictoryPose, settledVictoryPose, type VictoryEnvelope } from './victory-pose';
+import { REFERENCE_ALLIANCE_FORCE } from './alliance-force';
 import { bodyPoint, inWard, wardCross, wardOf } from './ward';
 import { Minion } from './minion';
 import { pushSkyMinion } from './knockback';
@@ -30,6 +32,9 @@ interface DeityEntry {
   seen: number;
   bloom: GoldBloom;
   ward: WardView;
+  victoryEnvelope?: VictoryEnvelope;
+  victoryCheck?: number;
+  presenting?: boolean;
 }
 
 interface MinionEntry {
@@ -90,7 +95,7 @@ export class SkyCreatures implements SkyCreaturesApi {
     this.view.add(actor, def.model);
     const holder = this.view.parts(actor.id)?.get(HOLDER) ?? this.root;
     const deity = new Deity(actor, def, plan, this.deps, this.host, this.host.fork('sky', 'floor', plan.index, 'creature', this.seq++), giftAtSeat);
-    const entry: DeityEntry = { deity, actor, def, marks: new HitMarks(holder, def.hits), seen: 0, bloom: new GoldBloom(holder), ward: new WardView(this.root) };
+    const entry: DeityEntry = { deity, actor, def, marks: new HitMarks(holder, Math.ceil(def.hits / REFERENCE_ALLIANCE_FORCE)), seen: 0, bloom: new GoldBloom(holder), ward: new WardView(this.root) };
     deity.onWon = d => this.onWon?.(d, def.floor);
     this.deities.push(entry);
     this.byId.set(actor.id, entry);
@@ -199,7 +204,7 @@ export class SkyCreatures implements SkyCreaturesApi {
   }
 
   /** A touch on a creature: a warm positive one may count a hit (and leaves a gold mark); anything else puffs or does nothing. */
-  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
+  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind, force = REFERENCE_ALLIANCE_FORCE) {
     const m = this.minionById.get(id);
     if (m) {
       if (!m.actor.parked && m.actor.spawning <= 0) {
@@ -220,7 +225,7 @@ export class SkyCreatures implements SkyCreaturesApi {
       this.bloomAt(e, p);
     }
     e.deity.markShot();
-    e.deity.touch(polarity, warm, p, kind);
+    e.deity.touch(polarity, warm, p, kind, force);
     const a = e.actor;
     if (polarity === 'negative') { if (!a.parked) e.ward.hit(a, e.deity.blockPoint); return; }
     if (a.hits > e.seen) {
@@ -229,6 +234,67 @@ export class SkyCreatures implements SkyCreaturesApi {
       e.marks.add(inside ? { x: 0, y: a.body.h / 2, z: 0 } : { x: p.x - a.body.x, y: p.y - a.body.y, z: p.z - a.body.z });
       e.seen = a.hits;
     }
+  }
+
+  private victoryEnvelope(e: DeityEntry): VictoryEnvelope {
+    if (!e.victoryEnvelope) {
+      const parts = this.view.parts(e.actor.id);
+      if (parts) e.def.model.progress(parts, 1, e.deity);
+      e.victoryEnvelope = this.view.envelope(e.actor.id) ?? {radius:e.actor.body.hw+.25,bottom:-.18,top:e.actor.body.h+.25};
+    }
+    return e.victoryEnvelope;
+  }
+
+  beginVictory(actor: SkyActor): Vec3 | null {
+    const e = this.byId.get(actor.id);
+    if (!e?.deity.won) return null;
+    const player = this.host.player(), shape = this.victoryEnvelope(e);
+    const solid = (x:number,y:number,z:number)=>this.host.world().solid(x,y,z);
+    const at = frontalVictoryPose(solid,player.eye,player.aim,shape);
+    if (!at) return null;
+    const b = actor.body;
+    this.host.fx('shimmer',b.x,b.y+b.h/2,b.z,12);
+    this.host.bar(null);
+    e.presenting = true;
+    e.deity.pinVictory(at);
+    this.presentVictory(actor,0);
+    this.host.fx('gold',at.x,at.y+b.h/2,at.z,12);
+    return {x:at.x,y:at.y+(shape.bottom+shape.top)/2,z:at.z};
+  }
+
+  presentVictory(actor: SkyActor, dt: number, scale = 1) {
+    const e = this.byId.get(actor.id);
+    if (!e?.presenting) return;
+    e.deity.update(dt);
+    const parts = this.view.parts(actor.id);
+    if (parts) e.def.model.progress(parts,1,e.deity);
+    e.bloom.update(dt);
+    this.view.update(dt,[actor],this.frosted);
+    this.view.visualScale(actor.id,scale*(actor.scale??1));
+  }
+
+  finishVictory(actor: SkyActor) {
+    const e=this.byId.get(actor.id);
+    if (!e?.presenting) return;
+    const b=actor.body;
+    this.host.fx('shimmer',b.x,b.y+b.h/2,b.z,16);
+    e.presenting=false;
+    this.settleVictory(e,true);
+    this.view.update(0,[actor],this.frosted);
+  }
+
+  private settleVictory(e: DeityEntry, force = false) {
+    if (!this.host.victory || e.presenting || !e.deity.won) return;
+    const now=this.host.time();
+    if (!force && (e.victoryCheck??-Infinity)>now) return;
+    const first=e.victoryCheck===undefined;
+    e.victoryCheck=now+.5;
+    const shape=this.victoryEnvelope(e), b=e.actor.body;
+    const solid=(x:number,y:number,z:number)=>this.host.world().solid(x,y,z);
+    if (!force && !first && clearVictoryPose(solid,b,shape)) return;
+    const at=settledVictoryPose(solid,e.deity.floorPlan,shape,e.def.hover??0,this.host.player().eye);
+    if (at) e.deity.pinVictory(at);
+    else if (clearVictoryPose(solid,b,shape)) e.deity.pinVictory(b);
   }
 
   private bloomAt(e: DeityEntry, p: Vec3) {
@@ -273,6 +339,7 @@ export class SkyCreatures implements SkyCreaturesApi {
       e.ward.update(dt, e.actor);
       if (!on) continue;
       e.deity.update(dt);
+      this.settleVictory(e);
       e.bloom.update(dt);
       progress = { name: `sky.deity.${e.actor.animal}`, hits: e.actor.hits, target: e.def.hits };
       const parts = this.view.parts(e.actor.id);

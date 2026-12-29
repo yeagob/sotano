@@ -223,6 +223,61 @@ async function roundTrip(g: GameT): Promise<{ h: GameT; first: RunSnapshot; seco
   return { h, first, second };
 }
 
+describe('Irimi is unique in a restored run (#1346)', () => {
+  it.each(['continue', 'import'] as const)('restores legacy duplicates as one Irimi on %s and refuses another pickup', { timeout: 60000 }, async origin => {
+    const { Game } = await import('../src/game/game');
+    const g = await calmGame();
+    expect(g.grant('irimi')).toBe(true);
+    expect(g.grant('wall-jump')).toBe(true);
+    expect(g.grant('irimi')).toBe(false);
+    const s = g.snapshot(1000)!;
+    s.practices.items.push('irimi', 'irimi');
+    s.practices.pools.taken = s.practices.pools.taken.filter(id => id !== 'irimi');
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    const autosave = new RunAutosave(new MemoryRunStore(), () => 1000);
+    await autosave.open();
+    expect(await resumeSaved(decodeRunSnapshot(encodeRunSnapshot(s))!, { game: h, autosave, origin, runUnderWay: false })).toEqual({ ok: true });
+    expect(h.inventory.copyCount('irimi')).toBe(1);
+    expect(h.inventory.has('wall-jump')).toBe(true);
+    expect(h.inventory.stats.get('dash')).toBe(1);
+    expect((h as Any).pools.isTaken('irimi')).toBe(true);
+    const item = h.inventory.items.find(i => i.def.id === 'irimi')!.def;
+    const b = h.player.body;
+    const pickup = h.pickups.add('item', b.x, b.y, b.z, h.room, item);
+    expect((h as Any).absorbPickup(pickup)).toBe(false);
+    expect(h.inventory.copyCount('irimi')).toBe(1);
+    expect(h.grant('irimi')).toBe(false);
+    expect(h.snapshot(1000)!.practices.items).toEqual(['irimi', 'wall-jump']);
+  });
+});
+
+describe('legacy Rapport charge on a whole Game load (#1352)', () => {
+  it.each(['continue', 'import'] as const)('preserves a full legacy charge on %s and a new stage three on resave', { timeout: 120000 }, async origin => {
+    const { Game } = await import('../src/game/game');
+    const g = await calmGame();
+    expect(g.grant('rapport')).toBe(true);
+    const legacy = g.snapshot(1000)!;
+    legacy.player.hand = [MAT.brick, MAT.stone];
+    legacy.player.handCharges = [-3, 3];
+    delete legacy.player.handChargeVersion;
+    const parsed = decodeRunSnapshot(encodeRunSnapshot(legacy))!;
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    const autosave = new RunAutosave(new MemoryRunStore(), () => 1000);
+    await autosave.open();
+    expect(await resumeSaved(parsed, { game: h, autosave, origin, runUnderWay: false })).toEqual({ ok: true });
+    expect(h.player.chargeAt(0)).toBe(-4);
+    expect(h.player.chargeAt(1)).toBe(4);
+    expect(h.player.hand).toEqual(legacy.player.hand);
+    expect(h.snapshot(1000)!.player.handChargeVersion).toBe(2);
+    h.player.restoreHandCharges([-3, 4]);
+    const current = decodeRunSnapshot(encodeRunSnapshot(h.snapshot(1000)!))!;
+    expect(current.player.handCharges).toEqual([-3, 4]);
+    expect(current.player.handChargeVersion).toBe(2);
+    expect(current.header.genVersion).toBe(legacy.header.genVersion);
+    expect(current.world).toEqual(legacy.world);
+  });
+});
+
 describe('recovery of an embedded saved player (#1338)', () => {
   it.each(['continue', 'import'] as const)('uses the first free supported height on %s and preserves edits and inventory', { timeout: 60000 }, async origin => {
     const { Game } = await import('../src/game/game');
@@ -678,6 +733,47 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     (g as Any).lavaSpent = 1.75;
     const { h } = await roundTrip(g);
     expect((h as Any).lavaSpent).toBe(1.75);
+  });
+
+  it.each(['continue', 'import'] as const)('Affirmation preserves its global successful-copy cooldown upon %s', T, async origin => {
+    const { Game } = await import('../src/game/game');
+    const g = await calmGame(), x = g as Any;
+    expect(g.grant('affirmation')).toBe(true);
+    expect(g.grant('rapport')).toBe(true);
+    expect(g.grant('irimi')).toBe(true);
+    const r = x.rooms.get(x.room);
+    expect(r).toBeDefined();
+    let placed = false;
+    for (let z = r.z0; z < r.z0 + r.d && !placed; z++) for (let cx = r.x0; cx < r.x0 + r.w && !placed; cx++) {
+      placed = x.placeItemBlock(cx, r.y0, z, MAT.stone, 'affirmation');
+    }
+    expect(placed).toBe(true);
+    x.time += 0.25;
+    expect(x.affirmationCooldownPart()).toEqual({ affirmationCooldownMs: 750 });
+    g.player.hand = [MAT.brick, MAT.stone];
+    g.player.restoreHandCharges([-3, 4]);
+    const first = g.snapshot(1000)!;
+    first.practices.items.push('irimi');
+    expect(first.player.affirmationCooldownMs).toBe(750);
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    const autosave = new RunAutosave(new MemoryRunStore(), () => 1000);
+    await autosave.open();
+    expect(await resumeSaved(decodeRunSnapshot(encodeRunSnapshot(first))!, { game: h, autosave, origin, runUnderWay: false })).toEqual({ ok: true });
+    expect(h.snapshot(1000)!.player.affirmationCooldownMs).toBe(750);
+    expect(h.inventory.copyCount('irimi')).toBe(1);
+    expect(h.player.chargeAt(0)).toBe(-3);
+    expect(h.player.chargeAt(1)).toBe(4);
+    expect(h.snapshot(1000)!.player.handChargeVersion).toBe(2);
+    const hx = h as Any, resumedAt = hx.time;
+    expect(hx.affirmationCooldownPart()).toEqual({ affirmationCooldownMs: 750 });
+    hx.time = resumedAt + 0.749;
+    expect(hx.affirmationCooldownPart()).toEqual({ affirmationCooldownMs: 1 });
+    hx.time = resumedAt + 0.75;
+    expect(hx.affirmationCooldownPart()).toEqual({});
+    const legacy = structuredClone(first);
+    delete legacy.player.affirmationCooldownMs;
+    expect(h.resume(decodeRunSnapshot(encodeRunSnapshot(legacy))!)).toEqual({ ok: true });
+    expect(hx.affirmationCooldownPart()).toEqual({});
   });
 
   it('phase: a Lucid Dream is not saved, and the resumed game has no phase', T, async () => {

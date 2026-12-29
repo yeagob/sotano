@@ -567,7 +567,7 @@ export interface DeityApi extends DeitySignals {
   readonly stage: Stage;
   readonly won: boolean;
   update(dt: number): void;
-  touch(polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind): void;
+  touch(polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind, force?: number): void;
   onWon: ((d: SkyActor) => void) | null;
   readonly targeted: boolean;
   readonly frozen: number;
@@ -920,6 +920,7 @@ export interface SkyHost {
   expel(): void;
   toast(key: MessageKey, params?: Params): void;
   card(name: MessageKey, lines: readonly MessageKey[]): void;
+  victory?(actor: SkyActor, name: MessageKey, lines: readonly MessageKey[]): void;
   /** The active deity's alliance meter, not a measure of health. */
   bar(b: { name: MessageKey; hits: number; target: number } | null): void;
   /** The HUD's place label. */
@@ -950,5 +951,5 @@ export interface TouchProvider {
   shieldCross?(a: Vec3, b: Vec3): { id: number; t: number } | null;
   shieldTargets?(): readonly TouchTarget[];
   contact?(id: number, from: Vec3): Vec3 | null;
-  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind): void;
+  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind, force?: number): void;
 }

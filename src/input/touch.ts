@@ -8,9 +8,9 @@ import { onDeviceChange, type Input } from './input';
 import type { Game } from '../game/game';
 import type { Polarity } from '../combat/polarity';
 import { intentPowerLevel } from '../combat/intents';
-import { swipeDir } from './gestures';
+import { dashDirectionHeld, swipeDir, SWIPE_PX, type DashDir } from './gestures';
 import { sizePx, slotFor, slotStyle, SLOT, TouchPresence, touchLayerShown, type TouchSlot } from './touch-layout';
-import { bodyChoice, bodyDashDir, bodyShown, useButtonHooks, type BodyChoice } from './context-button';
+import { bodyChoice, bodyDashDir, bodyShown, useButtonHooks, BODY_MOVING, type BodyChoice } from './context-button';
 import { ITEM_BY_ID } from '../content/items';
 import { intentGlyph } from '../content/hud-icons';
 
@@ -136,7 +136,7 @@ export function paintKey(p: { hand: number; bombs: number; items: number; polari
  *  rope out (a tap cuts, a hold reels in). */
 export type UseHook = 'off' | 'hook' | 'cut';
 
-interface Track { kind: 'stick' | 'look' | 'button' | 'slot' | 'body' | 'hook'; action?: Action; slot?: number; x: number; y: number; ox: number; oy: number; t: number; swipe?: boolean; crouch?: boolean }
+interface Track { kind: 'stick' | 'look' | 'button' | 'slot' | 'body' | 'hook' | 'dashSwipe'; dashDir?: DashDir; action?: Action; slot?: number; x: number; y: number; ox: number; oy: number; t: number; swipe?: boolean; crouch?: boolean }
 
 import { KAIROS_CHARGES } from '../game/kairos';
 const PAD_ACTIONS = BINDINGS.filter(b => (b.touch.control === 'button' || b.touch.control === 'systemButton') && !b.touch.shared);
@@ -235,7 +235,7 @@ export class TouchControls {
       const t = performance.now();
       inp.touchPressed.add('confirm');
       if (!btn && (tc.target as HTMLElement | null)?.closest?.('[data-body]')) {
-        this.pressBody();
+        this.pressBody(tc.identifier);
         this.tracks.set(tc.identifier, { kind: 'body', x, y, ox: x, oy: y, t });
         continue;
       }
@@ -272,7 +272,7 @@ export class TouchControls {
    * A look drag that may be a dash swipe. The look it already turned is taken back on recognition, so a
    * swipe never turns the view; a drag that is not a swipe keeps the look it made.
    */
-  private checkSwipe(tr: Track, x: number, y: number) {
+  private checkSwipe(tr: Track, x: number, y: number, id: number) {
     const dir = swipeDir(x - tr.ox, y - tr.oy, (performance.now() - tr.t) / 1000);
     if (tr.crouch) {
       // the crouch swipe is a downward stroke only; it toggles the crouch and takes its look back
@@ -287,6 +287,8 @@ export class TouchControls {
     if (dir) {
       this.input.touchLook(-(x - tr.ox), -(y - tr.oy));
       this.input.gesture('dash', dir, 'touch');
+      this.input.touchDashHeld = { id, dir, stick: false };
+      tr.kind = 'dashSwipe'; tr.dashDir = dir;
       tr.swipe = false;
     } else if (performance.now() - tr.t > 250) tr.swipe = false;
   }
@@ -312,10 +314,12 @@ export class TouchControls {
         this.input.touchMove.x = dx / r * k;
         this.input.touchMove.y = -dy / r * k;
         this.placeStick(tr.ox, tr.oy, dx, dy);
+      } else if (tr.kind === 'dashSwipe') {
+        if (this.input.touchDashHeld?.id === tc.identifier && tr.dashDir && !dashDirectionHeld(tr.dashDir, (x-tr.ox)/SWIPE_PX, (tr.oy-y)/SWIPE_PX)) this.input.touchDashHeld = null;
       } else if ((tr.kind === 'look' && !pair) || tr.action === 'cast') {
         // a pinching finger only moves its own spread (the pair above): the view stays where it is
         this.input.touchLook(x - tr.x, y - tr.y);
-        if (tr.swipe || tr.crouch) this.checkSwipe(tr, x, y);
+        if (tr.swipe || tr.crouch) this.checkSwipe(tr, x, y, tc.identifier);
       }
       tr.x = x; tr.y = y;
     }
@@ -355,7 +359,9 @@ export class TouchControls {
     for (const tc of e.changedTouches) {
       const tr = this.tracks.get(tc.identifier);
       this.tracks.delete(tc.identifier);
+      if (this.input.touchDashHeld?.id === tc.identifier) this.input.touchDashHeld = null;
       if (!tr) continue;
+      if (tr.kind === 'dashSwipe') continue;
       if (tr.kind === 'body') {
         if (![...this.tracks.values()].some(o => o.kind === 'body')) this.body.classList.remove('on');
         continue;
@@ -408,12 +414,16 @@ export class TouchControls {
   }
 
   /** A press of the body button: it kneels, stands or dashes, whichever applies at this moment. */
-  private pressBody() {
+  private pressBody(id: number) {
     const choice = this.bodyNow();
     if (!choice) return;
     this.body.classList.add('on');
-    if (choice === 'dash') this.input.gesture('dash', bodyDashDir(this.input.touchMove.x, this.input.touchMove.y), 'touch');
-    else this.input.toggleCrouch();
+    if (choice === 'dash') {
+      const {x,y} = this.input.touchMove;
+      const dir = bodyDashDir(x,y);
+      this.input.touchDashHeld = { id, dir, stick: Math.hypot(x,y) >= BODY_MOVING };
+      this.input.gesture('dash', dir, 'touch');
+    } else this.input.toggleCrouch();
   }
 
   /** The body button exists only while a practice gives the crouch or the dash, or while seated on a tame worm's head
@@ -425,7 +435,10 @@ export class TouchControls {
     const show = bodyShown({ ...this.bodyStats, crouched: false });
     this.body.hidden = !show;
     if (!show) {
-      for (const [id, tr] of this.tracks) if (tr.kind === 'body') this.tracks.delete(id);
+      for (const [id, tr] of this.tracks) if (tr.kind === 'body') {
+        this.tracks.delete(id);
+        if (this.input.touchDashHeld?.id === id) this.input.touchDashHeld = null;
+      }
       this.body.classList.remove('on');
       return;
     }
@@ -458,6 +471,7 @@ export class TouchControls {
   clear() {
     this.tracks.clear();
     this.input.touchHeld.clear();
+    this.input.touchDashHeld = null;
     this.input.hookTouch.held = false;
     this.releaseStick();
     for (const el of this.buttons.values()) el.classList.remove('on');

@@ -378,7 +378,7 @@ describe('minions', () => {
       const deityActor = minionAt(6, 2, 20, 1.8, 90);
       const deity = {
         actor: deityActor, won: false, stage: 0,
-        def: { ally: { act: 'sit', every: 1, cap: 2, calm } },
+        def: { ally: { act: 'sit', every: 1, cap: 30, calm } },
         touch: () => { touched++; }, update() {}, onWon: null,
       } as unknown as DeityApi;
       const a = minionAt(5.5, 2, 20.5);
@@ -387,7 +387,7 @@ describe('minions', () => {
       for (let t = 0; t < 10; t += DT) mn.update(DT, deity, []);
       expect(a.state).toBe(ALLY);
       expect(touched).toBe(calm ? 0 : 2);
-      expect(helpedHits(deity)).toBe(calm ? 0 : 2);
+      expect(helpedHits(deity)).toBe(calm ? 0 : 30);
     }
   });
 

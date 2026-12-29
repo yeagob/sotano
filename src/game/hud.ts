@@ -92,7 +92,7 @@ export type CardLine = MessageKey | (() => string);
 /** A Presence card with the listening option (issue #470, the Elder): its text is revealed letter by letter, and it has two
  *  buttons, Stop listening (always) and Continue listening (enabled after ELDER_CONTINUE_MS). `text` gives the message. */
 interface ListenSpec { text: () => string }
-interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void; low?: boolean; listen?: ListenSpec }
+interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void; low?: boolean; deity?: boolean; listen?: ListenSpec }
 /** A heart's name in the toll window, with its quarters when it is not whole (the window's tiles show them). */
 const tollHeartLabel = (name: string, quarters: number) => (quarters >= 4 ? name : t('toll.heartPart', { name, q: quarters }));
 
@@ -166,6 +166,9 @@ export class Hud {
   private spiritRing = createSpiritRing();
   private spiritNum = $('spirit-num');
   private spiritShown = -1;
+  private spiritRefillFrom = 100;
+  private spiritRefillAt = -Infinity;
+  private spiritRefillLabel = $('spirit-refilled');
   private breathEl = $('breath');
   private breathKey = '';
   private bombsEl = $('bombs');
@@ -528,6 +531,7 @@ export class Hud {
     const name = t('hud.spirit');
     this.spiritNum.setAttribute('aria-label', name);
     this.spiritNum.title = name;
+    if (!this.spiritRefillLabel.hidden) this.spiritRefillLabel.textContent = t('hud.spiritRestored');
   }
 
   private applyDevice(d: Device) {
@@ -1047,10 +1051,14 @@ export class Hud {
       this.starEl.classList.toggle('on', star);
     }
     // spirit: only in the sky; the outline slides (CSS) to the new length, and the number is whole
-    const sky = g.inSky;
+    const sky = g.inSky, age = (performance.now() - this.spiritRefillAt) / 1000;
+    const refill = !sky && !p.dead && age < 1.8;
     this.heartsRow.classList.toggle('sky', sky);
-    if (sky) {
-      const spirit = Math.round(g.spiritNow);
+    this.heartsRow.classList.toggle('spirit-refill', refill);
+    this.spiritRefillLabel.hidden = !refill;
+    if (sky || refill) {
+      const progress = refill && !prefersReducedMotion() ? Math.max(0, Math.min(1, age / 0.65)) : 1;
+      const spirit = Math.round(refill ? this.spiritRefillFrom + (g.spiritNow - this.spiritRefillFrom) * progress : g.spiritNow);
       if (spirit !== this.spiritShown) {
         this.spiritShown = spirit;
         paintSpiritRing(this.spiritRing, spirit);
@@ -1538,8 +1546,8 @@ export class Hud {
     }).catch(() => { if (isCurrent()) { button.textContent = t('panel.shareError'); } });
   }
 
-  presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void, low = false) {
-    this.openCard({ nameKey, lineKeys, params, kicker, onRead, low });
+  presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void, low = false, deity = false) {
+    this.openCard({ nameKey, lineKeys, params, kicker, onRead, low, deity });
   }
 
   /**
@@ -1556,6 +1564,8 @@ export class Hud {
   }
 
   /** The listening card is on screen (its buttons, not the card, answer the player). */
+  get deityCardOpen(): boolean { return this.bannerOpen && this.lastCard?.deity === true; }
+
   get listenOpen(): boolean { return this.bannerOpen && this.lastCard?.listen !== undefined; }
 
   /** "Continue listening" is enabled on the card on screen. */
@@ -1568,6 +1578,12 @@ export class Hud {
     this.lastCard = card;
     this.clearPresenceOfferState();
     if (card.low) this.bannerEl.dataset.low = 'true';
+    if (card.deity) {
+      this.bannerEl.dataset.deity = 'true';
+      this.bannerEl.setAttribute('role','dialog');
+      this.bannerEl.setAttribute('aria-modal','true');
+      this.bannerEl.setAttribute('aria-label',t(card.nameKey));
+    }
     this.renderCard(card);
     this.bannerEl.classList.remove('show');
     void this.bannerEl.offsetWidth;
@@ -1613,7 +1629,7 @@ export class Hud {
     const body = c.listen
       ? this.listenMarkup()
       : c.lineKeys.map(k => `<span>${typeof k === 'function' ? esc(k()) : th(k, params)}</span>`).join('') +
-        `<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p>`;
+        (c.deity ? `<button type="button" class="dismiss deity-continue" data-act="deity-continue">${th(forDevice('banner.continue', activeDevice()))}</button>` : `<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p>`);
     this.bannerEl.innerHTML =
       `<div class="ribbon slate"><div>${c.kicker ? `<em class="kicker">${th(c.kicker)}</em>` : ''}<b>${th(c.nameKey)}</b>` +
       body + '</div></div>';
@@ -1746,8 +1762,10 @@ export class Hud {
     delete this.bannerEl.dataset.bookPanel;
     delete this.bannerEl.dataset.listen;
     delete this.bannerEl.dataset.low;
+    delete this.bannerEl.dataset.deity;
     this.bannerEl.removeAttribute('role');
     this.bannerEl.removeAttribute('aria-modal');
+    this.bannerEl.removeAttribute('aria-label');
     this.bannerEl.removeAttribute('aria-labelledby');
     this.bannerEl.removeAttribute('aria-describedby');
   }
@@ -1979,6 +1997,20 @@ export class Hud {
   shakeAmount() { return this.shakeT > 0 ? Math.min(0.25, this.shakeT * 0.6) : 0; }
 
   /** A short notice that fades: a message key, in the player's language. */
+  showSpiritRefill(from: number) {
+    this.spiritRefillFrom = from;
+    this.spiritRefillAt = performance.now();
+    this.spiritRefillLabel.hidden = false;
+    this.spiritRefillLabel.textContent = t('hud.spiritRestored');
+  }
+
+  clearSpiritRefill() {
+    this.spiritRefillAt = -Infinity;
+    this.heartsRow.classList.remove('spirit-refill');
+    this.spiritRefillLabel.hidden = true;
+    this.spiritRefillLabel.textContent = '';
+  }
+
   toast(key: MessageKey, params?: Params) { this.showToast(t(key, params)); }
 
   polarityHint(params: Params, marked: boolean) {

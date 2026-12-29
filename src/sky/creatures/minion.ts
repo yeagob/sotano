@@ -22,6 +22,7 @@ import {
   type MinionCtx, type MinionDef, type MinionRule, type Place, type SkyActor, type SkyFloorPlan, type SkyHost, type Vec3,
 } from '../types';
 import { arrived } from './gaits';
+import { REFERENCE_ALLIANCE_FORCE } from './alliance-force';
 
 /** Seconds without reaching its graph target before the stuck guard acts. */
 export const STUCK = 6;
@@ -236,8 +237,9 @@ export class Minion implements MinionApi {
     }
     const added = helpedHits(d);
     if (added >= at.cap) return;
-    HELPED.set(d, added + 1);
-    d.touch('positive', true, p, 'intent');
+    const force = Math.min(REFERENCE_ALLIANCE_FORCE, at.cap - added);
+    HELPED.set(d, added + force);
+    d.touch('positive', true, p, 'intent', force);
   }
 
   private turn() {

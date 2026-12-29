@@ -9,7 +9,7 @@ import { Rng } from '../src/core/rng';
 import { BASE_STATS, STAT_LIMITS, StatSheet, computeStats, type StatName } from '../src/core/stats';
 import { createBus, type GameBus } from '../src/game/events';
 import { Inventory } from '../src/items/inventory';
-import { duplicateChoices, duplicatePractice, isDuplicable, ItemPools } from '../src/items/pool';
+import { choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, ItemPools } from '../src/items/pool';
 import { defineItem, isStackable, type HostApi, type ItemDef, type SynergyDef } from '../src/items/types';
 
 const T = { quality: 0 as const, icon: { rows: [], palette: {} }, effect: 'test', inspiredBy: 'test' };
@@ -71,7 +71,7 @@ describe('the pool rule', () => {
   });
 });
 
-it.each(['affirmation', 'balasana', 'art-of-nourishment'])('keeps %s unique through inventory grants, treasure draws, duplication and restore', id => {
+it.each(['affirmation', 'balasana', 'art-of-nourishment', 'irimi'])('keeps %s unique through inventory grants, treasure draws, duplication and restore', id => {
   const item = ITEM_BY_ID.get(id)!;
   const fallback = practice('fallback');
   const { inv } = setup([item, fallback], []);
@@ -87,6 +87,32 @@ it.each(['affirmation', 'balasana', 'art-of-nourishment'])('keeps %s unique thro
   expect(inv.gain(item.id)).toBeNull();
   inv.restore([item.id, item.id]);
   expect(inv.items.map(i => i.def.id)).toEqual([item.id]);
+});
+
+it('cannot draw or duplicate Irimi when it is already held, even with no untaken pool entries', () => {
+  const irimi = ITEM_BY_ID.get('irimi')!;
+  const fallback = practice('fallback');
+  const { inv, stats } = setup([irimi, fallback], []);
+  const pools = new ItemPools([irimi, fallback]);
+  expect(choiceOffers([irimi], inv, pools, 4)).toEqual(['irimi']);
+  expect(gainChosen(inv, pools, irimi.id)).not.toBeNull();
+  expect(stats.get('dash')).toBe(1);
+  expect(choiceOffers([irimi], inv, pools, 4)).toEqual([]);
+  expect(gainChosen(inv, pools, irimi.id)).toBeNull();
+  pools.remove(fallback.id);
+  expect(pools.drawRuntime('treasure', new Rng(0))).toBe(fallback.id);
+  expect(pools.drawRoots(new Rng(0), undefined, new Set())).toBe(fallback.id);
+  expect(pools.drawAmong([irimi.id], new Rng(0))).toBeUndefined();
+  expect(pools.drawFrom('treasure', new Rng(0))).toBeUndefined();
+  expect(pools.drawAgain('treasure', new Rng(0), fallback.id)).toBeNull();
+  expect(inv.statsWithCopies(irimi.id, 2)).toBeNull();
+  inv.restore([irimi.id, fallback.id, irimi.id, irimi.id], true);
+  pools.reconcileHeld(inv.items.map(i => i.def));
+  expect(inv.serialize()).toEqual([irimi.id, fallback.id]);
+  expect(stats.get('dash')).toBe(1);
+  expect(pools.isTaken(irimi.id)).toBe(true);
+  expect(duplicateChoices(inv)).not.toContain(irimi.id);
+  expect(duplicatePractice(inv, irimi.id)).toBeNull();
 });
 
 describe('copies and multipliers', () => {

@@ -28,7 +28,7 @@ export { HORSE_DEITY_PARTS, poseHorse, restPose, type HorsePose } from './horse-
 
 // ───────────────────────── targets (HORSE.md B2, B3, B3b, B4, B9) ─────────────────────────
 
-export const HORSE_HITS = 3840;
+export const HORSE_HITS = 57600;
 export const HIT_STARTLE = 4;
 export const DODGE_NEAR = 6;
 export const DODGE_FAR = 11;

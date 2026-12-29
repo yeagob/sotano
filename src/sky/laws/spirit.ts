@@ -25,6 +25,7 @@ export class SpiritLaw implements SpiritApi {
   private falls = 0;
   /** The fall owed for the current zero, not yet taken by the host. */
   private owed: Rng | null = null;
+  private fallSent = false;
 
   constructor(private readonly host: SkyHost) {}
 
@@ -58,14 +59,14 @@ export class SpiritLaw implements SpiritApi {
 
   private land(n: number): void {
     this.host.drainSpirit(n);
-    if (this.host.spirit() <= 0 && !this.owed) this.owed = this.host.fork('sky', 'underground', this.falls++);
     this.settleFall();
   }
 
   /** Sends the owed fall when the host takes it. Spirit above zero again means the zero is over, and nothing is owed. */
   private settleFall(): void {
-    if (!this.owed) return;
-    if (this.host.spirit() > 0) { this.owed = null; return; }
-    if (this.host.sendUnderground(UNDERGROUND_FLOORS, this.owed)) this.owed = null;
+    if (this.host.spirit() > 0) { this.owed = null; this.fallSent = false; return; }
+    if (this.fallSent) return;
+    this.owed ??= this.host.fork('sky', 'underground', this.falls++);
+    if (this.host.sendUnderground(UNDERGROUND_FLOORS, this.owed)) { this.owed = null; this.fallSent = true; }
   }
 }

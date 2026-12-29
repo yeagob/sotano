@@ -69,21 +69,21 @@ export class TouchRouter {
   }
 
   /** The touch goes to the provider that owns the id; an id nobody owns is ignored. */
-  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind): void {
+  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind, force?: number): void {
     for (const q of this.providers) {
       if (!q.owns(id)) continue;
-      q.touch(id, polarity, warm, p, kind);
+      q.touch(id, polarity, warm, p, kind, force);
       return;
     }
   }
 
   /** A shot or a stroke: the touch lands at the body centre of a routed id. False when the id is not routed. */
-  touchBody(id: number, polarity: Polarity, warm: boolean, kind: DamageKind, from?: Vec3): boolean {
+  touchBody(id: number, polarity: Polarity, warm: boolean, kind: DamageKind, from?: Vec3, force?: number): boolean {
     const b = this.box(id);
     if (!b) return false;
     let at: Vec3 | null = null;
     if (from) for (const p of this.providers) if (p.owns(id)) at = p.contact?.(id, from) ?? null;
-    this.touch(id, polarity, warm, at ?? { x: b.x, y: b.y + b.h / 2, z: b.z }, kind);
+    this.touch(id, polarity, warm, at ?? { x: b.x, y: b.y + b.h / 2, z: b.z }, kind, force);
     return true;
   }
 

@@ -168,3 +168,5 @@ Active potion entries carry optional `seconds` and `totalSeconds`; the old `room
 - 2026-12-10: each run's boss room has optional `allyThisRun`, absent in old saves, recording authentic conversion/reaffirmation for that floor. Reversion clears it; global dispositions and achievements never infer it.
 
 - 2026-12-23 (#1223): optional v3 `openedRecipeBooks` is the union of actual first visits to Recipes/Nourishment. Profile-only, independent of discovery and completion; retained by reset and export/import. No run save, generation or version changes.
+
+- 2026-12-29 (#1351): the run snapshot's optional player field `affirmationCooldownMs` keeps 1–1000 milliseconds of remaining simulation-time cooldown. Ordinary saves and Ego checkpoints write the live remainder; an absent field is ready. Continue and import restore the interval without counting offline time. No run, meta or generation version bump.
