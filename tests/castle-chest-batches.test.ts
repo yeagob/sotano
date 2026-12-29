@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { Chests, OPEN_TIME } from '../src/entities/chests';
 import { buildChest, disposeChest, type ChestModel } from '../src/render/chest-model';
+
+const flags = vi.hoisted(() => ({ qualityParity: false }));
+vi.mock('../src/render/quality-flags', () => flags);
 
 // The chest's plank textures and glows need a canvas; the test only reads mesh geometry.
 (globalThis as { document?: unknown }).document ??= {
@@ -81,14 +84,24 @@ describe('Diamond Castle chest batches', () => {
     });
   }
 
-  it('only batches castle chests and preserves costs, glint, lid, lock and removal', () => {
+  it.each([false, true])('keeps castle batches and only extends batching under parity=%s', parity => {
+    flags.qualityParity = parity;
     const scene = new THREE.Scene();
     const chests = new Chests(scene);
     const spec = { x: 1, y: 1, z: 1, keys: 1 as const, item: null, room: -1 };
     const diamond = chests.add({ ...spec, outerId: 'desert:gallery-0' }, Math.PI / 2);
     const diamond2 = chests.add({ ...spec, keys: 3, outerId: 'desert:outer-0' }, 0, true);
     const ice = chests.add({ ...spec, outerId: 'ice:test' }, 0);
-    expect(draws(rigidMeshes(ice.model))).toBe(53);
+    const dungeon = chests.add(spec, 0);
+    const guarded = chests.add({ ...spec, keys: 0, guard: true, item: 'kaizen' }, 0);
+    expect(draws(rigidMeshes(ice.model))).toBe(parity ? 7 : 53);
+    expect(draws(rigidMeshes(dungeon.model))).toBe(parity ? 7 : 53);
+    expect(guarded.holes).toHaveLength(1);
+    expect(draws(rigidMeshes(guarded.model))).toBe(parity ? 8 : 55);
+    if (parity) {
+      expect(rigidMeshes(ice.model)[0]!.geometry).toBe(rigidMeshes(diamond.model)[0]!.geometry);
+      expect(dungeon.holes[0]!.mat).not.toBe(diamond.holes[0]!.mat);
+    }
     expect(draws(rigidMeshes(diamond.model))).toBe(7);
     expect(rigidMeshes(diamond2.model)[0]!.geometry).toBe(rigidMeshes(diamond.model)[0]!.geometry);
     expect(diamond.model.root.rotation.y).toBeCloseTo(Math.PI / 2);
@@ -110,6 +123,8 @@ describe('Diamond Castle chest batches', () => {
     expect(diamond.model.root.parent).toBeNull();
     expect(rigidMeshes(diamond2.model)[0]!.geometry).toBe(shared);
     expect(disposed).toBe(false);
+    chests.remove(guarded);
+    chests.remove(dungeon);
     chests.remove(ice);
     chests.remove(diamond2);
   });

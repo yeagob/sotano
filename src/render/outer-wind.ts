@@ -1,5 +1,6 @@
 // The mountain borrows the Sky's slender wind strokes, not the force it applies to the body.
 import * as THREE from 'three';
+import { publishInstances } from './packed-instances';
 import { pal } from '../content/palette';
 import { hash3 } from '../core/rng';
 import { clamp01, smoothBand } from './outer-climate';
@@ -34,7 +35,7 @@ export class OuterWindView {
     root.add(this.mesh);
   }
 
-  update(eye: THREE.Vector3, seed: number, time: number, share: number, exposure: number, reduced: boolean, lightweight: boolean) {
+  update(eye: THREE.Vector3, seed: number, time: number, share: number, exposure: number, reduced: boolean, lightweight: boolean, limit?: number) {
     const strength = clamp01(share * exposure);
     this.mesh.visible = !reduced && strength > 0.008;
     if (!this.mesh.visible) return;
@@ -44,7 +45,8 @@ export class OuterWindView {
     const dx = Math.cos(wind), dz = -Math.sin(wind);
     let used = 0;
     const cap = lightweight ? VISIBLE_MAX / 2 : VISIBLE_MAX;
-    for (let i = 0; i < cap; i++) {
+    const stride = limit === 6 || limit === 12 ? Math.max(1, cap / limit) : 1;
+    for (let i = 0; i < cap; i += stride) {
       const t = time * 0.66 + i / cap, cycle = Math.floor(t), age = t - cycle;
       const x = (hash3(seed, i, cycle, 7) - 0.5) * 21 - dx * (0.50 - age) * 12;
       const y = (hash3(seed, i, cycle, 17) - 0.5) * 8.0;
@@ -56,8 +58,7 @@ export class OuterWindView {
         this.s.set(0.75 * k, 0.035 * Math.sqrt(k), 0.033 * Math.sqrt(k)));
       this.mesh.setMatrixAt(used++, this.m);
     }
-    this.mesh.count = used;
-    this.mesh.instanceMatrix.needsUpdate = true;
+    publishInstances(this.mesh, used);
   }
 
   hide() { this.mesh.visible = false; }

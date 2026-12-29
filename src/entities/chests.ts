@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { pal } from '../content/palette';
+import { qualityParity } from '../render/quality-flags';
 import { buildChest, disposeChest, type ChestModel } from '../render/chest-model';
 import type { ChestSpec } from '../world/floor';
 
@@ -31,8 +32,7 @@ export class Chests {
     // a guarded chest keeps its padlock (one keyhole) but no key ever fits it
     const model = buildChest({
       keys: spec.guard ? 1 : spec.keys, practice: spec.item !== null,
-      // Diamond Castle's dense keyed galleries are the measured case; other chests keep their original draws.
-      batchShell: spec.outerId?.startsWith('desert:') ?? false,
+      batchShell: qualityParity || spec.outerId?.startsWith('desert:') === true,
     });
     model.root.position.set(spec.x + 0.5, spec.y, spec.z + 0.5);
     model.root.rotation.y = facing;
