@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { RunRandom } from '../src/core/rng';
 import { ENEMIES, ENEMY_BY_ID } from '../src/content/enemies';
+import { prismaDesign } from '../src/content/prisma';
 import { PALETTE, pal } from '../src/content/palette';
 import { ReleaseLog } from '../src/content/presences/mended';
 import { BOSS_BY_ID } from '../src/content/bosses';
@@ -12,7 +13,7 @@ import {
   tierStats, TIERS, type Tier,
 } from '../src/enemies/tiers';
 import { FlowField, type RoomArea } from '../src/enemies/flowfield';
-import { Enemies, type EnemyHost } from '../src/entities/enemies';
+import { Enemies, type EnemyHost, type View } from '../src/entities/enemies';
 import { leap } from '../src/enemies/behaviours';
 import type { Actor } from '../src/entities/actors';
 import { birthHp, type Enemy, type EnemyCtx } from '../src/enemies/types';
@@ -334,8 +335,21 @@ describe('the tier look (DECISIONS §14.6)', () => {
     expect(allyColor(allyColor(0x123456))).toBe(0x123456);
   });
 
-  it('an allied draw is the inverse of the hostile draw for every part, with a faint warm glow; the hostile draw is unchanged', () => {
-    const plain = { ...doubt, surface: undefined };
+  function renderedColors(v: View) {
+    const rendered = new Set(v.paints.map(p => p.mat.color.getHex()));
+    const color = new THREE.Color();
+    v.group.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const values = o.geometry.getAttribute('color');
+      if (!values) return;
+      for (let i = 0; i < values.count; i++) rendered.add(color.fromBufferAttribute(values, i).getHex());
+    });
+    return rendered;
+  }
+
+  it('keeps inversion and a faint warm glow for allies without a Prisma design', () => {
+    const plain = { ...doubt, id: 'plain-tier-fixture', surface: undefined };
+    expect(prismaDesign(plain.id)).toBeUndefined();
     for (const tier of TIERS) {
       const en = new Enemies(new THREE.Scene(), host());
       const e = en.spawn(plain, 1, 0, 3, 0, 3, 10, 1, 4, new Set(), tier);
@@ -344,22 +358,11 @@ describe('the tier look (DECISIONS §14.6)', () => {
       const v = en.viewOf(1)!;
       const model = tierModel(doubt, tier);
       en.update(1 / 60);
-      const renderedColors = () => {
-        const rendered = new Set(v.paints.map(p => p.mat.color.getHex()));
-        const color = new THREE.Color();
-        v.group.traverse(o => {
-          if (!(o instanceof THREE.Mesh)) return;
-          const values = o.geometry.getAttribute('color');
-          if (!values) return;
-          for (let i = 0; i < values.count; i++) rendered.add(color.fromBufferAttribute(values, i).getHex());
-        });
-        return rendered;
-      };
-      const hostile = renderedColors();
+      const hostile = renderedColors(v);
       expect(hostile).toEqual(new Set(model.map(p => p.color)));
       e.faction = 'self';
       en.update(1 / 60);
-      expect(renderedColors(), tier).toEqual(new Set([...hostile].map(allyColor)));
+      expect(renderedColors(v), tier).toEqual(new Set([...hostile].map(allyColor)));
       // an ally gives light with its whole body (owner, 2026-12-06): a faint warm glow, never more than FRIENDLY_GLOW
       for (const m of v.mats) {
         expect(m.emissive.r + m.emissive.g + m.emissive.b).toBeGreaterThan(0);
@@ -370,7 +373,30 @@ describe('the tier look (DECISIONS §14.6)', () => {
       expect(v.parts.get('tier')?.length ?? 0).toBe(tierMarks(doubt, tier).length);
       e.faction = 'projection';
       en.update(1 / 60);
-      expect(renderedColors()).toEqual(hostile);
+      expect(renderedColors(v)).toEqual(hostile);
+    }
+  });
+
+  it('keeps the original tier colours of a Prisma ally through damage', () => {
+    // Omit the 01L surface shading to compare the authored palette directly.
+    const plain = { ...doubt, surface: undefined };
+    const design = prismaDesign(plain.id)!;
+    for (const tier of TIERS) {
+      const en = new Enemies(new THREE.Scene(), host());
+      const e = en.spawn(plain, 1, 0, 3, 0, 3, 10, 1, 4, new Set(), tier);
+      e.spawning = 0;
+      e.faction = 'self';
+      e.spec = { ...plain, behaviour: { name: 'still', update: () => {} } };
+      const v = en.viewOf(1)!;
+      en.update(1 / 60);
+      const expected = new Set(tierModel({ ...plain, model: design.model }, tier).map(p => p.color));
+      for (const hp of [e.maxHp, e.maxHp * .3]) {
+        e.hp = hp;
+        for (let frame = 0; frame < 60; frame++) en.settle(e);
+        expect(v.prisma!.amount.value).toBeCloseTo(hp / e.maxHp);
+        expect(v.prisma!.form.group.visible, tier).toBe(true);
+        expect(renderedColors(v.prisma!.form), tier).toEqual(expected);
+      }
     }
   });
 

@@ -21,8 +21,12 @@ function clad(source: readonly ModelPart[], shades: Partial<Record<PalToken, Pal
 
 function smile(center: Texels, width: number, rise: number, ink: PalToken, joint?: string, yaw = 0): ModelPart[] {
   const [x, y, z] = center, co = Math.cos(yaw), si = Math.sin(yaw);
-  const piece = (u: number, v: number, w: number, h: number, roll = 0) =>
-    crystal([x + u * co, y + v, z - u * si], [w, h, 0.4], ink, [0, yaw, roll], joint);
+  // Step out along each mask's own normal, including the six turning faces.
+  const piece = (u: number, v: number, w: number, h: number, roll = 0) => {
+    const depth = roll ? .22 : 0;
+    return crystal([x + u * co + depth * si, y + v, z - u * si + depth * co],
+      [w, h, .55], ink, [0, yaw, roll], joint);
+  };
   return [
     piece(0, 0, width * 0.58, 0.68),
     piece(-width * 0.34, rise * 0.45, width * 0.38, 0.68, -Math.atan2(rise, width * 0.38)),
@@ -45,8 +49,8 @@ const grudgeShell = clad(grudge.model.map(p => p.rot && p.pos[1] === 9.5 * TX &&
   crystal([4.75, 13.25, -5.5], [3, 5.25, 3.25], 'ore.verdigris.hi', [0.16, 0.12, -0.31]),
   crystal([12.75, 10.1, 2.7], [3.4, 4.2, 3.5], 'ore.verdigris.base', [-0.28, 0.10, -0.35]),
   crystal([-13.25, 8.25, 3.5], [2.9, 5.1, 3.6], 'ore.verdigris.base', [-0.26, 0.03, 0.40]),
-  crystal([8.45, 21.5, -2.12], [1.32, 3.2, 0.72], 'ore.verdigris.hi', [0, 0, -0.35], 'sword'),
-  ...smile([0, 3.64, 13.99], 7.3, 0.92, 'ink.void'),
+  crystal([8.38, 21.71, -2.12], [1.03, 3.1, 0.72], 'ore.verdigris.hi', [0, 0, -0.35], 'sword'),
+  ...smile([0, 3.64, 13.94], 7.3, 0.92, 'ink.void'),
 ]);
 
 const oldRuleTablet = clad(oldRule.model.filter(p => !(p.inlay && p.pos[1] === 23.5 * TX)), {
@@ -58,10 +62,9 @@ const oldRuleTablet = clad(oldRule.model.filter(p => !(p.inlay && p.pos[1] === 2
   crystal([-4.4, 42.5, 1.55], [2.6, 5, 4.75], 'cold.body', [0, 0.07, 0.32]),
   crystal([1.2, 44.25, -0.9], [2.1, 4.75, 4.5], 'cold.rim', [-0.16, -0.08, -0.32]),
   crystal([-9.7, 12, 2.5], [2.4, 9.5, 3.5], 'mat.slate.base', [0, 0, -0.04]),
-  crystal([8.9, 11.5, 3.1], [1.4, 11.5, 2.7], 'cold.rim', [0, 0, 0.06]),
-  crystal([10.25, 36.3, 5.2], [1.6, 5.6, 2.1], 'cold.rim', [0, 0, 0.06], 'ruler'),
-  crystal([11.72, 18.5, 5.88], [0.8, 24.5, 0.65], 'cold.body', [0, 0, 0.06], 'ruler'),
-  ...smile([0, 23.3, 3.82], 6.2, 1.3, 'ink.void'),
+  crystal([10.41, 36.3, 5.49], [1.6, 5.6, 2.1], 'cold.rim', [0, 0, 0.06], 'ruler'),
+  crystal([11.72, 18.5, 6.16], [0.8, 24.5, 0.65], 'cold.body', [0, 0, 0.06], 'ruler'),
+  ...smile([0, 23.3, 3.64], 6.2, 1.3, 'ink.void'),
 ]);
 
 const verdictBench = clad(verdict.model, {
@@ -78,8 +81,8 @@ const verdictBench = clad(verdict.model, {
   crystal([-2.8, 32, -3.2], [2.6, 5.5, 3.3], 'cold.rim', [0.10, 0, 0.25]),
   crystal([1.6, 33.25, -4.7], [2.6, 5.5, 3.3], 'cold.body', [-0.13, 0, -0.24]),
   crystal([15.3, 31.3, 7.85], [4.1, 2.7, 0.8], 'el.water.surface', [0, 0, -0.35], 'gavel'),
-  crystal([-8, 13.5, 8.25], [0.65, 8.6, 0.6], 'cold.rim', [0, 0, 0.07], 'sheet'),
-  ...smile([0, 21.35, 4.27], 5.1, 0.86, 'cold.rim'),
+  crystal([-8, 13.5, 8.47], [0.65, 8.6, 0.6], 'cold.rim', [0, 0, 0.07], 'sheet'),
+  ...smile([0, 21.35, 4.15], 5.1, 0.86, 'cold.rim'),
 ]);
 
 const furnaceKiln = clad(furnace.model, {
@@ -94,7 +97,7 @@ const furnaceKiln = clad(furnace.model, {
   crystal([10.8, 23, 4.8], [2.25, 8.15, 4.1], 'mat.solarglass.hi', [-0.24, 0.1, 0.31]),
   crystal([7.7, 42.3, -2.65], [6.8, 1.35, 6.75], 'mat.solarglass.hi', [0, 0, -0.25], 'flue'),
   crystal([-10.78, 9.5, 14.87], [1.45, 9.7, 5.5], 'mat.solarglass.dark', [0, -0.45, 0], 'door'),
-  ...smile([0, 17.4, 9.3], 5.7, 1.0, 'mat.solarglass.outline'),
+  ...smile([0, 17.62, 9.16], 5.7, 1.0, 'mat.solarglass.outline'),
 ]);
 
 const impostorMirror = clad(impostor.model.filter(p => p.joint !== 'smile'), {
@@ -115,8 +118,8 @@ const impostorMirror = clad(impostor.model.filter(p => p.joint !== 'smile'), {
   crystal([0, 12.77, 4.3], [8, 0.8, 0.5], 'paper.hi', [0, 0, 0], 'smile'),
   crystal([-6.3, 14.5, 4.39], [4.8, 0.8, 0.52], 'paper.hi', [0, 0, -0.64], 'smile'),
   crystal([6.3, 14.5, 4.39], [4.8, 0.8, 0.52], 'paper.hi', [0, 0, 0.64], 'smile'),
-  crystal([-6.6, 19.8, 2.63], [1.65, 1.15, 0.67], 'mat.solarglass.hi'),
-  crystal([6.6, 19.8, 2.63], [1.65, 1.15, 0.67], 'mat.solarglass.hi'),
+  crystal([-6.6, 19.8, 2.51], [1.65, 1.15, 0.67], 'mat.solarglass.hi'),
+  crystal([6.6, 19.8, 2.51], [1.65, 1.15, 0.67], 'mat.solarglass.hi'),
 ]);
 
 const masks = [
@@ -132,9 +135,9 @@ const manyFacesCarousel = clad(manyFaces.model, {
   crystal([4.3, 31, -5.3], [2.6, 5.45, 3.45], 'mat.obsidian.accent', [-0.16, -0.06, -0.42]),
   crystal([-5.4, 24.95, 7.6], [2.25, 0.68, 0.74], 'husk.distraction.hi', [0, 0, 0.09]),
   crystal([5.4, 24.95, 7.6], [2.25, 0.68, 0.74], 'husk.distraction.hi', [0, 0, -0.09]),
-  ...smile([0, 18.1, 7.79], 5.4, 0.92, 'ink.void'),
+  ...smile([0, 18.02, 7.64], 5.4, 0.92, 'ink.void'),
   ...masks.flatMap(([x, y, z, turn]) =>
-    smile([x + Math.sin(turn) * 0.94, y - 2.55, z + Math.cos(turn) * 0.94], 4.2, 0.65, 'ink.void', 'dance', turn)),
+    smile([x + Math.sin(turn) * 0.78, y - 2.55, z + Math.cos(turn) * 0.78], 4.2, 0.65, 'ink.void', 'dance', turn)),
 ]);
 
 const shadowHood = clad(shadow.model.map(p => p.name === 'tell' ? { ...p, eye: false } : p), {
@@ -145,8 +148,8 @@ const shadowHood = clad(shadow.model.map(p => p.name === 'tell' ? { ...p, eye: f
   crystal([-3.8, 28.1, 0.45], [1.45, 4.35, 4.25], 'cold.rim', [0.1, 0.23, -0.33], 'hood'),
   crystal([3.8, 28.1, 0.45], [1.45, 4.35, 4.25], 'cold.rim', [0.1, -0.23, 0.33], 'hood'),
   crystal([0, 29.7, -0.7], [3.15, 1.25, 3.45], 'mat.obsidian.accent', [0.15, 0, 0], 'hood'),
-  crystal([-3.3, 16.8, 2.5], [2.1, 4.4, 1.05], 'mat.obsidian.accent', [0, 0, -0.33]),
-  crystal([3.3, 16.8, 2.5], [2.1, 4.4, 1.05], 'mat.obsidian.accent', [0, 0, 0.33]),
+  crystal([-3.3, 16.8, 2.77], [2.1, 4.4, 1.05], 'mat.obsidian.accent', [0, 0, -0.33]),
+  crystal([3.3, 16.8, 2.77], [2.1, 4.4, 1.05], 'mat.obsidian.accent', [0, 0, 0.33]),
   box([-1.65, 25.2, 4.06], [1.75, 1.6, 0.42], pal('cold.body'), { glow: true, eye: true, joint: 'hood' }),
   box([1.65, 25.2, 4.06], [1.75, 1.6, 0.42], pal('cold.body'), { glow: true, eye: true, joint: 'hood' }),
   ...smile([0, 22.98, 4.05], 2.6, 0.63, 'cold.rim', 'hood'),
