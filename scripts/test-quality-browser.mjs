@@ -58,7 +58,12 @@ try {
           assert.equal(await page.locator('#quality-auto').getAttribute('aria-checked'), 'true');
           await press('#quality-auto');
           assert.equal(await page.locator('#quality-auto').getAttribute('aria-checked'), 'false');
-          for (let i = 0; i < 3; i++) await press('#quality-profile');
+          for (let i = 0; i < 3; i++) {
+            await press('#quality-profile');
+            const overflow = await page.locator('#quality-controls button').evaluateAll(buttons =>
+              buttons.filter(button => button.scrollWidth > button.clientWidth).map(button => button.textContent));
+            assert.deepEqual(overflow, []);
+          }
           const state = await page.evaluate(() => ({
             lang: document.documentElement.lang,
             text: document.querySelector('#quality-controls').innerText,

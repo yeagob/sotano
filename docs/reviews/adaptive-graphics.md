@@ -9,6 +9,13 @@ Up to [Reviews](README.md) · [Engineering proposal](../architecture/ADAPTIVE-GR
 Corrections from the independent review include skipping equivalent coarse-pointer wind settings, matching scene class, draws and triangles across trials, and probing a cold 40 FPS cadence once. A successful 40 to 45 FPS probe now admits a later sustained fall to 20 FPS. A fixed-step Game trace with seed 1341 compared graphics edits against the ordinary path, including block edits, a chest and a projection. The full snapshots matched after normalizing the run identifier. The [test bench](../testing/TEST-BENCH.md#adaptive-graphics) includes a fresh uninterrupted Auto route. See [engineering evidence](../architecture/ADAPTIVE-GRAPHICS.md#qa-implementation-and-evidence) for costs, exclusions and rollout limits.
 
 
+## QA evidence
+
+- Chromium with SwiftShader reached `dreamLoading`, `dream`, `title` and `play` with no initial preference edit on seed S2AA-AABL. The loading suite covered cold start, saving and continuing, mobile iframe rotation and touch in Spanish, procedural fallback, module retry and missing WebGL. The floor yielded 75% at 1024 × 640 and 92% at 844 × 390 on 1× emulated screens. A touch CSS rule constrained the Spanish switch, so QA now sizes it to content and checks the button text fits.
+- The stock sandbox check encountered old reports and an unavailable retired fixture (`aim-last-gained`, #997). It was stopped. In a separate Chromium comparison, the 166 active `S.sb.lab` reports from 1f39e1f8 and the branch matched in the same order with zero thrown errors. Each side reused its own game session. This verifies ordinary sandbox parity only. It does not establish that the stored isolated reports are current.
+- The feature branch and a scratch tree checked against Develop at 7be328f5 passed type checking and the 98 targeted tests. Counting the renderer frame number before and after the hands pass avoids editing the render condition changed by #1364.
+- Review remains open for real desktop GPUs, Android and iPhone, power saving and thermal behavior, input and photo checks, 01L, Prism/Core, near and distant art and the paired frame-time gates. The browser checks establish function only. No production activation, release or deployment.
+
 ## V2 · CPU and GPU work
 
 [Previous proposal and review](https://github.com/yeagob/sotano/blob/13b5873b86d93192e0bf260c2d177eaf3d5e9d50/docs/reviews/adaptive-graphics.md) · The engineer proposed a faster response, independent resolution and decorative trials, plus lossless work reduction. The architect and mediator reviewed this revision against the existing game paths. These are design rulings. No performance trial has run.
