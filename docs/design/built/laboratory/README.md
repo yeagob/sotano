@@ -30,6 +30,10 @@ One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), 
 - Cooking has no polarity and no effect on projections. The kitchen will later give other heart kinds; the owner will decide them (not designed yet). See [stations](../../not-built/stations/README.md).
 - **Drink hint.** A brew, a cook and picking up a flask or meal show a toast naming the drink key for the active device ('Drink it with G').
 
+## Laboratory welcome gift
+
+The first underground laboratory room entered in a run has one prepared potion waiting beside its alembic; every later alembic, including the optional extra stations, has an independent 10% chance. When two stations share a room, the closest to the player counts first. The gift uses the ordinary tier-one and tier-two crate potion pool (not a meal, rebirth or an Echo without a practice). It rests on dry supported space in the room, using the normal alembic output rule; if the immediate sides are blocked it uses the nearest safe room tile instead. Gift placement does not spend a brew or ingredient. The saved visited-room set and ordinary ground pickups prevent rerolls on re-entry, Continue or file import. Rooms visited before this update do not acquire a gift retroactively; an earlier visited laboratory also counts as the first. Tree and exterior alembics are unchanged. No seed or generation migration is required.
+
 ## What it does
 
 - **Feed it.** Aim at the alembic and right-click: the top of your hand goes into the bulb. The bulb holds one, two or three things, parts or blocks. The feedback shows the current count and explicitly labels the maximum (`2 / max. 3` / `2 / máx. 3`); three is a capacity, not a required recipe length. An exact recipe still matters, and ice remains its existing optional modifier. A fourth is refused.

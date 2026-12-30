@@ -50,7 +50,7 @@ function rig(w: VoxelWorld) {
   const remove = vi.fn(), loot = vi.fn((type: string) => ({ type, x: X, y: Y + 10, z: Z }));
   const make = () => ({ keys: 1, eyeHeight: 1.6, body: { x: X - 0.25, y: Y + 9, z: Z + 0.5 } });
   const g = Object.assign(Object.create(Game.prototype), {
-    dw: w, world: w, player: make(), chests: [], doors: { list: [] }, rooms: new Map(),
+    dw: w, world: w, player: make(), chests: [], doors: { list: [] }, rooms: new Map(), branchGifts: [],
     chestViews: { add, remove, open: () => 0.1 }, pickups: { add: loot, list: [] },
     checkpointMark: { place: vi.fn() }, bus: createBus(), hud: { toast: vi.fn(), shake: vi.fn() },
     particles: { burst: vi.fn() }, spits: [], potions: { lockDiscount: () => 0 },

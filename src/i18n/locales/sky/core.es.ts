@@ -6,7 +6,7 @@ import type { SKY_CORE_EN } from './core.en';
 export const SKY_CORE_ES: { [K in keyof typeof SKY_CORE_EN]: Message } = {
   'level.sky': 'El firmamento',
   'level.skyDeck': 'La cubierta',
-  'toast.skyEnter': 'Estás en el cielo. Nada de aquí te quita salud.',
+  'toast.skyEnter': 'En el cielo no pierdes salud, sino espíritu. A 0 de espíritu vuelves al hogar y pierdes la mitad de tus prácticas no protegidas. Solo se recarga en las Raíces.',
   'toast.skyLeave': 'Caes de vuelta a la copa del árbol.',
   'toast.spiritFallPractices': 'Has perdido la mitad de tus prácticas no protegidas ({n}).',
   'toast.spiritFallPracticesAndOther': { one: 'Has perdido la mitad de tus prácticas no protegidas ({n}) y {other} objeto más.', other: 'Has perdido la mitad de tus prácticas no protegidas ({n}) y {other} objetos más.' },

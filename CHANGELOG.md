@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.7.3 · 2026-12-30](#073--2026-12-30)
 - [0.7.2 · 2026-12-30](#072--2026-12-30)
 - [0.7.1 · 2026-12-29](#071--2026-12-29)
 - [0.7.0 · 2026-12-28](#070--2026-12-28)
@@ -81,6 +82,39 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.7.3 · 2026-12-30
+
+### #1370 — Boss victories and legendary rewards are saved promptly
+
+- **Victories and legendary rewards (src/game/game.ts)**: completed bosses and guardians, the gifts of deities, castles, and the great tree's branches, hall and crown now request a critical checkpoint. A claimed reward does not return on Continue.
+- **Immediate refresh (src/save/run-autosave.ts)**: critical checkpoints keep a bounded recovery copy during asynchronous storage writes, without replacing incomplete combat state. The sky's completed deity checkpoints can restore at a safe landing.
+
+Issue: https://github.com/yeagob/sotano/issues/1370
+
+#### Deployment notes
+
+No world-generation change. Compatible saves remain readable. The bounded recovery journal is removed after a verified durable write, run replacement or death. If storage is unavailable or full, save attempts are retried; do not report success until confirmed.
+
+### #1369 — Understand spirit on reaching the sky
+
+- **Sky arrival (src/i18n/locales/sky/core.en.ts)**: the bilingual notice explains the return home, loss of unprotected practices and recharge in the Roots, with additional reading time.
+
+Issue: https://github.com/yeagob/sotano/issues/1369
+
+#### Deployment notes
+
+No deployment action required. Existing saves and generation remain compatible.
+
+### #1368 — A potion awaits in the first laboratory
+
+- **Laboratory gifts (src/game/laboratory-gift.ts)**: the first underground laboratory offers a prepared potion; later stations have a 10% chance. Gifts do not spend a brew or reappear on return.
+
+Issue: https://github.com/yeagob/sotano/issues/1368
+
+#### Deployment notes
+
+No deployment action required. Existing saves and generation remain compatible.
 
 ## 0.7.2 · 2026-12-30
 

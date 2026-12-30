@@ -37,7 +37,7 @@ function rig(opts: { held: string[]; keys: number; bombs: number; hand: unknown[
   pools.reconcileHeld(held.map(item => item.def));
   Object.assign(g, {
     realm: 'sky', spirit: 0, underground: null, fallLost: 0, fallPracticeLost: null, sandbox: null, respawn: null, dw, world: dw, restartT: 0, expelT: 0, revealT: -1,
-    bus: createBus(), rng: new RunRandom(opts.seed ?? 1), captures: 0,
+    bus: createBus(), rng: new RunRandom(opts.seed ?? 1), captures: 0, cloudLosses: [],
     inventory: {
       items: held,
       copyCount: (id: string) => held.filter(item => item.def.id === id).length,
@@ -193,6 +193,7 @@ describe('a capture takes one practice, never a guardian practice (issue #387)',
       expect(taken).not.toBeNull();
       expect(guardians.map(p => p.id)).not.toContain(taken);
       expect(practices.map(p => p.id)).toContain(taken);
+      expect(g.cloudLosses).toEqual([taken]);
       const after = held.map(h => h.def.id);
       for (const p of guardians) expect(after).toContain(p.id);
     }
@@ -202,6 +203,7 @@ describe('a capture takes one practice, never a guardian practice (issue #387)',
     for (let seed = 1; seed <= 25; seed++) {
       const { g, held } = rig({ held: [...guardians.map(p => p.id), practices[0].id], keys: 0, bombs: 0, hand: [], seed });
       expect(g.takePractice()).toBe(practices[0].id);
+      expect(g.cloudLosses).toEqual([practices[0].id]);
       expect(held.map(h => h.def.id)).toEqual(guardians.map(p => p.id));
     }
   });
@@ -211,5 +213,6 @@ describe('a capture takes one practice, never a guardian practice (issue #387)',
     expect(g.takePractice()).toBeNull();
     expect(held.length).toBe(guardians.length);
     expect(g.captures).toBe(0);
+    expect(g.cloudLosses).toEqual([]);
   });
 });
