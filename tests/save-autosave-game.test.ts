@@ -67,7 +67,8 @@ import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
 import { encodeSeed, GEN_VERSION } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
-import { MemoryRunStore } from '../src/save/run-store';
+import { MemoryRunStore, type StoredRun } from '../src/save/run-store';
+import type { CriticalRunStore } from '../src/save/run-critical';
 import { decodeSave, encodeSave } from '../src/save/file';
 import { runFromPart, runPart } from '../src/save/run-part';
 import type { RunSnapshot } from '../src/save/run-snapshot';
@@ -102,16 +103,30 @@ function memoryRecord(): { store: MetaStore & { text: string | null } } {
   return { store };
 }
 
-async function game(seed: string, store: MetaStore, runs: MemoryRunStore, generation?: number) {
+async function game(seed: string, store: MetaStore, runs: MemoryRunStore, generation?: number, critical?: CriticalRunStore) {
   const { Game } = await import('../src/game/game');
   const g = new Game({} as HTMLCanvasElement, seed, { meta: loadMeta(store), store }, false, generation);
-  const autosave = new RunAutosave(runs, () => 7000);
+  const autosave = new RunAutosave(runs, () => 7000, critical);
   const saved = await autosave.open();
   g.attachRunSave(autosave);
   return { g, autosave, saved };
 }
 
 const T = { timeout: 120000 };
+
+function criticalJournal(): CriticalRunStore & { text: string | null } {
+  return { text: null, read() { return this.text; }, write(text) { this.text = text; },
+    clear(expected) { if (expected === undefined || this.text === expected) this.text = null; } };
+}
+
+class StalledRuns extends MemoryRunStore {
+  stall = false;
+  override async write(run: StoredRun): Promise<boolean> {
+    if (this.stall) return false;
+    return super.write(run);
+  }
+}
+
 
 /** The record in the store still holds the three achievements and page 3 (a run may only add to it). */
 function kept(store: MetaStore) {
@@ -242,6 +257,73 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(settle(g)).toBeNull();
     expect(g.snapshot(7000)?.inputs.branchMobilityOnly).toBe(true);
     expect(g.snapshot(7000)?.inputs.wallSlideBranchOnly).toBe(true);
+  });
+
+  it('checkpoints all six actual branch rewards on acquisition, then the hall and crown, without duplicates on immediate Continue', T, async () => {
+    const { BRANCH_PRACTICES }=await import('../src/world/branches');
+    const { store }=memoryRecord(),runs=new StalledRuns(),journal=criticalJournal();
+    let current=await game(encodeSeed(42),store,runs,GEN_VERSION,journal),live=current.g as Any;
+    expect(settle(current.g)).toBeNull();
+    expect(current.autosave.saveNow(current.g)).toBe(true);
+    await current.autosave.flush();
+    const anchors=live.branchGifts.map((p:Any)=>({id:p.item.id,x:p.x,y:p.y,z:p.z}));
+    expect(anchors.map((p:Any)=>p.id)).toEqual(BRANCH_PRACTICES);
+    runs.stall=true;
+    async function collect(p:Any) {
+      expect(p&&!p.taken).toBeTruthy();
+      const id=p.item.id, previous=current.g.inventory.copyCount(id), at=[p.x,p.y,p.z];
+      current.g.player.spawnAt(p.x,p.y,p.z);
+      live.stream();
+      const view=current.g.calmView.bind(current.g);
+      vi.spyOn(current.g,'calmView').mockImplementation(()=>({...view(),window:true,onGround:false,intentions:1}));
+      live.touchPickups();
+      expect(p.taken).toBe(true);
+      live.updateLoop(0);
+      live.autosave(0,'prompt');
+      const next=await game(encodeSeed(77),store,runs,GEN_VERSION,journal);
+      if(next.saved.kind!=='resumable') throw new Error('tree milestone missing: '+id);
+      expect(await resumeSaved(next.saved.snapshot,{game:next.g,autosave:next.autosave,origin:'continue',runUnderWay:false})).toEqual({ok:true});
+      expect(next.g.inventory.copyCount(id)).toBe(previous+1);
+      expect(next.g.pickups.list.some(q=>!q.taken&&q.item?.id===id&&q.x===at[0]&&q.y===at[1]&&q.z===at[2])).toBe(false);
+      current=next;live=current.g as Any;
+    }
+    for(const a of anchors) await collect(live.branchGifts.find((p:Any)=>!p.taken&&p.item.id===a.id));
+    expect(BRANCH_PRACTICES.every(id=>current.g.inventory.copyCount(id)===1)).toBe(true);
+    expect(live.branchesAll).toBe(true);
+    const hall=live.pickups.list.find((p:Any)=>p.item?.id==='walk-slow'&&!p.taken);
+    await collect(hall);
+    await collect(live.leavesGift);
+    expect(current.g.inventory.copyCount('triple-jump')).toBe(1);
+    expect(current.g.inventory.copyCount('walk-slow')).toBe(1);
+  });
+
+  it('retains the swapped branch pickup identity after Continue and checkpoints its actual collection', T, async () => {
+    const {store}=memoryRecord(),runs=new StalledRuns(),journal=criticalJournal();
+    const first=await game(encodeSeed(42),store,runs,GEN_VERSION,journal),live=first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    const original=live.branchGifts.find((p:Any)=>p.item.id==='double-jump');
+    const b=first.g.player.body;
+    const ordinary=live.pickups.add('item',b.x,b.y,b.z,-1,original.item);
+    expect(live.treeMilestonePickup(ordinary)).toBe(false);
+    live.pickups.take(ordinary);
+    expect(first.g.grant('double-jump')).toBe(true);
+    live.swapHeldBranchGifts();
+    const swap=live.branchGifts.find((p:Any)=>p.x===original.x&&p.y===original.y&&p.z===original.z);
+    expect(swap.item.id).not.toBe('double-jump');
+    expect(first.autosave.saveNow(first.g)).toBe(true);
+    await first.autosave.flush();
+    const next=await game(encodeSeed(77),store,runs,GEN_VERSION,journal);
+    if(next.saved.kind!=='resumable')throw new Error('swap save missing');
+    expect(await resumeSaved(next.saved.snapshot,{game:next.g,autosave:next.autosave,origin:'continue',runUnderWay:false})).toEqual({ok:true});
+    const restored=next.g as Any, pickup=restored.branchGifts.find((p:Any)=>!p.taken&&p.x===swap.x&&p.y===swap.y&&p.z===swap.z);
+    expect(pickup?.item.id).toBe(swap.item.id);
+    runs.stall=true;
+    next.g.player.spawnAt(pickup.x,pickup.y,pickup.z);restored.stream();
+    restored.touchPickups();restored.autosave(0,'prompt');
+    const final=await game(encodeSeed(88),store,runs,GEN_VERSION,journal);
+    if(final.saved.kind!=='resumable')throw new Error('swapped branch milestone missing');
+    expect(final.saved.snapshot.practices.items).toContain(swap.item.id);
+    expect(final.saved.snapshot.things.pickups.some(q=>q.item===swap.item.id&&q.x===swap.x&&q.y===swap.y&&q.z===swap.z)).toBe(false);
   });
 
   it('Continues a pre-tier-three Rapport run without changing reservations', T, async () => {
@@ -555,22 +637,18 @@ describe('the autosave in a whole Game (#497)', () => {
     await first.autosave.flush();
     const won = (await first.autosave.savedRun())!;
     expect(won.story.lists.cloudWins).toEqual(['panda']);
-    expect(won.things).toEqual(baseline.things);
-    expect(won.practices).toEqual(baseline.practices);
+    expect(won.story.flags.cloudResume).toBe(true);
+    expect(won.things.pickups.some(q => q.item === ordinary.id)).toBe(false);
+    expect(won.practices.items).toContain(ordinary.id);
 
     const second = await game(encodeSeed(77), store, runs);
     expect(second.saved.kind).toBe('resumable');
     if (second.saved.kind !== 'resumable') throw new Error('Panda victory not saved');
     expect(await resumeSaved(second.saved.snapshot, { game: second.g, autosave: second.autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
     const continued = second.g as Any;
-    const recovered = continued.pickups.list.find((q: Any) => q.item?.id === ordinary.id);
-    expect(count(continued, ordinary.id)).toBe(0);
-    expect(continued.absorbPickup(recovered)).toBe(true);
+    expect(continued.inSky).toBe(true);
     expect(count(continued, ordinary.id)).toBe(1);
-    // Save that pickup coherently this time; the subsequently collected guardian item must not reroll it.
-    expect(settle(second.g)).toBeNull();
-    expect(second.autosave.saveNow(second.g)).toBe(true);
-    enterSky(continued);
+    expect(continued.stash.pickups.list.some((q: Any) => q.item?.id === ordinary.id && !q.taken)).toBe(false);
     expect(continued.sky.plans.floors.map((f: Any) => f.animal)).toEqual(['panda', 'koala']);
     continued.sky.update(.01);
     const gift = continued.pickups.list.find((q: Any) => q.item?.id === giftId);
@@ -589,9 +667,59 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(count(gifted, ordinary.id)).toBe(1);
     expect(gifted.pickups.list.some((q: Any) => q.item?.id === ordinary.id)).toBe(false);
     expect(count(gifted, giftId)).toBe(1);
-    enterSky(gifted);
+    expect(gifted.inSky).toBe(true);
     gifted.sky.update(.01);
     expect(gifted.pickups.list.some((q: Any) => q.item?.id === giftId)).toBe(false);
+  });
+
+  it('restores a real Horse victory and its claimed gift on reload even when IndexedDB has not committed', T, async () => {
+    const { store }=memoryRecord(), runs=new StalledRuns(), journal=criticalJournal();
+    const first=await game(encodeSeed(42),store,runs,GEN_VERSION,journal), live=first.g as Any;
+    expect(settle(first.g)).toBeNull();
+    expect(first.autosave.saveNow(first.g)).toBe(true);
+    await first.autosave.flush();
+    expect(first.g.grant('kiai')).toBe(true);
+    live.cloudWins=['panda','koala','elephant','lion'];
+    const deck=live.skyRealm().plans.tree.deck;
+    live.passRealm({to:'sky',at:[deck.x,deck.y,deck.z],float:true});
+    await first.autosave.flush();
+    expect(live.takePractice()).toBe('kiai');
+    runs.stall=true;
+    const horse=live.sky.creatures.deityOf('horse'), actor=horse.actor;
+    first.g.player.spawnAt(actor.body.x+10,actor.body.y,actor.body.z);
+    live.sky.creatures.update(.01,5);
+    for(let i=0;i<DEITIES.horse.hits/15;i++) live.sky.creatures.touch(actor.id,'positive',true,actor.body,'intent');
+    expect(horse.won).toBe(true);
+    expect(journal.text).not.toBeNull();
+    const after=await game(encodeSeed(77),store,runs,GEN_VERSION,journal);
+    if(after.saved.kind!=='resumable') throw new Error('horse victory lost');
+    expect(after.saved.snapshot.story.lists.cloudWins).toEqual(['panda','koala','elephant','lion','horse']);
+    expect(after.saved.snapshot.story.flags.cloudResume).toBe(true);
+    expect(after.saved.snapshot.practices.items).not.toContain('kiai');
+    expect(await resumeSaved(after.saved.snapshot,{game:after.g,autosave:after.autosave,origin:'continue',runUnderWay:false})).toEqual({ok:true});
+    const continued=after.g as Any;
+    expect(continued.inSky).toBe(true);
+    expect(continued.sky.creatures.deityOf('horse').won).toBe(true);
+    const {cloudPracticeLanding}=await import('../src/sky/floors/cloud-sanctuaries');
+    const landing=cloudPracticeLanding(5),b=continued.player.body;
+    expect(Math.hypot(b.x-landing.x,b.y-landing.y,b.z-landing.z)).toBeLessThan(5);
+    expect(continued.world.solid(Math.floor(b.x),Math.floor(b.y)-1,Math.floor(b.z))).toBe(true);
+    continued.sky.update(.01);
+    const gift=continued.pickups.list.find((p:Any)=>p.item?.id==='triple-jump'&&!p.taken);
+    expect(gift).toBeTruthy();
+    continued.player.spawnAt(gift.x,gift.y,gift.z);
+    continued.touchPickups();
+    expect(gift.taken).toBe(true);
+    const last=await game(encodeSeed(88),store,runs,GEN_VERSION,journal);
+    if(last.saved.kind!=='resumable') throw new Error('horse gift lost');
+    expect(last.saved.snapshot.story.lists.cloudGifts).toContain('triple-jump');
+    expect(await resumeSaved(last.saved.snapshot,{game:last.g,autosave:last.autosave,origin:'continue',runUnderWay:false})).toEqual({ok:true});
+    expect(last.g.inventory.copyCount('triple-jump')).toBe(1);
+    const restored=last.g as Any;
+    restored.sky.update(.01);
+    expect(restored.pickups.list.some((p:Any)=>p.item?.id==='triple-jump'&&!p.taken)).toBe(false);
+    runs.stall=false;
+    await first.autosave.flush(); await after.autosave.flush(); await last.autosave.flush();
   });
 
   it('unseals a completed room and checkpoints its cleared state and rewards for Continue', T, async () => {
@@ -876,6 +1004,67 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(checkpoint?.things.pickups).toContainEqual(expect.objectContaining({ type: 'item', room: room.id, item: pedestal.item }));
   });
 
+
+  it.each(['destroyed','converted'] as const)('saves boss %s with a practice banner and last intention in flight, then the reward once', T, async how => {
+    const {store}=memoryRecord(),runs=new StalledRuns(),journal=criticalJournal();
+    const first=await game(encodeSeed(42),store,runs,GEN_VERSION,journal),g=first.g,live=g as Any;
+    expect(settle(g)).toBeNull();
+    expect(first.autosave.saveNow(g)).toBe(true);
+    await first.autosave.flush();
+    live.activate(1);
+    const floor=live.floors.get(1),r=floor.rooms.find((v:Any)=>v.type==='boss');
+    live.enterBossRoom(r);
+    live.updateBossRoom(1,live.bossRooms.get(1),2);
+    live.updateOmens(4);
+    const boss=live.enemies.list.find((e:Any)=>e.alive&&e.spec.kind==='boss');
+    expect(boss).toBeTruthy();boss.spawning=0;
+    g.player.spawnAt(r.hx+6.5,r.y0+1,r.hz+3.5);
+    live.room=g.player.room=r.id;
+    live.depth=live.groundBand=live.maxDepth=1;
+    const view=g.calmView.bind(g);
+    vi.spyOn(g,'calmView').mockImplementation(()=>({...view(),onGround:false,window:true,intentions:1}));
+    runs.stall=true;
+    for(let i=0;i<2000&&boss.alive&&boss.faction!=='self';i++)
+      live.intentTouch(boss.id,boss.maxHp/4,0,0,'intent','intent',how==='converted'?'positive':'negative',true);
+    expect(live.bossRooms.get(1).defeated).toBe(true);
+    live.bus.flush();
+    live.autosave(0,'prompt');
+    const before=await game(encodeSeed(77),store,runs,GEN_VERSION,journal);
+    if(before.saved.kind!=='resumable') throw new Error('boss milestone missing');
+    expect(before.saved.snapshot.rooms.bosses).toContainEqual(expect.objectContaining({floor:1,defeated:true,rewarded:true}));
+    expect(await resumeSaved(before.saved.snapshot,{game:before.g,autosave:before.autosave,origin:'continue',runUnderWay:false})).toEqual({ok:true});
+    const next=before.g as Any;
+    const gift=next.pickups.list.find((p:Any)=>!p.taken&&p.room===r.id&&p.type==='item');
+    expect(gift).toBeTruthy();
+    const id=gift.item.id;
+    expect(next.absorbPickup(gift)).toBe(true);
+    next.autosave(0,'prompt');
+    const last=await game(encodeSeed(88),store,runs,GEN_VERSION,journal);
+    if(last.saved.kind!=='resumable') throw new Error('boss reward milestone missing');
+    expect(last.saved.snapshot.practices.items).toContain(id);
+    expect(last.saved.snapshot.things.pickups.some(q=>q.item===id&&q.room===r.id)).toBe(false);
+  });
+
+  it('saves an authored castle practice and removes its ground pickup exactly once, despite a banner', T, async () => {
+    const {store}=memoryRecord(),runs=new StalledRuns(),journal=criticalJournal();
+    const first=await game(encodeSeed(42),store,runs,GEN_VERSION,journal),g=first.g,live=g as Any;
+    expect(settle(g)).toBeNull();
+    expect(first.autosave.saveNow(g)).toBe(true);
+    await first.autosave.flush();
+    const p=live.pickups.list.find((q:Any)=>q.outerRewardId?.startsWith('ice:')&&!q.taken);
+    expect(p).toBeTruthy();
+    runs.stall=true;
+    g.player.spawnAt(p.x,p.y,p.z);
+    const view=g.calmView.bind(g);
+    vi.spyOn(g,'calmView').mockImplementation(()=>({...view(),window:true,onGround:false,intentions:1}));
+    expect(live.absorbPickup(p)).toBe(true);
+    live.autosave(0,'prompt');
+    const next=await game(encodeSeed(77),store,runs,GEN_VERSION,journal);
+    if(next.saved.kind!=='resumable') throw new Error('castle milestone missing');
+    expect(await resumeSaved(next.saved.snapshot,{game:next.g,autosave:next.autosave,origin:'continue',runUnderWay:false})).toEqual({ok:true});
+    expect(next.g.inventory.copyCount(p.item.id)).toBe(1);
+    expect(next.g.pickups.list.some(q=>q.outerRewardId===p.outerRewardId&&!q.taken)).toBe(false);
+  });
 
   it('a death deletes the saved run, and the save record stays', T, async () => {
     const { store } = memoryRecord();

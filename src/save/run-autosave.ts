@@ -13,6 +13,7 @@ import { migrateRunText } from './run-migrate';
 import { decodeRunSnapshot } from './run-snapshot-parse';
 import { classifyStored, createRunWriter, type RunHeader, type RunStore, type RunWriter, type StoredRun } from './run-store';
 import { RUN_VERSION } from './run-version';
+import { browserCriticalRunStore, readCriticalHeader, readCriticalRun, type CriticalRunStore } from './run-critical';
 
 /** Seconds of play between two timed saves (RUN-SAVE §10: the surface, the tree and the Void have few doors). */
 export const AUTOSAVE_SECONDS = 60;
@@ -65,7 +66,7 @@ export type SavedRun =
 
 /** What the autosave reads from the Game: the snapshot of this moment, null when it is not calm. */
 export interface AutosaveSource {
-  snapshot(now: number): RunSnapshot | null;
+  snapshot(now: number, checkpoint?: 'milestone' | 'sky-entry'): RunSnapshot | null;
 }
 
 export class RunAutosave {
@@ -83,7 +84,7 @@ export class RunAutosave {
   private seq = 0;
   private packing: Promise<void> = Promise.resolve();
 
-  constructor(private readonly store: RunStore, private readonly now: () => number = Date.now) {
+  constructor(private readonly store: RunStore, private readonly now: () => number = Date.now, private readonly critical: CriticalRunStore = browserCriticalRunStore()) {
     this.writer = createRunWriter(store);
   }
 
@@ -91,8 +92,30 @@ export class RunAutosave {
   async open(): Promise<SavedRun> {
     try {
       const stored = await this.store.read();
+      const emergencyHeader = readCriticalHeader(this.critical);
+      if (emergencyHeader && classifyStored(emergencyHeader, BUILD) === 'readOnly') {
+        this.newer = emergencyHeader;
+        return { kind: 'readOnly', header: { ...this.newer } };
+      }
+      const emergency = readCriticalRun(this.critical);
+      const cls = stored ? classifyStored(stored.header, BUILD) : null;
+      if (emergency && cls !== 'readOnly' &&
+          (!stored || (stored.header.runId === emergency.snapshot.header.runId && stored.header.savedAt < emergency.snapshot.header.savedAt))) {
+        const criticalClass = classifyStored(emergency.snapshot.header, BUILD);
+        if (criticalClass === 'readOnly') {
+          this.newer = { ...emergency.snapshot.header };
+          return { kind: 'readOnly', header: { ...this.newer } };
+        }
+        this.saved = { ...emergency.snapshot.header };
+        if (criticalClass === 'older') {
+          this.olderProtected = true;
+          const migrated = migrateRunText(emergency.text);
+          return migrated ? { kind: 'resumable', snapshot: migrated } : { kind: 'unsupported' };
+        }
+        this.lastCalm = emergency.snapshot;
+        return { kind: 'resumable', snapshot: emergency.snapshot };
+      }
       if (!stored) return { kind: 'none' };
-      const cls = classifyStored(stored.header, BUILD);
       if (cls === 'readOnly') {
         this.newer = { ...stored.header };
         return { kind: 'readOnly', header: { ...stored.header } };
@@ -161,6 +184,17 @@ export class RunAutosave {
     return true;
   }
 
+  saveMilestone(source: AutosaveSource, checkpoint: 'milestone' | 'sky-entry' = 'milestone'): boolean {
+    if (!this.writable) return false;
+    let s: RunSnapshot | null = null;
+    try { s = source.snapshot(this.now(), checkpoint); } catch { s = null; }
+    if (!s) return false;
+    this.wanted = false;
+    this.sincePlay = 0;
+    this.write(s, true);
+    return true;
+  }
+
   /** Writes a run that is already a snapshot (a run just continued or loaded from a file) as the saved run. */
   adopt(s: RunSnapshot): boolean {
     if (!this.writable) return false;
@@ -172,15 +206,21 @@ export class RunAutosave {
 
   /** Apply only permanent guardian progress to the safe checkpoint. Other pickup, inventory,
    * pool, and world changes are one transaction and must stay at the same calm moment. */
-  cloudCheckpoint(runId: string, wins: readonly string[], gifts: readonly string[]): boolean {
+  cloudCheckpoint(runId: string, wins: readonly string[], gifts: readonly string[], progress?: { losses: readonly string[]; spirit: number; captures: number; playMs: number; respawnLost: boolean }): boolean {
     const s = this.lastCalm;
     if (!s || !this.writable || s.header.runId !== runId) return false;
     const previouslyClaimed = new Set(s.story.lists.cloudGifts);
-    const newlyClaimed = [...new Set(gifts)].filter(id => !previouslyClaimed.has(id));
+    const items = [...s.practices.items];
+    for (const id of progress?.losses ?? []) {
+      const index = items.map(i => typeof i === 'string' ? i : i.id).lastIndexOf(id);
+      if (index >= 0) items.splice(index, 1);
+    }
+    const held = new Set(items.map(i => typeof i === 'string' ? i : i.id));
+    const newlyClaimed = [...new Set(gifts)].filter(id => !previouslyClaimed.has(id) && !held.has(id));
     // The five guardian gifts are passive practices: there are no on-gain or stack effects to replay.
-    const practices = newlyClaimed.length === 0 ? s.practices : {
+    const practices = newlyClaimed.length === 0 && items.length === s.practices.items.length ? s.practices : {
       ...s.practices,
-      items: [...s.practices.items, ...newlyClaimed],
+      items: [...items, ...newlyClaimed],
       pools: {
         ...s.practices.pools,
         taken: [...new Set([...s.practices.pools.taken, ...newlyClaimed])],
@@ -188,10 +228,11 @@ export class RunAutosave {
     };
     this.write({
       ...s,
-      header: { ...s.header, savedAt: this.now() },
+      header: { ...s.header, savedAt: this.now(), ...(progress ? { playMs: progress.playMs } : {}) },
       practices,
-      story: { ...s.story, lists: { ...s.story.lists, cloudWins: [...wins], cloudGifts: [...gifts] } },
-    });
+      things: progress?.respawnLost ? { ...s.things, respawn: null } : s.things,
+      story: { ...s.story, ...(progress ? { counters: { ...s.story.counters, spirit: progress.spirit, captures: progress.captures } } : {}), flags: { ...s.story.flags, cloudResume: true }, lists: { ...s.story.lists, cloudWins: [...wins], cloudGifts: [...gifts] } },
+    }, true);
     return true;
   }
 
@@ -202,12 +243,35 @@ export class RunAutosave {
     return true;
   }
 
-  private write(s: RunSnapshot): void {
+  private write(s: RunSnapshot, critical = false): void {
+    if (this.lastCalm?.header.runId === s.header.runId) {
+      const savedAt = Math.max(s.header.savedAt, this.lastCalm.header.savedAt + (critical ? 1 : 0));
+      if (savedAt !== s.header.savedAt) s = { ...s, header: { ...s.header, savedAt } };
+    }
     this.lastCalm = s;
     const seq = ++this.seq;
     this.saved = { ...s.header };
+    let emergency: string | null = null;
+    try {
+      if (critical || this.critical.read() !== null) {
+        emergency = encodeRunSnapshot(s);
+        this.critical.write(emergency);
+      }
+    } catch { emergency = null; }
     const packed = packRun(s).then(
-      run => { if (seq === this.seq) this.writer.submit(run); },
+      async run => {
+        if (seq !== this.seq) return;
+        this.writer.submit(run);
+        if (emergency !== null) {
+          await this.writer.flush();
+          if (seq !== this.seq) return;
+          const written = await this.store.read();
+          if (written?.header.runId === run.header.runId && written.bytes.length === run.bytes.length &&
+              written.bytes.every((byte, i) => byte === run.bytes[i])) {
+            try { this.critical.clear(emergency); } catch { }
+          }
+        }
+      },
       () => undefined, // the platform cannot compress: the last saved run stands
     );
     this.packing = this.packing.then(() => packed);
@@ -223,6 +287,7 @@ export class RunAutosave {
     this.sincePlay = 0;
     if (!this.writable) return false;
     this.seq++;
+    try { this.critical.clear(); } catch { }
     this.lastCalm = null;
     this.saved = null;
     return this.writer.remove();
@@ -243,6 +308,11 @@ export class RunAutosave {
     if (this.newer) return null;
     await this.flush();
     const stored = await this.store.read();
+    const emergency = readCriticalRun(this.critical);
+    if (emergency && (!stored || (stored.header.runId === emergency.snapshot.header.runId && stored.header.savedAt < emergency.snapshot.header.savedAt))) {
+      const cls = classifyStored(emergency.snapshot.header, BUILD);
+      return cls === 'resumable' ? emergency.snapshot : cls === 'older' ? migrateRunText(emergency.text) : null;
+    }
     if (!stored) return null;
     return classifyStored(stored.header, BUILD) === 'older' ? migrateStored(stored) : unpackRun(stored.bytes);
   }

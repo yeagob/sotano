@@ -273,7 +273,7 @@ import { swapRealm } from '../sky/realm';
 import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
 import { CLOUD_JOURNEY_RAMP, cloudDuneFooting, cloudJourneyGliding } from '../sky/cloud-travel';
-import { CLOUD_ORDER, cloudWakeView } from '../sky/floors/cloud-sanctuaries';
+import { CLOUD_ORDER, cloudWakeView, cloudPracticeLanding } from '../sky/floors/cloud-sanctuaries';
 import { ASCENSION, onLast } from '../sky/totality/ascension';
 import { egoLaunchVelocity } from '../sky/totality/threshold';
 import { createEgoJournal } from '../ego/dialogue/journal';
@@ -335,7 +335,7 @@ import { music } from '../audio/music';
 import { OuterEpicCue, portWaterColumn, wormSurfaced } from '../audio/outer-epic';
 import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
-import { branchGifts, branchSwapCandidates, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
+import { branchGifts, branchSwapCandidates, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM, BRANCH_SWAP_MOVEMENT } from './branch-gifts';
 import { freezeProjection } from '../core/freeze';
 import { frightenProjection } from '../core/fear';
 import { FreezeCrystals, CRYSTAL_FREEZE, type CrystalPoint, type CrystalTarget } from '../combat/freeze-crystals';
@@ -675,10 +675,14 @@ export class Game {
   private captures = 0;
   private cloudWins: string[] = [];
   private cloudGifts: string[] = [];
+  private cloudLosses: string[] = [];
   private readonly guardianGiftPickups = new WeakSet<Pickup>();
   private checkpointCloudProgress() {
     if (this.runDebug || this.sandbox !== null || this.meta.readOnly || !this.runSave) return;
-    this.runSave.cloudCheckpoint(this.runId, this.cloudWins, this.cloudGifts);
+    if (this.runSave.cloudCheckpoint(this.runId, this.cloudWins, this.cloudGifts, {
+      losses: this.cloudLosses, spirit: this.spirit, captures: this.captures,
+      playMs: Math.max(0, Math.round((this.time - this.playStart) * 1000)), respawnLost: !this.respawn,
+    })) this.cloudLosses = [];
   }
   /** The floor the next passage down lands on (SkyHost.sendUnderground), carved when the passage runs. */
   private underground: number | null = null;
@@ -1020,6 +1024,8 @@ export class Game {
   private resumeInputs: GenInputs | null = null;
   /** The run's autosave (RUN-SAVE §10, issue #497), attached by main.ts; null in the tests, the sandbox and the lab. */
   private runSave: RunAutosave | null = null;
+  private milestonePending = false;
+  private restoringCloudCheckpoint = false;
   /** The frame's input context, last frame: opening the menu from play asks for a save. */
   private autosaveCtx = '';
   /** Floor 0's Roots pedestals (extra practices and the altar): each site, the item it shows and its pickup (roots-draws.ts). */
@@ -1308,7 +1314,8 @@ export class Game {
     if (this.portalView) { this.dungeonRoot.remove(this.portalView); this.portalView.geometry.dispose(); (this.portalView.material as THREE.Material).dispose(); this.portalView = null; }
     this.hud.clearSpiritRefill();
     this.fallLost = 0; this.fallPracticeLost = null;
-    this.spirit = SPIRIT_MAX; this.cloudWins=[];this.cloudGifts=[]; this.captures = 0; this.underground = null;
+    this.milestonePending = false;
+    this.spirit = SPIRIT_MAX; this.cloudWins=[];this.cloudGifts=[];this.cloudLosses=[]; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
     this.keeper.live = !this.backdropOnly && sandbox === null;
@@ -1767,10 +1774,22 @@ export class Game {
   }
 
   /** The run as this calm moment holds it (RUN-SAVE §6), or null when the moment is not calm (§4). Writes nothing. */
-  snapshot(now = Date.now()): RunSnapshot | null {
+  snapshot(now = Date.now(), checkpoint?: 'milestone' | 'sky-entry'): RunSnapshot | null {
     if(this.isolatedEgoTest||(this.waking&&wakesAtTree(this.rng.genVersion)))return null;
     if (this.egoPhase && this.egoBase) return this.player.dead ? null : this.egoSnapshot(now);
-    if (calmRefusal(this.calmView()) !== null) return null;
+    const calm = this.calmView();
+    if (checkpoint) {
+      if (this.bus.pending || this.pendingTravel || this.pendingPresenceOffer || this.pendingPresenceChoice ||
+          this.pendingRebirth || this.pendingLetGo || this.pendingShed || this.pendingHeldChoice || this.hud.tollOpen) return null;
+      calm.window = false;
+      calm.onGround = true;
+      calm.intentions = 0;
+      calm.projectiles = 0;
+      if (checkpoint === 'sky-entry' && this.gate.busy && !this.rite.active && !this.vigil?.walking &&
+          !this.photo && !this.kairos.stopped && !this.burningDue && !this.illuminated &&
+          this.restartT <= 0 && this.expelT <= 0 && this.revealT < 0) calm.rite = false;
+    }
+    if (calmRefusal(calm) !== null) return null;
     const p = this.player, b = p.body;
     const random = {} as RunSnapshot['random'];
     for (const name of RUNTIME_STREAMS) random[name] = this.rng.streamState(name);
@@ -1998,6 +2017,15 @@ export class Game {
       if (s.ego.phase === 'collapse') this.startEgoCollapse();
       else if (s.ego.phase === 'sun') this.finishEgo();
       else this.enterEgoCave(true);
+    } else if (s.story.flags.cloudResume && this.cloudWins.length && !this.backdropOnly) {
+      const sky = this.skyRealm();
+      const last = sky.plans.floors.find(f => f.animal === this.cloudWins.at(-1));
+      if (last && sky.creatures.deityOf(last.animal)?.won) {
+        const at = cloudPracticeLanding(last.index);
+        this.restoringCloudCheckpoint = true;
+        try { this.gate.arrive({ to: 'sky', at: [at.x + 2, at.y, at.z], float: false }); }
+        finally { this.restoringCloudCheckpoint = false; }
+      }
     } else if (this.egoGateReady && this.depth === LAST_FLOOR && !this.backdropOnly) this.egoQueued = true;
     return { ok: true };
   }
@@ -2186,6 +2214,10 @@ export class Game {
           !s.practices.items.some(i => (typeof i === 'string' ? i : i.id) === JOURNEY_ID)) continue;
       this.pickups.take(q);
     }
+    this.branchGifts = this.branchGifts.map(anchor => laid.find(q =>
+      q.type === 'item' && q.room === anchor.room && q.item &&
+      (q.item.id === anchor.item?.id || BRANCH_SWAP_MOVEMENT.includes(q.item.id)) &&
+      q.x === anchor.x && q.y === anchor.y && q.z === anchor.z) ?? anchor);
     this.setRespawn(t.respawn);
     for (const l of t.labs) { const lab = this.labs.get(l.at); if (lab) { lab.bulb = l.bulb.map(c => carriedFrom(c)!); lab.brews = l.brews; } }
     for (const k of t.kitchens) { const kit = this.kitchens.get(k.at); if (kit) kit.cooks = k.cooks; }
@@ -3599,7 +3631,8 @@ export class Game {
     const held = this.inventory.items.filter(it => !isBoundToRun(it.def) && !isSkyGift(it.def));
     if (!held.length) return null;
     const id = held[this.rng.fork('sky', 'capture', this.captures++).int(0, held.length - 1)].def.id;
-    this.loseItem(id);
+    if (!this.loseItem(id)) return null;
+    this.cloudLosses.push(id);
     return id;
   }
 
@@ -3761,6 +3794,8 @@ export class Game {
   /** The gate's passage, at full black: the world is swapped, then the player is placed in the new one. */
   private passRealm(t: Travel) {
     this.cancelDeityVictory();
+    if (t.to === 'sky' && this.below && this.hud.menu.started && !this.restoringCloudCheckpoint &&
+        this.runSave?.saveMilestone(this, 'sky-entry')) this.cloudLosses = [];
     if (t.to === this.realm) { this.placeWithin(t); return; }
     const incoming = t.to === 'sky' ? this.skyRealm().set : this.stash!;
     this.stash = swapRealm(this.realmHost(), incoming, this.dungeonRoot, this.skyRoot);
@@ -9064,6 +9099,15 @@ export class Game {
     }
   }
 
+  private treeMilestonePickup(p: Pickup): boolean {
+    if (!this.below || !p.item || p.room !== -1) return false;
+    if (p === this.leavesGift || this.branchGifts.includes(p)) return true;
+    if (p.item.id !== WALK_SLOW_ITEM || !this.branchesAll) return false;
+    const i = TREE_STORIES.findIndex(s => s.key === 'branches');
+    const at = walkSlowSpot(this.tree.cx, this.tree.cz, this.tree.base + TREE_STORIES[i].y0 + 2);
+    return p.x === at.x + .5 && p.y === at.y + 1 && p.z === at.z + .5;
+  }
+
   /**
    * Takes a practice, key, bomb or heart by the touch rules: the practice is gained, the rest through `collect` and
    * `collectHeart`. False when it was refused (it stays where it is). The touch and the Roots' call both use it.
@@ -9098,7 +9142,9 @@ export class Game {
         this.checkpointCloudProgress();
       }
       if (award && this.below) this.bus.emit('outerPracticeCollected', award);
-      if (p.outerRewardId) this.runSave?.request();
+      if (award || this.treeMilestonePickup(p) ||
+          (this.below && [...this.bossRooms.values()].some(b => b.room === p.room && b.defeated))) this.requestMilestone();
+      else if (p.outerRewardId) this.runSave?.request();
       return true;
     }
     if (p.type === 'part' || p.type === 'flask') return false;
@@ -11378,7 +11424,7 @@ export class Game {
     music.fightEnd('boss');
     this.hud.shake(0.6);
     sfxBoss.defeat(f.boss);
-    this.runSave?.request();
+    this.requestMilestone();
   }
 
   /** The boss bar follows the one fight the player is in: the spawned boss of this room, alive, while the player lives. Called every underground frame outside the simulation step, so it also runs under the death screen, a menu, the pause card and the R fade; a death, a reset (which clears bossRooms) or leaving the room hides it, and only a resumed fight shows it again. */
@@ -12317,6 +12363,7 @@ export class Game {
     // the active item is the one in the right hand; the item under the choice goes in the other
     const p = this.player, active = p.activeIndex;
     this.drawHands(dt, active);
+    this.saveMilestone();
   }
 
   private welcomeTierFour(dt: number) {
@@ -13261,8 +13308,19 @@ export class Game {
 
   /** The autosave's frame (RUN-SAVE §10): only once the player has entered the run (never behind the title, where
    *  Continue may still replace it); opening the pause card saves the run (issue #996); play time counts toward the timed one. */
+  private requestMilestone() {
+    this.milestonePending = true;
+    this.runSave?.request();
+  }
+
+  private saveMilestone() {
+    if (!this.milestonePending || !this.runSave || !this.hud.menu.started) return;
+    if (this.runSave.saveMilestone(this)) this.milestonePending = false;
+  }
+
   private autosave(dt: number, ctx: string) {
     if (!this.runSave || !this.hud.menu.started) return;
+    this.saveMilestone();
     if (ctx === 'paused' && this.autosaveCtx === 'play') this.pauseSave();
     this.autosaveCtx = ctx;
     if(this.runSave.tick(dt, ctx === 'play', this))this.egoJournal.flush();
