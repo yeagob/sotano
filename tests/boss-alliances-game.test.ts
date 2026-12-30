@@ -148,6 +148,32 @@ function recordOf(store: MetaStore) {
   return loadMeta(store);
 }
 
+describe('The home of an allied boss (#1381)', () => {
+  it('unfolds when the boss turns, folds on leaving, unfolds on the way back and folds when it turns hostile', T, async () => {
+    const store = memoryStore();
+    const { live, room } = await world(store);
+    const { e } = summonBoss(live, room);
+    const run = async (steps: number) => { for (let i = 0; i < steps; i++) { live.updateAllyHome(0.1); await Promise.resolve(); await Promise.resolve(); } };
+    live.room = room.id;
+    await run(5);
+    expect(live.allyHome).toBeUndefined();
+    persuade(live, e);
+    await vi.waitFor(async () => { await run(60); expect(live.allyHome.state.share).toBe(1); }, { timeout: 20000 });
+    live.room = live.floors.get(1).rooms.find((r: Any) => r.type !== 'boss').id;
+    await run(15);
+    expect(live.allyHome.state.share).toBe(0);
+    live.room = room.id;
+    await run(10);
+    expect(live.allyHome.state.share).toBeGreaterThan(0.2);
+    expect(live.allyHome.state.share).toBeLessThan(0.6);
+    await run(30);
+    expect(live.allyHome.state.share).toBe(1);
+    turnHostile(live, e);
+    await run(15);
+    expect(live.allyHome.state.share).toBe(0);
+  });
+});
+
 describe('Beginning the Ascent (#1136)', () => {
   it('tracks a physical completed ride but not conversion, entering the current, or arriving without riding', T, async () => {
     const store = memoryStore();
@@ -613,30 +639,4 @@ it('the isolated Ego bench cannot adopt, overwrite, advance or resume the active
   expect(x.egoPhase?.phase).toBe('cave');
   expect(await autosave.savedRun()).toEqual(before);
   expect(store.text).toBe(metaBefore);
-});
-
-describe('The home of an allied boss (#1381)', () => {
-  it('unfolds when the boss turns, folds on leaving, unfolds on the way back and folds when it turns hostile', T, async () => {
-    const store = memoryStore();
-    const { live, room } = await world(store);
-    const { e } = summonBoss(live, room);
-    const run = async (steps: number) => { for (let i = 0; i < steps; i++) { live.updateAllyHome(0.1); await Promise.resolve(); await Promise.resolve(); } };
-    live.room = room.id;
-    await run(5);
-    expect(live.allyHome).toBeUndefined();
-    persuade(live, e);
-    await vi.waitFor(async () => { await run(60); expect(live.allyHome.state.share).toBe(1); }, { timeout: 20000 });
-    live.room = live.floors.get(1).rooms.find((r: Any) => r.type !== 'boss').id;
-    await run(15);
-    expect(live.allyHome.state.share).toBe(0);
-    live.room = room.id;
-    await run(10);
-    expect(live.allyHome.state.share).toBeGreaterThan(0.2);
-    expect(live.allyHome.state.share).toBeLessThan(0.6);
-    await run(30);
-    expect(live.allyHome.state.share).toBe(1);
-    turnHostile(live, e);
-    await run(15);
-    expect(live.allyHome.state.share).toBe(0);
-  });
 });
