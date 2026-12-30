@@ -2444,7 +2444,7 @@ export class Game {
     if (f.floor === FIRST_FLOOR && this.roots) {
       if (this.roomLight) this.roomLight.rootsMood = HOME_MOOD;
       this.home = new HomeDressing(this.dungeonRoot, this.roomLight);
-      for (const r of f.rooms) this.home.addRoom(roomKeyOf(r), r, this.dw, wallPanels.get(r.id) ?? [], chalkKeepouts(roomKeyOf(r)), this.homeLevel(roomKeyOf(r)));
+      for (const r of f.rooms) this.home.addRoom(roomKeyOf(r), r, this.dw, wallPanels.get(r.id) ?? [], chalkKeepouts(roomKeyOf(r)), this.homeLevel(roomKeyOf(r)), f.kitchen?.room === r.id);
       this.updateHome(true);
     }
     if (f.secret) this.showPortal(f.secret);
@@ -2456,7 +2456,7 @@ export class Game {
     if (f.kitchen) {
       const { x, y, z } = f.kitchen;
       this.kitchens.set(this.world.idx(x, y, z), newKitchen());
-      this.kitchenViews.add(x, y, z);
+      this.kitchenViews.add(x, y, z, f.kitchen.facing);
     }
     // the extra station of generation 61 and later (issue #853): registered like the guaranteed one of its type
     if (f.extra) {
@@ -2912,6 +2912,9 @@ export class Game {
     // the Roots (REWARDS §4-5): the extra practices and the altar float over their pedestals, the loose hearts lie with their kinds
     if (k === FIRST_FLOOR) this.placeRootsSpots();
     for (const h of f.hearts) this.pickups.add('heart', h.x + 0.5, h.y + 0.5, h.z + 0.5, h.room, null, 0, null, h.kind);
+    if (!this.sandbox && f.kitchen?.meals) {
+      for (const m of f.kitchen.meals) this.pickups.add('flask', m.x + 0.5, m.y + 0.5, m.z + 0.5, f.kitchen.room, null, 0, { potion: m.potion });
+    }
     // the roots are home to peaceful creatures: they wander, they never fight (L6)
     for (const c of this.sandbox ? [] : ambientCreatures(f, this.rng.fork('floor', k, 'creatures'))) {
       const def = CREATURE_BY_ID.get(c.def)!;
