@@ -424,3 +424,16 @@ describe('the debug reset in one tab (S.meta.reset, SAVE §4)', () => {
     expect(record.achievements).toEqual({ 'brew.first': NOW });
   });
 });
+
+describe('the one-time awakening gift', () => {
+  it('survives profile merge, adoption, and the Roots reset', () => {
+    const claimed = { ...defaultMeta(), awakeningGiftClaimed: true as const };
+    const store = memory(JSON.stringify(claimed));
+    const merged = saveMeta(defaultMeta(), store)!;
+    expect(merged.awakeningGiftClaimed).toBe(true);
+    const target = loadMeta(memory());
+    adoptMeta(target, merged);
+    expect(target.awakeningGiftClaimed).toBe(true);
+    expect(resetMeta(target, store).awakeningGiftClaimed).toBe(true);
+  });
+});

@@ -1,5 +1,8 @@
 // Typography, timing and controls of the ending only. The leap, ride and achievement stay in Totality/Game.
 import { onLocaleChange, t } from '../i18n';
+import { ITEM_BY_ID } from '../content/items';
+import { LUCID_DREAM_ID } from '../content/items/luciddream';
+import { iconDataUrl } from '../render/icons';
 import { CARD_AT } from '../sky/totality/ascension';
 import { finaleFrame, FINALE_LINES, FINALE_MORNING_S } from '../sky/totality/finale-timing';
 import { afterlightEngraving, AFTERLIGHT_LINES, afterlightFrame } from './platinum-afterlight';
@@ -38,6 +41,13 @@ export class IlluminationFinale {
   private wokeAt: number | null = null;
   private unlisten: (() => void) | null = null;
   private shown = 0;
+  private awakeningShown = false;
+  private awakeningAt = 0;
+  private readonly reward = document.createElement('div');
+  private readonly earned = document.createElement('h2');
+  private readonly achievementName = document.createElement('p');
+  private readonly unlock = document.createElement('p');
+  private readonly gift = document.createElement('p');
   private permitted = false;
   private t = CARD_AT;
   confirmed = false;
@@ -45,7 +55,7 @@ export class IlluminationFinale {
   get clock() { return this.t; }
   get afterlightClock() { return this.pageStart === null ? null : this.t - this.pageStart; }
 
-  constructor(start: number, private readonly platinum = false) {
+  constructor(start: number, private readonly platinum = false, private readonly onAwakening?: () => void) {
     this.t = Math.max(CARD_AT, start);
     this.root.className = 'sun-finale';
     this.root.setAttribute('role', 'dialog');
@@ -78,19 +88,39 @@ export class IlluminationFinale {
   }
 
   private translate() {
+    this.morning.textContent = t('sun.finale.morning');
+    if (this.wokeAt !== null) {
+      this.spoken.textContent = this.morning.textContent;
+      return;
+    }
+    if (this.awakeningShown) {
+      this.earned.textContent = t('achievement.card.kicker');
+      this.achievementName.textContent = t('achievement.sun.illumination.name');
+      this.unlock.textContent = t('toast.lucidUnlocked');
+      this.gift.textContent = t('sun.finale.gift');
+      this.action.textContent = t('sun.finale.return');
+      this.spoken.textContent = [this.earned, this.achievementName, this.unlock, this.gift].map(p => p.textContent).join('. ');
+      return;
+    }
     const coda = this.pageStart !== null;
     this.chapter.textContent = t(coda ? 'sun.platinum.title' : 'sun.finale.title');
-    this.action.textContent = t(this.platinum && !coda ? 'sun.platinum.turn' : 'sun.finale.return');
+    this.action.textContent = t(this.platinum && !coda ? 'sun.platinum.turn' : this.onAwakening ? 'sun.finale.rewardNext' : 'sun.finale.return');
     const page = coda ? AFTERLIGHT_LINES : FINALE_LINES;
     for (let i = 0; i < page.length; i++) this.lines[i].textContent = t(page[i].key);
     if (this.shown) this.spoken.textContent = this.lines[this.shown - 1].textContent;
-    this.morning.textContent = t('sun.finale.morning');
   }
 
   step(dt: number) {
     this.t += Math.max(0, dt);
     if (this.wokeAt !== null) {
       if (this.t - this.wokeAt >= FINALE_MORNING_S) this.confirmed = true;
+      return;
+    }
+    if (this.awakeningShown) {
+      if (this.action.disabled && this.t - this.awakeningAt >= 1) {
+        this.action.disabled = false;
+        this.action.focus({ preventScroll: true });
+      }
       return;
     }
     const f = this.pageStart === null ? finaleFrame(this.t) : afterlightFrame(this.t - this.pageStart);
@@ -120,7 +150,7 @@ export class IlluminationFinale {
 
   confirm(): boolean {
     if (this.wokeAt !== null) { this.confirmed = true; return true; }
-    if (!this.permitted || this.confirmed) return false;
+    if (!this.permitted || this.confirmed || this.action.disabled) return false;
     if (this.platinum && this.pageStart === null) {
       this.pageStart = this.t; // a reader may stay in Unity as long as they wish
       this.shown = 0;
@@ -148,9 +178,33 @@ export class IlluminationFinale {
       this.step(0);
       return false; // first activation turns the page; the game must not end yet
     }
+    if (this.onAwakening && !this.awakeningShown) {
+      this.awakeningShown = true;
+      this.awakeningAt = this.t;
+      this.action.disabled = true;
+      const def = ITEM_BY_ID.get(LUCID_DREAM_ID)!;
+      const image = document.createElement('img');
+      image.src = iconDataUrl(def, 3);
+      image.alt = '';
+      this.earned.id = 'sun-finale-reward-title';
+      this.achievementName.className = 'sun-finale__reward-name';
+      this.unlock.className = 'sun-finale__reward-unlock';
+      this.gift.className = 'sun-finale__reward-gift';
+      this.reward.className = 'sun-finale__reward';
+      this.reward.append(this.earned, this.achievementName, image, this.unlock, this.gift, this.action, this.spoken);
+      this.root.replaceChildren(this.reward);
+      this.root.classList.remove('sun-finale--afterlight');
+      this.root.setAttribute('aria-labelledby', this.earned.id);
+      this.translate();
+      this.root.focus({ preventScroll: true });
+      this.onAwakening();
+      return false;
+    }
     this.wokeAt = this.t;
-    const page = this.chapter.parentElement!;
+    const page = this.awakeningShown ? this.reward : this.chapter.parentElement!;
     page.replaceChildren(this.morning, this.spoken);
+    this.morning.id = 'sun-finale-morning';
+    this.root.setAttribute('aria-labelledby', this.morning.id);
     this.morning.className = 'sun-finale__line drawn';
     this.spoken.textContent = this.morning.textContent;
     this.root.focus({ preventScroll: true });

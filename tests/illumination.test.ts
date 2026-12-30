@@ -22,6 +22,7 @@ import { SkyRealm } from '../src/sky/sky-realm';
 import { ASCENSION, Ascension, CARD_AT, lightAt, onLast, ridePath } from '../src/sky/totality/ascension';
 import { buildTotality, footprint } from '../src/sky/totality/chain';
 import { CompanionView } from '../src/render/companion-view';
+import { CosmeticParticles } from '../src/render/cosmetic-particles';
 import { DEITIES } from '../src/sky/creatures/deities';
 import { buildCreature } from '../src/sky/render/plush';
 import { pal } from '../src/content/palette';
@@ -144,6 +145,31 @@ describe('the achievement: Turned to Light (sun.illumination)', () => {
     expect(k.track('illumination', { friends: 9 }, 2)).toEqual([]);
     expect(k.unlocked('sun.illumination')).toBe(true);
     expect(store.writes).toBe(1);
+  });
+
+  it('acknowledges the finale notice without disturbing earlier queued achievements', () => {
+    const store = memory(), record = loadMeta(store), k = new AchievementKeeper(record, store);
+    k.track('egoResolved', {}, 1);
+    k.track('illumination', { friends: 7 }, 2);
+    expect(k.acknowledgeFinale('sun.illumination')?.id).toBe('sun.illumination');
+    expect(k.peek()?.id).toBe('ego.only-love-is-real');
+    expect(k.acknowledgeFinale('sun.illumination')).toBeUndefined();
+  });
+
+  it('claims a one-time awakening gift only on a successful grant and persists it across sessions', () => {
+    const store = memory(), record = loadMeta(store), k = new AchievementKeeper(record, store);
+    expect(k.claimAwakeningGift(() => true)).toBe(false);
+    k.track('illumination', { friends: 7 }, 1);
+    expect(k.claimAwakeningGift(() => false)).toBe(false);
+    k.debugRun = true;
+    expect(k.claimAwakeningGift(() => true)).toBe(false);
+    k.debugRun = false;
+    const stale = new AchievementKeeper(loadMeta(store), store);
+    expect(k.claimAwakeningGift(() => true)).toBe(true);
+    expect(loadMeta(store).awakeningGiftClaimed).toBe(true);
+    expect(k.claimAwakeningGift(() => true)).toBe(false);
+    expect(stale.claimAwakeningGift(() => true)).toBe(false);
+    expect(new AchievementKeeper(loadMeta(store), store).claimAwakeningGift(() => true)).toBe(false);
   });
 
   it('is never granted in the sandbox, and nothing is written', () => {
@@ -290,7 +316,11 @@ describe('the ascent companions', () => {
 
 describe('the friends of the ending respect their own full Prisma appearance (owner, 2026-12-30)', () => {
   it('projections, mended projections and bosses keep crystalline colour and particles; imagination beings retain white', () => {
-    const root = new THREE.Group(), view = new CompanionView(root), white = new THREE.Color(pal('light.core'));
+    const scene = new THREE.Scene(), root = new THREE.Group(), pool = new CosmeticParticles(scene);
+    scene.add(root);
+    const view = new CompanionView(root, pool), white = new THREE.Color(pal('light.core'));
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, .05, 80);
+    camera.position.set(0, 1, 5); camera.lookAt(0, .6, 0);
     const kinds = [['projection', 'doubt'], ['mended', 'critic'], ['creature', 'mossling'], ['boss', 'resistance']] as const;
     view.update(0, kinds.map(([kind, def], slot) => ({ slot, kind, def, x: 0, y: 0, z: 0 })), { x: 0, z: 10 });
     for (const [slot, group] of root.children.entries()) {
@@ -303,9 +333,22 @@ describe('the friends of the ending respect their own full Prisma appearance (ow
         else colouredParts++;
       });
       if (slot === 2) { expect(whiteParts).toBeGreaterThan(0); expect(colouredParts).toBe(0); expect(points).toBe(0); }
-      else { expect(colouredParts).toBeGreaterThan(0); expect(points).toBe(1); }
+      else { expect(colouredParts).toBeGreaterThan(0); expect(points).toBe(0); }
+    }
+    expect(pool.emitterCount).toBe(3);
+    pool.present(camera, 540, 416);
+    expect(pool.count).toBe(34 + 34 + 52);
+    expect(scene.getObjectsByProperty('type', 'Points')).toEqual([pool.points]);
+    const star = new THREE.Color(pal('cold.white')), rgb = pool.points.geometry.getAttribute('moteColor'), form = pool.points.geometry.getAttribute('moteForm');
+    for (let i = 0; i < pool.count; i++) {
+      expect(rgb.getX(i)).toBeCloseTo(star.r); expect(rgb.getY(i)).toBeCloseTo(star.g); expect(rgb.getZ(i)).toBeCloseTo(star.b);
+      expect(form.getY(i)).toBe(2);
     }
     view.dispose();
+    expect(pool.emitterCount).toBe(0);
+    pool.present(camera, 540, 416);
+    expect(pool.count).toBe(0);
+    pool.dispose();
   });
 
   it('every deity takes its won pose, and the lion stands over its legs', () => {

@@ -59,6 +59,7 @@ export interface MetaState {
   alliedRooms?: string[];
   /** A recipe tab has actually been opened on this profile. Not a recipe discovery or a run unlock. */
   openedRecipeBooks?: RecipeTab[];
+  awakeningGiftClaimed?: true;
   bosses?: Record<string, BossStance>;
 }
 
@@ -126,6 +127,7 @@ function clean(input: unknown): MetaState {
   if (typeof o.metAt === 'number' && Number.isFinite(o.metAt)) s.metAt = o.metAt;
   if (o.pact === true) s.pact = true;
   if (o.postit === true) s.postit = true;
+  if (o.awakeningGiftClaimed === true) s.awakeningGiftClaimed = true;
   if (typeof o.requests === 'number' && Number.isInteger(o.requests) && o.requests > 0) s.requests = o.requests;
   const fade = cleanFade(o.fade);
   if (fade) s.fade = fade;
@@ -250,6 +252,7 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
   };
   if (stored.pact || mine.pact) out.pact = true;
   if (stored.postit || mine.postit) out.postit = true;
+  if (stored.awakeningGiftClaimed || mine.awakeningGiftClaimed) out.awakeningGiftClaimed = true;
   const requests = Math.max(stored.requests ?? 0, mine.requests ?? 0);
   if (requests > 0) out.requests = requests;
   // the Echo's place is the tab's own latest word: a death writes it, meeting the Echo forgets it (ECHO.md)
@@ -300,6 +303,7 @@ export function adoptMeta(target: LoadedMeta, from: MetaState): void {
   target.counts = { ...from.counts };
   if (from.pact) target.pact = true; else delete target.pact;
   if (from.postit) target.postit = true; else delete target.postit;
+  if (from.awakeningGiftClaimed) target.awakeningGiftClaimed = true; else delete target.awakeningGiftClaimed;
   if (from.requests) target.requests = from.requests; else delete target.requests;
   if (from.fade) target.fade = copyFade(from.fade); else delete target.fade;
   if (from.firsts) target.firsts = unionFirsts(from.firsts, undefined); else delete target.firsts;
@@ -322,6 +326,7 @@ export function resetMeta(s: LoadedMeta, store: MetaStore = browserStore): Loade
   if (s.fade) out.fade = copyFade(s.fade);
   // the bosses the player left on their side are the world's memory too, not the Roots' (issue #537): they are kept
   if (s.openedRecipeBooks) out.openedRecipeBooks = [...s.openedRecipeBooks];
+  if (s.awakeningGiftClaimed) out.awakeningGiftClaimed = true;
   if (s.alliedRooms) out.alliedRooms = [...s.alliedRooms];
   if (s.bosses) out.bosses = copyBosses(s.bosses);
   if (s.readOnly || loadMeta(store).readOnly) { out.readOnly = true; return out; }

@@ -1013,6 +1013,7 @@ export class Game {
   /** The run save (RUN-SAVE §6): a random id made at the run's start, the game time the run started at, the generation
    *  inputs read from the record then (§6.1), and whether a debug override (S.roots, S.mastery) started it. */
   private runId = '';
+  private awakeningGiftPending = false;
   /** Bumped whenever the bomb and key counts are set wholesale (new run, save load, sandbox), so the HUD takes the new value as its baseline and plays no pickup pulse (#1083). */
   countersEpoch = 0;
   private playStart = 0;
@@ -1284,6 +1285,7 @@ export class Game {
       this.enterEgoCave(false);
       return;
     }
+    this.awakeningGiftPending = !keep;
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
@@ -1316,6 +1318,7 @@ export class Game {
   }
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
+    this.awakeningGiftPending = false;
     this.cardinalJourney.reset();
     this.clearEgo();
     this.treeLandmark?.dispose(); this.treeLandmark = null;
@@ -1677,6 +1680,18 @@ export class Game {
     this.clampHealth();
     this.hud.setItems(this.inventory.items.map(i => i.def));
     return true;
+  }
+
+  private grantAwakeningGift(ctx: string) {
+    if (!this.awakeningGiftPending || ctx !== 'play' || !this.hud.menu.started || this.dream || this.morning ||
+        this.backdropOnly || this.sandbox || this.runDebug || this.isolatedEgoTest || this.gate.busy) return;
+    this.awakeningGiftPending = false;
+    if (this.keeper.claimAwakeningGift(() => {
+      if (!this.inventory.has(LUCID_DREAM_ID) && !this.grant(LUCID_DREAM_ID)) return false;
+      this.bus.flush();
+      if (!this.runSave?.saveMilestone(this)) this.requestMilestone();
+      return true;
+    })) this.hud.toast('toast.lucidGift');
   }
 
   /** A projection (or a creature) at a world position in the sandbox room, out at once (no omen). */
@@ -2926,7 +2941,6 @@ export class Game {
     const c = cardKeys(n);
     // the notice is not blocking: it leaves by its timer (5 s, 7 s for a long text), and only then leaves the queue;
     // a notice cut off by another window stays queued (ACHIEVEMENTS §4)
-    if (n.id === SUN_ARRIVAL_ACHIEVEMENT) this.hud.toast('toast.lucidUnlocked');
     this.hud.achievementNotice(c, n.level, noticeMillis(t(c.desc)), () => this.keeper.confirm(n));
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.gold'), 28, 2.6, 0.06);
@@ -11844,6 +11858,7 @@ export class Game {
     const deityHeld=deityWasActive || !!this.deityVictory;
     const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen || deityHeld ? 'prompt' : 'play';
     if(ctx==='play') this.updateEgoJournal(dt);
+    this.grantAwakeningGift(ctx);
     // the press that closed the practice card on its release is the card's: its actions wait until it is up, so the
     // click (a mouse press, or a touch tap that came with it) fires nothing in the play that follows (#552)
     // The world keeps simulating while a practice card is open. Intercept the down/held phase too,
@@ -13230,11 +13245,19 @@ export class Game {
     void this.runSave?.discard();
     // Snapshot the profile before this arrival can grant Turned to Light, floors or completion.
     const platinum = this.journalAuthentic() && this.keeper.platinumReady;
+    const firstAwakening = !this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
     this.bus.emit('illumination', { friends: this.allies.total, ...(platinum ? { platinum: true } : {}) });
     if(this.journalAuthentic()){this.egoJournal.finish(this.egoGodsVisual?'ego':'sun');this.egoJournal.flush();}
     this.input.modal = true;
     this.input.unlockFor();
-    this.finale = new IlluminationFinale(elapsed, platinum && this.keeper.unlocked(PLATINUM_ACHIEVEMENT));
+    const unlocked = firstAwakening && this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
+    this.finale = new IlluminationFinale(elapsed, platinum && this.keeper.unlocked(PLATINUM_ACHIEVEMENT), unlocked ? () => {
+      const n = this.keeper.acknowledgeFinale(SUN_ARRIVAL_ACHIEVEMENT);
+      if (n) {
+        sfx3.achievement(this.achievementPlaces.get(n.id) ?? this.achievementPlace());
+        this.achievementPlaces.delete(n.id);
+      }
+    } : undefined);
   }
 
   enableDream(): Promise<void> {
