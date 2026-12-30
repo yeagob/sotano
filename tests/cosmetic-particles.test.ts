@@ -205,3 +205,34 @@ describe('one cosmetic pool for a scene', () => {
   });
 
 });
+
+it('applies the adapter’s effective QA rung, not its saved ceiling', async () => {
+  const { QualityAdapter } = await import('../src/render/quality-adapter');
+  const scene = new Scene(), particles = new Particles(scene, 900), camera = front();
+  const e = particles.cosmetics.register(scene, pal('husk.distraction.hi'), .6, 1, true);
+  const other = particles.cosmetics.register(scene, pal('husk.distraction.hi'), .6, 1, true);
+  e.show(1, .2, true, true); other.show(1, .2, true, true);
+  const gl = { drawingBufferWidth: 0, drawingBufferHeight: 0, isContextLost: () => false };
+  const renderer = { getContext: () => gl, setDrawingBufferSize: (w: number, h: number, r: number) => {
+    gl.drawingBufferWidth = Math.floor(w * r); gl.drawingBufferHeight = Math.floor(h * r);
+  } };
+  const q = new QualityAdapter(renderer as unknown as import('three').WebGLRenderer,
+    (_auto, _ceiling, _percent, applied) => particles.setCosmeticRung(applied), false);
+  q.resize(960, 540, 1);
+  particles.presentCosmetics(camera, 540, false);
+  expect(particles.cosmetics.count).toBe(104);
+  q.policy.decor = 3;
+  q.begin();
+  q.prepare('play', 1);
+  expect(q.policy.ceiling).toBe(0);
+  expect(q.decor).toBe(3);
+  particles.presentCosmetics(camera, 540, false);
+  expect(particles.cosmetics.count).toBe(56);
+  q.policy.decor = 0;
+  q.begin();
+  q.prepare('play', 1);
+  particles.presentCosmetics(camera, 540, false);
+  particles.update(.4);
+  particles.presentCosmetics(camera, 540, false);
+  expect(particles.cosmetics.count).toBe(104);
+});

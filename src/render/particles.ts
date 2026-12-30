@@ -2,6 +2,7 @@
 
 import { fx } from '../core/fx';
 import * as THREE from 'three';
+import { publishInstances } from './packed-instances';
 import { pal } from '../content/palette';
 import { HEART_PICKUP } from '../content/heart-art';
 import { CrateOpenings } from './crate-opening';
@@ -276,9 +277,7 @@ export class Particles {
       this.colors[n * 3] = this.c.r; this.colors[n * 3 + 1] = this.c.g; this.colors[n * 3 + 2] = this.c.b;
       n++;
     }
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.mesh.instanceColor!.needsUpdate = true;
+    publishInstances(this.mesh, n);
   }
 
   private updateHearts(dt: number, eye?: { x: number; z: number }) {
@@ -293,9 +292,7 @@ export class Particles {
       this.c.setHex(p.color);
       this.heartColors[i * 3] = this.c.r; this.heartColors[i * 3 + 1] = this.c.g; this.heartColors[i * 3 + 2] = this.c.b;
     }
-    this.heartMesh.count = this.heartList.length;
-    this.heartMesh.instanceMatrix.needsUpdate = true;
-    this.heartMesh.instanceColor!.needsUpdate = true;
+    publishInstances(this.heartMesh, this.heartList.length);
   }
 }
 

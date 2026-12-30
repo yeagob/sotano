@@ -2,6 +2,7 @@
 // shader), and cracks on damaged blocks.
 
 import * as THREE from 'three';
+import { publishInstances } from './packed-instances';
 import { mat } from '../content/materials';
 import { ATLAS_COLS, ATLAS_ROWS, CRACK_STAGES, tileFor } from '../content/tiles';
 import { DEBRIS_SIZE, type DebrisSystem } from '../physics/debris';
@@ -68,9 +69,7 @@ export class DebrisView {
       tiles[n] = tileFor(sys.material[i], 2);
       n++;
     }
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.tile.needsUpdate = true;
+    publishInstances(this.mesh, n, this.tile);
     for (const [i, m] of this.seeds) if (!this.live.has(i)) { disposeSeed(m); this.seeds.delete(i); }
   }
 
@@ -154,7 +153,7 @@ export class CrackView {
       this.m.makeTranslation(x + 0.5, y + 0.5, z + 0.5);
       this.layers[stage].setMatrixAt(counts[stage]++, this.m);
     }
-    this.layers.forEach((l, s) => { l.count = counts[s]; l.instanceMatrix.needsUpdate = true; });
+    this.layers.forEach((l, s) => publishInstances(l, counts[s]));
   }
 }
 
@@ -266,8 +265,6 @@ export class CutHalves {
       tiles[n] = this.tiles[i];
       n++;
     }
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.tile.needsUpdate = true;
+    publishInstances(this.mesh, n, this.tile);
   }
 }
