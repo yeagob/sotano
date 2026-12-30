@@ -15,6 +15,15 @@ export const FLICK_RETURN = 0.3;
 export const SWIPE_PX = 60;
 export const SWIPE_S = 0.25;
 
+export interface TouchDashHold { id: number; dir: DashDir; stick: boolean }
+
+export function dashDirectionHeld(dir: DashDir, x: number, y: number, touch?: TouchDashHold | null): boolean {
+  if (Math.hypot(x, y) < FLICK_RETURN) return !!touch && !touch.stick && touch.dir === dir;
+  const along = dir === 'forward' ? y : dir === 'back' ? -y : dir === 'right' ? x : -x;
+  const across = dir === 'forward' || dir === 'back' ? x : y;
+  return along >= FLICK_RETURN && along + 1e-6 >= Math.abs(across) && (!touch || touch.dir === dir);
+}
+
 /** The direction a stick vector points to, by its dominant axis. A pad's y is negative when pushed up. */
 export function stickDir(x: number, y: number): DashDir {
   if (Math.abs(x) >= Math.abs(y)) return x > 0 ? 'right' : 'left';

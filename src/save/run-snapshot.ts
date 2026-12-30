@@ -154,10 +154,12 @@ export interface PlayerPart {
   hand: CarriedPlain[];
   /** Optional slot-aligned Sintonía charges; old saves have ordinary uncharged blocks. */
   handCharges?: CubeCharge[];
+  handChargeVersion?: 2;
   activeSlot: number;
   polarity: 'positive' | 'negative';
   berserk: boolean;
   statuses: [string, number][];
+  affirmationCooldownMs?: number;
   potions: { potion: string; rooms: number; locks: number; echo?: string; seconds?: number; totalSeconds?: number }[];
 }
 

@@ -11,7 +11,7 @@ The second deity: a koala head on a small plush body, its arms round an upright 
 - **Clinging, its guard.** From the second phase on, after each attack, the koala clings to its branch for 2.5 s: a positive hit then bounces off softly and does not count. An ally koala hugging the deity lifts the guard for as long as it stays. Then it dozes for 2 s, its recovery.
 - **Teleport.** When the player comes within 3 blocks of it, the koala warns for one telegraph and reappears at the place of the floor farthest from the player that is still within its sight, so it keeps attacking, at most once every 20 s.
 - **Warnings.** Each attack has its own warning pose (issue #1283, proposed): [the Koala sheets](../../../../art/light-01l/deities/koala/README.md).
-- **Three phases**, at a third and two thirds of its 30 hits, each opened by a rally; the rest between attacks is 3 s, then 2.5 s, then 2 s.
+- **Three phases**, at a third and two thirds of its 7200 alliance force, each opened by a rally; the rest between attacks is 3 s, then 2.5 s, then 2 s.
 
 ## Attacks
 
@@ -34,7 +34,7 @@ The koala's own hindrances (the hug, the haze, the bellow, the lob, the lullaby,
 
 ## Won
 
-At 30 positive hits the koala lets go of its branch ("The koala lets go of its branch"), the floor's way up over a trunk's knots opens. Whether the branches then give way is open. An ally koala hugging it adds a hit every 4 s, at most 10 in all (provisional: a third of the target).
+At 7200 alliance force the koala lets go of its branch ("The koala lets go of its branch"), the floor's way up over a trunk's knots opens. Whether the branches then give way is open. An ally koala hugging it adds 15 alliance force every 4 s, at most 150 in all.
 
 ## Not built
 

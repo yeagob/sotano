@@ -29,7 +29,7 @@ On floors 6 to 9 a vault template becomes a normal room, so the vault kind is in
 - **dip**: a dry hollow one block deep.
 - **element**: water, lava or fire on the floor or a layer (see [ELEMENT-ROOMS](ELEMENT-ROOMS.md)).
 - **door-plug**: a door-shaped plug of dirt in a wall that seals a room, showing where a door would be (see [DOORS](DOORS.md)).
-- **crates**, **ore**, **stone**: blocks the player can carry, break or build with.
+- **crates**, **ore**, **stone**: breakable blocks. Ore and stone leave a cube to carry or build with; broken crates are destroyed, with only their possible loot remaining.
 
 The roots (floor 0) are the eleven lesson templates, marked `0`. They are described with the roots in [ROOTS](../floors/ROOTS.md).
 

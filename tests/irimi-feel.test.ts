@@ -51,7 +51,7 @@ function rig() {
   const step = (dir: DashDir | null = null) => { pending = dir; p.update(DT, input, stats, solid, hooks, dry); pending = null; };
   p.spawnAt(0.5, 0, 0.5);
   for (let i = 0; i < 12; i++) step();
-  return { p, step };
+  return { p, step, move: input.move };
 }
 
 /** A game with only what the dash feel reads: the player, a particle pool that records, a camera. */
@@ -153,7 +153,7 @@ describe('the camera push: active through the dash, ended after it', () => {
   it('keeps the widened view during sustained travel and relaxes after landing', () => {
     const r = rig(); r.p.spawnAt(0.5, 20, 0.5); r.step();
     const { g, camera } = gameRig(r.p);
-    r.step('forward');
+    r.move.y = 1; r.step('forward');
     for (let i = 0; i < 40; i++) r.step();
     expect(r.p.airTravelActive).toBe(true);
     g.kickFov(true);

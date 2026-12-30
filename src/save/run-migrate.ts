@@ -17,6 +17,7 @@ import { HOME_IDS } from '../game/home-meetings';
 import { beingDef, carriedFrom } from '../game/run-carried';
 import { WORM_KILL_PRACTICE } from '../game/worm-rewards';
 import { isStackable } from '../items/types';
+import { decodeSavedCharge, RAPPORT_HAND_CHARGE_VERSION } from '../physics/rapport-charge';
 import { DEITIES } from '../sky/creatures/deities';
 import { cloudOrderFor } from '../sky/floors/cloud-sanctuaries';
 import { SPIRIT_MAX, type Animal } from '../sky/types';
@@ -186,7 +187,7 @@ function gonePresences(lists: Obj, codex: readonly string[], raw: Obj): string[]
   return unique([...before, ...codex.filter(id => !here.has(id) && !RETURNING_PRESENCES.has(id) && (id !== 'elder' || given))]);
 }
 
-function handOf(raw: Obj): Pick<RunSnapshot['player'], 'hand' | 'handCharges' | 'activeSlot'> {
+function handOf(raw: Obj): Pick<RunSnapshot['player'], 'hand' | 'handCharges' | 'handChargeVersion' | 'activeSlot'> {
   const player = objOf(raw.player), charges = listOf(player.handCharges), crates = objOf(raw.copiedCrates);
   const copied = new Set(crates.version === 1 ? texts(crates.addresses) : []);
   const slots = listOf(player.hand).flatMap((carried, i) => {
@@ -194,12 +195,12 @@ function handOf(raw: Obj): Pick<RunSnapshot['player'], 'hand' | 'handCharges' | 
     const thing = (carried === MAT.crate && copied.has(`hand:${i}`) ? MAT.affirmedcrate : carried) as CarriedPlain;
     if (typeof thing === 'object' && 'potion' in thing && !own(POTIONS, String(thing.potion))) return [];
     if (carriedFrom(thing) === undefined || !fitsHand(thing)) return [];
-    const charge = charges[i];
-    return [{ i, thing, charge: (typeof thing === 'number' && [-2, -1, 1, 2].includes(charge as number) ? charge : 0) as -2 | -1 | 0 | 1 | 2 }];
+    const charge = typeof thing === 'number' ? (decodeSavedCharge(charges[i], player.handChargeVersion) ?? 0) : 0;
+    return [{ i, thing, charge }];
   });
   return {
     hand: slots.map(s => s.thing),
-    ...(slots.some(s => s.charge !== 0) ? { handCharges: slots.map(s => s.charge) } : {}),
+    ...(slots.some(s => s.charge !== 0) ? { handCharges: slots.map(s => s.charge), handChargeVersion: RAPPORT_HAND_CHARGE_VERSION } : {}),
     activeSlot: Math.max(0, slots.findIndex(s => s.i === player.activeSlot)),
   };
 }
@@ -249,7 +250,7 @@ export function migrateRun(raw: unknown): RunSnapshot | null {
         run = keepField(run, section, field, clean ? clean(old[field], raw) : old[field]);
       }
     }
-    run = { ...run, player: { ...run.player, handCharges: undefined, ...handOf(raw) } };
+    run = { ...run, player: { ...run.player, handCharges: undefined, handChargeVersion: undefined, ...handOf(raw) } };
     for (const part of ['egoJournal', 'debugAchievementsOff'] as const) {
       if (raw[part] !== undefined && parseRunSnapshot({ ...PROBE, [part]: raw[part] })) run = { ...run, [part]: raw[part] };
     }

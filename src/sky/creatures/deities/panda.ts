@@ -40,9 +40,9 @@ export const PANDA_CHASE: ChaseSpec = {
 
 // ───────────────────────── numbers (PANDA.md B2–B4, B9: every one a target) ─────────────────────────
 
-export const HITS = 240;
+export const HITS = 3600;
 /** The one change of phase: half the hit count (B3b). */
-export const HALF_HITS = 120;
+export const HALF_HITS = HITS / 2;
 /** Levitation over the seat (B2). */
 export const HOVER = 1.5;
 /** Watching starts within this distance, or above WATCH_HEIGHT within 1.5 times it (B2). */

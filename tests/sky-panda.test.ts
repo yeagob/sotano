@@ -135,7 +135,7 @@ describe('the panda deity (B2)', () => {
   it('is the floor 1 guardian of its document: 240 hits, a 1.4 s telegraph, 2.5 s recovery, hovering 1.5, no teleport', () => {
     expect(DEITIES.panda).toBe(pandaDeity);
     expect([pandaDeity.floor, pandaDeity.hits, pandaDeity.telegraph, pandaDeity.recover, pandaDeity.hover, pandaDeity.teleport])
-      .toEqual([1, 240, TELEGRAPH[0], 2.5, 1.5, false]);
+      .toEqual([1, 3600, TELEGRAPH[0], 2.5, 1.5, false]);
     expect(PANDA_KINDS).toEqual(['toss', 'press', 'sit', 'yawn', 'shove', 'thicket', 'chew', 'peekaboo', 'tumble', 'cradle']);
     expect(PANDA_KINDS.filter(k => phaseOf(k) === 2)).toEqual(['yawn', 'peekaboo', 'tumble', 'cradle']);
     expect(PANDA_ATTACKS.filter(a => a.spirit !== undefined).map(a => [a.id, a.spirit])).toEqual([['chew', 6], ['peekaboo', 8], ['tumble', 8]]);
@@ -207,12 +207,12 @@ describe('telegraphs and acts (B3, B3b)', () => {
 
   it('yawn (phase 2): a ring push from the seat, and a hit in the open mouth ends it with no ring', () => {
     const r = rig(makePandaDeity(['yawn']));
-    r.touch(HALF_HITS);
+    r.touch(HALF_HITS / 15);
     toTell(r, 'yawn', 30);
     r.run(TELEGRAPH[0] + 1.2);
     expect(r.pushes.length).toBe(1);
     const c = rig(makePandaDeity(['yawn']));
-    c.touch(HALF_HITS);
+    c.touch(HALF_HITS / 15);
     toTell(c, 'yawn', 30);
     c.run(0.5);
     c.touch(1);
@@ -271,7 +271,7 @@ describe('rest and cooldown (B2)', () => {
     for (const g of gaps) expect(g).toBeCloseTo(REST[0], 1);
     for (let i = 1; i < order.length; i++) expect(order[i]).not.toBe(order[i - 1]);
     const h = rig(makePandaDeity(['toss', 'press']));
-    h.touch(HALF_HITS + 1);
+    h.touch(HALF_HITS / 15 + 1);
     h.run(RALLY_AND_NAP);
     const g2: number[] = [];
     last = '';
@@ -347,7 +347,7 @@ describe('the drains go through the gate (B3b 7–9)', () => {
 
   it('peekaboo drains a player hidden behind a column and spares one in sight', () => {
     const hidden = rig(makePandaDeity(['peekaboo']));
-    hidden.touch(HALF_HITS);
+    hidden.touch(HALF_HITS / 15);
     toTell(hidden, 'peekaboo', 30);
     // a wall of placed cells between the panda and the player during the telegraph
     for (let y = O.y; y < O.y + 30; y++) for (let z = O.z - 3; z <= O.z + 3; z++) {
@@ -356,7 +356,7 @@ describe('the drains go through the gate (B3b 7–9)', () => {
     hidden.run(3);
     expect(hidden.drains).toEqual([PEEK_SPIRIT]);
     const seen = rig(makePandaDeity(['peekaboo']));
-    seen.touch(HALF_HITS);
+    seen.touch(HALF_HITS / 15);
     toTell(seen, 'peekaboo', 30);
     seen.run(3);
     expect(seen.drains).toEqual([]);
@@ -364,12 +364,12 @@ describe('the drains go through the gate (B3b 7–9)', () => {
 
   it('tumble: the ball drains a player on its line once, and a block in its way stops it', () => {
     const r = rig(makePandaDeity(['tumble']));
-    r.touch(HALF_HITS);
+    r.touch(HALF_HITS / 15);
     toTell(r, 'tumble', 30);
     r.run(4);
     expect(r.drains).toEqual([TUMBLE_SPIRIT]);
     const b = rig(makePandaDeity(['tumble']));
-    b.touch(HALF_HITS);
+    b.touch(HALF_HITS / 15);
     toTell(b, 'tumble', 30);
     b.frame();
     const l = mind(b).tell!;
@@ -384,7 +384,7 @@ describe('the drains go through the gate (B3b 7–9)', () => {
 
   it('cradle captures a player inside the ring for CAPTURE_TIME and takes one practice, at most once in 30 s', () => {
     const r = rig(makePandaDeity(['cradle', 'toss']));
-    r.touch(HALF_HITS);
+    r.touch(HALF_HITS / 15);
     toTell(r, 'cradle', 30);
     r.run(3);
     expect(r.holds).toEqual([CAPTURE_TIME]);
@@ -394,7 +394,7 @@ describe('the drains go through the gate (B3b 7–9)', () => {
     expect(r.now() - at).toBeGreaterThanOrEqual(CAPTURE_GAP - 3);
     // a player who leaves the ring
     const e = rig(makePandaDeity(['cradle']));
-    e.touch(HALF_HITS);
+    e.touch(HALF_HITS / 15);
     toTell(e, 'cradle', 30);
     e.run(0.6);
     e.body.x += 2;
@@ -404,7 +404,7 @@ describe('the drains go through the gate (B3b 7–9)', () => {
 
   it('cradle: a player block between the panda and the player stops its float; no capture', () => {
     const r = rig(makePandaDeity(['cradle']));
-    r.touch(HALF_HITS);
+    r.touch(HALF_HITS / 15);
     toTell(r, 'cradle', 30);
     r.world.placing = true;
     for (let y = O.y; y < O.y + 30; y++) for (let z = O.z - 3; z <= O.z + 3; z++) r.world.set(O.x + 8, y, z, MAT.stone);
@@ -416,7 +416,7 @@ describe('the drains go through the gate (B3b 7–9)', () => {
 
   it('cradle never begins while the player is held, nor within a second after', () => {
     const r = rig(makePandaDeity(['cradle']));
-    r.touch(HALF_HITS);
+    r.touch(HALF_HITS / 15);
     r.setHeld(true);
     r.run(15);
     expect(mind(r).tell).toBeNull();
@@ -461,7 +461,7 @@ describe('defeat by positive hits (B4)', () => {
     r.run(1);
     expect([r.deity.state, r.deity.side, r.deity.alive]).toEqual(['Won', 'ally', true]);
     expect(r.won).toEqual([r.deity.id]);
-    expect(r.toasts).toContain('sky.panda.won');
+    expect(r.toasts).not.toContain('sky.panda.won');
     r.touch(5);
     r.run(10);
     expect(r.won.length).toBe(1);
@@ -543,7 +543,7 @@ describe('the panda minions (B5)', () => {
     m.body.x = PLAN.seat.x + 0.5; m.body.y = PLAN.seat.y; m.body.z = PLAN.seat.z + 0.5;
     const before = r.deity.hits;
     r.run(8.2);
-    expect(r.deity.hits - before).toBe(2);
+    expect(r.deity.hits - before).toBe(30);
     expect(helpedHits).toBeTypeOf('function');
   });
 

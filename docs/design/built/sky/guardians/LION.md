@@ -11,7 +11,7 @@ The fourth deity: a golden lion head with a full mane on a small plush body, flo
 - **Glides.** For the Pounce and the Scruff hold the lion glides out to the player's ledge, lands beside them, and glides back at 6 blocks a second after its recovery.
 - **Facing the roar, its own rule.** A player whose aim stays on the lion for half a second of a roar's telegraph halves the roar's ring. A positive hit during a telegraph softens that attack.
 - **The Stare-down** (owner, 2026-11-05, provisional). While the player looks away from the lion, its gaze builds over 5 s and falls back when they look again (a cone of 30 degrees counts as looking). When it is full, a 1.2 s warning, then it drains 12 spirit. Looking back at the lion is the answer.
-- **Three phases**, at a third and two thirds of its 42 hits; the rest between attacks is 3 s, then 2.5 s, then 2 s.
+- **Three phases**, at a third and two thirds of its 28800 alliance force; the rest between attacks is 3 s, then 2.5 s, then 2 s.
 
 ## Attacks
 
@@ -33,7 +33,7 @@ The spreading rings of the roar and the dusk call are the lion's own hindrance (
 
 ## Won
 
-At 42 positive hits the lion lies down and its pride with it ("The lion lies down, and its pride lies down with it."): the stare ends, the lion settles over its ledge, purring, the floor's way up over the thorn tree opens. An ally lion rubbing against it adds a hit every 5 s, at most 14 in all (provisional: a third of the target).
+At 28800 alliance force the lion lies down and its pride with it ("The lion lies down, and its pride lies down with it."): the stare ends, the lion settles over its ledge, purring, the floor's way up over the thorn tree opens. An ally lion rubbing against it adds 15 alliance force every 5 s, at most 210 in all.
 
 ## Not built
 

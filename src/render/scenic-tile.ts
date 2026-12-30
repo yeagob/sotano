@@ -24,7 +24,7 @@ export const scenicGroundFog = /* glsl */ `
   }
 `;
 
-export const scenicTileSample = tileSample('1.0');
+export const scenicTileSample = (bias = '1.0') => tileSample(bias);
 
 /** Keep native sampling intact. Enlarge the proxy footprint before the atlas bleed clamp.
  * Both colour and detail follow radial distance, independent of the selected mesh. */

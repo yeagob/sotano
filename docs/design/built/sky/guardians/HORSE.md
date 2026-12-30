@@ -9,10 +9,10 @@ The fifth deity: a giant horse head on a small plush body, standing on the paddo
 - **Where.** The horse stands on one of six raised, fenced paddocks and leaps between them: a great leap of up to 20 blocks across and 8 up, after a crouch of one telegraph (0.9 s), landing on a paddock or open ground, never on the player.
 - **Grazing and Alert.** It grazes until the player comes within 14 blocks, then is alert.
 - **Startle.** A player who moves, or lands a jump, within 6 blocks startles it: it leaps away, or teleports to the paddock farthest from the player. It is not startled while Gentled, while recovering, or while hurt, and not again within 2 s of a landing.
-- **Calm, its own rule.** A player who stands still for 1.5 s within 8 blocks, or on its paddock, gentles it: for 3 s the horse walks up to within 3 blocks of the player and every positive hit counts **two**. It comes again only after the horse has acted once since the last time.
+- **Calm, its own rule.** A player who stands still for 1.5 s within 8 blocks, or on its paddock, gentles it: for 3 s the horse walks up to within 3 blocks of the player and every positive hit adds **twice its effective force**. It comes again only after the horse has acted once since the last time.
 - **Sending.** From its paddock the horse sends a horse of the herd to kick the player (the herd is spawned at the paddock gate: [minions](../minions/README.md)).
 - **The rhythm.** From the second phase the floor fades one segment of each run every 12 s, for 3 s.
-- **Three phases**, at a third and two thirds of its 48 hits; the rest between attacks is 2.5 s, then 2 s, then 1.5 s.
+- **Three phases**, at a third and two thirds of its 57600 alliance force; the rest between attacks is 2.5 s, then 2 s, then 1.5 s.
 - A positive hit anywhere on the horse during a telegraph is that attack's answer (the design names a part for each; the build reads any part).
 
 ## Attacks
@@ -36,7 +36,7 @@ The spreading rings of Leap and land and Mane shake are the horse's own hindranc
 
 ## Won
 
-At 48 positive hits the horse stops leaping and the wind drops ("The horse stops leaping, and the wind drops."): the floor's way up at the top of the mast opens, and the horse leaves its gift on its paddock, the **Triple Jump** ([TRIPLE-JUMP](../../player/TRIPLE-JUMP.md)), the way into Totality. An ally horse grazing beside it brings calm instead of hits: it gentles the horse every 10 s.
+At 57600 alliance force the horse stops leaping and the wind drops ("The horse stops leaping, and the wind drops."): the floor's way up at the top of the mast opens, and the horse leaves its gift on its paddock, the **Triple Jump** ([TRIPLE-JUMP](../../player/TRIPLE-JUMP.md)), the way into Totality. An ally horse grazing beside it brings calm instead of hits: it gentles the horse every 10 s.
 
 ## Not built
 

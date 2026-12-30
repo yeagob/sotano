@@ -192,7 +192,7 @@ describe('the game chooses and uses the active carried item', () => {
   it('a brewed flask is not held up when the alembic brews it; it is held up only when taken out (issue #290)', () => {
     const lab = newAlembic();
     lab.bulb = [part];
-    const g = rig([MAT.stone], null, { labs: new Map([[7, lab]]) });
+    const g = rig([MAT.stone], null, { labs: new Map([[7, lab]]), solid:(_x:number,y:number)=>y===0, elementAt:()=>null });
     g.hitLab(1, 1, 1, 'negative');
     expect(lab.bulb).toEqual([]);
     expect(g.hands.holdUp).not.toHaveBeenCalled();

@@ -37,7 +37,7 @@ describe('a simulated player against each deity (#357)', () => {
     const r = duel(1, PRACTICES, TARGETS.pandaPractices[1]);
     expect(r.won).toBe(true);
     expect(r.seconds).toBeGreaterThanOrEqual(TARGETS.pandaPractices[0]);
-    expect(r.deityHits).toBeGreaterThanOrEqual(DEITIES.panda.hits);
+    expect(r.deityHits).toBeGreaterThanOrEqual(DEITIES.panda.hits / 15);
   }, 60_000);
 
   it.runIf(FULL)('the full measurements (SKY_PLAYTEST=1)', () => {

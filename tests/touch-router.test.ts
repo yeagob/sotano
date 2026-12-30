@@ -8,7 +8,7 @@ import { BLAST_REACH, TouchRouter } from '../src/combat/touch-router';
 import type { Polarity } from '../src/combat/polarity';
 import type { TouchProvider, TouchTarget, Vec3 } from '../src/sky/types';
 
-interface Touch { id: number; polarity: Polarity; warm: boolean; p: Vec3; kind: DamageKind }
+interface Touch { id: number; polarity: Polarity; warm: boolean; p: Vec3; kind: DamageKind; force?: number }
 
 /** A provider like SkyCreatures: `owns` answers for parked ids too, `at` and `targets` do not. */
 class Fake implements TouchProvider {
@@ -30,8 +30,8 @@ class Fake implements TouchProvider {
 
   targets() { return this.boxes.filter(b => !this.parked.has(b.id)); }
 
-  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
-    this.touches.push({ id, polarity, warm, p, kind });
+  touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind, force?: number) {
+    this.touches.push({ id, polarity, warm, p, kind, ...(force === undefined ? {} : { force }) });
   }
 }
 
@@ -85,6 +85,16 @@ describe('touch router: shots and strokes', () => {
     expect(r.owns(4)).toBe(true);
     expect(r.touchBody(4, 'positive', true, kind)).toBe(true);
     expect(f.touches).toEqual([{ id: 4, polarity: 'positive', warm: true, p: { x: 3, y: 2, z: 3 }, kind }]);
+  });
+
+  it('forwards actual effective force through shots and strokes', () => {
+    const r = new TouchRouter();
+    const f = new Fake([deity(4, 3, 3)]);
+    r.add(f);
+    r.touchBody(4, 'positive', true, 'intent', undefined, 15);
+    r.touchBody(4, 'positive', true, 'beam', undefined, 30);
+    r.touchBody(4, 'positive', false, 'beam', undefined, 7.5);
+    expect(f.touches.map(t => [t.force, t.warm])).toEqual([[15, true], [30, true], [7.5, false]]);
   });
 
   it('a beam stroke counts once: only its first tick is warm', () => {

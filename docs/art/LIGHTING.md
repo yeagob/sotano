@@ -16,6 +16,8 @@ Vessel Light: the world is a husk, light is what it holds, and **warm light is a
 - **Gentle.** Nothing flickers or pulses faster than 3 Hz; no flash; reduced motion freezes decorative motion.
 - **Cheap.** No three.js scene light touches a block. Light is baked into vertex colour, or added in the material's shader from a fixed number of uniforms, or drawn as emissive texels and additive quads. Changing how many lights are on never recompiles a shader.
 
+**Spirit recharge (#1359).** A genuine return to the Roots briefly restores the HUD's warm `light.core` ring with a gentle `light.gold` glow; sixteen small warm motes in front of the player mark the refill, omitted with reduced motion. No scene lights, room-light change, full-screen flash or shared shader change.
+
 ## 2. The model (built)
 
 Every cube is drawn with `MeshBasicMaterial` (unlit). Its colour is:
@@ -212,7 +214,7 @@ Only the new realm uses the cave atlas, baked wall facets and black distance fog
 
 The tree and outer structures share the scenic fog colour and atlas sampling limit. Increase the texture footprint gradually with horizontal range. Keep the crown and roofs legible while blending the foot into the local atmosphere. Tree contact shading fades between 390 and 650 blocks. The two tree resolutions share complementary pixel coverage only from 280 to 328 blocks.
 
-Measure outer visibility from the entrance (500 blocks) and the native handoff from the model centre (102–150). The worker supplies local ground heights, bounded below by water level at the harbour. The mountain also needs its seeded summit beyond the streamed terrain. Its 33 × 33 grid reuses the structure material and adds one draw with 2,048 triangles while visible. All these surfaces are visual only.
+Measure outer visibility from the entrance (500 blocks) and the native handoff from the model centre (102–150). The worker supplies local ground heights, bounded below by water level at the harbour. The mountain also needs its seeded summit beyond the streamed terrain. Its 33 × 33 grid reuses the structure material and adds one draw with 2,048 triangles while visible. Since #1344, only the mountain handoff samples a nearest-filtered 65-row readiness mask (64 native chunk rows plus the completely ready column). The proxy discards a ready native row and any fully ready column, including empty native rows and mined areas; the coarse relief stays only where the native renderer is not ready. Their shared radial scenic fog blends in from 35–80 blocks, across the summit from 65–128 blocks from its centre, and out at 245–300 blocks of camera range. The nearby native stone and the distant silhouette are therefore not separated by the Void’s 90-block fog wall. Within that same continuous blend the native tile footprint rises from 1 to 2, using the existing tile-safe mip clamp to damp high-frequency texture shimmer without blurring close blocks. Other landmarks and the general Void keep their existing fog. All these surfaces are visual only; there are no new geometry draws or world writes.
 
 ### Friendship companion
 

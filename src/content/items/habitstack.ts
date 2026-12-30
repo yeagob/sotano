@@ -85,7 +85,7 @@ export default defineItem({
   },
   hooks: [
     hook('blockBreak', (e, api) => {
-      if (e.source === CHAIN_SOURCE || e.source.startsWith('enemy:') ||
+      if (e.opening || e.source === CHAIN_SOURCE || e.source.startsWith('enemy:') ||
           e.source.startsWith('explosion:enemy:') || e.cancelled || launched.has(e)) return;
       launched.add(e);
       const originHp = mat(e.material).hp;

@@ -4,6 +4,8 @@ import { fx } from '../core/fx';
 import * as THREE from 'three';
 import { pal } from '../content/palette';
 import { HEART_PICKUP } from '../content/heart-art';
+import { CrateOpenings } from './crate-opening';
+import type { VoxelSpace } from '../world/space';
 
 /** A burst mote lives between these many seconds. */
 const BURST_LIFE_MIN = 0.35;
@@ -76,8 +78,10 @@ export class Particles {
   private v = new THREE.Vector3();
   private k = new THREE.Vector3();
   private zAxis = new THREE.Vector3(0, 0, 1);
+  readonly crateOpenings: CrateOpenings;
 
   constructor(scene: THREE.Scene, private max = 600, private maxHearts = 120) {
+    this.crateOpenings = new CrateOpenings(scene);
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), max);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
@@ -100,6 +104,7 @@ export class Particles {
 
   /** Drops every mote (a passage between worlds). */
   clear() {
+    this.crateOpenings.clear();
     this.list = [];
     this.rgb = [];
     this.mesh.count = 0;
@@ -154,6 +159,29 @@ export class Particles {
     return longest;
   }
 
+  crateShatter(x: number, y: number, z: number, colors: readonly [number, number, number]): number {
+    const count = 12;
+    const life = 0.65;
+    for (let i = 0; i < count; i++) {
+      const a = i * Math.PI * 2 / count;
+      const side = i % 2 === 0 ? 1 : -1;
+      const dx = Math.cos(a), dz = Math.sin(a);
+      const pitch = side * 0.45, length = 0.34 + 0.09 * (i % 3);
+      const norm = Math.hypot(dx, pitch, dz);
+      this.mote({
+        x: x + dx * 0.35, y: y + side * 0.31, z: z + dz * 0.35,
+        vx: dx * 2.4, vy: 2.3 + i % 4 * 0.45, vz: dz * 2.4,
+        color: colors[i % 3], size: 0.09, life, calm: false,
+        len: length, dir: { x: dz / norm, y: pitch / norm, z: -dx / norm },
+      });
+    }
+    return Math.max(life, this.burstRamp(x, y, z, colors, 8, 2.8, 0.07));
+  }
+
+  crateOpen(world: VoxelSpace, x: number, y: number, z: number, id: number, material: THREE.Material, face?: { x: number; y: number; z: number }): number {
+    return this.crateOpenings.open(world, x, y, z, id, material, face);
+  }
+
   /** One mote exactly as given (Irimi's aura and speed streaks, issue #306). */
   mote(m: MoteSpec) {
     if (this.list.length >= this.max) { this.list.shift(); this.rgb.shift(); }
@@ -184,16 +212,19 @@ export class Particles {
   /** Matter chips in a material's ramp, split 50 % base, 30 % dark, 20 % hi (DECISIONS §7.3). */
   burstRamp(x: number, y: number, z: number, colors: readonly [number, number, number], n: number, speed = 3, size = 0.08) {
     const counts = rampSplit(n);
-    for (let k = 0; k < 3; k++) if (counts[k] > 0) this.burst(x, y, z, colors[k], counts[k], speed, size);
+    let longest = 0;
+    for (let k = 0; k < 3; k++) if (counts[k] > 0) longest = Math.max(longest, this.burst(x, y, z, colors[k], counts[k], speed, size));
+    return longest;
   }
 
   update(dt: number, eye?: { x: number; z: number }) {
+    this.crateOpenings.update(dt);
     this.updateHearts(dt, eye);
     let n = 0;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const p = this.list[i];
       p.life -= dt;
-      if (p.life <= 0) { this.list.splice(i, 1); this.rgb.splice(i, 1); continue; }
+      if (p.life <= 1e-9) { this.list.splice(i, 1); this.rgb.splice(i, 1); continue; }
       if (!p.calm) p.vy -= 18 * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
     }

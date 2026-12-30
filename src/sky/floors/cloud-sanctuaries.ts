@@ -89,6 +89,23 @@ export function stairAfter(n:number, order = CLOUD_ORDER): Shape[] {
   return out;
 }
 
+function elephantExitRamp(base: number): Shape[] {
+  const approach = base + 25;
+  const landing = floorLanding(3);
+  const out: Shape[] = [];
+  const tread = (x0: number, z0: number, x1: number, z1: number, floor: number) => {
+    out.push(box(x0, z0, x1, z1, floor - 1, floor));
+    out.push({k:'box', x0, z0, x1, z1, y0:floor + 1, y1:floor + 3, m:AIR});
+  };
+  tread(X - 7, Z - 5, X - 2, Z - 3, approach);
+  for (let i = 1; i <= landing - approach; i++) {
+    const near = 5 + 2 * i - 1;
+    tread(X - 7, Z - near - 1, X - 3, Z - near, approach + i);
+  }
+  tread(X - 7, Z - 26, X - 1, Z - 24, landing);
+  return out;
+}
+
 /** Preserve the authored routes, perch/attack graph, perch tags and nests. Shapes
  * become cloud architecture, with a different signature in each silhouette. */
 export function sanctuary(fork:Fork,n:FloorIndex,order = CLOUD_ORDER):SkyFloorPlan {
@@ -172,6 +189,7 @@ export class CloudSanctuaries {
       this.shapes.push(box(X-8,Z-4,p.x,p.z+4,p.y-2,p.y-1),...this.plans.totality.shapes);
     }
     else this.append((n+1) as FloorIndex);
+    if (n === 3) this.shapes.push(...elephantExitRamp(this.floors[2].y0));
     return this.shapes.slice(start);
   }
   layout(){return buildIndex(this.flooded?[...this.shapes,...basinFlood(HEIGHT[2])]:this.shapes.slice());}

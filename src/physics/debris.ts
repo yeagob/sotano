@@ -9,7 +9,7 @@
 import { fx } from '../core/fx';
 import { mat } from '../content/materials';
 import type { Polarity } from '../combat/polarity';
-import { carryCharge, chargedCube, rapportDetonates, type ChargedCube, type ChargeLevel, type CubeCharge } from './rapport-charge';
+import { carryCharge, chargedCube, RAPPORT_BLAST_SPEED, rapportDetonates, type ChargedCube, type ChargeLevel, type CubeCharge } from './rapport-charge';
 
 export const DEBRIS_SIZE = 0.72;     // loose cube edge length
 /** A loose cube must fly at least this fast (blocks/s) to hurt what it hits: an actor (Game.cubeStrikes) or another cube
@@ -81,7 +81,14 @@ export class DebrisSystem {
   }
   armRapport(i: number) {
     const charge = this.rapport.get(i);
-    if (charge) charge.flying = true;
+    if (!charge) return;
+    charge.flying = true;
+    const i3 = i * 3;
+    charge.blastArmed = Math.hypot(this.vel[i3], this.vel[i3 + 1], this.vel[i3 + 2]) >= RAPPORT_BLAST_SPEED;
+  }
+  rapportCanDetonate(i: number, speed: number, impact: number) {
+    const charge = this.rapport.get(i);
+    return !!charge && rapportDetonates(charge.level, speed, impact, charge.blastArmed);
   }
   /** 1 while a cube is a thrown block in the air (set by the throw, cleared when it lands, is kicked or goes):
    *  a thrown block that hits a projection knocks it back harder than a kicked one (issue #534). */
@@ -412,15 +419,15 @@ export class DebrisSystem {
     const closing = ((this.vel[a3] - this.vel[t3]) * dx + (this.vel[a3 + 1] - this.vel[t3 + 1]) * dy + (this.vel[a3 + 2] - this.vel[t3 + 2]) * dz) / len;
     const speed = Math.hypot(this.vel[a3], this.vel[a3 + 1], this.vel[a3 + 2]);
     if (closing < CUBE_HIT_SPEED || speed < CUBE_HIT_SPEED) return;
-    this.clashes.push(a, t, closing);
+    this.clashes.push(a, t, closing, speed);
   }
 
   /** Reports the clashes of this frame to `onClash`, once the cubes are separated. */
   private flushClashes() {
     const c = this.clashes;
-    for (let k = 0; k < c.length; k += 3) {
+    for (let k = 0; k < c.length; k += 4) {
       this.onClash(c[k], c[k + 1], c[k + 2]);
-      if (this.isAlive(c[k]) && rapportDetonates(this.rapportLevel(c[k]), c[k + 2], c[k + 2])) this.onRapportBlast(c[k]);
+      if (this.isAlive(c[k]) && this.rapportCanDetonate(c[k], c[k + 3], c[k + 2])) this.onRapportBlast(c[k]);
     }
     c.length = 0;
   }
@@ -539,7 +546,7 @@ export class DebrisSystem {
       this.settleRotation(i);
     } else this.integrateSpin(i, dt);
     if (this.tags[i] && impact > 3.5) this.onImpact(i, this.pos[i3], this.pos[i3 + 1], this.pos[i3 + 2], impact);
-    if (this.isAlive(i) && rapportDetonates(this.rapportLevel(i), speed, impact)) this.onRapportBlast(i);
+    if (this.isAlive(i) && this.rapportCanDetonate(i, speed, impact)) this.onRapportBlast(i);
   }
 
   /** Starts a hop if the cube is not already rising and its cooldown is over. */

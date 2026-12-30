@@ -332,9 +332,9 @@ export const ES: Catalog = {
     'controls.launch.pad': 'Doble RT rápido',
     'controls.launch.touch': 'Doble toque rápido en la cuenta de luz',
     'controls.launch': 'lanzar una bomba como misil',
-    'controls.dash.key': 'Doble toque en una dirección',
-    'controls.dash.pad': 'Doble empujón del stick izquierdo',
-    'controls.dash.touch': 'El botón del cuerpo mientras te mueves, o desliza por el lado izquierdo',
+    'controls.dash.key': 'Doble toque y mantener una dirección',
+    'controls.dash.pad': 'Doble empujón y mantener el stick izquierdo',
+    'controls.dash.touch': 'Mantén el botón del cuerpo, o desliza y mantén por el lado izquierdo',
     'controls.dash': 'impulso de 4,5 bloques en esa dirección, intocable mientras avanzas',
     'controls.run.key': 'Mayús',
     'controls.run.pad': 'L3',
@@ -403,6 +403,7 @@ export const ES: Catalog = {
     'map.place.wanderer': 'Fuego del camino',
     'hud.phase.left': '{n} s',
     'hud.spirit': 'Espíritu',
+    'hud.spiritRestored': 'Espíritu restaurado',
     'level.roots': 'Las raíces',
     'level.circle1': 'El limbo',
     'level.circle2': 'Los vientos',
@@ -923,7 +924,8 @@ export const ES: Catalog = {
     'toast.chestUnlocked': 'Cofre abierto · llaves gastadas: {n}',
     'toast.wayDown': 'Se abre un camino hacia abajo',
     'toast.holeWait': 'El suelo tiembla bajo tus pies: apártate y se abrirá',
-    'lab.fed': 'En el alambique: {n} de {total}',
+    'lab.fed': 'En el alambique: {n} / máx. {total}',
+    'lab.blockedOutput': 'Haz sitio junto al alambique.',
     'lab.full': 'El alambique está lleno: tres cosas como mucho',
     'lab.cold': 'El alambique se ha enfriado: sus brebajes están gastados',
     'lab.brewedUnlimited': 'La mezcla se asienta en {name}',
@@ -2049,7 +2051,7 @@ export const ES: Catalog = {
       rapport: {
         name: 'Transmitir tu energía',
         description: 'Que tu energía nutra a las personas y los lugares que habitas',
-        effect: 'Tus intenciones cargan los cubos sueltos, hasta 3 veces. Con la carga máxima, el cubo palpita y explota al chocar a gran velocidad, según su polaridad. En vuelo, un cubo cargado lanza rayos a los seres cercanos: los rojos hacen daño; los blancos aumentan la barra de alianza o curan a tus aliados.',
+        effect: 'Cuatro intenciones cargan un cubo suelto. La quinta lo rompe (negativa) o lo coloca (positiva). Con carga máxima palpita y explota según su polaridad al chocar rápido tras un lanzamiento o patada. En vuelo, los rayos rojos dañan; los blancos aumentan la alianza o curan a tus aliados.',
       },
       teaceremony: {
         name: 'Ceremonia del té',
@@ -2251,7 +2253,7 @@ export const ES: Catalog = {
       affirmation: {
         name: 'Afirmación',
         description: 'Lo que repites no siempre es verdad, pero con el tiempo acabará siéndolo.',
-        effect: 'Una intención positiva copia el bloque que alcanza y coloca otro del mismo material junto a él, si hay espacio libre dentro de la sala. También puedes copiar los bloques que ya has creado.',
+        effect: 'Una intención positiva copia el bloque que alcanza y coloca otro del mismo material junto a él, si hay espacio libre dentro de la sala.',
       },
       thoughtstopping: {
         name: 'Detención del pensamiento',
@@ -2362,7 +2364,7 @@ export const ES: Catalog = {
       irimi: {
         name: 'Irimi',
         description: "Muévete deprisa sin perder tu centro.",
-        effect: 'Doble toque en una dirección (doble empujón del stick, o el botón del cuerpo en el móvil) para impulsarte 4,5 bloques en esa dirección. Impulso hacia delante mirando hacia arriba para subir (hasta 3,5 bloques). Intocable mientras impulsas: cada proyección que atraviesas recibe 7 de daño, y los bloques a tu paso se rompen.',
+        effect: 'Doble toque en una dirección (doble empujón del stick, o el botón del cuerpo en el móvil) para impulsarte 4,5 bloques en esa dirección. Impulso hacia delante mirando hacia arriba para subir (hasta 3,5 bloques). Mantén pulsado para volar rápido; suelta para frenar. Intocable mientras impulsas: cada proyección que atraviesas recibe 7 de daño, y los bloques a tu paso se rompen.',
       },
       fartlek: {
         name: "Caminar a tu propio ritmo",

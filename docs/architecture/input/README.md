@@ -54,7 +54,7 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 | drink | press | play | G | X | the use button, while a flask is on top of the hand (drawn as that flask) |
 | bomb | press | play | E | RB | the bomb |
 | polarity | press | play | F | LB | a half turn of the phone |
-| dash | press | play | double tap of a movement key (W A S D or arrows) | double flick of the left stick | the body button while the stick moves (shared with crouch, TOUCH §1.1); the swipe on the left side still dashes |
+| dash | press | play | double tap of a movement key (W A S D or arrows), hold the second press for air travel | double flick and hold the left stick for air travel | hold the body button or swipe and hold on the left side (TOUCH §1.1) |
 | run | hold | play | hold Shift (left or right) | L3 (toggles until the left stick returns to centre; the left stick at its edge also runs) | the left stick pushed past 95 % of its radius |
 | crouch | hold | play | C switches it | R3 (toggles) | the body button (toggles; shared with dash, kneels while the stick rests); the swipe down from the bottom of the right side still toggles |
 | previous | press | play | mouse wheel up | d-pad left | none of its own: tap the item in the inventory |

@@ -64,7 +64,7 @@ One **context button** for the two body verbs a practice gives: the crouch (Chil
 | the dash held, and the stick pushed past 30 % (or no crouch held) | dashes the way the stick points; forward when it rests |
 | the crouch held | kneels |
 
-So with both practices the button kneels while you stand still and dashes while you move, as a slide comes out of a run in the phone shooters. Its glyph is the practice the press would use (Child's Pose's icon to kneel or stand, Irimi's to dash), and while crouched it is ringed in gold. Both swipes stay as a second way in (`touch.gesture: 'swipe'`). On keyboard and gamepad nothing changes.
+Holding the body button sustains airborne Irimi; if started with the joystick, also hold that direction. Releasing the button or directional stick ends sustained travel. A swipe sustains while the swipe finger remains held toward its original direction. So with both practices the button kneels while you stand still and dashes while you move, as a slide comes out of a run in the phone shooters. Its glyph is the practice the press would use (Child's Pose's icon to kneel or stand, Irimi's to dash), and while crouched it is ringed in gold. Both swipes stay as a second way in (`touch.gesture: 'swipe'`). On keyboard and gamepad nothing changes.
 
 **The touch layout table (#376 owns where the controls sit and when they fade, §1.1).** Which control every play action has on touch:
 
