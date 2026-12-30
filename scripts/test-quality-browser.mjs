@@ -42,11 +42,12 @@ try {
         await page.waitForSelector('#dream');
         await page.waitForFunction(() => document.querySelector('#dream .gate.on') || window.S.game.dream?.time > 0);
         if (await page.locator('#dream .gate.on').count()) await page.keyboard.press('Space');
-        await page.waitForFunction(() => window.S.quality.windows.dream, undefined, { timeout: 360000 });
+        await page.waitForFunction(() => window.S.quality.windows.dream || window.S.quality.windows.dreamLoading, undefined, { timeout: 120000 });
         await rec.shot('dream');
+        await page.waitForFunction(() => window.S.quality.windows.dream || !window.S.game.dream, undefined, { timeout: 360000 });
         if (await page.locator('#dream').isVisible()) await page.keyboard.press('Space');
         await page.waitForSelector('#dream', { state: 'detached' });
-        await page.waitForFunction(() => window.S.quality.windows.title, undefined, { timeout: 90000 });
+        await page.waitForFunction(() => window.S.quality.windows.title, undefined, { timeout: 240000 });
         assert.equal(await page.evaluate(() => window.S.quality.policy.auto), true);
       } else {
         await press('[data-page-link="options"]');

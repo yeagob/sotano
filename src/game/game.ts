@@ -11903,27 +11903,29 @@ export class Game {
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     this.updateDynamicLights();
     this.lightMenu(dt);
+    let submitAt = 0, worldFrame = -1;
     if (!this.hud.sanctuary.covering && !this.dream?.covering && !this.morning?.covering) {
-      const submitAt = q ? performance.now() : 0;
-      if (q) q.visual += submitAt - lightsAt;
+      if (q) {
+        submitAt = performance.now();
+        q.visual += submitAt - lightsAt;
+      }
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
       if (q) {
+        worldFrame = this.renderer.info.render.frame;
         q.draws = this.renderer.info.render.calls;
         q.triangles = this.renderer.info.render.triangles;
       }
       this.renderer.clearDepth();
-      if (!this.photo && !rite && !this.dream && !this.morning) {
-        this.renderer.render(this.hands.scene, this.hands.camera);
-        if (q) {
-          q.draws += this.renderer.info.render.calls;
-          q.triangles += this.renderer.info.render.triangles;
-        }
+      if (!this.photo && !rite && !this.dream && !this.morning) this.renderer.render(this.hands.scene, this.hands.camera);
+    }
+    if (q && worldFrame >= 0) {
+      if (this.renderer.info.render.frame !== worldFrame) {
+        q.draws += this.renderer.info.render.calls;
+        q.triangles += this.renderer.info.render.triangles;
       }
-      if (q) {
-        q.submit = performance.now() - submitAt;
-        q.rendered = true;
-      }
+      q.submit = performance.now() - submitAt;
+      q.rendered = true;
     }
     this.takePendingPhoto();
     return true;
@@ -13014,10 +13016,11 @@ export class Game {
       this.dreamOver?.();
       return false;
     }
-    if (ready && !inp.portrait && !dream.covering) this.quality?.prepare('dream', -3);
+    if (this.quality && !inp.portrait) this.quality.prepare(ready && !dream.covering ? 'dream' : 'dreamLoading', -3);
     this.drawWorld(dt, false);
     const seat = this.vigil.where();
     dream.render(this.renderer, ready, this.camera, seat && this.dreamSeat.set(seat.x, seat.y + VIGIL_FACE, seat.z));
+    if (this.quality) this.quality.rendered = true;
     this.hud.update(this, true, 0);
     inp.endFrame();
     return true;

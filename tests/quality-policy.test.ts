@@ -239,3 +239,20 @@ it('can react to severe pressure after confirming a cold 40 to 45 FPS gain', () 
   play(p, 2, 50);
   expect([p.reason, p.pixels]).toEqual(['pressure', 2]);
 });
+
+it('records busy dream frames without learning their rate or proposing an entry cut', () => {
+  const gl = { drawingBufferWidth: 1000, drawingBufferHeight: 600, isContextLost: () => false };
+  const a = new QualityAdapter({ getContext: () => gl, setDrawingBufferSize: vi.fn() } as unknown as WebGLRenderer, vi.fn(), false);
+  a.resize(1000, 600, 1);
+  for (let i = 0; i < 200; i++) {
+    a.begin();
+    a.prepare('dreamLoading', -3);
+    a.rendered = true;
+    a.end(i < 100 ? 16 : 40, 4, 3);
+  }
+  expect(a.windows.dreamLoading?.fps).toBe(25);
+  expect(a.windows.dream).toBeUndefined();
+  a.begin();
+  a.prepare('play', 0);
+  expect([a.policy.changes, a.policy.target]).toEqual([0, 60]);
+});

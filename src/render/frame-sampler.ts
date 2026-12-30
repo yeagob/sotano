@@ -1,4 +1,4 @@
-export type Phase = 'loading' | 'dream' | 'morning' | 'title' | 'play' | 'special' | 'excluded';
+export type Phase = 'loading' | 'dreamLoading' | 'dream' | 'morning' | 'title' | 'play' | 'special' | 'excluded';
 
 export class FrameWindow {
   private readonly samples = new Float64Array(1024);

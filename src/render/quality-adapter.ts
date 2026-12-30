@@ -147,7 +147,7 @@ export class QualityAdapter {
         this.samples.reset();
         const p = this.policy;
         const pixels = p.pixels, decor = p.decor;
-        if (phase !== 'special' && phase !== 'loading') {
+        if (phase === 'play' || phase === 'dream' || phase === 'morning' || phase === 'title') {
           const conflict = this.bootRate > 1.25 * w.fps || this.width * this.height * this.ratio ** 2 >= 2000000;
           p.sample(w, phase === 'play', conflict);
         }
