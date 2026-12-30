@@ -1,7 +1,7 @@
 import { prism } from './art-a/prism';
 
 export default function cinderwalker() {
-  const { box, within, glint, finish } = prism('living.glow');
+  const { box, within, glint, follow, finish } = prism('living.glow');
   box([0,2.75,-.75],[4.4,2,6.4],'mat.deepstone.base');
   box([0,3.85,-1.25],[5,2.7,5.7],'living.glow',undefined,'lamp');
   const slabs = [
@@ -24,16 +24,20 @@ export default function cinderwalker() {
   box([0,2.55,5.4],[1.15,.24,.22],'ink.void',undefined,'ink');
   for (const s of [-1,1]) {
     box([s*1.02,4,4.36],[1.32,1.5,.5],'ink.void',undefined,'ink');
+    follow('eye');
     box([s*1.02,3.98,4.6],[.92,1.02,.36],'living.glow',undefined,'lamp');
     box([s*1.02-.2,4.26,4.76],[.36,.36,.22],'paper.hi',undefined,'pearl');
+    follow();
     const ear = within([s*1.25,5.25,3],[-.2,0,-s*.35]);
     ear([0,0,0],[1,1.45,.5],'mat.deepstone.hi',undefined,'polish');
     ear([0,-.02,.2],[.52,.95,.34],'living.glow',undefined,'lamp');
     for (const z of [1.5,-2.75]) {
+      follow(s * z < 0 ? 'legL' : 'legR', s < 0 ? 0 : 1);
       box([s*1.75,1.2,z],[1.2,1.9,1.2],'mat.deepstone.base');
       box([s*1.82,.42,z+.22],[1.5,.74,1.55],'limestone.dark',undefined,'polish');
       box([s*1.9,1.45,z],[1.2,.36,1.42],'living.glow',undefined,'lamp');
       for (const t of [-1,1]) box([s*1.82+t*.42,.29,z+1.02],[.48,.4,.42],'limestone.hi',undefined,'polish');
+      follow();
     }
   }
   const tail = within([0,3.5,-5.5],[.4,0,0]);

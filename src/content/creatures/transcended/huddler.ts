@@ -1,7 +1,7 @@
 import { prism } from './art-a/prism';
 
 export default function huddler() {
-  const { box, within, glint, finish } = prism('light.hot');
+  const { box, within, glint, follow, finish } = prism('light.hot');
   box([0,2.4,0],[5.8,3.1,5.05],'paper.dark');
   box([0,2.375,2.45],[4.4,2.7,.72],'bone.paper');
   for (let i=0;i<3;i++) {
@@ -20,12 +20,16 @@ export default function huddler() {
     box([s*2.78,1.72,.1],[.5,1.15,3],'paper.dark',[0,0,-s*.08],'polish');
     box([s*2.08,5.35,.2],[.52,1.75,2.7],'cold.dim',[0,0,s*.07],'polish');
     box([s,5.25,2.6],[1.32,1.36,.5],'ink.void',undefined,'ink');
+    follow('eye');
     box([s,5.22,2.88],[.86,.9,.34],'living.glow',undefined,'lamp');
     box([s-.2,5.46,3.05],[.34,.34,.22],'paper.hi',undefined,'pearl');
+    follow();
     box([s*1.02,6.05,2.42],[1.45,.36,.75],'mat.deepstone.base',[0,0,-s*.1],'polish');
     box([s*1.78,4.55,2.5],[.52,.4,.38],'copper.hi',undefined,'polish');
+    follow(s < 0 ? 'legL' : 'legR');
     box([s*1.5,.62,1.6],[1.95,.8,2.5],'copper.base');
     for (const t of [-1,0,1]) box([s*1.5+t*.62,.52,2.7],[.5,.66,.95],'copper.hi',[0,t*.16,0],'polish');
+    follow();
   }
   const left = within([-3.125,2.5,0],[0,0,-.25]);
   left([0,0,0],[.62,2.7,2.4],'paper.dark');

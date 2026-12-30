@@ -683,7 +683,9 @@ export class Enemies {
   }
 
   private transcendenceOf(e: Enemy, v: View): Transcendence {
-    return v.transcendence ??= new Transcendence(v.group, e.def, Math.max(...e.spec.model.map(p => p.pos[1] + p.size[1] / 2)));
+    return v.transcendence ??= new Transcendence(v.group, e.def,
+      Math.max(...e.spec.model.map(p => p.pos[1] + p.size[1] / 2)), undefined,
+      { view: v, def: e.spec, pool: this.host.cosmeticParticles });
   }
 
   private playAscent(view: View, e: Enemy, ascent: { t: number; motes: number; y: number }, dt: number) {
@@ -749,6 +751,7 @@ export class Enemies {
     const v = this.views.get(e.id);
     if (v) {
       if (fade && v.group.visible) {
+        v.transcendence?.endLife();
         this.fadingCreatures.set(e.id, { view: v, enemy: e, startScale: v.group.scale.clone(), left: CREATURE_FADE_SECONDS });
       } else this.disposeView(v);
       this.views.delete(e.id);
@@ -763,6 +766,7 @@ export class Enemies {
     e.hidden = hidden;
     const v = this.views.get(e.id);
     if (v) v.group.visible = !hidden;
+    if (hidden) v?.transcendence?.hideStars();
     if (hidden) this.host.particles(e.body.x, e.body.y + 0.4, e.body.z, pal('mat.dirt.base'), 6, 1.5, 0.06);
   }
 
@@ -1552,7 +1556,8 @@ export class Enemies {
       if (form.rig && v.rig) form.rig.mirrorPose(v.rig, v.prisma.amount.value);
     }
     if (!this.caveBatch && e.scale > 1 && isImaginationBeing(e)) this.transcendenceOf(e, v);
-    v.transcendence?.update(this.lastDt, transcendProgress(e), (v.rig?.hurt ?? 0) > 0, isFrosted(e));
+    v.transcendence?.update(this.lastDt, transcendProgress(e), (v.rig?.hurt ?? 0) > 0, isFrosted(e),
+      this.time, !this.eye || Math.hypot(this.eye.x - b.x, this.eye.z - b.z) <= MOTE_REACH);
     if (e.swimTail !== undefined) for (const fin of v.parts.get('shark-tail') ?? []) fin.rotation.y = e.swimTail;
     // an ally of any tier is the full inversion of its colours, and a relapse paints it back (DECISIONS §14.6)
     const allied = e.faction === 'self';

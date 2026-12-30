@@ -53,6 +53,7 @@ interface Eye {
   spot: THREE.BufferAttribute;
   from: number;
   corners: number[];
+  fitted?: boolean;
   at: readonly [number, number, number];
   half: readonly [number, number, number];
   wide: 0 | 2;
@@ -62,7 +63,7 @@ interface Eye {
   details: { node: THREE.Object3D; at: THREE.Vector3; scale: THREE.Vector3 }[];
 }
 
-export interface EyeSeat { part: ModelPart; spot: THREE.BufferAttribute; from: number; count?: number; at: readonly [number, number, number]; halo?: THREE.Sprite; mesh?: THREE.Mesh }
+export interface EyeSeat { fitted?: boolean; part: ModelPart; spot: THREE.BufferAttribute; from: number; count?: number; at: readonly [number, number, number]; halo?: THREE.Sprite; mesh?: THREE.Mesh }
 
 export const isEye = (p: ModelPart) => p.eye ?? (!!p.glow && !!p.name && EYE_NAMES.has(p.name));
 
@@ -89,7 +90,7 @@ export class Face {
   private last = '';
 
   constructor(seats: readonly EyeSeat[], model: readonly ModelPart[], private style: FaceStyle = {}, private seed = 0) {
-    const eyes = seats.map(({ part, spot, from, count: pairedCount, at, halo, mesh }): Eye => {
+    const eyes = seats.map(({ part, spot, from, count: pairedCount, at, halo, mesh, fitted }): Eye => {
       const wide = part.size[0] < part.size[2] - 1e-6 ? 2 : 0;
       const socket = socketOf(part, model, wide);
       const room = (k: 0 | 1 | 2, sign: number) => socket ? Math.max(0, Math.min(1.5 * TX, socket.size[k]! / 2 - part.size[k]! / 2 + sign * (socket.pos[k]! - part.pos[k]!))) : 0;
@@ -101,7 +102,7 @@ export class Face {
         return ((axis === 0 ? spot.getX(n) : axis === 1 ? spot.getY(n) : spot.getZ(n)) - at[axis]!) / (part.size[axis]! / 2);
       });
       return {
-        spot, from, at, halo, wide, corners, details: (mesh?.children ?? []).filter(node => node instanceof THREE.Mesh).map(node => ({ node, at: node.position.clone(), scale: node.scale.clone() })), half: [part.size[0] / 2, part.size[1] / 2, part.size[2] / 2],
+        spot, from, at, halo, wide, corners, fitted, details: (mesh?.children ?? []).filter(node => node instanceof THREE.Mesh).map(node => ({ node, at: node.position.clone(), scale: node.scale.clone() })), half: [part.size[0] / 2, part.size[1] / 2, part.size[2] / 2],
         inner: wide === 0 && mate ? Math.sign(mate.part.pos[0] - part.pos[0]) : 0,
         room: [room(wide, -1), room(wide, 1), room(1, -1), room(1, 1)],
       };
@@ -169,7 +170,7 @@ export class Face {
     const key = [open, slant, cheek, gx, gy, this.arch].map(v => v.toFixed(2)).join();
     if (key === this.last) return;
     this.last = key;
-    for (const { spot, from, at, half, wide, inner, room, halo, details, corners } of this.eyes) {
+    for (const { spot, from, at, half, wide, inner, room, halo, details, corners, fitted } of this.eyes) {
       const hw = half[wide], hy = half[1], slim = 1 - 0.18 * Math.abs(gx);
       const dx = gx * ((gx < 0 ? room[0] : room[1]) + hw * 0.18), dy = gy * (gy < 0 ? room[2] : room[3]);
       const low = -hy + 2 * hy * Math.max(cheek, 0.28 * lid);
@@ -180,7 +181,9 @@ export class Face {
         const px = corners[(i - from) * 3 + wide]!, py = corners[(i - from) * 3 + 1]!;
         const drop = inner * px * slant > 0 ? 0.62 * Math.abs(slant) : 0;
         const high = Math.max(low + 0.16 * hy, -hy + 2 * hy * open * (1 - drop));
-        const x = at[wide] + px * hw * slim + dx, y = at[1] + (py > 0 ? high : low) + dy + curve(px);
+        // Merged Prisma eyes include their catchlight inside the same vertex span.
+        const level = fitted ? low + (py + 1) * .5 * (high - low) : py > 0 ? high : low;
+        const x = at[wide] + px * hw * slim + dx, y = at[1] + level + dy + curve(fitted ? 1 : px);
         if (wide === 0) spot.setX(i, x); else spot.setZ(i, x);
         spot.setY(i, y);
       }
