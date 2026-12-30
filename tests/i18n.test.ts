@@ -45,6 +45,13 @@ describe('catalogs', () => {
     expect([t('menu.play'), t('menu.continue')]).toEqual(['Partida nueva', 'Continuar']);
   });
 
+  it('explains the spirit cost, return and recharge on sky arrival in both languages', () => {
+    setLocale('en');
+    expect(t('toast.skyEnter')).toBe('In the sky you lose spirit, not health. At 0 spirit you return home and lose half your unprotected practices. Spirit refills only in the Roots.');
+    setLocale('es');
+    expect(t('toast.skyEnter')).toBe('En el cielo no pierdes salud, sino espíritu. A 0 de espíritu vuelves al hogar y pierdes la mitad de tus prácticas no protegidas. Solo se recarga en las Raíces.');
+  });
+
   it('locale codes are unique and English is first', () => {
     expect(LOCALES[0]).toBe(EN);
     expect(new Set(LOCALES.map(l => l.code)).size).toBe(LOCALES.length);

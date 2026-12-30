@@ -426,3 +426,42 @@ describe('the saved-run title makes no second renderer (#839)', () => {
     expect(existsSync(new URL('../src/game/resume-backdrop.ts', import.meta.url))).toBe(false);
   });
 });
+
+describe('critical run journal', () => {
+  function journal() {
+    return { text: null as string | null, read() { return this.text; }, write(text:string) { this.text=text; },
+      clear(expected?:string) { if(expected===undefined||expected===this.text)this.text=null; } };
+  }
+  it('recovers synchronously before compression or IndexedDB write finishes and clears only a confirmed exact checkpoint',async()=>{
+    const s=sampleSnapshot(),store=new MemoryRunStore(),j=journal();
+    await store.write(await packRun(s));
+    const a=new RunAutosave(store,()=>5000,j);
+    await a.open();
+    const won={...s,story:{...s.story,lists:{...s.story.lists,cloudWins:['panda']}}};
+    expect(a.saveMilestone(source(won))).toBe(true);
+    expect(j.text).not.toBeNull();
+    const reopened=new RunAutosave(store,()=>5000,j);
+    const saved=await reopened.open();
+    expect(saved).toMatchObject({kind:'resumable',snapshot:{story:{lists:{cloudWins:['panda']}}}});
+    await a.flush();
+    expect(j.text).toBeNull();
+    expect((await reopened.savedRun())?.story.lists.cloudWins).toEqual(['panda']);
+  });
+  it('does not replace a different or newer stored run with a stranded journal, and death removes the journal',async()=>{
+    const s=sampleSnapshot(),store=new MemoryRunStore(),j=journal();
+    await store.write(await packRun(s));
+    const a=new RunAutosave(store,()=>5000,j);await a.open();
+    expect(a.saveMilestone(source(s))).toBe(true);
+    const b=new RunAutosave(new MemoryRunStore(),()=>5000,j);await b.open();
+    expect(await b.discard()).toBe(true);
+    expect(j.text).toBeNull();
+    await a.flush();
+    j.text=JSON.stringify({...s,header:{...s.header,runId:'other',savedAt:999999}});
+    const fresh=new RunAutosave(store,()=>5000,j);
+    expect(await fresh.open()).toMatchObject({kind:'resumable',snapshot:{header:{runId:s.header.runId}}});
+    await store.write(await withHeader(s,{genVersion:GEN_VERSION+1}));
+    const newer=new RunAutosave(store,()=>5000,j);
+    expect((await newer.open()).kind).toBe('readOnly');
+    expect(await newer.discard()).toBe(false);
+  });
+});
