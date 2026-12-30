@@ -32,7 +32,7 @@ describe('Prisma conversion', () => {
   it('keeps animated geometry and restores the original children across a complete reversal', () => {
     const a=buildModel(distraction,'black',false,true,72,true), b=buildModel(distraction,'black',false,true,72,true);
     const roots=[...a.group.children];
-    const conversion=new PrismaConversion(a,b,pal('cold.white'),distraction.size[0],distraction.size[1],false);
+    const conversion=new PrismaConversion(a,b,pal('husk.distraction.hi'),distraction.size[0],distraction.size[1],false);
     for (let i=0;i<120;i++) {
       conversion.update(1/30,1,i/30,true,true);
       a.rig!.play(distraction.motion,{...input,prismaJoy:conversion.amount.value},null);
@@ -41,7 +41,9 @@ describe('Prisma conversion', () => {
     expect(conversion.amount.value).toBe(1);
     expect(conversion.allied.value).toBe(1);
     const sparks=b.group.children.find(o=>o instanceof Points) as Points;
-    expect((sparks.material as ShaderMaterial).uniforms.uTint!.value).toEqual(new Color(pal('cold.white')));
+    expect((sparks.material as ShaderMaterial).uniforms.uWhite!.value).toEqual(new Color(pal('cold.white')));
+    expect((sparks.material as ShaderMaterial).uniforms.uTint!.value).toEqual(new Color(pal('husk.distraction.hi')));
+    expect((sparks.material as ShaderMaterial).uniforms.uAlly!.value).toBe(1);
     expect(roots.every(child=>!child.visible)).toBe(true);
     expect(b.group.visible).toBe(true);
     const positions: BufferAttribute[]=[];

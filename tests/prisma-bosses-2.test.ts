@@ -30,11 +30,22 @@ describe('Prisma boss lane two', () => {
     it(`${id} remains the same rig and has a bounded distinct crystalline surface`, () => {
       const base = BOSS_BY_ID.get(id)!, look = prismaBosses2[id]!;
       const authored = look.model.filter(p => p.name || p.joint || p.parent);
-      for (const old of base.model.filter(p => p.name || p.joint || p.parent)) {
+      for (const old of base.model.filter(p => (p.name || p.joint || p.parent) && (id !== 'impostor' || p.joint !== 'smile'))) {
         expect(authored.some(p => JSON.stringify(signature(p)) === JSON.stringify(signature(old)))).toBe(true);
       }
       expect(look.model).not.toEqual(base.model);
       expect(colors.has(look.tint)).toBe(true);
+      if (id === 'impostor') {
+        const mask = look.model.filter(p => p.joint === 'smile');
+        expect(mask.length).toBe(8);
+        expect(mask.every(p => p.pos[2] >= 3 * TX)).toBe(true);
+        const middle = mask.find(p => p.pos[0] === 0 && p.color === pal('cold.body'))!;
+        const corners = mask.filter(p => Math.abs(p.pos[0]) > 9 * TX);
+        expect(corners).toHaveLength(2);
+        expect(corners.every(p => p.pos[1] - middle.pos[1] > 4 * TX)).toBe(true);
+        expect(corners[0]!.rot![2]).toBeLessThan(0);
+        expect(corners[1]!.rot![2]).toBeGreaterThan(0);
+      }
       const oldEyes = base.model.filter(isEye);
       const eyes = look.model.filter(isEye);
       if (id !== 'shadow') expect(eyes).toEqual(oldEyes);

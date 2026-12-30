@@ -97,7 +97,7 @@ const furnaceKiln = clad(furnace.model, {
   ...smile([0, 17.4, 9.3], 5.7, 1.0, 'mat.solarglass.outline'),
 ]);
 
-const impostorMirror = clad(impostor.model, {
+const impostorMirror = clad(impostor.model.filter(p => p.joint !== 'smile'), {
   'brass.dark': 'mat.solarglass.outline',
   'brass.base': 'mat.solarglass.dark',
   'brass.hi': 'mat.solarglass.base',
@@ -107,10 +107,16 @@ const impostorMirror = clad(impostor.model, {
   crystal([10.2, 26.65, 1.7], [3.3, 9.2, 2.75], 'mat.solarglass.hi', [-0.11, 0.12, -0.1]),
   crystal([-4.9, 36.5, 1.6], [3.1, 4.5, 3.6], 'mat.solarglass.hi', [0, 0.06, 0.35]),
   crystal([3.5, 38.25, 0.9], [3, 4.5, 3.6], 'cold.rim', [0, 0.06, -0.51]),
-  crystal([-5.8, 13, 4.16], [6.7, 1.0, 0.9], 'cold.body', [0, 0, -0.13], 'smile'),
-  crystal([5.8, 13, 4.16], [6.7, 1.0, 0.9], 'cold.body', [0, 0, 0.13], 'smile'),
-  crystal([-6.75, 20.25, 2.52], [1.5, 0.64, 0.56], 'cold.dim'),
-  crystal([6.75, 20.25, 2.52], [1.5, 0.64, 0.56], 'cold.dim'),
+  crystal([0, 12.35, 3.45], [9.5, 2.35, 1.5], 'cold.body', [0, 0, 0], 'smile'),
+  crystal([-6.35, 14.15, 3.58], [6.6, 2.35, 1.5], 'cold.body', [0, 0, -0.64], 'smile'),
+  crystal([6.35, 14.15, 3.58], [6.6, 2.35, 1.5], 'cold.body', [0, 0, 0.64], 'smile'),
+  crystal([-9.7, 17.15, 3.42], [3.7, 1.82, 1.48], 'cold.rim', [0, 0, -0.94], 'smile'),
+  crystal([9.7, 17.15, 3.42], [3.7, 1.82, 1.48], 'cold.rim', [0, 0, 0.94], 'smile'),
+  crystal([0, 12.77, 4.3], [8, 0.8, 0.5], 'paper.hi', [0, 0, 0], 'smile'),
+  crystal([-6.3, 14.5, 4.39], [4.8, 0.8, 0.52], 'paper.hi', [0, 0, -0.64], 'smile'),
+  crystal([6.3, 14.5, 4.39], [4.8, 0.8, 0.52], 'paper.hi', [0, 0, 0.64], 'smile'),
+  crystal([-6.6, 19.8, 2.63], [1.65, 1.15, 0.67], 'mat.solarglass.hi'),
+  crystal([6.6, 19.8, 2.63], [1.65, 1.15, 0.67], 'mat.solarglass.hi'),
 ]);
 
 const masks = [
