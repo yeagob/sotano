@@ -416,6 +416,9 @@
     #graphics input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 20px; margin-top: -7px; border: 0; border-radius: 0; background: var(--ui-gold); box-shadow: 0 0 0 1px var(--ui-line); }
     #graphics input::-moz-range-thumb { width: 12px; height: 20px; border: 0; border-radius: 0; background: var(--ui-gold); box-shadow: 0 0 0 1px var(--ui-line); }
     #graphics .hint { margin: 0; color: var(--ui-faded); }
+    #quality-controls:not([hidden]) { display: grid; gap: 4px; }
+    #quality-controls p { margin: 0; text-align: left; line-height: 1.35; }
+    #quality-controls #quality-hint { color: var(--ui-text-2); }
     .go { margin-top: 12px; text-align: center; font-weight: bold; color: var(--ui-gold); }
     #overlay .credits { display: flex; align-items: center; gap: 10px 14px; margin: 16px calc(6 * var(--u)) 0; padding-top: 10px; border-top: 2px solid var(--ui-line); font-size: 14px; color: var(--ui-faded); }
     #overlay .credits p { flex: 1; margin: 0; }
@@ -1169,6 +1172,21 @@
               <button type="button" data-act="bright-down" aria-label="Darker">−</button>
               <input type="range" id="brightness" min="-50" max="50" step="5" value="0" />
               <button type="button" data-act="bright-up" aria-label="Brighter">+</button>
+            </div>
+            <div id="quality-controls" hidden>
+              <div class="row">
+                <label for="quality-auto" data-i18n="graphics.adaptive">Adaptive quality</label>
+                <button type="button" id="quality-auto" class="switch" data-act="quality-auto" role="switch" aria-checked="true" aria-describedby="quality-hint"></button>
+              </div>
+              <div class="row">
+                <label for="quality-profile" id="quality-label"></label>
+                <button type="button" id="quality-profile" class="switch" data-act="quality-profile" aria-labelledby="quality-label quality-profile" aria-describedby="quality-details"></button>
+              </div>
+              <p class="hint" id="quality-hint"></p>
+              <div id="quality-details">
+                <p id="quality-effective"></p>
+                <p id="quality-floor" data-i18n="graphics.floor" hidden>The screen size limits how far the render scale can drop.</p>
+              </div>
             </div>
             <div class="row"><label for="light-practice" data-i18n="graphics.practiceLight">Practice light</label><button type="button" id="light-practice" class="switch" data-act="light-practice" role="switch" aria-checked="true">On</button></div>
             <div class="row"><label for="light-intention" data-i18n="graphics.intentionLight">Intention light</label><button type="button" id="light-intention" class="switch" data-act="light-intention" role="switch" aria-checked="true">On</button></div>

@@ -40,3 +40,25 @@ describe('Raw presentation intervals', () => {
     expect(cancel).toHaveBeenLastCalledWith(1);
   });
 });
+
+it('gates each parity path separately and keeps special entry points opt-out', async () => {
+  try {
+    for (const [search, qa, batches, uploads] of [
+      ['?quality=qa', false, false, false],
+      ['?test&quality=qa', true, true, true],
+      ['?test&quality=qa&batches=off', true, false, true],
+      ['?test&quality=qa&uploads=off', true, true, false],
+      ['?test&quality=qa&parity=off', true, false, false],
+      ['?test&quality=qa&sandbox', false, false, false],
+      ['?test=ego&quality=qa', false, false, false],
+    ]) {
+      vi.stubGlobal('location', { search });
+      vi.resetModules();
+      const flags = await import('../src/render/quality-flags');
+      expect([flags.qualityQA, flags.qualityBatches, flags.qualityUploads]).toEqual([qa, batches, uploads]);
+    }
+  } finally {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  }
+});

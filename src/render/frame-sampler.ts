@@ -11,13 +11,15 @@ export class FrameWindow {
   submit = 0;
   visual = 0;
   objects = 0;
+  draws = 0;
+  triangles = 0;
 
   reset() {
     this.count = this.elapsed = this.valid = this.worst = 0;
-    this.work = this.submit = this.visual = this.objects = 0;
+    this.work = this.submit = this.visual = this.objects = this.draws = this.triangles = 0;
   }
 
-  add(ms: number, work = 0, submit = 0, visual = 0, objects = 0) {
+  add(ms: number, work = 0, submit = 0, visual = 0, objects = 0, draws = 0, triangles = 0) {
     if (!Number.isFinite(ms) || ms <= 0 || this.count >= this.samples.length) {
       this.reset();
       return false;
@@ -30,6 +32,8 @@ export class FrameWindow {
     this.submit += submit;
     this.visual += visual;
     this.objects += objects;
+    this.draws += draws;
+    this.triangles += triangles;
     return this.valid >= 1000 && this.count >= 6;
   }
 
@@ -49,6 +53,7 @@ export class FrameWindow {
       median: percentile(0.5), p90: percentile(0.9), p95: percentile(0.95),
       worst: this.worst, missed: misses / n, severe: severe / n,
       work: this.work / n, submit: this.submit / n, visual: this.visual / n, objects: this.objects / n,
+      draws: this.draws / n, triangles: this.triangles / n,
     };
   }
 }

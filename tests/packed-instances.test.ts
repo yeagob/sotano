@@ -9,7 +9,7 @@ import { CutHalves, DebrisView } from '../src/render/debris-view';
 import { OuterWindView } from '../src/render/outer-wind';
 import { Particles } from '../src/render/particles';
 
-const flags = vi.hoisted(() => ({ qualityParity: true }));
+const flags = vi.hoisted(() => ({ qualityUploads: true }));
 vi.mock('../src/render/quality-flags', () => flags);
 
 function uploadProbe() {
@@ -37,13 +37,13 @@ function uploadProbe() {
 }
 
 beforeEach(() => {
-  flags.qualityParity = true;
+  flags.qualityUploads = true;
   seedFx(1341);
 });
 
 describe('packed instance updates', () => {
   it.each([false, true])('preserves every particle and heart and writes only needed components with parity=%s', parity => {
-    flags.qualityParity = parity;
+    flags.qualityUploads = parity;
     const scene = new THREE.Scene(), particles = new Particles(scene, 900, 120);
     const meshes = scene.children as THREE.InstancedMesh[];
     const upload = uploadProbe();
@@ -72,7 +72,7 @@ describe('packed instance updates', () => {
   });
 
   it.each([false, true])('reuses and compacts debris slots with parity=%s', parity => {
-    flags.qualityParity = parity;
+    flags.qualityUploads = parity;
     const scene = new THREE.Scene(), view = new DebrisView(scene, new THREE.Texture(), 2000);
     const sys = new DebrisSystem(2000, () => false, () => {});
     const mesh = scene.children[0] as THREE.InstancedMesh;

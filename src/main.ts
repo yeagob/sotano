@@ -1,3 +1,4 @@
+import type { observeBoot } from './render/frame-sampler';
 import { Game } from './game/game';
 import { browserStore, defaultMeta, loadMeta, localStore, noStore } from './game/meta';
 import { PHOTOS_KEY } from './game/polaroid';
@@ -21,7 +22,7 @@ import type { HeartKind } from './content/heart-art';
 import { prepareBootAtlas } from './render/atlas';
 import { bootScreen, paintBootStage } from './realms/boot-screen';
 
-export async function boot(screen: ReturnType<typeof bootScreen>) {
+export async function boot(screen: ReturnType<typeof bootScreen>, timing?: ReturnType<typeof observeBoot>) {
   initDom(); // language first: everything below may show text
   screen.describe(document.documentElement.lang === "es");
   const version = document.getElementById('version');
@@ -36,6 +37,7 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   }
   await prepareBootAtlas();
   screen.complete('atlas');
+  timing?.mark('atlas');
   await paintBootStage();
   // the save record is read once here; the game writes it through the browser's store (SAVE.md)
   const egoAvailable=import.meta.env.DEV || EGO_TEST_PREVIEW;
@@ -49,6 +51,7 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
   const gen = sharedGeneration(seed, v);
   const game = new Game(document.getElementById('game') as HTMLCanvasElement, seed ?? undefined, save, false, gen, egoScratch);
   screen.complete('world');
+  timing?.mark('world');
   initLanding(game);
   let dreamt = Promise.resolve();
   if (!egoScratch) initEgoJournalSettings();
@@ -85,7 +88,17 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
     game.markDebugCommand();
     return command(...args);
   };
+  const quality = game.quality;
+  if (quality) {
+    const reset = () => quality.invalidate(true);
+    document.addEventListener('visibilitychange', reset);
+    window.addEventListener('blur', reset);
+    window.addEventListener('focus', reset);
+    window.addEventListener('pagehide', reset);
+    window.addEventListener('pageshow', reset);
+  }
   const S = {
+    ...(quality && { quality, bootTiming: timing }),
     game,
     give: debugCommand((id: string) => game.give(id)),
     items: ITEMS.map(i => i.id),
@@ -147,6 +160,8 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
     }else mountTestPanel(game,S,egoAvailable);
   }
 
+  timing?.stop();
+  if (quality && timing) quality.bootRate = timing.fastest;
   let last = performance.now();
   // The title has live input and a rendered frame before the early overlay is removed.
   await new Promise<void>((resolve, reject) => requestAnimationFrame(now => {
@@ -154,6 +169,7 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
     catch (error) { reject(error); }
   }));
   screen.complete('frame');
+  timing?.mark('frame');
   document.getElementById('loading')?.classList.add('hide');
   // the menu is on screen: the news of this release, if it has any switched on (docs/design/built/feel/NEWS.md)
   if (!egoScratch && !params.has('sandbox') && !params.has('sky')) {
@@ -164,7 +180,15 @@ export async function boot(screen: ReturnType<typeof bootScreen>) {
     requestAnimationFrame(loop);
     const dt = (now - last) / 1000;
     last = now;
-    try { game.frame(dt); } catch (err) { console.error('[frame] failed', err); }
+    const start = quality ? performance.now() : 0;
+    try {
+      quality?.begin();
+      game.frame(dt);
+      if (quality) quality.end(dt * 1000, performance.now() - start, game.enemies.list.length + game.pickups.list.length);
+    } catch (err) {
+      quality?.invalidate();
+      console.error('[frame] failed', err);
+    }
     fpsCounter?.frame(dt);
   };
   requestAnimationFrame(loop);

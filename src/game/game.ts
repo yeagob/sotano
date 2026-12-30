@@ -1,3 +1,5 @@
+import { QualityAdapter } from '../render/quality-adapter';
+import { qualityQA, qualityObserve } from '../render/quality-flags';
 import { headImpactMining } from './head-impact-mining';
 import { dodgeStep, impactTime, lateralSign, spiderSenseEdge, SPIDER_SCALE, SPIDER_WINDOW, SpiderCooldown, type ThreatShot } from './spider-sense';
 import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
@@ -858,11 +860,13 @@ export class Game {
   private lastCastTap = -Infinity;
   /** The double-tap hint has been shown this run. */
   private missileHinted = false;
+  readonly quality?: QualityAdapter;
   private fpsAcc = 0; private fpsN = 0; fps = 0;
   private failures = new Set<string>();
 
   private guard(step: string, fn: () => void) {
     try { fn(); } catch (err) {
+      this.quality?.invalidate();
       const key = `${step}:${(err as Error)?.stack ?? String(err)}`;
       if (this.failures.has(key)) return;
       this.failures.add(key);
@@ -1099,7 +1103,14 @@ export class Game {
     this.keeper = new AchievementKeeper(this.meta, this.metaStore);
     this.album = new PhotoAlbum(isolatedEgoTest ? noStore : save?.photos ?? noStore);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    if (qualityQA && !this.backdropOnly && !isolatedEgoTest) {
+      this.quality = new QualityAdapter(this.renderer, (auto, limit, percent, decor) => this.hud.setQuality(auto, limit, percent, decor), qualityObserve);
+      canvas.addEventListener('webglcontextlost', () => this.quality?.invalidate(true));
+      canvas.addEventListener('webglcontextrestored', () => {
+        this.quality?.restore();
+        this.resize();
+      });
+    } else this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.autoClear = false;
     this.input = new Input(canvas, () => !this.backdropOnly && !this.paused && !this.rite.active
       && !this.hud.newsOpen && !this.hud.bannerOpen && this.worldRuns(this.input.playing));
@@ -1208,6 +1219,7 @@ export class Game {
     this.hud.onFov = fov => this.setFov(fov);
     this.hud.onBrightness = v => this.setBrightness(v);
     const saved = loadSettings();
+    this.quality?.initialize(saved.adaptiveQuality !== false, saved.graphicsProfile ?? 0);
     this.fovNow = applyFov(this.camera, saved.fov);
     this.lightPractice = saved.practiceLight;
     this.lightIntention = saved.intentionLight;
@@ -11440,6 +11452,10 @@ export class Game {
 
   private saveGraphics(fov: number) {
     const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, pickupPreview: this.pickupPreview, brightness: this.brightnessSaved };
+    if (this.quality) {
+      record.adaptiveQuality = this.quality.policy.auto;
+      record.graphicsProfile = this.quality.policy.ceiling;
+    }
     saveSettings(record);
   }
 
@@ -11538,13 +11554,24 @@ export class Game {
 
   resize() {
     const w = innerWidth, h = innerHeight;
-    this.renderer.setSize(w, h, false);
+    if (this.quality) {
+      if (w <= 0 || h <= 0) return;
+      this.quality.resize(w, h, devicePixelRatio);
+    } else this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.hands.camera.aspect = w / h; this.hands.camera.updateProjectionMatrix();
   }
 
   frame(dt: number) {
+    if (this.quality) {
+      if (this.quality.dpr !== devicePixelRatio) this.resize();
+      if (document.hidden || !document.hasFocus() || this.renderer.getContext().isContextLost()) this.quality.invalidate();
+    }
     if (this.realmFrame()) {
+      if (this.quality && !this.dimension) {
+        this.quality.prepare('loading', -1);
+        this.quality.rendered = true;
+      }
       this.input.keyboardRestartProgress(false);
       this.hud.restartHoldProgress(0);
       return;
@@ -11722,6 +11749,13 @@ export class Game {
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
     this.ascentBlocks?.pause(!(running && !this.hud.presenceOfferOpen && !this.paused));
     music.hold('pause', (ctx === 'paused' || ctx === 'news') && !music.inDream);
+    if (this.quality) {
+      const blocked = this.transitioning || this.wallsLoading || this.photo || this.pendingShot || this.kairos.stopped
+        || this.hud.presenceOfferOpen || this.hud.practiceOpen || this.hud.bannerOpen || this.hud.newsOpen || inp.portrait;
+      const active = !blocked && ctx === 'play' && running && !this.paused && !this.rite.active && this.player.alive;
+      const title = !blocked && !this.hud.menu.started && !this.chunks.busy;
+      this.quality.prepare(active ? 'play' : title ? 'title' : 'excluded', this.below ? this.depth : -2);
+    }
     this.drawWorld(dt, running);
 
     this.fpsAcc += dt; this.fpsN++;
@@ -11862,15 +11896,33 @@ export class Game {
     if (!this.backdropOnly) spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
     this.updateRoots();
     this.kickFov(running);
+    const q = this.quality;
+    const lightsAt = q ? performance.now() : 0;
     if (below) this.presentRoomLighting();
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     this.updateDynamicLights();
     this.lightMenu(dt);
     if (!this.hud.sanctuary.covering && !this.dream?.covering && !this.morning?.covering) {
+      const submitAt = q ? performance.now() : 0;
+      if (q) q.visual += submitAt - lightsAt;
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
+      if (q) {
+        q.draws = this.renderer.info.render.calls;
+        q.triangles = this.renderer.info.render.triangles;
+      }
       this.renderer.clearDepth();
-      if (!this.photo && !rite && !this.dream && !this.morning) this.renderer.render(this.hands.scene, this.hands.camera);
+      if (!this.photo && !rite && !this.dream && !this.morning) {
+        this.renderer.render(this.hands.scene, this.hands.camera);
+        if (q) {
+          q.draws += this.renderer.info.render.calls;
+          q.triangles += this.renderer.info.render.triangles;
+        }
+      }
+      if (q) {
+        q.submit = performance.now() - submitAt;
+        q.rendered = true;
+      }
     }
     this.takePendingPhoto();
     return true;
@@ -11937,12 +11989,17 @@ export class Game {
     const exposure = y >= cover ? 1 : landmarkExposure(x, y, z, cover, (a, b, c) => t.block(a, b, c) !== AIR);
     const reduced = prefersReducedMotion();
     const lightweight = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    a.update(f, this.fogColor, this.camera.position, t.surfaceY, bearings.ice, this.rng.root, this.time, exposure, reduced, lightweight);
+    const decor = this.quality?.decor ?? 0;
+    if (this.quality) {
+      const wind = f.wind * exposure > 0.008 && !reduced;
+      this.quality.exterior = lightweight ? wind ? 'coarseWind' : 'coarse' : wind ? 'wind' : 'sky';
+    }
+    a.update(f, this.fogColor, this.camera.position, t.surfaceY, bearings.ice, this.rng.root, this.time, exposure, reduced, lightweight || decor > 0);
     this.fogColor.copy(a.fog);
     fog.near += exposure * (10 * f.desert + 4 * f.ice + 14 * f.mountains + 5 * f.coast);
     if (!this.backdropOnly) {
       if (f.wind > 0.008 && !reduced) this.outerWind ??= new OuterWindView(this.dungeonRoot);
-      this.outerWind?.update(this.camera.position, this.rng.root, this.time, f.wind, exposure, reduced, lightweight);
+      this.outerWind?.update(this.camera.position, this.rng.root, this.time, f.wind, exposure, reduced, lightweight, decor === 3 ? 6 : decor === 2 ? 12 : 24);
       updateOuterWindSound(running ? f.wind * exposure : 0, this.time);
     }
   }
@@ -12135,6 +12192,7 @@ export class Game {
     this.cloudLayer.place(this.tree.cloud);
     if (below) this.chestViews.update(dt, this.player.keys);
     this.updateWaves(dt);
+    const visualAt = this.quality ? performance.now() : 0;
     this.particles.update(dt, this.camera.position);
     if (skyAir) this.skyWindView!.update(dt, this.camera.position, this.skyWind!.direction);
     else this.skyWindView?.clear();
@@ -12147,6 +12205,7 @@ export class Game {
     this.cutHalves.update(dt);
     const marks = holeMarksOf(this.world);
     this.cracks.update(this.world, i => marks.has(i));
+    if (this.quality) this.quality.visual += performance.now() - visualAt;
     // the active item is the one in the right hand; the item under the choice goes in the other
     const p = this.player, active = p.activeIndex;
     this.drawHands(dt, active);
@@ -12954,6 +13013,7 @@ export class Game {
       this.dreamOver?.();
       return false;
     }
+    if (ready && !inp.portrait && !dream.covering) this.quality?.prepare('dream', -3);
     this.drawWorld(dt, false);
     const seat = this.vigil.where();
     dream.render(this.renderer, ready, this.camera, seat && this.dreamSeat.set(seat.x, seat.y + VIGIL_FACE, seat.z));
@@ -13011,6 +13071,7 @@ export class Game {
       inp.swallowPresses();
       return false;
     }
+    if (!this.egoScene && !morning.covering && !this.chunks.busy && !this.wallsLoading && !inp.portrait) this.quality?.prepare('morning', -4);
     if (!this.egoScene) this.drawWorld(dt, false);
     morning.render(this.renderer, this.camera);
     this.hud.update(this, true, 0);
@@ -13177,6 +13238,13 @@ export class Game {
     else if (act === 'pickup-preview') {
       this.pickupPreview = !this.pickupPreview;
       this.hud.setPickupPreview(this.pickupPreview);
+      this.saveGraphics(this.fovNow);
+    }
+    else if (this.quality && (act === 'quality-auto' || act === 'quality-profile')) {
+      const p = this.quality.policy;
+      const toggle = act === 'quality-auto';
+      this.quality.edit(toggle ? !p.auto : p.auto, toggle ? p.ceiling : (p.ceiling + 1) % 4);
+      sfx3.fov(toggle ? p.auto : !p.ceiling);
       this.saveGraphics(this.fovNow);
     }
     else if (act === 'light-practice' || act === 'light-intention' || act === 'light-torch' || act === 'light-object') this.toggleLight(act === 'light-practice' ? 'practice' : act === 'light-intention' ? 'intention' : act === 'light-object' ? 'object' : 'torch');

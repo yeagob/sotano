@@ -1,10 +1,10 @@
 import type { BufferAttribute, InstancedMesh } from 'three';
-import { qualityParity } from '../render/quality-flags';
+import { qualityUploads } from '../render/quality-flags';
 
 const prefixes = new WeakMap<BufferAttribute, { start: number; count: number }>();
 
 function publishAttribute(attribute: BufferAttribute, count: number) {
-  if (qualityParity) {
+  if (qualityUploads) {
     attribute.clearUpdateRanges();
     if (count < attribute.count) {
       let range = prefixes.get(attribute);
@@ -21,7 +21,7 @@ function publishAttribute(attribute: BufferAttribute, count: number) {
 
 export function publishInstances(mesh: InstancedMesh, count: number, extra?: BufferAttribute) {
   mesh.count = count;
-  if (qualityParity) {
+  if (qualityUploads) {
     mesh.visible = count > 0;
     if (!count) return;
   }

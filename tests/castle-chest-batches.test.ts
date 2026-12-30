@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Chests, OPEN_TIME } from '../src/entities/chests';
 import { buildChest, disposeChest, type ChestModel } from '../src/render/chest-model';
 
-const flags = vi.hoisted(() => ({ qualityParity: false }));
+const flags = vi.hoisted(() => ({ qualityBatches: false }));
 vi.mock('../src/render/quality-flags', () => flags);
 
 // The chest's plank textures and glows need a canvas; the test only reads mesh geometry.
@@ -85,7 +85,7 @@ describe('Diamond Castle chest batches', () => {
   }
 
   it.each([false, true])('keeps castle batches and only extends batching under parity=%s', parity => {
-    flags.qualityParity = parity;
+    flags.qualityBatches = parity;
     const scene = new THREE.Scene();
     const chests = new Chests(scene);
     const spec = { x: 1, y: 1, z: 1, keys: 1 as const, item: null, room: -1 };
