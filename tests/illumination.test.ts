@@ -288,19 +288,23 @@ describe('the ascent companions', () => {
   });
 });
 
-describe('the friends of the ending are white (owner, 2026-11-26), except the deities (owner, 2026-12-28)', () => {
-  it('every part of every other friend is drawn in the white of the light', () => {
+describe('the friends of the ending respect their own full Prisma appearance (owner, 2026-12-30)', () => {
+  it('projections, mended projections and bosses keep crystalline colour and particles; imagination beings retain white', () => {
     const root = new THREE.Group(), view = new CompanionView(root), white = new THREE.Color(pal('light.core'));
     const kinds = [['projection', 'doubt'], ['mended', 'critic'], ['creature', 'mossling'], ['boss', 'resistance']] as const;
     view.update(0, kinds.map(([kind, def], slot) => ({ slot, kind, def, x: 0, y: 0, z: 0 })), { x: 0, z: 10 });
-    let parts = 0;
-    root.traverse(o => {
-      const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
-      if (!m) return;
-      parts++;
-      expect(m.color.getHex()).toBe(white.getHex());
-    });
-    expect(parts).toBeGreaterThan(kinds.length);
+    for (const [slot, group] of root.children.entries()) {
+      let whiteParts = 0, colouredParts = 0, points = 0;
+      group.traverse(o => {
+        if (o instanceof THREE.Points) { points++; return; }
+        if (!(o instanceof THREE.Mesh)) return;
+        const m = o.material as THREE.MeshBasicMaterial;
+        if (m.color.getHex() === white.getHex() && !m.vertexColors) whiteParts++;
+        else colouredParts++;
+      });
+      if (slot === 2) { expect(whiteParts).toBeGreaterThan(0); expect(colouredParts).toBe(0); expect(points).toBe(0); }
+      else { expect(colouredParts).toBeGreaterThan(0); expect(points).toBe(1); }
+    }
     view.dispose();
   });
 

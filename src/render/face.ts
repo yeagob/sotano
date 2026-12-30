@@ -62,7 +62,7 @@ interface Eye {
   details: { node: THREE.Object3D; at: THREE.Vector3; scale: THREE.Vector3 }[];
 }
 
-export interface EyeSeat { part: ModelPart; spot: THREE.BufferAttribute; from: number; at: readonly [number, number, number]; halo?: THREE.Sprite; mesh?: THREE.Mesh }
+export interface EyeSeat { part: ModelPart; spot: THREE.BufferAttribute; from: number; count?: number; at: readonly [number, number, number]; halo?: THREE.Sprite; mesh?: THREE.Mesh }
 
 export const isEye = (p: ModelPart) => p.eye ?? (!!p.glow && !!p.name && EYE_NAMES.has(p.name));
 
@@ -89,13 +89,13 @@ export class Face {
   private last = '';
 
   constructor(seats: readonly EyeSeat[], model: readonly ModelPart[], private style: FaceStyle = {}, private seed = 0) {
-    const eyes = seats.map(({ part, spot, from, at, halo, mesh }): Eye => {
+    const eyes = seats.map(({ part, spot, from, count: pairedCount, at, halo, mesh }): Eye => {
       const wide = part.size[0] < part.size[2] - 1e-6 ? 2 : 0;
       const socket = socketOf(part, model, wide);
       const room = (k: 0 | 1 | 2, sign: number) => socket ? Math.max(0, Math.min(1.5 * TX, socket.size[k]! / 2 - part.size[k]! / 2 + sign * (socket.pos[k]! - part.pos[k]!))) : 0;
       const mate = seats.filter(s => s.part !== part && s.part.joint === part.joint && Math.abs(s.part.pos[1] - part.pos[1]) <= 1.5 * TX)
         .sort((a, b) => Math.abs(a.part.pos[0] - part.pos[0]) - Math.abs(b.part.pos[0] - part.pos[0]))[0];
-      const count = mesh ? spot.count : 24;
+      const count = mesh ? spot.count : pairedCount ?? 24;
       const corners = Array.from({ length: count * 3 }, (_, i) => {
         const axis = i % 3, n = from + Math.floor(i / 3);
         return ((axis === 0 ? spot.getX(n) : axis === 1 ? spot.getY(n) : spot.getZ(n)) - at[axis]!) / (part.size[axis]! / 2);
@@ -122,7 +122,7 @@ export class Face {
 
   blink(seconds = 0.16) { if (this.lid <= 0) this.lid = this.shut = seconds; }
 
-  play(dt: number, mood: Mood, look: readonly [number, number] | null, given: Partial<Expression> | null) {
+  play(dt: number, mood: Mood, look: readonly [number, number] | null, given: Partial<Expression> | null, joy?: number) {
     const pace = PACE[mood], { style } = this;
     if ((this.nextBlink -= dt) <= 0) {
       this.nextBlink = this.wait((style.blink ?? 4) * pace.blink);
@@ -135,15 +135,32 @@ export class Face {
       this.nextGlance = this.wait((style.glance ?? 3) * pace.glance * (away ? 0.45 : 1));
     }
     const to = { ...BASE[mood], ...style.moods?.[mood], ...given };
+    if (joy !== undefined) {
+      const happy = { ...BASE.happy, ...style.moods?.happy };
+      to.open += (happy.open - to.open) * joy;
+      to.slant += (happy.slant - to.slant) * joy;
+      to.cheek += (happy.cheek - to.cheek) * joy;
+    }
     const near = 1 - Math.exp(-RATE[mood] * dt), turn = 1 - Math.exp(-9 * dt), aim = look ?? this.aim;
     this.now.open += (to.open - this.now.open) * near;
     this.now.slant += (to.slant - this.now.slant) * near;
     this.now.cheek += (to.cheek - this.now.cheek) * near;
-    this.arch += ((mood === 'happy' ? 1 : 0) - this.arch) * near;
+    this.arch += ((joy ?? (mood === 'happy' ? 1 : 0)) - this.arch) * near;
     this.gaze[0]! += (Math.max(-1, Math.min(1, aim[0])) * (style.reach ?? 1) - this.gaze[0]!) * turn;
     this.gaze[1]! += (Math.max(-1, Math.min(1, aim[1])) * (style.reach ?? 1) - this.gaze[1]!) * turn;
     this.lid = Math.max(0, this.lid - dt);
     const lid = this.shut && this.lid > 0 ? Math.min(1, 2.2 * Math.sin(Math.PI * this.lid / this.shut)) : 0;
+    this.draw(lid);
+  }
+
+  mirror(source: Face) {
+    this.now.open = source.now.open;
+    this.now.slant = source.now.slant;
+    this.now.cheek = source.now.cheek;
+    this.arch = source.arch;
+    this.gaze[0] = source.gaze[0]!;
+    this.gaze[1] = source.gaze[1]!;
+    const lid = source.shut && source.lid > 0 ? Math.min(1, 2.2 * Math.sin(Math.PI * source.lid / source.shut)) : 0;
     this.draw(lid);
   }
 

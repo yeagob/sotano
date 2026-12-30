@@ -30,6 +30,8 @@ import {
 } from '../enemies/escort';
 import { allyColor, climbOf, FALTER_ENABLED, falterTargets, FALTER_SECONDS, tierModel, tierMultipliers, type Tier } from '../enemies/tiers';
 import { barLove, barShare, barTop } from '../combat/polarity';
+import { prismaDesign } from '../content/prisma';
+import { PrismaConversion, prismaTarget } from '../render/prisma-conversion';
 import { addEyeGlow, hasEyeGlow } from '../render/eye-glow';
 import { attachBeingFacetLight } from '../render/being-facet-light';
 import { FRIENDLY_GLOW, FRIENDLY_LIGHT_TOKEN, friendlyBreath, givesFriendlyLight } from '../render/friendly-light';
@@ -169,6 +171,9 @@ export interface View {
   rigidPaint?: (allied: boolean, frost: boolean) => void;
   rig?: Rig;
   transcendence?: Transcendence;
+  prisma?: PrismaConversion;
+  prismaSeen?: boolean;
+  prismaAllyPeak?: number;
 }
 
 const TELL_HOT = new THREE.Color(pal('cold.white'));
@@ -251,7 +256,7 @@ export function barFills(hp: number, maxHp: number) {
 
 /** Builds a model's view. `halo` adds the family eyes' halos (only a projection's view asks for them: a friend's cold
  *  eye would read as a projection's light, eye-glow.ts). */
-export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, batchRigid = false, seed = 0): View {
+export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, batchRigid = false, seed = 0, joyEyes = false): View {
   const group = new THREE.Group();
   const parts = new Map<string, THREE.Object3D[]>();
   const mats: THREE.MeshLambertMaterial[] = [];
@@ -300,7 +305,11 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
   const paired = eyes.length === 2 && eyes[0].color === eyes[1].color;
   if (paired) {
     const mat = new THREE.MeshBasicMaterial({ color: eyes[0].color });
-    const boxes = eyes.map(p => new THREE.BoxGeometry(...p.size).translate(...p.pos));
+    const boxes = eyes.map(p => {
+      const acrossZ = p.size[0] < p.size[2] - 1e-6;
+      return new THREE.BoxGeometry(...p.size, joyEyes && !acrossZ ? 2 : 1, 1, joyEyes && acrossZ ? 2 : 1).translate(...p.pos);
+    });
+    const eyeCounts = boxes.map(box => box.getAttribute('position').count);
     const pair = mergeGeometries(boxes);
     group.add(new THREE.Mesh(pair, mat));
     boxes.forEach(box => box.dispose());
@@ -312,7 +321,7 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
       group.add(anchor);
       const glow = halo ? addEyeGlow(anchor, p.color, light) : undefined;
       if (glow) halos.push(glow);
-      if (isEye(p)) seats.push({ part: p, spot: pair.getAttribute('position') as THREE.BufferAttribute, from: i * 24, at: p.pos, halo: glow });
+      if (isEye(p)) seats.push({ part: p, spot: pair.getAttribute('position') as THREE.BufferAttribute, from: i === 0 ? 0 : eyeCounts[0]!, count: eyeCounts[i]!, at: p.pos, halo: glow });
       return anchor;
     }));
   }
@@ -327,7 +336,7 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, ba
     if (!p.glow) mats.push(mat as THREE.MeshLambertMaterial);
     else if (p.name === 'tell' || p.name === 'core') tells.push(mat as THREE.MeshBasicMaterial);
     // Only the peaceful 01L eyes need a midpoint to form a smiling arch. No new mesh or material.
-    const curved = light && def.kind === 'creature' && isEye(p);
+    const curved = light && (def.kind === 'creature' || joyEyes) && isEye(p);
     const acrossZ = p.size[0] < p.size[2] - 1e-6;
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...p.size, curved && !acrossZ ? 2 : 1, 1, curved && acrossZ ? 2 : 1), mat);
     mesh.position.set(...p.pos);
@@ -432,7 +441,7 @@ export class Enemies {
   }
 
   dispose() {
-    for (const v of this.views.values()) { v.hoard?.dispose(); v.transcendence?.dispose(); }
+    for (const v of this.views.values()) { v.hoard?.dispose(); v.transcendence?.dispose(); v.prisma?.dispose(); }
     this.caveBatch?.dispose();
     this.scene.remove(this.group);
     this.scene.remove(this.projMesh);
@@ -631,6 +640,7 @@ export class Enemies {
   private disposeView(v: View) {
     v.hoard?.dispose();
     v.transcendence?.dispose();
+    v.prisma?.dispose();
     this.group.remove(v.group);
     v.group.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
   }
@@ -1465,7 +1475,7 @@ export class Enemies {
   // ───────────────────────── visuals ─────────────────────────
 
   private buildView(def: EnemyDef, tier: Tier, seed: number): View {
-    const v = buildModel(def, tier, !this.caveBatch, !this.caveBatch && (def.surface === '01L' || (def.kind ?? 'projection') === 'projection'), seed);
+    const v = buildModel(def, tier, !this.caveBatch, !this.caveBatch && (def.surface === '01L' || (def.kind ?? 'projection') === 'projection'), seed, !this.caveBatch && !!prismaDesign(def.id));
     // Only the gameplay bodies; the 01L reference viewer, eyes, allied inversion and frost keep their authored look.
     if (!this.caveBatch && (isImaginationBeing({ spec: def }) || (def.presence && def.surface === '01L'))) {
       v.facetFinish = { value: 1 };
@@ -1517,7 +1527,25 @@ export class Enemies {
     for (const l of v.parts.get('legR') ?? []) l.rotation.x = -walk;
     for (const l of v.parts.get('armL') ?? []) l.rotation.x = -walk * 0.6;
     for (const l of v.parts.get('armR') ?? []) l.rotation.x = walk * 0.6;
-    if (v.rig) this.animate(e, v.rig);
+    const design = !this.caveBatch && prismaDesign(e.spec.id);
+    if (design) v.prismaAllyPeak = e.faction === 'self' ? Math.max(v.prismaAllyPeak ?? 0, e.hp) : undefined;
+    const target = design ? prismaTarget(e.faction, e.hp, e.maxHp, v.prismaAllyPeak) : 0;
+    if (design && target > 0 && !v.prisma) {
+      const form = buildModel({ ...e.spec, model: design.model }, e.tier ?? 'black', false, true, e.id, true);
+      v.prisma = new PrismaConversion(v, form, design.tint, e.spec.size[0], e.spec.size[1], e.spec.kind === 'boss');
+      if (!v.prismaSeen && e.faction === 'self') v.prisma.amount.value = target;
+    }
+    if (design) v.prismaSeen = true;
+    if (v.prisma) v.prisma.update(this.lastDt, target, this.time, !this.eye || Math.hypot(this.eye.x - b.x, this.eye.z - b.z) <= MOTE_REACH);
+    if (v.rig) this.animate(e, v.rig, v.prisma?.amount.value);
+    if (v.prisma?.form.group.visible) {
+      const form = v.prisma.form;
+      for (const name of ['legL', 'legR', 'armL', 'armR', 'shark-tail']) {
+        const source = v.parts.get(name) ?? [];
+        (form.parts.get(name) ?? []).forEach((part, i) => { if (source[i]) part.quaternion.copy(source[i]!.quaternion); });
+      }
+      if (form.rig && v.rig) form.rig.mirrorPose(v.rig, v.prisma.amount.value);
+    }
     if (!this.caveBatch && e.scale > 1 && isImaginationBeing(e)) this.transcendenceOf(e, v);
     v.transcendence?.update(this.lastDt, transcendProgress(e), (v.rig?.hurt ?? 0) > 0, isFrosted(e));
     if (e.swimTail !== undefined) for (const fin of v.parts.get('shark-tail') ?? []) fin.rotation.y = e.swimTail;
@@ -1526,9 +1554,11 @@ export class Enemies {
     // the frost coat (issue #674) follows the frozen state alone, for every kind of being: on while frozen, off the
     // frame it thaws; a refresh keeps it on, so it is repainted only when it changes and never flickers
     const frost = isFrosted(e);
-    if (allied !== v.allied || frost !== v.frost) paintAllied(v, allied, frost);
+    const baseAllied = allied && !v.prisma;
+    if (baseAllied !== v.allied || frost !== v.frost) paintAllied(v, baseAllied, frost);
+    if (v.prisma && frost !== v.prisma.form.frost) paintAllied(v.prisma.form, false, frost);
     // the eyes' halos are a projection's light: a hostile one only (an ally, a presence or a creature has none)
-    const glowing = e.faction === 'projection';
+    const glowing = e.faction === 'projection' && (v.prisma?.amount.value ?? 0) < .99;
     if (v.halos.length && v.halos[0]!.visible !== glowing) for (const h of v.halos) h.visible = glowing;
     // the hit flash is a short cold lift, never white; an ally takes no glow over its inverted colours.
     // The telegraph lives in the 'tell'/'core' parts, which brighten toward cold white as it winds up.
@@ -1545,7 +1575,10 @@ export class Enemies {
     }
     v.tells.forEach((m, i) => {
       m.color.copy(v.tellBase[i]).lerp(TELL_HOT, Math.min(1, e.pulse));
-      if (allied) m.color.setHex(allyColor(m.color.getHex()));
+      if (baseAllied) m.color.setHex(allyColor(m.color.getHex()));
+    });
+    if (v.prisma?.form.group.visible) v.prisma.form.tells.forEach((m, i) => {
+      m.color.copy(v.prisma!.form.tellBase[i]!).lerp(TELL_HOT, Math.min(1, e.pulse));
     });
     this.drawBar(e);
     if(this.caveBatch){
@@ -1555,7 +1588,7 @@ export class Enemies {
     }
   }
 
-  private animate(e: Enemy, rig: Rig) {
+  private animate(e: Enemy, rig: Rig, prismaJoy?: number) {
     if (this.caveBatch || e.spawning > 0 || e.hidden || isFrosted(e)) return;
     const b = e.body;
     const away = this.eye ? Math.hypot(this.eye.x - b.x, this.eye.z - b.z) : 0;
@@ -1564,7 +1597,7 @@ export class Enemies {
     rig.play(e.spec.motion, {
       dt: this.lastDt, state: e.mossRestActive ? 'rest' : e.state, stage: e.stage, move: e.move, act: e.act, pulse: e.pulse,
       speed: Math.hypot(b.vx, b.vz), health: barShare(e.hp, e.maxHp), flash: e.flash, warm: !!e.flashWarm, allied,
-      imagination: isImaginationBeing(e) || !!e.spec.presence,
+      imagination: isImaginationBeing(e) || !!e.spec.presence, prismaJoy,
       signs: e.spec.presence ? { ...e.signs, silent: e.tags.has('silent') ? 1 : 0, met: e.tags.has('met') ? 1 : 0, leaving: 0 } : e.signs, plates: e.spec.shell ? this.shells.get(e.id)?.plates ?? e.spec.shell.plates : undefined,
       kin: allied ? 'friend' : e.faction === 'projection' ? 'hostile' : 'peace',
     }, this.moteOutlet(e, allied));

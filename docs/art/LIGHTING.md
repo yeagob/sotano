@@ -176,6 +176,8 @@ Owner, 2026-12-06: the panels are **elegant holographic sheets projected onto th
 | 2026-12-27 | #1299: on mobile the light is confusing, above all in a pit. Remove shade and light effects there as far as possible and leave only a low, very comfortable ambient light. PC is the most authentic experience. The proposed notice to the player was rejected. |
 | 2026-12-28 | The deities beside the Sun looked burnt: "the new models, as they are or a little lighter" (#1318). The white paint and the emissive of `light.core` × 0.55 are gone from them; their material's colour is × 1.2 (`DEITY_BRIGHTNESS`, `src/render/companion-view.ts`), with no emissive, on desktop and mobile alike. The other friends keep the white. |
 
+| 2026-12-30 | #1375: the Sol Prisma study is the reference for progressive crystalline, joyful projections and bosses, including the final ascent; maintain the authored palettes and animation, with progressive reversible particles. No added scene light. |
+
 ## 10. Performance
 
 Rules: no scene lights on blocks; a fixed number of uniform slots per patch; no shader recompile when a light turns on or off; no per-frame allocation. Each new light layer is measured with its option off and on (`scripts/` capture with `?test`, software rendering is CPU-bound: report the relative cost) and the numbers are written here.
@@ -221,3 +223,5 @@ Measure outer visibility from the entrance (500 blocks) and the native handoff f
 ### Friendship companion
 
 Friendship's additive halo uses 0.225 opacity (half the original 0.45); Teachers keeps 0.45. No scene lamp is added. Neither sprite changes size. The Friend fades with its halo when the view would carry it across the central sightline.
+
+- **Prisma conversion (#1375, candidate):** one complementary cell mask for the old and crystalline bodies during conversion, a facet shader only on the crystalline material, and at most one sparkle points draw (34 or 52 points) per nearby subject. At 0 and 1 only one body draws. Reduced motion disables sparkle movement; no new dynamic light slots. Separate software and physical-device performance measurement required before approval.
