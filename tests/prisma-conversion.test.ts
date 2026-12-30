@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Mesh, MeshBasicMaterial, type BufferAttribute } from 'three';
+import { Mesh, MeshBasicMaterial, Points, ShaderMaterial, Color, type BufferAttribute } from 'three';
 import distraction from '../src/content/enemies/distraction';
 import { ENEMIES } from '../src/content/enemies';
 import { BOSSES } from '../src/content/bosses';
@@ -34,18 +34,25 @@ describe('Prisma conversion', () => {
     const roots=[...a.group.children];
     const conversion=new PrismaConversion(a,b,pal('cold.white'),distraction.size[0],distraction.size[1],false);
     for (let i=0;i<120;i++) {
-      conversion.update(1/30,1,i/30,true);
+      conversion.update(1/30,1,i/30,true,true);
       a.rig!.play(distraction.motion,{...input,prismaJoy:conversion.amount.value},null);
       b.rig!.mirrorPose(a.rig!,conversion.amount.value);
     }
     expect(conversion.amount.value).toBe(1);
+    expect(conversion.allied.value).toBe(1);
+    const sparks=b.group.children.find(o=>o instanceof Points) as Points;
+    expect((sparks.material as ShaderMaterial).uniforms.uTint!.value).toEqual(new Color(pal('cold.white')));
     expect(roots.every(child=>!child.visible)).toBe(true);
     expect(b.group.visible).toBe(true);
     const positions: BufferAttribute[]=[];
     b.group.traverse(o=>{ if(o instanceof Mesh && o.material instanceof MeshBasicMaterial)positions.push(o.geometry.getAttribute('position') as BufferAttribute); });
     expect(positions.some(p=>p.count>48)).toBe(true);
+    conversion.update(1/30,.5,4,true,true);
+    expect(conversion.allied.value).toBe(1);
+    expect(conversion.amount.value).toBeLessThan(1);
     for(let i=0;i<120;i++)conversion.update(1/30,0,4+i/30,true);
     expect(conversion.amount.value).toBe(0);
+    expect(conversion.allied.value).toBe(0);
     expect(b.group.visible).toBe(false); expect(roots.every(child=>child.visible)).toBe(true);
     conversion.dispose();
   });

@@ -1536,7 +1536,7 @@ export class Enemies {
       if (!v.prismaSeen && e.faction === 'self') v.prisma.amount.value = target;
     }
     if (design) v.prismaSeen = true;
-    if (v.prisma) v.prisma.update(this.lastDt, target, this.time, !this.eye || Math.hypot(this.eye.x - b.x, this.eye.z - b.z) <= MOTE_REACH);
+    if (v.prisma) v.prisma.update(this.lastDt, target, this.time, !this.eye || Math.hypot(this.eye.x - b.x, this.eye.z - b.z) <= MOTE_REACH, e.faction === 'self');
     if (v.rig) this.animate(e, v.rig, v.prisma?.amount.value);
     if (v.prisma?.form.group.visible) {
       const form = v.prisma.form;
@@ -1606,7 +1606,10 @@ export class Enemies {
   private moteOutlet(e: Enemy, allied: boolean) {
     const away = this.eye ? Math.hypot(this.eye.x - e.body.x, this.eye.z - e.body.z) : 0;
     return this.host.mote && away <= MOTE_REACH ? (m: MoteSpec) => {
-      if (this.motes.take()) this.host.mote!(allied ? { ...m, color: allyColor(m.color) } : m);
+      if (this.motes.take()) {
+        const warning = m.color === pal('attack.warn.base') || m.color === pal('attack.warn.dim') || m.color === pal('attack.red.base') || m.color === pal('attack.red.dim');
+        this.host.mote!(allied && prismaDesign(e.spec.id) ? { ...m, color: warning ? m.color : pal('cold.white') } : allied ? { ...m, color: allyColor(m.color) } : m);
+      }
     } : null;
   }
 

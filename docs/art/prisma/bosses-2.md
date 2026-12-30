@@ -17,3 +17,10 @@ These seven art variants are built from the existing 01L rigs. A separate local 
 | `shadow` | Amethyst edges on the familiar hood, two smiling eyes where the face was empty. The chest's tell stays straight and separate. | hood, cast, all named limbs | Art + rig checked |
 
 The focused tests verify all original named attachments and original motion frames, distinct looks, palette tokens, fixed bounds on draw calls and triangles, and the special Shadow face. No combat or finale gameplay is modified in this lane. Commit and live render evidence are recorded in #1375 at integration.
+
+## Verification
+
+- Lane commit `2dae795`: 8/8 variant tests and TypeScript check. The seven original rig suites plus the variant suite passed 50/50 before the Grudge face polish. The polish does not change boxes named by any animation.
+- Viewer capture `.local/recordings/prisma-j2/2026-12-30_170601_face-studio-check/`: 77 frames across all seven bosses. Each ran through 01L, 25/50/75/100% crystal, side/rear checks and the reversal back to 01L. Zero JavaScript or WebGL errors. The two evidence plates use 0/50/100% from this capture.
+- Real-room render `.local/recordings/prisma-j2/2026-12-30_170038_siete-jefes-luz-real/`: seed `4EAAAZGP`, floor-one Aqueduct, four room lights, 720 × 405. Real camera and shaders; scripted progress and poses. Grudge before its final smile polish, Old Rule, Verdict, Furnace, and Impostor completed all steps with zero WebGL errors. Many Faces reached the full front and side views, but a screenshot timeout cut off the pass before its rear view and Shadow. This was not a playthrough.
+- Integrated selection `.local/recordings/prisma-1375-j2/2026-12-30_170618_integrated-bosses-progressive/` (Prisma integration worktree, core at `84cba59` plus the J1 QA note): all nine progress checkpoints passed for the polished Grudge, Many Faces, and Shadow, with the old and crystal rigs reporting identical clocks. Same seed and live Aqueduct room lights. Actual connected render path, scripted health and movement, no combat claim. PNG plates and run metadata are kept out of Git.

@@ -97,7 +97,39 @@ function envelope(view: View, width: number, height: number) {
     height: Math.max(height, box.max.y) };
 }
 
-export function finishPrismaView(view: View, progress: Uniform, tint: number, width: number, height: number, boss: boolean) {
+export function attachAllyAccent(view: View, allied: Uniform) {
+  const materials = new Set<THREE.MeshLambertMaterial>();
+  view.group.traverse(o => {
+    if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshLambertMaterial && o.material.color.getHex() !== pal('ink.void')) materials.add(o.material);
+  });
+  for (const mat of materials) {
+    const prior = mat.onBeforeCompile.bind(mat), key = mat.customProgramCacheKey();
+    mat.customProgramCacheKey = () => key + '/prisma-ally-rim-1';
+    mat.onBeforeCompile = (shader, renderer) => {
+      prior(shader, renderer);
+      shader.uniforms.uPrismaAlly = allied;
+      shader.uniforms.uPrismaWhite = { value: new THREE.Color(pal('cold.white')) };
+      shader.vertexShader = 'varying vec2 vPrismaRimUV;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        vPrismaRimUV=uv;
+      `);
+      shader.fragmentShader = 'uniform float uPrismaAlly; uniform vec3 uPrismaWhite; varying vec2 vPrismaRimUV;\n' + shader.fragmentShader.replace('#include <tonemapping_fragment>', `
+        if(uPrismaAlly>.001) {
+          vec2 uvR=vPrismaRimUV;
+          float rimD=min(1.-uvR.y,uvR.x);
+          float narrow=1.-smoothstep(.025,.065,rimD);
+          float stable=1.-smoothstep(.07,.22,max(fwidth(uvR.x),fwidth(uvR.y)));
+          float corner=1.-smoothstep(.12,.42,min(1.-uvR.y,uvR.x)+min(uvR.y,1.-uvR.x));
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,uPrismaWhite,uPrismaAlly*stable*narrow*(.36+.30*corner));
+        }
+        #include <tonemapping_fragment>
+      `);
+    };
+    mat.needsUpdate = true;
+  }
+}
+
+export function finishPrismaView(view: View, progress: Uniform, _tint: number, width: number, height: number, boss: boolean, allied: Uniform = { value: 1 }) {
   ({ width, height } = envelope(view, width, height));
   const enabled = { value: 1 };
   let piece = 0;
@@ -106,14 +138,16 @@ export function finishPrismaView(view: View, progress: Uniform, tint: number, wi
       finishPrisma(obj, piece++, progress, enabled, boss);
     }
   });
+  attachAllyAccent(view, allied);
   const time = { value: 0 };
-  const sparks = prismaSparks(progress, time, tint, width, height, boss);
+  const sparks = prismaSparks(progress, time, pal('cold.white'), width, height, boss);
   view.group.add(sparks);
   return { sparks, time, dispose: () => { sparks.removeFromParent(); sparks.geometry.dispose(); sparks.material.dispose(); } };
 }
 
 export class PrismaConversion {
   readonly amount = { value: 0 };
+  readonly allied = { value: 0 };
   private readonly base: THREE.Object3D[];
   private hidden: boolean[] | null = null;
   private readonly shared: Shared;
@@ -122,14 +156,16 @@ export class PrismaConversion {
     this.base = [...root.group.children];
     ({ width, height } = envelope(form, width, height));
     this.shared = { uConversionRoot: { value: new THREE.Matrix4() }, uConversion: this.amount,
-      uHeight: { value: Math.max(.01, height) }, uConversionTint: { value: new THREE.Color(tint) } };
+      uHeight: { value: Math.max(.01, height) }, uConversionTint: { value: new THREE.Color(pal('cold.white')) } };
     mask(root.group, false, this.shared);
-    this.finish = finishPrismaView(form, this.amount, tint, width, height, boss);
+    attachAllyAccent(root, this.allied);
+    this.finish = finishPrismaView(form, this.amount, tint, width, height, boss, this.allied);
     mask(form.group, true, this.shared);
     root.group.add(form.group);
     form.group.visible = false;
   }
-  update(dt: number, target: number, time: number, near: boolean) {
+  update(dt: number, target: number, time: number, near: boolean, allied = false) {
+    this.allied.value = allied ? 1 : 0;
     this.amount.value = prismaEase(this.amount.value, target, dt);
     this.root.group.updateWorldMatrix(true, false);
     (this.shared.uConversionRoot.value as THREE.Matrix4).copy(this.root.group.matrixWorld).invert();
