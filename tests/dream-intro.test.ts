@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DREAM, DreamClock, DreamStart, dreamFrame, dreamLids } from '../src/content/dream-intro';
+import { DREAM, DreamClock, DreamStart, dreamCanSkip, dreamFrame, dreamLids } from '../src/content/dream-intro';
 import { ScreenAwake } from '../src/game/screen-awake';
 import { HOME_WALK } from '../src/game/vigil-lap';
 import { locales } from '../src/i18n';
@@ -38,6 +38,17 @@ describe('the opening cinematic (#1285)', () => {
     expect(dreamFrame(DREAM.mother + 0.1).mother).toBe(true);
     expect(dreamFrame(1).mother).toBe(false);
     expect(dreamFrame(7.2).mother).toBe(false);
+  });
+
+  it('only permits and advertises a skip once the bedroom door is fully shut', () => {
+    for (const t of [0, DREAM.mother, DREAM.mother + 1.9, DREAM.door[0], DREAM.door[1] - 0.01]) {
+      expect(dreamCanSkip(t)).toBe(false);
+      expect(dreamFrame(t).hint).toBe(false);
+    }
+    for (const t of [DREAM.door[1], 12, 18.3, 60]) {
+      expect(dreamCanSkip(t)).toBe(true);
+      expect(dreamFrame(t).hint).toBe(true);
+    }
   });
 
   it('holds still with reduced motion', () => {

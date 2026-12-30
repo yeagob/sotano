@@ -24,7 +24,7 @@ export const DREAM = {
 } as const;
 
 export const DREAM_SUBTITLE_S = 1.9;
-export const DREAM_HINTS = [[0.5, 3.5], [18.5, 21.5]] as const;
+export const dreamCanSkip = (t: number): boolean => t >= DREAM.door[1];
 const AWAKE = 0.86;
 const DROWSY = 0.58;
 
@@ -71,7 +71,7 @@ export function dreamFrame(t: number, still = false): DreamFrame {
     land: ease(DREAM.land[0], DREAM.land[1], t),
     wake: still ? ease(0, 1, w) : 1 + 2.7 * (w - 1) ** 3 + 1.7 * (w - 1) ** 2,
     mother: t >= DREAM.mother && t < DREAM.mother + DREAM_SUBTITLE_S,
-    hint: DREAM_HINTS.some(([from, to]) => t >= from && t < to),
+    hint: dreamCanSkip(t),
   };
 }
 

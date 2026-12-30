@@ -54,7 +54,7 @@ A room's lesson is over (`RootsBook.lessonDone`) once the player has entered it 
 
 On the first lap of the first run (the teaching layout) the house teaches the basics on its own surfaces. The drawings are the dreamer's, left on another night.
 
-The way is west, the way that turns the pages. White footprints and yellow arrows, on the floor and on the walls, lead from the living room to the first meditation. The first step stays the player's: the hole is in front of them. After the meditation only footprints go on.
+The way is west, the way that turns the pages. White footprints and yellow arrows, on the floor and on the walls, lead from the living room to the first meditation. The first step stays the player's: only the right-hand door towards the gift room opens at the start of every new run. Reaching the bridge room halfway round releases the left-hand entrance and the threshold door; the player may finish the lap or turn back along the same route. The threshold’s shaft is sealed until its pedestal practice has been acquired and the one-resource toll paid. After the meditation only footprints go on.
 
 | Room | Lesson | On the surface |
 |---|---|---|
@@ -78,7 +78,7 @@ In the first run the panels are not tutorials. Page 1 of the book holds 22 paint
 
 ## Saves
 
-A new run carries `rootsHome` in its inputs. A run saved before it regenerates without the door, shows no chalk but the arrows, and keeps the page it was reading. The door draws nothing from the seed and no generation version changes for that door. The functional kitchen is generation-gated because its station and reserved reward cells change the generated floor. Generation 67 keeps its historical layout and fingerprint; the approved migration from a previous generation rebuilds the world at the foot of the tree and keeps the supported run possessions (see [RUN-SAVE §9.4](../../../not-built/progression/RUN-SAVE.md#94-older-runs-wake-in-the-clouds-issue-1283-proposed)).
+A new run carries `rootsHome` and `rootsOnboarding` in its inputs. The midpoint and threshold-practice milestones are optional saved story flags; the paid hole uses the existing boss-room state and voxel log. Earlier runs lacking `rootsOnboarding` retain their open threshold and doors. No generation or seed changes for #1380; the gate uses room identities and existing door slabs, and must be retained if the rooms are redesigned. A run saved before it regenerates without the door, shows no chalk but the arrows, and keeps the page it was reading. The door draws nothing from the seed and no generation version changes for that door. The functional kitchen is generation-gated because its station and reserved reward cells change the generated floor. Generation 67 keeps its historical layout and fingerprint; the approved migration from a previous generation rebuilds the world at the foot of the tree and keeps the supported run possessions (see [RUN-SAVE §9.4](../../../not-built/progression/RUN-SAVE.md#94-older-runs-wake-in-the-clouds-issue-1283-proposed)).
 
 ## Open
 

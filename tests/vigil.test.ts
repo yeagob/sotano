@@ -41,10 +41,31 @@ describe('the guide of the opening', () => {
     expect(root.children).toHaveLength(0);
   });
 
-  it('has no words in the game outside the walk', () => {
+  it('has the returning guide’s first toll card in every language', () => {
     for (const words of Object.values(locales)) {
-      expect(Object.keys(words).filter(k => k.startsWith('presence.vigil.') && !k.startsWith('presence.vigil.walk.'))).toEqual([]);
+      expect(words['presence.vigil.toll.name']).toBeTruthy();
+      expect(words['presence.vigil.toll.line']).toBeTruthy();
     }
+  });
+
+  it('holds the first toll figure until the card ends and never seals other doors', () => {
+    const { keeper, root, log } = table();
+    keeper.appearForToll();
+    expect(keeper.tollShowing).toBe(true);
+    expect(root.children).toHaveLength(1);
+    expect(keeper.walking).toBe(false);
+    keeper.endToll();
+    expect(keeper.tollShowing).toBe(false);
+    expect(root.children).toHaveLength(0);
+    expect(log).toEqual([]);
+  });
+
+  it('fades above a sealed threshold without clipping through its floor', () => {
+    const at = { x: 119.5, y: 153.62, z: 92.5, yaw: Math.PI, pitch: 0 };
+    const lap = new VigilLap(lapRoute(rooms)!, 152, at, [117.4, 95.5], false, at, 0.4, false);
+    for (let t = 0; t < HOME_WALK.back! - 0.05; t += 0.05) lap.step(0.05);
+    expect(lap.size).toBe(0);
+    expect(lap.flame.y).toBeGreaterThan(152);
   });
 
   it.each([false, true])('guides the opening west round the house, to the way down and back to the spawn (still views: %s)', still => {
