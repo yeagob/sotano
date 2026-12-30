@@ -8,6 +8,7 @@
 // for the next run's calm start. The sandbox and the lab never track (`live` is false): they unlock nothing and
 // write nothing. A record from a newer build is read-only: nothing is tracked or written.
 
+import { SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
 import { ACHIEVEMENT_CAP, ACHIEVEMENTS } from '../content/achievements';
 import type { EchoKept } from '../content/presences/echo';
 import { gainsAt, type GainLine } from '../content/tables/roots-mastery';
@@ -17,7 +18,7 @@ import { qualityStars } from '../render/icons';
 import { canUnlockPlatinum, isUnlocked, mastery, track, type Payload } from './achievements';
 import { bestiaryVariations, completion, type Completion, type VariationCount } from './completion';
 import type { RecipeTab } from './recipe-navigation';
-import { adoptMeta, emptyFirsts, resetMeta, saveMeta, type FirstKind, type LoadedMeta, type MetaStore } from './meta';
+import { adoptMeta, emptyFirsts, loadMeta, resetMeta, saveMeta, type FirstKind, type LoadedMeta, type MetaStore } from './meta';
 
 /** One achievement earned, waiting for its card. `level` is the mastery level once it counts (1 to 100). */
 export interface AchievementNotice {
@@ -95,6 +96,25 @@ export class AchievementKeeper {
     adoptMeta(this.record, out);
     this.queue.length = 0;
     return true;
+  }
+
+  get awakeningGiftDue(): boolean {
+    if (!this.live || this.debugRun || this.record.readOnly || !this.unlocked(SUN_ARRIVAL_ACHIEVEMENT) || this.record.awakeningGiftClaimed) return false;
+    const stored = loadMeta(this.store);
+    if (stored.readOnly || stored.awakeningGiftClaimed) return false;
+    return true;
+  }
+
+  claimAwakeningGift(grant: () => boolean): boolean {
+    if (!this.awakeningGiftDue || !grant()) return false;
+    this.record.awakeningGiftClaimed = true;
+    this.save();
+    return true;
+  }
+
+  acknowledgeFinale(id: string): AchievementNotice | undefined {
+    const at = this.queue.findIndex(n => n.id === id);
+    return at < 0 ? undefined : this.queue.splice(at, 1)[0];
   }
 
   /** Whether the player has made the Listener's pact in any run (the save's `pact`). False in the sandbox and the lab. */

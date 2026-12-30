@@ -547,7 +547,7 @@ describe('the autosave in a whole Game (#497)', () => {
     kept(store);
   });
 
-  it('unlocks Lucid Dream from the next run after the real Sun ending, without a starting gift', T, async () => {
+  it('unlocks Lucid Dream and grants it once on the next played new run', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const seed = encodeSeed(77), { g } = await game(seed, store, runs);
     const live = g as Any;
@@ -568,9 +568,24 @@ describe('the autosave in a whole Game (#497)', () => {
     const next = await game(encodeSeed(42), store, new MemoryRunStore());
     expect(next.g.resume(preSunRun)).toEqual({ ok: true });
     expect((next.g as Any).startInputs.lucidUnlocked).toBe(false);
+    (next.g as Any).grantAwakeningGift('play');
+    expect(next.g.inventory.has('luciddream')).toBe(false);
+    expect(loadMeta(store).awakeningGiftClaimed).toBeUndefined();
     g.newRun(seed);
     expect(live.startInputs.lucidUnlocked).toBe(true);
     expect(rootsGift()).toBe(false);
+    expect(g.inventory.has('luciddream')).toBe(false);
+    live.grantAwakeningGift('paused');
+    expect(loadMeta(store).awakeningGiftClaimed).toBeUndefined();
+    expect(settle(g)).toBeNull();
+    live.grantAwakeningGift('play');
+    expect(g.inventory.copyCount('luciddream')).toBe(1);
+    expect(loadMeta(store).awakeningGiftClaimed).toBe(true);
+    live.grantAwakeningGift('play');
+    expect(g.inventory.copyCount('luciddream')).toBe(1);
+    g.newRun(seed);
+    live.grantAwakeningGift('play');
+    expect(g.inventory.has('luciddream')).toBe(false);
   });
 
   it('Lucid Dream reacts only to a successful key pickup, chains +2 and starts fresh at expiry', T, async () => {

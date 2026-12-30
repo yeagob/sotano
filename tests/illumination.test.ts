@@ -146,6 +146,31 @@ describe('the achievement: Turned to Light (sun.illumination)', () => {
     expect(store.writes).toBe(1);
   });
 
+  it('acknowledges the finale notice without disturbing earlier queued achievements', () => {
+    const store = memory(), record = loadMeta(store), k = new AchievementKeeper(record, store);
+    k.track('egoResolved', {}, 1);
+    k.track('illumination', { friends: 7 }, 2);
+    expect(k.acknowledgeFinale('sun.illumination')?.id).toBe('sun.illumination');
+    expect(k.peek()?.id).toBe('ego.only-love-is-real');
+    expect(k.acknowledgeFinale('sun.illumination')).toBeUndefined();
+  });
+
+  it('claims a one-time awakening gift only on a successful grant and persists it across sessions', () => {
+    const store = memory(), record = loadMeta(store), k = new AchievementKeeper(record, store);
+    expect(k.claimAwakeningGift(() => true)).toBe(false);
+    k.track('illumination', { friends: 7 }, 1);
+    expect(k.claimAwakeningGift(() => false)).toBe(false);
+    k.debugRun = true;
+    expect(k.claimAwakeningGift(() => true)).toBe(false);
+    k.debugRun = false;
+    const stale = new AchievementKeeper(loadMeta(store), store);
+    expect(k.claimAwakeningGift(() => true)).toBe(true);
+    expect(loadMeta(store).awakeningGiftClaimed).toBe(true);
+    expect(k.claimAwakeningGift(() => true)).toBe(false);
+    expect(stale.claimAwakeningGift(() => true)).toBe(false);
+    expect(new AchievementKeeper(loadMeta(store), store).claimAwakeningGift(() => true)).toBe(false);
+  });
+
   it('is never granted in the sandbox, and nothing is written', () => {
     const store = memory(), record = loadMeta(store), k = new AchievementKeeper(record, store);
     k.live = false;
