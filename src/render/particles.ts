@@ -2,9 +2,12 @@
 
 import { fx } from '../core/fx';
 import * as THREE from 'three';
+import { publishInstances } from './packed-instances';
 import { pal } from '../content/palette';
 import { HEART_PICKUP } from '../content/heart-art';
 import { CrateOpenings } from './crate-opening';
+import { CosmeticParticles } from './cosmetic-particles';
+import { particleRung, remainingCosmetics, type ParticleRung } from './particle-budget';
 import type { VoxelSpace } from '../world/space';
 
 /** A burst mote lives between these many seconds. */
@@ -12,9 +15,34 @@ const BURST_LIFE_MIN = 0.35;
 const BURST_LIFE_MAX = 0.75;
 
 interface P {
-  x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; s: number; calm?: boolean;
+  x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; s: number; calm: boolean; color: number; stamp: number;
   /** A streak: a thin box `len` blocks long, laid along (ux, uy, uz). */
-  len?: number; ux?: number; uy?: number; uz?: number;
+  len: number; ux: number; uy: number; uz: number;
+}
+
+const newSlot = (): P => ({
+  x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 0, s: 0, calm: false, color: 0, stamp: 0,
+  len: 0, ux: 0, uy: 0, uz: 0,
+});
+
+function takeSlot(active: P[], free: P[], stamp: number) {
+  const part = (free.pop() ?? active.shift())!;
+  part.len = part.ux = part.uy = part.uz = 0;
+  part.stamp = stamp;
+  active.push(part);
+  return part;
+}
+
+function advanceSlots(active: P[], free: P[], dt: number, threshold: number) {
+  let n = 0;
+  for (const p of active) {
+    p.life -= dt;
+    if (p.life <= threshold) { free.push(p); continue; }
+    if (!p.calm) p.vy -= 18 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    active[n++] = p;
+  }
+  active.length = n;
 }
 
 /** One mote with its own velocity and life (no spread): `len` and `dir` make it a streak laid along `dir`. */
@@ -65,12 +93,13 @@ export function heartGeometry(): THREE.BufferGeometry {
 }
 
 export class Particles {
-  private list: P[] = [];
+  private readonly list: P[] = [];
+  private readonly free: P[];
   private mesh: THREE.InstancedMesh;
   private m = new THREE.Matrix4();
   private c = new THREE.Color();
-  private heartList: P[] = [];
-  private heartRgb: number[] = [];
+  private readonly heartList: P[] = [];
+  private readonly freeHearts: P[];
   private heartMesh: THREE.InstancedMesh;
   private heartColors: Float32Array;
   private q = new THREE.Quaternion();
@@ -79,9 +108,15 @@ export class Particles {
   private k = new THREE.Vector3();
   private zAxis = new THREE.Vector3(0, 0, 1);
   readonly crateOpenings: CrateOpenings;
+  readonly cosmetics: CosmeticParticles;
+  private cosmeticRung: ParticleRung = 0;
+  private particleStamp = 0;
 
   constructor(scene: THREE.Scene, private max = 600, private maxHearts = 120) {
+    this.free = Array.from({ length: max }, newSlot);
+    this.freeHearts = Array.from({ length: maxHearts }, newSlot);
     this.crateOpenings = new CrateOpenings(scene);
+    this.cosmetics = new CosmeticParticles(scene);
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), max);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
@@ -98,24 +133,36 @@ export class Particles {
     this.heartMesh.instanceColor = new THREE.InstancedBufferAttribute(this.heartColors, 3);
   }
   private colors: Float32Array;
-  private rgb: number[] = [];
 
   get heartCount() { return this.heartList.length; }
+  get protectedParticleCount() { return this.list.length + this.heartList.length; }
+  get particleCapacity() { return this.max + this.maxHearts; }
+  get cosmeticLimit() {
+    return remainingCosmetics(this.cosmeticRung, this.particleCapacity, this.protectedParticleCount);
+  }
+
+  setCosmeticRung(value: number) { this.cosmeticRung = particleRung(value); }
+
+  presentCosmetics(camera: THREE.Camera, heightPx: number, reducedMotion: boolean) {
+    this.cosmetics.present(camera, heightPx, this.cosmeticLimit, Math.max(0, this.particleCapacity - this.protectedParticleCount), reducedMotion);
+  }
 
   /** Drops every mote (a passage between worlds). */
   clear() {
     this.crateOpenings.clear();
-    this.list = [];
-    this.rgb = [];
+    this.cosmetics.clear();
+    this.free.push(...this.list);
+    this.list.length = 0;
     this.mesh.count = 0;
-    this.heartList = [];
-    this.heartRgb = [];
+    this.freeHearts.push(...this.heartList);
+    this.heartList.length = 0;
     this.heartMesh.count = 0;
   }
 
   /** Releases a transient scene's particle buffers and materials. */
   dispose() {
     this.clear();
+    this.cosmetics.dispose();
     for (const mesh of [this.mesh, this.heartMesh]) {
       mesh.removeFromParent();
       mesh.dispose();
@@ -126,16 +173,14 @@ export class Particles {
   }
 
   hearts(x: number, y: number, z: number, color: number, n: number, radius = 0.5, size = 0.2) {
+    if (!this.maxHearts) return;
     for (let i = 0; i < n; i++) {
-      if (this.heartList.length >= this.maxHearts) { this.heartList.shift(); this.heartRgb.shift(); }
       const a = (i / n + fx.random() * 0.3) * Math.PI * 2, out = 0.3 + fx.random() * 0.4;
       const life = 0.8 + fx.random() * 0.5;
-      this.heartList.push({
-        x: x + Math.cos(a) * radius, y: y + (fx.random() - 0.5) * radius * 0.6, z: z + Math.sin(a) * radius,
-        vx: Math.cos(a) * out, vy: 0.9 + fx.random() * 0.6, vz: Math.sin(a) * out,
-        life, max: life, s: size * (0.8 + fx.random() * 0.4), calm: true,
-      });
-      this.heartRgb.push(color);
+      const p = takeSlot(this.heartList, this.freeHearts, ++this.particleStamp);
+      p.x = x + Math.cos(a) * radius; p.y = y + (fx.random() - 0.5) * radius * 0.6; p.z = z + Math.sin(a) * radius;
+      p.vx = Math.cos(a) * out; p.vy = 0.9 + fx.random() * 0.6; p.vz = Math.sin(a) * out;
+      p.life = p.max = life; p.s = size * (0.8 + fx.random() * 0.4); p.calm = true; p.color = color;
     }
   }
 
@@ -144,17 +189,15 @@ export class Particles {
    * the longest mote it made, in seconds (0 for none): the time after which the burst is gone (issue #1090).
    */
   burst(x: number, y: number, z: number, color: number, n: number, speed = 3, size = 0.08, calm = false): number {
+    if (!this.max) return 0;
     let longest = 0;
     for (let i = 0; i < n; i++) {
-      if (this.list.length >= this.max) { this.list.shift(); this.rgb.shift(); }
       const life = BURST_LIFE_MIN + fx.random() * (BURST_LIFE_MAX - BURST_LIFE_MIN);
       longest = Math.max(longest, life);
-      this.list.push({
-        x, y, z,
-        vx: (fx.random() - 0.5) * 2 * speed, vy: fx.random() * speed * 1.2, vz: (fx.random() - 0.5) * 2 * speed,
-        life, max: life, s: size * (0.6 + fx.random() * 0.8), calm,
-      });
-      this.rgb.push(color);
+      const p = takeSlot(this.list, this.free, ++this.particleStamp);
+      p.x = x; p.y = y; p.z = z;
+      p.vx = (fx.random() - 0.5) * 2 * speed; p.vy = fx.random() * speed * 1.2; p.vz = (fx.random() - 0.5) * 2 * speed;
+      p.life = p.max = life; p.s = size * (0.6 + fx.random() * 0.8); p.calm = calm; p.color = color;
     }
     return longest;
   }
@@ -184,11 +227,11 @@ export class Particles {
 
   /** One mote exactly as given (Irimi's aura and speed streaks, issue #306). */
   mote(m: MoteSpec) {
-    if (this.list.length >= this.max) { this.list.shift(); this.rgb.shift(); }
-    const p: P = { x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, life: m.life, max: m.life, s: m.size, calm: m.calm ?? true };
+    if (!this.max) return;
+    const p = takeSlot(this.list, this.free, ++this.particleStamp);
+    p.x = m.x; p.y = m.y; p.z = m.z; p.vx = m.vx; p.vy = m.vy; p.vz = m.vz;
+    p.life = p.max = m.life; p.s = m.size; p.calm = m.calm ?? true; p.color = m.color;
     if (m.len && m.dir) { p.len = m.len; p.ux = m.dir.x; p.uy = m.dir.y; p.uz = m.dir.z; }
-    this.list.push(p);
-    this.rgb.push(m.color);
   }
 
   /**
@@ -196,16 +239,14 @@ export class Particles {
    * gathering). `floor` is the height of the ground under the point: no mote starts below floor + 0.1.
    */
   gather(x: number, y: number, z: number, color: number, n: number, radius: number, life: number, size = 0.05, floor = -Infinity) {
+    if (!this.max) return;
     for (let i = 0; i < n; i++) {
-      if (this.list.length >= this.max) { this.list.shift(); this.rgb.shift(); }
       const a = fx.random() * Math.PI * 2;
       const sx = x + Math.cos(a) * radius, sy = Math.max(floor + 0.1, y + (fx.random() - 0.5) * radius), sz = z + Math.sin(a) * radius;
-      this.list.push({
-        x: sx, y: sy, z: sz,
-        vx: (x - sx) / life, vy: (y - sy) / life, vz: (z - sz) / life,
-        life, max: life, s: size * (0.6 + fx.random() * 0.8), calm: true,
-      });
-      this.rgb.push(color);
+      const p = takeSlot(this.list, this.free, ++this.particleStamp);
+      p.x = sx; p.y = sy; p.z = sz;
+      p.vx = (x - sx) / life; p.vy = (y - sy) / life; p.vz = (z - sz) / life;
+      p.life = p.max = life; p.s = size * (0.6 + fx.random() * 0.8); p.calm = true; p.color = color;
     }
   }
 
@@ -219,40 +260,28 @@ export class Particles {
 
   update(dt: number, eye?: { x: number; z: number }) {
     this.crateOpenings.update(dt);
+    this.cosmetics.tick(dt);
     this.updateHearts(dt, eye);
     let n = 0;
-    for (let i = this.list.length - 1; i >= 0; i--) {
-      const p = this.list[i];
-      p.life -= dt;
-      if (p.life <= 1e-9) { this.list.splice(i, 1); this.rgb.splice(i, 1); continue; }
-      if (!p.calm) p.vy -= 18 * dt;
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-    }
+    advanceSlots(this.list, this.free, dt, 1e-9);
     for (let i = 0; i < this.list.length; i++) {
       const p = this.list[i];
       const s = p.s * Math.min(1, p.life / p.max * 2);
       if (p.len) {
         // a streak keeps its thickness and shortens as it fades
-        this.q.setFromUnitVectors(this.zAxis, this.v.set(p.ux!, p.uy!, p.uz!));
+        this.q.setFromUnitVectors(this.zAxis, this.v.set(p.ux, p.uy, p.uz));
         this.m.compose(this.v.set(p.x, p.y, p.z), this.q, this.k.set(p.s, p.s, p.len * Math.min(1, p.life / p.max * 2)));
       } else this.m.makeScale(s, s, s).setPosition(p.x, p.y, p.z);
       this.mesh.setMatrixAt(n, this.m);
-      this.c.setHex(this.rgb[i]);
+      this.c.setHex(p.color);
       this.colors[n * 3] = this.c.r; this.colors[n * 3 + 1] = this.c.g; this.colors[n * 3 + 2] = this.c.b;
       n++;
     }
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.mesh.instanceColor!.needsUpdate = true;
+    publishInstances(this.mesh, n);
   }
 
   private updateHearts(dt: number, eye?: { x: number; z: number }) {
-    for (let i = this.heartList.length - 1; i >= 0; i--) {
-      const p = this.heartList[i];
-      p.life -= dt;
-      if (p.life <= 0) { this.heartList.splice(i, 1); this.heartRgb.splice(i, 1); continue; }
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-    }
+    advanceSlots(this.heartList, this.freeHearts, dt, 0);
     for (let i = 0; i < this.heartList.length; i++) {
       const p = this.heartList[i];
       const s = p.s * Math.min(1, p.life / p.max * 3);
@@ -260,12 +289,10 @@ export class Particles {
       this.q.setFromAxisAngle(this.up, yaw);
       this.m.compose(this.v.set(p.x, p.y, p.z), this.q, this.k.set(s, s, s));
       this.heartMesh.setMatrixAt(i, this.m);
-      this.c.setHex(this.heartRgb[i]);
+      this.c.setHex(p.color);
       this.heartColors[i * 3] = this.c.r; this.heartColors[i * 3 + 1] = this.c.g; this.heartColors[i * 3 + 2] = this.c.b;
     }
-    this.heartMesh.count = this.heartList.length;
-    this.heartMesh.instanceMatrix.needsUpdate = true;
-    this.heartMesh.instanceColor!.needsUpdate = true;
+    publishInstances(this.heartMesh, this.heartList.length);
   }
 }
 

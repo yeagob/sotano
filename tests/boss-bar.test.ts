@@ -102,7 +102,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     // the real live-view field (#499), read by kickFov each frame: it needs only `photo` and `fovNow`, both here
     viewFov: (Game.prototype as any).viewFov,
     world: null, fogColor: anything, camDir: anything, camera: anything, scene: anything, stars: anything,
-    renderer: anything, hands: anything, touch: anything, sky: anything,
+    renderer: anything, hands: anything, touch: anything, sky: anything, particles: { presentCosmetics: vi.fn() },
     // `transitioning` (a getter) reads restartT, revealT and gate.busy: no transition unless a test starts one
     gate: { busy: false, update() {} },
     chunks: { busy: false, update() {}, streamOuter() {}, setVisibleRange() {}, setExteriorLook() {}, animate() {} },
@@ -150,6 +150,7 @@ describe('the boss bar (issue #163)', () => {
     const g = rig();
     fightOn(g);
     frames(g, 1);
+    expect(g.particles.presentCosmetics).toHaveBeenCalled();
     expect(bar(g)).toEqual({ name: expect.any(String), ratio: 0.25, turn: true });
   });
 

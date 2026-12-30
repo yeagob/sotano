@@ -138,3 +138,30 @@
   .sun-finale--afterlight button { grid-area: 3 / 2; }
   .afterlight-engraving { grid-area: 1 / 1 / 4 / 2; height: min(74vh, 38vw); }
 }
+
+.sun-finale__reward {
+  display: grid;
+  justify-items: center;
+  gap: clamp(7px, 1.5vh, 18px);
+  max-width: min(94vw, 36rem);
+  margin: auto;
+}
+.sun-finale__reward h2 { margin: 0; }
+.sun-finale__reward-name {
+  margin: 0;
+  font: normal 400 clamp(24px, 4vw, 44px)/1.12 Georgia, serif;
+}
+.sun-finale__reward img {
+  width: clamp(64px, 16vh, 112px);
+  height: auto;
+  image-rendering: pixelated;
+}
+.sun-finale__reward-unlock {
+  margin: 0;
+  font: 600 clamp(17px, 2.4vw, 25px)/1.2 system-ui, sans-serif;
+}
+.sun-finale__reward-gift {
+  margin: 0;
+  max-width: 32ch;
+  font: 400 clamp(13px, 1.7vw, 18px)/1.35 system-ui, sans-serif;
+}

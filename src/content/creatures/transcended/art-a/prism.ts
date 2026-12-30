@@ -1,6 +1,8 @@
 import * as T from 'three';
+import type { View } from '../../../../entities/enemies';
+import { bindPose, type Binding } from './pose';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TX } from '../../../../enemies/types';
+import { TX, type EnemyDef } from '../../../../enemies/types';
 import { pal, type PalToken } from '../../../palette';
 
 type Triple = [number, number, number];
@@ -103,8 +105,18 @@ function sparkle(token: PalToken) {
 export function prism(tint: PalToken) {
   const parts: T.BufferGeometry[] = [];
   const lights: T.BufferGeometry[] = [];
+  const bindings: Binding[] = [];
+  let active: Binding | undefined;
+  function follow(name?: string, index = 0) {
+    if (active) { active.endBox = parts.length; active.endLight = lights.length; }
+    active = name ? { name, index, box: parts.length, light: lights.length, endBox: 0, endLight: 0 } : undefined;
+    if (active) bindings.push(active);
+  }
   const turned = (pos: Triple, rot: Triple) => new T.Matrix4().makeRotationFromEuler(new T.Euler(...rot)).setPosition(...pos);
   function add(matrix: T.Matrix4, size: Triple, token: PalToken, cut: Cut) {
+    if (active?.name === 'eye' && !active.eye) {
+      active.eye = { frame: matrix, size: [size[0] * TX, size[1] * TX, size[2] * TX] };
+    }
     const g = new T.BoxGeometry(...size);
     const col = new T.Color(pal(token));
     const cells = [], pigments = [];
@@ -136,18 +148,21 @@ export function prism(tint: PalToken) {
     lights.push(g);
   }
   function finish() {
+    follow();
     const group = new T.Group();
     const body = new T.Mesh(mergeGeometries(parts),crystal());
     const motes = new T.Mesh(mergeGeometries(lights),sparkle(tint));
     for (const g of [...parts,...lights]) g.dispose();
+    parts.length = lights.length = 0;
     group.add(body,motes);
     group.scale.setScalar(TX);
-    return { group, dispose() {
+    const bind = (source: View, def: EnemyDef) => bindPose(body, motes, bindings, source, def);
+    return { group, bind, tint: pal(tint), dispose() {
       for (const m of [body,motes]) {
         m.geometry.dispose();
         m.material.dispose();
       }
     } };
   }
-  return { box, within, glint, finish };
+  return { box, within, glint, follow, finish };
 }

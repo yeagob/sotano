@@ -1,3 +1,5 @@
+import { QualityAdapter } from '../render/quality-adapter';
+import { qualityQA, qualityObserve, qualityPixels, qualityDecor } from '../render/quality-flags';
 import { headImpactMining } from './head-impact-mining';
 import { dodgeStep, impactTime, lateralSign, spiderSenseEdge, SPIDER_SCALE, SPIDER_WINDOW, SpiderCooldown, type ThreatShot } from './spider-sense';
 import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
@@ -868,11 +870,13 @@ export class Game {
   private lastCastTap = -Infinity;
   /** The double-tap hint has been shown this run. */
   private missileHinted = false;
+  readonly quality?: QualityAdapter;
   private fpsAcc = 0; private fpsN = 0; fps = 0;
   private failures = new Set<string>();
 
   private guard(step: string, fn: () => void) {
     try { fn(); } catch (err) {
+      this.quality?.invalidate();
       const key = `${step}:${(err as Error)?.stack ?? String(err)}`;
       if (this.failures.has(key)) return;
       this.failures.add(key);
@@ -1009,6 +1013,7 @@ export class Game {
   /** The run save (RUN-SAVE §6): a random id made at the run's start, the game time the run started at, the generation
    *  inputs read from the record then (§6.1), and whether a debug override (S.roots, S.mastery) started it. */
   private runId = '';
+  private awakeningGiftPending = false;
   /** Bumped whenever the bomb and key counts are set wholesale (new run, save load, sandbox), so the HUD takes the new value as its baseline and plays no pickup pulse (#1083). */
   countersEpoch = 0;
   private playStart = 0;
@@ -1111,7 +1116,18 @@ export class Game {
     this.keeper = new AchievementKeeper(this.meta, this.metaStore);
     this.album = new PhotoAlbum(isolatedEgoTest ? noStore : save?.photos ?? noStore);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    if (qualityQA && !this.backdropOnly && !isolatedEgoTest) {
+      this.quality = new QualityAdapter(this.renderer, (auto, limit, percent, decor) => {
+        this.hud.setQuality(auto, limit, percent, decor);
+        if (qualityDecor) this.particles?.setCosmeticRung(decor);
+      },
+        qualityObserve, qualityPixels, qualityDecor);
+      canvas.addEventListener('webglcontextlost', () => this.quality?.invalidate(true));
+      canvas.addEventListener('webglcontextrestored', () => {
+        this.quality?.restore();
+        this.resize();
+      });
+    } else this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.autoClear = false;
     this.input = new Input(canvas, () => !this.backdropOnly && !this.paused && !this.rite.active
       && !this.hud.newsOpen && !this.hud.bannerOpen && this.worldRuns(this.input.playing));
@@ -1130,6 +1146,7 @@ export class Game {
     sun.position.set(0.4, 1, 0.3);
     this.scene.add(sun);
     this.particles = new Particles(this.scene, 900);
+    this.particles.setCosmeticRung(this.quality && qualityDecor ? this.quality.decor : isTouchDevice() ? 1 : 0);
     this.stars = makeStars();
     this.scene.add(this.stars);
     this.debrisView = new DebrisView(this.scene, this.atlas, MAX_CUBES);
@@ -1220,6 +1237,7 @@ export class Game {
     this.hud.onFov = fov => this.setFov(fov);
     this.hud.onBrightness = v => this.setBrightness(v);
     const saved = loadSettings();
+    this.quality?.initialize(saved.adaptiveQuality !== false, saved.graphicsProfile ?? 0);
     this.fovNow = applyFov(this.camera, saved.fov);
     this.lightPractice = saved.practiceLight;
     this.lightIntention = saved.intentionLight;
@@ -1267,6 +1285,7 @@ export class Game {
       this.enterEgoCave(false);
       return;
     }
+    this.awakeningGiftPending = !keep;
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
@@ -1299,6 +1318,7 @@ export class Game {
   }
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
+    this.awakeningGiftPending = false;
     this.cardinalJourney.reset();
     this.clearEgo();
     this.treeLandmark?.dispose(); this.treeLandmark = null;
@@ -1660,6 +1680,18 @@ export class Game {
     this.clampHealth();
     this.hud.setItems(this.inventory.items.map(i => i.def));
     return true;
+  }
+
+  private grantAwakeningGift(ctx: string) {
+    if (!this.awakeningGiftPending || ctx !== 'play' || !this.hud.menu.started || this.dream || this.morning ||
+        this.backdropOnly || this.sandbox || this.runDebug || this.isolatedEgoTest || this.gate.busy) return;
+    this.awakeningGiftPending = false;
+    if (this.keeper.claimAwakeningGift(() => {
+      if (!this.inventory.has(LUCID_DREAM_ID) && !this.grant(LUCID_DREAM_ID)) return false;
+      this.bus.flush();
+      if (!this.runSave?.saveMilestone(this)) this.requestMilestone();
+      return true;
+    })) this.hud.toast('toast.lucidGift');
   }
 
   /** A projection (or a creature) at a world position in the sandbox room, out at once (no omen). */
@@ -2909,7 +2941,6 @@ export class Game {
     const c = cardKeys(n);
     // the notice is not blocking: it leaves by its timer (5 s, 7 s for a long text), and only then leaves the queue;
     // a notice cut off by another window stays queued (ACHIEVEMENTS §4)
-    if (n.id === SUN_ARRIVAL_ACHIEVEMENT) this.hud.toast('toast.lucidUnlocked');
     this.hud.achievementNotice(c, n.level, noticeMillis(t(c.desc)), () => this.keeper.confirm(n));
     const b = this.player.body;
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.gold'), 28, 2.6, 0.06);
@@ -5689,6 +5720,8 @@ export class Game {
           [{ kind: p.type, x: p.x, y: p.y, z: p.z, pickup: p, take: () => this.pickups.take(p) }]),
       particles: (x: number, y: number, z: number, c: number, n: number, s: number, size: number) => this.particles.burst(x, y, z, c, n, s, size),
       mote: (m: MoteSpec) => { if (!prefersReducedMotion()) this.particles.mote(m); },
+      cosmeticMote: (owner: number, m: MoteSpec) => { if (!prefersReducedMotion()) this.particles.cosmetics.mote(owner, m); },
+      cosmeticParticles: this.particles.cosmetics,
       hurtActor: (t: Actor, amount: number, cause: string, owner: number, from?: HurtFrom) => { this.damageActor(t, amount, 'projectile', cause, owner, 0, 0, undefined, from ?? null); },
       affectActor: (t: Actor, effect: FieldEffect, seconds: number) => this.affectActor(t, effect, seconds),
       arena: (e: Enemy, what: string) => this.bossArena(e, what),
@@ -11624,6 +11657,10 @@ export class Game {
 
   private saveGraphics(fov: number) {
     const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, pickupPreview: this.pickupPreview, brightness: this.brightnessSaved };
+    if (this.quality) {
+      record.adaptiveQuality = this.quality.policy.auto;
+      record.graphicsProfile = this.quality.policy.ceiling;
+    }
     saveSettings(record);
   }
 
@@ -11722,7 +11759,10 @@ export class Game {
 
   resize() {
     const w = innerWidth, h = innerHeight;
-    this.renderer.setSize(w, h, false);
+    if (this.quality) {
+      if (w <= 0 || h <= 0) return;
+      this.quality.resize(w, h, devicePixelRatio);
+    } else this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.hands.camera.aspect = w / h; this.hands.camera.updateProjectionMatrix();
   }
@@ -11784,7 +11824,15 @@ export class Game {
   }
 
   frame(dt: number) {
+    if (this.quality) {
+      if (this.quality.dpr !== devicePixelRatio) this.resize();
+      if (document.hidden || !document.hasFocus() || this.renderer.getContext().isContextLost()) this.quality.invalidate();
+    }
     if (this.realmFrame()) {
+      if (this.quality && !this.dimension) {
+        this.quality.prepare('loading', -1);
+        this.quality.rendered = true;
+      }
       this.input.keyboardRestartProgress(false);
       this.hud.restartHoldProgress(0);
       return;
@@ -11810,6 +11858,7 @@ export class Game {
     const deityHeld=deityWasActive || !!this.deityVictory;
     const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen || deityHeld ? 'prompt' : 'play';
     if(ctx==='play') this.updateEgoJournal(dt);
+    this.grantAwakeningGift(ctx);
     // the press that closed the practice card on its release is the card's: its actions wait until it is up, so the
     // click (a mouse press, or a touch tap that came with it) fires nothing in the play that follows (#552)
     // The world keeps simulating while a practice card is open. Intercept the down/held phase too,
@@ -11965,6 +12014,13 @@ export class Game {
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
     this.ascentBlocks?.pause(!(running && !this.hud.presenceOfferOpen && !this.paused));
     music.hold('pause', (ctx === 'paused' || ctx === 'news') && !music.inDream);
+    if (this.quality) {
+      const blocked = this.transitioning || this.wallsLoading || this.photo || this.pendingShot || this.kairos.stopped
+        || this.hud.presenceOfferOpen || this.hud.practiceOpen || this.hud.bannerOpen || this.hud.newsOpen || inp.portrait;
+      const active = !blocked && ctx === 'play' && running && !this.paused && !this.rite.active && this.player.alive;
+      const title = !blocked && !this.hud.menu.started && !this.chunks.busy;
+      this.quality.prepare(active ? 'play' : title ? 'title' : 'excluded', this.below ? this.depth : -2);
+    }
     this.drawWorld(dt, running);
 
     this.fpsAcc += dt; this.fpsN++;
@@ -12105,15 +12161,37 @@ export class Game {
     if (!this.backdropOnly) spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
     this.updateRoots();
     this.kickFov(running);
+    const q = this.quality;
+    const lightsAt = q ? performance.now() : 0;
     if (below) this.presentRoomLighting();
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     this.updateDynamicLights();
     this.lightMenu(dt);
+    let submitAt = 0, worldFrame = -1;
     if (!this.hud.sanctuary.covering && !this.dream?.covering && !this.morning?.covering) {
+      this.particles.presentCosmetics(this.camera, this.renderer.domElement.height, prefersReducedMotion());
+      if (q) {
+        if (qualityDecor) q.observeParticles(this.particles.cosmetics.requested, this.particles.protectedParticleCount, this.particles.particleCapacity);
+        submitAt = performance.now();
+        q.visual += submitAt - lightsAt;
+      }
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
+      if (q) {
+        worldFrame = this.renderer.info.render.frame;
+        q.draws = this.renderer.info.render.calls;
+        q.triangles = this.renderer.info.render.triangles;
+      }
       this.renderer.clearDepth();
       if (!this.photo && !rite && !this.dream && !this.morning && !this.deityVictory) this.renderer.render(this.hands.scene, this.hands.camera);
+    }
+    if (q && worldFrame >= 0) {
+      if (this.renderer.info.render.frame !== worldFrame) {
+        q.draws += this.renderer.info.render.calls;
+        q.triangles += this.renderer.info.render.triangles;
+      }
+      q.submit = performance.now() - submitAt;
+      q.rendered = true;
     }
     this.takePendingPhoto();
     return true;
@@ -12180,12 +12258,17 @@ export class Game {
     const exposure = y >= cover ? 1 : landmarkExposure(x, y, z, cover, (a, b, c) => t.block(a, b, c) !== AIR);
     const reduced = prefersReducedMotion();
     const lightweight = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    a.update(f, this.fogColor, this.camera.position, t.surfaceY, bearings.ice, this.rng.root, this.time, exposure, reduced, lightweight);
+    const decor = this.quality?.decor ?? 0;
+    if (this.quality) {
+      const wind = f.wind * exposure > 0.008 && !reduced;
+      this.quality.exterior = lightweight ? wind ? 'coarseWind' : 'coarse' : wind ? 'wind' : 'sky';
+    }
+    a.update(f, this.fogColor, this.camera.position, t.surfaceY, bearings.ice, this.rng.root, this.time, exposure, reduced, lightweight || decor > 0);
     this.fogColor.copy(a.fog);
     fog.near += exposure * (10 * f.desert + 4 * f.ice + 14 * f.mountains + 5 * f.coast);
     if (!this.backdropOnly) {
       if (f.wind > 0.008 && !reduced) this.outerWind ??= new OuterWindView(this.dungeonRoot);
-      this.outerWind?.update(this.camera.position, this.rng.root, this.time, f.wind, exposure, reduced, lightweight);
+      this.outerWind?.update(this.camera.position, this.rng.root, this.time, f.wind, exposure, reduced, lightweight, decor === 3 ? 6 : decor === 2 ? 12 : 24);
       updateOuterWindSound(running ? f.wind * exposure : 0, this.time);
     }
   }
@@ -12378,6 +12461,7 @@ export class Game {
     this.cloudLayer.place(this.tree.cloud);
     if (below) this.chestViews.update(dt, this.player.keys);
     this.updateWaves(dt);
+    const visualAt = this.quality ? performance.now() : 0;
     this.particles.update(dt, this.camera.position);
     if (skyAir) this.skyWindView!.update(dt, this.camera.position, this.skyWind!.direction);
     else this.skyWindView?.clear();
@@ -12390,6 +12474,7 @@ export class Game {
     this.cutHalves.update(dt);
     const marks = holeMarksOf(this.world);
     this.cracks.update(this.world, i => marks.has(i));
+    if (this.quality) this.quality.visual += performance.now() - visualAt;
     // the active item is the one in the right hand; the item under the choice goes in the other
     const p = this.player, active = p.activeIndex;
     this.drawHands(dt, active);
@@ -13160,11 +13245,19 @@ export class Game {
     void this.runSave?.discard();
     // Snapshot the profile before this arrival can grant Turned to Light, floors or completion.
     const platinum = this.journalAuthentic() && this.keeper.platinumReady;
+    const firstAwakening = !this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
     this.bus.emit('illumination', { friends: this.allies.total, ...(platinum ? { platinum: true } : {}) });
     if(this.journalAuthentic()){this.egoJournal.finish(this.egoGodsVisual?'ego':'sun');this.egoJournal.flush();}
     this.input.modal = true;
     this.input.unlockFor();
-    this.finale = new IlluminationFinale(elapsed, platinum && this.keeper.unlocked(PLATINUM_ACHIEVEMENT));
+    const unlocked = firstAwakening && this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
+    this.finale = new IlluminationFinale(elapsed, platinum && this.keeper.unlocked(PLATINUM_ACHIEVEMENT), unlocked ? () => {
+      const n = this.keeper.acknowledgeFinale(SUN_ARRIVAL_ACHIEVEMENT);
+      if (n) {
+        sfx3.achievement(this.achievementPlaces.get(n.id) ?? this.achievementPlace());
+        this.achievementPlaces.delete(n.id);
+      }
+    } : undefined);
   }
 
   enableDream(): Promise<void> {
@@ -13204,9 +13297,11 @@ export class Game {
       this.dreamOver?.();
       return false;
     }
+    if (this.quality && !inp.portrait) this.quality.prepare(ready && !dream.covering ? 'dream' : 'dreamLoading', -3);
     this.drawWorld(dt, false);
     const seat = this.vigil.where();
     dream.render(this.renderer, ready, this.camera, seat && this.dreamSeat.set(seat.x, seat.y + VIGIL_FACE, seat.z));
+    if (this.quality) this.quality.rendered = true;
     this.hud.update(this, true, 0);
     inp.endFrame();
     return true;
@@ -13261,6 +13356,7 @@ export class Game {
       inp.swallowPresses();
       return false;
     }
+    if (!this.egoScene && !morning.covering && !this.chunks.busy && !this.wallsLoading && !inp.portrait) this.quality?.prepare('morning', -4);
     if (!this.egoScene) this.drawWorld(dt, false);
     morning.render(this.renderer, this.camera);
     this.hud.update(this, true, 0);
@@ -13275,7 +13371,7 @@ export class Game {
     if (!this.companions) {
       if (!inTotality || b.y < first.y - 0.5) return;
       this.companions = new AscentCompanions();
-      this.companionView = new CompanionView(this.skyRoot);
+      this.companionView = new CompanionView(this.skyRoot, this.particles.cosmetics);
       this.beginAscentBlocks();
     }
     this.ascentBlocks?.setAway(!inTotality);
@@ -13445,6 +13541,13 @@ export class Game {
     else if (act === 'pickup-preview') {
       this.pickupPreview = !this.pickupPreview;
       this.hud.setPickupPreview(this.pickupPreview);
+      this.saveGraphics(this.fovNow);
+    }
+    else if (this.quality && (act === 'quality-auto' || act === 'quality-profile')) {
+      const p = this.quality.policy;
+      const toggle = act === 'quality-auto';
+      this.quality.edit(toggle ? !p.auto : p.auto, toggle ? p.ceiling : (p.ceiling + 1) % 4);
+      sfx3.fov(toggle ? p.auto : !p.ceiling);
       this.saveGraphics(this.fovNow);
     }
     else if (act === 'light-practice' || act === 'light-intention' || act === 'light-torch' || act === 'light-object') this.toggleLight(act === 'light-practice' ? 'practice' : act === 'light-intention' ? 'intention' : act === 'light-object' ? 'object' : 'torch');

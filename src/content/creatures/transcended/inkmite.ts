@@ -1,14 +1,16 @@
 import { prism } from './art-a/prism';
 
 export default function inkmite() {
-  const { box, within, glint, finish } = prism('helix.positive.first');
+  const { box, within, glint, follow, finish } = prism('helix.positive.first');
   box([0,1.75,0],[3.35,1.9,2.9],'ink.void',undefined,'ink');
   for (const s of [-1,1]) {
     box([s*1.58,2.1,.55],[.4,.95,1.1],'heart.blue.dark',[0,0,s*.1],'polish');
     box([s*1.6,1.85,-.72],[.4,1.2,1.05],'cloth.base',[0,0,s*.08],'polish');
+    follow('eye');
     box([s*.75,2.5,1.45],[1.12,1.35,.72],'living.glow',undefined,'lamp');
     box([s*.64,2.36,1.8],[.62,.92,.3],'ink.void',undefined,'ink');
     box([s*.64-.13,2.62,1.95],[.24,.24,.18],'paper.hi',undefined,'pearl');
+    follow();
     box([s*.78,3.22,1.4],[1.25,.28,.72],'heart.blue.dark',[.1,0,-s*.12],'polish');
     for (const z of [-1.1,1.1]) {
       box([s*1.5,.58,z],[1.15,.95,.9],'heart.blue.dark',undefined,'polish');

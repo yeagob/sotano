@@ -57,6 +57,8 @@ import { controlKey, controlParams, forDevice, keyLabel } from '../input/labels'
 import type { CardKeys } from './achievement-keeper';
 import { PARTS, partPercent, type Completion } from './completion';
 import { bookButtonHtml } from './book-download';
+import { qualityQA } from '../render/quality-flags';
+import { scales } from '../render/quality-policy';
 import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, prefersReducedMotion } from './settings';
 import { CounterRise, PULSE_CLASS, PULSE_SPARKS, restartPulse, sparkCount, sparkPaths } from './counter-pulse';
 import { BRIGHTNESS_DESKTOP, BRIGHTNESS_MAX, BRIGHTNESS_MIN, BRIGHTNESS_STEP } from '../render/brightness';
@@ -311,6 +313,7 @@ export class Hud {
   private brightnessShown = BRIGHTNESS_DESKTOP;
   private mapSizeInput = $('map-size') as HTMLInputElement;
   private mapSizeShown = 200;
+  private qualityShown = { auto: true, profile: 0, effectivePercent: 100, decor: 0 };
   private mapZoom = 1;
   private mapFocusRoom: number | null = null;
   /** The two graphics switches on the Graphics page (the game keeps and saves them). */
@@ -843,7 +846,30 @@ export class Hud {
     this.renderGraphics();
   }
 
+  setQuality(auto: boolean, profile: number, effectivePercent: number, decor: number) {
+    if (!qualityQA) return;
+    const q = this.qualityShown;
+    if (q.auto === auto && q.profile === profile && q.effectivePercent === effectivePercent && q.decor === decor) return;
+    this.qualityShown = { auto, profile, effectivePercent, decor };
+    this.renderQuality();
+  }
+
+  private renderQuality() {
+    const { auto, profile, effectivePercent, decor } = this.qualityShown;
+    const levels = ['graphics.full', 'graphics.balanced', 'graphics.performance', 'graphics.minimum'] as const;
+    const toggle = $('quality-auto');
+    toggle.setAttribute('aria-checked', String(auto));
+    toggle.textContent = t(auto ? 'graphics.adaptiveOn' : 'graphics.adaptiveOff');
+    $('quality-label').textContent = t(auto ? 'graphics.maximum' : 'graphics.quality');
+    $('quality-profile').textContent = t(levels[profile]);
+    $('quality-hint').textContent = t(auto ? 'graphics.autoHint' : 'graphics.fixedHint');
+    $('quality-effective').textContent = t('graphics.effective', { scale: fmtNum(effectivePercent, 0), level: t(levels[decor]) });
+    $('quality-floor').hidden = decor < profile || effectivePercent <= scales[profile] * 100;
+    $('quality-controls').hidden = false;
+  }
+
   private renderGraphics() {
+    if (qualityQA) this.renderQuality();
     this.mapSizeInput.value = String(this.mapSizeShown);
     this.mapSizeInput.setAttribute('aria-valuetext', `${this.mapSizeShown}%`);
     $('map-size-value').textContent = `${this.mapSizeShown}%`;

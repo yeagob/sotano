@@ -158,6 +158,8 @@ describe('the shutter takes the photo once its break effects have settled (issue
     if (opening) expect(effects).toHaveLength(1);
     else if (material === MAT.affirmedcrate) expect(effects.filter((p: { len?: number }) => p.len)).toHaveLength(12);
     const breakParticles = effects.slice();
+    const breakStamps: number[] = opening ? [] : breakParticles.map((p: { stamp: number }) => p.stamp);
+    if (!opening) expect(new Set(breakStamps).size).toBe(breakParticles.length);
     const lastLife = Math.max(...breakParticles.map((p: { life: number }) => p.life));
 
     const pressAt: number = x.time;
@@ -174,7 +176,8 @@ describe('the shutter takes the photo once its break effects have settled (issue
     expect(frames).toBeGreaterThan(1);
     expect(x.time).toBeGreaterThanOrEqual(settle - 1e-9);
     expect(x.time - 0.05).toBeLessThan(settle);
-    expect(breakParticles.every((p: unknown) => !(opening ? x.particles.crateOpenings.list : x.particles.list).includes(p))).toBe(true);
+    if (opening) expect(breakParticles.every((p: unknown) => !x.particles.crateOpenings.list.includes(p))).toBe(true);
+    else expect(x.particles.list.every((p: { stamp: number }) => !breakStamps.includes(p.stamp))).toBe(true);
     expect(pressAt).toBeLessThanOrEqual(x.time);
     expect(x.album.count).toBe(1);
     expect(probe.shutter).toHaveBeenCalledTimes(1);
