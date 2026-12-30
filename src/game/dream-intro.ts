@@ -16,7 +16,7 @@ const quiet = () => isMuted('music') && isMuted('sfx');
 export class DreamIntro {
   private readonly start = new DreamStart();
   private readonly clock = new DreamClock();
-  private readonly audio = new DreamAudio(locale());
+  private readonly audio: DreamAudio;
   private readonly view: DreamBedroom;
   private readonly root = document.createElement('div');
   private readonly line = document.createElement('p');
@@ -31,7 +31,8 @@ export class DreamIntro {
   done = false;
   private warmed = false;
 
-  constructor(atlas: THREE.Texture, brightness: number, private readonly calm: boolean, released: () => void) {
+  constructor(atlas: THREE.Texture, brightness: number, private readonly calm: boolean, released: () => void, readonly crown = false) {
+    this.audio = new DreamAudio(locale(), crown);
     this.view = new DreamBedroom(atlas, brightness, calm);
     this.frame = dreamFrame(0, calm);
     const touch = activeDevice() === 'touch';
@@ -117,7 +118,7 @@ export class DreamIntro {
   close() {
     this.awake.release();
     if (this.done) {
-      this.audio.finish(this.clock.t, this.audio.walk('where'));
+      this.audio.finish(this.clock.t, this.audio.walk(this.crown ? 'crownWhere' : 'where'));
     } else this.audio.stop();
     this.keys.close();
     this.view.dispose();

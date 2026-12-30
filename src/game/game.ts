@@ -207,7 +207,9 @@ import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { NEW_RUN_RULES, type RunRules } from '../world/new-run-rules';
 import { ascentOf, carveStairNow, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
-import { treeWakeView, wakesAtTree } from '../world/tree-wake';
+import { treeWakeView, wakesAtTree, type TreeWakeView } from '../world/tree-wake';
+import { CROWN_STORY, crownWakeView } from '../world/crown-wake';
+import { CROWN_WHERE } from './crown-welcome';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
@@ -563,6 +565,8 @@ export class Game {
   private hellReached = false;
   /** The giant tree's story the body was in last frame (for `treeStory`, emitted when it changes). */
   private treeStoryNow: string | undefined;
+  private fromCrown = false;
+  private crownView: TreeWakeView | null = null;
   /** The Outer Void zone the body stood in last frame (`exteriorMapZone`), for its first-time record (COMPLETION §2). */
   private outerZoneNow: string | null = null;
   /** The sides of the player's body that touched bedrock last frame, so each side emits once when it starts (`bedrockTouches`). */
@@ -1286,6 +1290,7 @@ export class Game {
       return;
     }
     this.awakeningGiftPending = !keep;
+    if (this.keeper.transcended && !this.backdropOnly) this.wakeInCrown();
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
@@ -1343,7 +1348,8 @@ export class Game {
     this.keeper.debugRun = this.isolatedEgoTest;
     this.heightWatch.reset();
     this.rawBand = undefined;
-    this.surfaceReached = this.hellReached = false;
+    this.surfaceReached = this.hellReached = this.fromCrown = false;
+    this.crownView = null;
     // a resumed run regenerates from the inputs it was saved with (RUN-SAVE §6.1), never from the record as it is now
     const resume = this.resumeInputs;
     this.runMastery = sandbox ? 0 : clampLevel(resume?.mastery ?? this.debugMastery ?? achievedMastery(this.meta));
@@ -1900,6 +1906,7 @@ export class Game {
           silenceSeen: this.silenceSeen, leavesSeen: this.leavesSeen, secretRevealed: this.secretRevealed, starMapSeen: this.starMapSeen,
           wormKnifeLaid: this.wormKnifeLaid, branchesAll: this.branchesAll, missileHinted: this.missileHinted, stoneGone: this.stoneGone,
           ...(this.journeyTaken ? { journeyTaken: true } : {}),
+          ...(this.fromCrown ? { fromCrown: true } : {}),
           ...(this.marinePeace ? { marinePeace: true } : {}),
         },
         counters: {
@@ -2147,17 +2154,35 @@ export class Game {
     return { ok: true };
   }
 
-  private wakeAtTree() {
-    if (!this.tree.isGrown(0)) this.growStory(0);
-    const view = treeWakeView(this.tree, {
-      firm: (x, y, z) => this.solid(x, y, z),
-      open: (x, y, z) => !this.solid(x, y, z) && !elemDef(this.world.elemAt(x, y, z)),
-    });
-    if (!view) throw new Error('No safe ground at the foot of the tree');
+  private get wakeGround() {
+    return {
+      firm: (x: number, y: number, z: number) => this.solid(x, y, z),
+      open: (x: number, y: number, z: number) => !this.solid(x, y, z) && !elemDef(this.world.elemAt(x, y, z)),
+    };
+  }
+
+  private wakeAt(view: TreeWakeView) {
     this.teleport(...view.at);
     this.player.yaw = view.yaw;
     this.player.pitch = view.pitch;
     this.stream();
+  }
+
+  private wakeAtTree() {
+    if (!this.tree.isGrown(0)) this.growStory(0);
+    const view = treeWakeView(this.tree, this.wakeGround);
+    if (!view) throw new Error('No safe ground at the foot of the tree');
+    this.wakeAt(view);
+  }
+
+  private wakeInCrown() {
+    if (!this.tree.isGrown(CROWN_STORY)) this.growStory(CROWN_STORY);
+    const view = crownWakeView(this.tree, this.wakeGround);
+    if (!view) return;
+    this.crownView = view;
+    this.fromCrown = true;
+    this.wakeAt(view);
+    this.vigil.perch(view.at, view.yaw);
   }
 
   private wakeInClouds() {
@@ -2323,6 +2348,7 @@ export class Game {
     this.menderCame = f.menderCame ?? false; this.silenceSeen = f.silenceSeen ?? false; this.leavesSeen = f.leavesSeen ?? false;
     this.secretRevealed = f.secretRevealed ?? false; this.starMapSeen = f.starMapSeen ?? false; this.wormKnifeLaid = f.wormKnifeLaid ?? false;
     this.journeyTaken = f.journeyTaken ?? false;
+    this.fromCrown = f.fromCrown ?? false;
     // Older runs predate this flag; the unique practice proves that it was already found.
     this.marinePeace = f.marinePeace ?? this.inventory.has(FREEDIVING_ID);
     this.marineAllies = new Set((l.marineAllies ?? []).filter(validMarineSlot));
@@ -11150,7 +11176,7 @@ export class Game {
 
   /** First genuine arrival at the surface. The previous floor is context, not a route requirement. */
   private noteSurfaceArrival(raw: number) {
-    if (this.surfaceReached || !this.keeper?.live || this.keeper.debugRun || this.runDebug ||
+    if (this.surfaceReached || this.fromCrown || !this.keeper?.live || this.keeper.debugRun || this.runDebug ||
         this.meta?.readOnly || this.sandbox || this.dimension || !this.below || this.world !== this.dw) return;
     const terrain = this.dw?.terrain;
     if (!terrain) return;
@@ -11202,12 +11228,13 @@ export class Game {
     // A swimmer sinks at 1.5 blocks a second, so the landing hook (a fall over 2) never fires in the sea.
     if (this.falling && b.y <= floorY(LAST_FLOOR)) this.falling = false;
     const raw = bandOf(b.y);
+    if (raw !== SURFACE) this.fromCrown = false;
     this.noteSurfaceArrival(raw);
     this.rawBand = raw;
     // the story of the giant tree the body is in, above the surface: its canopy is the crown (ACHIEVEMENTS §1)
     if (raw === SURFACE && this.tree) {
       const story = TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].key;
-      if (story !== this.treeStoryNow) { this.treeStoryNow = story; this.bus.emit('treeStory', { story }); this.reachCrown(story); }
+      if (story !== this.treeStoryNow) { this.treeStoryNow = story; if (this.fromCrown) this.firstTime('floors', `tree.${story}`); else this.bus.emit('treeStory', { story }); this.reachCrown(story); }
     }
     const previous = this.rooms.get(this.room);
     if (previous && previous.floor > 5 && previous.floor !== band) {
@@ -13261,7 +13288,7 @@ export class Game {
   }
 
   enableDream(): Promise<void> {
-    this.dream = new DreamIntro(this.atlas, this.brightnessNow, prefersReducedMotion(), () => { this.hud.keysTaken = false; });
+    this.dream = new DreamIntro(this.atlas, this.brightnessNow, prefersReducedMotion(), () => { this.hud.keysTaken = false; }, this.crownView !== null);
     this.hud.keysTaken = true;
     this.dressHome('first');
     return new Promise(resolve => { this.dreamOver = resolve; });
@@ -13284,7 +13311,7 @@ export class Game {
       if (this.vigil.walking) this.vigil.step(gone);
       else {
         this.vigil.dawn(gone, dream.now.wake);
-        if (dream.walkDue && !dream.done && !this.vigil.guide({ say: line => dream.say(line), hush: () => dream.hush(), done: () => { dream.done = true; } })) dream.done = true;
+        if (dream.walkDue && !dream.done && !this.vigil.guide({ say: line => dream.say(line), hush: () => dream.hush(), done: () => { dream.done = true; if (dream.crown) this.keeper.recordCrownWelcome(); } }, this.keeper.crownWelcomed)) dream.done = true;
       }
     }
     if (dream.skipped || dream.done) {
@@ -13326,14 +13353,16 @@ export class Game {
     if (this.backdropOnly) return;
     const awake = this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
     this.hud.menu.awake = awake;
+    this.hud.menu.question = this.keeper.transcended ? CROWN_WHERE : 'presence.vigil.walk.where';
     const on = awake && !this.hud.menu.started && !this.dream && !this.sandbox && this.below;
     if (!on && !this.menuLight?.group.visible) return;
     if (!this.menuLight) {
       this.menuLight = new MenuLight(prefersReducedMotion());
       this.dungeonRoot.add(this.menuLight.group);
     }
-    const spawn = this.floors.get(FIRST_FLOOR)?.spawn;
-    if (on && spawn) this.menuLight.place(spawn[0], spawn[1], spawn[2] + MENU_LIGHT_AHEAD);
+    const crown = this.crownView, spawn = this.floors.get(FIRST_FLOOR)?.spawn;
+    if (on && crown) this.menuLight.place(crown.at[0] - Math.sin(crown.yaw) * MENU_LIGHT_AHEAD, crown.at[1], crown.at[2] - Math.cos(crown.yaw) * MENU_LIGHT_AHEAD, crown.yaw + Math.PI);
+    else if (on && spawn) this.menuLight.place(spawn[0], spawn[1], spawn[2] + MENU_LIGHT_AHEAD);
     this.menuLight.update(dt, on && !!spawn);
   }
 

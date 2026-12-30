@@ -5,11 +5,13 @@ import { VigilFlame } from '../render/vigil-flame';
 import type { FloorResult } from '../world/floor';
 import type { Pose } from './chakra-ceremony';
 import { standingSpot } from './checkpoint';
+import { CROWN_AGAIN, CROWN_FIRST, CrownWelcome } from './crown-welcome';
 import { LAP_FADE, lapRoute, VigilLap } from './vigil-lap';
 
 const WALK_EYE = 1.62;
 const WALK_AIM = 0.95;
 const WALK_HOME = 4;
+export const CROWN_GREET = 4;
 
 export interface VigilHost {
   readonly root: THREE.Object3D;
@@ -27,7 +29,8 @@ interface Seat { x: number; y: number; z: number; face: number; raised: number }
 export class VigilKeeper {
   private seat: Seat | null = null;
   private floor: FloorResult | null = null;
-  private lap: VigilLap | null = null;
+  private lap: VigilLap | CrownWelcome | null = null;
+  private crown: readonly [number, number, number] | null = null;
   private cues: WalkCues | null = null;
   private flame: VigilFlame | null = null;
 
@@ -37,6 +40,12 @@ export class VigilKeeper {
     this.endLap();
     this.seat = null;
     this.floor = null;
+    this.crown = null;
+  }
+
+  perch(at: readonly [number, number, number], yaw: number) {
+    this.seat = { x: at[0] - Math.sin(yaw) * CROWN_GREET, y: at[1], z: at[2] - Math.cos(yaw) * CROWN_GREET, face: yaw, raised: 0 };
+    this.crown = at;
   }
 
   place(f: FloorResult) {
@@ -57,9 +66,9 @@ export class VigilKeeper {
   where(): { x: number; y: number; z: number } | null { return this.seat; }
 
   get greeting(): Pose | null {
-    const s = this.seat;
-    if (!s || !this.floor) return null;
-    const [x, floor, z] = this.floor.spawn, y = floor + WALK_EYE;
+    const s = this.seat, at = this.crown ?? this.floor?.spawn;
+    if (!s || !at) return null;
+    const [x, floor, z] = at, y = floor + WALK_EYE;
     return { x, y, z, yaw: Math.atan2(x - s.x, z - s.z), pitch: Math.atan2(s.y + WALK_AIM - y, Math.hypot(s.x - x, s.z - z)) };
   }
 
@@ -69,13 +78,13 @@ export class VigilKeeper {
     this.flame.update(dt, this.seat, size);
   }
 
-  guide(cues: WalkCues): boolean {
-    const from = this.greeting, s = this.seat, route = this.floor && lapRoute(this.floor.rooms);
+  guide(cues: WalkCues, known = false): boolean {
+    const from = this.greeting, s = this.seat, route = this.crown ? [] : this.floor && lapRoute(this.floor.rooms);
     if (!from || !s || !route || this.lap) return false;
     const eye = this.host.eye();
     const to = Math.hypot(eye.x - from.x, eye.y - from.y, eye.z - from.z) <= WALK_HOME ? eye : from;
     this.cues = cues;
-    this.lap = new VigilLap(route, s.y - s.raised, from, [s.x, s.z], this.host.still(), to, s.raised);
+    this.lap = this.crown ? new CrownWelcome(known ? CROWN_AGAIN : CROWN_FIRST, from, to, s, this.host.still()) : new VigilLap(route, s.y - s.raised, from, [s.x, s.z], this.host.still(), to, s.raised);
     this.flame ??= new VigilFlame(this.host.root);
     this.host.doors(false);
     return true;

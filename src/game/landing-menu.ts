@@ -1,4 +1,4 @@
-import { locale, t } from '../i18n';
+import { locale, t, type MessageKey } from '../i18n';
 import { isMuted } from '../audio/mix';
 
 export type Page = 'home' | 'options' | 'controls' | 'graphics' | 'language' | 'sound' | 'journal' | 'credits' | 'restart' | 'saves' | 'replace-save' | 'achievements' | 'bestiary' | 'bestiary-entry';
@@ -54,6 +54,13 @@ export class LandingMenu {
   }
 
   set awake(on: boolean) { this.overlay.classList.toggle('awake', on); }
+
+  set question(key: MessageKey) {
+    const line = this.overlay.querySelector<HTMLElement>('.tagline');
+    if (!line || line.dataset.i18n === key) return;
+    line.dataset.i18n = key;
+    line.textContent = t(key);
+  }
 
   title() {
     this.entered = false;

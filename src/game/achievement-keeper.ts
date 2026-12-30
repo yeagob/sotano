@@ -9,6 +9,7 @@
 // write nothing. A record from a newer build is read-only: nothing is tracked or written.
 
 import { SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
+import { EGO_RESOLVED_ACHIEVEMENT } from './crown-welcome';
 import { ACHIEVEMENT_CAP, ACHIEVEMENTS } from '../content/achievements';
 import type { EchoKept } from '../content/presences/echo';
 import { gainsAt, type GainLine } from '../content/tables/roots-mastery';
@@ -110,6 +111,18 @@ export class AchievementKeeper {
     this.record.awakeningGiftClaimed = true;
     this.save();
     return true;
+  }
+
+  get transcended(): boolean {
+    return this.live && !this.debugRun && !this.record.readOnly && this.unlocked(EGO_RESOLVED_ACHIEVEMENT) && this.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
+  }
+
+  get crownWelcomed(): boolean { return this.record.crownWelcomed === true; }
+
+  recordCrownWelcome(): void {
+    if (!this.live || this.record.readOnly || this.record.crownWelcomed) return;
+    this.record.crownWelcomed = true;
+    this.save();
   }
 
   acknowledgeFinale(id: string): AchievementNotice | undefined {
