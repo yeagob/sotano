@@ -321,8 +321,11 @@ export class RoomDressing {
   private readonly floors = new Map<number, FloorDressing>();
   private t = 0;
   private rootCheck = 0;
+  private yielded = { room: -1, share: 0 };
 
   constructor(scene: THREE.Object3D, private readonly light?: RoomLight) { scene.add(this.group); }
+
+  yieldLight(room: number, share: number) { this.yielded = { room, share }; }
 
   /** Dresses the rooms of `floor` from the world as carved. Calling it again for a floor replaces its dressing. */
   addFloor(floor: number, rooms: readonly (DressingRoom & { template?: string })[], world: DressingWorld, wallPanels: ReadonlyMap<number, readonly Mount[]> = new Map()) {
@@ -407,6 +410,8 @@ export class RoomDressing {
       const target = cleared(l.room) ? 1 : 0;
       const step = Math.min(Math.abs(target - l.lit), dt * LIGHT_RATE);
       l.lit += Math.sign(target - l.lit) * step;
+      const kept = l.room === this.yielded.room ? 1 - this.yielded.share : 1;
+      l.group.visible = kept > 0;
       if (shaded) {
         // the room light: the torch burns low in a held room and rises to full when it is cleared; the pools stand down
         const strength = TORCH_LOW + (1 - TORCH_LOW) * l.lit;
@@ -415,7 +420,7 @@ export class RoomDressing {
         const k = 0.7 + 0.3 * strength;
         l.flame.scale.set(k, l.motion.height * k, k);
         l.wallPool.visible = l.floorPool.visible = false;
-        if (l.source) l.source.energy = strength * l.motion.energy * l.level;
+        if (l.source) l.source.energy = strength * l.motion.energy * l.level * kept;
         continue;
       }
       if (l.source) l.source.energy = 0;
@@ -468,6 +473,7 @@ export class RoomDressing {
     let best: LampView | Wick | undefined;
     let bestD = reach * reach;
     for (const { lamps, wicks } of this.floors.values()) for (const item of [...lamps, ...wicks]) {
+      if (!item.group.visible) continue;
       const d = (item.at.x - x) ** 2 + (item.at.y - y) ** 2 + (item.at.z - z) ** 2;
       if (d <= bestD) { bestD = d; best = item; }
     }

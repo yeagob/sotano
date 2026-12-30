@@ -174,6 +174,7 @@ import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
 import { ChalkTutorial, chalkKeepouts } from '../render/chalk';
 import { HomeDressing } from '../render/home-dressing';
+import { AllyHome } from '../render/ally-home';
 import { chalkLasts, spareBlocks, type ChalkState } from '../render/chalk-lessons';
 import { HOME_MOOD, type HomeLevel } from '../render/home-rooms';
 import { shotPanelFace, shotProjector } from '../render/light-steps';
@@ -990,6 +991,7 @@ export class Game {
   /** The lamps and dirt of every carved room (render/room-dressing.ts, issue #502). Rebuilt at each run start. */
   private dressing?: RoomDressing;
   private home?: HomeDressing;
+  private allyHome?: AllyHome;
   private chalk?: ChalkTutorial;
   private homeForced?: HomeLevel;
   private pageStone!: PageStone;
@@ -1389,6 +1391,8 @@ export class Game {
     this.tablets = new Tablets(this.dungeonRoot);
     this.home?.dispose();
     this.home = undefined;
+    this.allyHome?.dispose();
+    this.allyHome = undefined;
     this.chalk?.dispose();
     this.chalk = undefined;
     this.dressing?.dispose();
@@ -2441,6 +2445,20 @@ export class Game {
   private homeLevel(key: RoomKey): HomeLevel {
     if (this.homeForced) return this.homeForced;
     return this.roots?.variant === 'teaching' && this.startInputs.rootsHome === true && !this.roots.book.lessonDone(key) ? 'first' : 'full';
+  }
+
+  private updateAllyHome(dt: number) {
+    const r = this.rooms.get(this.room), f = r && this.floors.get(r.floor);
+    const boss = r?.type === 'boss' && r.floor > FIRST_FLOOR && !this.sandbox && this.bossRooms.get(r.floor)?.defeated ? f?.boss : undefined;
+    const ally = boss ? this.enemies.list.find(e => e.alive && e.def === boss && e.faction === 'self' && this.rooms.get(e.room)?.floor === r!.floor) : undefined;
+    if (!ally) { this.allyHome?.update(dt, null); return; }
+    this.allyHome ??= new AllyHome(this.dungeonRoot, this.dw, this.roomLight, this.dressing, {
+      prepare: async o => { await this.renderer.compileAsync(o, this.camera, this.scene); },
+      still: prefersReducedMotion,
+      opened: () => sfx.mend(),
+    });
+    const hole = f!.hole, { x, y, z } = ally.body;
+    this.allyHome.update(dt, { room: r!, boss: ally.def, hx: r!.hx, hz: r!.hz, doors: r!.doors, from: { x, y, z }, keep: (cx, cz) => !!hole && holeContains(hole, cx, cz) });
   }
 
   private updateHome(now = false) {
@@ -12442,6 +12460,7 @@ export class Game {
     if (below) {
       this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
       this.home?.update(dt);
+      this.updateAllyHome(dt);
       this.chalk?.update(dt, this.chalkState());
       this.trackPlace(dt);
       this.updateLoop(dt);

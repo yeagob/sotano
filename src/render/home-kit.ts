@@ -28,12 +28,19 @@ interface Piece {
   shown: boolean;
 }
 
+export interface KitOptions {
+  readonly covers?: (material: number) => boolean;
+  readonly worn?: ReadonlyMap<number, number>;
+  readonly material?: () => THREE.MeshBasicMaterial;
+}
+
 const EARTHEN: readonly number[] = [MAT.loam, MAT.rootbark];
 
 class Skin {
   readonly pos: number[] = [];
   readonly col: number[] = [];
   readonly idx: number[] = [];
+  readonly anchor: number[] = [];
 
   box(a: readonly [number, number, number], b: readonly [number, number, number], tok: PalToken, lit: boolean, only = -1) {
     const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]);
@@ -73,7 +80,7 @@ export class RoomKit {
   readonly missed: string[] = [];
   private readonly taken: Keepout[] = [];
 
-  constructor(readonly room: DressingRoom, private readonly world: DressingWorld, private readonly keepouts: readonly Keepout[], private readonly marks: readonly Keepout[] = keepouts) {}
+  constructor(readonly room: DressingRoom, private readonly world: DressingWorld, private readonly keepouts: readonly Keepout[], private readonly marks: readonly Keepout[] = keepouts, private readonly options: KitOptions = {}) {}
 
   built = 0;
 
@@ -82,14 +89,22 @@ export class RoomKit {
   private put(need: BlockCell[], clear: BlockCell[], dry: BlockCell[], at: (x: number, y: number, z: number) => [number, number, number], prop: Prop, bare: BlockCell[] = [], only = -1): boolean {
     if (!this.holds(need, clear, dry, bare)) { this.skipped++; return false; }
     const from = this.solid.idx.length, litFrom = this.glow.idx.length;
+    const origin = at(0, 0, 0);
     prop((x0, y0, z0, x1, y1, z1, tok, lit = false) => (lit ? this.glow : this.solid).box(at(x0, y0, z0), at(x1, y1, z1), tok, lit, only));
+    if (this.options.material) for (const skin of [this.solid, this.glow]) while (skin.anchor.length < skin.pos.length) skin.anchor.push(...origin);
     this.pieces.push({ need, clear, dry, bare, from, to: this.solid.idx.length, litFrom, litTo: this.glow.idx.length, shown: true });
     return true;
   }
 
   private holds(need: readonly BlockCell[], clear: readonly BlockCell[], dry: readonly BlockCell[], bare: readonly BlockCell[]): boolean {
-    const w = this.world;
-    return bare.every(c => (!w.get || EARTHEN.includes(w.get(c.x, c.y, c.z))) && (w.untouched?.(c.x, c.y, c.z) ?? true) && !(w.idx && w.damaged?.has(w.idx(c.x, c.y, c.z))))
+    const w = this.world, { covers, worn } = this.options;
+    const whole = (c: BlockCell) => {
+      if (!covers) return (!w.get || EARTHEN.includes(w.get(c.x, c.y, c.z))) && (w.untouched?.(c.x, c.y, c.z) ?? true) && !(w.idx && w.damaged?.has(w.idx(c.x, c.y, c.z)));
+      if (w.get && !covers(w.get(c.x, c.y, c.z))) return false;
+      const i = w.idx?.(c.x, c.y, c.z), left = i === undefined ? undefined : w.damaged?.get(i);
+      return left === undefined || left >= (worn?.get(i!) ?? Infinity);
+    };
+    return bare.every(whole)
       && need.every(c => w.solid(c.x, c.y, c.z)) && clear.every(c => !w.solid(c.x, c.y, c.z))
       && dry.every(c => elemKind(w.elemAt(c.x, c.y, c.z)) === EL_NONE);
   }
@@ -143,14 +158,24 @@ export class RoomKit {
     this.trim(need, clear, earthen, alongX ? (x, y, z) => [x0 + u + x, y0 + v + y, z0 + p + inward * z] : (x, y, z) => [x0 + p + inward * z, y0 + v + y, z0 + u + x], prop, depth > 0.019 ? -1 : side === 'x-' ? 0 : side === 'x+' ? 1 : side === 'z-' ? 4 : 5);
   }
 
-  tile(col: number, row: number, prop: Prop) {
-    const { x0, y0, z0 } = this.room, x = x0 + col, z = z0 + row;
-    this.trim([{ x, y: y0 - 1, z }], [{ x, y: y0, z }], true, (a, b, c) => [x + 0.5 + a, y0 + b, z + 0.5 + c], prop, 2);
+  tile(col: number, row: number, prop: Prop, lift = 0) {
+    const { x0, z0 } = this.room, x = x0 + col, y = this.room.y0 + lift, z = z0 + row;
+    this.trim([{ x, y: y - 1, z }], [{ x, y, z }], true, (a, b, c) => [x + 0.5 + a, y + b, z + 0.5 + c], prop, 2);
+  }
+
+  outline(row: number, prop: Prop) {
+    const { w, d, open } = this.room;
+    this.risers(row, prop, (c, r) => c < 0 || r < 0 || c >= w || r >= d || open[c + r * w] !== 1);
   }
 
   beam(col: number, row: number, prop: Prop, earthen = false) {
     const { x0, y0, z0 } = this.room, h = this.ceilingOf(col, row), x = x0 + col, z = z0 + row;
     this.trim([{ x, y: y0 + h, z }], [{ x, y: y0 + h - 1, z }], earthen, (a, b, c) => [x + 0.5 + a, y0 + h + b, z + 0.5 + c], prop, earthen ? 3 : -1);
+  }
+
+  pillars(row: number, prop: Prop) {
+    const { w, d, open } = this.room;
+    this.risers(row, prop, (c, r) => c >= 0 && r >= 0 && c < w && r < d && open[c + r * w] === 1);
   }
 
   steps(prop: (p: Pen) => void) {
@@ -243,14 +268,15 @@ export class RoomKit {
   }
 
   build(parent: THREE.Object3D, light?: RoomLight) {
+    const material = this.options.material ?? solidMaterial;
     if (this.solid.idx.length) {
-      const m = solidMaterial();
+      const m = material();
       light?.attach(m);
       this.meshes.solid = new THREE.Mesh(geometry(this.solid), m);
       parent.add(this.meshes.solid);
     }
     if (this.glow.idx.length) {
-      this.meshes.glow = new THREE.Mesh(geometry(this.glow), solidMaterial());
+      this.meshes.glow = new THREE.Mesh(geometry(this.glow), material());
       parent.add(this.meshes.glow);
     }
     for (const f of this.fires) if (f.mesh) parent.add(f.mesh);
@@ -276,6 +302,7 @@ function geometry(s: Skin): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(s.pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(s.col, 3));
+  if (s.anchor.length) g.setAttribute('homeAnchor', new THREE.Float32BufferAttribute(s.anchor, 3));
   g.setIndex(s.idx);
   return g;
 }
