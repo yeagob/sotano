@@ -12,6 +12,8 @@ Owner decision, 2026-12-30: adopt Sol 6.2's motion study (local reference `d300f
 | J1 | `src/content/prisma/bosses-1.ts` | [7 bosses](bosses-1.md) | Modelled; focused QA |
 | J2 | `src/content/prisma/bosses-2.ts` | [7 bosses](bosses-2.md) | Modelled; focused QA |
 
+See the [final model review](polish.md) for per-ID adjustments, mesh costs and shared particle checks.
+
 ## Shared renderer
 
 `src/content/prisma/index.ts` combines the five disjoint dictionaries. `src/render/prisma-conversion.ts` keeps the approved 01L model until positive intention fills the upper half of the existing polarity bar. A lazily built Prisma model follows its original joints and gaze. A complementary three-dimensional cell mask, based on the Sol reference and transcendence system, gradually admits crystalline facets without alpha blending two bodies. At full conversion only the Prisma body draws. At zero its added particles and model are hidden. The progress target is derived from the actual combat bar, with a visual-only ally health high-water mark to ensure damage above conversion health also reduces the finish. After reload the target is inferred from restored faction and health; no new save fields. No combat values, collision, RNG, loot, world generation or new light sources change. Before the owner approves integration, verify the existing polarity, attack cues and old saves, mobile and crowded rooms, and the final ascent in the actual game.
