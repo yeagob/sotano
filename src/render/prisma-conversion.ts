@@ -57,40 +57,8 @@ function envelope(view: View, width: number, height: number) {
     height: Math.max(height, box.max.y) };
 }
 
-export function attachAllyAccent(view: View, allied: Uniform) {
-  const materials = new Set<THREE.MeshLambertMaterial>();
-  view.group.traverse(o => {
-    if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshLambertMaterial && o.material.color.getHex() !== pal('ink.void')) materials.add(o.material);
-  });
-  for (const mat of materials) {
-    const prior = mat.onBeforeCompile.bind(mat), key = mat.customProgramCacheKey();
-    mat.customProgramCacheKey = () => key + '/prisma-ally-rim-1';
-    mat.onBeforeCompile = (shader, renderer) => {
-      prior(shader, renderer);
-      shader.uniforms.uPrismaAlly = allied;
-      shader.uniforms.uPrismaWhite = { value: new THREE.Color(pal('cold.white')) };
-      shader.vertexShader = 'varying vec2 vPrismaRimUV;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
-        #include <begin_vertex>
-        vPrismaRimUV=uv;
-      `);
-      shader.fragmentShader = 'uniform float uPrismaAlly; uniform vec3 uPrismaWhite; varying vec2 vPrismaRimUV;\n' + shader.fragmentShader.replace('#include <tonemapping_fragment>', `
-        if(uPrismaAlly>.001) {
-          vec2 uvR=vPrismaRimUV;
-          float rimD=min(1.-uvR.y,uvR.x);
-          float narrow=1.-smoothstep(.025,.065,rimD);
-          float stable=1.-smoothstep(.07,.22,max(fwidth(uvR.x),fwidth(uvR.y)));
-          float corner=1.-smoothstep(.12,.42,min(1.-uvR.y,uvR.x)+min(uvR.y,1.-uvR.x));
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,uPrismaWhite,uPrismaAlly*stable*narrow*(.36+.30*corner));
-        }
-        #include <tonemapping_fragment>
-      `);
-    };
-    mat.needsUpdate = true;
-  }
-}
-
-export function finishPrismaView(view: View, progress: Uniform, _tint: number, width: number, height: number, boss: boolean,
-  allied: Uniform = { value: 1 }, cosmetics?: CosmeticParticles) {
+export function finishPrismaView(view: View, progress: Uniform, tint: number, width: number, height: number, boss: boolean,
+  cosmetics?: CosmeticParticles, particleRoot = view.group) {
   ({ width, height } = envelope(view, width, height));
   const enabled = { value: 1 };
   let piece = 0;
@@ -99,8 +67,7 @@ export function finishPrismaView(view: View, progress: Uniform, _tint: number, w
       finishPrisma(obj, piece++, progress, enabled, boss);
     }
   });
-  attachAllyAccent(view, allied);
-  return cosmetics?.register(view.group, width, height, boss);
+  return cosmetics?.register(particleRoot, tint, width, height, boss);
 }
 
 export class PrismaConversion {
@@ -114,10 +81,9 @@ export class PrismaConversion {
     this.base = [...root.group.children];
     ({ width, height } = envelope(form, width, height));
     this.shared = { uConversionRoot: { value: new THREE.Matrix4() }, uConversion: this.amount,
-      uHeight: { value: Math.max(.01, height) }, uConversionTint: { value: new THREE.Color(pal('cold.white')) } };
+      uHeight: { value: Math.max(.01, height) }, uConversionTint: { value: new THREE.Color(tint) } };
     mask(root.group, false, this.shared);
-    attachAllyAccent(root, this.allied);
-    this.finish = finishPrismaView(form, this.amount, tint, width, height, boss, this.allied, cosmetics);
+    this.finish = finishPrismaView(form, this.amount, tint, width, height, boss, cosmetics, root.group);
     mask(form.group, true, this.shared);
     root.group.add(form.group);
     form.group.visible = false;
@@ -135,7 +101,7 @@ export class PrismaConversion {
       this.base.forEach((o, i) => { o.visible = this.hidden![i]!; });
       this.hidden = null;
     }
-    this.finish?.show(this.amount.value, time, near);
+    this.finish?.show(this.amount.value, time, near, allied);
   }
   dispose() { this.finish?.dispose(); }
 }

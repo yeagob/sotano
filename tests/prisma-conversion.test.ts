@@ -37,7 +37,7 @@ describe('Prisma conversion', () => {
     camera.position.set(0, .4, 3); camera.lookAt(0, .25, 0);
     scene.add(a.group);
     const pool = new CosmeticParticles(scene);
-    const conversion=new PrismaConversion(a,b,pal('cold.white'),distraction.size[0],distraction.size[1],false,pool);
+    const conversion=new PrismaConversion(a,b,pal('husk.distraction.hi'),distraction.size[0],distraction.size[1],false,pool);
     for (let i=0;i<120;i++) {
       conversion.update(1/30,1,i/30,true,true);
       a.rig!.play(distraction.motion,{...input,prismaJoy:conversion.amount.value},null);
@@ -61,9 +61,16 @@ describe('Prisma conversion', () => {
     conversion.update(1/30,.5,4,true,true);
     expect(conversion.allied.value).toBe(1);
     expect(conversion.amount.value).toBeLessThan(1);
+    for(let i=0;i<120;i++)conversion.update(1/30,0,4+i/30,true,true);
+    pool.present(camera, 540, 56);
+    expect(pool.count).toBe(6);
+    expect(rgb.getX(0)).toBeCloseTo(white.r);
+    expect(pool.points.geometry.getAttribute('moteForm').getY(0)).toBe(2);
     for(let i=0;i<120;i++)conversion.update(1/30,0,4+i/30,true);
     expect(conversion.amount.value).toBe(0);
     expect(conversion.allied.value).toBe(0);
+    pool.present(camera, 540, 56);
+    expect(pool.count).toBe(0);
     expect(b.group.visible).toBe(false); expect(roots.every(child=>child.visible)).toBe(true);
     conversion.dispose();
     expect(pool.emitterCount).toBe(0);

@@ -176,7 +176,7 @@ Owner, 2026-12-06: the panels are **elegant holographic sheets projected onto th
 | 2026-12-27 | #1299: on mobile the light is confusing, above all in a pit. Remove shade and light effects there as far as possible and leave only a low, very comfortable ambient light. PC is the most authentic experience. The proposed notice to the player was rejected. |
 | 2026-12-28 | The deities beside the Sun looked burnt: "the new models, as they are or a little lighter" (#1318). The white paint and the emissive of `light.core` × 0.55 are gone from them; their material's colour is × 1.2 (`DEITY_BRIGHTNESS`, `src/render/companion-view.ts`), with no emissive, on desktop and mobile alike. The other friends keep the white. |
 
-| 2026-12-30 | #1375: the Sol Prisma study is the reference for progressive crystalline, joyful projections and bosses, including the final ascent; maintain the authored palettes and animation, with progressive reversible particles. No added scene light. Identity-coloured crystal replaces the white ally body; white sparks and bright ally-exclusive ends remain readable under damage. |
+| 2026-12-30 | #1375: the Sol Prisma study is the reference for progressive crystalline, joyful projections and bosses, including the final ascent; maintain the authored palettes and animation, with progressive reversible particles. No added scene light. Identity-coloured crystal replaces the white ally body. Owner 17:18 supersedes the white edge treatment: retain the original crystal reflection and use white moving stars around allies, even under damage; keep the material coloured. |
 
 ## 10. Performance
 

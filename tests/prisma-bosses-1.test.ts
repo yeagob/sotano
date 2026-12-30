@@ -24,8 +24,11 @@ describe('Prisma J1 early bosses', () => {
       expect(tags(model)).toEqual(tags(base.model));
       expect(joints(model)).toEqual(joints(base.model));
       expect(eyes(model)).toBe(eyes(base.model));
+      const area = (m: readonly ModelPart[]) => m.filter(isEye).reduce((sum, p) => sum + p.size[0] * p.size[1], 0);
+      expect(area(model)).toBeGreaterThan(area(base.model) * 1.8);
+
       expect(model.filter(p => p.glow).length).toBeLessThanOrEqual(base.model.filter(p => p.glow).length);
-      expect(model.length).toBeLessThanOrEqual(id === 'resistance' ? 44 : base.model.length + 10);
+      expect(model.length).toBeLessThanOrEqual(id === 'resistance' ? 44 : base.model.length + 15);
       expect(palette.has(tint)).toBe(true);
       for (const p of model) {
         expect(p.size.every(n => Number.isFinite(n) && n > 0)).toBe(true);

@@ -58,10 +58,9 @@ export function finishPrisma(mesh: T.Mesh<T.BufferGeometry,T.MeshLambertMaterial
         float fleck=fract(sin(dot(floor(p)+vCell.z*79.17,vec2(23.769,17.383)))*3415.143);
         vec3 clear=mix(dye,sqrt(max(dye,vec3(0.))),.66);
         inner*=1.+(fleck-.5)*nearCells*.14;
-        vec3 whiteGlint=vec3(.90,.94,1.);
-        vec3 c=inner+clear*(key*.20*vein)+whiteGlint*(film*.24+spec*.26*nearCells);
+        vec3 c=inner+clear*(key*.20*vein+film*.34+spec*.36*nearCells);
         c=mix(c,clear,edge*(.11+upper*.52)*key);
-        c+=whiteGlint*edge*upper*(.035+uPrismaCharge*.10)*key;
+        c+=clear*edge*upper*(.04+uPrismaCharge*.13)*key;
         diffuseColor.rgb=c/(1.+max(0.,${peak}-.80));
       }
     `).replace('#include <tonemapping_fragment>',`

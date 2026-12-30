@@ -5,6 +5,8 @@ import { distributeParticles, MAX_COSMETIC_PARTICLES } from './particle-budget';
 
 const RADIUS = 20;
 const LIMIT_PER_MOTION = 28;
+const ALLY_STAR_FLOOR = 6;
+const PROTECTED_STAR_RESERVE = 16;
 const T = 12;
 const PRISMA_WHITE = new THREE.Color(pal('cold.white'));
 const fract = (value: number) => value - Math.floor(value);
@@ -13,6 +15,7 @@ const smooth = (value: number) => { const x = clamp(value); return x * x * (3 - 
 
 interface Prism {
   root: THREE.Object3D;
+  tint: THREE.Color;
   width: number;
   height: number;
   maximum: number;
@@ -20,6 +23,7 @@ interface Prism {
   time: number;
   amount: number;
   visible: boolean;
+  allied: boolean;
   assigned: number;
 }
 
@@ -44,6 +48,8 @@ export class CosmeticParticles {
   private readonly transient = new Map<number, Transient>();
   private readonly demand: number[] = [];
   private readonly shares: number[] = [];
+  private readonly identityDemand: number[] = [];
+  private readonly identityShares: number[] = [];
   private readonly visible: (Prism | Transient)[] = [];
   private readonly xyz: THREE.BufferAttribute;
   private readonly rgba: THREE.BufferAttribute;
@@ -98,9 +104,11 @@ export class CosmeticParticles {
           float r = length(p);
           float diamond = 1. - smoothstep(.26, .65, abs(p.x) + abs(p.y));
           float core = 1. - smoothstep(.2, .48, r);
-          float rays = (1. - smoothstep(.02, .15, min(abs(p.x), abs(p.y)))) * max(0., 1. - r);
+          float star = (1. - smoothstep(.065, .18, min(abs(p.x), abs(p.y))))
+            * (1. - smoothstep(.48, .98, max(abs(p.x), abs(p.y))));
           float shape = vKind < -0.5 ? 1. - smoothstep(.66, 1., max(abs(p.x), abs(p.y)))
-            : clamp(max(diamond * .88, core * .97) + rays * vKind * .65 + pow(max(0., 1. - r), 3.) * .28, 0., 1.);
+            : vKind > 1.5 ? max(star, core)
+            : clamp(max(diamond * .88, core * .97) + pow(max(0., 1. - r), 3.) * .28, 0., 1.);
           gl_FragColor = vec4(vColor.rgb, vColor.a * shape);
         }`,
     });
@@ -115,13 +123,15 @@ export class CosmeticParticles {
   get emitterCount() { return this.emitters.size; }
   get count() { return this.points.geometry.drawRange.count; }
 
-  register(root: THREE.Object3D, width: number, height: number, boss: boolean) {
-    const emitter: Prism = { root, width, height, maximum: boss ? 52 : 34,
-      seed: ++this.counter * .61803398875, amount: 0, time: 0, visible: false, assigned: 0 };
+  register(root: THREE.Object3D, tint: number, width: number, height: number, boss: boolean) {
+    const emitter: Prism = { root, tint: new THREE.Color(tint), width, height, maximum: boss ? 52 : 34,
+      seed: ++this.counter * .61803398875, amount: 0, time: 0, visible: false, allied: false, assigned: 0 };
     this.emitters.add(emitter);
     return {
       get assigned() { return emitter.assigned; },
-      show: (amount: number, time: number, visible: boolean) => { emitter.amount = amount; emitter.time = time; emitter.visible = visible; },
+      show: (amount: number, time: number, visible: boolean, allied = false) => {
+        emitter.amount = amount; emitter.time = time; emitter.visible = visible; emitter.allied = allied;
+      },
       dispose: () => { emitter.assigned = 0; this.emitters.delete(emitter); },
     };
   }
@@ -206,13 +216,14 @@ export class CosmeticParticles {
     }
   }
 
-  present(camera: THREE.Camera, heightPx: number, cap: number) {
+  present(camera: THREE.Camera, heightPx: number, cap: number, hardSpare = cap, reducedMotion = false) {
     if (this.capTarget < 0 || cap < this.shownCap) this.shownCap = cap;
     this.capTarget = cap;
     this.visible.length = 0;
     this.demand.length = 0;
+    this.identityDemand.length = 0;
     this._requested = 0;
-    if (cap <= 0 || !this.emitters.size && !this._live) {
+    if (hardSpare <= 0 || !this.emitters.size && !this._live) {
       for (const e of this.emitters) e.assigned = 0;
       this.publish(0);
       return;
@@ -222,7 +233,7 @@ export class CosmeticParticles {
     const cameraPos = camera.matrixWorld.elements, eyeX = cameraPos[12]!, eyeZ = cameraPos[14]!;
     for (const e of this.emitters) {
       e.assigned = 0;
-      if (!e.visible || e.amount <= .025 || !visibleIn(e.root, this.scene)) continue;
+      if (!e.visible || (!e.allied && (e.amount <= .025 || reducedMotion)) || !visibleIn(e.root, this.scene)) continue;
       e.root.updateWorldMatrix(true, false);
       const m = e.root.matrixWorld.elements;
       const radius = Math.max(e.width, e.height) * 1.8 * e.root.matrixWorld.getMaxScaleOnAxis();
@@ -230,12 +241,13 @@ export class CosmeticParticles {
       this.sphere.center.set(m[12]!, m[13]! + radius * .25, m[14]!);
       this.sphere.radius = radius;
       if (!this.frustum.intersectsSphere(this.sphere)) continue;
-      const want = Math.ceil(e.maximum * clamp(e.amount));
+      const want = reducedMotion ? ALLY_STAR_FLOOR : Math.max(e.allied ? ALLY_STAR_FLOOR : 0, Math.ceil(e.maximum * clamp(e.amount)));
       this.demand.push(want);
+      this.identityDemand.push(e.allied ? 1 : 0);
       this.visible.push(e);
       this._requested += want;
     }
-    if (this._live) {
+    if (this._live && !reducedMotion) {
       for (const lane of this.transient.values()) lane.visible.length = 0;
       const a = this.motes;
       for (let i = 0; i < MAX_COSMETIC_PARTICLES; i++) {
@@ -247,18 +259,24 @@ export class CosmeticParticles {
       }
       for (const lane of this.transient.values()) if (lane.visible.length) {
         this.demand.push(lane.visible.length);
+        this.identityDemand.push(0);
         this.visible.push(lane);
         this._requested += lane.visible.length;
       }
     }
-    distributeParticles(this.demand, Math.min(MAX_COSMETIC_PARTICLES, this.shownCap), Math.floor(this.time / 1.7), this.shares);
+    const start = Math.floor(this.time / 1.7);
+    const identity = distributeParticles(this.identityDemand, Math.min(PROTECTED_STAR_RESERVE, hardSpare), start, this.identityShares);
+    const total = Math.min(MAX_COSMETIC_PARTICLES, Math.floor(hardSpare), Math.max(this.shownCap, identity));
+    for (let i = 0; i < this.demand.length; i++) this.demand[i] = this.demand[i]! - this.identityShares[i]!;
+    distributeParticles(this.demand, total - identity, start, this.shares);
     this.points.material.uniforms.uHeight!.value = heightPx;
     let n = 0;
     for (let i = 0; i < this.visible.length; i++) {
-      const source = this.visible[i]!, share = this.shares[i]!;
+      const source = this.visible[i]!, share = this.shares[i]! + this.identityShares[i]!;
       if ('root' in source) {
         source.assigned = share;
-        const m = source.root.matrixWorld.elements, p = source.amount, t = source.time;
+        const m = source.root.matrixWorld.elements, p = source.amount, t = reducedMotion ? 0 : source.time;
+        const tint = source.allied ? PRISMA_WHITE : source.tint;
         const phase = smooth((p - .02) / .17);
         for (let j = 0; j < share; j++) {
           const seed = j + source.seed * 13, a = seed * 2.39996323;
@@ -266,11 +284,13 @@ export class CosmeticParticles {
           const y = fract(seed * .61803398875 + t * (.26 + z * .15));
           const life = Math.sin(y * Math.PI), rad = (.70 + z * .55 + life * .17) * source.width;
           const px = Math.cos(at) * rad * .84, py = (y * .87 + .08) * source.height, pz = Math.sin(at) * rad * .60;
-          const alpha = phase * smooth((p - z * .42) / (.65 - z * .07)) * (.28 + life * .72) * (.78 + .22 * Math.sin(t * 2 + a));
-          const kind = j % 7 === 0 ? 1 : 0;
+          const alpha = source.allied
+            ? (.58 + life * .42) * (.84 + .16 * Math.sin(t * 2 + a))
+            : phase * smooth((p - z * .42) / (.65 - z * .07)) * (.28 + life * .72) * (.78 + .22 * Math.sin(t * 2 + a));
+          const kind = source.allied ? 2 : 0;
+          const size = kind === 2 ? 5 + z * 5 : 2.5 + z * 3.5;
           this.write(n++, m[0]! * px + m[4]! * py + m[8]! * pz + m[12]!, m[1]! * px + m[5]! * py + m[9]! * pz + m[13]!,
-            m[2]! * px + m[6]! * py + m[10]! * pz + m[14]!, PRISMA_WHITE.r, PRISMA_WHITE.g, PRISMA_WHITE.b,
-            alpha, (2.5 + z * 3.5) * (1 + kind * .6), kind);
+            m[2]! * px + m[6]! * py + m[10]! * pz + m[14]!, tint.r, tint.g, tint.b, alpha, size, kind);
         }
       } else {
         for (let j = 0; j < share; j++) {

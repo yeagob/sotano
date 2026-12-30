@@ -14,19 +14,20 @@ const BURST_LIFE_MIN = 0.35;
 const BURST_LIFE_MAX = 0.75;
 
 interface P {
-  x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; s: number; calm: boolean; color: number;
+  x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; s: number; calm: boolean; color: number; stamp: number;
   /** A streak: a thin box `len` blocks long, laid along (ux, uy, uz). */
   len: number; ux: number; uy: number; uz: number;
 }
 
 const newSlot = (): P => ({
-  x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 0, s: 0, calm: false, color: 0,
+  x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 0, s: 0, calm: false, color: 0, stamp: 0,
   len: 0, ux: 0, uy: 0, uz: 0,
 });
 
-function takeSlot(active: P[], free: P[]) {
+function takeSlot(active: P[], free: P[], stamp: number) {
   const part = (free.pop() ?? active.shift())!;
   part.len = part.ux = part.uy = part.uz = 0;
+  part.stamp = stamp;
   active.push(part);
   return part;
 }
@@ -108,6 +109,7 @@ export class Particles {
   readonly crateOpenings: CrateOpenings;
   readonly cosmetics: CosmeticParticles;
   private cosmeticRung: ParticleRung = 0;
+  private particleStamp = 0;
 
   constructor(scene: THREE.Scene, private max = 600, private maxHearts = 120) {
     this.free = Array.from({ length: max }, newSlot);
@@ -141,7 +143,7 @@ export class Particles {
   setCosmeticRung(value: number) { this.cosmeticRung = particleRung(value); }
 
   presentCosmetics(camera: THREE.Camera, heightPx: number, reducedMotion: boolean) {
-    this.cosmetics.present(camera, heightPx, reducedMotion ? 0 : this.cosmeticLimit);
+    this.cosmetics.present(camera, heightPx, this.cosmeticLimit, Math.max(0, this.particleCapacity - this.protectedParticleCount), reducedMotion);
   }
 
   /** Drops every mote (a passage between worlds). */
@@ -174,7 +176,7 @@ export class Particles {
     for (let i = 0; i < n; i++) {
       const a = (i / n + fx.random() * 0.3) * Math.PI * 2, out = 0.3 + fx.random() * 0.4;
       const life = 0.8 + fx.random() * 0.5;
-      const p = takeSlot(this.heartList, this.freeHearts);
+      const p = takeSlot(this.heartList, this.freeHearts, ++this.particleStamp);
       p.x = x + Math.cos(a) * radius; p.y = y + (fx.random() - 0.5) * radius * 0.6; p.z = z + Math.sin(a) * radius;
       p.vx = Math.cos(a) * out; p.vy = 0.9 + fx.random() * 0.6; p.vz = Math.sin(a) * out;
       p.life = p.max = life; p.s = size * (0.8 + fx.random() * 0.4); p.calm = true; p.color = color;
@@ -191,7 +193,7 @@ export class Particles {
     for (let i = 0; i < n; i++) {
       const life = BURST_LIFE_MIN + fx.random() * (BURST_LIFE_MAX - BURST_LIFE_MIN);
       longest = Math.max(longest, life);
-      const p = takeSlot(this.list, this.free);
+      const p = takeSlot(this.list, this.free, ++this.particleStamp);
       p.x = x; p.y = y; p.z = z;
       p.vx = (fx.random() - 0.5) * 2 * speed; p.vy = fx.random() * speed * 1.2; p.vz = (fx.random() - 0.5) * 2 * speed;
       p.life = p.max = life; p.s = size * (0.6 + fx.random() * 0.8); p.calm = calm; p.color = color;
@@ -225,7 +227,7 @@ export class Particles {
   /** One mote exactly as given (Irimi's aura and speed streaks, issue #306). */
   mote(m: MoteSpec) {
     if (!this.max) return;
-    const p = takeSlot(this.list, this.free);
+    const p = takeSlot(this.list, this.free, ++this.particleStamp);
     p.x = m.x; p.y = m.y; p.z = m.z; p.vx = m.vx; p.vy = m.vy; p.vz = m.vz;
     p.life = p.max = m.life; p.s = m.size; p.calm = m.calm ?? true; p.color = m.color;
     if (m.len && m.dir) { p.len = m.len; p.ux = m.dir.x; p.uy = m.dir.y; p.uz = m.dir.z; }
@@ -240,7 +242,7 @@ export class Particles {
     for (let i = 0; i < n; i++) {
       const a = fx.random() * Math.PI * 2;
       const sx = x + Math.cos(a) * radius, sy = Math.max(floor + 0.1, y + (fx.random() - 0.5) * radius), sz = z + Math.sin(a) * radius;
-      const p = takeSlot(this.list, this.free);
+      const p = takeSlot(this.list, this.free, ++this.particleStamp);
       p.x = sx; p.y = sy; p.z = sz;
       p.vx = (x - sx) / life; p.vy = (y - sy) / life; p.vz = (z - sz) / life;
       p.life = p.max = life; p.s = size * (0.6 + fx.random() * 0.8); p.calm = true; p.color = color;

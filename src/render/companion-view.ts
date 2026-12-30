@@ -61,7 +61,7 @@ export class CompanionView {
     const design = def && prismaDesign(c.def);
     if (def && design) {
       const view = buildModel({ ...def, model: design.model }, 'black', false, true, c.slot, true);
-      const finish = finishPrismaView(view, { value: 1 }, design.tint, def.size[0], def.size[1], def.kind === 'boss', undefined, this.cosmetics);
+      const finish = finishPrismaView(view, { value: 1 }, design.tint, def.size[0], def.size[1], def.kind === 'boss', this.cosmetics);
       const group = new THREE.Group();
       group.add(view.group);
       group.scale.setScalar(SCALE[c.kind]);
@@ -69,7 +69,7 @@ export class CompanionView {
       const mats: THREE.Material[] = [];
       group.traverse(o => { const m = (o as THREE.Mesh).material; if (m) mats.push(...(Array.isArray(m) ? m : [m])); });
       return { group, mats, cleanup: finish?.dispose, pose: (time, dt) => {
-        finish?.show(1, time, true);
+        finish?.show(1, time, true, true);
         view.rig?.play(def.motion, { dt, state: 'move', stage: 0, move: -1, act: 0, pulse: 0, speed: 0, health: 1,
           flash: 0, allied: true, kin: 'friend', prismaJoy: 1 }, null);
       } };

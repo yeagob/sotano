@@ -1,4 +1,4 @@
-import { Group, PerspectiveCamera, Scene } from 'three';
+import { Color, Group, PerspectiveCamera, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 import { pal } from '../src/content/palette';
 import { CosmeticParticles } from '../src/render/cosmetic-particles';
@@ -48,7 +48,7 @@ describe('one cosmetic pool for a scene', () => {
       const unit = new Group();
       unit.position.set((i % 7 - 3) * .28, 0, i < 7 ? 0 : -1);
       world.add(unit);
-      const e = pool.register(unit, .7, 1.4, i < 2);
+      const e = pool.register(unit, pal('husk.distraction.hi'), .7, 1.4, i < 2);
       e.show(1, 0, true);
       return e;
     });
@@ -87,7 +87,7 @@ describe('one cosmetic pool for a scene', () => {
 
   it('shares the same cap across persistent Prisma and transient motion, recycling slots without starvation', () => {
     const scene = new Scene(), pool = new CosmeticParticles(scene), camera = front();
-    const e = pool.register(scene, .6, 1, false);
+    const e = pool.register(scene, pal('husk.distraction.hi'), .6, 1, false);
     e.show(1, .2, true);
     for (let id = 1; id <= 24; id++) for (let j = 0; j < 50; j++) pool.mote(id, drift);
     expect(pool.live).toBe(MAX_COSMETIC_PARTICLES);
@@ -117,7 +117,7 @@ describe('one cosmetic pool for a scene', () => {
     const shown = new Group(), hidden = new Group(), distant = new Group(), behind = new Group();
     scene.add(shown, hidden, distant, behind);
     hidden.visible = false; distant.position.set(30, 0, 0); behind.position.set(0, 0, 9);
-    const handles = [shown, hidden, distant, behind].map(g => pool.register(g, .4, .67, false));
+    const handles = [shown, hidden, distant, behind].map(g => pool.register(g, pal('husk.distraction.hi'), .4, .67, false));
     handles.forEach(e => e.show(1, 0, true));
     pool.present(camera, 540, 20);
     expect(handles.map(e => e.assigned)).toEqual([20, 0, 0, 0]);
@@ -130,7 +130,7 @@ describe('one cosmetic pool for a scene', () => {
     const scene = new Scene(), particles = new Particles(scene, 30, 12), camera = front();
     expect(scene.getObjectsByProperty('type', 'Points')).toEqual([]);
     const before = particles.cosmetics.points;
-    const e = particles.cosmetics.register(scene, .6, 1, true);
+    const e = particles.cosmetics.register(scene, pal('husk.distraction.hi'), .6, 1, true);
     e.show(1, .2, true);
     particles.burst(0, 0, 0, pal('cold.body'), 30);
     particles.hearts(0, 0, 0, pal('light.hot'), 12);
@@ -154,19 +154,54 @@ describe('one cosmetic pool for a scene', () => {
   });
   it('recycles critical slots and clears streak state without shortening the returned burst duration', () => {
     const scene = new Scene(), particles = new Particles(scene, 2, 1);
-    const stock = particles as unknown as { list: { color: number; len: number; life: number }[] };
+    const stock = particles as unknown as { list: { color: number; len: number; life: number; stamp: number }[] };
     particles.mote({ ...drift, color: pal('cold.body'), len: 1, dir: { x: 0, y: 1, z: 0 } });
     particles.mote({ ...drift, color: pal('cold.dim') });
-    const first = stock.list[0], second = stock.list[1];
+    const first = stock.list[0]!, second = stock.list[1];
+    const originalStamp = first.stamp;
     const duration = particles.burst(0, 0, 0, pal('light.hot'), 1);
     expect(duration).toBeGreaterThanOrEqual(.35); expect(duration).toBeLessThanOrEqual(.75);
     expect(stock.list[0]).toBe(second);
     expect(stock.list[1]).toBe(first);
+    expect(first.stamp).not.toBe(originalStamp);
     expect(stock.list[1]).toMatchObject({ color: pal('light.hot'), len: 0, life: duration });
     particles.update(2);
     expect(stock.list).toHaveLength(0);
     particles.mote(drift);
     expect(stock.list[0]).toBe(first);
+  });
+
+  it('reserves white star identity only for allies, including below the visible crystal range', () => {
+    const scene = new Scene(), pool = new CosmeticParticles(scene), camera = front();
+    const violet = pal('husk.distraction.hi');
+    const before = pool.register(scene, violet, .6, 1, false);
+    const friend = pool.register(scene, violet, .6, 1, false);
+    const rgb = pool.points.geometry.getAttribute('moteColor');
+    const read = (index: number) => [rgb.getX(index), rgb.getY(index), rgb.getZ(index)];
+    const expected = (index: number, color: number) => {
+      const actual = read(index), c = new Color(color);
+      expect(actual[0]).toBeCloseTo(c.r); expect(actual[1]).toBeCloseTo(c.g); expect(actual[2]).toBeCloseTo(c.b);
+    };
+    before.show(.55, 2, true);
+    friend.show(.015, 2, true, true);
+    pool.present(camera, 540, 56);
+    expect(friend.assigned).toBe(6);
+    expect(before.assigned).toBe(19);
+    expected(0, violet);
+    expected(before.assigned, pal('cold.white'));
+    expect(pool.points.geometry.getAttribute('moteForm').getY(before.assigned)).toBe(2);
+
+    pool.present(camera, 540, 0, 40);
+    expect(friend.assigned).toBe(1);
+    expect(before.assigned).toBe(0);
+    pool.present(camera, 540, 0, 0);
+    expect(pool.count).toBe(0);
+    pool.present(camera, 540, 56, 100, true);
+    expect(friend.assigned).toBeGreaterThan(0);
+    expect(before.assigned).toBe(0);
+    friend.show(.015, 3, true, false);
+    pool.present(camera, 540, 56, 100, true);
+    expect(pool.count).toBe(0);
   });
 
 });

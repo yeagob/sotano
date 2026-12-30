@@ -1613,7 +1613,7 @@ export class Enemies {
     return this.host.mote && away <= MOTE_REACH ? (m: MoteSpec) => {
       if (!this.motes.take()) return;
       const warning = m.color === pal('attack.warn.base') || m.color === pal('attack.warn.dim') || m.color === pal('attack.red.base') || m.color === pal('attack.red.dim');
-      const mote = allied && prismaDesign(e.spec.id) ? { ...m, color: warning ? m.color : pal('cold.white') } : allied ? { ...m, color: allyColor(m.color) } : m;
+      const mote = allied && !prismaDesign(e.spec.id) ? { ...m, color: allyColor(m.color) } : m;
       if (!warning && isImaginationBeing(e) && m.calm && !m.len && e.flash <= 0 && this.host.cosmeticMote) this.host.cosmeticMote(e.id, mote);
       else this.host.mote!(mote);
     } : null;
