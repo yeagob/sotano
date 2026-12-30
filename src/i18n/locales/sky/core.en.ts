@@ -3,7 +3,7 @@
 export const SKY_CORE_EN = {
   'level.sky': 'The sky',
   'level.skyDeck': 'The deck',
-  'toast.skyEnter': 'You are in the sky. Nothing here takes your health.',
+  'toast.skyEnter': 'In the sky you lose spirit, not health. At 0 spirit you return home and lose half your unprotected practices. Spirit refills only in the Roots.',
   'toast.skyLeave': 'You fall back to the crown of the tree.',
   'toast.spiritFallPractices': 'You lost half your unprotected practices ({n}).',
   'toast.spiritFallPracticesAndOther': { one: 'You lost half your unprotected practices ({n}) and {other} more carried item.', other: 'You lost half your unprotected practices ({n}) and {other} more carried items.' },
