@@ -8,7 +8,7 @@ Floor 0 is the dreamer's home inside the dream. Every room keeps its plan, block
 |---|---|---|
 | `roots-hall` | Living room | A stove, an armchair, books, a coat and small shoes |
 | `roots-step` | Library | The two-high walls are bookcases |
-| `roots-dig` | Kitchen | Stove, pots, bread and preserves |
+| `roots-dig` | Kitchen | Working copper-pot range, food, pots, bread and preserves |
 | `roots-mend` | Workshop | Pots mended with gold beside a kiln |
 | `roots-pit` | Cellar | Barrels, sacks and jars |
 | `roots-bridge` | Playroom | Toy boats, a kite and a drawing |
@@ -17,6 +17,10 @@ Floor 0 is the dreamer's home inside the dream. Every room keeps its plan, block
 | `roots-spring` | Washroom | A basin, washing on a line and a plant |
 | `roots-gift` | Quiet room | A hearth and cushions |
 | `roots-door` | Threshold | One pack, bread, a lantern and the last window |
+
+## A working kitchen
+
+The home kitchen is functional from generation 68 in both the teaching and easy layouts. The reused copper-pot range replaces the decorative stove, set against the east wall and facing the open space to the west. One Hearty Meal waits beside it, on a reserved, walkable floor cell. It is a regular food pickup, not part of the mastery reward table or the Roots' call. It is created as the floor is activated and its disappearance, movement and the kitchen's three-cook allowance use the existing saved pickup and station state. Returning to the room or continuing the run never creates it again. Cooking and eating use the existing [kitchen rules](../../laboratory/README.md#the-kitchen). No new lesson, panel, route, doorway or food recipe.
 
 ## The look
 
@@ -39,7 +43,7 @@ A room's lesson is over (`RootsBook.lessonDone`) once the player has entered it 
 
 ## Rules it keeps
 
-- The furniture is visual only: no block, seed or collision.
+- Decorative furniture is visual only: no block, seed or collision. The working kitchen is a single unbreakable station voxel and the prepared meal is an ordinary pickup.
 - A piece disappears when the block that holds it breaks, or when a block fills its place. Plaster and boards also leave a damaged block bare, so its cracks show.
 - No piece covers a panel, the photo board, the page stone or the chakra wall.
 - The hall's north wall stays free from column 4 to 6 for the entrance of issue #1261.
@@ -74,7 +78,7 @@ In the first run the panels are not tutorials. Page 1 of the book holds 22 paint
 
 ## Saves
 
-A new run carries `rootsHome` in its inputs. A run saved before it regenerates without the door, shows no chalk but the arrows, and keeps the page it was reading. The door draws nothing from the seed and no generation version changes.
+A new run carries `rootsHome` in its inputs. A run saved before it regenerates without the door, shows no chalk but the arrows, and keeps the page it was reading. The door draws nothing from the seed and no generation version changes for that door. The functional kitchen is generation-gated because its station and reserved reward cells change the generated floor. Generation 67 keeps its historical layout and fingerprint; the approved migration from a previous generation rebuilds the world at the foot of the tree and keeps the supported run possessions (see [RUN-SAVE §9.4](../../../not-built/progression/RUN-SAVE.md#94-older-runs-wake-in-the-clouds-issue-1283-proposed)).
 
 ## Open
 

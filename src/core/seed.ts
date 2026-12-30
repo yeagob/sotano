@@ -21,7 +21,12 @@ export const QUIET_DEEP_GENERATION = 64;
 export const PRACTICES_REVIEW_GENERATION = 65;
 export const HOMES_GENERATION = 66;
 export const ROOTS_MINIMUM_GENERATION = 67;
-export const GEN_VERSION = ROOTS_MINIMUM_GENERATION;
+export const ROOTS_KITCHEN_GENERATION = 68;
+export const GEN_VERSION = ROOTS_KITCHEN_GENERATION;
+
+export function usesRootsKitchen(version: number): boolean {
+  return version >= ROOTS_KITCHEN_GENERATION;
+}
 
 export function usesHomes(version: number): boolean {
   return version >= HOMES_GENERATION;

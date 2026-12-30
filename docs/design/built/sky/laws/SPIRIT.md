@@ -6,6 +6,7 @@ Spirit is the outline of the hearts: the reserve a deity's special attack can di
 
 ## What the player sees and feels
 
+- **Arrival in the sky.** The existing arrival toast explains the loss of spirit instead of health, the return home at zero with half the unprotected practices lost, and replenishment only in the Roots. It lasts 12 seconds so the player can read it even after the passage fade (owner, 2026-12-30).
 - **The ring.** In the sky (and briefly during a genuine recharge in the Roots), a thin line of light runs round the hearts row, between two dark keylines, with a whole number out of 100 beside the row's end. The line's length is the spirit left, drawn clockwise from the top left; a drain slides it shorter over 0.3 s. Ordinary drains never flash, pulse or shake. On the light deck the light line almost vanishes against the pale ground, so the ring reads there as a **dark frame**; the owner accepted that look (2026-11-06). The look is in [DECISIONS §10.7](../../../../art/DECISIONS.md).
 - **A drain.** A deity's special attack drains a set amount of spirit when it lands, never at its telegraph. Each deity's drains are listed in its document ([guardians](../guardians/README.md)): from 6 on the panda's floor to 18 on the koala's and the horse's.
 - **Contact.** A hostile guardian or minion that touches the player drains 4 spirit, through the same gate: never while the player is held or shielded, and at most once every 1.5 s across all creatures. It does not wait for the 6 s gap of the attacks, so a contact never takes a special attack's drain.
