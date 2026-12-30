@@ -62,6 +62,8 @@ Nothing else survives. The run in progress is saved only at calm moments (RUN-SA
 
 A run stores Rapport’s optional per-slot charge alongside held materials. Older saves have none; loose cubes, their origin cells and charge are still discarded at Continue. Room flags also save an optional `revisited: true` only after the writing practice's one clear reroll and repair are spent. Old saves omit it and remain eligible; most rooms omit it on new saves too.
 
+Laboratory welcome gifts reuse the saved room visits and ordinary flask pickups. A room already visited is never backfilled; the first station is determined from visited laboratory rooms before adding the current room. This needs no new save field or version.
+
 ## 3. Versioning policy (what the code does now)
 
 - Each saved record carries an integer `v`. A missing or broken `v` reads as the default.

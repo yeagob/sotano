@@ -145,6 +145,7 @@ import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_REACH, type KairosMark } 
 import { worldFrame } from './time-scale';
 import { BREWS, BULB, brew as labBrew, brewPolarity, isCold, HIT_GAP as LAB_HIT_GAP, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
 import { alembicOutput } from './alembic-output';
+import { laboratoryStations, laboratoryGiftSpot, rollLaboratoryGift } from './laboratory-gift';
 import { legacyPotionSeconds, PotionEffects } from './potion-effects';
 import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
@@ -11081,6 +11082,31 @@ export class Game {
     this.bus.emit('surfaceEnter', { from: this.rawBand ?? raw });
   }
 
+  private giftLaboratory(r: RoomInfo) {
+    if (this.sandbox || this.backdropOnly) return;
+    const floor = this.floors.get(r.floor);
+    if (!floor) return;
+    const stations = laboratoryStations(floor).filter(s => s.room === r.id);
+    if (!stations.length) return;
+    let first = ![...this.floors.values()].some(f =>
+      laboratoryStations(f).some(s => this.visited.has(s.room)));
+    const b = this.player.body;
+    const distance = (s: typeof stations[number]) => Math.hypot(s.x + 1 - b.x, s.z + .5 - b.z);
+    stations.sort((a, c) => distance(a) - distance(c));
+    for (const s of stations) {
+      const potion = rollLaboratoryGift(this.rng, s, first);
+      if (!potion) continue;
+      const spot = laboratoryGiftSpot(s, r, b, {
+        solid: (x,y,z) => this.solid(x,y,z),
+        element: (x,y,z) => this.elementAt(x+.5,y+.01,z+.5) !== null,
+      });
+      if (spot) {
+        this.pickups.add('flask', spot.x, spot.y, spot.z, r.id, null, 0, { potion });
+        first = false;
+      }
+    }
+  }
+
   /** Floors, rooms and the way down. */
   private trackPlace(dt: number) {
     const b = this.player.body;
@@ -11136,6 +11162,7 @@ export class Game {
       this.player.room = r.id;
       this.polarityHint?.entered();
       const first = !this.visited.has(r.id);
+      if (first) this.giftLaboratory(r);
       this.visited.add(r.id);
       this.bus.emit('roomEnter', { room: r.id, floor: r.floor, type: r.type, template: r.template, firstVisit: first });
       // a checkpoint: the run is saved at the first calm moment from here (RUN-SAVE §10)
