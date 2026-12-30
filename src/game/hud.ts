@@ -2011,7 +2011,7 @@ export class Hud {
     this.spiritRefillLabel.textContent = '';
   }
 
-  toast(key: MessageKey, params?: Params) { this.showToast(t(key, params)); }
+  toast(key: MessageKey, params?: Params) { this.showToast(t(key, params), false, key === 'toast.skyEnter' ? 12000 : undefined); }
 
   polarityHint(params: Params, marked: boolean) {
     if (!marked) { this.toast('toast.polarityHint', params); return; }
@@ -2053,10 +2053,10 @@ export class Hud {
     this.showToast([lead + ' ' + readout, ...lines.map(esc)].join(' · '), true);
   }
 
-  private showToast(text: string, html = false) {
+  private showToast(text: string, html = false, durationMs?: number) {
     if (html) this.toastEl.innerHTML = text; else this.toastEl.textContent = text;
     this.toastEl.classList.add('show');
-    this.toastTimer = performance.now() + Math.min(6000, Math.max(1500, 1200 + 50 * text.replace(/<[^>]*>/g, '').length));
+    this.toastTimer = performance.now() + (durationMs ?? Math.min(6000, Math.max(1500, 1200 + 50 * text.replace(/<[^>]*>/g, '').length)));
   }
 
   /** Gives the HUD the completion percentage to show (COMPLETION.md). Redraws the pause card; the death screen takes it when it shows. */

@@ -20,7 +20,7 @@ Four laboratories, on floors 2, 4, 6 and 8 (`LABORATORY_FLOORS` in `src/world/fl
 
 ## The kitchen
 
-One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), alternating with the alembic; none on floor 0 or 9. From generation 61 the kitchen may also be an extra, see [extra stations](#extra-stations). A kitchen needs only one free tile. Its iron cooking range has a recessed wood firebox, an open copper stewpot and a wooden ladle. Chopped roots and herbs are visible inside the rim. It never uses the laboratory's glass or pipes. It is unbreakable.
+One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), alternating with the alembic; none on floor 9. Generation 68 also places one working cooking range at home on floor 0, in the existing kitchen room, with one Hearty Meal on a clear floor tile beside it. From generation 61 the kitchen may also be an extra, see [extra stations](#extra-stations). A kitchen needs only one free tile. Its iron cooking range has a recessed wood firebox, an open copper stewpot and a wooden ladle. Chopped roots and herbs are visible inside the rim. It never uses the laboratory's glass or pipes. It is unbreakable.
 
 - **Cook.** Right-click the kitchen with a part on top of the hand: the part is consumed and a meal goes to the hand. A flesh part makes a Small Meal (half a heart); a heart, mind or essence part makes a Hearty Meal (one heart). Blocks and flasks are refused. The meal is held up in both hands, as a dropped part is when taken (issue #290), and the toast names it: "Cooked: Small Meal. 1 of 3 cooks used · Drink it with G" (English and Spanish, the `kitchen.cooked` message).
 - **Meal icons.** Each cookable meal has its own icon and in-hand card (issue #291), so it reads as food at a glance: a chicken drumstick for the Small Meal, a bowl of broth for the Hearty Meal. Every other flask keeps the potion bottle. The icons are in `src/content/potions.ts` (`MEAL_ICONS`), tested in `tests/meal-icons.test.ts`.
@@ -29,6 +29,10 @@ One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), 
 - **Eat.** Meals are instant flasks of the potion system (`meal-small`, `meal-hearty`): the same drink key (G, X, the use button on touch, which drinks while a flask or meal is on top of the hand).
 - Cooking has no polarity and no effect on projections. The kitchen will later give other heart kinds; the owner will decide them (not designed yet). See [stations](../../not-built/stations/README.md).
 - **Drink hint.** A brew, a cook and picking up a flask or meal show a toast naming the drink key for the active device ('Drink it with G').
+
+## Laboratory welcome gift
+
+The first underground laboratory room entered in a run has one prepared potion waiting beside its alembic; every later alembic, including the optional extra stations, has an independent 10% chance. When two stations share a room, the closest to the player counts first. The gift uses the ordinary tier-one and tier-two crate potion pool (not a meal, rebirth or an Echo without a practice). It rests on dry supported space in the room, using the normal alembic output rule; if the immediate sides are blocked it uses the nearest safe room tile instead. Gift placement does not spend a brew or ingredient. The saved visited-room set and ordinary ground pickups prevent rerolls on re-entry, Continue or file import. Rooms visited before this update do not acquire a gift retroactively; an earlier visited laboratory also counts as the first. Tree and exterior alembics are unchanged. No seed or generation migration is required.
 
 ## What it does
 
@@ -47,7 +51,7 @@ One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), 
 
 ## Extra stations
 
-From generation 61 (`EXTRA_STATIONS_GENERATION`; the current generation, `GEN_VERSION`, is 64) each floor from 1 to 8 rolls a 20 % chance (`EXTRA_STATION_CHANCE`, `src/world/floor.ts`) of one extra station, from `fork('floor', k, 'extra')`. The roll comes after every guaranteed station and the roots, so the guaranteed alembics and kitchens stay where they were. A coin toss picks the kind, an alembic or a kitchen: on a laboratory floor (2, 4, 6, 8) an extra alembic is a second one and an extra kitchen is the floor's first; on a kitchen floor (1, 3, 5, 7) it is the other way round. The extra takes a free tile of a normal room that is not a key, bomb, chest or spawn tile; an alembic also needs the tile beside it. Floor 0 (the Roots) and floor 9 hold none. Generations 60 and older build none. Tests: `tests/extra-stations.test.ts`.
+From generation 61 (`EXTRA_STATIONS_GENERATION`; the current generation, `GEN_VERSION`, is 64) each floor from 1 to 8 rolls a 20 % chance (`EXTRA_STATION_CHANCE`, `src/world/floor.ts`) of one extra station, from `fork('floor', k, 'extra')`. The roll comes after every guaranteed station and the roots, so the guaranteed alembics and kitchens stay where they were. A coin toss picks the kind, an alembic or a kitchen: on a laboratory floor (2, 4, 6, 8) an extra alembic is a second one and an extra kitchen is the floor's first; on a kitchen floor (1, 3, 5, 7) it is the other way round. The extra takes a free tile of a normal room that is not a key, bomb, chest or spawn tile; an alembic also needs the tile beside it. Floor 0 (the Roots) and floor 9 hold no random extra stations; the fixed home range is separate. Generations 60 and older build none. Tests: `tests/extra-stations.test.ts`.
 
 ## Placeholders
 

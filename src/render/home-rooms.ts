@@ -26,7 +26,7 @@ const L: Look = { wood: ROOT, soft: FERN, other: CLAY, leaf: FERN, patch: [FERN,
 
 export type HomeLevel = 'first' | 'full';
 
-export interface HomeRoom { readonly key: RoomKey; readonly doors: Readonly<Partial<Record<'N' | 'S' | 'E' | 'W', number>>>; readonly level: HomeLevel }
+export interface HomeRoom { readonly key: RoomKey; readonly doors: Readonly<Partial<Record<'N' | 'S' | 'E' | 'W', number>>>; readonly level: HomeLevel; readonly kitchen?: boolean }
 
 const DOOR_SIDES: readonly ['N' | 'S' | 'E' | 'W', WallSide, number][] = [['N', 'z-', 6.5], ['S', 'z+', 6.5], ['W', 'x-', 3.5], ['E', 'x+', 3.5]];
 
@@ -130,8 +130,14 @@ export function dressHomeRoom(k: RoomKit, room: HomeRoom) {
       light(6, 3, 0.5, 1.1);
       break;
     case 'roots-dig':
-      k.wall('x+', 4.5, 0, 1.2, 3.3, stove);
-      k.fire('x+', 4.58, 0.36, 0.66, 0.6, 1.1);
+      if (!room.kitchen) {
+        k.wall('x+', 4.5, 0, 1.2, 3.3, stove);
+        k.fire('x+', 4.58, 0.36, 0.66, 0.6, 1.1);
+      }
+      if (room.kitchen) {
+        k.wall('x+', 5.5, 1.55, 1, 0.62, shelf(0.9, w, p => { candle(0.22)(at(p, 0.15, 0, 0)); }));
+        light(11, 5, 0.65);
+      }
       more.wall('x+', 3.1, 1.3, 1.5, 0.7, potRack(1.4, w));
       more.wall('x-', 4.5, 0, 3.4, 2.4, larder(3.2, 2.4, w, 61));
       more.wall('z+', 2.6, 0, 2.6, 1.3, table(2.4, w, p => { loaf(at(p, -0.6, 0, 0)); candle(0.22)(at(p, 0.8, 0, 0.1)); }, L.other));

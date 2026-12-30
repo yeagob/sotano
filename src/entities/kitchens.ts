@@ -6,9 +6,10 @@ export class Kitchens {
 
   constructor(private scene: THREE.Object3D) { scene.add(this.group); }
 
-  add(x: number, y: number, z: number): THREE.Group {
+  add(x: number, y: number, z: number, facing?: 'west'): THREE.Group {
     const model = buildKitchenModel();
-    model.position.set(x, y, z);
+    model.position.set(facing === 'west' ? x + 1 : x, y, z);
+    if (facing === 'west') model.rotation.y = -Math.PI / 2;
     this.group.add(model);
     return model;
   }

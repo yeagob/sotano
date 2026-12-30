@@ -29,7 +29,8 @@ import { ROCK_THEME, type RockTheme } from '../content/tables/floors';
 import { rootsRewards, type RootsCurve } from '../content/tables/roots-mastery';
 import type { HeartKind } from '../content/heart-art';
 import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from '../content/tables/rooms';
-import { usesQuietDeep } from '../core/seed';
+import { usesQuietDeep, usesRootsKitchen } from '../core/seed';
+import type { PotionId } from '../content/potions';
 import { hash3, type Rng, type RunRandom } from '../core/rng';
 import { branchesOf, DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
 import { boxOf, GRID, MARGIN, originOf, PITCH_X, PITCH_Z } from './grid';
@@ -61,12 +62,12 @@ export const SURFACE = -1;
 
 /** The floors that hold a laboratory: one alembic in one normal room each (potions BREWING-RULES §1). */
 export const LABORATORY_FLOORS = [2, 4, 6, 8];
-/** The floors that hold a kitchen: one tile in one normal room each, on the odd floors the laboratory skips (never 0 or 9). */
+/** The procedurally placed kitchens: one tile in one normal room on the odd floors the laboratory skips. */
 export const KITCHEN_FLOORS = [1, 3, 5, 7];
 /** The chance that a floor holds one extra alembic or kitchen (issue #853), a 13 to 50 %
  *  range. 20 % is about one floor in five, so an average run gets one or two extras among its eight station floors. */
 export const EXTRA_STATION_CHANCE = 0.2;
-/** The floors that may hold an extra station: the tutorial (0) and the last zone's floor (9) hold none, as the guaranteed ones. */
+/** The floors that may hold an extra station: the tutorial (0) and the last zone's floor (9) hold none. */
 const EXTRA_STATION_FLOORS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /** First air layer inside the rooms of floor k (0 = the roots, at the top). */
@@ -157,8 +158,8 @@ export interface FloorResult {
   silence: { x0: number; z0: number; x1: number; z1: number; y0: number; y1: number } | null;
   /** The laboratory's two-cell alembic; x is the hearth, x + 1 the condenser. Laboratory floors only, or null. */
   laboratory: { room: number; x: number; y: number; z: number } | null;
-  /** The kitchen: one tile. Kitchen floors only, or null. */
-  kitchen: { room: number; x: number; y: number; z: number } | null;
+  /** The kitchen: one tile, or null. */
+  kitchen: { room: number; x: number; y: number; z: number; facing?: 'west'; meals?: readonly { x: number; y: number; z: number; potion: PotionId }[] } | null;
   /** An extra station rolled after the guaranteed ones (generation 61 and later, issue #853): an alembic (two cells, x the
    *  hearth) or a kitchen (one tile), on any station floor it is rolled for, or null. */
   extra: { kind: 'laboratory' | 'kitchen'; room: number; x: number; y: number; z: number } | null;
@@ -767,6 +768,15 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
         w.writeBlock(w.idx(x0 + col, y0, z0 + row), MAT.chest);
         chests.push({ room: gid(pr.id), x: x0 + col, y: y0, z: z0 + row, keys: CHEST_LOCK.roll(chestRng, { floor: k })!, item: null });
         spots = spots.filter(([c, r]) => c !== col || r !== row);
+      }
+      if (lv.tutorial && opt.rootsHome && usesRootsKitchen(rr.genVersion) && (t.id === 'roots-dig' || t.id === 'roots-dig-easy')) {
+        const row = 5, col = 12;
+        const meals = [
+          { x: x0 + col - 1, y: y0, z: z0 + row, potion: 'meal-hearty' as const },
+        ];
+        kitchen = { room: gid(pr.id), x: x0 + col, y: y0, z: z0 + row, facing: 'west', meals };
+        w.writeBlock(w.idx(kitchen.x, kitchen.y, kitchen.z), MAT.kitchen);
+        spots = spots.filter(([c, r]) => r !== row || c < col - 1 || c > col);
       }
       freeByRoom.set(gid(pr.id), spots.map(([c, r]) => [x0 + c, z0 + r]));
     }
