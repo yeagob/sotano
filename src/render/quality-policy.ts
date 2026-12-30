@@ -65,6 +65,8 @@ export class QualityPolicy {
   private failures = 0;
   private freeze = 0;
 
+  constructor(private readonly allowPixels = true, private readonly allowDecor = true) {}
+
   get budget() { return 1000 / this.target; }
   get testing() { return !!this.trial; }
   get changes() { return this.writes.length; }
@@ -114,6 +116,7 @@ export class QualityPolicy {
 
   private step(axis: Axis, direction: 1 | -1) {
     const current = this[axis];
+    if (axis === 'pixels' ? !this.allowPixels : !this.allowDecor) return current;
     const limit = axis === 'pixels' ? this.maxPixel : 3;
     for (let i = current + direction; i >= this.ceiling && i <= limit; i += direction) {
       if (axis === 'pixels' || detail(i, this.exterior) !== detail(current, this.exterior)) return i;
@@ -150,7 +153,14 @@ export class QualityPolicy {
     this.clear();
   }
 
+  private settleProbe(rate = 0) {
+    if (!this.probed || !this.reference || this.reference >= 55 || this.target !== 60) return;
+    this.reference = Math.min(60, Math.max(this.reference, rate));
+    this.target = Math.max(30, this.reference);
+  }
+
   private rollback(reason: string) {
+    this.settleProbe();
     const t = this.trial!;
     this.trial = undefined;
     if (t.kind === 'up') this.upAfter = this.elapsed + 60000;
@@ -166,7 +176,7 @@ export class QualityPolicy {
     if (w.work - w.submit - w.visual >= 0.8 * b) return;
     const decorAvailable = this.step('decor', 1) !== this.decor && this.elapsed >= this.locks.decor;
     if (decorAvailable && w.visual >= 0.25 * b) return 'decor';
-    if (this.pixels < this.maxPixel && this.elapsed >= this.locks.pixels) return 'pixels';
+    if (this.allowPixels && this.pixels < this.maxPixel && this.elapsed >= this.locks.pixels) return 'pixels';
     if (decorAvailable) return 'decor';
     return;
   }
@@ -177,10 +187,9 @@ export class QualityPolicy {
       this.phaseRate = rate;
       this.reference = Math.min(60, Math.max(this.reference, rate));
       const corroborated = Math.abs(this.priorPhaseRate - rate) < 0.05 * rate || Math.abs(rate - 30) <= 0.6;
-      if (rate >= 55 || (!conflict && corroborated) || (this.probed && this.target < 55)) {
+      if (rate >= 55 || (!conflict && corroborated) || this.probed) {
         const target = Math.max(30, Math.min(60, this.reference));
-        if (Math.abs(target - this.target) > 1) this.clear();
-        this.target = target;
+        if (Math.abs(target - this.target) > 1) this.target = target;
       }
     }
     this.stable = rate;
@@ -229,9 +238,9 @@ export class QualityPolicy {
       const passed = t.kind === 'entry' ? improves(t.before, current)
         : t.kind === 'up' ? this.good >= 2 : improves(current, t.before);
       if (!matched || !passed) {
-        if (matched && this.probed && this.reference > 0 && this.reference < 55 && this.target === 60) this.target = Math.max(30, this.reference);
         return this.rollback(matched ? 'no benefit' : 'workload changed');
       }
+      this.settleProbe(current.fps);
       this.trial = undefined;
       this.failures = 0;
       return this.write(t.axis, t.level, 'confirmed');

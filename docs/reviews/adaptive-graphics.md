@@ -2,7 +2,11 @@
 
 Up to [Reviews](README.md) · [Engineering proposal](../architecture/ADAPTIVE-GRAPHICS.md) · [Player decision](../design/not-built/feel/ADAPTIVE-GRAPHICS.md)
 
-**Status: proposal** · [#1341](https://github.com/yeagob/sotano/issues/1341) · Baseline `1f39e1f8efd6f3a18869eb0d3689250a390017d9`. The following rulings apply to the plan only. Santiago's approval and physical-device validation are pending.
+**Status: QA only** · [#1341](https://github.com/yeagob/sotano/issues/1341) · Baseline `1f39e1f8efd6f3a18869eb0d3689250a390017d9`. The following rulings apply to the plan only. Santiago approved the V2 trial. Physical-device validation remains pending.
+
+## Implementation review
+
+Corrections from the independent review include skipping equivalent coarse-pointer wind settings, matching scene class, draws and triangles across trials, and probing a cold 40 FPS cadence once. The [test bench](../testing/TEST-BENCH.md#adaptive-graphics) includes a fresh uninterrupted Auto route. See [engineering evidence](../architecture/ADAPTIVE-GRAPHICS.md#qa-implementation-and-evidence) for costs, exclusions and rollout limits.
 
 
 ## V2 · CPU and GPU work

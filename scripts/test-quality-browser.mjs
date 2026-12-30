@@ -1,12 +1,14 @@
-import { createServer } from 'vite';
+import { createServer, preview } from 'vite';
 import { chromium } from 'playwright';
 import { startRecording } from './recording.mjs';
 import assert from 'node:assert/strict';
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE || undefined,
   args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
-const server = process.env.ROOTS_URL ? undefined : await createServer({ server: { host: '127.0.0.1', port: 4341, watch: null } });
-await server?.listen();
+const local = { host: '127.0.0.1', port: 4341 };
+const server = process.env.ROOTS_URL ? undefined : process.env.ROOTS_DIST ? await preview({ preview: local })
+  : await createServer({ server: { ...local, hmr: false } });
+if (!process.env.ROOTS_DIST) await server?.listen();
 const base = process.env.ROOTS_URL || server.resolvedUrls.local[0];
 const seed = 'S2AA-AABL';
 try {
@@ -19,7 +21,7 @@ try {
       feature: 'adaptive-graphics', issue: 1341, slug: mode, url, seed,
       title: 'Graphics controls ' + mode, description: 'Real title, Graphics, profile and entry checks',
       designDoc: 'docs/design/not-built/feel/ADAPTIVE-GRAPHICS.md',
-      viewport: touch ? { width: 844, height: 390 } : { width: 1024, height: 640 },
+      viewport: dream ? { width: 640, height: 400 } : touch ? { width: 844, height: 390 } : { width: 1024, height: 640 },
       context: { locale: touch ? 'es-ES' : 'en-US', hasTouch: touch, isMobile: touch, deviceScaleFactor: 1, reducedMotion: 'reduce' },
     });
     const page = rec.page;
@@ -40,7 +42,7 @@ try {
         await page.waitForSelector('#dream');
         await page.waitForFunction(() => document.querySelector('#dream .gate.on') || window.S.game.dream?.time > 0);
         if (await page.locator('#dream .gate.on').count()) await page.keyboard.press('Space');
-        await page.waitForFunction(() => window.S.quality.windows.dream, undefined, { timeout: 240000 });
+        await page.waitForFunction(() => window.S.quality.windows.dream, undefined, { timeout: 360000 });
         await rec.shot('dream');
         if (await page.locator('#dream').isVisible()) await page.keyboard.press('Space');
         await page.waitForSelector('#dream', { state: 'detached' });

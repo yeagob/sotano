@@ -5,7 +5,7 @@ import { QualityPolicy, ratioFor, type Exterior } from './quality-policy';
 type Report = (auto: boolean, ceiling: number, percent: number, decor: number) => void;
 
 export class QualityAdapter {
-  readonly policy = new QualityPolicy();
+  readonly policy: QualityPolicy;
   readonly windows: Partial<Record<Phase, Timing>> = {};
   readonly samples = new FrameWindow();
   phase: Phase = 'excluded';
@@ -37,7 +37,10 @@ export class QualityAdapter {
   private first = true;
   private invalid = false;
 
-  constructor(private readonly renderer: WebGLRenderer, private readonly report: Report, readonly observe: boolean) {}
+  constructor(private readonly renderer: WebGLRenderer, private readonly report: Report, readonly observe: boolean,
+    allowPixels = true, allowDecor = true) {
+    this.policy = new QualityPolicy(allowPixels, allowDecor);
+  }
 
   initialize(auto: boolean, ceiling: number) {
     this.policy.auto = auto;

@@ -1,5 +1,5 @@
 import { QualityAdapter } from '../render/quality-adapter';
-import { qualityQA, qualityObserve } from '../render/quality-flags';
+import { qualityQA, qualityObserve, qualityPixels, qualityDecor } from '../render/quality-flags';
 import { headImpactMining } from './head-impact-mining';
 import { dodgeStep, impactTime, lateralSign, spiderSenseEdge, SPIDER_SCALE, SPIDER_WINDOW, SpiderCooldown, type ThreatShot } from './spider-sense';
 import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
@@ -1104,7 +1104,8 @@ export class Game {
     this.album = new PhotoAlbum(isolatedEgoTest ? noStore : save?.photos ?? noStore);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     if (qualityQA && !this.backdropOnly && !isolatedEgoTest) {
-      this.quality = new QualityAdapter(this.renderer, (auto, limit, percent, decor) => this.hud.setQuality(auto, limit, percent, decor), qualityObserve);
+      this.quality = new QualityAdapter(this.renderer, (auto, limit, percent, decor) => this.hud.setQuality(auto, limit, percent, decor),
+        qualityObserve, qualityPixels, qualityDecor);
       canvas.addEventListener('webglcontextlost', () => this.quality?.invalidate(true));
       canvas.addEventListener('webglcontextrestored', () => {
         this.quality?.restore();

@@ -883,3 +883,37 @@ it('unexpected pickup markers survive actual Continue and cannot roll again', { 
   expect(y.absorbPickup(restored)).toBe(true);
   expect(y.pickups.list.length).toBe(before);
 });
+
+it('keeps the fixed input trace and snapshot identical across graphics edits', { timeout: 120000 }, async () => {
+  const { QualityAdapter } = await import('../src/render/quality-adapter');
+  async function trace(adaptive: boolean) {
+    const g = await calmGame(encodeSeed(1341));
+    const gl = { drawingBufferWidth: 0, drawingBufferHeight: 0, isContextLost: () => false };
+    const renderer = {
+      getContext: () => gl,
+      setDrawingBufferSize(w: number, h: number, r: number) {
+        gl.drawingBufferWidth = Math.floor(w * r);
+        gl.drawingBufferHeight = Math.floor(h * r);
+      },
+    };
+    const q = new QualityAdapter(renderer as unknown as import('three').WebGLRenderer, vi.fn(), false);
+    if (adaptive) {
+      Object.assign(g, { quality: q });
+      g.resize();
+      q.edit(false, 3);
+      expect(q.percent).toBe(75);
+    }
+    play(g);
+    for (let i = 0; i < 30; i++) {
+      if (adaptive && i % 10 === 0) q.edit(i === 20, i / 10);
+      g.step(1 / 60);
+    }
+    expect(settle(g)).toBeNull();
+    const snapshot = g.snapshot(1000)!;
+    snapshot.header.runId = 'trace';
+    return snapshot;
+  }
+  const baseline = await trace(false);
+  const changed = await trace(true);
+  for (const part of Object.keys(baseline) as (keyof RunSnapshot)[]) expect(changed[part], part).toEqual(baseline[part]);
+});

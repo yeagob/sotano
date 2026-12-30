@@ -199,3 +199,43 @@ it('suspends quality writes after an inconsistent drawing buffer', () => {
   a.edit(true, 0);
   expect(set).toHaveBeenCalledTimes(3);
 });
+
+it('isolates automatic pixel and exterior trials without blocking manual presets', () => {
+  for (const [pixels, decor] of [[true, false], [false, true], [false, false]]) {
+    const p = new QualityPolicy(pixels, decor);
+    p.environment('wind');
+    play(p, 2, 16);
+    play(p, 2, 28);
+    expect([p.pixels, p.decor]).toEqual([Number(pixels), Number(decor)]);
+    p.configure(false, 3);
+    expect([p.pixels, p.decor]).toEqual([3, 3]);
+  }
+});
+
+it('never exceeds the rolling write allowance while stepping down and recovering', () => {
+  const p = fresh();
+  play(p, 3, 25.5);
+  play(p, 5, 23);
+  play(p, 5, 20);
+  play(p, 2, 16);
+  expect([p.pixels, p.changes]).toEqual([3, 3]);
+  play(p, 15, 16);
+  play(p, 2, 25);
+  expect([p.pixels, p.changes]).toEqual([3, 5]);
+  for (let i = 0; i < 120; i++) {
+    play(p, 1, 16);
+    expect(p.changes).toBeLessThanOrEqual(6);
+  }
+  expect(p.pixels).toBe(0);
+});
+
+it('can react to severe pressure after confirming a cold 40 to 45 FPS gain', () => {
+  const p = new QualityPolicy();
+  play(p, 3, 25);
+  play(p, 2, 1000 / 45);
+  expect(p.target).toBeCloseTo(45);
+  expect([p.reason, p.pixels]).toEqual(['confirmed', 1]);
+  play(p, 4, 1000 / 45);
+  play(p, 2, 50);
+  expect([p.reason, p.pixels]).toEqual(['pressure', 2]);
+});

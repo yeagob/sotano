@@ -2,7 +2,7 @@
 
 Up to [Feel](README.md) · [Engineering audit and thresholds](../../../architecture/ADAPTIVE-GRAPHICS.md) · [Review](../../../reviews/adaptive-graphics.md)
 
-**Status: proposal** · [Issue #1341](https://github.com/yeagob/sotano/issues/1341) · Awaiting Santiago's approval before implementation.
+**Status: approved for QA** · [Issue #1341](https://github.com/yeagob/sotano/issues/1341) · Santiago approved V2 for implementation on December 29. Production enablement is pending device and art review. See the [implemented subset](../../../architecture/ADAPTIVE-GRAPHICS.md#qa-implementation-and-evidence).
 
 Santiago wants the next development cycle to adapt graphics to each device by default, using the loading screen, the introduction and play to spot sustained drops, while keeping the player in control.
 
@@ -10,10 +10,10 @@ Santiago wants the next development cycle to adapt graphics to each device by de
 |---|---|
 | Proposal owner / decision | Astra / Santiago (yeagob) |
 | Baseline | [develop after #1340](https://github.com/yeagob/sotano/commit/1f39e1f8efd6f3a18869eb0d3689250a390017d9) · `1f39e1f8efd6f3a18869eb0d3689250a390017d9` |
-| Branch | `feature/1341-adaptive-graphics` · documentation only, outside release 0.7.1 |
+| Branch | `feature/1341-adaptive-graphics` · isolated QA, outside releases 0.7.1 and 0.7.2 |
 | Prior work | [Graphics #109](https://github.com/yeagob/sotano/issues/109), [deep floors #520](https://github.com/yeagob/sotano/issues/520), [Diamond Castle #1060](https://github.com/yeagob/sotano/issues/1060), [test counter #1079](https://github.com/yeagob/sotano/issues/1079) |
 
-## Decision requested
+## Approved direction
 
 **Recommend V2 with two independent ways to recover time.** First, remove avoidable drawing, upload and material-scan work without changing what the player sees. Then let Auto adjust pixel cost or decorative work independently according to the observed bottleneck. Keep whichever adjustment helps in comparable play. All durations, profiles and success thresholds below are trial parameters. No hardware improvement has been measured for this proposal.
 
@@ -23,7 +23,9 @@ Santiago wants the next development cycle to adapt graphics to each device by de
 | **V2 · targeted adaptation** | Earlier relief after two severe or three moderate seconds of valid play. A 1× display can benefit. A busy CPU can get help without softening the image. | Requires per-scene validation and independent controls. Recommended for the next development cycle. |
 | Fixed low preset | Predictable performance settings from launch for players who prefer them | Can sacrifice detail where the game already runs well. Offer it as a manual choice. |
 
-## What the profiles change
+## Proposed profile targets
+
+The QA version isolates each step. Balanced retains the current wind count while simplifying the sky. Performance caps wind at 12 and Minimum at 6. All three preserve the current particle density and trim until visual and timing evidence supports a separate change.
 
 | Profile | Internal scale | Exterior presentation | Decorative work only |
 |---|---|---|---|
@@ -75,7 +77,6 @@ Keep identical world and gameplay rules at every scale. Never change physics, co
 
 **Rollback.** Disable Auto and select Full for the original appearance. Each optimization and the controller need independent build switches so a regression can restore the old render path, including sizing, without rewriting preferences or saved runs. Stop on context churn, a missing tell, an unintended sightline, simulation divergence, a save mismatch or repeated regressions. Revert the affected change independently.
 
-## Open questions for Santiago
+## Remaining release decision
 
-- Approve V2's independent CPU and GPU approach, with the first delivery focused on parity optimizations, sub-native resolution and proven exterior controls?
 - Accept the proposed 75% minimum at 1× for device trials, subject to the short-side floor, Ian's visual QA and Santiago's approval of the actual captures?

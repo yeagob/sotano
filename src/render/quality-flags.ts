@@ -5,3 +5,5 @@ const qualityParity = qualityQA && params.get('parity') !== 'off';
 export const qualityBatches = qualityParity && params.get('batches') !== 'off';
 export const qualityUploads = qualityParity && params.get('uploads') !== 'off';
 export const qualityObserve = qualityQA && params.has('observe');
+export const qualityPixels = qualityQA && params.get('pixels') !== 'off';
+export const qualityDecor = qualityQA && params.get('decor') !== 'off';
