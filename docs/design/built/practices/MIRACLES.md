@@ -18,7 +18,7 @@ Both are practices of the Miracles path (`milagros`, the path the owner opened f
 
 | Miracle | Issue | Quality | Found in | Status |
 |---|---|---|---|---|
-| [Lucid Dream](#lucid-dream) | #122 | 3 | Ordinary practice draw after the first Sun ending | built |
+| [Lucid Dream](#lucid-dream) | #122 | 3 | One-time starting gift after first awakening, then ordinary draws | built |
 | [Kairos](#kairos) | #123 | 4 | vault rooms, boss rewards | built |
 
 ## Lucid Dream
@@ -27,7 +27,7 @@ Both are practices of the Miracles path (`milagros`, the path the owner opened f
 
 Walls are made of dreams. And dreams are made of you.
 
-**Obtaining it (#1166).** The first authentic Sun ending unlocks Lucid Dream permanently. It can appear in the ordinary treasure pool starting the next run; no gift or guaranteed placement. The run's eligibility is saved at its start, so Continue cannot change it.
+**Obtaining it (#1166, #1373).** The first authentic shared awakening (Sun or Ego route) unlocks Lucid Dream permanently. The ending reveals the achievement and practice icon. On entering the next genuine new run, one copy is granted directly to inventory, once per profile. It can also appear in ordinary treasure draws in subsequent eligible runs; the run's ordinary-pool eligibility is saved at its start, so Continue cannot change it. Existing unlocked profiles with no claim get the same one-time gift, never in a resumed run.
 
 ### What starts it
 

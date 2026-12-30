@@ -980,6 +980,45 @@ it('unexpected pickup markers survive actual Continue and cannot roll again', { 
   expect(y.pickups.list.length).toBe(before);
 });
 
+describe('the Roots home kitchen and its one prepared meal', () => {
+  it.each(['continue', 'import'] as const)('does not respawn the picked-up meal on %s and keeps the remaining cook allowance', { timeout: 120000 }, async origin => {
+    const { Game } = await import('../src/game/game');
+    const { PART_BY_ID } = await import('../src/content/parts');
+    const g = await calmGame(encodeSeed(42)), x = g as Any;
+    const k = x.floors.get(0).kitchen;
+    expect(k).toBeTruthy();
+    const meals = (game: GameT) => (game as Any).pickups.list.filter((p: Any) => !p.taken && p.room === k.room && p.type === 'flask' && ['meal-small', 'meal-hearty'].includes(p.carried?.potion));
+    const initial = meals(g);
+    expect(initial.map((p: Any) => p.carried.potion)).toEqual(['meal-hearty']);
+    const hearty = initial[0];
+    g.player.spawnAt(hearty.x, k.y, hearty.z);
+    x.touchPickups();
+    expect(meals(g)).toEqual([]);
+    expect(g.player.hand).toContainEqual({ potion: 'meal-hearty' });
+    g.player.gain(PART_BY_ID.get('doubt.flesh')!);
+    x.cookAt(k.x, k.y, k.z);
+    expect(x.kitchens.get(x.dw.idx(k.x, k.y, k.z)).cooks).toBe(2);
+    expect(g.player.hand).toContainEqual({ potion: 'meal-small' });
+    g.player.activeSlot = g.player.hand.findIndex(p => typeof p === 'object' && 'potion' in p && p.potion === 'meal-hearty');
+    g.player.hp = Math.max(1, g.maxHp - 4);
+    const hurt = g.player.hp;
+    x.drink();
+    expect(g.player.hp).toBeGreaterThan(hurt);
+    expect(g.player.hand).not.toContainEqual({ potion: 'meal-hearty' });
+    expect(settle(g)).toBeNull();
+    const s = decodeRunSnapshot(encodeRunSnapshot(g.snapshot(1000)!))!;
+    const h = new Game({} as HTMLCanvasElement, encodeSeed(1));
+    const autosave = new RunAutosave(new MemoryRunStore(), () => 1000);
+    await autosave.open();
+    expect(await resumeSaved(s, { game: h, autosave, origin, runUnderWay: false })).toEqual({ ok: true });
+    expect(meals(h)).toEqual([]);
+    expect(h.player.hand).not.toContainEqual({ potion: 'meal-hearty' });
+    expect(h.player.hand).toContainEqual({ potion: 'meal-small' });
+    expect(h.player.hp).toBe(g.player.hp);
+    expect((h as Any).kitchens.get(h.dw.idx(k.x, k.y, k.z)).cooks).toBe(2);
+  });
+});
+
 describe('laboratory welcome gift in actual Game', () => {
   it.each(['continue','import'] as const)('collects a first gift, never recreates it on %s', {timeout:120000}, async origin => {
     const {Game}=await import('../src/game/game');
@@ -1074,4 +1113,39 @@ describe('laboratory welcome gift in actual Game', () => {
     expect(flasks(h,room2.id)).toHaveLength(expected);
   });
 
+});
+
+
+it('keeps the fixed input trace and snapshot identical across graphics edits', { timeout: 120000 }, async () => {
+  const { QualityAdapter } = await import('../src/render/quality-adapter');
+  async function trace(adaptive: boolean) {
+    const g = await calmGame(encodeSeed(1341));
+    const gl = { drawingBufferWidth: 0, drawingBufferHeight: 0, isContextLost: () => false };
+    const renderer = {
+      getContext: () => gl,
+      setDrawingBufferSize(w: number, h: number, r: number) {
+        gl.drawingBufferWidth = Math.floor(w * r);
+        gl.drawingBufferHeight = Math.floor(h * r);
+      },
+    };
+    const q = new QualityAdapter(renderer as unknown as import('three').WebGLRenderer, vi.fn(), false);
+    if (adaptive) {
+      Object.assign(g, { quality: q });
+      g.resize();
+      q.edit(false, 3);
+      expect(q.percent).toBe(75);
+    }
+    play(g);
+    for (let i = 0; i < 30; i++) {
+      if (adaptive && i % 10 === 0) q.edit(i === 20, i / 10);
+      g.step(1 / 60);
+    }
+    expect(settle(g)).toBeNull();
+    const snapshot = g.snapshot(1000)!;
+    snapshot.header.runId = 'trace';
+    return snapshot;
+  }
+  const baseline = await trace(false);
+  const changed = await trace(true);
+  for (const part of Object.keys(baseline) as (keyof RunSnapshot)[]) expect(changed[part], part).toEqual(baseline[part]);
 });

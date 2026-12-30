@@ -31,6 +31,7 @@ export interface RigInput {
   kin?: 'hostile' | 'friend' | 'peace';
   warm?: boolean;
   imagination?: boolean;
+  prismaJoy?: number;
   plates?: number;
   signs?: Readonly<Record<string, number>>;
 }
@@ -116,7 +117,22 @@ export class Rig implements RigInput {
     }
     motion?.(this);
     this.emit = null;
-    this.face?.play(input.dt, this.mood, this.gaze, this.eyes);
+    this.face?.play(input.dt, this.mood, this.gaze, this.eyes, input.prismaJoy);
+  }
+
+  mirrorPose(source: Rig, joy: number) {
+    this.t = source.t;
+    this.dt = source.dt;
+    this.mood = source.mood;
+    for (const [name, pivot] of this.byName) {
+      const other = source.byName.get(name);
+      if (!other) continue;
+      pivot.position.copy(other.position);
+      pivot.quaternion.copy(other.quaternion);
+      pivot.scale.copy(other.scale);
+    }
+    if (this.face && source.face) this.face.mirror(source.face);
+    else this.face?.play(source.dt, source.mood, source.gaze, source.eyes, joy);
   }
 
   look(x: number, y = 0) { this.gaze = [x, y]; }

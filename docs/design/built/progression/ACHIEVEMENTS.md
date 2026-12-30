@@ -226,6 +226,8 @@ The owner's achievement for becoming light. The names are the owner's, provision
 |---|---|---|---|---|---|
 | `sun.illumination` | `illumination` | Turned to Light | Convertido en luz | Win the five guardians of the sky and ride the last platform into the Sun. | Gana a los cinco guardianes del cielo y sube en la última plataforma hasta el Sol. |
 
+#1373: both routes share this achievement. Its first unlock is presented within the ending, before the next game, and grants the one-time starting reward described in [Miracles](../practices/MIRACLES.md#lucid-dream). There is no duplicate queued notice. No criteria or mastery changes.
+
 ### The bestiary complete (1, issue #360)
 
 | Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |

@@ -123,7 +123,7 @@ describe('the generation that wakes at the tree (#1292)', () => {
     expect(wakesAtTree(HOMES_GENERATION)).toBe(false);
     expect(wakesAtTree(TREE_WAKE_GENERATION)).toBe(true);
     expect(wakesAtTree(TREE_WAKE_GENERATION + 1)).toBe(true);
-    expect(GEN_VERSION).toBe(TREE_WAKE_GENERATION);
+    expect(GEN_VERSION).toBeGreaterThanOrEqual(TREE_WAKE_GENERATION);
   });
 
   it('chooses another side when one is blocked, and none when all are', () => {
@@ -140,7 +140,7 @@ describe('the generation that wakes at the tree (#1292)', () => {
 });
 
 describe('waking at the foot of the giant tree in a whole Game (#1292)', () => {
-  it.each(OLD_RUNS.filter(n => /^g(46-first|46-fresh|50-deep|57-deep|64-deep|65-fresh|65-deep|66-fresh|66-deep)$/.test(n)))('%s wakes on the grass with its own things', T, async name => {
+  it.each(OLD_RUNS.filter(n => /^g(46-first|46-fresh|50-deep|57-deep|64-deep|65-fresh|65-deep|66-fresh|66-deep|67-fresh|67-deep)$/.test(n)))('%s wakes on the grass with its own things', T, async name => {
     const raw = await oldRun(name), { g, runs, cards } = await wake(raw);
     expectAtTree(g);
     expect(g.runId).toBe(raw.header.runId);
@@ -151,7 +151,7 @@ describe('waking at the foot of the giant tree in a whole Game (#1292)', () => {
     expect(g.player.bombs).toBe(raw.player.bombs);
     expect(g.player.hp).toBe(raw.player.hp);
     expect(g.player.hand).toHaveLength(raw.player.hand.length);
-    expect((await runs.read())!.header.genVersion).toBe(67);
+    expect((await runs.read())!.header.genVersion).toBe(GEN_VERSION);
     expect(g.snapshot(1)).toBeNull();
     settle(g);
     expect(cards).toEqual([{ name: 'wake.tree.name', lines: ['wake.line.world', 'wake.tree.run', 'wake.tree.down'] }]);

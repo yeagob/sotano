@@ -1,5 +1,6 @@
 import type { PerspectiveCamera } from 'three';
 import { localStore, type MetaStore } from './meta';
+import { qualityQA } from '../render/quality-flags';
 import { BRIGHTNESS_DESKTOP, BRIGHTNESS_STEP, BRIGHTNESS_TOUCH, clampBrightness } from '../render/brightness';
 
 export const FOV_MIN = 70;
@@ -12,7 +13,18 @@ export const FOV_DEFAULT = 75;
  * bump (SAVE rules, sotano-persistence §3): a record without them reads each as on, the default. `brightness` is optional too:
  * it is written only once the player has moved the brightness bar, so a phone with no saved value keeps the touch default.
  */
-export interface Settings { v: 1; fov: number; practiceLight: boolean; intentionLight: boolean; torchLight: boolean; objectLight: boolean; pickupPreview: boolean; brightness?: number }
+export interface Settings {
+  v: 1;
+  fov: number;
+  practiceLight: boolean;
+  intentionLight: boolean;
+  torchLight: boolean;
+  objectLight: boolean;
+  pickupPreview: boolean;
+  brightness?: number;
+  adaptiveQuality?: boolean;
+  graphicsProfile?: number;
+}
 
 /** The brightness a player starts with while nothing is saved: today's light on a desktop, 15 % brighter on a touch device. */
 export function defaultBrightness(touch: boolean): number {
@@ -66,8 +78,16 @@ export function prefersReducedMotion(): boolean {
 }
 let reducedQuery: MediaQueryList | null | undefined;
 
+function qualityProfile(value: unknown): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 3 ? value : 0;
+}
+
 export function loadSettings(store: MetaStore = settingsStore): Settings {
-  const fallback = (): Settings => ({ v: 1, fov: FOV_DEFAULT, practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT, torchLight: LIGHT_DEFAULT, objectLight: LIGHT_DEFAULT, pickupPreview: true });
+  const fallback = (): Settings => ({
+    v: 1, fov: FOV_DEFAULT, pickupPreview: true,
+    practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT, torchLight: LIGHT_DEFAULT, objectLight: LIGHT_DEFAULT,
+    ...(qualityQA && { adaptiveQuality: true, graphicsProfile: 0 }),
+  });
   try {
     const raw = store.read();
     if (raw === null) return fallback();
@@ -85,6 +105,10 @@ export function loadSettings(store: MetaStore = settingsStore): Settings {
     };
     // no brightness field (an older record, or a player who never moved the bar): brightnessOf gives the device default
     if (typeof o.brightness === 'number' && Number.isFinite(o.brightness)) out.brightness = clampBrightness(o.brightness);
+    if (qualityQA) {
+      out.adaptiveQuality = o.adaptiveQuality !== false;
+      out.graphicsProfile = qualityProfile(o.graphicsProfile);
+    }
     return out;
   } catch {
     return fallback();
@@ -93,6 +117,9 @@ export function loadSettings(store: MetaStore = settingsStore): Settings {
 
 export function saveSettings(s: Settings, store: MetaStore = settingsStore): void {
   try {
+    const raw = store.read();
+    const previous = raw === null ? null : JSON.parse(raw);
+    if (raw !== null && previous?.v !== 1) return;
     const record: Settings = {
       v: 1,
       fov: clampFov(s.fov),
@@ -103,6 +130,13 @@ export function saveSettings(s: Settings, store: MetaStore = settingsStore): voi
       pickupPreview: s.pickupPreview !== false,
     };
     if (typeof s.brightness === 'number') record.brightness = clampBrightness(s.brightness);
+    if (qualityQA) {
+      record.adaptiveQuality = (s.adaptiveQuality ?? previous?.adaptiveQuality) !== false;
+      record.graphicsProfile = qualityProfile(s.graphicsProfile ?? previous?.graphicsProfile);
+    } else {
+      if (previous?.adaptiveQuality !== undefined) record.adaptiveQuality = previous.adaptiveQuality;
+      if (previous?.graphicsProfile !== undefined) record.graphicsProfile = previous.graphicsProfile;
+    }
     store.write(JSON.stringify(record));
   } catch { return; }
 }

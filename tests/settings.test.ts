@@ -135,6 +135,92 @@ describe('graphics switches persistence (practice and intention light)', () => {
   });
 });
 
+describe('adaptive graphics preferences', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  async function qaSettings() {
+    vi.stubGlobal('location', { search: '?test&quality=qa' });
+    vi.resetModules();
+    return import('../src/game/settings');
+  }
+
+  it('defaults to Auto and Full only in QA and migrates old records without a write', async () => {
+    const qa = await qaSettings();
+    for (const raw of [null, JSON.stringify({ v: 1, fov: 85 })]) {
+      const store = memory(raw);
+      expect(loadSettings(store)).toEqual({ ...DEFAULT, fov: raw ? 85 : 75 });
+      expect(qa.loadSettings(store)).toEqual({ ...DEFAULT, fov: raw ? 85 : 75, adaptiveQuality: true, graphicsProfile: 0 });
+      expect(store.value).toBe(raw);
+    }
+  });
+
+  it('preserves manual quality and absent brightness across unrelated edits inside and outside QA', async () => {
+    const qa = await qaSettings();
+    const store = memory();
+    for (const graphicsProfile of [0, 1, 2, 3]) {
+      qa.saveSettings({ ...DEFAULT, adaptiveQuality: false, graphicsProfile }, store);
+      qa.saveSettings({ ...DEFAULT, fov: 90, torchLight: false }, store);
+      const ordinary = loadSettings(store);
+      expect(ordinary).toEqual({ ...DEFAULT, fov: 90, torchLight: false });
+      saveSettings({ ...ordinary, pickupPreview: false }, store);
+      expect(qa.loadSettings(store)).toEqual({ ...ordinary, pickupPreview: false, adaptiveQuality: false, graphicsProfile });
+      qa.saveSettings({ ...qa.loadSettings(store), brightness: 10 }, store);
+      expect(qa.loadSettings(store)).toMatchObject({ brightness: 10, adaptiveQuality: false, graphicsProfile });
+    }
+  });
+
+  it('validates the profile independently from the switch and other graphics choices', async () => {
+    const qa = await qaSettings();
+    for (const invalid of [-1, 4, 1.5, '1', false, null]) {
+      const store = memory(JSON.stringify({ v: 1, adaptiveQuality: false, graphicsProfile: invalid, brightness: 0 }));
+      expect(qa.loadSettings(store)).toMatchObject({ adaptiveQuality: false, graphicsProfile: 0, brightness: 0 });
+    }
+    expect(qa.loadSettings(memory('{"v":1,"adaptiveQuality":"false","graphicsProfile":3}')))
+      .toMatchObject({ adaptiveQuality: true, graphicsProfile: 3 });
+  });
+
+  it('distinguishes the chosen ceiling from actual detail, including floor limits in Spanish', async () => {
+    await qaSettings();
+    const { Hud } = await import('../src/game/hud');
+    const { setLocale } = await import('../src/i18n');
+    const fields = new Map<string, { textContent: string; hidden: boolean; setAttribute: ReturnType<typeof vi.fn> }>();
+    for (const id of ['auto', 'label', 'profile', 'hint', 'effective', 'floor', 'controls']) {
+      fields.set('quality-' + id, { textContent: '', hidden: true, setAttribute: vi.fn() });
+    }
+    vi.stubGlobal('document', { getElementById: (id: string) => fields.get(id) });
+    const hud = Object.assign(Object.create(Hud.prototype), { qualityShown: {} });
+    hud.setQuality(true, 0, 90, 2);
+    expect(fields.get('quality-controls')!.hidden).toBe(false);
+    expect(fields.get('quality-auto')!.setAttribute).toHaveBeenCalledWith('aria-checked', 'true');
+    expect(fields.get('quality-label')!.textContent).toBe('Maximum quality');
+    expect(fields.get('quality-profile')!.textContent).toBe('Full');
+    expect(fields.get('quality-effective')!.textContent).toMatch(/90%.*Performance/);
+    expect(fields.get('quality-floor')!.hidden).toBe(true);
+    setLocale('es');
+    hud.setQuality(false, 3, 90, 3);
+    expect(fields.get('quality-auto')!.setAttribute).toHaveBeenCalledWith('aria-checked', 'false');
+    expect(fields.get('quality-label')!.textContent).toBe('Calidad');
+    expect(fields.get('quality-profile')!.textContent).toBe('Mínima');
+    expect(fields.get('quality-effective')!.textContent).toMatch(/90 %.*Mínima/);
+    expect(fields.get('quality-floor')!.hidden).toBe(false);
+  });
+
+  it('guards an unsupported record even if another tab replaced it after loading', async () => {
+    const qa = await qaSettings();
+    for (const raw of ['{"v":2,"future":true}', '{"v":"1"}', '{}', 'null', '{']) {
+      const store = memory();
+      const before = qa.loadSettings(store);
+      store.value = raw;
+      qa.saveSettings({ ...before, adaptiveQuality: false }, store);
+      saveSettings({ ...DEFAULT, fov: 85 }, store);
+      expect(store.value).toBe(raw);
+    }
+  });
+});
+
 describe('the camera applies the field of view', () => {
   it('sets the vertical angle and rebuilds the projection', () => {
     const camera = new THREE.PerspectiveCamera(FOV_DEFAULT, 16 / 9, 0.05, 200);

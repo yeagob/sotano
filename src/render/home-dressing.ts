@@ -43,12 +43,12 @@ export class HomeDressing {
     parent.add(this.group);
   }
 
-  addRoom(key: RoomKey, room: HomeRoomInfo, world: DressingWorld, panels: readonly Mount[], chalk: readonly Keepout[] = [], level: HomeLevel = 'full') {
+  addRoom(key: RoomKey, room: HomeRoomInfo, world: DressingWorld, panels: readonly Mount[], chalk: readonly Keepout[] = [], level: HomeLevel = 'full', kitchen = false) {
     const keepouts = homeKeepouts(key, room, world, panels);
     const marks = [...panels.map(m => panelKeepout(m, room)), ...(key === 'roots-hall' ? [DAILY_READING_KEEPOUT] : []), ...chalk];
     const make = (at: HomeLevel): Layer => {
       const kit = new RoomKit(room, world, at === 'first' ? [...keepouts, ...chalk] : keepouts, marks), group = new THREE.Group();
-      dressHomeRoom(kit, { key, doors: room.doors, level: at });
+      dressHomeRoom(kit, { key, doors: room.doors, level: at, kitchen });
       kit.build(group, this.light);
       this.group.add(group);
       return { kit, group, burning: kit.fires.map(fire => ({ fire, phase: this.fires++ * 2.7, out: false })) };

@@ -1,7 +1,7 @@
 import { prism } from './art-a/prism';
 
 export default function mossling() {
-  const { box, within, glint, finish } = prism('mat.youngleaf.hi');
+  const { box, within, glint, follow, finish } = prism('mat.youngleaf.hi');
   box([0,3,0],[6.8,4.9,8.8],'living.hi');
   box([0,2,0],[8.7,3.35,6.8],'living.base');
   box([0,5.5,-.25],[6.4,1.4,6.9],'living.base',undefined,'polish');
@@ -10,8 +10,10 @@ export default function mossling() {
   for (const s of [-1,1]) {
     const open = s<0?.62:.9;
     box([s*2,3.5,4.5],[2,1.5,1],'ink.void',undefined,'ink');
+    follow('eye');
     box([s*2,3.02+open/2,4.98],[1.5,open,.42],'living.glow',undefined,'lamp');
     box([s*2-.38,3.02+open*.72,5.16],[.42,open*.42,.3],'paper.hi',undefined,'pearl');
+    follow();
     box([s*2,4.28,4.52],[2.5,.95,1.5],'living.base',[0,0,-s*.05],'polish');
     box([s*2.05,4.72,4.4],[1.7,.4,1.1],'mat.youngleaf.base',[.1,0,-s*.05],'polish');
     box([s*2.55,2.35,4.28],[1.2,.62,.55],'copper.hi',undefined,'polish');
@@ -38,6 +40,7 @@ export default function mossling() {
     box([.5-s*1.6,7.55,-3.4],[2.5,1.2,.55],'mat.youngleaf.hi',[.12,0,s*.05],'polish');
     box([-2.4,7.55,-.5+s*1.45],[.55,1.2,2.5],'mat.youngleaf.hi',[0,0,-.12],'polish');
   }
+  follow('cap');
   box([2.29,7.25,-.5],[2.25,1.7,4],'mat.youngleaf.base');
   const cap = within([1.5,8.75,-.5],[0,0,-.2]);
   cap([0,0,0],[4.4,1.9,4.4],'mat.youngleaf.hi');
@@ -55,6 +58,7 @@ export default function mossling() {
   box([5.75,4.5,-.5],[.8,2.05,.8],'living.glow',undefined,'lamp');
   glint([5.8,4.5,.8],4,.52,0);
   glint([7.2,6.9,1.2],1.1,.78,2);
+  follow();
   glint([-4.2,7.8,2.1],1.15,.7,2);
   glint([-5.1,4.9,-.9],.7,.6);
   glint([1.1,11,.4],.75,.6);

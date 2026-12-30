@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.7.4 · 2026-12-30](#074--2026-12-30)
 - [0.7.3 · 2026-12-30](#073--2026-12-30)
 - [0.7.2 · 2026-12-30](#072--2026-12-30)
 - [0.7.1 · 2026-12-29](#071--2026-12-29)
@@ -82,6 +83,70 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.7.4 · 2026-12-30
+
+### #1378 — Beings of Imagination stay alive while crystallising
+
+- **Living Prisma (src/render/transcendence.ts)**: all thirteen beings keep their original motion and expressions while evolving or reverting, with progressive white stars in the shared cosmetic pool. Their fourth-hit golden transcendence stays the same.
+
+Issue: https://github.com/yeagob/sotano/issues/1378
+
+#### Deployment notes
+
+Visual only. No generation or save-format change. No deployment action required.
+
+### #1376 — Shared cosmetic particle budget
+
+- Prisma and soft creature particles share a reusable, adjustable drawing budget while impact and heart feedback keep their existing capacity.
+
+#### Deployment notes
+
+- No world-generation, gameplay or save changes.
+- The adaptive-controller connection remains gated by the separate quality trial and physical-device approval.
+
+### #1375 — Projections and bosses crystallise with positive intentions
+
+- **Prisma (src/content/prisma, src/render/prisma-conversion.ts)**: 40 projections and 14 bosses gradually gain crystalline facets, joyful eyes and sparks in proportion to conversion; damage reverses the appearance. The original animation and fight remain intact.
+- **Ascent (src/render/companion-view.ts)**: befriended projections and bosses appear in their joyful full Prisma forms, without changing the procession or the deities.
+
+Issue: https://github.com/yeagob/sotano/issues/1375
+
+#### Deployment notes
+
+Visual only. No world-generation or save-format change. Physical device performance and owner visual approval required before merge.
+
+### #1373 — Celebrate the awakening
+
+- **Ending (src/game/illumination-finale.ts)**: the first earned achievement and its unlocked practice are revealed before returning to the menu.
+- **New run (src/game/game.ts)**: the unlocked practice arrives as a one-time starting gift; existing unlocked profiles can claim it too.
+
+Issue: https://github.com/yeagob/sotano/issues/1373
+
+#### Deployment notes
+
+No deployment action required. No generation or save-schema version changes; existing profiles remain readable.
+
+### #1367 — A working kitchen in the Roots home
+
+- **Kitchen and meal (src/world/floor.ts)**: the home has a working cooking range and one prepared meal, without reducing mastery rewards.
+
+Issue: https://github.com/yeagob/sotano/issues/1367
+
+#### Deployment notes
+
+Candidate generation 68 changes the generated home. Coordinate one generation with the room redesign and review branch reservations. Before release, announce that older runs wake at the tree foot with supported belongings retained and the world rebuilt.
+
+### #1341 — Test adaptive graphics and manual profiles
+
+- **Graphics in QA (src/game/hud.ts)** lets testers choose Auto or a fixed profile in English and Spanish. Auto checks whether a change helps during play and restores the previous setting when it fails.
+- **Rendering in QA (src/render/quality-flags.ts)** can batch chest shells and upload just the active parts of instance buffers. Regular play keeps its existing rendering path.
+
+Issue: https://github.com/yeagob/sotano/issues/1341
+
+#### Deployment notes
+
+No deployment action required. QA only via `?test&quality=qa`. No save or world format changes.
 
 ## 0.7.3 · 2026-12-30
 

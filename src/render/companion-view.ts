@@ -7,6 +7,9 @@ import { pal, type PalToken } from '../content/palette';
 import { ENEMY_BY_ID } from '../content/enemies';
 import { CREATURE_BY_ID } from '../content/creatures';
 import { buildModel } from '../entities/enemies';
+import { prismaDesign } from '../content/prisma';
+import { finishPrismaView } from './prisma-conversion';
+import type { CosmeticParticles } from './cosmetic-particles';
 import type { EnemyDef } from '../enemies/types';
 import { DEITIES } from '../sky/creatures/deities';
 import { WON } from '../sky/creatures/deity';
@@ -30,13 +33,13 @@ const SCALE: Readonly<Record<AllyKind, number>> = { deity: 0.6, projection: 1, m
 /** The slow sway: radians a second (well under 3 Hz) and blocks of rise and fall. */
 const SWAY_RATE = 0.9, SWAY = 0.3;
 
-interface Item { group: THREE.Group; mats: THREE.Material[]; pose?: (time: number) => void }
+interface Item { group: THREE.Group; mats: THREE.Material[]; pose?: (time: number, dt: number) => void; cleanup?: () => void }
 
 export class CompanionView {
   private readonly items = new Map<number, Item>();
   private clock = 0;
 
-  constructor(private readonly root: THREE.Object3D) {}
+  constructor(private readonly root: THREE.Object3D, private readonly cosmetics?: CosmeticParticles) {}
 
   /** Draws every companion at its place, adding the newcomers' models, facing `eye`. */
   update(dt: number, companions: readonly Companion[], eye: { x: number; z: number }) {
@@ -46,7 +49,7 @@ export class CompanionView {
       if (!it) { it = this.build(c); this.items.set(c.slot, it); }
       it.group.position.set(c.x, c.y + Math.sin(this.clock * SWAY_RATE + c.slot) * SWAY, c.z);
       it.group.rotation.y = Math.atan2(eye.x - c.x, eye.z - c.z);
-      it.pose?.(this.clock + c.slot);
+      it.pose?.(this.clock + c.slot, dt);
     }
   }
 
@@ -54,7 +57,24 @@ export class CompanionView {
 
   private build(c: Companion): Item {
     if (c.kind === 'deity') return this.buildDeity(c.def as Animal);
-    const parts = (ENEMY_BY_ID.get(c.def) ?? CREATURE_BY_ID.get(c.def))?.model;
+    const def = ENEMY_BY_ID.get(c.def);
+    const design = def && prismaDesign(c.def);
+    if (def && design) {
+      const view = buildModel({ ...def, model: design.model }, 'black', false, true, c.slot, true);
+      const finish = finishPrismaView(view, { value: 1 }, design.tint, def.size[0], def.size[1], def.kind === 'boss', this.cosmetics);
+      const group = new THREE.Group();
+      group.add(view.group);
+      group.scale.setScalar(SCALE[c.kind]);
+      this.root.add(group);
+      const mats: THREE.Material[] = [];
+      group.traverse(o => { const m = (o as THREE.Mesh).material; if (m) mats.push(...(Array.isArray(m) ? m : [m])); });
+      return { group, mats, cleanup: finish?.dispose, pose: (time, dt) => {
+        finish?.show(1, time, true, true);
+        view.rig?.play(def.motion, { dt, state: 'move', stage: 0, move: -1, act: 0, pulse: 0, speed: 0, health: 1,
+          flash: 0, allied: true, kin: 'friend', prismaJoy: 1 }, null);
+      } };
+    }
+    const parts = (def ?? CREATURE_BY_ID.get(c.def))?.model;
     const view = buildModel({ model: [...(parts ?? [])] } as unknown as EnemyDef);
     const white = new THREE.Color(pal(FRIEND_WHITE));
     const emissive = white.clone().multiplyScalar(FRIEND_GLOW_SHARE);
@@ -93,6 +113,7 @@ export class CompanionView {
   dispose() {
     for (const it of this.items.values()) {
       this.root.remove(it.group);
+      it.cleanup?.();
       it.group.traverse(o => (o as THREE.Mesh).geometry?.dispose());
       for (const m of it.mats) m.dispose();
     }

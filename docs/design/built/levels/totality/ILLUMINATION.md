@@ -35,7 +35,7 @@ The timings are written once, in `ASCENSION` (`src/sky/totality/ascension.ts`): 
   - Then the first friend of each other kind, one kind every 1.5 seconds: a projection, a mended ally, a creature, a boss.
   - Then more and more as the player climbs, until the space is full: 40 at most, every friend shown once the player is 85 % of the way from the first checkpoint to the last. A fall takes no friend away.
 - **How they move.** Each friend has its own place on four rings round the player, from 5 to 10 blocks away, a little above or below. They follow the player smoothly: across at one rate, and up and down each at its own slower rate, so none stays at the player's exact height and they lag behind a jump and catch up after. Each newcomer starts three blocks below its place and rises into it. They face the player and sway slowly. They are seen and never touched: no body, no collision, nothing to hit.
-- **How they look.** The deities wear the same model, colours and poses as on their own floors, a fifth brighter and with no inner glow (owner, 2026-12-28, #1318). Every other friend is white (owner, 2026-11-26): its own model, with no tier, every part of it drawn in the light's core white and lit from inside by the same white, whatever its kind. The ally yellow belongs to the allies in play, not to the ending. They are becoming the light the screen turns into. A boss is drawn at half size and a deity at six tenths, so the rings hold them.
+- **How they look.** The deities wear the same model, colours and poses as on their own floors, a fifth brighter and with no inner glow (owner, 2026-12-28, #1318). Beings of Imagination retain their own white, lit from inside. Projections, mended projections and bosses instead display their full crystalline Prisma appearance, joyful face, original motion and motes (owner, 2026-12-30, #1375); the existing roster and schedule do not change. A boss is drawn at half size and a deity at six tenths, so the rings hold them.
 - **How they sound.** When the first friend of a kind appears, one of the meditations the player has heard plays its chime: the bells that open each of its parts. A meditation is heard once it has been sat to the end in this run, or its achievement is earned. They play in turn, one per kind. When the player has heard none yet, a soft Sanctuary bell plays instead.
 
 ## 3a. The meditations of the ascent (issue #380)
@@ -73,6 +73,8 @@ action and no early skip that can bypass the text or re-award the achievement.
 The return button appears after the final line has had time to be read. Keyboard and gamepad
 confirm it; mouse and touch have their own 44-pixel button. The translated lines are announced
 as they appear. Narrow and landscape devices use the same content, with line wrapping.
+
+On the first authentic awakening, the epilogue leads to a dedicated reward page before waking: the earned achievement, the unlocked practice icon, its localized name and the promise of one starting gift. The specific notice is acknowledged there, not replayed in the next run; the other pending notices are unchanged. The Sun and Ego routes still share the ending. A repeat awakening does not show the reward page.
 
 Confirming “Open your eyes” clears the page and writes “Congratulations, you have awakened.” (“Felicidades, has despertado.”) on the light (owner, 2026-12-28).
 After 3 seconds, or on another confirm, the run ends and the waking begins.
