@@ -8,6 +8,7 @@ import { FROST_GLOW } from '../../render/frost-tint';
 import { pal } from '../../content/palette';
 import type { Polarity } from '../../combat/polarity';
 import { buildCreature } from './plush';
+import type { VictoryEnvelope } from '../creatures/victory-pose';
 import type { CreatureViewApi, DeityModel, MinionModel, Parts, SkyActor } from '../types';
 
 /** The part name of a creature's holder (its feet are the holder's origin). */
@@ -44,6 +45,23 @@ export class CreatureView implements CreatureViewApi {
 
   parts(id: number): Parts | null {
     return this.items.get(id)?.parts ?? null;
+  }
+
+  envelope(id: number): VictoryEnvelope | null {
+    const it = this.items.get(id);
+    if (!it) return null;
+    const box = new THREE.Box3().setFromObject(it.view.group);
+    if (box.isEmpty()) return null;
+    const origin = it.holder.getWorldPosition(new THREE.Vector3());
+    box.translate(origin.negate());
+    return {
+      radius: Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))+.25,
+      bottom:box.min.y-.18,top:box.max.y+.25,
+    };
+  }
+
+  visualScale(id: number, scale: number) {
+    this.items.get(id)?.holder.scale.setScalar(scale);
   }
 
   /** A brief polarity-colored impact, restoring each part's own emissive color afterwards. */

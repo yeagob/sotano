@@ -37,7 +37,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   marineAllies: S('story.lists.marineAllies, stable individually converted home IDs'),
   marinePeace: S('story.flags.marinePeace; older unique Wu Wei holders migrate on Continue'),
   habitatTerrain: D('a cache'), heightWatch: D('a warning once a run'), contacts: D(FX), roomWatch: D(FX), recountRooms: D(FX),
-  time: D('the game clock; the play time is header.playMs'), simFrame: D(FX), fluidFrame: D(FX), playerLastVy: D(FX),
+  time: D('the game clock; the play time is header.playMs'), affirmationNextAt: S('player.affirmationCooldownMs, remaining simulation time'), simFrame: D(FX), fluidFrame: D(FX), playerLastVy: D(FX),
   playerMedium: D('recomputed each frame'), playerIn: D(CALM),
   // in flight: the calm rule keeps them empty
   bus: D('rebuilt by begin (inventory.rebuild, listenAchievements)'), debris: D('loose cubes; bombs refused by the calm rule'),
@@ -46,6 +46,8 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   contactT: D(FX), deadT: D(CALM), restartT: D(CALM), expelT: D(CALM), revealT: D(CALM), burningDue: D(CALM), falling: D(CALM),
   serpentFalling: D(CALM), pendingPresenceOffer: D(CALM), pendingPresenceChoice: D(CALM), pendingRebirth: D(CALM), pendingLetGo: D(CALM), pendingShed: D(CALM), pendingHeldChoice: D(CALM),
   pendingTravel: D(CALM), reachedByIntention: D(CALM),
+  deityVictoryQueue: D('live guardian victory cards; completed alliance and rewards restore independently'),
+  deityVictory: D('temporary guardian camera and departure; never replayed on Continue'),
   rebirthKeep: D('read by the next new run only'), choiceGuard: D(FX), rite: D(CALM), riteDrawn: D(FX), photo: D(CALM), pendingShot: D('a press whose photo waits for its break effects: dropped at a save load, a floor change and a new run (#1090)'),
   pendingToll: D('the automatic toll camera waiting for its break effects: dropped at a save load, a floor change and a new run (#1090)'),
   breakFxEndsAt: D(FX),
@@ -63,7 +65,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   solidBreath: D('short, continuous exposure to recompute from restored solids; the voxel edits and player health are saved'),
   sandFall: D('falling sand settles again'), freezeCrystals: D('airborne ice crystals reset'), freezeCrystalView: D('rebuilds orbit visuals'), tempWater: D('temporary water'),
   iceWalls: D('ice walls melt'), boundarySpoke: D('once per break'), inPortal: D(FX), wallsLoading: D(FX), wallsToken: D(FX),
-  rawBand: D('last frame'), surfaceReached: D('session latch; profile award remains persisted'), hellReached: D('session latch; profile award remains persisted'), treeStoryNow: D('last frame'), outerZoneNow: D('last frame'), photoZone: D('last frame; the camera recharge compares it, a new run starts again'), bedrockSides: D('last frame'), fallLost: D('a toast count'),
+  rawBand: D('last frame'), surfaceReached: D('session latch; profile award remains persisted'), hellReached: D('session latch; profile award remains persisted'), treeStoryNow: D('last frame'), outerZoneNow: D('last frame'), photoZone: D('last frame; the camera recharge compares it, a new run starts again'), bedrockSides: D('last frame'), fallLost: D('a toast count'), fallPracticeLost: D('pending fall notice, shown after the passage'),
   underground: D('a passage from the sky; the sky is not saved (§4)'), photoTaken: D('the album ids count'),
   // The Ego realm is the deliberate exception: a checkpoint against the frozen Roots baseline.
   isolatedEgoTest: D('Preview-only scratch room; never enrolls, resumes, writes or exports an actual save'),

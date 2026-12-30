@@ -110,7 +110,7 @@ describe('a dig opens the way down', () => {
     const g = Object.assign(Object.create(Game.prototype), {
       player: new Player(), world: w, dw: w, realm: 'dungeon', burningDue: 0, falling: false,
       bus: createBus(), chunks: { remeshNow: vi.fn() }, debris: { wake: vi.fn(), spawn: vi.fn() },
-      particles: { burst: vi.fn() }, breakFx: 0, breakSfx: 0, tunnels: { dig: vi.fn() },
+      particles: { burst: vi.fn(), crateShatter: vi.fn() }, breakFx: 0, breakSfx: 0, tunnels: { dig: vi.fn() },
       rollLoot: vi.fn(), activate: vi.fn(), carve: vi.fn(), maxDepth: LAST_FLOOR,
     });
     for (let floor = FIRST_FLOOR; floor <= LAST_FLOOR; floor++) for (const id of [MAT.stone, MAT.crate]) {

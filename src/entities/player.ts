@@ -1,4 +1,4 @@
-import type { CubeCharge } from '../physics/rapport-charge';
+import { RAPPORT_HAND_CHARGE_VERSION, type CubeCharge } from '../physics/rapport-charge';
 import { clingSide, moveAlongWall, wallWish, wallAt } from '../physics/wall-slide';
 import { WU_WEI_ASCENT, WU_WEI_BREACH_HEIGHT, WU_WEI_SWIM } from '../physics/wu-wei';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
@@ -20,7 +20,7 @@ import type { PartDef } from '../content/parts';
 import type { Flask } from '../content/potions';
 import type { Actor, ActorId, Faction } from './actors';
 import type { BloodCharge, HeartLayer } from './hearts';
-import type { DashDir } from '../input/gestures';
+import { dashDirectionHeld, type DashDir } from '../input/gestures';
 import { dashCells, irimiDash, DASH_DIST, DASH_SAMPLE, DASH_TIME } from './dash';
 import { CROUCH_H, CROUCH_SPEED, EYE_CROUCH, EYE_STAND, runSpeedMultiplier, roomToStand, STAND_H, supportedAt } from './stance';
 
@@ -107,9 +107,9 @@ export class Player implements Actor {
   get hand(): Carried[] { return this.carriedItems; }
   set hand(items: Carried[]) { this.carriedItems = items; this.handCharges = []; }
   chargeAt(i: number): CubeCharge { return typeof this.hand[i] === 'number' ? (this.handCharges[i] ?? 0) : 0; }
-  storeHandCharges(): { handCharges?: CubeCharge[] } {
+  storeHandCharges(): { handCharges?: CubeCharge[]; handChargeVersion?: typeof RAPPORT_HAND_CHARGE_VERSION } {
     const charges = this.hand.map((_, i) => this.chargeAt(i));
-    return charges.some(Boolean) ? { handCharges: charges } : {};
+    return charges.some(Boolean) ? { handCharges: charges, handChargeVersion: RAPPORT_HAND_CHARGE_VERSION } : {};
   }
   restoreHandCharges(charges: readonly CubeCharge[] | undefined) {
     this.handCharges = this.hand.map((item, i) => typeof item === 'number' ? charges?.[i] ?? 0 : 0);
@@ -142,6 +142,8 @@ export class Player implements Actor {
   private dashCruiseScale = 1;
   /** Dry airborne Irimi continues travelling after its short combat dash, until supported again. */
   private dashAirTravel = false;
+  private dashHoldLost = false;
+  private dashTouchId: number | null = null;
   get airTravelActive() { return this.dashAirTravel && !this.body.onGround; }
   private dashV = { x: 0, y: 0, z: 0 };
   /** How far through the dash the body is, 0 to 1 (0 when it is not dashing). */
@@ -315,21 +317,30 @@ export class Player implements Actor {
     this.muteT = 0;
     this.float = false;
     this.dashT = 0; this.dashCool = 0; this.dashAirUsed = false; this.dashAge = Infinity;
-    this.dashAirTravel = false; this.dashFollowsGravity = false; this.dashCruiseScale = 1;
+    this.dashAirTravel = false; this.dashHoldLost = false; this.dashTouchId = null; this.dashFollowsGravity = false; this.dashCruiseScale = 1;
   }
 
   /**
    * Ends the dash's feel (the camera's push) at once, as a new run does: a pause, a death or a screen stops
    * the world mid-dash. The dash itself, its way and its invulnerability, are untouched (issue #306).
    */
-  endDashFeel() { this.dashAge = Infinity; }
+  endDashFeel(input?: Input) {
+    this.dashAge = Infinity;
+    if (input) this.observeAirHold(input);
+  }
+
+  private observeAirHold(input: Input) {
+    if (!this.airTravelActive || !this.dashDir) return;
+    const { x, y } = input.move;
+    if ((this.dashTouchId !== null && input.touchDashHeld?.id !== this.dashTouchId) || !dashDirectionHeld(this.dashDir, x, y, input.touchDashHeld)) this.dashHoldLost = true;
+  }
 
   /**
    * Starts a dash in a camera direction (DASH.md). Refused, with no effect, without the `dash` stat, during
    * the cooldown, a dash under way, a carry or a hold, and a second dash in the air before landing. It is
    * invulnerable for its length (a hit cannot land while it lasts), and a dash in water covers half the way.
    */
-  startDash(dir: DashDir, dashStat: number, medium: PlayerMedium, allowAirTravel = true): boolean {
+  startDash(dir: DashDir, dashStat: number, medium: PlayerMedium, allowAirTravel = true, touchId: number | null = null): boolean {
     if (!(dashStat >= 1) || this.dashCool > 0 || this.dashT > 0 || this.dead || this.carrying || this.heldT > 0) return false;
     const b = this.body;
     if (!b.onGround) {
@@ -340,6 +351,8 @@ export class Player implements Actor {
     const { displacement: d, cooldown, airTravel, followsGravity } = irimiDash(dir, this.yaw, this.pitch, wet, dashStat,
       allowAirTravel && !b.onGround && !this.flying && !this.ghost);
     this.dashAirTravel = airTravel;
+    this.dashHoldLost = false;
+    this.dashTouchId = touchId;
     this.dashFollowsGravity = followsGravity;
     const horizontalDistance = Math.hypot(d.x, d.z);
     this.dashCruiseScale = airTravel && !followsGravity && horizontalDistance > 1e-6 ? DASH_DIST / horizontalDistance : 1;
@@ -362,11 +375,21 @@ export class Player implements Actor {
   private endAirTravel(stopVelocity = false) {
     if (!this.dashAirTravel) return;
     this.dashAirTravel = false;
+    this.dashHoldLost = false;
+    this.dashTouchId = null;
     this.dashFollowsGravity = false;
     this.dashCruiseScale = 1;
     this.dashT = 0;
     this.dashV = { x: 0, y: 0, z: 0 };
     if (stopVelocity) this.body.vx = this.body.vz = 0;
+  }
+
+  private releaseAirTravel() {
+    this.endAirTravel(true);
+    this.body.vx = this.pushX;
+    this.body.vz = this.pushZ;
+    this.endDashFeel();
+    this.dashDir = null;
   }
 
   /** One frame of a dash: a straight line at dash speed, through the voxel collision, sliding along walls and stopping at ceilings. */
@@ -507,9 +530,11 @@ export class Player implements Actor {
     // A crouch press lowers the camera immediately; keep the lip visible just before that press for this tick.
     const eyeBeforeStance = b.y + this.eyeHeight;
     this.setStance(stats.crouch >= 1 && input.held('crouch'), solid);
+    this.observeAirHold(input);
+    if (this.airTravelActive && this.dashHoldLost && this.dashT === 0) this.releaseAirTravel();
     if (input.hit('dash') && input.dashDir) {
       this.refreshJumpsAtWall(stats, solid);
-      this.startDash(input.dashDir, stats.dash, medium, !opts.phased);
+      this.startDash(input.dashDir, stats.dash, medium, !opts.phased, input.touchDashHeld?.id ?? null);
     }
     this.airForce.x = this.airForce.z = 0; this.airControl = 0;
     this.sandGliding = false;
@@ -527,6 +552,7 @@ export class Player implements Actor {
     else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, eyeBeforeStance, opts.air, opts.dune);
     if (this.dashAirTravel) {
       if (b.onGround || this.ledge || this.cling) this.endAirTravel(true);
+      else if (this.dashT === 0 && this.dashHoldLost) this.releaseAirTravel();
       else if (this.dashT === 0) {
         // A blocked axis stops rather than restarting into the same obstruction.
         if (Math.abs(b.vx) < 1e-6) this.dashV.x = 0;

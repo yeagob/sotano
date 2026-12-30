@@ -44,10 +44,11 @@ function rig(held = true) {
 
 const neg = (g: Record<string, any>, i: number) => g.hitCube(i, 2, 1, 0, 'negative');
 const pos = (g: Record<string, any>, i: number) => g.hitCube(i, 2, 1, 0, 'positive');
-const crash = (g: Record<string, any>, i: number, speed = 12) => {
+const crash = (g: Record<string, any>, i: number, speed = 12, launched = true) => {
   const d = g.debris;
   d.pos[i * 3 + 1] = 0.5;
   d.launch(i, 0, -speed, 0);
+  if (launched) d.armRapport(i);
   d.update(1 / 60);
 };
 const actor = (x: number, faction = 'projection') => ({
@@ -84,26 +85,29 @@ describe('Rapport loose-cube electrical charge', () => {
     expect(g.debris.rapportLevel(tagged)).toBe(0);
   });
 
-  it('switches to stage one on opposite hits, preserving separate colours and stopping at stage three', () => {
+  it('charges on the first four hits even with mixed polarity; the fifth uses its own polarity', () => {
     const g = rig(), i = g.debris.spawn(MAT.stone, 0, 2, 0);
     g.loveBlast = vi.fn();
     neg(g, i); neg(g, i);
     const dark = g.particles.burst.mock.calls[0][3];
     pos(g, i);
-    expect(g.debris.carriedCharge(i)).toBe(-1);
-    expect(g.particles.burst.mock.calls.at(-1)[3]).not.toBe(dark);
-    expect(g.blasts.pending).toBe(0);
-    neg(g, i);
-    expect(g.debris.carriedCharge(i)).toBe(1);
-    for (let n = 0; n < 6; n++) pos(g, i);
     expect(g.debris.carriedCharge(i)).toBe(-3);
+    expect(g.particles.burst.mock.calls.at(-1)[3]).not.toBe(dark);
+    neg(g, i);
+    expect(g.debris.carriedCharge(i)).toBe(4);
+    expect(g.debris.isAlive(i)).toBe(true);
+    g.solid = () => false;
+    pos(g, i);
+    expect(g.debris.carriedCharge(i)).toBe(0);
     expect(g.debris.isAlive(i)).toBe(true);
     expect(g.loveBlast).not.toHaveBeenCalled();
-    neg(g, i);
-    expect(g.debris.carriedCharge(i)).toBe(1);
-    for (let n = 0; n < 6; n++) neg(g, i);
-    expect(g.debris.carriedCharge(i)).toBe(3);
+    const j = g.debris.spawn(MAT.stone, 0, 3, 0);
+    for (let n = 0; n < 4; n++) pos(g, j);
+    expect(g.debris.carriedCharge(j)).toBe(-4);
+    neg(g, j);
+    expect(g.debris.isAlive(j)).toBe(false);
     expect(g.blasts.pending).toBe(0);
+    expect(g.loveBlast).not.toHaveBeenCalled();
   });
 
   it('pulses at identical strength towards hostiles and hurt allies, never towards healthy/hidden/out-of-range targets or loose cubes', () => {
@@ -139,21 +143,22 @@ describe('Rapport loose-cube electrical charge', () => {
   it('keeps positive polarity through a real pickup, save/continue and hand throw after changing the player polarity', () => {
     const g = rig(), p = g.player, d = g.debris;
     const i = d.spawn(MAT.stone, p.body.x, p.body.y + 0.5, p.body.z);
-    pos(g, i); pos(g, i); pos(g, i);
+    pos(g, i); pos(g, i); pos(g, i); pos(g, i);
     d.cooldown[i] = 0;
     g.touchDebris();
     const snapshot = sampleSnapshot();
     snapshot.player.hand = [...p.hand];
     Object.assign(snapshot.player, p.storeHandCharges());
     const loaded = parseRunSnapshot(snapshot);
-    expect(loaded?.player.handCharges).toEqual([-3]);
+    expect(loaded?.player.handCharges).toEqual([-4]);
+    expect(loaded?.player.handChargeVersion).toBe(2);
     g.player = new Player();
     g.player.hand = [...loaded!.player.hand];
     g.player.restoreHandCharges(loaded!.player.handCharges);
     g.polarity = 'negative'; g.solid = () => false; g.hands = { placed: vi.fn() };
     g.throwTop();
     const [[slot, charge]] = d.rapport.entries();
-    expect(charge).toMatchObject({ level: 3, polarity: 'positive', flying: true });
+    expect(charge).toMatchObject({ level: 4, polarity: 'positive', flying: true, blastArmed: true });
     expect(d.handThrown[slot]).toBe(1);
     expect(g.player.hand).toHaveLength(0);
   });
@@ -174,7 +179,9 @@ describe('Rapport loose-cube electrical charge', () => {
     expect(g.blasts.pending).toBe(0);
     const ammo = g.player.bombs;
     neg(g, i);
-    expect(g.particles.burst.mock.calls[3][4]).toBe(17);
+    expect(g.particles.burst.mock.calls[3][4]).toBe(14);
+    neg(g, i);
+    expect(g.particles.burst.mock.calls[5][4]).toBe(17);
     crash(g, i);
     expect(g.player.bombs).toBe(ammo);
     expect(g.debris.isAlive(i)).toBe(false);
@@ -195,11 +202,12 @@ describe('Rapport loose-cube electrical charge', () => {
     neg(g, twice); neg(g, twice);
     crash(g, twice);
     expect(d.isAlive(twice)).toBe(true);
-    neg(g, twice);
+    neg(g, twice); neg(g, twice);
     crash(g, twice, 6);
     expect(d.isAlive(twice)).toBe(true);
     d.pos[twice * 3 + 1] = 0.37;
     d.launch(twice, 12, -2, 0);
+    d.armRapport(twice);
     d.update(1 / 60);
     expect(d.isAlive(twice)).toBe(true);
     expect(g.detonatePlayerBomb).not.toHaveBeenCalled();
@@ -208,14 +216,54 @@ describe('Rapport loose-cube electrical charge', () => {
     expect(g.detonatePlayerBomb).toHaveBeenCalledOnce();
   });
 
+  it('never detonates an unarmed fall, a slow kick, or a low normal-speed impact, but a normal throw or running kick works', () => {
+    const g = rig(), d = g.debris;
+    g.detonatePlayerBomb = vi.fn();
+    const drop = d.spawn(MAT.stone, 0.5, 2.5, 0.5);
+    d.setRapportCharge(drop, 4);
+    for (let k = 0; k < 60; k++) d.update(1 / 60);
+    expect(d.isAlive(drop)).toBe(true);
+    expect(g.detonatePlayerBomb).not.toHaveBeenCalled();
+    const fastFall = d.spawn(MAT.stone, 5.5, 8.5, 0.5);
+    d.setRapportCharge(fastFall, 4);
+    crash(g, fastFall, 14, false);
+    expect(d.isAlive(fastFall)).toBe(true);
+    expect(g.detonatePlayerBomb).not.toHaveBeenCalled();
+    const wall = (x: number, y: number) => y < 0 || x >= 3;
+    const pool = new DebrisSystem(12, wall, () => {});
+    g.debris = pool;
+    pool.onRapportBlast = i => g.detonateRapportCube(i);
+    const shoot = (speed: number, lift: number) => {
+      const i = pool.spawn(MAT.stone, 1.5, 1.5, 6.5 + pool.count * 3);
+      pool.setRapportCharge(i, 4);
+      pool.launch(i, speed, lift, 0);
+      pool.armRapport(i);
+      for (let n = 0; n < 30; n++) pool.update(1 / 60);
+      return i;
+    };
+    const slow = shoot(4.5, 3.2);
+    expect(pool.isAlive(slow)).toBe(true);
+    expect(g.detonatePlayerBomb).not.toHaveBeenCalled();
+    const thrown = shoot(9, 2);
+    expect(pool.isAlive(thrown)).toBe(false);
+    const runningKick = shoot(4.5 + 4.6 * 1.3, 3.2);
+    expect(pool.isAlive(runningKick)).toBe(false);
+    expect(g.detonatePlayerBomb).toHaveBeenCalledTimes(2);
+  });
+
+  it('retains the previous maximum ray power despite four charges', () => {
+    expect(rapportFlight(4, MAT.stone, 9)).toEqual(rapportFlight(3, MAT.stone, 9));
+  });
+
   it('explodes with its own polarity against a projection and against another loose cube', () => {
     const g = rig(), d = g.debris;
     g.loveBlast = vi.fn(); g.detonatePlayerBomb = vi.fn(); g.polarity = 'negative';
     const foe = { ...actor(0), hp: 10, maxHp: 10, body: { x: 0, y: 1, z: 0, h: 2, hw: 0.4, vx: 0, vz: 0 } };
     g.enemies = { list: [foe] };
     const love = d.spawn(MAT.stone, -0.6, 2, 0);
-    for (let n = 0; n < 3; n++) pos(g, love);
+    for (let n = 0; n < 4; n++) pos(g, love);
     d.launch(love, 12, 0, 0);
+    d.armRapport(love);
     g.cubeStrikes();
     expect(d.isAlive(love)).toBe(false);
     expect(g.loveBlast).toHaveBeenCalledOnce();
@@ -223,9 +271,10 @@ describe('Rapport loose-cube electrical charge', () => {
 
     const still = d.spawn(MAT.stone, 5, DEBRIS_SIZE / 2, 5), cold = d.spawn(MAT.stone, 4, DEBRIS_SIZE / 2, 5);
     d.state[still] = 2;
-    for (let n = 0; n < 3; n++) neg(g, cold);
+    for (let n = 0; n < 4; n++) neg(g, cold);
     d.launch(cold, 14, 1, 0);
     d.kicked[cold] = 1;
+    d.armRapport(cold);
     for (let n = 0; n < 4; n++) d.update(1 / 60);
     expect(d.isAlive(cold)).toBe(false);
     expect(g.detonatePlayerBomb).toHaveBeenCalledOnce();
@@ -233,17 +282,18 @@ describe('Rapport loose-cube electrical charge', () => {
 
   it('pulses in size only at full charge', () => {
     expect(rapportScale(2, 0.25)).toBe(1);
-    expect(rapportScale(3, 0.25)).toBeCloseTo(1.15);
-    expect(rapportScale(3, 0.75)).toBeCloseTo(0.85);
+    expect(rapportScale(3, 0.25)).toBe(1);
+    expect(rapportScale(4, 0.25)).toBeCloseTo(1.15);
+    expect(rapportScale(4, 0.75)).toBeCloseTo(0.85);
   });
 
   it('keeps a cube charged with love in the Ego cave, and detonates a negative one there', () => {
     const g = rig(), love = g.debris.spawn(MAT.stone, 0, 2, 0), cold = g.debris.spawn(MAT.stone, 5, 2, 0);
     g.egoBlocks = {};
     g.detonatePlayerBomb = vi.fn();
-    for (let n = 0; n < 3; n++) { pos(g, love); neg(g, cold); }
+    for (let n = 0; n < 4; n++) { pos(g, love); neg(g, cold); }
     crash(g, love); crash(g, cold);
-    expect(g.debris.rapportLevel(love)).toBe(3);
+    expect(g.debris.rapportLevel(love)).toBe(4);
     expect(g.debris.isAlive(love)).toBe(true);
     expect(g.debris.isAlive(cold)).toBe(false);
     expect(g.detonatePlayerBomb).toHaveBeenCalledOnce();
@@ -279,6 +329,23 @@ describe('Rapport loose-cube electrical charge', () => {
     expect(d.rapportLevel(i)).toBe(0);
     expect(rapportFlight(1, MAT.stone, 6).damage).toBeLessThan(rapportFlight(1, MAT.stone, 9).damage);
     expect(rapportFlight(1, MAT.stone, 9).damage).toBeLessThan(standard);
+  });
+
+  it('migrates an old full charge in either polarity and keeps a new stage three distinct across serialisation', () => {
+    const snap = sampleSnapshot();
+    snap.player.hand = [MAT.stone, MAT.dirt, MAT.brick];
+    snap.player.handCharges = [-3, 3, 2];
+    const old = parseRunSnapshot(snap)!;
+    expect(old.player.handCharges).toEqual([-4, 4, 2]);
+    expect(old.player.handChargeVersion).toBe(2);
+    expect(parseRunSnapshot(old)?.player.handCharges).toEqual([-4, 4, 2]);
+    const current = sampleSnapshot();
+    current.player.hand = [MAT.stone, MAT.dirt, MAT.brick];
+    current.player.handCharges = [-3, 3, 4];
+    current.player.handChargeVersion = 2;
+    expect(parseRunSnapshot(current)?.player.handCharges).toEqual([-3, 3, 4]);
+    delete current.player.handChargeVersion;
+    expect(parseRunSnapshot(current)).toBeNull();
   });
 
   it('retains the right slot on pickup/selection and Continue, but clears it on use and slot recycling', () => {

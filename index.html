@@ -128,6 +128,20 @@
     .hearts-row.sky { padding: calc(5 * var(--u)); }
     .hearts-row.sky .spirit-ring { display: block; }
     .hearts-row.sky .spirit-num { display: block; }
+    .hearts-row.spirit-refill { padding: calc(5 * var(--u)); }
+    .hearts-row.spirit-refill .spirit-ring, .hearts-row.spirit-refill .spirit-num { display: block; }
+    .hearts-row.spirit-refill .spirit-ring rect { transition: none; }
+    .hearts-row.spirit-refill .spirit-line { filter: drop-shadow(0 0 calc(2 * var(--u)) var(--pal-light-gold)); }
+    #spirit-refilled { color: var(--pal-light-core); white-space: nowrap;
+      font-size: calc(7 * var(--u)); text-shadow: 0 1px 2px var(--pal-ink-void), 0 0 4px var(--pal-ink-void); }
+    @media (prefers-reduced-motion: no-preference) {
+      .hearts-row.spirit-refill .spirit-line { animation: spirit-refill-glow 1.8s ease-out both; }
+      @keyframes spirit-refill-glow {
+        0% { opacity: .8; }
+        40% { opacity: 1; filter: drop-shadow(0 0 calc(3 * var(--u)) var(--pal-light-gold)); }
+        100% { opacity: 1; filter: drop-shadow(0 0 var(--u) var(--pal-light-gold)); }
+      }
+    }
     .heart { position: relative; width: calc(11 * var(--u)); height: calc(10 * var(--u)); display: inline-block;
       background: no-repeat center/contain var(--ico-heartEmpty); image-rendering: pixelated; }
     .heart.full { background-image: var(--ico-heart); }
@@ -269,6 +283,11 @@
     @media (prefers-reduced-motion: reduce) { #banner.show { animation: none; opacity: 1; transform: translate(-50%, 0); } }
     #banner[data-low="true"] { --wake-map-width: min(var(--map-size, 360px), 45vw); top: auto; bottom: 6%; left: calc((100vw - var(--wake-map-width) - 24px) / 2); width: min(640px, calc(100vw - var(--wake-map-width) - 40px)); max-width: none; box-sizing: border-box; }
     body.dev-touch #banner[data-low="true"] { --wake-map-width: min(var(--map-size, 130px), 32vw); top: auto; max-width: none; }
+    #banner[data-deity="true"] { z-index: 51; pointer-events: auto; top: auto; bottom: max(5%, env(safe-area-inset-bottom)); left: 25%; width: min(600px, 47vw); max-width: none; max-height: 82dvh; overflow-y: auto; box-sizing: border-box; }
+    #banner[data-deity="true"] .deity-continue { display: block; margin-left: auto; padding: 8px; min-height: 44px; background: transparent; border: 0; color: var(--ui-gold); font: inherit; cursor: pointer; }
+    #banner[data-deity="true"] .deity-continue:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+    body:has(#banner[data-deity="true"].show) #corner { visibility: hidden; }
+    body.game-menu-visible #banner[data-deity="true"] { visibility: hidden; }
     #banner .dismiss { margin: 8px 0 0; font-size: 14px; color: var(--ui-faded); text-align: right; }
     /* the practice card (#375): it takes the pointer, its text scrolls (touch pans it, the wheel and the keys scroll it),
        and a drag never reaches the game or closes it */
@@ -1003,6 +1022,7 @@
     <div id="hearts-row" class="hearts-row">
       <div id="hearts-box" class="hearts-box"><div id="hearts"></div></div>
       <div id="spirit-num" class="spirit-num" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+      <span id="spirit-refilled" role="status" aria-live="polite" hidden></span>
     </div>
     <div id="breath"></div>
     <div class="counter bomb-counter"><span class="ico bomb"></span><span id="bombs">01</span></div>

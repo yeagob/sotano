@@ -18,7 +18,7 @@ Three blocks are wood-like and flammable:
 
 | Block | Tier and hardness | What it is in the rooms |
 |---|---|---|
-| Crate | tier 0, 4 | the stored thing you never opened: pushed, kicked, carried, burned |
+| Crate | tier 0, 4 | the stored thing you never opened: destroyed into splinters when broken, burned; existing loose crates can still be pushed, kicked or carried |
 | Living wood | tier 1, 14 | the tree's own wood: the giant tree is made of it |
 | Leaves | tier 0, 2 | what grows when you rise: the canopy of the giant tree |
 

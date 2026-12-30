@@ -14,7 +14,7 @@ Proposed in issue #1283 and waiting for the owner's review. What the five deitie
 
 ## The positive touch
 
-It lands on the body and counts as before. A soft gold bloom opens at the spot with a few motes, the gold mark stays, and the animal smiles for a moment. Touches that land close together feed one bloom, so many hits a second give a steady glow and not a flicker. The body no longer flashes in one flat colour.
+It lands on the body and adds its effective force to the alliance (see [Alliance force](README.md#alliance-force-1357)). A soft gold bloom opens at the spot with a few motes, the gold mark stays, and the animal smiles for a moment. Touches that land close together feed one bloom, so many hits a second give a steady glow and not a flicker. The body no longer flashes in one flat colour.
 
 ## Warnings
 

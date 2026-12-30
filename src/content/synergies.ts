@@ -50,7 +50,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
     suppress: ['habitstack.spread'],
     hooks: [
       hook('blockBreak', (e, api) => {
-        if (e.cancelled || e.source === CHAIN_SOURCE || e.source.startsWith('enemy:') || e.source.startsWith('explosion:enemy:')) return;
+        if (e.opening || e.cancelled || e.source === CHAIN_SOURCE || e.source.startsWith('enemy:') || e.source.startsWith('explosion:enemy:')) return;
         const axis = impactAxis(e.face);
         if (axis === null) return;
         for (const d of NEIGHBOURS) {

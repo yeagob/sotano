@@ -16,7 +16,7 @@ class DelayedMesher {
   terminate() {}
 }
 
-function load() {
+function load(emptyChunk?: VoxelSpace['emptyChunk']) {
   let now = 0;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
   vi.stubGlobal('Worker', DelayedMesher);
@@ -26,6 +26,7 @@ function load() {
   const world = {
     dirty, elemDirty, ncx: 2, ncy: 1, ncz: 2, outerChunksNear: () => chunks,
     outerChunk: (_x: number, z: number) => z < 0,
+    emptyChunk,
     paddedChunk: (x: number, _y: number, z: number, elem = false) => {
       if (z < 0) now += 5; // a request prepares both layers before it posts to the worker
       return new Uint8Array([x + 1, z + 4, Number(elem)]);
@@ -66,6 +67,20 @@ describe('the outer terrain preparation budget', () => {
     expect(refresh).toMatchObject({ key: first, layer: 'blocks', version: 2, padded: new Uint8Array([1, 3, 0]), elem: new Uint8Array([1, 3, 1]) });
     worker.reply(refresh);
     expect(renderer.busy).toBe(false);
+    cleanup();
+  });
+
+  it('invalidates native coverage when a streamed empty row needs no worker reply', () => {
+    const { renderer, worker, cleanup } = load(() => true);
+    const before = renderer.mountainCoverageKey;
+    expect(renderer.nativeBlockReady(0, 0, -1)).toBe(false);
+    renderer.update();
+    expect(worker.requests).toEqual([]);
+    expect(renderer.nativeBlockReady(0, 0, -1)).toBe(true);
+    expect(renderer.mountainCoverageKey).not.toBe(before);
+    const after = renderer.mountainCoverageKey;
+    renderer.update();
+    expect(renderer.mountainCoverageKey).toBe(after);
     cleanup();
   });
 

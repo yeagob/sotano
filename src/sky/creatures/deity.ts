@@ -11,6 +11,7 @@ import { waterPace, worldOf } from '../laws/water';
 import { FRONT_WAIT, FRONT_WAIT_WALKER } from './front';
 import { SIGN_EVERY, signOf } from './signs';
 import { wardPoint } from './ward';
+import { allianceForce, REFERENCE_ALLIANCE_FORCE } from './alliance-force';
 import { Chaser, type ChaseView } from './chase';
 import {
   MIN_TELEGRAPH, type AttackDef, type CreatureDeps, type CustomState, type DeityApi, type DeityCtx, type DeityDef,
@@ -33,7 +34,6 @@ export const DRIFT_RADIUS = 1;
 export const DRIFT_RATE = 0.1;
 /** Watching ends when the player is this many sights away (hysteresis, so it does not flicker at the edge). */
 const LOSE = 1.5;
-const POSITIVE_BLAST_ALLIANCE_MULTIPLIER = 20;
 /** Horizontal speed below which the player counts as standing still. */
 const STILL_SPEED = 0.05;
 /** Two states beyond the six of CoreState: Teleporting (provisional, koala and horse) and Won (the player's ally). */
@@ -105,6 +105,7 @@ export class Deity implements DeityApi {
   private warnFor = 1;
   private warnRuns: number[] = [];
 
+  private victoryAnchor: Vec3 | null = null;
   private level: Stage = 0;
   private wonFlag = false;
   /** The underlying state. actor.state shows Hurt while the overlay is up. */
@@ -243,11 +244,14 @@ export class Deity implements DeityApi {
           this.chaser?.end();
           this.ice.end();
           def.won.play(this.ctx);
-          if (def.won.toast) host.toast(def.won.toast);
+          if (!def.won.words && def.won.toast) host.toast(def.won.toast);
           if (giftAtSeat && def.won.gift) host.gift(def.won.gift, plan.seat.x + 0.5, plan.seat.y, plan.seat.z + 0.5);
           // Cloud realms place the gift after opening their stair in the onWon callback.
-          if (def.won.words) host.card(def.won.words.name, def.won.words.lines);
           this.onWon?.(actor);
+          if (def.won.words) {
+            if (host.victory) host.victory(actor, def.won.words.name, def.won.words.lines);
+            else host.card(def.won.words.name, def.won.words.lines);
+          }
         },
         next: () => null,
       },
@@ -275,6 +279,7 @@ export class Deity implements DeityApi {
   get targeted(): boolean { return !this.wonFlag && this.clock - this.shotClock <= SHOT_FOR; }
 
   get homePoint(): Vec3 { return this.home; }
+  get floorPlan(): SkyFloorPlan { return this.plan; }
 
   markShot() {
     if (!this.wonFlag) this.shotClock = this.clock;
@@ -404,7 +409,7 @@ export class Deity implements DeityApi {
       if (next !== null) this.go(next);
     }
     if (this.chaser) this.chaser.tick(move, this.chaseView(), this.chaseFree());
-    if (this.wonFlag) this.settle(move);
+    if (this.wonFlag && !this.victoryAnchor) this.settle(move);
     this.stepWarn(dt);
     this.stepYaw(dt);
     this.placeBody(dt);
@@ -427,14 +432,16 @@ export class Deity implements DeityApi {
   }
 
   /** A warm positive touch adds hits. A beam's cold repeat ticks add nothing. A negative touch only puffs (law 3.3). */
-  touch(polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
+  touch(polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind, force = REFERENCE_ALLIANCE_FORCE) {
     if (polarity === 'negative') { this.blockAt(p); return; }
     if (this.wonFlag && warm) this.smile = 1;
     if (this.wonFlag || !warm) return;
+    const baseForce = allianceForce(kind, force);
+    if (baseForce <= 0) return;
     if (this.warded() || this.def.guard?.(this.actor, this.ctx)) { this.deps.puff.at(p, false); return; }
     // The touch carries no weapon id here; R2 may pass one later (only a rule's worth reads it).
     const hit: PositiveHit = { x: p.x, y: p.y, z: p.z, cell: -1, actor: this.actor.id, weapon: 'intent', warm };
-    const alliance = this.worth(hit) * (kind === 'explosion' ? POSITIVE_BLAST_ALLIANCE_MULTIPLIER : 1);
+    const alliance = this.worth(hit) * baseForce;
     this.actor.hits = Math.min(this.def.hits, this.actor.hits + alliance);
     this.host.fx('gold', p.x, p.y, p.z, 3);
     this.host.cue('core.gold', p.x, p.y, p.z);
@@ -470,6 +477,14 @@ export class Deity implements DeityApi {
     if (!c) return false;
     const winding = (this.core === 'Attacking' && !this.acted) || !!c.ward?.includes(this.core);
     return winding && this.distanceToPlayer() > c.answer;
+  }
+
+  pinVictory(at: Vec3) {
+    this.victoryAnchor = {...at};
+    const b = this.actor.body;
+    Object.assign(b, at, {vx:0,vy:0,vz:0});
+    const p = this.host.player().eye;
+    this.yaw = Math.atan2(p.x-b.x,p.z-b.z);
   }
 
   private settle(dt: number) {
@@ -553,6 +568,10 @@ export class Deity implements DeityApi {
 
   /** Levitation: a bob and a slow drift round the home. A walking deity (hover null) stays where its files put it. */
   private placeBody(_dt: number) {
+    if (this.wonFlag && this.victoryAnchor) {
+      Object.assign(this.actor.body, this.victoryAnchor, {vx:0,vy:0,vz:0});
+      return;
+    }
     if (!this.anchored || this.def.hover === null) return;
     const a = this.moveClock * DRIFT_RATE;
     const b = this.actor.body;

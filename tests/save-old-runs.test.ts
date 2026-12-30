@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { MAT } from '../src/content/materials';
 import { describe, expect, it } from 'vitest';
 import { decodeSave } from '../src/save/file';
 import { GEN_VERSION } from '../src/core/seed';
@@ -39,6 +40,17 @@ describe('a run of an older generation, read by this build (#1283)', () => {
     expect(s.projections.list).toEqual([]);
     expect(s.wake).toBe('card');
     expect(decodeRunSnapshot(encodeRunSnapshot(s))).toEqual(s);
+  });
+
+  it('maps the old greatest charge to stage four when waking a previous generation', async () => {
+    const old = await oldRun(RICH);
+    old.player.hand = [MAT.stone, MAT.dirt, MAT.brick];
+    old.player.handCharges = [-3, 3, 2];
+    delete old.player.handChargeVersion;
+    const next = migrateRun(old)!;
+    expect(next.player.handCharges).toEqual([-4, 4, 2]);
+    expect(next.player.handChargeVersion).toBe(2);
+    expect(decodeRunSnapshot(encodeRunSnapshot(next))).toEqual(next);
   });
 
   it('remembers the Presence that had taken its leave, and only that one', async () => {

@@ -21,7 +21,7 @@ The desktop scheme. Part of [Input](README.md).
 | drink | G |
 | bomb | E |
 | polarity | F |
-| dash | double-tap a movement key (W A S D or arrows) within 0.25 s; no key of its own |
+| dash | double-tap a movement key (W A S D or arrows) within 0.25 s; hold the second press for airborne travel, release or change direction to stop; no key of its own |
 | run | hold Shift (ShiftLeft or ShiftRight) |
 | crouch | C switches it |
 | choose the active carried item (the next place, throw, drink or feed uses it) | mouse wheel up (previous) and down (next); the number keys 1 to 9 pick a slot; in the inventory, Enter picks the highlighted item |

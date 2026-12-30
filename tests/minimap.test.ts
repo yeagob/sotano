@@ -11,6 +11,7 @@ import {
 import { PALETTE } from '../src/content/palette';
 import { bandOf, GRID, roomOrigin, floorY, levelIndex, ROOM_ID_STRIDE, WORLD_SIZE } from '../src/world/floor';
 import { originOf } from '../src/world/grid';
+import { SPIRIT_MAX } from '../src/sky/types';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -191,6 +192,7 @@ describe('explored rooms stay on the map (trackPlace)', () => {
     const shown: Set<number>[] = [];
     Object.assign(g, {
       realm: 'dungeon', depth: K, maxDepth: K, room: id(0), visited: new Set([id(0)]),
+      spirit: SPIRIT_MAX, fallPracticeLost: null, gate: { busy: false }, restartT: 0, expelT: 0, revealT: -1,
       floors: new Map([[K, f]]), bossRooms: new Map(), roomState: new Map(),
       player: { room: id(0), body: { x: 0, y: Y0, z: 0 } },
       bus: { emit: (_k: string, e: object) => e, clearDeferred() {} },

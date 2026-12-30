@@ -36,8 +36,8 @@ function deityDef(floor: number): DeityDef {
   const model: DeityModel = { body: [], head: [], hw: 0.5, h: 1, progress: () => {} };
   const attack = { telegraph: { tell: 'tell', pose: 'raise', cue: 'core.gate' }, act: () => {} };
   return {
-    animal: 'panda', floor, hits: 24, telegraph: 1, recover: 1, rest: [1, 1, 1], sight: 10, hover: 0, teleport: false,
-    attacks: [{ id: 'a', stage: 0, ...attack }, { id: 'b', stage: 0, ...attack }], ally: { act: 'sit', every: 4, cap: 2 }, knock: 'nudge',
+    animal: 'panda', floor, hits: 360, telegraph: 1, recover: 1, rest: [1, 1, 1], sight: 10, hover: 0, teleport: false,
+    attacks: [{ id: 'a', stage: 0, ...attack }, { id: 'b', stage: 0, ...attack }], ally: { act: 'sit', every: 4, cap: 30 }, knock: 'nudge',
     won: { toast: null, play: () => {} }, model,
   } as unknown as DeityDef;
 }
@@ -86,7 +86,7 @@ describe('the way up opens when its deity is won', () => {
   it('stays closed while its deity is not yet won', () => {
     const realm = newRealm();
     const actor = touchDeity(realm, 1, 23);
-    expect([actor.hits, actor.side]).toEqual([23, 'wild']);
+    expect([actor.hits, actor.side]).toEqual([345, 'wild']);
     expect(cellsOf(realm.set.world, realm, 1).every(m => m === MAT.heartwood)).toBe(true);
   });
 

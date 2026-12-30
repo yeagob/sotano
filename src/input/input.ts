@@ -4,7 +4,7 @@ import {
   type Action, type Device,
 } from './bindings';
 import { enterFullscreen, FullscreenEscape } from './fullscreen';
-import { DoubleFlick, DoubleTap, type DashDir } from './gestures';
+import { DoubleFlick, DoubleTap, type DashDir, type TouchDashHold } from './gestures';
 import { RestartHold } from './restart-hold';
 
 let current: Device = 'keyboard';
@@ -66,6 +66,7 @@ export class Input {
   readonly touchHeld = new Set<Action>();
   readonly touchPressed = new Set<Action>();
   readonly touchMove = { x: 0, y: 0 };
+  touchDashHeld: TouchDashHold | null = null;
   /** Where the last tap on the world landed (screen pixels); `place` aims at it. */
   readonly touchTap = { x: 0, y: 0 };
   /** The touch use button in its hook state (Tender la mano, #1076, TOUCH.md §1.1): the `place` verb's hook on touch,
@@ -186,7 +187,7 @@ export class Input {
       if (this.locked && this.modal) { this.giveBack(); return; }
       this.skipLookEvent = this.locked;
       if (!this.locked) {
-        this.mouse.clear(); this.keys.clear(); this.restartHold.cancel();
+        this.mouse.clear(); this.keys.clear(); this.touchDashHeld = null; this.restartHold.cancel();
         if (!this.expectUnlock) this.engaged = false;
       }
       this.expectUnlock = false;
@@ -244,10 +245,11 @@ export class Input {
     this.engaged = true;
     this.suppress(...BUTTON_ACTIONS);
     this.touchHeld.clear();
+    this.touchDashHeld = null;
   }
 
   private lost() {
-    this.keys.clear(); this.mouse.clear(); this.touchHeld.clear(); this.pressedWhileOpen.clear();
+    this.keys.clear(); this.mouse.clear(); this.touchHeld.clear(); this.touchDashHeld = null; this.pressedWhileOpen.clear();
     this.runLatch = this.crouchLatch = this.stickPushed = false;
     this.touchMove.x = this.touchMove.y = 0;
     this.onBlur?.();
@@ -269,7 +271,7 @@ export class Input {
   release() {
     this.lockAttempt++;
     this.engaged = false;
-    this.mouse.clear(); this.keys.clear(); this.restartHold.cancel();
+    this.mouse.clear(); this.keys.clear(); this.touchDashHeld = null; this.restartHold.cancel();
     if (this.locked) document.exitPointerLock?.();
   }
 

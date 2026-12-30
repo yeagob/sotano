@@ -43,7 +43,7 @@ import { GENERATION_ITEMS, ITEM_BY_ID, ITEMS, RETIRED_ITEM_BY_ID, branchMobility
 import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
 import { SECRETS_ITEM } from '../content/items/bookofsecrets';
 import type { RecipeAccess, RecipeTab } from './recipe-navigation';
-import { AIR, MAT, mat, MATERIALS, isPlaceable } from '../content/materials';
+import { AIR, MAT, mat, MATERIALS, isPlaceable, sameMaterial } from '../content/materials';
 import {
   DEFAULT_AFFINITY, ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemByte, elemDef, elemKind, elemLevel, fluidHeight, isFalling, type ElementDef, type ElementKey,
 } from '../content/elements';
@@ -131,11 +131,11 @@ import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
 import type { BuildFavour } from '../items/build-luck';
 import { CHOICE_MAX_QUALITY, ItemPools, canRerollAny, choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, isHandedOut, isBoundToRun, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
-import { pickFallLoss } from '../items/fall-loss';
+import { fallLoss, pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { CUBE_HIT_SPEED, DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
-import { RAPPORT_MAX_LEVEL, RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportDetonates, rapportFlight, rapportSparkColor, unpackCharge, type ChargeLevel } from '../physics/rapport-charge';
+import { RAPPORT_MAX_LEVEL, RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight, rapportSparkColor, unpackCharge, type ChargeLevel } from '../physics/rapport-charge';
 import { rayBox, raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { castHook, HOOK_RANGE, hookMiss, missPoint, ropeHolds, TIE_Y } from '../physics/grapple';
 import { rightButtonVerb } from '../input/context-button';
@@ -143,7 +143,8 @@ import { GrappleRopeView } from '../render/grapple-rope';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
 import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_REACH, type KairosMark } from './kairos';
 import { worldFrame } from './time-scale';
-import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
+import { BREWS, BULB, brew as labBrew, brewPolarity, isCold, HIT_GAP as LAB_HIT_GAP, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
+import { alembicOutput } from './alembic-output';
 import { legacyPotionSeconds, PotionEffects } from './potion-effects';
 import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
@@ -316,7 +317,7 @@ import { MeditationSky, STAR_DIM } from '../sky/render/meditation-sky';
 import { mixColour } from '../sky/atmosphere';
 import { loadPrefs } from './meditation-view';
 import { SEQUENCE, SEQUENCE_IDS } from '../content/presences/meditations';
-import { SPIRIT_MAX, type Cell as SkyCell, type RealmGateHost, type RealmHost, type RealmKind, type RealmSet, type SkyBounds, type SkyHost, type SkyLayout, type SkyPlayer, type SkyRealmSet, type SkyFx, type SkyWorldApi, type Travel } from '../sky/types';
+import { SPIRIT_MAX, type Cell as SkyCell, type RealmGateHost, type RealmHost, type RealmKind, type RealmSet, type SkyBounds, type SkyHost, type SkyActor, type SkyLayout, type SkyPlayer, type SkyRealmSet, type SkyFx, type SkyWorldApi, type Travel } from '../sky/types';
 import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
@@ -608,6 +609,8 @@ export class Game {
   /** The inactive world's set: the dungeon's while in the sky, the sky's below. Null until the sky is first reached. */
   private stash: RealmSet | null = null;
   private sky: SkyRealm | null = null;
+  private deityVictoryQueue: {actor:SkyActor;name:MessageKey;lines:readonly MessageKey[]}[] = [];
+  private deityVictory: {actor:SkyActor;depart:number} | null = null;
   /** The run's friends by kind (ally-tally.ts), fed from factionChange and the sky's won guardians; never saved. */
   private allies = new AllyTally();
   /** Projection gift identities are not runtime actor IDs, which can change on Continue. */
@@ -680,6 +683,7 @@ export class Game {
   /** The floor the next passage down lands on (SkyHost.sendUnderground), carved when the passage runs. */
   private underground: number | null = null;
   private fallLost = 0;
+  private fallPracticeLost: number | null = null;
   floors = new Map<number, FloorResult>();
   /** The laboratories' alembics, keyed only by the hearth (left) cell (game/alembic.ts). */
   private labs = new Map<number, Alembic>();
@@ -819,6 +823,7 @@ export class Game {
   private intents: Intents;
   private api: HostApi;
   private time = 0;
+  private affirmationNextAt = 0;
   /** Simulation frames run so far, and the frame of the last fluid conversion (one per frame: `convertFluid`). */
   private simFrame = 0;
   private fluidFrame = -1;
@@ -1301,6 +1306,8 @@ export class Game {
     this.leaveSky();
     this.dimensionGiven = false; this.inPortal = false;
     if (this.portalView) { this.dungeonRoot.remove(this.portalView); this.portalView.geometry.dispose(); (this.portalView.material as THREE.Material).dispose(); this.portalView = null; }
+    this.hud.clearSpiritRefill();
+    this.fallLost = 0; this.fallPracticeLost = null;
     this.spirit = SPIRIT_MAX; this.cloudWins=[];this.cloudGifts=[]; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
@@ -1342,6 +1349,7 @@ export class Game {
     reservations.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
     this.pools = new ItemPools(generated.filter(i => this.runItemById.has(i.id)));
     this.pools.importState(reservations.exportState());
+    this.particles.crateOpenings.clear();
     this.chunks?.dispose();
     this.doors?.dispose();
     this.pickups?.dispose();
@@ -1419,6 +1427,7 @@ export class Game {
     this.runId = randomRoot().toString(16).padStart(8, '0');
     if (this.runDebug) this.markDebugCommand();
     this.playStart = this.time;
+    this.affirmationNextAt = this.time;
     this.dw = createDungeonWorld(this.rng, this.dungeon, outerFactory, this.startInputs.finiteExterior === true);
     this.world = this.dw;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
@@ -1828,6 +1837,7 @@ export class Game {
         hand: p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
         // the phase is not saved (Lucid Dream, owner decision #613): a resumed run has no phase
         statuses: [...this.statuses].filter(([id]) => id !== PHASE_STATUS),
+        ...this.affirmationCooldownPart(),
         potions: this.potions.active.map(a => ({ potion: a.potion, rooms: Math.ceil(a.seconds / 60), locks: a.locks, seconds: a.seconds, totalSeconds: a.totalSeconds, ...(a.echo !== undefined ? { echo: a.echo } : {}) })),
       },
       practices: { items: this.inventory.serialize(), memory: this.inventory.memoryState(), pools: this.pools.exportState() },
@@ -2226,6 +2236,7 @@ export class Game {
     this.setBerserk(q.berserk, true);
     this.setBerserkLevel(q.berserk ? berserkLevel(p.layers, true) : 0);
     this.statuses = new Map(q.statuses.filter(([id]) => id !== PHASE_STATUS));
+    this.affirmationNextAt = this.time + (q.affirmationCooldownMs ?? 0) / 1000;
     this.potions.clear();
     for (const a of q.potions) {
       const f: Flask = { potion: a.potion as PotionId };
@@ -2658,7 +2669,6 @@ export class Game {
     // the first-time records of the completion percentage (COMPLETION.md): each kept once, shown on the pause card and the death screen
     const first = 'completion';
     this.bus.on('floorEnter', { priority: 300, source: first, fn: p => this.firstTime('floors', String(p.depth)) });
-    this.bus.on('floorEnter', { priority: 300, source: 'spirit', fn: p => { if (p.depth === FIRST_FLOOR) this.refillSpirit(); } });
     this.bus.on('itemGained', { priority: 300, source: first, fn: p => this.firstTime('practices', p.id) });
     // the Mender's Thread is the Covenant's Thread once the Thread the Mender dropped is picked up (thread.ts)
     this.bus.on('itemGained', { priority: 300, source: 'covenant', fn: p => { if (gainKeepsThread(p.id, this.threadDropped)) this.keepCovenantPiece('mender'); } });
@@ -2854,7 +2864,7 @@ export class Game {
    * the walls and the passage settled (ACHIEVEMENTS §4). One card at a time; the next waits for the player to confirm it.
    */
   private showAchievement(ctx: string) {
-    if (ctx !== 'play' || this.keeper.pending === 0 || !this.keeper.live || this.hud.achievementOpen || this.rite.active) return;
+    if (this.deityVictory || this.deityVictoryQueue?.length || ctx !== 'play' || this.keeper.pending === 0 || !this.keeper.live || this.hud.achievementOpen || this.rite.active) return;
     if (this.transitioning || this.gate.busy || this.restartT > 0 || this.revealT >= 0) return;
     const rs = this.roomState.get(this.room);
     if (rs?.sealed && !rs.cleared) return;
@@ -3530,7 +3540,8 @@ export class Game {
       expel: () => this.expelFromSun(),
       toast: (key, params) => this.hud.toast(key, params),
       card: (name, lines) => this.hud.presenceCard(name, lines),
-      bar: b => this.hud.deityBar(b ? { name: t('sky.allianceProgress', { name: t(b.name), hits: b.hits, target: b.target }), ratio: b.hits / b.target } : null),
+      victory: (actor, name, lines) => this.deityVictoryQueue.push({actor,name,lines}),
+      bar: b => this.hud.deityBar(b ? { name: t('sky.allianceProgress', { name: t(b.name), hits: Math.floor(b.hits), target: b.target }), ratio: b.hits / b.target } : null),
       place: key => this.hud.placeLabel(key),
       meetFloor: animal => this.meetSkyFloor(animal),
       gift: (itemId, x, y, z, stationary) => {
@@ -3593,35 +3604,72 @@ export class Game {
   }
 
   private sendUnderground(floors: readonly number[], rng: Rng): boolean {
-    if (!floors.length || this.gate.busy) return false;
+    if (!floors.length || this.gate.busy || this.fallPracticeLost != null) return false;
     this.underground = floors[rng.int(0, floors.length - 1)];
-    this.fallLost = this.loseHalf(rng);
+    const lost = this.loseHalf(rng);
+    this.fallLost = lost.total; this.fallPracticeLost = lost.practices;
     this.gate.start({ to: 'dungeon', at: this.skyBounds().crown, float: true });
     return true;
   }
 
-  private loseHalf(rng: Rng): number {
+  private loseHalf(rng: Rng): { total: number; practices: number } {
     const p = this.player;
-    const units: FallUnit[] = [
-      // a promised piece and a guardian's practice (a sky gift, issue #387) are never taken
-      ...this.inventory.items.filter(i => !isBoundToRun(i.def) && !isSkyGift(i.def)).map((i): FallUnit => ({ kind: 'item', id: i.def.id })),
+    const practices: FallUnit[] = this.inventory.items.filter(i => !isBoundToRun(i.def) && !isSkyGift(i.def)).map(i => ({ kind: 'item', id: i.def.id }));
+    const other: FallUnit[] = [
       ...Array.from({ length: p.keys }, (): FallUnit => ({ kind: 'key' })),
       ...Array.from({ length: p.bombs }, (): FallUnit => ({ kind: 'bomb' })),
       ...p.hand.map((_, at): FallUnit => ({ kind: 'hand', at })),
     ];
-    const taken = pickFallLoss(units, rng);
+    const lostPractices = pickFallLoss(practices, rng);
+    const taken = [...lostPractices, ...pickFallLoss(other, rng, fallLoss(practices.length + other.length) - lostPractices.length)];
     const hands: number[] = [];
+    let actual = 0, actualPractices = 0;
     for (const u of taken) {
-      if (u.kind === 'item') { if (this.loseItem(u.id) && !this.inventory.items.some(i => i.def.id === u.id)) this.pools.giveBack(u.id); }
-      else if (u.kind === 'key') p.keys--;
-      else if (u.kind === 'bomb') p.bombs--;
+      if (u.kind === 'item') {
+        if (this.loseItem(u.id)) {
+          actual++; actualPractices++;
+          if (!this.inventory.items.some(i => i.def.id === u.id)) this.pools.giveBack(u.id);
+        }
+      }
+      else if (u.kind === 'key') { p.keys--; actual++; }
+      else if (u.kind === 'bomb') { p.bombs--; actual++; }
       else hands.push(u.at);
     }
-    for (const i of hands.sort((a, b) => b - a)) p.removeAt(i);
-    return taken.length;
+    for (const i of hands.sort((a, b) => b - a)) { p.removeAt(i); actual++; }
+    return { total: actual, practices: actualPractices };
+  }
+
+  private announceSpiritFall(room: RoomInfo | null) {
+    if (this.fallPracticeLost == null || !this.isInRootsRoom(room)) return;
+    const other = this.fallLost - this.fallPracticeLost;
+    if (this.fallPracticeLost > 0) this.hud.toast(other > 0 ? 'toast.spiritFallPracticesAndOther' : 'toast.spiritFallPractices', { n: this.fallPracticeLost, other, count: other });
+    else this.hud.toast(this.fallLost > 0 ? 'toast.spiritFallOther' : 'toast.spiritFallNothing', { n: this.fallLost });
+    this.fallLost = 0; this.fallPracticeLost = null;
   }
 
   refillSpirit() { this.spirit = SPIRIT_MAX; }
+
+  private isInRootsRoom(room: RoomInfo | null): boolean {
+    if (this.realm !== 'dungeon' || this.world !== this.dw ||
+        this.sandbox || this.backdropOnly || this.dimension || this.returning || this.transitioning || this.player.dead) return false;
+    const b = this.player.body, feet = b.y + 0.1;
+    return room?.floor === FIRST_FLOOR && bandOf(feet) === FIRST_FLOOR &&
+        feet >= room.y0 && feet < room.y0 + room.height && inRoomSpace(room, b.x, b.z);
+  }
+
+  private rechargeSpiritAtRoots(room: RoomInfo | null) {
+    if (this.spirit >= SPIRIT_MAX || !this.isInRootsRoom(room)) return;
+    const from = this.spirit;
+    this.spirit = SPIRIT_MAX;
+    this.hud.showSpiritRefill(from);
+    if (!prefersReducedMotion()) {
+      const eye = this.player.eye, aim = this.player.forward;
+      this.particles.burst(eye.x + aim.x * 1.2, eye.y + aim.y * 1.2, eye.z + aim.z * 1.2, pal('light.gold'), 16, 0.85, 0.05, true);
+    }
+    const eye = this.player.eye;
+    playSkyCue('core.shimmer', eye.x, eye.y, eye.z);
+    this.runSave?.request();
+  }
 
   /**
    * `?test` (debug/test-bench.ts): stands the player in floor k's start room, skipping the floors and tolls above it.
@@ -3712,6 +3760,7 @@ export class Game {
 
   /** The gate's passage, at full black: the world is swapped, then the player is placed in the new one. */
   private passRealm(t: Travel) {
+    this.cancelDeityVictory();
     if (t.to === this.realm) { this.placeWithin(t); return; }
     const incoming = t.to === 'sky' ? this.skyRealm().set : this.stash!;
     this.stash = swapRealm(this.realmHost(), incoming, this.dungeonRoot, this.skyRoot);
@@ -3729,9 +3778,11 @@ export class Game {
     // the sky's deck and halls have their round map (roundMap); the HUD hides the map on Totality's platforms
     this.hud.setMinimap(true);
     // the HUD names this place again on the next frame (updateLoop writes the zone label when it differs)
-    if (t.to === 'dungeon') this.zone = 'sky';
-    if (!this.waking) this.hud.toast(t.to === 'sky' ? 'toast.skyEnter' : !fell ? 'toast.skyLeave' : this.fallLost ? 'toast.spiritFall' : 'toast.spiritFallNothing');
-    this.fallLost = 0;
+    if (t.to === 'dungeon') { this.zone = 'sky'; this.runSave?.request(); }
+    if (!this.waking) {
+      if (t.to === 'sky') this.hud.toast('toast.skyEnter');
+      else if (!fell) this.hud.toast('toast.skyLeave');
+    }
     sfx3.rumble();
   }
 
@@ -3755,6 +3806,7 @@ export class Game {
 
   /** A new run starts in the dungeon: the gate stops, the sky is set aside and its set disposed (SKY.md §2.1). */
   private leaveSky() {
+    this.cancelDeityVictory();
     this.gate.cancel();
     // a run from the dungeon shows its minimap (passRealm hides it in the sky); begin() comes here too
     this.hud.setMinimap(true);
@@ -5825,7 +5877,7 @@ export class Game {
    * repeat ticks of a beam (only a creature's growth reads it).
    */
   private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean, fromAlly?: true, from?: { x: number; y: number; z: number }): boolean {
-    if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind, from); return true; }
+    if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind, from, damage); return true; }
     const e = this.enemies.get(id);
     if (!e) return false;
     // One sustained negative beam stroke counts as one impact on a being, never three frame ticks.
@@ -6656,7 +6708,7 @@ export class Game {
   // ───────────────────────── blocks ─────────────────────────
 
   /** Damages a block through the shared pipeline (`amount` is block damage, before armor). Returns true if it breaks. */
-  damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }): boolean {
+  damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }, crateOpening = false): boolean {
     if(this.egoBlocks)return this.damageEgoBlock(x,y,z,amount,kind,source,debris,face);
     const id = this.world.get(x, y, z);
     // the mountains outside the array are a formula with exceptions: every block of the surface's soil breaks (issues #10, #330)
@@ -6674,7 +6726,7 @@ export class Game {
       holeMarksOf(this.world).playerWrote(key);
       return false;
     }
-    return this.breakBlock(x, y, z, kind, source, debris, face);
+    return this.breakBlock(x, y, z, kind, source, debris, face, crateOpening);
   }
 
   /** `debris = false` starts the event with no loose cube (hooks may still ask for one). */
@@ -6682,30 +6734,38 @@ export class Game {
     return this.world.damageKey?.(x, y, z) ?? this.world.idx(x, y, z);
   }
 
-  breakBlock(x: number, y: number, z: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }): boolean {
+  breakBlock(x: number, y: number, z: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }, crateOpening = false): boolean {
     if(this.egoBlocks)return this.breakEgoBlock(x,y,z,kind,source,debris,face);
     if (!this.world.inside(x, y, z) && !this.world.breakable?.(x, y, z)) return false;
     const id = this.world.get(x, y, z);
-    const ev = this.bus.emit('blockBreak', { x, y, z, material: id, kind, source, spawnDebris: debris, face });
+    if (id === AIR) return false;
+    const crate = sameMaterial(id, MAT.crate);
+    const opening = crate && crateOpening && kind === 'intent';
+    const ev = this.bus.emit('blockBreak', { x, y, z, material: id, kind, source, spawnDebris: debris && !crate, face, ...(opening ? { opening: true } : {}) });
     if (ev.cancelled) return false;
+    if (opening) this.noteBreakFx(this.particles.crateOpen(this.world, x, y, z, id, this.chunks.material, face));
     this.world.set(x, y, z, AIR);
     this.chunks.remeshNow(this.world.keysAround?.(x, y, z) ?? []);
     this.debris.wake(x, y, z);
-    if (this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 10, 3.5, 0.09));
-    if (ev.spawnDebris) {
+    if (!opening && this.breakFx++ < BREAK_FX_PER_FRAME) this.noteBreakFx(crate && kind !== 'fire'
+      ? this.particles.crateShatter(x + 0.5, y + 0.5, z + 0.5, mat(id).colors)
+      : this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 10, 3.5, 0.09));
+    if (ev.spawnDebris && !crate) {
       // launch direction is cosmetic (variable dt means debris never replays anyway)
       const i = this.debris.spawn(id, x + 0.5, y + 0.5, z + 0.5, fx.spread(1.6), fx.range(1, 2.8), fx.spread(1.6));
       if (this.below && this.world === this.dw && isPlaceable(id)) this.debris.dislodgedFrom.set(i, [x, y, z]);
       // rubble a projection breaks loose does not hurt it (a charging boss must not beat itself)
       if (source.startsWith('enemy:')) this.shed(i);
     }
-    if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.break(Math.min(3, mat(id).tier));
+    if (this.breakSfx++ < BREAK_SFX_PER_FRAME) {
+      if (opening) sfx.mend(); else sfx.break(Math.min(3, mat(id).tier));
+    }
     // dungeon only: no loot and no floor activation in the sky (SKY.md §2.5a)
     if (this.below) {
       this.digFall(x, y, z);
       this.tunnels.dig(x, y, z);
       // what burns away leaves nothing, not even loot an item would add (no burning loot farms)
-      if (kind !== 'fire' && id !== MAT.affirmedcrate) this.rollLoot(x, y, z, id, source);
+      if (kind !== 'fire' && id !== MAT.affirmedcrate) this.rollLoot(x, y, z, id, source, opening);
       // digging into the next floor's band activates it
       if (depthOf(y) > this.maxDepth) this.activate(depthOf(y));
     }
@@ -6718,7 +6778,7 @@ export class Game {
    * a heart or a small bomb (issue #6, `rollCrate`; its chance is the floor's, issue #48). The `blockLoot` event fires with those drops,
    * so an item can add more.
    */
-  private rollLoot(x: number, y: number, z: number, material: number, source: string) {
+  private rollLoot(x: number, y: number, z: number, material: number, source: string, opening = false) {
     const drops: PickupKind[] = [];
     let potion: PotionId | null = null;
     if (material === MAT.crate) {
@@ -6733,11 +6793,23 @@ export class Game {
       potion = reward.potion;
     }
     const ev = this.bus.emit('blockLoot', { x, y, z, material, source, drops });
-    this.ejectRewards(ev.drops.map(k => this.pickups.add(k, x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4)), 2.6, 3.5);
-    for (const k of ev.drops) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, PICKUP_FX[k], 14, 2.5, 0.07);
-    if (potion) {
-      this.ejectReward(this.pickups.add('flask', x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4, { potion }), 2.6, 3.5);
-      this.particles.burst(x + 0.5, y + 0.5, z + 0.5, pal('light.gold'), 14, 2.5, 0.07);
+    if (opening) {
+      const low = this.world.solid(x, y + 1, z);
+      const mouth = y + (low ? 0.35 : 0.6);
+      const rewards = ev.drops.map(k => this.pickups.add(k, x + 0.5, mouth, z + 0.5, this.room, null, 0.6));
+      if (potion) rewards.push(this.pickups.add('flask', x + 0.5, mouth, z + 0.5, this.room, null, 0.6, { potion }));
+      this.ejectRewards(rewards, 1.5 / 0.68, low ? 3.2 : 6.5);
+      if (rewards.length) {
+        this.particles.burst(x + 0.5, mouth, z + 0.5, pal('light.gold'), 10, 2.5, 0.07);
+        sfx3.spit();
+      }
+    } else {
+      this.ejectRewards(ev.drops.map(k => this.pickups.add(k, x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4)), 2.6, 3.5);
+      for (const k of ev.drops) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, PICKUP_FX[k], 14, 2.5, 0.07);
+      if (potion) {
+        this.ejectReward(this.pickups.add('flask', x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4, { potion }), 2.6, 3.5);
+        this.particles.burst(x + 0.5, y + 0.5, z + 0.5, pal('light.gold'), 14, 2.5, 0.07);
+      }
     }
   }
 
@@ -6822,7 +6894,6 @@ export class Game {
     return this.realm === 'sky' && !!this.sky?.positiveHitsBlock({ x, y, z, cell: this.world.idx(x, y, z), actor: -1, weapon, warm: true });
   }
 
-  /** A positive intention mends a damaged block and never breaks one; a negative one damages it. */
   private readWallPanel(canvas: HTMLCanvasElement) {
     this.input.modal = true;
     this.input.unlockFor();
@@ -6856,6 +6927,11 @@ export class Game {
     if (polarity === 'negative' && this.photoBlocks.some(([x, y, z]) => x === hit.x && y === hit.y && z === hit.z)) return false;
     if (polarity === 'positive') {
       if (this.skyPositiveBlock(hit.x, hit.y, hit.z, 'intent')) return true;
+      if (sameMaterial(id, MAT.crate)) {
+        const opened = this.damageBlock(hit.x, hit.y, hit.z, mining, 'intent', 'intent', false, { x: hit.nx, y: hit.ny, z: hit.nz }, true);
+        if (!opened && this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.mend();
+        return opened;
+      }
       const block = this.world.idx(hit.x, hit.y, hit.z);
       const device = activeDevice();
       if (this.repairBlock(hit.x, hit.y, hit.z, mining)) this.polarityHint.mended();
@@ -6902,7 +6978,20 @@ export class Game {
   /** An item places one copy of a block (Affirmation) into an empty cell of the player's room. Only interior
    *  room space (never a wall, a door or a doorway), no body in the cell, no element on it, and only materials
    *  isPlaceable allows. It writes the world as the player's placement does, but emits no blockPlace or blockPlaced. */
-  private placeItemBlock(x: number, y: number, z: number, m: number, _source: string): boolean {
+  private placeItemBlock(x: number, y: number, z: number, m: number, source: string): boolean {
+    const affirmation = source === 'affirmation';
+    if (affirmation && this.time + 1e-9 < this.affirmationNextAt) return false;
+    const placed = this.tryPlaceItemBlock(x, y, z, m, source);
+    if (placed && affirmation) this.affirmationNextAt = this.time + 1;
+    return placed;
+  }
+
+  private affirmationCooldownPart(): { affirmationCooldownMs?: number } {
+    const ms = Math.min(1000, Math.ceil((this.affirmationNextAt - this.time) * 1000 - 1e-6));
+    return ms > 0 ? { affirmationCooldownMs: ms } : {};
+  }
+
+  private tryPlaceItemBlock(x: number, y: number, z: number, m: number, _source: string): boolean {
     // Preserve copied crates as an explicit material through world edits, debris and saves.
     if (_source === 'affirmation' && m === MAT.crate) m = MAT.affirmedcrate;
     if(this.egoBlocks){
@@ -7213,12 +7302,13 @@ export class Game {
   private hitCube(i: number, vx: number, vy: number, vz: number, polarity: Polarity, seen?: Set<number>) {
     const d = this.debris, i3 = i * 3;
     if (!d.isAlive(i)) return;
-    if ((polarity === 'negative' || this.inventory?.has('rapport')) && this.tryChargeCube(i, polarity, seen)) return;
+    if ((polarity === 'negative' || this.inventory?.has('rapport') || d.rapportLevel(i) === RAPPORT_MAX_LEVEL) && this.tryChargeCube(i, polarity, seen)) return;
     if (polarity === 'positive' && !d.isBomb(i)) { this.mendCube(i, vx, vy, vz); return; }
     if (!d.hit(i, vx, vy, vz)) return;
     const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], m = d.material[i];
     d.remove(i);
-    this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
+    if (sameMaterial(m, MAT.crate)) this.particles.crateShatter(x, y, z, mat(m).colors);
+    else this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
     sfx.break(Math.min(3, mat(m).tier));
   }
 
@@ -7307,8 +7397,14 @@ export class Game {
 
   private tryChargeCube(i: number, polarity: Polarity, seen?: Set<number>): boolean {
     const d = this.debris;
-    if (d.isBomb(i) || !isPlaceable(d.material[i]) || d.tags[i]?.size) return false;
+    if (d.isBomb(i) || !isPlaceable(d.material[i])) return false;
     if (seen?.has(i)) return true;
+    if (d.rapportLevel(i) === RAPPORT_MAX_LEVEL) {
+      seen?.add(i);
+      d.rapport.delete(i);
+      return false;
+    }
+    if (d.tags[i]?.size) return false;
     if (!this.bus.emit('looseCubeHit', { cube: i, material: d.material[i], chargeInstead: false }).chargeInstead) return false;
     seen?.add(i);
     this.chargeRapportCube(i, polarity);
@@ -7318,9 +7414,7 @@ export class Game {
   private chargeRapportCube(i: number, polarity: Polarity) {
     const d = this.debris, i3 = i * 3;
     const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2];
-    const previous = d.rapport.get(i);
-    // Opposite hits start their own charge at stage one: no mixed shortcut to either blast.
-    const level = previous?.polarity === polarity ? previous.level : 0;
+    const level = d.rapportLevel(i);
     const next = Math.min(RAPPORT_MAX_LEVEL, level + 1) as ChargeLevel;
     d.setRapportCharge(i, next, polarity);
     this.rapportSparks(x, y, z, next, polarity);
@@ -7337,7 +7431,7 @@ export class Game {
   }
 
   private rapportSparks(x: number, y: number, z: number, level: ChargeLevel, polarity: Polarity) {
-    this.particles.burst(x, y, z, pal(rapportSparkColor(polarity)), [5, 11, 17][level - 1], [1.9, 3.2, 4][level - 1], [0.06, 0.075, 0.085][level - 1]);
+    this.particles.burst(x, y, z, pal(rapportSparkColor(polarity)), [5, 11, 14, 17][level - 1], [1.9, 3.2, 3.6, 4][level - 1], [0.06, 0.075, 0.08, 0.085][level - 1]);
     if (level > 1) this.particles.burst(x, y, z, pal(polarity === 'positive' ? 'outer.hint.highlight' : 'light.gold'), 4, 2.2, 0.06);
   }
 
@@ -7348,7 +7442,7 @@ export class Game {
       const i3 = i * 3, x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2];
       if ((charge.nextSpark -= dt) <= 0) {
         this.rapportSparks(x, y, z, charge.level, charge.polarity);
-        charge.nextSpark = [0.30, 0.18, 0.12][charge.level - 1];
+        charge.nextSpark = [0.30, 0.18, 0.15, 0.12][charge.level - 1];
       }
       if (!charge.flying) continue;
       charge.nextPulse -= dt;
@@ -7427,13 +7521,14 @@ export class Game {
         // only a cube coming at the body hits it: one the projection itself shoves or runs through
         // flies away from it, however fast (a charging boss must not be beaten by its own rubble)
         const nx = b.x - cx, ny = b.y + b.h / 2 - cy, nz = b.z - cz, nl = Math.hypot(nx, ny, nz) || 1;
-        if ((vx * nx + vy * ny + vz * nz) / nl < CUBE_HIT_SPEED) continue;
+        const impact = (vx * nx + vy * ny + vz * nz) / nl;
+        if (impact < CUBE_HIT_SPEED) continue;
         const dmg = cubeDamage(d.material[i], speed);
         const l = Math.hypot(vx, vz) || 1;
         const thrown = d.thrown[i] === 1;
         const hit = this.damageActor(e, dmg, 'kick', 'cube', this.player.id, vx / l, vz / l);
         if (thrown && hit && e.alive) this.throwKnock(e, cx, cz, vx, vz, speed);
-        if (rapportDetonates(d.rapportLevel(i), speed, speed) && this.detonateRapportCube(i)) continue;
+        if (d.rapportCanDetonate(i, speed, impact) && this.detonateRapportCube(i)) continue;
         d.launch(i, -vx * 0.25 + fx.spread(1), Math.abs(vy) * 0.3 + 1.5, -vz * 0.25 + fx.spread(1));
         this.particles.burst(cx, cy, cz, mat(d.material[i]).colors[0], 8, 2.5, 0.07);
         sfx.kick();
@@ -7454,7 +7549,8 @@ export class Game {
       return;
     }
     d.remove(t);
-    this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
+    if (sameMaterial(m, MAT.crate)) this.particles.crateShatter(x, y, z, mat(m).colors);
+    else this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
     sfx.break(Math.min(3, mat(m).tier));
   }
 
@@ -7738,7 +7834,7 @@ export class Game {
     const p = this.player;
     // a pause, a death or any screen that holds the world ends the push at once: the dash's clock stops with the
     // world, so the view would stay widened; the dash itself (its way, its invulnerability) is untouched
-    if (!running) p.endDashFeel();
+    if (!running) p.endDashFeel(this.input);
     const want = this.viewFov() + dashFovKick(p.dashAge, p.dashDir, prefersReducedMotion()) + (running ? this.tierFour.fov : 0);
     if (Math.abs(this.camera.fov - want) < 1e-3) return;
     this.camera.fov = want;
@@ -8383,13 +8479,24 @@ export class Game {
     x = this.labAnchorX(x, y, z);
     const a = this.labs.get(this.stationKey(x, y, z));
     if (!a) return;
+    const wantsBrew=!isCold(a) && a.cool<=0 && a.bulb.length>0 && brewPolarity(a.bulb)===polarity;
+    const output=wantsBrew?alembicOutput(x,y,z,this.player.body,{
+      solid:(px,py,pz)=>this.solid(px,py,pz),
+      element:(px,py,pz)=>this.elementAt(px+.5,py+.01,pz+.5)!==null,
+    }):null;
+    if (wantsBrew && !output) {
+      a.cool=LAB_HIT_GAP;
+      sfx.denied();
+      this.hud.toast('lab.blockedOutput');
+      return;
+    }
     const { result: r, flask } = labBrew(a, polarity, this.bus, x, y, z);
     devlog.line(`alembic ${cell(x, y, z)}: intention ${polarity} -> ${r}${flask ? ` (${flask.potion}${flask.echo ? ` ${flask.echo}` : ''})` : ''}`);
-    if (r === 'brew' && flask) {
+    if (r === 'brew' && flask && output) {
       this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('light.gold'), 30, 3, 0.07);
       sfx3.reveal();
-      // the brewed flask is left on the alembic; it is held up in both hands only when taken out (the pickup hold); the toast names it (lab.brewed)
-      this.pickups.add('flask', x + 1.5, y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
+      const pickup=this.pickups.add('flask',output.x,output.y,output.z,this.room,null,PART_DROP_DELAY,flask);
+      this.pickups.launch(pickup,output.vx,2.1,output.vz);
       if (a.unlimited) this.hud.toastDrinkHint('lab.brewedUnlimited', { name: flaskName(flask) });
       else this.hud.toastDrinkHint('lab.brewed', { name: flaskName(flask), left: BREWS - a.brews, total: BREWS });
     } else if (r === 'needs-positive' || r === 'needs-negative') {
@@ -10988,7 +11095,6 @@ export class Game {
     if (this.falling && b.y <= floorY(LAST_FLOOR)) this.falling = false;
     const raw = bandOf(b.y);
     this.noteSurfaceArrival(raw);
-    if (raw === FIRST_FLOOR && this.rawBand !== FIRST_FLOOR) this.refillSpirit();
     this.rawBand = raw;
     // the story of the giant tree the body is in, above the surface: its canopy is the crown (ACHIEVEMENTS §1)
     if (raw === SURFACE && this.tree) {
@@ -11005,6 +11111,7 @@ export class Game {
     // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
     for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
     const r = this.placeRoom(b);
+    this.rechargeSpiritAtRoots(r);
     if (r && r.id !== this.room) {
       // allies come through the door with the player, inside one floor only (issue #327)
       const from = this.rooms.get(this.room);
@@ -11049,6 +11156,7 @@ export class Game {
     // the room the projections read as the player's ends the frame as the game's room, even when the early read in
     // simulate (playerRoom) saw the body in a room it was pushed out of later in the same frame (issue #471)
     this.player.room = this.room;
+    this.announceSpiritFall(r);
   }
 
   /** The room the body's feet stand in, as trackPlace counts it: a boss room's cell holds the whole height band,
@@ -11543,6 +11651,62 @@ export class Game {
     this.hands.camera.aspect = w / h; this.hands.camera.updateProjectionMatrix();
   }
 
+  private cancelDeityVictory() {
+    const active=this.deityVictory;
+    if (this.deityVictoryQueue) this.deityVictoryQueue.length=0;
+    this.deityVictory=null;
+    if (!active) return;
+    this.sky?.creatures.finishVictory(active.actor);
+    this.hud.dismissBanner();
+    this.input.modal=false;
+    this.input.swallowPresses();
+  }
+
+  private deityVictoryFrame(dt:number,playing:boolean) {
+    if (!this.inSky || !this.sky || this.player.dead || this.gate.busy || this.transitioning || this.restartT>0) {
+      this.cancelDeityVictory();
+      return;
+    }
+    const active=this.deityVictory;
+    if (active) {
+      if (!playing || this.paused || this.hud.screenOpen || this.hud.newsOpen) return;
+      if (!this.hud.bannerOpen && active.depart<0) active.depart=0;
+      if (active.depart>=0) {
+        active.depart+=dt;
+        const span=prefersReducedMotion()?0:.65;
+        this.sky.creatures.presentVictory(active.actor,dt,span?Math.max(.03,1-active.depart/span):.03);
+        if (active.depart>=span) {
+          this.sky.creatures.finishVictory(active.actor);
+          this.deityVictory=null;
+          this.input.modal=false;
+          this.input.swallowPresses();
+        }
+      } else this.sky.creatures.presentVictory(active.actor,dt);
+      this.particles.update(dt,this.camera.position);
+      return;
+    }
+    if (!playing || this.paused || this.hud.bannerOpen || this.hud.screenOpen || this.hud.newsOpen ||
+      this.hud.tollOpen || this.hud.sanctuaryOpen || this.input.modal || this.rite.active || this.waking) return;
+    const queued=this.deityVictoryQueue.shift();
+    if (!queued) return;
+    this.deityVictory={actor:queued.actor,depart:-1};
+    this.input.modal=true;
+    this.input.unlockFor();
+    this.input.swallowPresses();
+    this.touch.clear();
+    this.hud.deityBar(null);
+    const at=this.sky.creatures.beginVictory(queued.actor);
+    if (at) {
+      const eye=this.player.eye, dx=at.x-eye.x, dy=at.y-eye.y, dz=at.z-eye.z;
+      const offset=Math.atan(Math.tan(this.camera.fov*Math.PI/360)*this.camera.aspect*.4);
+      this.player.yaw=Math.atan2(-dx,-dz)+offset;
+      this.player.pitch=Math.atan2(dy,Math.hypot(dx,dz));
+    }
+    this.hud.presenceCard(queued.name,queued.lines,undefined,undefined,()=>{
+      if (this.deityVictory?.actor===queued.actor) this.deityVictory.depart=0;
+    },false,true);
+  }
+
   frame(dt: number) {
     if (this.realmFrame()) {
       this.input.keyboardRestartProgress(false);
@@ -11565,7 +11729,10 @@ export class Game {
     }
     this.deadT = this.player.dead ? this.deadT + dt : 0;
     const playing = inp.playing || this.simulateUnlocked;
-    const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
+    const deityWasActive=!!this.deityVictory;
+    this.deityVictoryFrame(presentationDt,playing);
+    const deityHeld=deityWasActive || !!this.deityVictory;
+    const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen || deityHeld ? 'prompt' : 'play';
     if(ctx==='play') this.updateEgoJournal(dt);
     // the press that closed the practice card on its release is the card's: its actions wait until it is up, so the
     // click (a mouse press, or a touch tap that came with it) fires nothing in the play that follows (#552)
@@ -11593,7 +11760,7 @@ export class Game {
     if ((photoBy === 'keyboard' && ctx === 'play') || (photoBy === 'gamepad' && ctx === 'paused')) this.act('photo');
     else if (ctx === 'paused' && inp.hitBy('confirm') === 'gamepad') this.hud.menu.activate();
     else if (ctx === 'paused' && inp.hitBy('pause') === 'gamepad' && this.hud.menu.started) this.act('resume');
-    else if (ctx === 'play' && inp.hit('pause')) inp.release();
+    else if ((ctx === 'play' || deityHeld && ctx === 'prompt') && inp.hit('pause')) inp.release();
     this.autosave(dt, ctx);
     if (this.expelT > 0) {
       this.expelT -= dt;
@@ -11651,7 +11818,7 @@ export class Game {
       // (hud.practiceRelease)
       this.hud.confirmBanner();
       inp.suppressPressedInputs();
-    } else if (ctx === 'prompt' && !this.hud.practiceOpen && inp.hit('confirm')) {
+    } else if (ctx === 'prompt' && !this.hud.practiceOpen && (inp.hit('confirm') || !!this.deityVictory && inp.hit('jump'))) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {
@@ -11716,7 +11883,7 @@ export class Game {
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
     // the sandbox moves in fixed steps, one per frame, so a session can be replayed
     if (this.rite.active) this.guard('simulate', () => this.riteFrame(dt));
-    else if (running && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
+    else if (running && !deityHeld && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
     // Walk Slowly: the sound follows the slowed world; menus, pauses and Kairos's stop sound as they always did
     setWorldTimeScale(running && !this.paused && !this.kairos.stopped ? this.timeScale : 1);
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
@@ -11814,7 +11981,7 @@ export class Game {
         sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
         seed: this.rng.root, generation: this.rng.genVersion, walkway: this.cornerAscent(),
       }, (x, y, z) => this.dw.solid(x, y, z));
-      this.outerSightlines.show(e, p.yaw, this.time);
+      this.outerSightlines.show(e, p.yaw, this.time, this.chunks, inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : visibleY0);
     } else this.outerSightlines?.hide();
 
     // fog: dark dungeon below, sky above; the element your eyes are in closes it in
@@ -11870,7 +12037,7 @@ export class Game {
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
       this.renderer.clearDepth();
-      if (!this.photo && !rite && !this.dream && !this.morning) this.renderer.render(this.hands.scene, this.hands.camera);
+      if (!this.photo && !rite && !this.dream && !this.morning && !this.deityVictory) this.renderer.render(this.hands.scene, this.hands.camera);
     }
     this.takePendingPhoto();
     return true;
@@ -12251,8 +12418,10 @@ export class Game {
     }
     if(this.egoWorld)checkpoint.edits=this.egoWorld.snapshotEdits();
     const p=this.player;
-    return { ...base, egoJournal:this.egoJournalPart(), player: { ...base.player, hp:p.hp, bombs:p.bombs, blood:p.blood ? {t:p.blood.t} : null,
-      layers:p.layers.map(l=>({...l})), hand:p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot:p.activeSlot, polarity:this.polarity },
+    const { affirmationCooldownMs: _previousCooldown, ...basePlayer } = base.player;
+    return { ...base, egoJournal:this.egoJournalPart(), player: { ...basePlayer, hp:p.hp, bombs:p.bombs, blood:p.blood ? {t:p.blood.t} : null,
+      layers:p.layers.map(l=>({...l})), hand:p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot:p.activeSlot, polarity:this.polarity,
+      ...this.affirmationCooldownPart() },
       header: { ...base.header, savedAt: now, floor: 10 }, ego: checkpoint };
 
   }
@@ -12779,14 +12948,18 @@ export class Game {
     if(!cave||this.egoEncounter?.phase!=='approach'||!cave.world.breakable(x,y,z))return false;
     const w=cave.world,id=w.get(x,y,z);
     return this.withEgoBlocks(()=>{
-      const ev=this.bus.emit('blockBreak',{x,y,z,material:id,kind,source,spawnDebris:debris,face});
+      const crate=sameMaterial(id,MAT.crate);
+      const ev=this.bus.emit('blockBreak',{x,y,z,material:id,kind,source,spawnDebris:debris&&!crate,face});
       if(ev.cancelled||!w.set(x,y,z,AIR))return false;
       cave.debris.wake(x,y,z);
-      if(ev.spawnDebris){
+      if(ev.spawnDebris&&!crate){
         const i=cave.debris.spawn(id,x+.5,y+.5,z+.5,fx.spread(1.6),fx.range(1,2.8),fx.spread(1.6));
         if(source.startsWith('enemy:'))this.shed(i);
       }
-      if(this.breakFx++<BREAK_FX_PER_FRAME)this.egoFeedback?.particles.burst(x+.5,y+.5,z+.5,mat(id).colors[0],10,3.5,.09);
+      if(this.breakFx++<BREAK_FX_PER_FRAME){
+        if(crate&&kind!=='fire')this.egoFeedback?.particles.crateShatter(x+.5,y+.5,z+.5,mat(id).colors);
+        else this.egoFeedback?.particles.burst(x+.5,y+.5,z+.5,mat(id).colors[0],10,3.5,.09);
+      }
       if(this.breakSfx++<BREAK_SFX_PER_FRAME)sfx.break(Math.min(3,mat(id).tier));
       return true;
     });
@@ -13135,6 +13308,13 @@ export class Game {
   }
 
   act(act: string) {
+    if (act==='deity-continue') {
+      if (this.deityVictory && this.hud.deityCardOpen) {
+        this.hud.confirmBanner();
+        this.input.swallowPresses();
+      }
+      return;
+    }
     const ui = uiCueFor(act);
     if (ui) sfxUi.play(ui);
     if (act === 'book-download') { if (this.keeper.completion.percent >= 100) downloadRootsBook(); return; }
