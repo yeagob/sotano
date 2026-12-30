@@ -9,7 +9,7 @@ import { CREATURE_BY_ID } from '../content/creatures';
 import { buildModel } from '../entities/enemies';
 import { prismaDesign } from '../content/prisma';
 import { finishPrismaView } from './prisma-conversion';
-import { prefersReducedMotion } from '../game/settings';
+import type { CosmeticParticles } from './cosmetic-particles';
 import type { EnemyDef } from '../enemies/types';
 import { DEITIES } from '../sky/creatures/deities';
 import { WON } from '../sky/creatures/deity';
@@ -39,7 +39,7 @@ export class CompanionView {
   private readonly items = new Map<number, Item>();
   private clock = 0;
 
-  constructor(private readonly root: THREE.Object3D) {}
+  constructor(private readonly root: THREE.Object3D, private readonly cosmetics?: CosmeticParticles) {}
 
   /** Draws every companion at its place, adding the newcomers' models, facing `eye`. */
   update(dt: number, companions: readonly Companion[], eye: { x: number; z: number }) {
@@ -61,16 +61,15 @@ export class CompanionView {
     const design = def && prismaDesign(c.def);
     if (def && design) {
       const view = buildModel({ ...def, model: design.model }, 'black', false, true, c.slot, true);
-      const finish = finishPrismaView(view, { value: 1 }, design.tint, def.size[0], def.size[1], def.kind === 'boss');
+      const finish = finishPrismaView(view, { value: 1 }, design.tint, def.size[0], def.size[1], def.kind === 'boss', undefined, this.cosmetics);
       const group = new THREE.Group();
       group.add(view.group);
       group.scale.setScalar(SCALE[c.kind]);
       this.root.add(group);
       const mats: THREE.Material[] = [];
       group.traverse(o => { const m = (o as THREE.Mesh).material; if (m) mats.push(...(Array.isArray(m) ? m : [m])); });
-      return { group, mats: mats.filter(m => m !== finish.sparks.material), cleanup: finish.dispose, pose: (time, dt) => {
-        finish.time.value = time;
-        finish.sparks.visible = !prefersReducedMotion();
+      return { group, mats, cleanup: finish?.dispose, pose: (time, dt) => {
+        finish?.show(1, time, true);
         view.rig?.play(def.motion, { dt, state: 'move', stage: 0, move: -1, act: 0, pulse: 0, speed: 0, health: 1,
           flash: 0, allied: true, kin: 'friend', prismaJoy: 1 }, null);
       } };

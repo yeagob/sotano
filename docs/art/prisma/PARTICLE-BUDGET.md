@@ -1,0 +1,35 @@
+# Prisma and decorative particle budget
+
+[Issue #1376](https://github.com/yeagob/sotano/issues/1376) · Depends on [#1375](https://github.com/yeagob/sotano/issues/1375), baseline `3bf6a6969f92403fa85d52723d1546c2d6d79059`. The [adaptive-quality trial](https://github.com/yeagob/sotano/pull/1365) remains a separate QA branch. No release or saved setting is introduced by this branch.
+
+## Audited pools
+
+A `Particles` scene owns two existing protected instanced meshes (cubes/streaks and pixel hearts) and one shared `CosmeticParticles` Points primitive. The latter uses one fixed 416-point buffer attached only on the first visible batch, one shader, and an independent 416-slot recyclable motion store. Prisma actors and ascent companions register an emitter, not a geometry or material. Positions use the actor's current world matrix; per-owner point paths are deterministic and become visible with conversion. All Prisma sparks are cold white. Conversion materials remain the job of #1375.
+
+The same cosmetic buffer receives only calm, non-streak motion motes from Imagination beings outside an impact, and the secondary non-streak portion of the rise after transcendence. Early bloom, rising streaks, rewards, impact particles, omens, attack telegraphs, block effects, and heart effects retain their stock calls and priorities. The chosen decoration still reads as a soft square point; discrete streaks and block chips remain geometry. Rendering never writes to HP, motion state, world, seed, inventory, saves, timings or effects outside these audited sources.
+
+Existing cubes and hearts reuse their preallocated CPU objects in the same FIFO order; expiry compacts active arrays in one pass. Their mesh and materials, movement, velocity, random draw order, and burst lifetime return (including the photo settle gate) are unchanged. During the existing hard saturation they retain the same oldest-first eviction semantics, without allowing cosmetic knots to evict a protected particle.
+
+## Effective limits and fairness
+
+| Profile | Full | Balanced | Performance | Minimum |
+| --- | ---: | ---: | ---: | ---: |
+| Shared cosmetic ceiling | 416 | 224 | 112 | 56 |
+| Preferred audited total, before protected overruns | 1020 | 720 | 480 | 260 |
+
+These are tunable QA starting points, not hardware-certified thresholds. Full leaves room for eight ordinary Prisma actors to show their 272 requested motes; Minimum gives those eight visible actors seven each. Both still draw only one points batch.
+
+The audited visible aggregate in the main scene is bounded at 1,020: 900 protected cube/streak slots plus 120 protected hearts. The cosmetic allowance is `min(profile ceiling, max(0, min(profile preferred total, 1020) - active cubes - active hearts))`; if protected particles alone exceed the preferred total, cosmetics drop to zero and those protected particles still draw. An existing emitter's protected slot is *still* reserved when temporarily off-screen. No independent cap is added for each kind of decoration. This is not a global cap on unaudited renderers such as exterior wind, projectile geometry, crates, or the standalone dimension. Reducing the profile shrinks the cosmetic draw range, not critical feedback. Reduced motion suppresses the cosmetic draw entirely. Stock reduced-motion safeguards for other effects are unchanged.
+
+World visibility, the camera frustum and a 20-block reach discount emitters before assignment; also bounded CPU. The max-min round allocator gives each eligible transient owner or crystal actor one point per round until its demand is met. Remainder priority rotates no more often than every 1.7 seconds. A crowded actor cannot fill the whole recyclable transient store: each owner gets 28 slots and an under-represented owner can reclaim the shortest remaining slot from the most crowded owner. Expired and cleared slots are free to reuse. Tightening the cap takes effect immediately; reopening it fills over at most 400 ms of simulation, avoiding a sudden burst. A profile change does not reset actor position, progress, emitter animation phase, material or GPU storage.
+
+## Adaptive controller integration contract
+
+Verified against #1365's current draft: wire `Particles.setCosmeticRung(decor)` from the last argument of the `QualityAdapter` report callback in `Game`. That argument is the **applied** decorative rung, incorporating the controller's trial, rollback, observe mode and fail-safe. It is not the saved choice (`policy.ceiling`), a pixel scale or a raw FPS average. Preserve the existing HUD call in the same callback. The stand-alone branch defaults to Full desktop and Balanced touch; #1365 is not silently activated or duplicated.
+
+One additional change belongs to #1365 before enabling auto-qualification: `QualityPolicy.step('decor')` currently reaches `detail(level, 'indoor')`, which returns 0 at all four rungs and therefore skips indoor decor trials. Pass the most recently stable cosmetic demand (`particles.cosmetics.requested`) and free audited cap to that policy and compare `min(demand, effective cap)` alongside its existing wind/sky detail delta. Update that signal per qualified sampling window, not per isolated particle, or the policy will chase short bursts. Require measurable relief, rollback on no improvement and preserve the original playback/physical-device gates. Integrate with its `publishInstances` patch in the two protected upload methods; this branch deliberately leaves those methods' upload semantics untouched.
+
+## Verification and release
+
+- Focused Vitest exercises caps, zero cap while critical slots are full, max-min fairness, saturation, clear/reuse, profile drop/recovery, reduced motion, shader-buffer identity, live/hidden/distant ownership, and protected slot recycling/TTL.
+- Browser QA is directed in the seeded floor-one game through real positive/negative hit resolution. Software renderer timings are diagnostic only. Hardware FPS, battery and GPU frame-time still need PC and phone testing against the combined #1365 trial.

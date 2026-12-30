@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Mesh, MeshBasicMaterial, Points, ShaderMaterial, Color, type BufferAttribute } from 'three';
+import { Mesh, MeshBasicMaterial, Points, Color, PerspectiveCamera, Scene, type BufferAttribute } from 'three';
 import distraction from '../src/content/enemies/distraction';
 import { ENEMIES } from '../src/content/enemies';
 import { BOSSES } from '../src/content/bosses';
 import { prismaDesign } from '../src/content/prisma';
 import { buildModel } from '../src/entities/enemies';
 import { PrismaConversion, prismaEase, prismaTarget } from '../src/render/prisma-conversion';
+import { CosmeticParticles } from '../src/render/cosmetic-particles';
 import { pal } from '../src/content/palette';
 import type { RigInput } from '../src/render/rig';
 
@@ -32,7 +33,11 @@ describe('Prisma conversion', () => {
   it('keeps animated geometry and restores the original children across a complete reversal', () => {
     const a=buildModel(distraction,'black',false,true,72,true), b=buildModel(distraction,'black',false,true,72,true);
     const roots=[...a.group.children];
-    const conversion=new PrismaConversion(a,b,pal('cold.white'),distraction.size[0],distraction.size[1],false);
+    const scene = new Scene(), camera = new PerspectiveCamera(65, 16 / 9, .1, 25);
+    camera.position.set(0, .4, 3); camera.lookAt(0, .25, 0);
+    scene.add(a.group);
+    const pool = new CosmeticParticles(scene);
+    const conversion=new PrismaConversion(a,b,pal('cold.white'),distraction.size[0],distraction.size[1],false,pool);
     for (let i=0;i<120;i++) {
       conversion.update(1/30,1,i/30,true,true);
       a.rig!.play(distraction.motion,{...input,prismaJoy:conversion.amount.value},null);
@@ -40,8 +45,14 @@ describe('Prisma conversion', () => {
     }
     expect(conversion.amount.value).toBe(1);
     expect(conversion.allied.value).toBe(1);
-    const sparks=b.group.children.find(o=>o instanceof Points) as Points;
-    expect((sparks.material as ShaderMaterial).uniforms.uTint!.value).toEqual(new Color(pal('cold.white')));
+    pool.present(camera, 540, 56);
+    expect(b.group.children.some(o => o instanceof Points)).toBe(false);
+    expect(pool.count).toBe(34);
+    const rgb = pool.points.geometry.getAttribute('moteColor');
+    const white = new Color(pal('cold.white'));
+    expect(rgb.getX(0)).toBeCloseTo(white.r);
+    expect(rgb.getY(0)).toBeCloseTo(white.g);
+    expect(rgb.getZ(0)).toBeCloseTo(white.b);
     expect(roots.every(child=>!child.visible)).toBe(true);
     expect(b.group.visible).toBe(true);
     const positions: BufferAttribute[]=[];
@@ -55,5 +66,7 @@ describe('Prisma conversion', () => {
     expect(conversion.allied.value).toBe(0);
     expect(b.group.visible).toBe(false); expect(roots.every(child=>child.visible)).toBe(true);
     conversion.dispose();
+    expect(pool.emitterCount).toBe(0);
+    pool.dispose();
   });
 });

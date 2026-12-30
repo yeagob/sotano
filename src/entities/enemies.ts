@@ -32,6 +32,7 @@ import { allyColor, climbOf, FALTER_ENABLED, falterTargets, FALTER_SECONDS, tier
 import { barLove, barShare, barTop } from '../combat/polarity';
 import { prismaDesign } from '../content/prisma';
 import { PrismaConversion, prismaTarget } from '../render/prisma-conversion';
+import type { CosmeticParticles } from '../render/cosmetic-particles';
 import { addEyeGlow, hasEyeGlow } from '../render/eye-glow';
 import { attachBeingFacetLight } from '../render/being-facet-light';
 import { FRIENDLY_GLOW, FRIENDLY_LIGHT_TOKEN, friendlyBreath, givesFriendlyLight } from '../render/friendly-light';
@@ -116,6 +117,8 @@ export interface EnemyHost {
   died(e: Enemy): void;
   particles(x: number, y: number, z: number, color: number, n: number, speed: number, size: number): void;
   mote?(m: MoteSpec): void;
+  cosmeticMote?(owner: number, m: MoteSpec): void;
+  cosmeticParticles?: CosmeticParticles;
   hurtActor(target: Actor, amount: number, cause: string, owner: number, from?: { x: number; z: number }): void;
   affectActor(target: Actor, effect: FieldEffect, seconds: number): void;
   arena(e: Enemy, what: string): void;
@@ -702,14 +705,16 @@ export class Enemies {
     while (ascent.motes >= 1) {
       ascent.motes--;
       const streak = gone > 0 && fx.random() < 0.3;
-      this.host.mote({
+      const mote: MoteSpec = {
         x: e.body.x + (fx.random() - 0.5) * 2 * wide, z: e.body.z + (fx.random() - 0.5) * 2 * wide,
         y: view.group.position.y + tall * (gone > 0 ? Math.min(1, gone + fx.random() * 0.2) : fx.random()),
         vx: (fx.random() - 0.5) * 0.25, vy: gone > 0 ? 1.4 + fx.random() * 1.8 : 0.4, vz: (fx.random() - 0.5) * 0.25,
         color: pal(fx.random() < 0.5 ? 'light.gold' : 'light.hot'), size: streak ? 0.018 : 0.025 + fx.random() * 0.03,
         life: gone > 0 ? 1.3 + fx.random() * 0.9 : 0.8, calm: true,
         ...(streak ? { len: 0.3, dir: { x: 0, y: 1, z: 0 } } : {}),
-      });
+      };
+      if (gone > 0 && !streak && this.host.cosmeticMote) this.host.cosmeticMote(e.id, mote);
+      else this.host.mote(mote);
     }
   }
 
@@ -1532,7 +1537,7 @@ export class Enemies {
     const target = design ? prismaTarget(e.faction, e.hp, e.maxHp, v.prismaAllyPeak) : 0;
     if (design && target > 0 && !v.prisma) {
       const form = buildModel({ ...e.spec, model: design.model }, e.tier ?? 'black', false, true, e.id, true);
-      v.prisma = new PrismaConversion(v, form, design.tint, e.spec.size[0], e.spec.size[1], e.spec.kind === 'boss');
+      v.prisma = new PrismaConversion(v, form, design.tint, e.spec.size[0], e.spec.size[1], e.spec.kind === 'boss', this.host.cosmeticParticles);
       if (!v.prismaSeen && e.faction === 'self') v.prisma.amount.value = target;
     }
     if (design) v.prismaSeen = true;
@@ -1606,10 +1611,11 @@ export class Enemies {
   private moteOutlet(e: Enemy, allied: boolean) {
     const away = this.eye ? Math.hypot(this.eye.x - e.body.x, this.eye.z - e.body.z) : 0;
     return this.host.mote && away <= MOTE_REACH ? (m: MoteSpec) => {
-      if (this.motes.take()) {
-        const warning = m.color === pal('attack.warn.base') || m.color === pal('attack.warn.dim') || m.color === pal('attack.red.base') || m.color === pal('attack.red.dim');
-        this.host.mote!(allied && prismaDesign(e.spec.id) ? { ...m, color: warning ? m.color : pal('cold.white') } : allied ? { ...m, color: allyColor(m.color) } : m);
-      }
+      if (!this.motes.take()) return;
+      const warning = m.color === pal('attack.warn.base') || m.color === pal('attack.warn.dim') || m.color === pal('attack.red.base') || m.color === pal('attack.red.dim');
+      const mote = allied && prismaDesign(e.spec.id) ? { ...m, color: warning ? m.color : pal('cold.white') } : allied ? { ...m, color: allyColor(m.color) } : m;
+      if (!warning && isImaginationBeing(e) && m.calm && !m.len && e.flash <= 0 && this.host.cosmeticMote) this.host.cosmeticMote(e.id, mote);
+      else this.host.mote!(mote);
     } : null;
   }
 

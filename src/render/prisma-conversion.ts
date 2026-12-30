@@ -4,7 +4,7 @@ import type { Faction } from '../entities/actors';
 import { pal } from '../content/palette';
 import type { View } from '../entities/enemies';
 import { finishPrisma } from './prisma-finish';
-import { prefersReducedMotion } from '../game/settings';
+import type { CosmeticParticles } from './cosmetic-particles';
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 export const prismaTarget = (faction: Faction, hp: number, maxHp: number, allyPeak = convertedHp(maxHp)) => faction === 'self'
@@ -50,46 +50,6 @@ function mask(view: THREE.Object3D, prisma: boolean, shared: Shared) {
   }
 }
 
-export function prismaSparks(progress: Uniform, tick: Uniform, tint: number, width: number, height: number, boss: boolean) {
-  const count = boss ? 52 : 34, position: number[] = [], specs: number[] = [];
-  for (let i = 0; i < count; i++) {
-    position.push(0, 0, 0);
-    specs.push(i * 2.39996323, (i * .61803398875) % 1, (i * .381966) % 1, i % 7 === 0 ? 1 : 0);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  geo.setAttribute('sparkSpec', new THREE.Float32BufferAttribute(specs, 4));
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, height/2, 0), Math.hypot(width*1.6,height));
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { uProgress: progress, uTick: tick, uTint: { value: new THREE.Color(tint) }, uSize: { value: width }, uLift: { value: height } },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `uniform float uProgress,uTick,uSize,uLift;attribute vec4 sparkSpec; varying float intensity;varying float crossKind;
-    void main(){
-      float a=sparkSpec.x+uTick*(.62+sparkSpec.z*.45);
-      float y=fract(sparkSpec.y+uTick*(.26+sparkSpec.z*.15));
-      float phase=smoothstep(.02,.19,uProgress);
-      float density=smoothstep(sparkSpec.z*.42,.65+sparkSpec.z*.35,uProgress);
-      float life=sin(y*3.14159265);
-      float radius=(.70+sparkSpec.z*.55+life*.17)*uSize;
-      vec3 p=vec3(cos(a)*radius*.84,(y*.87+.08)*uLift,sin(a)*radius*.60);
-      intensity=phase*density*(.28+life*.72)*(.78+.22*sin(uTick*2.+sparkSpec.x));
-      crossKind=sparkSpec.w;
-      vec4 mv=modelViewMatrix*vec4(p,1.);
-      gl_Position=projectionMatrix*mv;
-      gl_PointSize=clamp((2.5+sparkSpec.z*3.5)*(1.+crossKind*.6)*4./max(2.,-mv.z),1.,10.);
-    }`,
-    fragmentShader: `uniform vec3 uTint; varying float intensity,crossKind;
-    void main(){vec2 p=gl_PointCoord*2.-1.;float r=length(p);
-      float diamond=1.-smoothstep(.26,.65,abs(p.x)+abs(p.y));
-      float core=1.-smoothstep(.2,.48,r);
-      float rays=(1.-smoothstep(.02,.15,min(abs(p.x),abs(p.y))))*max(0.,1.-r);
-      float alpha=intensity*clamp(max(diamond*.88,core*.97)+rays*crossKind*.65+pow(max(0.,1.-r),3.)*.28,0.,1.);
-      gl_FragColor=vec4(uTint,alpha);
-    }`
-  });
-  return new THREE.Points(geo, mat);
-}
-
 function envelope(view: View, width: number, height: number) {
   const box = new THREE.Box3().setFromObject(view.group);
   if (box.isEmpty()) return { width, height };
@@ -129,7 +89,8 @@ export function attachAllyAccent(view: View, allied: Uniform) {
   }
 }
 
-export function finishPrismaView(view: View, progress: Uniform, _tint: number, width: number, height: number, boss: boolean, allied: Uniform = { value: 1 }) {
+export function finishPrismaView(view: View, progress: Uniform, _tint: number, width: number, height: number, boss: boolean,
+  allied: Uniform = { value: 1 }, cosmetics?: CosmeticParticles) {
   ({ width, height } = envelope(view, width, height));
   const enabled = { value: 1 };
   let piece = 0;
@@ -139,10 +100,7 @@ export function finishPrismaView(view: View, progress: Uniform, _tint: number, w
     }
   });
   attachAllyAccent(view, allied);
-  const time = { value: 0 };
-  const sparks = prismaSparks(progress, time, pal('cold.white'), width, height, boss);
-  view.group.add(sparks);
-  return { sparks, time, dispose: () => { sparks.removeFromParent(); sparks.geometry.dispose(); sparks.material.dispose(); } };
+  return cosmetics?.register(view.group, width, height, boss);
 }
 
 export class PrismaConversion {
@@ -152,14 +110,14 @@ export class PrismaConversion {
   private hidden: boolean[] | null = null;
   private readonly shared: Shared;
   private readonly finish: ReturnType<typeof finishPrismaView>;
-  constructor(private readonly root: View, readonly form: View, tint: number, width: number, height: number, boss: boolean) {
+  constructor(private readonly root: View, readonly form: View, tint: number, width: number, height: number, boss: boolean, cosmetics?: CosmeticParticles) {
     this.base = [...root.group.children];
     ({ width, height } = envelope(form, width, height));
     this.shared = { uConversionRoot: { value: new THREE.Matrix4() }, uConversion: this.amount,
       uHeight: { value: Math.max(.01, height) }, uConversionTint: { value: new THREE.Color(pal('cold.white')) } };
     mask(root.group, false, this.shared);
     attachAllyAccent(root, this.allied);
-    this.finish = finishPrismaView(form, this.amount, tint, width, height, boss, this.allied);
+    this.finish = finishPrismaView(form, this.amount, tint, width, height, boss, this.allied, cosmetics);
     mask(form.group, true, this.shared);
     root.group.add(form.group);
     form.group.visible = false;
@@ -177,8 +135,7 @@ export class PrismaConversion {
       this.base.forEach((o, i) => { o.visible = this.hidden![i]!; });
       this.hidden = null;
     }
-    this.finish.time.value = time;
-    this.finish.sparks.visible = near && this.amount.value > 0 && !prefersReducedMotion();
+    this.finish?.show(this.amount.value, time, near);
   }
-  dispose() { this.finish.dispose(); }
+  dispose() { this.finish?.dispose(); }
 }

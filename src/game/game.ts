@@ -1130,6 +1130,7 @@ export class Game {
     sun.position.set(0.4, 1, 0.3);
     this.scene.add(sun);
     this.particles = new Particles(this.scene, 900);
+    this.particles.setCosmeticRung(isTouchDevice() ? 1 : 0);
     this.stars = makeStars();
     this.scene.add(this.stars);
     this.debrisView = new DebrisView(this.scene, this.atlas, MAX_CUBES);
@@ -5689,6 +5690,8 @@ export class Game {
           [{ kind: p.type, x: p.x, y: p.y, z: p.z, pickup: p, take: () => this.pickups.take(p) }]),
       particles: (x: number, y: number, z: number, c: number, n: number, s: number, size: number) => this.particles.burst(x, y, z, c, n, s, size),
       mote: (m: MoteSpec) => { if (!prefersReducedMotion()) this.particles.mote(m); },
+      cosmeticMote: (owner: number, m: MoteSpec) => { if (!prefersReducedMotion()) this.particles.cosmetics.mote(owner, m); },
+      cosmeticParticles: this.particles.cosmetics,
       hurtActor: (t: Actor, amount: number, cause: string, owner: number, from?: HurtFrom) => { this.damageActor(t, amount, 'projectile', cause, owner, 0, 0, undefined, from ?? null); },
       affectActor: (t: Actor, effect: FieldEffect, seconds: number) => this.affectActor(t, effect, seconds),
       arena: (e: Enemy, what: string) => this.bossArena(e, what),
@@ -12110,6 +12113,7 @@ export class Game {
     this.updateDynamicLights();
     this.lightMenu(dt);
     if (!this.hud.sanctuary.covering && !this.dream?.covering && !this.morning?.covering) {
+      this.particles.presentCosmetics(this.camera, this.renderer.domElement.height, prefersReducedMotion());
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
       this.renderer.clearDepth();
@@ -13275,7 +13279,7 @@ export class Game {
     if (!this.companions) {
       if (!inTotality || b.y < first.y - 0.5) return;
       this.companions = new AscentCompanions();
-      this.companionView = new CompanionView(this.skyRoot);
+      this.companionView = new CompanionView(this.skyRoot, this.particles.cosmetics);
       this.beginAscentBlocks();
     }
     this.ascentBlocks?.setAway(!inTotality);
