@@ -7,6 +7,7 @@ import { CREATURES } from '../src/content/creatures';
 import type { Actor } from '../src/entities/actors';
 import { TouchRouter } from '../src/combat/touch-router';
 import { BLOOM_SECONDS, HOLD_SECONDS, TRANSCEND_SECONDS, Transcendence, loadForm } from '../src/render/transcendence';
+import { CosmeticParticles } from '../src/render/cosmetic-particles';
 import { HabitatLife } from '../src/game/habitat-life';
 import type { MoteSpec } from '../src/render/particles';
 
@@ -183,5 +184,94 @@ describe('beings of imagination transcend (#1315)', () => {
     t.dispose();
     await new Promise(r => setTimeout(r));
     expect(make).not.toHaveBeenCalled();
+  });
+});
+
+describe('living Prisma forms (#1378)', () => {
+  const positions = (group: THREE.Object3D) => (group.children[0] as THREE.Mesh).geometry.getAttribute('position').array;
+
+  it.each(CREATURES.map(d => [d.id, d] as const))('%s mirrors one clock, reacts at full growth and restores the original ascent mesh', async (_, def) => {
+    const scene = new THREE.Scene(), pool = new CosmeticParticles(scene);
+    const en = new Enemies(scene, { ...host(), cosmeticParticles: pool }), e = being(en, def);
+    const make = (await loadForm(def.id))!, rest = make();
+    const v = en.viewOf(e.id)!, play = vi.spyOn(v.rig!, 'play');
+    setScale(e, GROWTH_MAX);
+    en.update(1 / 60);
+    await Promise.resolve();
+    const form = v.transcendence!.form!;
+    const advance = (n: number) => {
+      for (let i = 0; i < n; i++) en.settle(e);
+    };
+    advance(60);
+    expect(play).toHaveBeenCalledTimes(61);
+    expect(v.transcendence!.progress).toBe(1);
+    expect(form.group.children).toHaveLength(2);
+    expect(pool.emitterCount).toBe(1);
+    const before = positions(form.group).slice();
+    en.creatureIntention(e, true);
+    e.body.vx = 1.6;
+    advance(10);
+    const happy = positions(form.group).slice();
+    expect(happy.some((x, i) => Math.abs(x - before[i]!) > .01)).toBe(true);
+    en.creatureIntention(e, false);
+    en.shrink(e);
+    advance(8);
+    expect(v.rig!.mood).toBe('hurt');
+    expect(v.transcendence!.progress).toBeLessThan(.5);
+    expect(positions(form.group).some((x, i) => Math.abs(x - happy[i]!) > .01)).toBe(true);
+    advance(90);
+    expect(v.transcendence!.progress).toBeCloseTo(2 / 3);
+    en.grow(e);
+    advance(60);
+    expect(pool.emitterCount).toBe(1);
+    en.ascend(e);
+    expect(pool.emitterCount).toBe(0);
+    expect(v.transcendence!.progress).toBe(1);
+    for (const [i, mesh] of form.group.children.entries()) {
+      const original = (rest.group.children[i] as THREE.Mesh).geometry;
+      for (const [name, attribute] of Object.entries(original.attributes)) {
+        const current = (mesh as THREE.Mesh).geometry.getAttribute(name);
+        expect(current.array.every((x, j) => x === attribute.array[j]), name).toBe(true);
+      }
+    }
+    rest.dispose();
+    en.dispose();
+    pool.dispose();
+  });
+
+  it('shares the cap, respects reduced motion, removes hidden, reversed and released emitters', async () => {
+    const scene = new THREE.Scene(), pool = new CosmeticParticles(scene);
+    const en = new Enemies(scene, { ...host(), cosmeticParticles: pool });
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, .05, 80);
+    camera.position.set(3, .5, 6);
+    const actors = CREATURES.map((def, i) => being(en, def, i + 1));
+    await Promise.all(actors.map(e => loadForm(e.def)));
+    for (const e of actors) setScale(e, GROWTH_MAX);
+    en.update(1 / 60);
+    await Promise.resolve();
+    for (const e of actors) for (let i = 0; i < 60; i++) en.settle(e);
+    pool.present(camera, 540, 416);
+    expect(pool.emitterCount).toBe(13);
+    expect(pool.count).toBe(416);
+    expect(pool.requested).toBe(13 * 34);
+    pool.present(camera, 540, 56);
+    expect(pool.count).toBe(56);
+    pool.present(camera, 540, 56, 56, true);
+    const geo = pool.points.geometry;
+    expect(pool.requested).toBe(13 * 6);
+    for (let i = 0; i < pool.count; i++) expect(geo.getAttribute('moteForm').getY(i)).toBe(2);
+    en.hideRoom(0, true);
+    expect(pool.emitterCount).toBe(0);
+    en.hideRoom(0, false);
+    for (const e of actors) en.settle(e);
+    expect(pool.emitterCount).toBe(13);
+    setScale(actors[0]!, 1);
+    for (let i = 0; i < 60; i++) en.settle(actors[0]!);
+    expect(pool.emitterCount).toBe(12);
+    en.dissolve(actors[1]!);
+    expect(pool.emitterCount).toBe(11);
+    en.dispose();
+    expect(pool.emitterCount).toBe(0);
+    pool.dispose();
   });
 });

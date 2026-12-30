@@ -14,6 +14,16 @@ export const prismaEase = (from: number, target: number, dt: number) => {
   return Math.abs(value - target) < .002 ? target : clamp(value);
 };
 
+export const PRISMA_MASK = `
+      float conversionCell(vec3 point, float height){
+        vec3 cell=floor(point*32./max(1.,height));
+        float r=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
+        return clamp(point.y/height,0.,1.)*.80+r*.19+.005;
+      }
+      float conversionFringe(float cell, float amount) {
+        return (1.-smoothstep(.012,.065,abs(cell-amount)))*step(.001,amount)*(1.-step(.999,amount));
+      }`;
+
 type Uniform = { value: number };
 type Shared = Record<string, THREE.IUniform>;
 function mask(view: THREE.Object3D, prisma: boolean, shared: Shared) {
@@ -32,16 +42,12 @@ function mask(view: THREE.Object3D, prisma: boolean, shared: Shared) {
         #include <project_vertex>
       `);
       sh.fragmentShader = `uniform float uConversion,uHeight; uniform vec3 uConversionTint; varying vec3 vConversion;
-      float conversionCell(){
-        vec3 cell=floor(vConversion*32./max(1.,uHeight));
-        float r=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
-        return clamp(vConversion.y/uHeight,0.,1.)*.80+r*.19+.005;
-      }\n` + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `
-        float conversion=conversionCell();
+${PRISMA_MASK}\n` + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `
+        float conversion=conversionCell(vConversion,uHeight);
         ${prisma ? 'if(conversion>=uConversion)discard;' : 'if(conversion<uConversion)discard;'}
         #include <clipping_planes_fragment>
       `).replace('#include <tonemapping_fragment>', `
-        float fringe=(1.-smoothstep(.012,.065,abs(conversion-uConversion)))*step(.001,uConversion)*(1.-step(.999,uConversion));
+        float fringe=conversionFringe(conversion,uConversion);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,uConversionTint,fringe*.32);
         #include <tonemapping_fragment>
       `);
@@ -50,8 +56,8 @@ function mask(view: THREE.Object3D, prisma: boolean, shared: Shared) {
   }
 }
 
-function envelope(view: View, width: number, height: number) {
-  const box = new THREE.Box3().setFromObject(view.group);
+export function prismaEnvelope(group: THREE.Object3D, width: number, height: number) {
+  const box = new THREE.Box3().setFromObject(group);
   if (box.isEmpty()) return { width, height };
   return { width: Math.max(width, Math.abs(box.min.x), Math.abs(box.max.x), Math.abs(box.min.z), Math.abs(box.max.z)),
     height: Math.max(height, box.max.y) };
@@ -59,7 +65,7 @@ function envelope(view: View, width: number, height: number) {
 
 export function finishPrismaView(view: View, progress: Uniform, tint: number, width: number, height: number, boss: boolean,
   cosmetics?: CosmeticParticles, particleRoot = view.group) {
-  ({ width, height } = envelope(view, width, height));
+  ({ width, height } = prismaEnvelope(view.group, width, height));
   const enabled = { value: 1 };
   let piece = 0;
   view.group.traverse(obj => {
@@ -79,7 +85,7 @@ export class PrismaConversion {
   private readonly finish: ReturnType<typeof finishPrismaView>;
   constructor(private readonly root: View, readonly form: View, tint: number, width: number, height: number, boss: boolean, cosmetics?: CosmeticParticles) {
     this.base = [...root.group.children];
-    ({ width, height } = envelope(form, width, height));
+    ({ width, height } = prismaEnvelope(form.group, width, height));
     this.shared = { uConversionRoot: { value: new THREE.Matrix4() }, uConversion: this.amount,
       uHeight: { value: Math.max(.01, height) }, uConversionTint: { value: new THREE.Color(tint) } };
     mask(root.group, false, this.shared);
