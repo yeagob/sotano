@@ -1,8 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FLOOR_DESIGNS, ambienceOf, ambiencesOf, onFloor } from '../src/content/floors';
 import { AIR, MAT, MATERIALS } from '../src/content/materials';
-import { ROOM_TEMPLATES, spawnPockets, validateTemplate } from '../src/content/rooms';
+import { ROOM_TEMPLATES, spawnPockets, validateTemplate, walkReach, type RoomTemplate } from '../src/content/rooms';
+import { elemKind, EL_WATER } from '../src/content/elements';
+import { ENEMY_BUDGET } from '../src/content/enemies';
+import { RunRandom } from '../src/core/rng';
 import { MAX_PROPS, planProps } from '../src/render/ambience-props';
+import { ElementSim } from '../src/world/elements';
+import { carveFloor, createDungeonWorld, planDungeon } from '../src/world/floor';
 import { buildRun } from './helpers';
 
 const FACE_BUDGET: Record<number, number> = { 1: 20200, 2: 20800, 3: 21200, 4: 21400, 5: 21900, 6: 16600, 7: 23200, 8: 28000, 9: 44200 };
@@ -55,6 +60,15 @@ describe('the character of each floor (#1383)', () => {
       const seen = new Set(f.rooms.map(r => r.ambience));
       if (f.floor === 0) expect([...seen]).toEqual([undefined]);
       else for (const a of ambiencesOf(f.floor)) expect(seen, `floor ${f.floor}`).toContain(a.key);
+    }
+  });
+
+  it('shares each floor evenly between its ambiences', () => {
+    for (let k = 1; k <= 9; k++) {
+      const seen = new Map<string, number>();
+      for (const run of runs) for (const r of run.floors[k].rooms) if (r.ambience) seen.set(r.ambience, (seen.get(r.ambience) ?? 0) + 1);
+      const total = [...seen.values()].reduce((a, b) => a + b, 0);
+      for (const [key, n] of seen) expect(n / total, `floor ${k} ${key}`).toBeLessThanOrEqual(0.55);
     }
   });
 
@@ -114,5 +128,69 @@ describe('the character of each floor (#1383)', () => {
       expect(planProps({ ...r, open }, run.w).length).toBeLessThanOrEqual(MAX_PROPS);
     }
     for (const [k, n] of faces) expect(n, `floor ${k}`).toBeLessThanOrEqual(FACE_BUDGET[k]);
+  });
+});
+
+describe('the root character (#1383)', () => {
+  const rows = ['.............', '.............', '..t.......t..', '.............', '..t.......t..', '.............', '.............'];
+  const room = (over: object) => validateTemplate({ id: 'roots', types: ['normal'], rows, ...over } as never).join();
+
+  it('stands on the floor and spans a layer', () => {
+    const layer = Array(7).fill('.............');
+    layer[2] = '..ttttttttt..';
+    expect(room({})).toBe('');
+    expect(room({ height: 6, layers: [{ y: 3, rows: layer }] })).toBe('');
+  });
+
+  it('never touches a flame', () => {
+    const burnt = [...rows];
+    burnt[2] = '..tf......t..';
+    expect(room({ rows: burnt })).toMatch(/flame next to something that burns/);
+  });
+});
+
+describe('water above the floor (#1383)', () => {
+  const EMPTY = '.............';
+  const baths: RoomTemplate = {
+    id: 'baths', types: ['normal', 'path'], height: 7, mirror: false,
+    rows: ['4224.....2112', '4444.....2222', EMPTY, EMPTY, EMPTY, EMPTY, EMPTY],
+    layers: [
+      { y: 1, rows: ['..........ww.', EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY] },
+      { y: 2, rows: ['.ww..........', EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY] },
+      { y: 3, rows: ['.ww..........', EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY] },
+    ],
+  };
+  const errors = (t: RoomTemplate) => validateTemplate(t).join();
+
+  it('is accepted when blocks hold it and refused when it would spill or float', () => {
+    expect(errors(baths)).toBe('');
+    expect(errors({ ...baths, rows: ['4224.....2112', '4444.....2122', ...baths.rows.slice(2)] })).toMatch(/would spill/);
+    expect(errors({ ...baths, layers: baths.layers!.slice(1).concat({ y: 4, rows: ['.....w.......', EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY] }) })).toMatch(/would spill/);
+  });
+
+  it('can be waded and climbed out of', () => {
+    expect(walkReach(baths, false, false, [10, 0]).has('6,3')).toBe(true);
+    expect(walkReach(baths, false, false, [1, 0]).has('6,3')).toBe(true);
+  });
+
+  it('stays still once carved, and is ice on the frozen floor', () => {
+    for (const k of [3, 9]) {
+      const rr = new RunRandom(7), dungeon = planDungeon(rr), w = createDungeonWorld(rr, dungeon);
+      const templates = [baths, ...ROOM_TEMPLATES.filter(t => !t.types.includes('normal') && !t.types.includes('path'))];
+      const f = carveFloor(w, rr, k, dungeon.plans[k], { templates, pedestalItem: () => null, enemies: ENEMY_BUDGET });
+      const pools = f.rooms.filter(r => r.template === 'baths' && !r.presence);
+      expect(pools.length).toBeGreaterThan(0);
+      const count = () => pools.reduce((n, r) => {
+        for (let z = r.z0; z < r.z0 + r.d; z++) for (let y = r.y0; y < r.y0 + r.height; y++) for (let x = r.x0; x < r.x0 + r.w; x++) if (elemKind(w.elemAt(x, y, z)) === EL_WATER) n++;
+        return n;
+      }, 0);
+      const carved = count();
+      expect(carved).toBe(k === 9 ? 0 : pools.length * 6);
+      for (const r of pools) expect(w.get(r.x0 + 1, r.y0 + 3, r.z0)).toBe(k === 9 ? MAT.ice : AIR);
+      const sim = new ElementSim(w, { seed: 1, blocked: (x, y, z) => w.solid(x, y, z), ignite: () => false, burnOut: () => true, react: (_a, _b, _c, _r, m) => m, fx: () => {} });
+      for (const r of pools) sim.wakeBox(r.x0 - 1, r.y0 - 3, r.z0 - 1, r.x0 + r.w, r.y0 + r.height, r.z0 + r.d);
+      for (let i = 0; i < 80; i++) sim.step();
+      expect(count()).toBe(carved);
+    }
   });
 });

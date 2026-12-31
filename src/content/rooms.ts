@@ -1484,7 +1484,7 @@ export const CELL_STACK: Record<string, { m: number; h: number }> = {
   c: { m: MAT.crate, h: 1 }, C: { m: MAT.crate, h: 2 },
   o: { m: MAT.obsidian, h: 1 }, d: { m: MAT.dirt, h: 1 },
   i: { m: MAT.ore, h: 1 }, '#': { m: MAT.brick, h: ROOM_H },
-  b: { m: MAT.brick, h: 1 },
+  b: { m: MAT.brick, h: 1 }, t: { m: MAT.rootbark, h: 1 },
   // X: obsidian up to two blocks under the ceiling; its real height is set when the room is carved
   X: { m: MAT.obsidian, h: ROOM_H - 2 },
   // D and E: a door-shaped plug of dirt (three blocks) set in a '#' or an 'X' wall, so a wall that
@@ -1509,7 +1509,7 @@ export const CELL_ELEMENT: Record<string, { el: 'water' | 'lava' | 'fire' | null
 };
 
 /** Characters a layer may use: single blocks, a flame, or nothing. */
-export const LAYER_CHARS = new Set(['.', 'r', 'c', 'o', 'd', 'i', 'b', 'f']);
+export const LAYER_CHARS = new Set(['.', 'r', 'c', 'o', 'd', 'i', 'b', 't', 'f', 'w']);
 
 /** Not room: the rock stays (a template's irregular outline). */
 export const ROCK = ' ';
@@ -1605,7 +1605,7 @@ export function validateTemplate(t: RoomTemplate): string[] {
     const parts = walkParts(t);
     // a puzzle you solve by building carries its own material: soft blocks you can break and carry
     // (the room's brick walls work too, but a puzzle shouldn't send you digging into them)
-    if (needsBuilding(t) && !/[dDEcCrRb1-6?~#i]/.test(t.rows.join('') + (t.layers ?? []).map(l => l.rows.join('')).join('')))
+    if (needsBuilding(t) && !/[dDEcCrRbt1-6?~#i]/.test(t.rows.join('') + (t.layers ?? []).map(l => l.rows.join('')).join('')))
       errs.push(`${t.id}: it needs building but holds nothing to build with`);
     if (t.types.includes('start') && new Set(parts.values()).size > 1) errs.push(`${t.id}: a start room must never need building`);
     // the great pit opens 4×4 around a wide crown's H: keep that clear too
@@ -1669,7 +1669,7 @@ function validateVolume(t: RoomTemplate, shaftTiles: number[][]): string[] {
   // what reacts the moment the room is carved
   const at = (rows: string[], c: number, r: number) => rows[r]?.[c] ?? '#';
   const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  const burns = new Set(['c', 'C', '?']);
+  const burns = new Set(['c', 'C', 't', '?']);
   const check = (rows: string[], where: string) => rows.forEach((row, r) => [...row].forEach((ch, c) => {
     const el = CELL_ELEMENT[ch]?.el;
     for (const [dc, dr] of N4) {
@@ -1707,6 +1707,7 @@ function validateVolume(t: RoomTemplate, shaftTiles: number[][]): string[] {
     // a layer block must stand on something or span between supports: no floating single blocks
     layer.rows.forEach((row, r) => [...row].forEach((ch, c) => {
       if (ch !== '.' && t.rows[r]?.[c] === ROCK) errs.push(`${t.id}: layer ${li} puts a block in the rock at ${c},${r}`);
+      if (ch === 'w') { if (!heldWater(t, c, r, layer.y)) errs.push(`${t.id}: layer ${li} water at ${c},${r} would spill: it needs a block or water right under it and a block, a wall or water on its four sides`); return; }
       if (ch === '.' || ch === 'f') return;
       const below = layer.y === 1 ? t.rows[r][c] : '.';
       const held = CELL_STACK[below] || N4.some(([dc, dr]) => at(layer.rows, c + dc, r + dr) !== '.' && at(layer.rows, c + dc, r + dr) !== '#');
@@ -1752,6 +1753,24 @@ export function cellAt(t: RoomTemplate, col: number, row: number, flipX: boolean
 
 // ───────────────────────── reachability: does a room need building? ─────────────────────────
 
+function solidAt(t: RoomTemplate, c: number, r: number, y: number): boolean {
+  const ch = t.rows[r]?.[c];
+  if (ch === undefined || ch === ROCK || '#DE'.includes(ch)) return true;
+  if (ch === 'X') return y < (t.height ?? ROOM_H) - 2;
+  if ((CELL_STACK[ch]?.h ?? 0) > y) return true;
+  return !!CELL_STACK[layerAt(t, c, r, y)];
+}
+
+function layerAt(t: RoomTemplate, c: number, r: number, y: number): string {
+  return t.layers?.find(l => l.y === y)?.rows[r]?.[c] ?? '.';
+}
+
+function heldWater(t: RoomTemplate, c: number, r: number, y: number): boolean {
+  if ((CELL_STACK[t.rows[r]?.[c]]?.h ?? 0) > y || t.rows[r]?.[c] === ROCK) return false;
+  if (!solidAt(t, c, r, y - 1) && layerAt(t, c, r, y - 1) !== 'w') return false;
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dc, dr]) => solidAt(t, c + dc, r + dr, y) || layerAt(t, c + dc, r + dr, y) === 'w');
+}
+
 /** Standing levels (blocks above the floor) on one tile, walking only; empty = you can't stand there. */
 function standLevels(t: RoomTemplate, col: number, row: number): number[] {
   const h = t.height ?? ROOM_H;
@@ -1767,7 +1786,9 @@ function standLevels(t: RoomTemplate, col: number, row: number): number[] {
   else if (DECOR_CHARS.has(ch) || ch === 'T') ground = 1;
   else ground = 0;
   const out: number[] = [];
-  const tops = (t.layers ?? []).filter(l => l.rows[row]?.[col] && l.rows[row][col] !== '.' && l.rows[row][col] !== 'f').map(l => l.y + 1);
+  const pool = (t.layers ?? []).filter(l => l.rows[row]?.[col] === 'w').map(l => l.y);
+  if (pool.length) ground = pool.length > 1 ? Math.max(...pool) + 1 : pool[0];
+  const tops = (t.layers ?? []).filter(l => l.rows[row]?.[col] && !'.fw'.includes(l.rows[row][col]) && l.y >= (pool.length ? Math.max(...pool) : 0)).map(l => l.y + 1);
   // the ground counts if there is headroom under the lowest layer block above it
   if (ground !== null && (tops.length === 0 || Math.min(...tops) - 1 - ground >= 2)) out.push(ground);
   for (const y of tops) if (y <= h - 2) out.push(y);
@@ -1879,7 +1900,7 @@ export const CORNER_ROWS = 2;
 /** How far into a tall block a line of sight must pass to be hidden (a graze shows most of the body). */
 const GRAZE = 0.2;
 /** Loose blocks and decor slots: never in a corner zone. Terraces, walls, elements, pits and rock may fill one. */
-const CORNER_CLUTTER = /[rRcCdio?~!]/;
+const CORNER_CLUTTER = /[rRcCdiot?~!]/;
 
 /** Room types where projections spawn on the floor: their corners must stay open (docs/design/built/levels/rooms/LAYOUT-RULES.md). */
 const SPAWN_TYPES: readonly RoomType[] = ['normal', 'path', 'challenge', 'boss'];
