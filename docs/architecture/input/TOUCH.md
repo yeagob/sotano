@@ -7,7 +7,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | Action | Control |
 |---|---|
 | move | left thumb: a floating stick that appears where you put it down (left 42 % of the screen) |
-| look | drag anywhere on the right; dragging the cast button also aims |
+| look | drag anywhere on the right; dragging the cast button also aims. At 100 % sensitivity half a turn is a drag of about 314 CSS px (`TOUCH_LOOK_SPEED`, #1414), so it fits in one drag; the view eases over a projection ([aim assist](README.md)) |
 | cast (hold) | the bead of light, the largest button, bottom right. Its ring and panel take the loaded intention's colour, at once and on every change (a half turn repaints the set): gold for a good intention, the attack red for a bad one (`fireColourToken`, `PaintCache` in `src/input/touch.ts`; DECISIONS §14.1, amendment 2026-11-28). Its glyph is the PC mark's bead for the same polarity, the gold bead or the charred one (`castGlyph`, the second 2026-11-28 amendment). The red does not reach the bomb |
 | launch a missile (with Dr. Launcher) | a quick double tap on the bead of light (within 0.3 s) |
 | polarity | **a half turn of the phone (180 degrees)**, like a steering wheel: each turn switches between good and bad intentions (its ring shows which: gold for good, the attack red for bad, a 6 px ring on a 92 % panel so it reads on a phone; issue #105, DECISIONS §14.1, amended 2026-11-28). The ring also shows the loaded intention's power: it thickens from 6 to 12 px and gains a glow of the same colour as damage rises, one step per doubling (issue #111, DECISIONS §7.1.1) |

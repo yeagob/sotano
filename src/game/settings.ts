@@ -23,6 +23,7 @@ export interface Settings {
   pickupPreview: boolean;
   brightness?: number;
   autoJump?: boolean;
+  lookSpeed?: number;
   adaptiveQuality?: boolean;
   graphicsProfile?: number;
 }
@@ -40,6 +41,20 @@ export function brightnessOf(s: Pick<Settings, 'brightness'>, touch: boolean): n
 /** One step of the brightness bar in a direction (dir above 0 brighter, below 0 darker), clamped to the range. */
 export function stepBrightness(v: number, dir: number): number {
   return clampBrightness(clampBrightness(v) + Math.sign(dir) * BRIGHTNESS_STEP);
+}
+
+export const LOOK_SPEED_MIN = 50;
+export const LOOK_SPEED_MAX = 200;
+export const LOOK_SPEED_STEP = 10;
+export const LOOK_SPEED_DEFAULT = 100;
+
+export function clampLookSpeed(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return LOOK_SPEED_DEFAULT;
+  return Math.min(LOOK_SPEED_MAX, Math.max(LOOK_SPEED_MIN, Math.round(v / LOOK_SPEED_STEP) * LOOK_SPEED_STEP));
+}
+
+export function stepLookSpeed(v: number, dir: number): number {
+  return clampLookSpeed(clampLookSpeed(v) + Math.sign(dir) * LOOK_SPEED_STEP);
 }
 
 export const LIGHT_DEFAULT = true;
@@ -107,6 +122,7 @@ export function loadSettings(store: MetaStore = settingsStore): Settings {
     // no brightness field (an older record, or a player who never moved the bar): brightnessOf gives the device default
     if (typeof o.brightness === 'number' && Number.isFinite(o.brightness)) out.brightness = clampBrightness(o.brightness);
     if (typeof o.autoJump === 'boolean') out.autoJump = o.autoJump;
+    if (typeof o.lookSpeed === 'number' && Number.isFinite(o.lookSpeed)) out.lookSpeed = clampLookSpeed(o.lookSpeed);
     if (qualityQA) {
       out.adaptiveQuality = o.adaptiveQuality !== false;
       out.graphicsProfile = qualityProfile(o.graphicsProfile);
@@ -133,6 +149,7 @@ export function saveSettings(s: Settings, store: MetaStore = settingsStore): voi
     };
     if (typeof s.brightness === 'number') record.brightness = clampBrightness(s.brightness);
     if (typeof s.autoJump === 'boolean') record.autoJump = s.autoJump;
+    if (typeof s.lookSpeed === 'number') record.lookSpeed = clampLookSpeed(s.lookSpeed);
     if (qualityQA) {
       record.adaptiveQuality = (s.adaptiveQuality ?? previous?.adaptiveQuality) !== false;
       record.graphicsProfile = qualityProfile(s.graphicsProfile ?? previous?.graphicsProfile);

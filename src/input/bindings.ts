@@ -403,7 +403,7 @@ export const TAP_MS = 250;
 export const TAP_SLOP = 12;
 export const PAD_TRIGGER = 0.35;
 export const PAD_LOOK_SPEED = 3.4;
-export const TOUCH_LOOK_SPEED = 0.0055;
+export const TOUCH_LOOK_SPEED = 0.01;
 /** A stick pushed past this share of its radius runs (Fartlek; gamepad and touch). */
 export const STICK_RUN_EDGE = 0.95;
 
