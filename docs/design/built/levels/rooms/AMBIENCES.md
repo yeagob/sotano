@@ -24,8 +24,8 @@ Measured on 16 runs, normal and path rooms:
 |---|---|---|---|---|---|---|---|---|---|
 | Rooms in a run, average | 20.8 | 20.6 | 20.5 | 20.4 | 16.4 | 16.7 | 22.9 | 28.6 | 34.6 |
 | Different ones | 20.6 | 20.4 | 20.5 | 20.4 | 16.4 | 16.7 | 22.9 | 28.4 | 34.6 |
-| The floor's own rooms to draw from | 34 | 34 | 38 | 40 | 50 | 58 | 69 | 82 | 94 |
-| Rooms also seen in the run before | 61 % | 63 % | 59 % | 60 % | 53 % | 41 % | 39 % | 46 % | 37 % |
+| The floor's own rooms to draw from | 34 | 34 | 38 | 40 | 50 | 58 | 70 | 82 | 94 |
+| Rooms also seen in the run before | 61 % | 64 % | 59 % | 60 % | 53 % | 41 % | 39 % | 45 % | 38 % |
 
 ## Nooks
 
@@ -42,7 +42,7 @@ Checked by `tests/floor-character.test.ts`. A face is one visible side of a bloc
 | Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|
 | Faces before (generation 68) | 16,205 | 16,660 | 16,999 | 17,167 | 17,512 | 13,294 | 18,578 | 22,438 | 35,414 |
-| Faces now, with the rooms of every floor | 17,567 | 19,031 | 17,607 | 17,058 | 17,670 | 14,597 | 19,958 | 25,702 | 41,559 |
+| Faces now, with the rooms of every floor | 17,660 | 19,035 | 17,661 | 17,125 | 17,718 | 14,608 | 19,960 | 26,045 | 41,885 |
 | Limit | 20,200 | 20,800 | 21,200 | 21,400 | 21,900 | 16,600 | 23,200 | 28,000 | 44,200 |
 
 - One more room costs about 0.19 KB of compressed download, 1.9 KB of memory and 0.1 ms when the nine floors are built (on a PC). How many rooms exist does not change the frame cost; what each one shows does.
