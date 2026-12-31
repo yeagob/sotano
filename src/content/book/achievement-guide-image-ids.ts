@@ -3,7 +3,7 @@ export const GUIDE_IMAGE_IDS = [
   'book.section.tutorial', 'book.back', 'climb.surface', 'bedrock.touch', 'brew.first',
   'cook.first', 'book.section.achievements', 'book.complete', 'photos.panel.full', 'meditation.ground',
   'meditation.dusk', 'meditation.night', 'meditation.box', 'meditation.warm', 'meditation.river',
-  'meditation.another', 'meditation.hour', 'presence.cartographer', 'presence.child', 'presence.echo',
+  'ending.peace', 'meditation.hour', 'presence.cartographer', 'presence.child', 'presence.echo',
   'presence.elder', 'presence.gardener', 'presence.listener', 'presence.mender', 'presence.trickster',
   'presence.wanderer', 'book.section.practices', 'meditation.kundalini', 'boss.resistance.destroyed', 'boss.resistance.converted',
   'boss.inertia.destroyed', 'boss.inertia.converted', 'boss.insatiable.destroyed', 'boss.insatiable.converted', 'boss.overwhelm.destroyed',

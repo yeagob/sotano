@@ -1883,6 +1883,8 @@ const messages = {
   // ── the achievement card (ACHIEVEMENTS §4) ──
   'achievement.outer.hell.name': 'Persephone',
   'achievement.outer.hell.desc': 'Reach the lava realm beneath the surface. It counts even if you don\'t survive.',
+  'achievement.ending.peace.name': 'The Path of Peace',
+  'achievement.ending.peace.desc': 'Reach any ending without ever switching to negative intentions.',
   'achievement.meditation.another.name': 'A Little Longer',
   'achievement.meditation.another.desc': 'Finish a meditation and choose another instead of claiming the reward.',
   'achievement.chakra.all-in-run.name': 'The Serpent Awakens',

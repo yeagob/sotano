@@ -88,4 +88,6 @@ Recipe-book visits (#1223) use the optional v3 field `openedRecipeBooks` (only `
 
 Awakening gift (#1373): optional profile flag `awakeningGiftClaimed: true`, unioned on import/merge and preserved through the Roots debug reset. Missing means unclaimed. Eligibility requires the existing awakening achievement; the gift is granted when a fresh run actually begins play, never during title preparation, Continue, import, sandbox or debug. The normal inventory and a critical checkpoint hold the granted practice. No generation or save-version change.
 
+The Path of Peace (#1434): the run save holds `story.flags.peaceful: true` while the run has never switched to negative intentions. Missing or false means it does not count.
+
 Welcome in the crown (#1382): optional profile flag `crownWelcomed: true`, written when the first welcome of the opening reaches its end, unioned on import/merge and forgotten by the Roots debug reset with the achievements it depends on. Missing means not heard. Having transcended the Ego is not stored apart: it is read from the achievements `ego.only-love-is-real` and `sun.illumination` together (`AchievementKeeper.transcended`), so profiles from before this change count too. A run in the crown keeps `story.flags.fromCrown` until the body first goes underground. No generation or save-version change.
