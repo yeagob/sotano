@@ -9,7 +9,7 @@ import { CHUNK, chunkKey, parseChunkKey } from '../world/world';
 import { meshChunk, type MeshData } from '../world/mesher';
 import { meshLayer } from '../world/elem-mesher';
 import type { MeshRequest } from '../world/mesher.worker';
-import type { Plain, Wear } from '../content/tile-variants';
+import type { Plain, TrimZone, Wear } from '../content/tile-variants';
 import { elementTextures } from './element-textures';
 import { scenicGroundFog, scenicRootContact, scenicTileSample, type ScenicRootContact } from './scenic-tile';
 import { fillMountainNativeMask, mountainHandoffFog, type MountainMaskBounds } from './mountain-handoff';
@@ -38,6 +38,8 @@ const OUTER_PREP_MS: Readonly<Record<Layer, number>> = { blocks: 6, elem: 3 };
 export function skipChunk(empty: boolean, hasMesh: boolean): boolean {
   return empty && !hasMesh;
 }
+
+export const TRIM_SIGHT = 56;
 
 const LOCAL_MESH_MS = 12;
 
@@ -71,6 +73,10 @@ export class ChunkRenderer {
   private readonly rootContactStrength = { value: 0 };
 
   private plain: Plain[] | undefined;
+  private zones: readonly TrimZone[] = [];
+  private bare: readonly Plain[] = [];
+  private readonly trimmed = new Map<string, number>();
+  private trimEye: { x: number; y: number; z: number } | null = null;
 
   constructor(private world: VoxelSpace, private scene: THREE.Object3D, private readonly atlas: THREE.Texture, private perFrame = 4, private elemPerFrame = 3) {
     this.material = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true });
@@ -242,10 +248,28 @@ export class ChunkRenderer {
 
   weather(plain: readonly Plain[] = []) { this.plain = [...(this.plain ?? []), ...plain]; }
 
+  adorn(zones: readonly TrimZone[], bare: readonly Plain[]) { this.zones = zones; this.bare = bare; }
+
+  trimAround(eye: { x: number; y: number; z: number }) {
+    const old = this.trimEye;
+    if (old && Math.hypot(old.x - eye.x, old.y - eye.y, old.z - eye.z) < 4) return;
+    this.trimEye = { x: eye.x, y: eye.y, z: eye.z };
+    for (const [key, bare] of this.trimmed) this.trimRange(key, bare);
+  }
+
+  private trimRange(key: string, bare: number) {
+    const g = this.meshes.blocks.get(key)?.geometry, eye = this.trimEye;
+    if (!g) { this.trimmed.delete(key); return; }
+    const past = (v: number, c: number) => Math.max(c * CHUNK - v, 0, v - (c + 1) * CHUNK), [cx, cy, cz] = parseChunkKey(key);
+    const near = !eye || Math.hypot(past(eye.x, cx), past(eye.y, cy), past(eye.z, cz)) < TRIM_SIGHT;
+    g.setDrawRange(0, near ? Infinity : bare);
+  }
+
   private wearOf(cx: number, cy: number, cz: number): Wear | undefined {
     if (!this.plain) return undefined;
     const [x, y, z] = [cx * CHUNK, cy * CHUNK, cz * CHUNK];
-    return { origin: [x, y, z], plain: this.plain.filter(b => b.x0 < x + CHUNK && b.x1 > x && b.y0 < y + CHUNK && b.y1 > y && b.z0 < z + CHUNK && b.z1 > z) };
+    const meets = (b: Plain) => b.x0 < x + CHUNK && b.x1 > x && b.y0 < y + CHUNK && b.y1 > y && b.z0 < z + CHUNK && b.z1 > z;
+    return { origin: [x, y, z], plain: this.plain.filter(meets), zones: this.zones.filter(meets), bare: this.bare.filter(meets) };
   }
 
   remeshNow(keys: string[]) {
@@ -301,6 +325,12 @@ export class ChunkRenderer {
     m.updateMatrix();
     this.scene.add(m);
     meshes.set(d.key, m);
+    if (layer !== 'blocks') return;
+    if (d.bare === undefined) this.trimmed.delete(d.key);
+    else {
+      this.trimmed.set(d.key, d.bare);
+      this.trimRange(d.key, d.bare);
+    }
   }
 
   dispose() {

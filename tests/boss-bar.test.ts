@@ -105,7 +105,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     renderer: anything, hands: anything, touch: anything, sky: anything, particles: { presentCosmetics: vi.fn() },
     // `transitioning` (a getter) reads restartT, revealT and gate.busy: no transition unless a test starts one
     gate: { busy: false, update() {} },
-    chunks: { busy: false, update() {}, streamOuter() {}, setVisibleRange() {}, setExteriorLook() {}, animate() {} },
+    chunks: { busy: false, update() {}, streamOuter() {}, trimAround() {}, setVisibleRange() {}, setExteriorLook() {}, animate() {} },
     // the world's simulation: the real place and boss-room step, and the rest of the world is left out
     failures: new Set(), simulated: 0,
     releaseHandOverflow() {}, // the stand-in has no carried items or world drops

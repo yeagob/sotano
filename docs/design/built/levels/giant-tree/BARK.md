@@ -1,6 +1,6 @@
 # The tree's bark and leaves
 
-Up: [giant tree](README.md) · Status: built (issue #12).
+Up: [giant tree](README.md) · Status: built (issue #12), decorated (issue #1439).
 
 The tree is not one wood from root to crown. Its bark changes as you climb, its limbs have their own bark, and its crown has old and young leaves, so no two parts of the climb look the same and you can tell how high you are from the wall beside you.
 
@@ -24,6 +24,17 @@ The limbs that leave the trunk in the branch story and the limbs of the crown ar
 ## The crown: old and young leaves
 
 The leaves have their own deep green, no longer the grass's. Through the crown, patches of **young leaves** (a fresh, lighter green, open to the light) break up the old ones, more of them towards the top of the crown. The hanging strands of the galleries and the balls at the tips of the limbs are the old leaves.
+
+## Ivy, burls and growth
+
+Everything here is only drawn (issue #1439). It has no collision, changes no block, no way up, no seed and no save, and it goes with the block that holds it when that block breaks.
+
+- **Ivy** winds up the trunk and the crown in three broad ribbons, outside and inside the halls, with pale flowers. The bark under it has its own ivy tile, so the ribbon still reads from far away. Thin strands hang elsewhere on the bark.
+- **Bark** has raised ribs, a few hollow knots, turned and worn tiles, and long streaks of darker and lighter wood.
+- **Shelves of pale fungus**, hanging roots, fallen leaves, grass and small flowers fill the trunk. In the crown, leaves hang from the canopy and sprays break its flat faces.
+- **Arches**: a doorway cut in the bark gets carved corners under its lintel.
+
+The far silhouette of the tree keeps its plain bark. The home of the Gardener and every home in the tree stay as they were. How the details are placed and what they cost: [Outer landmarks](../OUTER-LANDMARKS.md#decorated-castles-1439).
 
 ## Everything else is the same
 

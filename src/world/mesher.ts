@@ -3,6 +3,7 @@
 
 import { AIR, MODEL_DRAWN } from '../content/materials';
 import { tileFor, tileUV } from '../content/tiles';
+import { trim } from './trims';
 import { WearPainter, type Wear } from '../content/tile-variants';
 
 type V3 = [number, number, number];
@@ -25,10 +26,13 @@ export interface MeshData {
   uvs: Float32Array;
   colors: Float32Array;
   indices: Uint32Array;
+  bare?: number;
 }
 
 /** Warm glow baked on faces lit by lava or fire (until block light lands, art guide §8). */
 const GLOW: [number, number, number] = [0.75, 0.32, -0.1];
+
+const turned = (turn: number, a: number, b: number): [number, number] => turn === 4 ? [1 - a, b] : turn === 1 ? [1 - b, a] : turn === 2 ? [1 - a, 1 - b] : [b, 1 - a];
 
 /** `padded` is a (size+2)³ cube with the chunk in the middle and a 1-voxel border from its neighbours.
  *  `elem`, the same cube of the element layer, bakes a warm glow on faces next to lava or fire. */
@@ -61,7 +65,7 @@ export function meshChunk(padded: Uint8Array, size: number, elem?: Uint8Array, w
       const fx = x + F.n[0], fy = y + F.n[1], fz = z + F.n[2];
       const n = at(fx, fy, fz);
       if (n !== AIR && !MODEL_DRAWN[n]) continue;
-      const varied = worn ? worn.tile(m, f, x, y, z, F.n, F.u, F.v) : -1, tile = varied < 0 ? tileFor(m, f) : varied;
+      const varied = worn ? worn.tile(m, f, x, y, z, F.n, F.u, F.v) : -1, tile = varied < 0 ? tileFor(m, f) : varied, turn = worn?.turn(m, f, x, y, z) ?? 0;
       const v0 = pos.length / 3;
       // light from an element in the cell in front of the face, or one step beyond it
       let g = lit(fx, fy, fz);
@@ -73,7 +77,7 @@ export function meshChunk(padded: Uint8Array, size: number, elem?: Uint8Array, w
         const cy = F.base[1] + a * F.u[1] + b * F.v[1];
         const cz = F.base[2] + a * F.u[2] + b * F.v[2];
         pos.push(x + cx, y + cy, z + cz);
-        const [tu, tv] = tileUV(tile, a, b);
+        const [tu, tv] = turn ? tileUV(tile, ...turned(turn, a, b)) : tileUV(tile, a, b);
         uv.push(tu, tv);
         // the vertex's side neighbours, in the layer in front of the face
         const su = a ? 1 : -1, sv = b ? 1 : -1;
@@ -92,7 +96,10 @@ export function meshChunk(padded: Uint8Array, size: number, elem?: Uint8Array, w
       else idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3);
     }
   }
+  const bare = idx.length;
+  if (wear?.zones?.length) trim({ pos, uv, col, idx }, wear, size, at, elem ? (x, y, z) => elem[(x + 1) + P * ((y + 1) + P * (z + 1))] !== 0 : () => false);
   return {
+    ...(idx.length > bare ? { bare } : {}),
     positions: new Float32Array(pos),
     uvs: new Float32Array(uv),
     colors: new Float32Array(col),
