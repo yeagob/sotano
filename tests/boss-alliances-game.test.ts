@@ -148,6 +148,32 @@ function recordOf(store: MetaStore) {
   return loadMeta(store);
 }
 
+describe('The home of an allied boss (#1381)', () => {
+  it('unfolds when the boss turns, folds on leaving, unfolds on the way back and folds when it turns hostile', T, async () => {
+    const store = memoryStore();
+    const { live, room } = await world(store);
+    const { e } = summonBoss(live, room);
+    const run = async (steps: number) => { for (let i = 0; i < steps; i++) { live.updateAllyHome(0.1); await Promise.resolve(); await Promise.resolve(); } };
+    live.room = room.id;
+    await run(5);
+    expect(live.allyHome).toBeUndefined();
+    persuade(live, e);
+    await vi.waitFor(async () => { await run(60); expect(live.allyHome.state.share).toBe(1); }, { timeout: 20000 });
+    live.room = live.floors.get(1).rooms.find((r: Any) => r.type !== 'boss').id;
+    await run(15);
+    expect(live.allyHome.state.share).toBe(0);
+    live.room = room.id;
+    await run(10);
+    expect(live.allyHome.state.share).toBeGreaterThan(0.2);
+    expect(live.allyHome.state.share).toBeLessThan(0.6);
+    await run(30);
+    expect(live.allyHome.state.share).toBe(1);
+    turnHostile(live, e);
+    await run(15);
+    expect(live.allyHome.state.share).toBe(0);
+  });
+});
+
 describe('Beginning the Ascent (#1136)', () => {
   it('tracks a physical completed ride but not conversion, entering the current, or arriving without riding', T, async () => {
     const store = memoryStore();
@@ -475,6 +501,42 @@ describe('the connected Ego route', () => {
     expect(opened).not.toHaveBeenCalled();
     expect(g.egoActive).toBe(false);
     expect(live.cloudWins).toEqual([]);
+  });
+
+  it('lets the home of the last room stand and fold before the collapse', T, async () => {
+    const {live} = await world(memoryStore());
+    for (let i = 1; i <= 9; i++) {
+      live.carve(i); live.activate(i);
+      live.enterBossRoom(live.floors.get(i).rooms.find((r: Any) => r.type === 'boss'));
+      if (i < 9) live.creditBossAlly(i);
+    }
+    live.depth = 9; live.maxDepth = 9;
+    const st = live.bossRooms.get(9), arena = live.rooms.get(st.room);
+    live.room = live.player.room = arena.id;
+    live.player.spawnAt(arena.x0 + 14.5, arena.y0 + 0.01, arena.z0 + 2.5);
+    live.updateBossRoom(9, st, 2);
+    live.updateOmens(4);
+    const e = live.enemies.list.find((x: Any) => x.alive && x.def === 'shadow');
+    e.spawning = 0;
+    persuade(live, e);
+    expect(live.egoQueued).toBe(true);
+    let full = 0, folded = false;
+    for (let i = 0; i < 400 && live.egoQueued && !live.egoPreparing && !live.egoCollapse; i++) {
+      live.updateAllyHome(0.1);
+      live.updateBossRoom(9, st, 0.1);
+      live.prepareEgo();
+      const share = live.allyHome?.state?.share ?? 0;
+      if (share === 1) full++;
+      if (full && share === 0) { folded = true; break; }
+      expect(live.egoPhase).toBeNull();
+      await new Promise(done => setTimeout(done, 0));
+    }
+    expect(full).toBeGreaterThanOrEqual(58);
+    expect(folded).toBe(true);
+    expect(st.open).toBeFalsy();
+    live.player.body.onGround = true;
+    for (const s of live.roomState.values()) { s.started = false; s.cleared = true; s.sealed = false; }
+    await vi.waitFor(() => { live.prepareEgo(); expect(live.egoCollapse).toBeTruthy(); });
   });
 
   it('commits an irreversible checkpoint, installs the cave, and resumes it without the collapse', T, async () => {

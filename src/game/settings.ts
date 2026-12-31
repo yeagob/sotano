@@ -22,6 +22,7 @@ export interface Settings {
   objectLight: boolean;
   pickupPreview: boolean;
   brightness?: number;
+  autoJump?: boolean;
   adaptiveQuality?: boolean;
   graphicsProfile?: number;
 }
@@ -105,6 +106,7 @@ export function loadSettings(store: MetaStore = settingsStore): Settings {
     };
     // no brightness field (an older record, or a player who never moved the bar): brightnessOf gives the device default
     if (typeof o.brightness === 'number' && Number.isFinite(o.brightness)) out.brightness = clampBrightness(o.brightness);
+    if (typeof o.autoJump === 'boolean') out.autoJump = o.autoJump;
     if (qualityQA) {
       out.adaptiveQuality = o.adaptiveQuality !== false;
       out.graphicsProfile = qualityProfile(o.graphicsProfile);
@@ -130,6 +132,7 @@ export function saveSettings(s: Settings, store: MetaStore = settingsStore): voi
       pickupPreview: s.pickupPreview !== false,
     };
     if (typeof s.brightness === 'number') record.brightness = clampBrightness(s.brightness);
+    if (typeof s.autoJump === 'boolean') record.autoJump = s.autoJump;
     if (qualityQA) {
       record.adaptiveQuality = (s.adaptiveQuality ?? previous?.adaptiveQuality) !== false;
       record.graphicsProfile = qualityProfile(s.graphicsProfile ?? previous?.graphicsProfile);
