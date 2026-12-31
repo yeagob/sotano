@@ -12,7 +12,7 @@ export const FLOOR_4: FloorDesign = {
     {
       key: 'quarry', wall: 'stone', floor: 'rubble', trim: 'ashlar', base: 'deepstone', ceiling: 'deepstone',
       patch: { material: 'stone', share: 0.35 },
-      props: [{ kind: 'stalactite', share: 0.06 }],
+      props: [{ kind: 'stalactite', share: 0.06 }, { kind: 'root', share: 0.015 }],
     },
     {
       key: 'scales', wall: 'slate', floor: 'ashlar', trim: 'palestone', base: 'palestone', ceiling: 'slate',

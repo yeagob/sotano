@@ -7,7 +7,7 @@ export const FLOOR_2: FloorDesign = {
       key: 'broken-tower', wall: 'rubble', floor: 'rubble', trim: 'palestone', base: 'stone',
       post: { material: 'palestone', every: 5 },
       patch: { material: 'stone', share: 0.25 },
-      props: [{ kind: 'stalactite', share: 0.04 }],
+      props: [{ kind: 'stalactite', share: 0.04 }, { kind: 'root', share: 0.03 }],
     },
     {
       key: 'bell-gallery', wall: 'stone', floor: 'flagstone', trim: 'palestone', base: 'palestone', ceiling: 'flagstone',
@@ -17,7 +17,7 @@ export const FLOOR_2: FloorDesign = {
     {
       key: 'dust-loft', wall: 'brick', floor: 'fencewood', trim: 'loam', base: 'loam', ceiling: 'fencewood',
       patch: { material: 'rubble', share: 0.3 },
-      props: [{ kind: 'root', share: 0.04 }],
+      props: [{ kind: 'root', share: 0.05 }],
     },
   ],
   rooms: [],

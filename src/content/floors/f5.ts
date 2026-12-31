@@ -6,7 +6,7 @@ export const FLOOR_5: FloorDesign = {
     {
       key: 'bog', wall: 'rubble', floor: 'loam', trim: 'rubble', base: 'moss', ceiling: 'loam',
       patch: { material: 'moss', share: 0.35 },
-      props: [{ kind: 'root', share: 0.09 }, { kind: 'fern', share: 0.08 }],
+      props: [{ kind: 'root', share: 0.005 }, { kind: 'fern', share: 0.08 }],
     },
     {
       key: 'sunken-garden', wall: 'wetbrick', floor: 'ashlar', trim: 'palestone', base: 'palestone', ceiling: 'wetbrick',

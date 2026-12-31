@@ -84,6 +84,25 @@ describe('the character of each floor (#1383)', () => {
     expect(nooks).toBeGreaterThan(0);
   });
 
+  it('lets the roots reach deeper and show less on each floor, and none from floor 6 (owner, 2026-12-31)', () => {
+    const bark: number[] = [], hanging: number[] = [];
+    for (let k = 1; k <= 9; k++) {
+      let rooms = 0, blocks = 0, props = 0;
+      for (const run of runs) for (const r of run.floors[k].rooms) {
+        rooms++;
+        for (let z = r.z0; z < r.z0 + r.d; z++) for (let y = r.y0 - 1; y <= r.y0 + r.height; y++) for (let x = r.x0; x < r.x0 + r.w; x++) if (run.w.genGet(x, y, z) === MAT.rootbark) blocks++;
+        props += planProps({ ...r, open: new Uint8Array(r.w * r.d).fill(1) }, run.w).filter(p => p.kind === 'root').length;
+      }
+      bark.push(blocks / rooms);
+      hanging.push(props / rooms);
+    }
+    for (const seen of [bark, hanging]) for (let i = 1; i < seen.length; i++) {
+      if (i < 5) expect(seen[i], `floor ${i + 1}`).toBeLessThan(seen[i - 1]);
+      else expect(seen[i], `floor ${i + 1}`).toBe(0);
+    }
+    expect(bark[4]).toBeGreaterThan(0);
+  });
+
   it('stays inside the face and prop budget', () => {
     const faces = new Map<number, number>();
     for (const run of runs) for (const f of run.floors) for (const r of f.rooms) {

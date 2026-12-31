@@ -21,7 +21,18 @@ Owner request (30 Dec 2026): every floor should have the charisma of floor 0, wi
 5. **One mix per floor** that no other floor has as its main idea (table below).
 6. **A nook in one room of three.** It is always visible from the door or from the way in, always marked by one pale stone, and it is empty four times out of ten.
 7. **Half the fighting rooms need building**, as before.
-8. **Within the budget** of [AMBIENCES](../../built/levels/rooms/AMBIENCES.md#budget).
+8. **The roots reach down and fade.** The tree's roots enter from above, and each floor shows fewer than the one before (table below). None from floor 6. A floor's rooms never add roots of their own beyond its share (owner, 31 Dec 2026).
+9. **Better rooms before more rooms.** Each room has one clear idea, at least two ways to cross it, something to see from the door, and a reason to climb or go down. A room that is only a box with obstacles is not done.
+10. **Within the budget** of [AMBIENCES](../../built/levels/rooms/AMBIENCES.md#budget).
+
+## The roots, floor by floor
+
+Measured on 8 seeds, per room. `tests/floor-character.test.ts` checks that both rows fall at every floor.
+
+| Floor | 1 | 2 | 3 | 4 | 5 | 6 to 9 |
+|---|---|---|---|---|---|---|
+| Visible blocks of great root | 89 | 57 | 34 | 11 | 2 | 0 |
+| Thin hanging roots | 3.6 | 2.2 | 1.4 | 0.5 | 0.3 | 0 |
 
 ## The descent
 
@@ -43,46 +54,55 @@ Owner request (30 Dec 2026): every floor should have the charisma of floor 0, wi
 Ambiences: `cellar` (brown brick, earth ceiling), `larder` (ochre earth), `waiting-hall` (pale stone, moss).
 Rooms: a larder with shelves you climb; a coal chute from the ceiling into a pit; a waiting hall with rows of benches; a wine cellar with niches; a root that broke the wall and works as a bridge; a stair that leads to a bricked-up door; a well with a dry ledge halfway down.
 Nooks: top shelf, behind the coal, the end of the blocked stair.
+Roots: Everywhere: they broke the walls, cross the rooms and can be walked on.
 
 ### 2. The broken tower
 Ambiences: `broken-tower` (olive rubble), `bell-gallery` (grey stone, chains), `dust-loft` (wooden floor).
 Rooms: a bell chamber crossed on beams; a tower with its side fallen, climbed by the broken stair; two galleries joined by a gap; a loft whose floor is half gone; a ledge walk round an open drop; a buttress to climb and jump from.
 Nooks: over the beams, the last step of a stair that ends in the air.
+Roots: In most rooms, through the broken walls, as one more way across.
 
 ### 3. The flooded cloister
 Ambiences: `cloister` (dark teal brick, moss), `cistern` (grey-green blocks), `bathhouse` (pale stone).
 Rooms: a cloister whose garth is a three-deep pool; cascading baths, one level per step; a cistern with a dry chamber below the water line; a sluice you open to fill the lower half; stepping columns that go under; a washhouse with raised channels.
 Nooks: the bottom of the deep pool, inside the dry chamber.
+Roots: Drinking from the water: they come through the ceiling and end in the pools.
 
 ### 4. The counting house
 Ambiences: `treasury` (grey-green blocks with golden posts), `quarry` (grey stone), `scales` (violet slate on pale stone).
 Rooms: a vault with towers of blocks six high; a balance, two platforms at different heights over a pit; a quarry cut in steps three deep; a corridor under a hanging mass; a strongroom you enter from the top; an archive of columns.
 Nooks: the high pan of the balance, the bottom of the quarry.
+Roots: In half the rooms, thin, between the great blocks.
 
 ### 5. The sunken garden
 Ambiences: `bog` (olive rubble and moss), `sunken-garden` (teal brick, pale posts), `ember-bank` (purple brick, dark floor).
-Rooms: terraced beds that go down into black water; an arbour on pillars over the bog; islets with a drowned fountain; a dry canal between two levels; a greenhouse with embers under the floor; roots as stairs.
+Rooms: terraced beds that go down into black water; an arbour on pillars over the bog; islets with a drowned fountain; a dry canal between two levels; a greenhouse with embers under the floor; a last root tip that hangs over the water.
 Nooks: the fountain, under the arbour. The central temple stays as it is.
+Roots: The last tips, in one room of four. It is the goodbye to the tree.
 
 ### 6. The burning city
 Ambiences: `rampart` (purple brick, obsidian), `burnt-street` (grey stone, charred posts), `foundry` (dark stone, amber glass).
 Rooms: a street with house fronts and one open door; a gatehouse with a walk above; a square with a burning well; a rampart walk over a fire ditch; a foundry with casting channels of lava; a back alley over the roofs; a barracks of cells.
 Nooks: the roof, the house with the open door.
+Roots: None.
 
 ### 7. Where two rivers meet
 Ambiences: `scorched-bank` (dark stone, amber), `steam-baths` (teal brick), `glass-wood` (green glass).
 Rooms: `two-waters` (built as the sample); a double canal on two levels, water above and lava below; a delta of islets; a glass wood with trunks to climb; a dam you break to cool a crossing; a ferry landing over a wide river; a bath with one hot half.
 Nooks: islets on the lava side that water makes reachable.
+Roots: None.
 
 ### 8. The ten steps down
 Ambiences: `dry-ditch` (ochre canyon), `masks` (pale stone and obsidian), `frostline` (grey stone, first ice).
 Rooms: `sinking-steps` (built as the sample); three ditches at three depths; a gallery of blind doorways, one of them true; a bridge above a bridge; a frozen fall between two levels; a hall whose floor drops from ledge to ledge; an ice slide that ends at a lava lip.
 Nooks: the bottom of the ditch, behind the true doorway.
+Roots: None.
 
 ### 9. The frozen lake
 Ambiences: `frozen-lake` (grey-green blocks and ice), `blue-heart` (dark stone, ice columns), `buried-ember` (purple brick, amber set in the floor).
 Rooms: `ember-under-ice` (built as the sample); a frozen fall you climb; a lake with one thin line of lava under the ice; an ice nave with columns; a cracked floor over deep water; a drowned stair held in ice; a warm hollow with nobody in it.
 Nooks: the warm hollow, the top of the frozen fall. The Shadow's room stays as it is.
+Roots: None.
 
 ## How to build a floor
 
