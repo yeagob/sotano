@@ -2,6 +2,7 @@ import { doorApproach, centreOf, flipped } from '../../../src/content/rooms';
 import type { Likeness } from './likeness';
 import { built, planBuild, supply, type Goal } from './builder';
 import type { RoomBox } from './box';
+import { areaAsDrawn, describeArea, failsRule, outOfReach } from './everywhere';
 import { Explorer, spotKey, type Spot } from './explorer';
 import { MAX_PROPS, type RoomSample } from './sample';
 
@@ -11,7 +12,7 @@ export interface RoomReport {
   id: string; floor: number; seed: number; room: number; size: string;
   crossing: string; blocks: number; nooks: string[]; highest: number; reached: number; places: number;
   water: number; lava: number; fire: number; faces: number; props: number; like: string; share: number;
-  fails: string[]; notes: string[];
+  areas: ReturnType<typeof areaAsDrawn>[]; fails: string[]; notes: string[];
 }
 
 interface Way { ok: boolean; blocks: number; dug: number; reason: string }
@@ -68,8 +69,7 @@ export function checkRoom(sample: RoomSample, likeness: Likeness, fought = false
   const from = new Map(real.map(d => [d.side, walk.reach([d.spot])]));
   const crossings: string[] = [];
   let most = 0;
-  const short: Record<string, string[]> = {}, hard: Record<string, string[]> = {};
-  const opened = fought ? null : settled.opened(), openWalk = opened && new Explorer(opened);
+  const short: Record<string, string[]> = {};
   const all = new Set<string>();
   for (const seen of from.values()) for (const k of seen) all.add(k);
   for (const a of real) for (const b of real) {
@@ -77,15 +77,14 @@ export function checkRoom(sample: RoomSample, likeness: Likeness, fought = false
     const w = wayOut(settled, walk, from.get(a.side)!, (x, y, z) => x === b.spot.x && y === b.spot.y && z === b.spot.z);
     if (!w.ok) fails.push(`${a.side} to ${b.side}: ${w.reason}`);
     else if (w.reason) (short[a.side] ??= []).push(`${b.side} ${w.reason}`);
-    const start = openWalk?.spots.get(spotKey(a.spot));
-    if (!start || !openWalk!.reach([start]).has(spotKey(b.spot))) (hard[a.side] ??= []).push(b.side);
     crossings.push(`${a.side}>${b.side}:${w.ok ? w.blocks || 'dig' : '-'}`);
     most = Math.max(most, w.blocks);
   }
 
   for (const [side, ways] of Object.entries(short)) notes.push(`from ${side} the room has too little to build with: ${ways.join(', ')}`);
 
-  if (!fought) for (const [side, to] of Object.entries(hard)) notes.push(`no peaceful way from ${side} to ${to.join(', ')}`);
+  const areas = fought ? [] : outOfReach(settled, template, room, walk);
+  for (const a of areas) (failsRule(a) ? fails : notes).push(`${a.sealed ? 'sealed nook, ' : ''}${describeArea(a, room)}`);
 
   const [cx, cz] = centreOf(t), centre = walk.column(cx, cz)[0];
   if (centre) for (const k of walk.reach([centre])) all.add(k);
@@ -138,6 +137,6 @@ export function checkRoom(sample: RoomSample, likeness: Likeness, fought = false
   return {
     id: template.id, floor: sample.floor, seed: sample.seed, room: room.id, size: `${room.w}x${room.d}x${room.height}`,
     crossing: direct, blocks: most, nooks, highest, reached: all.size, places: walk.spots.size,
-    water, lava, fire, faces: sample.faces, props: sample.props, like: like.id, share: like.share, fails, notes,
+    water, lava, fire, faces: sample.faces, props: sample.props, like: like.id, share: like.share, areas: areas.map(a => areaAsDrawn(a, room)), fails, notes,
   };
 }

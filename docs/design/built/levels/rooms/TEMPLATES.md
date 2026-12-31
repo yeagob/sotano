@@ -197,7 +197,7 @@ The roots (floor 0) are the eleven lesson templates, marked `0`. They are descri
 
 ## The rooms the player builds through
 
-Each of these makes the player use blocks: a gap to bridge, a wall to climb, a pit to drop into and build out of. The verb is the design's reading of the room.
+Each of these invites the player to use blocks: a gap to bridge, a wall to climb, a pit to build out of. Since #1447 none of them forces it: every place of every room is also reached on foot ([README](README.md#every-place-can-be-reached)). The verb is the design's reading of the room.
 
 | Template | Floors | What the player does |
 |---|---|---|

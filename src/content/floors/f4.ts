@@ -50,9 +50,9 @@ export const FLOOR_4: FloorDesign = {
       id: 'great-balance', types: ['normal', 'path'], floors: [4, 4], size: [2, 1], weight: 3, height: 9, ambiences: ['scales'], nooks: [[25, 4, 4]], rows: [
         '..............vvvvvvvvvvvvv.',
         '...1.....1....vvvvvvvvvvvvv.',
-        '..............vvv111vvvvvvv.',
+        '..............vv.111vvvvvvv.',
         '..............vvv11125vvvvvK',
-        '..............vvv111345vvvv.',
+        '..............vvv112345vvvv.',
         '...1.....1....=vvvvvvvvvvvv.',
         '.............._=vvvvvvvvvvv.',
       ],
@@ -117,7 +117,7 @@ export const FLOOR_4: FloorDesign = {
         '.___======__.',
         '._===vvvv==_.',
         '._==vvvvvv=_.',
-        '._==vv11vv=__',
+        '._==_.11vv=__',
         '.__==vvvv==_.',
         '..__=====__..',
         '...._____....',
@@ -441,8 +441,8 @@ export const FLOOR_4: FloorDesign = {
       id: 'ledger-bars', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['scales', 'treasury'], nooks: [[9, 5, 5]], rows: [
         '..123...234..',
         '..124...345..',
-        '..135...223..',
-        '..123.K.242..',
+        '..1351..223..',
+        '..1232K.2421.',
         '..112...332..',
         '..124...453..',
         '..123...232..',
@@ -455,18 +455,29 @@ export const FLOOR_4: FloorDesign = {
         '._=vvvvvvvvv.',
         '.............',
         '.vvvvvvvvv=_.',
-        'vvvvvvvvvvvvv',
-        'vvv.r...r.vvv',
+        'vv4vvvvvvvvvv',
+        'vvv2r...r.vvv',
       ],
       layers: [
+        {
+          y: 2, rows: [
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '..b..........',
+          ],
+        },
         {
           y: 4, rows: [
             '.............',
             '.............',
+            '..bbb..bbbb..',
             '..bbb...bbb..',
             '..bbb...bbb..',
-            '..bbb...bbb..',
-            '.............',
+            '...b.........',
             '.............',
           ],
         },
@@ -486,11 +497,11 @@ export const FLOOR_4: FloorDesign = {
     {
       id: 'strongboxes', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['treasury'], nooks: [[12, 0, 4]], rows: [
         '....2...44444',
-        '.....22244444',
+        '.....21244344',
         '..........2..',
-        '......K...2..',
+        '......K...1..',
         '..........2..',
-        '.....22233333',
+        '.....12233333',
         '....2...33333',
       ],
     },
@@ -532,18 +543,27 @@ export const FLOOR_4: FloorDesign = {
               ],
             },
           ],
+          rows: [
+            '123.....vv=_.',
+            '........vvvv.',
+            '........vvvv.',
+            '........vvvv.',
+            '........vvvv.',
+            '........=vvv.',
+            '........_vvv.',
+          ],
         },
       ],
     },
     {
       id: 'counter', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['treasury', 'scales'], nooks: [[6, 3, 4]], rows: [
         'v=_......._=v',
-        '2323222223232',
+        '2323222213232',
         '.............',
         '..33..K..33..',
         '.............',
         '3232222232323',
-        'v=_......._=v',
+        'v=_.1....._=v',
       ],
       layers: [
         {
@@ -562,10 +582,10 @@ export const FLOOR_4: FloorDesign = {
     {
       id: 'buried-way', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 7, ambiences: ['quarry', 'treasury'], rows: [
         '..###...###..',
-        '..###DDD###..',
-        '..DDD...DDD..',
-        '..DDD.K.DDD..',
-        '..DDD...DDD..',
+        '..###AAA###..',
+        '..AAA...AAA..',
+        '..AAA.K.AAA..',
+        '..AAA...AAA..',
         '..###...###..',
         '..###...###..',
       ],
@@ -573,9 +593,9 @@ export const FLOOR_4: FloorDesign = {
     {
       id: 'loading-dock', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, nooks: [[9, 1, -3]], rows: [
         '........vvv..',
-        '...dd...vvv..',
-        '........vvv..',
-        '.....K..vvv..',
+        '...dd2..vvv..',
+        '.......3vvv..',
+        '.....K.4vvv..',
         '._=vvvvvvvv..',
         'vvvvvvvvvvv..',
         'vvv.....vvv..',
@@ -587,7 +607,7 @@ export const FLOOR_4: FloorDesign = {
             '.............',
             '.............',
             '.............',
-            '........bbb..',
+            '.......bbbb..',
             '........bbb..',
             '........bbb..',
           ],
@@ -612,8 +632,8 @@ export const FLOOR_4: FloorDesign = {
         '.............',
         '......K......',
         '.............',
-        '222.......222',
-        '222.......222',
+        '2221......222',
+        '222......1222',
       ],
       layers: [
         {
@@ -642,9 +662,9 @@ export const FLOOR_4: FloorDesign = {
     },
     {
       id: 'ore-faces', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 7, ceiling: 'cave', ambiences: ['quarry', 'treasury'], rows: [
-        '###_....._###',
+        '###11...._###',
         '###iidddii###',
-        '.............',
+        '..12.........',
         '......K......',
         '.............',
         '###i.....i###',
@@ -653,7 +673,7 @@ export const FLOOR_4: FloorDesign = {
       layers: [
         {
           y: 1, rows: [
-            '.............',
+            '...b.........',
             '...iidddii...',
             '.............',
             '.............',
@@ -803,7 +823,7 @@ export const FLOOR_4: FloorDesign = {
     },
     {
       id: 'spilled-load', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['quarry', 'scales'], rows: [
-        '..223........',
+        '.1223........',
         '...34........',
         '...343.......',
         '.d..33....d..',
@@ -818,8 +838,8 @@ export const FLOOR_4: FloorDesign = {
         'vvvvvvvvvvvvv',
         '..vvv...vvv..',
         '..vvv.K.vvv..',
-        '..vvv...vvv..',
-        'vvvvd...dvvvv',
+        '..vv43..vvv..',
+        'vvvvd2..dvvvv',
         'vvv=_..._=vvv',
       ],
       layers: [
@@ -839,7 +859,7 @@ export const FLOOR_4: FloorDesign = {
     {
       id: 'plus-and-minus', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['scales', 'quarry'], nooks: [[2, 6, -3]], rows: [
         'v=_......._=v',
-        '3433222334343',
+        '3433221334343',
         '..vvv........',
         '..vvv.K......',
         '..vvv........',
@@ -869,13 +889,13 @@ export const FLOOR_4: FloorDesign = {
         '.............',
         '.............',
         '.............',
-        '#####DDD#####',
+        '#####AAA#####',
         '.............',
-        '..33.....33..',
+        '..##.....##..',
         '......K......',
         '...ii...ii...',
-        '.....333.....',
-        '.....333.....',
+        '....2333.....',
+        '....2333.....',
       ],
     },
     {
@@ -987,9 +1007,9 @@ export const FLOOR_4: FloorDesign = {
         '..11.....11..',
         '.............',
         '.............',
-        '....dd.......',
-        '...4444444...',
-        '...4.....4...',
+        '...2dd.......',
+        '...3444444...',
+        '...21....4...',
         '...4..K..4...',
         '...4.....4...',
         '...4444444...',
@@ -1080,22 +1100,44 @@ export const FLOOR_4: FloorDesign = {
         '..321...123..',
         '..321...123..',
         '..321.K.123..',
+        '..121...123..',
         '..321...123..',
-        '..321...123..',
-        '..321...123..',
+        '..321...121..',
       ],
     },
     {
       id: 'pigeonholes', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['treasury', 'scales'], nooks: [[3, 1, 4]], rows: [
         '...6.....6...',
-        '...4.....2...',
-        '...6.....6...',
+        '...4...2121..',
+        '...6.4.3.6...',
         '...3..K..3...',
         '...6.....6...',
-        '...2.....4...',
+        '..12.....4...',
         '...6.....6...',
       ],
       layers: [
+        {
+          y: 3, rows: [
+            '.............',
+            '.............',
+            '........b....',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+          ],
+        },
+        {
+          y: 4, rows: [
+            '.........b...',
+            '........bb...',
+            '....b....b...',
+            '.............',
+            '...b.........',
+            '...b.........',
+            '...b.........',
+          ],
+        },
         {
           y: 5, rows: [
             '.........b...',
@@ -1107,39 +1149,28 @@ export const FLOOR_4: FloorDesign = {
             '...b.........',
           ],
         },
-        {
-          y: 4, rows: [
-            '.........b...',
-            '.........b...',
-            '.........b...',
-            '.............',
-            '...b.........',
-            '...b.........',
-            '...b.........',
-          ],
-        },
       ],
     },
     {
       id: 'packed-galleries', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 7, ceiling: 'cave', ambiences: ['quarry'], rows: [
-        '___.......___',
+        '___.......111',
         'dddidddddiddd',
-        '.............',
+        '.........12..',
         '......K......',
-        '.............',
+        '..........2..',
         'dddidddddiddd',
-        '___.......___',
+        '___.......111',
       ],
       layers: [
         {
           y: 1, rows: [
-            '.............',
+            '...........b.',
             'dddidddddiddd',
             '.............',
             '.............',
             '.............',
             'dddidddddiddd',
-            '.............',
+            '...........b.',
           ],
         },
         {
@@ -1158,7 +1189,7 @@ export const FLOOR_4: FloorDesign = {
     {
       id: 'ingot-wall', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ceiling: 'vault-x', ambiences: ['treasury', 'quarry'], rows: [
         '.........3...',
-        '.........2...',
+        '........121..',
         '.........3...',
         '......K..2...',
         '.........3...',

@@ -6,7 +6,8 @@ import type { RoomBox } from './box';
 const DT = 1 / 60;
 const HOOKS = { jump: (v: number) => v, land: () => {}, bump: (v: number) => v };
 const NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-const FAR = [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2], [3, 0], [-3, 0], [0, 3], [0, -3]];
+const FAR = Array.from({ length: 49 }, (_, i) => [i % 7 - 3, Math.floor(i / 7) - 3]).filter(([x, z]) => Math.hypot(x, z) >= 2 && Math.hypot(x, z) < 3.2)
+  .sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
 
 export interface Spot { x: number; y: number; z: number; swim: boolean }
 export const spotKey = (s: { x: number; y: number; z: number }) => `${s.x},${s.y},${s.z}`;
@@ -87,6 +88,7 @@ export class Explorer {
       const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
       if (d < 0.4 && (to.swim ? b.y > to.y - 1 && b.y < to.y + 0.9 && box.water(to.x, Math.floor(b.y + 0.1), to.z) : b.onGround && Math.abs(b.y - to.y) < 0.2)) return true;
       if (this.scorched()) return false;
+      if (!from.swim && !to.swim && b.y < to.y - 1.3 && !box.water(Math.floor(b.x), Math.floor(b.y), Math.floor(b.z))) return false;
       const medium = {
         feet: box.medium(b.x, b.y + 0.1, b.z), head: box.medium(b.x, b.y + p.eyeHeight, b.z),
         slippery: b.onGround && box.slippery(b.x, b.y - 0.5, b.z),

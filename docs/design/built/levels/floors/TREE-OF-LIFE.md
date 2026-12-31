@@ -49,7 +49,7 @@ On floors 1 to 4 the boss room (the crown) is a dome-shaped hall with its practi
 ## The Tree's rules as built
 
 - The floors are carved by the same rules as every floor: height up to 8, pits up to 2 deep, rock between bands, the shaft clear (see [levels](../README.md)).
-- Half the fighting rooms with two or more doors need building on every hostile floor (tested).
+- Every place of every room is reached on foot, without breaking or placing a block ([rooms](../rooms/README.md#every-place-can-be-reached)).
 - Its paths are always open: every adjacent pair of cells is joined. Variation in which paths are open, locked or hidden is not built (see [TREE-PATHS](../../../not-built/levels/TREE-PATHS.md)).
 
 Code: `src/world/floorplan.ts` (the Tree layout, the mirroring, the wide crown), `src/world/floor.ts` (the crown's shaft, the floor's vault), `src/content/levels.ts` (the circles, palettes and rock of floors 1 to 5), `src/content/rooms.ts` (the templates by floor).
