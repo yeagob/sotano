@@ -767,7 +767,7 @@ export const FLOOR_5: FloorDesign = {
       ],
     },
     {
-      id: 'giant-hand', types: ['normal', 'path'], floors: [5, 5], weight: 2, height: 9, ambiences: ['bog', 'sunken-garden'], nooks: [[9, 5, 5]], rows: [
+      id: 'statue-hand', types: ['normal', 'path'], floors: [5, 5], weight: 2, height: 9, ambiences: ['bog', 'sunken-garden'], nooks: [[9, 5, 5]], rows: [
         'WWWWW........',
         'W232W........',
         '.WWW.........',
@@ -813,7 +813,7 @@ export const FLOOR_5: FloorDesign = {
       ],
     },
     {
-      id: 'honeycomb', types: ['normal', 'path'], floors: [5, 5], weight: 2, height: 7, ambiences: ['ember-bank', 'sunken-garden'], nooks: [[4, 1, -1]], rows: [
+      id: 'ember-comb', types: ['normal', 'path'], floors: [5, 5], weight: 2, height: 7, ambiences: ['ember-bank', 'sunken-garden'], nooks: [[4, 1, -1]], rows: [
         '.............',
         '.ll.__.ll.__.',
         '.............',
