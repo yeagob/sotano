@@ -16,7 +16,7 @@ Owner request (30 Dec 2026): every floor should have the charisma of floor 0, wi
 
 1. **One sentence of story, told by the place.** No text is needed to understand it. No figures from Dante, no punishment, no gore.
 2. **Three ambiences**, each with its own colour, found as joined zones. Two neighbouring floors never share a wall colour in all three.
-3. **Enough rooms of its own to fill a run without a repeat**, more the deeper it goes (owner, 31 Dec 2026): 24, 24, 26, 26, 28, 32, 38, 46 and 56 on floors 1 to 9. At least eight are impossible to mistake for another floor. Then the floor lists in `keeps` the few generic rooms it still wants.
+3. **Enough rooms of its own to fill a run without a repeat**, more the deeper it goes (owner, 31 Dec 2026): 34, 34, 38, 40, 50, 58, 70, 82 and 94 on floors 1 to 9, 500 in all. At least eight are impossible to mistake for another floor. Then the floor lists in `keeps` the few generic rooms it still wants.
 4. **Every room has a verb and a height.** At least half use three levels or more (pit, floor, ledge).
 5. **One mix per floor** that no other floor has as its main idea (table below).
 6. **A nook in one room of three.** It is always visible from the door or from the way in, always marked by one pale stone, and it is empty four times out of ten.
