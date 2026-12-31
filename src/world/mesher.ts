@@ -27,6 +27,7 @@ export interface MeshData {
   colors: Float32Array;
   indices: Uint32Array;
   bare?: number;
+  hall?: number;
 }
 
 /** Warm glow baked on faces lit by lava or fire (until block light lands, art guide §8). */
@@ -97,9 +98,10 @@ export function meshChunk(padded: Uint8Array, size: number, elem?: Uint8Array, w
     }
   }
   const bare = idx.length;
-  if (wear?.zones?.length) trim({ pos, uv, col, idx }, wear, size, at, elem ? (x, y, z) => elem[(x + 1) + P * ((y + 1) + P * (z + 1))] !== 0 : () => false);
+  let hall = bare;
+  if (wear?.zones?.length) hall = trim({ pos, uv, col, idx }, wear, size, at, elem ? (x, y, z) => elem[(x + 1) + P * ((y + 1) + P * (z + 1))] !== 0 : () => false);
   return {
-    ...(idx.length > bare ? { bare } : {}),
+    ...(idx.length > bare ? { bare, hall } : {}),
     positions: new Float32Array(pos),
     uvs: new Float32Array(uv),
     colors: new Float32Array(col),

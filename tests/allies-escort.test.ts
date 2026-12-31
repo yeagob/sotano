@@ -552,6 +552,23 @@ describe('criterion 8: following allies keep their spacing and do not fall', () 
 });
 
 describe('criterion 9: after the floor boss, allies stand still and face the player', () => {
+  it('on a settled floor an ally still fights a hostile in its room, and stands again once it is gone', () => {
+    const r = rig({ px: 6.5, pz: 5.5 }, true);
+    r.state.settled = true;
+    const e = r.add('spark', 2.5, 0, 2.5, 'self');
+    const h = r.add('doubt', 10.5, 0, 2.5, 'projection');
+    h.frozen = 1e9;
+    const from = centres(e.body, h.body);
+    for (let i = 0; i < 240; i++) r.tick();
+    expect(e.targetId).toBe(h.id);
+    expect(centres(e.body, h.body)).toBeLessThan(from - 1);
+    h.alive = false;
+    for (let i = 0; i < 60; i++) r.tick();
+    const at = { x: e.body.x, z: e.body.z };
+    for (let i = 0; i < SETTLE_TICKS; i++) r.tick();
+    expect(Math.hypot(e.body.x - at.x, e.body.z - at.z)).toBeLessThan(0.05);
+  });
+
   it('on a settled floor an ally keeps its place and turns to the player as it walks away', () => {
     const r = rig({ px: 6.5, pz: 3.5, walk: [0, -1], until: 0.5 }, true);
     const e = ally(r, 2.5, 3.5);

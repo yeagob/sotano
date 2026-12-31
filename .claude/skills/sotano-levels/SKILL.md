@@ -73,6 +73,8 @@ Fields: `height`, `ceiling` (`flat`, `vault-x`, `vault-z`, `dome`, `pointed-x`, 
 
 On every floor of every run there is at least one way from the start to the boss that breaks no block. The floor draws the rooms of the way among those that can be walked both ways between its doors (`routeToBoss`, `wayAcross`), so each floor and ambience needs plenty of rooms open on foot from any door to any other. After a change to rooms or to the choice of rooms, run `npm run rooms -- --route`. The rule: `docs/design/built/levels/rooms/README.md`.
 
+The climb through the trunk of the giant tree follows the same rule (owner, 2026-12-31): every flight must be climbable with the base body, breaking and placing nothing. `tests/tree-climb.test.ts` climbs them.
+
 ## 5b. Every place on foot (owner, 2026-12-31)
 
 In every room of floors 1 to 9 the player reaches every place on foot from any door, and comes back, without breaking or placing a block: tops of walls, ledges, platforms, pits, water, and wherever a projection can rise. Give each height its way up: a step before a wall, blocks that stick out of it as a stair, a stone to hop on, an arch (`A`, `a`) through a wall that shuts the room. A gap to jump is two blocks at most. Building may be the clever route, never the only one. This replaces the rule that half the rooms must need building (#1447). Floor 0 keeps its lessons. Check with `npm run rooms -- <id>` while you draw, and `npm run rooms -- --runs` before you propose it. Code that lays blocks in a carved room asks `cutOff` (`src/world/footing.ts`) first. The rule: `docs/design/built/levels/rooms/README.md`.

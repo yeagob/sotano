@@ -1,16 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { SWATCHES, THEME_KEYS, THEMES } from '../src/content/landmark-trims';
+import { HALLS, PIECES } from '../src/content/hall-pieces';
 import { MAT, MATERIALS } from '../src/content/materials';
 import { ATLAS_COLS, ATLAS_ROWS } from '../src/content/tiles';
 import { FRAME_STONE, OUTER, outerTile, SWATCH_TILES, TILE_FRAME0, TILE_SWATCH0, twined, VARIANTS, VARIED, variantTile, type TrimZone, type Wear } from '../src/content/tile-variants';
-import { ChunkRenderer, TRIM_SIGHT } from '../src/render/chunks';
-import { SURFACE_Y } from '../src/world/floor';
+import { ChunkRenderer, HALL_SIGHT, TRIM_SIGHT } from '../src/render/chunks';
+import { RunRandom } from '../src/core/rng';
+import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
+import { Mountains } from '../src/world/mountains';
+import { outerLandmarkFactoryForRun } from '../src/world/outer-landmark-content';
 import { meshChunk } from '../src/world/mesher';
 import type { VoxelSpace } from '../src/world/space';
 import { trimZones } from '../src/world/trim-zones';
 import { buildRun } from './helpers';
 
+const HALL_TRIANGLES = 9000;
 const SIZE = 16, P = SIZE + 2;
 const box = { x0: 0, y0: 200, z0: 0, x1: 64, y1: 264, z1: 64 };
 const wearOf = (theme: TrimZone['theme'], more: Partial<Wear> = {}): Wear => ({ origin: [16, 216, 16], zones: [{ theme, ...box }], ...more });
@@ -80,6 +85,39 @@ describe('decorated tree and castles (#1439)', () => {
     expect(twined({ ...zone, theme: 'desert' }, 40, 220, 40)).toBe(0);
   });
 
+  it('furnishes each castle hall from pieces that stay thin and clear of the head', () => {
+    for (const [key, style] of Object.entries(HALLS)) for (const c of style!.chambers) {
+      const pieces = (ids: readonly string[]) => ids.map(id => PIECES[id as keyof typeof PIECES]);
+      expect([...c.walls, ...c.floors, ...c.nooks, ...c.hung].every(id => id in PIECES), key).toBe(true);
+      for (const p of pieces(c.walls).flat()) expect(p[5]).toBeLessThanOrEqual(0.36);
+      for (const p of pieces(c.floors).flat()) expect(p[3]).toBeLessThanOrEqual(0.04);
+      for (const p of pieces(c.nooks).flat()) expect(Math.max(-p[0], p[1], -p[4], p[5], p[3] / 2)).toBeLessThanOrEqual(0.55);
+      for (const p of pieces([...c.walls, ...c.floors, ...c.nooks, ...c.hung]).flat()) expect(p[1] > p[0] && p[3] > p[2] && p[5] > p[4], `${key} ${p}`).toBe(true);
+    }
+  });
+
+  it('finds the halls of a real run and draws their pieces last, never in a home', () => {
+    const run = new RunRandom(7717), terrain = new Mountains(run.fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, SURFACE_Y, WORLD_SIZE, outerLandmarkFactoryForRun(run)), { zones, bare } = trimZones({ tree: { cx: 97, cz: 97, base: SURFACE_Y }, size: { sx: 194, sz: 194 }, surfaceY: SURFACE_Y, landmarks: terrain.biomes.outerLandmarks, homes: terrain.biomes.homes });
+    for (const key of ['desert', 'ice', 'mountain', 'port'] as const) {
+      const zone = zones.find(z => z.theme === key)!, { hall } = zone;
+      expect(hall, key).toBeDefined();
+      const plan = terrain.biomes.outerLandmarks![key]!, inside = plan.chests.filter(c => c.x >= hall!.x0 && c.x < hall!.x1 && c.z >= hall!.z0 && c.z < hall!.z1);
+      expect(inside.length, key).toBeGreaterThanOrEqual(8);
+      let furnished = 0, most = 0;
+      for (const c of inside) {
+        const origin = [Math.floor(c.x / SIZE) * SIZE, Math.floor((SURFACE_Y + c.d) / SIZE) * SIZE, Math.floor(c.z / SIZE) * SIZE] as const;
+        const cells = cellsOf((x, y, z) => Math.max(0, plan.structure.at(origin[0] + x - 1, origin[1] + y - 1 - SURFACE_Y, origin[2] + z - 1, -40)));
+        const mesh = meshChunk(cells, SIZE, undefined, { origin, zones, bare }), full = mesh.indices.length;
+        expect(mesh.positions.every(Number.isFinite)).toBe(true);
+        if (full > (mesh.hall ?? full)) furnished++;
+        most = Math.max(most, (full - (mesh.hall ?? full)) / 3);
+        expect(meshChunk(cells, SIZE, undefined, { origin, zones, bare: [{ x0: -9999, y0: -9999, z0: -9999, x1: 9999, y1: 9999, z1: 9999 }] }).bare).toBeUndefined();
+      }
+      expect(furnished, key).toBeGreaterThanOrEqual(inside.length / 2);
+      expect(most, key).toBeLessThan(HALL_TRIANGLES);
+    }
+  });
+
   it('shows the details within sight only', () => {
     vi.stubGlobal('Worker', class { postMessage() {} terminate() {} });
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect() {} }) }) });
@@ -93,6 +131,8 @@ describe('decorated tree and castles (#1439)', () => {
     const { geometry } = scene.children.find(o => o instanceof THREE.Mesh) as THREE.Mesh, blocks = meshChunk(cells, SIZE).indices.length;
     expect(geometry.index!.count).toBeGreaterThan(blocks);
     expect(geometry.drawRange.count).toBe(Infinity);
+    chunks.trimAround({ x: SIZE + HALL_SIGHT + 1, y: 210, z: 8 });
+    expect(geometry.drawRange.count).toBe(meshChunk(cells, SIZE, undefined, { origin: [0, 208, 0], zones: [{ theme: 'trunk', ...box }] }).hall);
     chunks.trimAround({ x: SIZE + TRIM_SIGHT + 1, y: 210, z: 8 });
     expect(geometry.drawRange.count).toBe(blocks);
     chunks.trimAround({ x: 8, y: 210, z: 8 });

@@ -17,6 +17,8 @@ The four spiral centres, headroom, landings, direction, heights and entry points
 
 The last flight combines excavation, carrying, placement and tighter jumps. Every repair fits the starting hand capacity. Later staircases keep their original layout.
 
+New runs also keep a way that needs no digging and no building ([TRUNK](../../built/levels/giant-tree/TRUNK.md#a-peaceful-way-up-1441), #1441).
+
 ## Existing runs
 
 New games record `inputs.treeLayout.stagedStairs`. On Continue, a missing flag selects the original breaks at step 13 with lengths 5, 6, 7 and 8 and their original works. The layout applies to both sides of a landing, the distant worker and floors reached later. This keeps a repair or standing position on the same flight. No seed stream, global generation version, save version or progression flag changes. Opening a prototype save in an older build that ignores the flag is unsupported.

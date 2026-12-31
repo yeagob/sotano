@@ -10,7 +10,7 @@ const abs = Math.abs;
 const distance = (u: number, w: number) => Math.max(abs(u), abs(w));
 const cell = (i: number, j: number) => i + j * GRID;
 const centre = (i: number) => i * PITCH - HALF + PITCH / 2;
-const deck = (c: number) => 6 - Math.min(15, Math.floor(c * 0.65));
+export const deck = (c: number) => 6 - Math.min(15, Math.floor(c * 0.65));
 const VOW_U = -2, VOW_W = 0;
 
 /** Anchor of the east gate (towards the tree). d is the feet height, relative to surfaceY. */

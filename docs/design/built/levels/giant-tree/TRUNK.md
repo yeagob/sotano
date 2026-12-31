@@ -79,6 +79,15 @@ What a stair asks below its gap:
 
 The climb is met in every run on the way to the crown. It adds no room, no projection and no boss. What #328 still leaves open is in [TREE-CORE](../../../not-built/levels/TREE-CORE.md).
 
+## A peaceful way up (#1441)
+
+Owner, 31 Dec 2026: the rule that there is always [a way that breaks no block](../rooms/README.md#a-peaceful-way-to-the-boss) also covers the trunk. In new runs every flight can be climbed with the base body, with nothing broken, nothing placed and no practice.
+
+- **Gaps.** Each missing step of the [current stairs](../../../not-built/levels/STAGED-STAIRS.md) keeps one block of living wood on the line you walk: one foothold in the rings, two in the galleries and two in the hollows. You hop from one to the next. The rest of the step is still missing.
+- **Earth.** The plug over step 6 of the hollows fills only the inner side of the stair. Its outer edge, two blocks wide, is open.
+- **What stays.** The repairs and the earth to dig are there for whoever wants a wide stair. The waterfall, the broken treads and the leaps do not change.
+- **Runs in progress.** New runs record `inputs.treeLayout.peacefulStairs`. A run saved without it keeps its stairs, so the generation does not rise.
+
 ## Knots
 
 The wall of each trunk story has knots at heights three to six: small gaps in the bark, placed at random per run.
