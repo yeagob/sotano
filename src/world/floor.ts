@@ -1539,6 +1539,10 @@ function carveElement(w: VoxelWorld, x: number, y0: number, z: number, el: { el:
   }
   if (el.ice && !el.depth) w.writeBlock(w.idx(x, y0 - 1, z), MAT.ice);
   if (el.depth >= 2) w.writeBlock(w.idx(x, y0 - el.depth - 1, z), lining);
+  if (el.depth >= 3) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const i = w.idx(x + dx, y0 - el.depth, z + dz);
+    if (elemKind(w.elem[i]) === EL_LAVA) w.writeBlock(i, lining);
+  }
   if (el.el === 'fire') w.elem[w.idx(x, y0, z)] = elemByteOf(EL_FIRE);
 }
 

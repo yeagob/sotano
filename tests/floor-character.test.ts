@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { FLOOR_DESIGNS, ambienceOf, ambiencesOf, onFloor } from '../src/content/floors';
 import { AIR, MAT, MATERIALS } from '../src/content/materials';
 import { ROOM_TEMPLATES, spawnPockets, validateTemplate, walkReach, type RoomTemplate } from '../src/content/rooms';
-import { elemKind, EL_WATER } from '../src/content/elements';
+import { elemKind, EL_LAVA, EL_WATER } from '../src/content/elements';
 import { ENEMY_BUDGET } from '../src/content/enemies';
 import { RunRandom } from '../src/core/rng';
 import { MAX_PROPS, planProps } from '../src/render/ambience-props';
@@ -193,4 +193,20 @@ describe('water above the floor (#1383)', () => {
       expect(count()).toBe(carved);
     }
   });
+});
+
+it('walls a three-deep pit off from the lava sea under floor 9 (#1383)', () => {
+  const EMPTY = '.............';
+  const pit: RoomTemplate = { id: 'deep', types: ['normal', 'path'], rows: ['vvvv.....VVVV', 'vvvv.....VVVV', EMPTY, EMPTY, EMPTY, EMPTY, EMPTY] };
+  const rr = new RunRandom(7), dungeon = planDungeon(rr), w = createDungeonWorld(rr, dungeon);
+  const templates = [pit, ...ROOM_TEMPLATES.filter(t => !t.types.includes('normal') && !t.types.includes('path'))];
+  const f = carveFloor(w, rr, 9, dungeon.plans[9], { templates, pedestalItem: () => null, enemies: ENEMY_BUDGET });
+  let open = 0;
+  for (const r of f.rooms) if (r.template === 'deep') for (let z = r.z0; z < r.z0 + r.d; z++) for (let x = r.x0; x < r.x0 + r.w; x++) {
+    const y = r.y0 - 3;
+    if (w.get(x, y, z) !== AIR || elemKind(w.elemAt(x, y, z)) === EL_LAVA) continue;
+    open++;
+    for (const [i, j, k] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) expect(elemKind(w.elemAt(x + i, y + j, z + k))).not.toBe(EL_LAVA);
+  }
+  expect(open).toBeGreaterThan(0);
 });
