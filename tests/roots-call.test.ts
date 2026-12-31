@@ -179,3 +179,35 @@ describe('the meditation practice is never called', () => {
     }
   });
 });
+
+describe('restored and replaced call rewards', () => {
+  it('only a flask explicitly sourced from the free chest answers', () => {
+    const chest = { ...pickup('flask', 40, 0), rootsGift: true }, dropped = pickup('flask', 3, 0);
+    const call = new RootsCall([chest, dropped]);
+    const h = host();
+    run(call, h, 8);
+    expect(chest.taken).toBe(true);
+    expect(dropped.taken).toBe(false);
+  });
+
+  it('replacing a practice already in flight cannot leave every later practice stuck forever', () => {
+    const first = pickup('item', 100, 0), second = pickup('item', 110, 0), replacement = pickup('item', 90, 0);
+    const call = new RootsCall([first, second]);
+    const h = host();
+    run(call, h, CALL_WAIT + 3.6);
+    expect(first.homing).toBe(true);
+    first.taken = true;
+    call.replace(first, replacement);
+    run(call, h, 17);
+    expect(replacement.taken && second.taken).toBe(true);
+    expect(call.pending).toBe(0);
+  });
+
+  it('a long flight absorbed at the limit resolves at the player, never in the originating room', () => {
+    const key = pickup('key', 200, 0);
+    const call = new RootsCall([key]);
+    const h = host(() => true, { absorb: p => { expect(p.x).toBe(0); expect(p.z).toBe(0); p.taken = true; return true; } });
+    run(call, h, 8);
+    expect(key.taken).toBe(true);
+  });
+});

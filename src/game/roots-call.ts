@@ -20,6 +20,7 @@ export interface CallPickup {
   delay: number;
   /** Set while the call carries it: the pickups' own fall and the touch leave it alone. */
   homing?: boolean;
+  rootsGift?: boolean;
 }
 
 /** Whether a run carved at this mastery level calls: from level 50 (ROOTS_CALL_AT), never in the sandbox or the lab. */
@@ -98,7 +99,8 @@ export class RootsCall {
 
   /** One more object of the Roots: a free chest's content, or a pedestal's practice redrawn. */
   add(p: CallPickup) {
-    if (!CALL_TYPES.has(p.type) || p.taken || this.waiting.includes(p) || this.flying.some(f => f.p === p)) return;
+    if (!(CALL_TYPES.has(p.type) || (p.type === 'flask' && p.rootsGift)) || p.taken || this.waiting.includes(p) || this.flying.some(f => f.p === p)) return;
+    p.rootsGift = true;
     this.waiting.push(p);
   }
 
@@ -167,7 +169,7 @@ export class RootsCall {
     const tx = host.player.x, ty = host.player.y + CHEST_HEIGHT, tz = host.player.z;
     for (let i = this.flying.length - 1; i >= 0; i--) {
       const f = this.flying[i], p = f.p;
-      if (p.taken) { this.flying.splice(i, 1); p.homing = false; continue; }
+      if (p.taken) { this.flying.splice(i, 1); p.homing = false; if (p.type === 'item') this.itemGap = CALL_ITEM_GAP; continue; }
       f.t += dt;
       if (f.t < RISE_TIME) {
         // it lifts from its place first, easing out, so the player sees it answer
@@ -185,6 +187,7 @@ export class RootsCall {
       this.flying.splice(i, 1);
       p.homing = false;
       if (p.type === 'item') this.itemGap = CALL_ITEM_GAP;
+      p.x = tx; p.y = ty; p.z = tz;
       if (host.absorb(p)) continue;
       // refused on arrival: it drops at the player's feet and stays there, a normal pickup again
       p.x = tx; p.y = host.player.y + 0.6; p.z = tz;

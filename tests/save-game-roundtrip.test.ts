@@ -1149,3 +1149,40 @@ it('keeps the fixed input trace and snapshot identical across graphics edits', {
   const changed = await trace(true);
   for (const part of Object.keys(baseline) as (keyof RunSnapshot)[]) expect(changed[part], part).toEqual(baseline[part]);
 });
+
+describe('the Roots call survives the ordinary save and file parser', () => {
+  it.each(['ABCD-EFGH', 'S2AA-AABL', 'F6AA-AAAB'])('keeps new gift provenance and never adopts an unrelated pickup (%s)', { timeout: 120000 }, async seed => {
+    const { Game } = await import('../src/game/game');
+    const { ACHIEVEMENTS } = await import('../src/content/achievements');
+    const { defaultMeta, noStore } = await import('../src/game/meta');
+    const meta = defaultMeta();
+    meta.achievements = Object.fromEntries(ACHIEVEMENTS.slice(0, 50).map(a => [a.id, 1000]));
+    const g = new Game({} as HTMLCanvasElement, seed, { meta, store: noStore }), a = g as Any;
+    expect(settle(g)).toBeNull();
+    const f = a.floors.get(0);
+    const start = f.rooms.find((r: Any) => r.type === 'start');
+    expect(a.doors.list.filter((d: Any) => d.rooms.includes(start.id)).every((d: Any) => d.open === 1)).toBe(true);
+    const gift = a.pickups.list.find((p: Any) => p.rootsGift && p.type === 'key');
+    expect(gift).toBeTruthy();
+    a.pickups.take(gift);
+    const c = a.chests.find((c: Any) => !c.opened && c.spec.draws && !c.spec.meditation && a.rooms.get(c.spec.room)?.floor === 0);
+    expect(c).toBeTruthy();
+    a.openChest(c, 0);
+    a.updateSpits(10);
+    const chestGifts = a.pickups.list.filter((p: Any) => p.rootsGift && !p.taken && p.room === c.spec.room);
+    expect(chestGifts.length).toBeGreaterThan(0);
+    expect(chestGifts.every((p: Any) => a.call.holds(p))).toBe(true);
+    const b = g.player.body;
+    const unrelated = a.pickups.add('flask', b.x + 5, b.y, b.z, start.id, null, 0, { potion: 'plain-tonic' });
+    expect(a.call.holds(unrelated)).toBe(false);
+    const first = g.snapshot(1000)!;
+    expect(first.things.pickups.filter(p => p.rootsGift).length).toBeGreaterThan(0);
+    const parsed = decodeRunSnapshot(encodeRunSnapshot(first))!;
+    const h = await calmGame(), next = h as Any;
+    expect(h.resume(parsed)).toEqual({ ok: true });
+    const still = next.pickups.list.filter((p: Any) => !p.taken && p.rootsGift);
+    expect(still.length).toBe(first.things.pickups.filter(p => p.rootsGift).length);
+    expect(still.every((p: Any) => next.call.holds(p))).toBe(true);
+    expect(next.pickups.list.some((p: Any) => !p.taken && p.type === 'flask' && !p.rootsGift && p.carried?.potion === 'plain-tonic' && !next.call.holds(p))).toBe(true);
+  });
+});

@@ -92,6 +92,7 @@ export type CarriedPlain = number | { part: string; unexpectedSpent?: true } | {
 
 export interface SavedPickup {
   hailed?: true;
+  rootsGift?: boolean;
   unexpectedSpent?: true;
   outerRewardId?: string;
   type: string;

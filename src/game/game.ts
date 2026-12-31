@@ -1866,6 +1866,7 @@ export class Game {
           ...(q.outerRewardId ? { outerRewardId: q.outerRewardId } : {}),
           ...(q.unexpectedSpent ? { unexpectedSpent: true as const } : {}),
           ...(q.hailed ? { hailed: true as const } : {}),
+          ...(this.call && this.rooms.get(q.room)?.floor === FIRST_FLOOR ? { rootsGift: q.rootsGift === true } : {}),
           type: q.type, x: q.x, y: q.y, z: q.z, room: q.room, item: q.item?.id ?? null,
           carried: q.carried ? carriedPlain(q.carried) : null, heart: q.heart,
         })),
@@ -2025,6 +2026,7 @@ export class Game {
     for (const k of s.rooms.activated) this.activate(k);
     this.restoreRooms(s);
     const laid = this.restoreThings({ ...s, things: { ...s.things, pickups: savedPickups } });
+    if (this.call) this.call = new RootsCall(laid.filter(q => q.rootsGift === true));
     this.restorePractices(s);
     this.restorePlayer(s);
     this.restoreStory(s);
@@ -2235,13 +2237,15 @@ export class Game {
     for (const sp of t.pickups) {
       const item = sp.item ? this.runItemById.get(sp.item) ?? null : null;
       const carried = sp.carried ? carriedFrom(sp.carried) ?? null : null;
-      const same = free.filter(q => !used.has(q) && q.outerRewardId === sp.outerRewardId && q.type === sp.type && (q.item?.id ?? null) === sp.item && q.room === sp.room && q.heart === sp.heart
+      const same = free.filter(q => !used.has(q) && (sp.rootsGift === undefined || (q.rootsGift === true) === sp.rootsGift) && q.outerRewardId === sp.outerRewardId && q.type === sp.type && (q.item?.id ?? null) === sp.item && q.room === sp.room && q.heart === sp.heart
         && JSON.stringify(q.carried ? carriedPlain(q.carried) : null) === JSON.stringify(sp.carried));
       same.sort((a, b2) => Math.hypot(a.x - sp.x, a.y - sp.y, a.z - sp.z) - Math.hypot(b2.x - sp.x, b2.y - sp.y, b2.z - sp.z));
       const q = same[0] ?? this.pickups.add(sp.type as PickupType, sp.x, sp.y, sp.z, sp.room, item, 0, typeof carried === 'number' ? null : carried, sp.heart as HeartKind);
       if (sp.outerRewardId) q.outerRewardId = sp.outerRewardId;
       q.unexpectedSpent = sp.unexpectedSpent;
       q.hailed = sp.hailed;
+      q.rootsGift = !sp.outerRewardId && this.rooms.get(sp.room)?.floor === FIRST_FLOOR &&
+        (sp.rootsGift ?? (q.rootsGift === true && Math.hypot(q.x - sp.x, q.y - sp.y, q.z - sp.z) <= 2));
       q.x = sp.x; q.y = sp.y; q.z = sp.z; q.vx = q.vy = q.vz = 0; q.flying = false;
       used.add(q);
       laid.push(q);
@@ -2964,7 +2968,9 @@ export class Game {
     if (!f || this.activated.has(k)) return;
     this.activated.add(k);
     const opening = k === FIRST_FLOOR && !this.sandbox ? this.startInputs.rootsOnboarding ? rootsRightDoor(f) : !this.hud.menu.started ? arrivalDoor(f) : undefined : undefined;
-    this.doors.add(f.doors, opening?.id);
+    const openAtStart = k === FIRST_FLOOR && !this.sandbox && callActive(this.runMastery, false)
+      ? f.doors.filter(d => d.id === opening?.id || rootsGateDoor(f, d)).map(d => d.id) : opening?.id;
+    this.doors.add(f.doors, openAtStart);
     // the boss's pedestal stays bare until the boss is overcome (revealBossItem)
     for (const p of f.pedestals) if (!p.boss && !p.chest) this.placePedestalItem(p);
     for (const spec of f.chests) {
@@ -9038,7 +9044,7 @@ export class Game {
   // ───────────────────────── dungeon ─────────────────────────
 
   private rootsDoorHeld(d: Door): boolean {
-    return this.startInputs?.rootsOnboarding === true && !this.rootsLapUnlocked && rootsGateDoor(this.floors.get(FIRST_FLOOR), d);
+    return this.startInputs?.rootsOnboarding === true && !this.rootsLapUnlocked && !callActive(this.runMastery, !!this.sandbox) && rootsGateDoor(this.floors.get(FIRST_FLOOR), d);
   }
 
   private rootsHoleHeld(x: number, y: number, z: number): boolean {
@@ -9140,21 +9146,6 @@ export class Game {
       }
       if (horiz > 0.8 || dy < -1.2 || dy > 1.2) continue;
       if (this.pushesLoose(p)) { this.pushLoose(p, b); continue; }
-      if (p.type === 'part' || p.type === 'flask') {
-        const carried = p.carried;
-        if (carried && p.delay <= 0 && this.player.hand.length < Math.floor(this.stats.get('carry'))) {
-          this.pickups.take(p);
-          if (this.inventory?.has('serendipity')) this.afterGroundPickup(p);
-          this.player.gain(p.carried ?? carried);
-          if (this.pickupPreview !== false) this.hands.holdUp(carriedDef(carried));
-          if (typeof carried === 'object') {
-            if (isFlask(carried)) this.hud.toastDrinkHint('hand.took', { item: this.carriedName(carried) }, carried);
-            else this.hud.toast('hand.took', { item: this.carriedName(carried) });
-          }
-          sfx.pickup();
-        }
-        continue;
-      }
       this.absorbPickup(p);
     }
   }
@@ -9184,7 +9175,8 @@ export class Game {
         const replacement = this.pools.drawAmong(candidates, this.rng.fork('floor', FIRST_FLOOR, 'roots', 'threshold-replacement', p.item.id));
         if (replacement) {
           this.pickups.take(p);
-          this.pickups.add('item', p.x, p.y, p.z, p.room, this.runItemById.get(replacement)!);
+          const next = this.pickups.add('item', p.x, p.y, p.z, p.room, this.runItemById.get(replacement)!);
+          if (p.rootsGift) this.call?.add(next);
           this.runSave?.request();
           return false;
         }
@@ -9226,7 +9218,21 @@ export class Game {
       else if (p.outerRewardId) this.runSave?.request();
       return true;
     }
-    if (p.type === 'part' || p.type === 'flask') return false;
+    if (p.type === 'part' || p.type === 'flask') {
+      const carried = p.carried;
+      if (!carried || p.delay > 0 || this.player.hand.length >= Math.floor(this.stats.get('carry'))) return false;
+      this.pickups.take(p);
+      if (this.inventory?.has('serendipity')) this.afterGroundPickup(p);
+      this.player.gain(p.carried ?? carried);
+      if (this.pickupPreview !== false) this.hands.holdUp(carriedDef(carried));
+      if (typeof carried === 'object') {
+        if (isFlask(carried)) this.hud.toastDrinkHint('hand.took', { item: this.carriedName(carried) }, carried);
+        else this.hud.toast('hand.took', { item: this.carriedName(carried) });
+      }
+      sfx.pickup();
+      return true;
+    }
+    if (p.rootsGift && ((p.type === 'key' && this.player.keys >= COUNTER_CAP) || (p.type === 'bomb' && this.player.bombs >= COUNTER_CAP))) return false;
     if (!(p.type === 'heart' ? this.collectHeart(p.heart) : this.collect(p.type, 1))) return false;
     this.pickups.take(p);
     if (this.inventory?.has('serendipity')) this.afterGroundPickup(p);
@@ -9266,7 +9272,11 @@ export class Game {
       calm: !this.hud.bannerOpen && !this.hud.screenOpen && !this.hud.tollOpen && !this.hud.sanctuaryOpen,
       canAbsorb: q => {
         const p = q as Pickup;
-        if (p.type === 'item') return p.item !== null;
+        if (p.type === 'item') return p.item !== null && (this.inventory.canGainCopy(p.item) ||
+          (this.startInputs?.rootsOnboarding === true && !this.rootsPracticeCollected &&
+            rootsThresholdPractice(this.floors.get(FIRST_FLOOR), p.room)));
+        if (p.type === 'flask') return !!p.carried && this.player.hand.length +
+          call.inFlight.filter(q => q.type === 'flask').length < Math.floor(this.stats.get('carry'));
         if (p.type === 'heart') {
           // the hearts already flying count as taken: a second red heart does not set off for health the first will fill
           const flying = (call.inFlight as Pickup[]).filter(q => q.type === 'heart');
@@ -9276,7 +9286,9 @@ export class Game {
           const charging = this.player.blood !== null || flying.some(q => q.heart === 'blood');
           return heartFits(p.heart, this.player.hp + heal, this.maxHp, this.stats.get('maxHearts'), layers, charging);
         }
-        return p.type === 'key' || p.type === 'bomb';
+        if (p.type === 'key' || p.type === 'bomb') return (p.type === 'key' ? this.player.keys : this.player.bombs) +
+          call.inFlight.filter(q => q.type === p.type).length < COUNTER_CAP;
+        return false;
       },
       absorb: q => this.absorbPickup(q as Pickup),
       launched: q => this.particles.burst(q.x, q.y + 0.3, q.z, pal('light.gold'), 8, 1.4, 0.05),
@@ -9287,7 +9299,7 @@ export class Game {
         const s = c.spec;
         // the free chests of the Roots only: a Sanctuary (meditation) or a guarded chest is never opened by the call
         if (c.opened || !chestAnswersCall(s) || bandOf(s.y) !== FIRST_FLOOR) continue;
-        this.openChest(c, 0, undefined, p => call.add(p));
+        this.openChest(c, 0, undefined, true);
         opened++;
       }
       if (opened || call.pending) { this.hud.toast('roots.call'); spatial.cue('pull', b.x, b.y + 1, b.z); }
@@ -9483,7 +9495,7 @@ export class Game {
   }
 
   /** `called`: the Roots' call opened it from afar; it opens quietly and hands each thing it spits to the call. */
-  private openChest(c: { spec: ChestSpec; opened: boolean; view: ChestView }, cost: number, reward?: ItemDef, called?: (p: Pickup) => void) {
+  private openChest(c: { spec: ChestSpec; opened: boolean; view: ChestView }, cost: number, reward?: ItemDef, called = false) {
     c.opened = true;
     const s = c.spec;
     this.world.set(s.x, s.y, s.z, MAT.chestopen);
@@ -9530,8 +9542,10 @@ export class Game {
       const speed = (o.type === 'item' ? 1.7 : 1.5) / 0.68;
       this.ejectReward(p, speed, 6.5, spread);
       this.particles.burst(cx, s.y + 1, cz, pal('light.gold'), o.type === 'item' ? 22 : 10, 2.5, 0.07);
-      if (called) called(p);
-      else if (o.type === 'item') sfx3.reveal(); else sfx3.spit();
+      if (this.call && this.below && chestAnswersCall(s) && bandOf(s.y) === FIRST_FLOOR) {
+        p.rootsGift = true; this.call.add(p);
+      }
+      if (!called && o.type === 'item') sfx3.reveal(); else if (!called) sfx3.spit();
     } }));
     // once the last thing has left the mouth the chest is empty: its model and its block go (issue #156)
     const world = this.world;

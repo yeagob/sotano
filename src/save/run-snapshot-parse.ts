@@ -163,8 +163,10 @@ function things(x: unknown): ThingsPart {
     }
     if (p.unexpectedSpent !== undefined && p.unexpectedSpent !== true) bad(w);
     if (p.hailed !== undefined && p.hailed !== true) bad(w);
+    if (p.rootsGift !== undefined && typeof p.rootsGift !== 'boolean') bad(w);
     return {
       ...(p.hailed ? { hailed: true as const } : {}),
+      ...(p.rootsGift !== undefined ? { rootsGift: p.rootsGift as boolean } : {}),
       ...(p.unexpectedSpent ? { unexpectedSpent: true as const } : {}),
       ...(outerRewardId !== undefined ? { outerRewardId } : {}),
       type: str(p.type, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), room: int(p.room, w),

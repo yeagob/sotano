@@ -16,7 +16,8 @@ The owner's words (issue #295, comment of 2026-11-22): every loose object on the
 | What the Roots' **free chests** hold | Yes: the call opens them quietly from afar and their contents fly too | as the object it is |
 | **The Sanctuary's practice** (the meditation chest, and the second Sanctuary at 100) | **Never.** Its chest stays shut until a sitting (or the quick reward) opens it | — |
 | A Boundary's guarded chest, a chest that asks for keys | Never (floor 0 has none) | — |
-| What a crate gives, a projection's part, a flask | No: not laid by the Roots | — |
+| A free chest’s flask | Yes when there is room in the hand | ordinary ground pickup |
+| What a crate gives, a projection’s part, a dropped or kitchen flask | No: not laid by the reward table | — |
 
 ## 2. How it moves
 
@@ -37,4 +38,12 @@ The owner's words (issue #295, comment of 2026-11-22): every loose object on the
 - The level is read once at run start (`runMastery`); a level earned during a run calls from the next run.
 - Never in the sandbox or the lab (`callActive`), whose Roots are level 0.
 - Generation is untouched: floor 0 is carved the same as without the call, no RNG fork is read, `GEN_VERSION` does not change. The free chests the call opens draw from their own forks exactly as when walked into.
-- The save is never written by the call.
+- The call does not trigger a new persistence mechanism: remaining rewards are included in the existing run snapshots.
+
+## 5. Guided home and restored rewards (#1387)
+
+From mastery 50 the initial left-hand and descent doors start visibly open alongside the right-hand door, without requiring the halfway visit. The threshold itself remains sealed until the practice has been received (including by the call) and the existing offering paid. The first actual payment still triggers the Keeper's lesson once per profile.
+
+The call tracks the authored rewards, not every pickup that happens to lie in the Roots. First-floor free chests opened by touch or intention participate identically to those opened automatically; any flask they actually dispense uses ordinary carry capacity and collection effects. A cooked meal in the kitchen, a dropped flask, crate loot, creature parts, and meditation rewards stay outside the call. A full hand, capped counters, full hearts and capped practices do not consume the reward. A capped threshold practice follows the existing safe reoffer rule.
+
+A remaining eligible pickup carries optional `rootsGift` provenance in the ordinary run snapshot. New saves explicitly distinguish authored gifts from other floor-zero pickups; loading rebuilds the call from those remaining live pickups, never from already consumed regenerated ones. Old snapshots without provenance only reattach an identifiable generated gift near its original position; ambiguous old chest drops remain ordinary pickups rather than risk adopting unrelated objects. A discarded or consumed reward is never recreated. In-flight movement resumes from its saved location, not the original pedestal. The saved world, seed, and generation do not change.

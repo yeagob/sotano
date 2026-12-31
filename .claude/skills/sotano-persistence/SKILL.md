@@ -175,3 +175,5 @@ Active potion entries carry optional `seconds` and `totalSeconds`; the old `room
 - 2026-12-29 (#1351): the run snapshot's optional player field `affirmationCooldownMs` keeps 1–1000 milliseconds of remaining simulation-time cooldown. Ordinary saves and Ego checkpoints write the live remainder; an absent field is ready. Continue and import restore the interval without counting offline time. No run, meta or generation version bump.
 
 - #1373: optional profile flag `awakeningGiftClaimed: true` is monotonic across save merging, import and Roots reset. Only an eligible genuine new run entering play claims it, not a title backdrop or resumed run. The ordinary inventory snapshot and critical checkpoint carry the actual one-time practice; no version or generator bump.
+
+- 2026-12-31 (#1387): optional boolean `things.pickups[].rootsGift` distinguishes live authored home rewards from ordinary drops in call-enabled runs. Absence preserves legacy reads; only matching regenerated gift anchors are adopted when old provenance cannot be known. No format version or generation change.
