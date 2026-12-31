@@ -116,3 +116,21 @@ describe('the character of each floor (#1383)', () => {
     for (const [k, n] of faces) expect(n, `floor ${k}`).toBeLessThanOrEqual(FACE_BUDGET[k]);
   });
 });
+
+describe('the root character (#1383)', () => {
+  const rows = ['.............', '.............', '..t.......t..', '.............', '..t.......t..', '.............', '.............'];
+  const room = (over: object) => validateTemplate({ id: 'roots', types: ['normal'], rows, ...over } as never).join();
+
+  it('stands on the floor and spans a layer', () => {
+    const layer = Array(7).fill('.............');
+    layer[2] = '..ttttttttt..';
+    expect(room({})).toBe('');
+    expect(room({ height: 6, layers: [{ y: 3, rows: layer }] })).toBe('');
+  });
+
+  it('never touches a flame', () => {
+    const burnt = [...rows];
+    burnt[2] = '..tf......t..';
+    expect(room({ rows: burnt })).toMatch(/flame next to something that burns/);
+  });
+});

@@ -1484,7 +1484,7 @@ export const CELL_STACK: Record<string, { m: number; h: number }> = {
   c: { m: MAT.crate, h: 1 }, C: { m: MAT.crate, h: 2 },
   o: { m: MAT.obsidian, h: 1 }, d: { m: MAT.dirt, h: 1 },
   i: { m: MAT.ore, h: 1 }, '#': { m: MAT.brick, h: ROOM_H },
-  b: { m: MAT.brick, h: 1 },
+  b: { m: MAT.brick, h: 1 }, t: { m: MAT.rootbark, h: 1 },
   // X: obsidian up to two blocks under the ceiling; its real height is set when the room is carved
   X: { m: MAT.obsidian, h: ROOM_H - 2 },
   // D and E: a door-shaped plug of dirt (three blocks) set in a '#' or an 'X' wall, so a wall that
@@ -1509,7 +1509,7 @@ export const CELL_ELEMENT: Record<string, { el: 'water' | 'lava' | 'fire' | null
 };
 
 /** Characters a layer may use: single blocks, a flame, or nothing. */
-export const LAYER_CHARS = new Set(['.', 'r', 'c', 'o', 'd', 'i', 'b', 'f']);
+export const LAYER_CHARS = new Set(['.', 'r', 'c', 'o', 'd', 'i', 'b', 't', 'f']);
 
 /** Not room: the rock stays (a template's irregular outline). */
 export const ROCK = ' ';
@@ -1605,7 +1605,7 @@ export function validateTemplate(t: RoomTemplate): string[] {
     const parts = walkParts(t);
     // a puzzle you solve by building carries its own material: soft blocks you can break and carry
     // (the room's brick walls work too, but a puzzle shouldn't send you digging into them)
-    if (needsBuilding(t) && !/[dDEcCrRb1-6?~#i]/.test(t.rows.join('') + (t.layers ?? []).map(l => l.rows.join('')).join('')))
+    if (needsBuilding(t) && !/[dDEcCrRbt1-6?~#i]/.test(t.rows.join('') + (t.layers ?? []).map(l => l.rows.join('')).join('')))
       errs.push(`${t.id}: it needs building but holds nothing to build with`);
     if (t.types.includes('start') && new Set(parts.values()).size > 1) errs.push(`${t.id}: a start room must never need building`);
     // the great pit opens 4×4 around a wide crown's H: keep that clear too
@@ -1669,7 +1669,7 @@ function validateVolume(t: RoomTemplate, shaftTiles: number[][]): string[] {
   // what reacts the moment the room is carved
   const at = (rows: string[], c: number, r: number) => rows[r]?.[c] ?? '#';
   const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  const burns = new Set(['c', 'C', '?']);
+  const burns = new Set(['c', 'C', 't', '?']);
   const check = (rows: string[], where: string) => rows.forEach((row, r) => [...row].forEach((ch, c) => {
     const el = CELL_ELEMENT[ch]?.el;
     for (const [dc, dr] of N4) {
@@ -1879,7 +1879,7 @@ export const CORNER_ROWS = 2;
 /** How far into a tall block a line of sight must pass to be hidden (a graze shows most of the body). */
 const GRAZE = 0.2;
 /** Loose blocks and decor slots: never in a corner zone. Terraces, walls, elements, pits and rock may fill one. */
-const CORNER_CLUTTER = /[rRcCdio?~!]/;
+const CORNER_CLUTTER = /[rRcCdiot?~!]/;
 
 /** Room types where projections spawn on the floor: their corners must stay open (docs/design/built/levels/rooms/LAYOUT-RULES.md). */
 const SPAWN_TYPES: readonly RoomType[] = ['normal', 'path', 'challenge', 'boss'];
