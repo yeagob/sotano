@@ -91,7 +91,7 @@ The four lines of [Unity](../levels/totality/ILLUMINATION.md) stay word for word
 | The return button (`sun.finale.return`) | Abrir los ojos | Open your eyes |
 | The words on the light, after opening the eyes (owner, 2026-12-28) | Felicidades, has despertado. | Congratulations, you have awakened. |
 
-Then [the waking](../levels/totality/ILLUMINATION.md#the-waking-owner-2026-12-28), and the menu, which keeps a light from above for ever. Awakening is spoken of only in the endings (owner, 2026-12-28).
+Then [the waking](../levels/totality/ILLUMINATION.md#the-waking-owner-2026-12-28), and the menu, which keeps a light from above for ever. Awakening is spoken of only in the endings (owner, 2026-12-28), and in [the welcome in the crown](DREAM-INTRO.md#once-the-ego-is-transcended-owner-2026-12-30-1382) of who has already reached the one through the Ego (owner, 2026-12-30).
 
 ## 6. The Ego (#786)
 
