@@ -24,7 +24,7 @@ Drawing only: the generated world, its collisions and what a block gives do not 
 
 ## Fewer repeats
 
-Every room that fits comes out once before any comes back on the same floor. A floor's own rooms weigh double the shared ones, and a floor file may list in `keeps` the only shared layouts it still draws. When fewer than about half the rooms so far need building with the doors they really have, the next one is taken from those that do, which keeps the half-and-half rule. The rooms on the [peaceful way to the boss](README.md#a-peaceful-way-to-the-boss) are drawn only among those that can be walked, so the other branches build more. A few may still come back for that reason, never a third time.
+Every room that fits comes out once before any comes back on the same floor. A floor's own rooms weigh double the shared ones, and a floor file may list in `keeps` the only shared layouts it still draws. The rooms on the [peaceful way to the boss](README.md#a-peaceful-way-to-the-boss) are drawn only among those whose two doors on the way can be walked.
 
 A room may have `variants`: other `rows`, `layers`, `height`, `ceiling`, `ambiences` or `nooks` for the same idea. They share the room's chance and count as the same room, so two versions of one room are not drawn on a floor while another room is still waiting. The next run may bring another version. The generator still mirrors each room, changes its ambience with the zone, and grows the tree's roots through other places in each run.
 

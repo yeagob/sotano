@@ -38,11 +38,11 @@ export const FLOOR_3: FloorDesign = {
   carved: ['weeping-garth', 'silted-arcade', 'refectory', 'impluvium', 'sunken-nave', 'silted-chapter'],
   rooms: [
     {
-      id: 'weeping-garth', types: ['normal', 'path'], floors: [3, 3], size: [2, 1], weight: 2, height: 8, ambiences: ['cloister'], nooks: [[20, 3, -3], [14, 6, 5]], rows: [
+      id: 'weeping-garth', types: ['normal', 'path'], floors: [3, 3], size: [2, 1], weight: 2, height: 8, ambiences: ['cloister'], nooks: [[20, 3, -1], [14, 6, 5]], rows: [
         '........................1234',
         '..............#VVV#VVV#VVV..',
         '...wwwwwwwwwwwVVVVV111VVVV..',
-        '..............VVVVV1v1VVVV..',
+        '..............VVVVV._1VVVV..',
         '...wwwwwwwwwwwVVVVV111VVVV..',
         '..............#VVV#VVV#VVV..',
         '............................',
@@ -115,13 +115,13 @@ export const FLOOR_3: FloorDesign = {
         '..vvv.K.vvv..',
         '..vvv...vvv..',
         'V.vvv...vvv.V',
-        'V.v=_..._=v.V',
+        'V._=_..._=_.V',
       ],
     },
     {
       id: 'floodgate', types: ['normal', 'path'], floors: [3, 3], size: [2, 1], weight: 3, height: 8, ambiences: ['cistern'], nooks: [[24, 1, -3]], rows: [
-        '..............3333333.vvvv..',
-        '...1.....1....3111113.vvvv..',
+        '..............3333333.vvv_..',
+        '...1.....1....3111113.vvv=..',
         '..............311111D.vvvv..',
         '..............311111D.vvvv.K',
         '..............311111D.vvvv..',
@@ -176,14 +176,25 @@ export const FLOOR_3: FloorDesign = {
     {
       id: 'washhouse', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ambiences: ['bathhouse'], rows: [
         'www.......www',
-        '2222222222222',
+        '2221222342222',
         '.............',
         '..www.K.www..',
         '.............',
-        '2222222222222',
+        '2222322221222',
         'www.......www',
       ],
       layers: [
+        {
+          y: 3, rows: [
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '....b........',
+          ],
+        },
         {
           y: 4, rows: [
             '...b.....b...',
@@ -249,11 +260,11 @@ export const FLOOR_3: FloorDesign = {
     {
       id: 'silted-arcade', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 6, ceiling: 'vault-x', ambiences: ['cloister'], nooks: [[0, 0, 2]], rows: [
         '21w.......www',
-        '#DDD#DDD#DDD#',
+        '#DDD#AAA#DDD#',
         '.............',
         '......K......',
         '.............',
-        '#DDD#DDD#DDD#',
+        '#DDD#AAA#DDD#',
         'www.......www',
       ],
     },
@@ -269,7 +280,7 @@ export const FLOOR_3: FloorDesign = {
         '.............',
         '.___________.',
         '._=========_.',
-        '._=vvvvvvv=_.',
+        '._=vvv_vvv=_.',
         '._=vvvKvvv=_.',
         '._=vvvvvvv=_.',
         '._=========_.',
@@ -280,10 +291,10 @@ export const FLOOR_3: FloorDesign = {
     {
       id: 'four-cisterns', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ceiling: 'cross', nooks: [[1, 0, -3]], rows: [
         'vvvv.....vvvv',
-        'vvvv22222vvvv',
-        '.vvv.....vvv.',
+        'vvvv21222vvvv',
+        '.v.v.....vvv.',
         '.vvv..K..vvv.',
-        '.vvv.....vvv.',
+        '.vvv.....v.v.',
         'vvv=.....=vvv',
         'vvv=_..._=vvv',
       ],
@@ -340,9 +351,9 @@ export const FLOOR_3: FloorDesign = {
         '.vvv....212..',
         '.vvv....212..',
         '.vvv.K..212..',
+        '.vvv...12121.',
         '.vvv....212..',
-        '.vvv....212..',
-        '.v=_....212..',
+        '._=_....212..',
       ],
       layers: [
         {
@@ -362,9 +373,9 @@ export const FLOOR_3: FloorDesign = {
       id: 'four-tanks', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ceiling: 'cross', ambiences: ['bathhouse', 'cloister'], rows: [
         '1113.....3111',
         '3333.....3333',
-        '...2.....2...',
+        '...2.....1...',
         '...2..K..2...',
-        '...2.....2...',
+        '...1.....2...',
         '3333.....3333',
         '1113.....3111',
       ],
@@ -400,7 +411,7 @@ export const FLOOR_3: FloorDesign = {
         '.vvvvvvvvv=_.',
         '......K......',
         '.............',
-        '2222222222222',
+        '2222222221222',
         'www.......www',
       ],
     },
@@ -549,9 +560,9 @@ export const FLOOR_3: FloorDesign = {
           rows: [
             '2344....WWWW.',
             '1235....WWWW.',
-            '.............',
-            '......K......',
-            '.............',
+            '...........3.',
+            '......K....2.',
+            '...........1.',
             'WWWW.....WWWW',
             'WWWW.....WWWW',
           ],
@@ -574,7 +585,7 @@ export const FLOOR_3: FloorDesign = {
     },
     {
       id: 'elbow-dam', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ceiling: 'vault-x', rows: [
-        '...2.....WWWW',
+        '..121....WWWW',
         '...2.....WWWW',
         '...2.........',
         '...2..K......',
@@ -586,10 +597,10 @@ export const FLOOR_3: FloorDesign = {
     {
       id: 'silted-chapter', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ceiling: 'cross', ambiences: ['cloister', 'cistern'], nooks: [[0, 6, 2]], rows: [
         'www.......www',
-        '#####DDD#####',
-        '...D.....D...',
-        '...D..K..D...',
-        '...D.....D...',
+        '#####AAA#####',
+        '...A.....A...',
+        '...A..K..A...',
+        '...A.....A...',
         'www#.....#www',
         '21w#.....#www',
       ],
@@ -637,7 +648,7 @@ export const FLOOR_3: FloorDesign = {
         '..ww.....ww..',
         '.............',
         '.............',
-        '1112222222223',
+        '11.2222222223',
         'VVVVVVVVVVVV3',
         'VV55555566VV3',
         'VV5VVVVV66VV3',
@@ -652,7 +663,7 @@ export const FLOOR_3: FloorDesign = {
         '..............wwwwwwwwwwwwww',
         '..............w#ww#ww#ww333w',
         '..............WWWWWWWWWW3333',
-        '..............WWWWWWWW123444',
+        '..............WWWWWWW.123444',
         '..............WWWWWWWWWW3333',
         '..............w#ww#ww#ww333w',
         '..............wwwwwwwwwwwwww',
@@ -662,8 +673,8 @@ export const FLOOR_3: FloorDesign = {
       id: 'horseshoe-dam', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ceiling: 'vault-z', rows: [
         'wwww.....wwww',
         '2222.....2222',
-        '...2.....2...',
-        '...2..K..2...',
+        '..12.....2...',
+        '...21.K..2...',
         '...2.....2...',
         '...2222222...',
         'www.......www',
@@ -684,19 +695,19 @@ export const FLOOR_3: FloorDesign = {
       id: 'drowned-vault', types: ['normal', 'path'], floors: [3, 3], size: [2, 1], weight: 2, height: 8, ceiling: 'vault-x', ambiences: ['cistern'], nooks: [[27, 0, 4]], rows: [
         '...............#WWWWWWWWWW34',
         '...............#WWW#WWW#WW21',
-        '...............D....WWW.....',
-        '...............D....WWW..K..',
-        '...............D....WWW.....',
+        '...............A....WWW.....',
+        '...............A....WWW..K..',
+        '...............A....WWW.....',
         '...............#WWW#WWW#WWWW',
         '...............#WWWWWWWWWWWW',
       ],
     },
     {
       id: 'mud-slide', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 8, ambiences: ['bathhouse', 'cloister'], nooks: [[5, 4, 4]], rows: [
-        '...dd........',
+        '.12dd........',
         '...dd........',
         '....dd.......',
-        '....dd.......',
+        '....dd.12....',
         '....ddddd....',
         '........ddwww',
         '........ddwww',
@@ -833,9 +844,9 @@ export const FLOOR_3: FloorDesign = {
     {
       id: 'fallen-vault', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 8, ceiling: 'cave', ambiences: ['cloister', 'cistern'], rows: [
         'www.......www',
-        '2232323232322',
+        '2232323212322',
         '...3.........',
-        '...2..K......',
+        '..12..K......',
         '...3.........',
         '...2.........',
         '...2.........',
@@ -867,7 +878,7 @@ export const FLOOR_3: FloorDesign = {
       id: 'stranded-barge', types: ['normal', 'path'], floors: [3, 3], size: [2, 1], weight: 2, height: 8, ambiences: ['cloister', 'bathhouse'], nooks: [[26, 3, 5]], rows: [
         '..............wwwwwwwwwwwwww',
         '.........d....www33333333www',
-        '..............ww3.......344w',
+        '..............ww..12....344w',
         '..............ww3..#.K..445w',
         '..............ww3.......344w',
         '.........d....www33333333www',

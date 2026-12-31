@@ -168,3 +168,5 @@ Generation 69 (#1383) gives floors 1 to 9 ambiences in zones, nooks, three new r
 Generation 70 (#1418) adds rooms to floors 1 to 9, so the same seed picks other rooms there. No new fork; the plans, the reservations, the ambiences' zones and floor 0 are the same.
 
 Generation 71 (#1437) draws the rooms on the way to the boss only among those that can be walked, on floors 1 to 9, and keeps the tree's roots off that way, so the same seed picks other rooms there. No new fork; the plans, the reservations, the ambiences' zones and floor 0 are the same.
+
+Generation 72 (#1447) gives floors 1 to 9 rooms where every place is reached on foot, and draws them without asking for half that need building; roots, chests and stations no longer cut a place off. The same seed picks other rooms there. No new fork; the plans, the reservations, the ambiences' zones and floor 0 are the same.

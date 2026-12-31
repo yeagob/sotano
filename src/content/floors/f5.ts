@@ -76,8 +76,8 @@ export const FLOOR_5: FloorDesign = {
       id: 'dry-canal', types: ['normal', 'path'], floors: [5, 5], weight: 4, height: 8, ceiling: 'vault-z', nooks: [[1, 6, -3], [11, 0, -3]], rows: [
         '2vvv....vvvv.',
         '1v3v=...vvvv.',
-        '.vvvv...vvvv.',
-        '.vvv2.K.2vvv.',
+        '.vvvv...vv=_.',
+        '._=v21K12vvv.',
         '.vvvv...vvvv.',
         '.vvvv...=v3v1',
         '.vvvv....vvv2',
@@ -88,7 +88,7 @@ export const FLOOR_5: FloorDesign = {
             '.VVV....VVVV.',
             '.VVVW...VVVV.',
             '.VVVV...VVVV.',
-            '.VVV2.K.2VVV.',
+            '.VVV21K12VVV.',
             '.VVVV...VVVV.',
             '.VVVV...WVVV.',
             '.VVVV....VVV.',
@@ -136,7 +136,7 @@ export const FLOOR_5: FloorDesign = {
         '.lll....1lll.',
         '.3ll....2lll.',
         '.lll....3lll.',
-        '.lll..K..lll.',
+        '.121..K..121.',
         '.lll3....lll.',
         '.lll2....ll3.',
         '.lll1....lll.',
@@ -157,34 +157,34 @@ export const FLOOR_5: FloorDesign = {
     },
     {
       id: 'garden-wall', types: ['normal', 'path'], floors: [5, 5], weight: 4, height: 8, nooks: [[3, 0, 4], [11, 6, -3]], rows: [
-        'WW.4.....vvv2',
-        'WW.3....=vvv.',
-        '...3.....vvv.',
+        'WW.4....._vv2',
+        'WW.3....=vvv1',
+        '...3.....v.v.',
         '...3..K..vvv.',
         '...3.....vvv.',
-        'WW.32....vvv.',
+        'WW.12....vvv.',
         'WW.31....vvv1',
       ],
     },
     {
       id: 'raised-beds', types: ['normal', 'path'], floors: [5, 5], weight: 7, height: 7, ceiling: 'vault-x', ambiences: ['bog', 'sunken-garden'], nooks: [[11, 1, 3], [1, 5, 3]], rows: [
-        '.............',
+        '........1....',
         '#22222222223#',
         '...1.........',
         '......K......',
         '.........1...',
         '#32222222222#',
-        '.............',
+        '.........1...',
       ],
     },
     {
       id: 'water-gate', types: ['normal', 'path'], floors: [5, 5], weight: 5, height: 7, ceiling: 'vault-z', ambiences: ['bog', 'sunken-garden'], nooks: [[11, 6, -3]], rows: [
+        'WWWW#..._vvv=',
         'WWWW#...=vvv=',
-        'WWWW#...=vvv=',
-        '.1WWD...=vv1.',
-        '.WWWD.K.=vvv.',
-        '.1WWD...=vvv.',
-        'WWWW#...=vvv=',
+        '.1WWA...=vv1.',
+        '.WWWA.K.=vvv.',
+        '.1WWA...=vvv.',
+        'WWWW#...=vvv_',
         'WWWW#....=vv=',
       ],
     },
@@ -222,7 +222,7 @@ export const FLOOR_5: FloorDesign = {
         '.___________.',
         '._=========_.',
         '._=vvvvvvv=_.',
-        '._=2vvvvv2=_.',
+        '._12vvvvv21_.',
         '._=vvvvvvv=_.',
         '._=========_.',
         '.___________.',
@@ -256,9 +256,9 @@ export const FLOOR_5: FloorDesign = {
       id: 'walled-garden', types: ['normal', 'path'], floors: [5, 5], size: [2, 1], weight: 3, height: 7, ceiling: 'vault-x', ambiences: ['bog', 'sunken-garden'], nooks: [[26, 3, 2]], rows: [
         '...............#..dd...dd...',
         '...............#............',
-        '...............D.WWWWWWW.112',
-        '...1..K..1.....D.WVVVVVWK122',
-        '...............D.WWWWWWW.112',
+        '...............A.WWWWWWW.112',
+        '...1..K..1.....A.WVVVVVWK122',
+        '...............A.WWWWWWW.112',
         '...............#............',
         '...............#..dd...dd...',
       ],
@@ -269,7 +269,7 @@ export const FLOOR_5: FloorDesign = {
         '.............vvvvvvvvvvvvvvv',
         '.............vvvvvvvv2vvvvvv',
         '...1..K..1...v.v1vvvvvvvvvvv',
-        '.............vvvvvv1vvvvvvvv',
+        '.............vvvv1v1vvvvvvvv',
         '.............vvvvvvvvvvvvvvv',
         '............._=vvvvvvvvvvvvv',
       ],
@@ -277,12 +277,25 @@ export const FLOOR_5: FloorDesign = {
     {
       id: 'drained-pool', types: ['normal', 'path'], floors: [5, 5], weight: 7, height: 8, ceiling: 'cross', ambiences: ['sunken-garden', 'ember-bank'], nooks: [[0, 6, -2], [8, 1, 3]], rows: [
         '=====...=====',
-        '====3===3====',
+        '====3=3_3====',
         '.===========.',
-        '.=3=..K..=3=.',
+        '.=3=1.K.3=3=.',
         '.===.....===.',
         '=====...=====',
         '=====...=====',
+      ],
+      layers: [
+        {
+          y: 1, rows: [
+            '.............',
+            '.............',
+            '....b........',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+          ],
+        },
       ],
       variants: [
         {
@@ -290,10 +303,23 @@ export const FLOOR_5: FloorDesign = {
             'WWWWW...WWWWW',
             'WWWW3WWW3WWWW',
             '.WWWWWWWWWWW.',
-            '.W3W..K..W3W.',
+            '.W3W1.K.1W3W.',
             '.WWW.....WWW.',
             'WWWWW...WWWWW',
             'WWWWW...WWWWW',
+          ],
+          layers: [
+            {
+              y: 1, rows: [
+                '.............',
+                '.............',
+                '....b...b....',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+              ],
+            },
           ],
         },
       ],
@@ -382,7 +408,7 @@ export const FLOOR_5: FloorDesign = {
     {
       id: 'ha-ha', types: ['normal', 'path'], floors: [5, 5], weight: 4, height: 7, nooks: [[11, 1, -3], [0, 6, 2]], rows: [
         '.............',
-        '#v==vvvvvvvv#',
+        '#_==vvvvvvvv#',
         '.vvvvvvvvvvv.',
         '......K......',
         '....d...d....',
@@ -392,12 +418,12 @@ export const FLOOR_5: FloorDesign = {
     },
     {
       id: 'chess-garden', types: ['normal', 'path'], floors: [5, 5], weight: 2, height: 8, ambiences: ['sunken-garden', 'ember-bank'], nooks: [[10, 1, 4]], rows: [
-        '_1_._..._._1_',
+        '_1_._..._._11',
         '._2_....._4_1',
         '.._._...23...',
         '._.1..K.1._..',
         '.._._..._._1.',
-        '._3_....._2_.',
+        '._#_....._2_.',
         '_1_._..._._1_',
       ],
     },
@@ -417,7 +443,7 @@ export const FLOOR_5: FloorDesign = {
         '._____5_____.',
         '.______l____.',
         '.1_____ll__1.',
-        '..1_____l_1..',
+        '..1___._l_1..',
         '....__1__....',
       ],
     },
@@ -448,9 +474,9 @@ export const FLOOR_5: FloorDesign = {
     {
       id: 'lost-channel', types: ['normal', 'path'], floors: [5, 5], weight: 5, height: 9, ambiences: ['bog', 'sunken-garden'], nooks: [[1, 0, 5]], rows: [
         '.............',
-        '#33333333333#',
+        '#33333333333A',
         '..3.....334..',
-        '......K..23..',
+        '......K.123..',
         '.............',
         'WWW..........',
         'WWWW.....1...',
@@ -586,8 +612,8 @@ export const FLOOR_5: FloorDesign = {
     {
       id: 'fire-beds', types: ['normal', 'path'], floors: [5, 5], weight: 4, height: 7, ambiences: ['ember-bank', 'sunken-garden'], nooks: [[1, 1, 3]], rows: [
         '.............',
-        '#32222222222#',
-        '.............',
+        'A32222222222#',
+        '.21..........',
         '......K......',
         '...d.........',
         '.11111111111.',
@@ -695,7 +721,7 @@ export const FLOOR_5: FloorDesign = {
     },
     {
       id: 'landslip', types: ['normal', 'path'], floors: [5, 5], weight: 4, height: 8, nooks: [[5, 1, 4]], rows: [
-        '.............',
+        '..........1..',
         '#23344433222#',
         '..2333432....',
         '......K......',
@@ -707,8 +733,8 @@ export const FLOOR_5: FloorDesign = {
     {
       id: 'watering-can', types: ['normal', 'path'], floors: [5, 5], weight: 2, height: 9, nooks: [[9, 0, 4]], rows: [
         'VVV......4444',
-        'VVV.4....4224',
-        '.VV.3....444.',
+        'VVV.4....4444',
+        '.VV.3....544.',
         '....2.K......',
         '....1........',
         '.........1...',
@@ -716,20 +742,9 @@ export const FLOOR_5: FloorDesign = {
       ],
       layers: [
         {
-          y: 2, rows: [
-            '.............',
-            '..........ww.',
-            '.............',
-            '.............',
-            '.............',
-            '.............',
-            '.............',
-          ],
-        },
-        {
           y: 3, rows: [
             '.............',
-            '.....bbbb.ww.',
+            '.....bbbb....',
             '.............',
             '.............',
             '.............',
@@ -772,7 +787,7 @@ export const FLOOR_5: FloorDesign = {
         '.............',
         '.............',
         '.222222222222',
-        '.2.........22',
+        '.2........122',
         '.2.222.222.22',
         '.2.2.....2.22',
         '.2.2..K..2.22',
@@ -796,7 +811,7 @@ export const FLOOR_5: FloorDesign = {
       id: 'statue-hand', types: ['normal', 'path'], floors: [5, 5], weight: 2, height: 9, ambiences: ['bog', 'sunken-garden'], nooks: [[9, 5, 5]], rows: [
         'WWWWW........',
         'W232W........',
-        '.WWW.........',
+        '.1WW.........',
         '......K......',
         '.......12222.',
         'W......W4543W',
@@ -852,7 +867,7 @@ export const FLOOR_5: FloorDesign = {
     {
       id: 'tool-shed', types: ['normal', 'path'], floors: [5, 5], weight: 2, height: 8, nooks: [[12, 0, 4]], rows: [
         '.___....31113',
-        '.___....3___3',
+        '.___....3.__3',
         '........3_33.',
         '......K...32.',
         '...........1.',
@@ -875,10 +890,10 @@ export const FLOOR_5: FloorDesign = {
     },
     {
       id: 'compost-bins', types: ['normal', 'path'], floors: [5, 5], weight: 4, height: 8, nooks: [[1, 1, 3]], rows: [
-        '.............',
+        '....1........',
         '#33#2222#3#3#',
         '..2#....#2#2.',
-        '......K......',
+        '......K....1.',
         '...d.....d...',
         '.............',
         '111.......111',
@@ -903,7 +918,7 @@ export const FLOOR_5: FloorDesign = {
         '111....41114W',
         '.......11111.',
         '......K11_11.',
-        '.......11112.',
+        '.......11.12.',
         '111....41143W',
         '111.......WWW',
       ],
@@ -980,8 +995,8 @@ export const FLOOR_5: FloorDesign = {
     },
     {
       id: 'fire-tulips', types: ['normal', 'path'], floors: [5, 5], weight: 2, height: 9, ambiences: ['ember-bank', 'sunken-garden'], rows: [
-        '___.......___',
-        '__2......4.__',
+        '___.2.....___',
+        '__2.1....4.__',
         '.............',
         '......K......',
         '.......12....',
@@ -1103,9 +1118,9 @@ export const FLOOR_5: FloorDesign = {
         '..22.....33..',
         '..22.....33..',
         '.d22w.K.w33d.',
+        '..22.....12..',
         '..22.....33..',
-        '..22.....33..',
-        '..22.....33..',
+        '..221....33..',
       ],
       layers: [
         {
@@ -1126,7 +1141,7 @@ export const FLOOR_5: FloorDesign = {
         '...............LLLLLLLLLLLLL',
         '...............LLL111111LLLL',
         '...............LLL1422..LLLL',
-        '..21..K..12....LLL1234K1LLLL',
+        '..21..K..12....LL.1334K1LLLL',
         '...............LLL1222..LLLL',
         '...............LLL111111LLLL',
         '...............LLLLLLLLLLLLL',
@@ -1151,7 +1166,7 @@ export const FLOOR_5: FloorDesign = {
         'WWw.....12344',
         '.Ww.....1234.',
         '.Ww...K.1234.',
-        '.Ww.....1233.',
+        '.Ww.....1231.',
         'WWw......1223',
         'WWw......1112',
       ],
@@ -1178,9 +1193,9 @@ export const FLOOR_5: FloorDesign = {
     },
     {
       id: 'topiary', types: ['normal', 'path'], floors: [5, 5], weight: 4, height: 8, ambiences: ['sunken-garden', 'bog'], nooks: [[10, 5, 2]], rows: [
-        '.............',
-        '#22222222222#',
-        '.............',
+        '....1........',
+        '#22222223222#',
+        '....1........',
         '......K......',
         '.111.....111.',
         '1121.....1221',
@@ -1226,10 +1241,10 @@ export const FLOOR_5: FloorDesign = {
       id: 'orangery', types: ['normal', 'path'], floors: [5, 5], size: [2, 1], weight: 1, height: 8, ambiences: ['sunken-garden', 'ember-bank'], nooks: [[27, 6, 2]], rows: [
         '................#22#11#22#11',
         '................#..#..#..#..',
-        '............................',
-        '...1..K..1......wwwwwwwwwwK.',
-        '............................',
-        '................#..#..#..#..',
+        '.....................3......',
+        '...1..K..1......www2wwwwwwK.',
+        '...................1........',
+        '................#..#..#..#1.',
         '................#11#22#11#22',
       ],
       layers: [
@@ -1245,12 +1260,23 @@ export const FLOOR_5: FloorDesign = {
           ],
         },
         {
+          y: 2, rows: [
+            '............................',
+            '............................',
+            '...................b........',
+            '............................',
+            '............................',
+            '............................',
+            '............................',
+          ],
+        },
+        {
           y: 3, rows: [
             '.................bb....bb...',
             '.................bb....bb...',
+            '.......................b....',
             '............................',
-            '............................',
-            '............................',
+            '.....................b......',
             '....................bb......',
             '....................bb......',
           ],
@@ -1261,10 +1287,10 @@ export const FLOOR_5: FloorDesign = {
       id: 'upper-garden', types: ['normal', 'path'], floors: [5, 5], weight: 4, height: 8, nooks: [[3, 4, 3]], rows: [
         '.............',
         '.............',
-        '.............',
-        '.ww...K...ww.',
+        '...1.........',
+        '.ww2..K...ww.',
         '.33333333333.',
-        '#33333333333#',
+        '#33333333333A',
         '.............',
       ],
       layers: [

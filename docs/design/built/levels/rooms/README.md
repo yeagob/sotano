@@ -2,7 +2,7 @@
 
 Up: [levels](../README.md) · the room templates, the rules every room obeys, and the rooms that the player builds through.
 
-A room is one cell of a floor's map (13 blocks by 7 inside, with a two-block wall shared with its neighbour), and it may spread into the empty cells beside it. The build has 659 room templates, 500 of them made for one floor, and 45 more versions, chosen per cell by kind and by floor: starts, normal rooms, treasure rooms, vaults, bosses, the corridors of the Tree (paths) and six challenge rooms. A template is a picture of the room in blocks, with markers for the start, the pedestal, the key, the boss's hole and the doors. Every template passes a validator that enforces the house rules below before it may be used. The tests check the validator and the building rule on every hostile floor.
+A room is one cell of a floor's map (13 blocks by 7 inside, with a two-block wall shared with its neighbour), and it may spread into the empty cells beside it. The build has 659 room templates, 500 of them made for one floor, and 45 more versions, chosen per cell by kind and by floor: starts, normal rooms, treasure rooms, vaults, bosses, the corridors of the Tree (paths) and six challenge rooms. A template is a picture of the room in blocks, with markers for the start, the pedestal, the key, the boss's hole and the doors. Every template passes a validator that enforces the house rules below before it may be used. The tests check the validator, and that every place of every room can be reached.
 
 ## The house rules
 
@@ -22,20 +22,26 @@ These hold for every room, because the validator refuses a template that breaks 
 
 ## A peaceful way to the boss
 
-Owner, 31 Dec 2026: on every floor there is always at least one way to the boss that asks for no broken block. Rooms that force the player to break may exist, but never on that way. It is what makes The Path of Peace (#1434) possible: the whole game without one negative intention.
+Owner, 31 Dec 2026: on every floor there is always at least one way to the boss that asks for no broken block. It is what makes The Path of Peace (#1434) possible: the whole game without one negative intention.
 
 - **The way** is the shortest route of rooms from the start to the boss that does not cross the locked vault. On it, a room is drawn only if the player can walk both ways between the two doors of the route, with a mirroring that allows it: steps of one block, jumps, drops and swimming. No block is broken, and none is placed either, because without breaking there is almost nothing to build with.
-- **A room on the way may still ask to build** for its centre, its nooks or its other doors.
-- **The side branches** build a little more, so half the fighting rooms of the floor still need building.
 - **The tree's roots** never grow over the tiles of the way.
 - **Every floor needs enough rooms that can be walked.** When you design one, say which pairs of doors can be crossed on foot. Keep at least half a floor's own rooms open from any door to any other, in each ambience.
 - **From floor 9 on** nothing asks to break: the Shadow and every boss can be turned to your side, silence asks you to stand still, the guardians of the sky and the Ego answer to positive intentions.
 
 `tests/rooms-route.test.ts` checks it on carved floors, and `npm run rooms -- --route` on 100 runs ([ROOMS](../../../../architecture/ROOMS.md)).
 
-## Building is the key
+## Every place can be reached
 
-At least half of the fighting rooms with two or more doors need building on every hostile floor. This is tested per floor over many seeds. "Needs building" means the player cannot reach every door on foot from the centre without breaking a block, climbing a wall too tall to jump, or bridging a trench too wide to jump: isolated parts, trenches of three tiles or more, walls two blocks or higher, lava rivers to bridge. From the roots, where the lessons teach it step by step, to the bottom, the puzzles become more original and follow each floor's theme. Every building room carries its own soft blocks to build with.
+Owner, 31 Dec 2026: there are no walls without a way up, and no area that only opens by breaking. Projections rise behind walls too, and a player with a positive intention must be able to meet them all. It replaces the earlier rule that half of the fighting rooms must need building (#1447).
+
+- **In every room of floors 1 to 9**, the player gets on foot from any door to every place where they can stand or float, and back: the ground, the tops of walls, ledges, platforms, pits and water. No block is broken or placed. A crate may be opened. Locked doors stay locked.
+- **Give every height its way up**: a step in front of a wall, blocks that stick out of it as a stair, a stone to hop on, an arch through a wall that shuts the room (`A` in brick, `a` in obsidian). A gap to jump is two blocks at most.
+- **What a run adds never cuts a place off**: the roots, the chests and the brewing and cooking stations give way (`cutOff` in `src/world/footing.ts`). Crates stay crates in reinforced rooms.
+- **Building is still a good way**: a bridge or a hole may be the quick, safe or clever route. It is never the only one.
+- **Two exceptions**: `warm-hollow` keeps a sealed nook where nothing rises, and the trunks and boughs that dress the central temple on floor 5 are scenery.
+
+Check it with `npm run rooms` and `npm run rooms -- --runs` ([ROOMS](../../../../architecture/ROOMS.md)).
 
 ## What makes a good room
 
