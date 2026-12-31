@@ -11228,7 +11228,7 @@ export class Game {
     // A swimmer sinks at 1.5 blocks a second, so the landing hook (a fall over 2) never fires in the sea.
     if (this.falling && b.y <= floorY(LAST_FLOOR)) this.falling = false;
     const raw = bandOf(b.y);
-    if (raw !== SURFACE) this.fromCrown = false;
+    if (raw !== SURFACE && this.fromCrown) { this.fromCrown = false; this.treeStoryNow = undefined; }
     this.noteSurfaceArrival(raw);
     this.rawBand = raw;
     // the story of the giant tree the body is in, above the surface: its canopy is the crown (ACHIEVEMENTS §1)
