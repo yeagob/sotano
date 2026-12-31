@@ -23,6 +23,8 @@ The HUD names come from the English catalogue (`level.*`). Vaults are a locked r
 
 Each floor's rooms are built from its own materials: walls and ceiling, the floor under the interior, and the trim of the pieces.
 
+Rooms of floors 1 to 9 take their materials from their ambience ([AMBIENCES](../rooms/AMBIENCES.md)). This palette is what floor 0 and the boss rooms use.
+
 | Floor | Walls | Floor | Trim |
 |---|---|---|---|
 | 0 | loam | loam | flagstone |
@@ -96,6 +98,15 @@ Their own behaviour is in the bestiary; the roots' creatures are in [ROOTS](ROOT
 | Document | Contents |
 |---|---|
 | [ROOTS.md](ROOTS.md) | Floor 0: the earth and the fixed tutorial, its lessons on the walls, its peaceful creatures |
+| [F1.md](F1.md) | Floor 1, the cellar under the house: its story, ambiences, rooms and nooks (#1383) |
+| [F2.md](F2.md) | Floor 2, the broken tower: its story, ambiences, rooms and nooks (#1383) |
+| [F3.md](F3.md) | Floor 3, the flooded cloister: its story, ambiences, rooms and nooks (#1383) |
+| [F4.md](F4.md) | Floor 4, the counting house: its story, ambiences, rooms and nooks (#1383) |
+| [F5.md](F5.md) | Floor 5, the sunken garden: its story, ambiences, rooms and nooks (#1383) |
+| [F6.md](F6.md) | Floor 6, the burning city: its story, ambiences, rooms and nooks (#1383) |
+| [F7.md](F7.md) | Floor 7, where two rivers meet: its story, ambiences, rooms and nooks (#1383) |
+| [F8.md](F8.md) | Floor 8, the ten steps down: its story, ambiences, rooms and nooks (#1383) |
+| [F9.md](F9.md) | Floor 9, the frozen lake: its story, ambiences, rooms and nooks (#1383) |
 | [TREE-OF-LIFE.md](TREE-OF-LIFE.md) | Floors 1 to 5: the ten emanations, the paths, the mirrored floors, the great pit |
 | [CIRCLES.md](CIRCLES.md) | Floors 6 to 9: the random plans, the walls of Dis and the ice, the rules for using Dante |
 | [PYRAMID.md](PYRAMID.md) | The root pyramid: floors 6 to 9 grow one ring of cells wider each, a start hub with branches to the important places (#457) |
