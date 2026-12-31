@@ -20,7 +20,7 @@ export const FLOOR_2: FloorDesign = {
       props: [{ kind: 'root', share: 0.05 }],
     },
   ],
-  keeps: ['wind-hall', 'gale', 'stepped-well', 'watchtowers', 'gauntlet', 'crossfire'],
+  keeps: ['wind-hall', 'gale', 'stepped-well', 'broken-bridge', 'watchtowers', 'gauntlet', 'crossfire'],
   rooms: [
     {
       id: 'bell-chamber', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 9, ambiences: ['bell-gallery'], nooks: [[1, 3, 7]], rows: [
@@ -80,7 +80,7 @@ export const FLOOR_2: FloorDesign = {
       ],
     },
     {
-      id: 'two-galleries', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 9, ambiences: ['bell-gallery', 'broken-tower'], rows: [
+      id: 'two-galleries', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 8, ambiences: ['bell-gallery', 'broken-tower', 'dust-loft'], rows: [
         '_.........K._',
         '3vvvvvvvvvvv3',
         '.v3vvvvvvv3v.',
@@ -104,7 +104,7 @@ export const FLOOR_2: FloorDesign = {
       ],
     },
     {
-      id: 'half-loft', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 9, ambiences: ['dust-loft'], rows: [
+      id: 'half-loft', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 8, ambiences: ['dust-loft'], rows: [
         '........===..',
         '.....321.===.',
         '.........===.',
@@ -128,7 +128,7 @@ export const FLOOR_2: FloorDesign = {
       ],
     },
     {
-      id: 'ledge-walk', types: ['normal', 'path'], floors: [2, 2], size: [1, 2], weight: 6, height: 7, ceiling: 'cave', ambiences: ['broken-tower'], nooks: [[0, 15, 3]], rows: [
+      id: 'ledge-walk', types: ['normal', 'path'], floors: [2, 2], size: [1, 2], weight: 10, height: 7, ceiling: 'cave', ambiences: ['broken-tower'], nooks: [[0, 15, 3]], rows: [
         '.............',
         '.............',
         '.............',
@@ -148,7 +148,7 @@ export const FLOOR_2: FloorDesign = {
       ],
     },
     {
-      id: 'flying-buttresses', types: ['normal', 'path'], floors: [2, 2], size: [2, 1], weight: 4, height: 9, ambiences: ['bell-gallery', 'broken-tower'], nooks: [[27, 0, 5]], rows: [
+      id: 'flying-buttresses', types: ['normal', 'path'], floors: [2, 2], size: [2, 1], weight: 4, height: 8, ambiences: ['bell-gallery', 'broken-tower'], nooks: [[27, 0, 5]], rows: [
         '................12..3..4..55',
         '............................',
         '...................===......',
@@ -240,7 +240,7 @@ export const FLOOR_2: FloorDesign = {
       ],
     },
     {
-      id: 'fallen-bell', types: ['normal', 'path'], floors: [2, 2], size: [2, 1], weight: 6, height: 9, ambiences: ['bell-gallery'], nooks: [[25, 3, 0]], rows: [
+      id: 'fallen-bell', types: ['normal', 'path'], floors: [2, 2], size: [2, 1], weight: 6, height: 8, ambiences: ['bell-gallery'], nooks: [[25, 3, 0]], rows: [
         '.....................=======',
         '.....................=33333=',
         '......................3...3=',
@@ -275,7 +275,7 @@ export const FLOOR_2: FloorDesign = {
       ],
     },
     {
-      id: 'stair-in-the-air', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 9, ambiences: ['broken-tower'], nooks: [[8, 0, 6]], rows: [
+      id: 'stair-in-the-air', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 8, ambiences: ['broken-tower', 'dust-loft'], nooks: [[8, 0, 6]], rows: [
         '1234....vvv..',
         '........vvv..',
         '........vvv..',
@@ -310,7 +310,7 @@ export const FLOOR_2: FloorDesign = {
       ],
     },
     {
-      id: 'crows-rafters', types: ['normal', 'path'], floors: [2, 2], weight: 5, height: 9, ambiences: ['dust-loft'], rows: [
+      id: 'crows-rafters', types: ['normal', 'path'], floors: [2, 2], weight: 5, height: 8, ambiences: ['dust-loft'], rows: [
         '.............',
         '..==.....==..',
         '.............',

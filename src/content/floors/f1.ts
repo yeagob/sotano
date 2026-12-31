@@ -20,7 +20,7 @@ export const FLOOR_1: FloorDesign = {
       props: [{ kind: 'fern', share: 0.05 }],
     },
   ],
-  keeps: ['cloister', 'limbo', 'sunken-court', 'stepping-stones', 'aqueduct', 'colosseum', 'bunkers'],
+  keeps: ['cloister', 'limbo', 'barricades', 'sunken-court', 'stepping-stones', 'aqueduct', 'colosseum', 'bunkers'],
   rooms: [
     {
       id: 'top-shelf', types: ['normal', 'path'], floors: [1, 1], weight: 3, height: 9, ambiences: ['larder'], nooks: [[12, 0, 5]], rows: [
@@ -69,7 +69,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'coal-chute', types: ['normal', 'path'], floors: [1, 1], size: [1, 2], weight: 8, height: 9, ceiling: 'stepped', ambiences: ['cellar'], nooks: [[6, 14, -3]], rows: [
+      id: 'coal-chute', types: ['normal', 'path'], floors: [1, 1], size: [1, 2], weight: 14, height: 9, ceiling: 'stepped', ambiences: ['cellar'], nooks: [[6, 14, -3]], rows: [
         '.............',
         '.............',
         '.............',
@@ -208,7 +208,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'root-bridge', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 8, ceiling: 'cave', ambiences: ['larder', 'cellar'], rows: [
+      id: 'root-bridge', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 9, ceiling: 'cave', ambiences: ['larder', 'cellar'], rows: [
         '.vvvv...vvvv.',
         '.vvvv...vvvv.',
         '.vvvv..tvvvv.',
@@ -232,7 +232,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'bricked-door', types: ['normal', 'path'], floors: [1, 1], size: [1, 2], weight: 8, height: 9, ceiling: 'vault-x', ambiences: ['cellar'], nooks: [[6, 15, 4]], rows: [
+      id: 'bricked-door', types: ['normal', 'path'], floors: [1, 1], size: [1, 2], weight: 14, height: 9, ceiling: 'vault-x', ambiences: ['cellar'], nooks: [[6, 15, 4]], rows: [
         '.............',
         '.............',
         '.............',
@@ -318,7 +318,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'moving-boxes', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 7, ambiences: ['waiting-hall', 'larder'], rows: [
+      id: 'moving-boxes', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 8, ambiences: ['waiting-hall', 'larder'], rows: [
         '...C.....C...',
         '...C.....C...',
         '...C.....C...',
@@ -342,7 +342,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'heaved-floor', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 8, ceiling: 'cave', ambiences: ['cellar', 'larder'], rows: [
+      id: 'heaved-floor', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 9, ceiling: 'cave', ambiences: ['cellar', 'larder'], rows: [
         '.........2222',
         '.........22..',
         '........22...',
@@ -366,7 +366,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'ticket-counter', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 8, ceiling: 'vault-x', ambiences: ['waiting-hall'], rows: [
+      id: 'ticket-counter', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 9, ceiling: 'vault-x', ambiences: ['waiting-hall'], rows: [
         '_.........K._',
         '2222222222222',
         '.............',
@@ -423,7 +423,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'covered-furniture', types: ['normal', 'path'], floors: [1, 1], weight: 3, height: 8, ceiling: 'vault-x', ambiences: ['waiting-hall'], rows: [
+      id: 'covered-furniture', types: ['normal', 'path'], floors: [1, 1], weight: 3, height: 9, ceiling: 'vault-x', ambiences: ['waiting-hall'], rows: [
         '2222....12333',
         '2112.....2333',
         '..........b..',
@@ -482,7 +482,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'root-knot', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 8, ceiling: 'cave', ambiences: ['cellar', 'larder', 'waiting-hall'], rows: [
+      id: 'root-knot', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 9, ceiling: 'cave', ambiences: ['cellar', 'larder', 'waiting-hall'], rows: [
         '........tt...',
         '........tt...',
         '.........t...',
