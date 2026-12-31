@@ -110,6 +110,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   lightTorch: D('the graphics record, not the run'), lightObject: D('the graphics record, not the run'),
   pickupPreview: D('the player settings record, not the run'),
   autoJumpSaved: D('the player settings record, not the run'),
+  lookSpeedNow: D('the player settings record, not the run'),
   brightnessNow: D('the graphics record, not the run'), brightnessSaved: D('the graphics record, not the run'),
   lightScale: D('the graphics record, not the run'),
   handsFrame: D('per frame'), objectScan: D('per frame'), lightBursts: D('a second of light after a love explosion'),

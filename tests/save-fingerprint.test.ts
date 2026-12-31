@@ -10,8 +10,8 @@ import { carveNext, startRun } from './helpers/carve-run';
 
 // The fingerprints of the carved floors 0 to 9 of three fixed seeds (0xBEEF, 0xC0FFEE and 42, the seeds the other
 // tests use), each taken right after its floor is carved, with the historical Roots reward curve a resumed run may still
-// carry. They belong to GEN_VERSION 69 (src/core/seed.ts), the only generator kept before 1.0 (issue #944): a change to
-// them is a change to the world of every current seed, so it bumps GEN_VERSION. Generation 69 (issue #1383) moved floors 1 to 9; floor 0 is unchanged.
+// carry. They belong to GEN_VERSION 70 (src/core/seed.ts), the only generator kept before 1.0 (issue #944): a change to
+// them is a change to the world of every current seed, so it bumps GEN_VERSION. Generation 70 (issue #1418) moved floors 1 to 9; floor 0 is unchanged.
 const GOLDEN: Record<number, number[]> = {
   0xBEEF: [4046647207, 4007226495, 3605089418, 3322323026, 326228650, 1636058263, 869250115, 2710490346, 1116670808, 2770271047],
   0xC0FFEE: [3653640607, 3589976109, 460733053, 1527716875, 2636504366, 2291354330, 2881856476, 3196633072, 934482679, 1476222809],
@@ -35,7 +35,7 @@ describe('floor fingerprint', () => {
     }
   });
 
-  it('golden: the carved floors of three fixed seeds keep their fingerprints (GEN_VERSION 69)', { timeout: 60000 }, () => {
+  it('golden: the carved floors of three fixed seeds keep their fingerprints (GEN_VERSION 70)', { timeout: 60000 }, () => {
     for (const seed of [0xBEEF, 0xC0FFEE, 42]) {
       expect(carvedFingerprints(seed), `seed ${seed.toString(16)}`).toEqual(GOLDEN[seed]);
     }

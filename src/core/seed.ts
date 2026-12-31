@@ -23,7 +23,8 @@ export const HOMES_GENERATION = 66;
 export const ROOTS_MINIMUM_GENERATION = 67;
 export const ROOTS_KITCHEN_GENERATION = 68;
 export const FLOOR_CHARACTER_GENERATION = 69;
-export const GEN_VERSION = FLOOR_CHARACTER_GENERATION;
+export const MORE_ROOMS_GENERATION = 70;
+export const GEN_VERSION = MORE_ROOMS_GENERATION;
 
 export function usesRootsKitchen(version: number): boolean {
   return version >= ROOTS_KITCHEN_GENERATION;
