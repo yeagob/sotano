@@ -6,24 +6,39 @@ export const FLOOR_9: FloorDesign = {
     {
       key: 'frozen-lake', wall: 'ashlar', floor: 'ashlar', trim: 'ice', base: 'ice', ceiling: 'ashlar',
       patch: { material: 'ice', share: 0.25 },
-      props: [{ kind: 'icicle', share: 0.14 }],
+      props: [
+        { kind: 'icicle', share: 0.14 },
+        { kind: 'grass', share: 0.1, tones: ['el.water.surface', 'ore.tin.base', 'ore.tin.hi'] },
+        { kind: 'rubble', share: 0.05 },
+      ],
     },
     {
       key: 'blue-heart', wall: 'deepstone', floor: 'stone', trim: 'ice', base: 'ice', ceiling: 'deepstone', pillar: 'ice',
       post: { material: 'ice', every: 3 },
       patch: { material: 'ice', share: 0.35 },
-      props: [{ kind: 'crystal', share: 0.09 }, { kind: 'icicle', share: 0.08 }],
+      props: [
+        { kind: 'crystal', share: 0.09 },
+        { kind: 'icicle', share: 0.08 },
+        { kind: 'grass', share: 0.08, tones: ['el.water.surface', 'ore.tin.base', 'ore.tin.hi'] },
+        { kind: 'rubble', share: 0.05 },
+      ],
     },
     {
       key: 'buried-ember', wall: 'darkbrick', floor: 'deepstone', trim: 'obsidian', base: 'obsidian', ceiling: 'deepstone',
       patch: { material: 'solarglass', share: 0.12 },
-      props: [{ kind: 'stalactite', share: 0.05 }, { kind: 'crystal', share: 0.05 }],
+      props: [
+        { kind: 'stalactite', share: 0.05 },
+        { kind: 'crystal', share: 0.05 },
+        { kind: 'grass', share: 0.06, tones: ['mat.stone.dark', 'mat.stone.base', 'mat.stone.hi'] },
+        { kind: 'rubble', share: 0.12 },
+      ],
     },
   ],
   keeps: [
     'cocytus', 'ice-floes', 'ditches', 'giants-well', 'chasm', 'lava-lake', 'path-span', 'trapdoors', 'locks',
     'path-coals', 'moat', 'ember-hall', 'colosseum', 'lava-ring', 'pool-arena',
   ],
+  carved: ['ice-heart', 'ice-nave', 'ring-gallery', 'chandelier', 'drowned-arcade', 'empty-throne'],
   rooms: [
     {
       id: 'ember-under-ice', types: ['normal'], floors: [9, 9], weight: 3, height: 9, ambiences: ['buried-ember', 'frozen-lake'], nooks: [[0, 6, 5]], rows: [

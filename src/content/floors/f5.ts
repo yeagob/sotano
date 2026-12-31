@@ -6,21 +6,36 @@ export const FLOOR_5: FloorDesign = {
     {
       key: 'bog', wall: 'rubble', floor: 'loam', trim: 'moss', base: 'moss', ceiling: 'loam',
       patch: { material: 'moss', share: 0.35 },
-      props: [{ kind: 'root', share: 0.005 }, { kind: 'fern', share: 0.08 }],
+      props: [
+        { kind: 'root', share: 0.005 },
+        { kind: 'fern', share: 0.08 },
+        { kind: 'grass', share: 0.2, tones: ['mat.moss.dark', 'mat.moss.base', 'mat.moss.hi'] },
+        { kind: 'mushroom', share: 0.08, tones: ['mat.slate.dark', 'mat.slate.base', 'mat.slate.hi'] },
+        { kind: 'vine', share: 0.12 },
+      ],
     },
     {
       key: 'sunken-garden', wall: 'wetbrick', floor: 'ashlar', trim: 'palestone', base: 'palestone', ceiling: 'wetbrick',
       post: { material: 'palestone', every: 5 },
       patch: { material: 'moss', share: 0.3 },
-      props: [{ kind: 'fern', share: 0.1 }],
+      props: [
+        { kind: 'fern', share: 0.1 },
+        { kind: 'grass', share: 0.18, tones: ['mat.moss.dark', 'mat.moss.base', 'mat.moss.hi'] },
+        { kind: 'vine', share: 0.18 },
+      ],
     },
     {
       key: 'ember-bank', wall: 'darkbrick', floor: 'deepstone', trim: 'slate', base: 'slate',
       patch: { material: 'darkbrick', share: 0.25 },
-      props: [{ kind: 'stalactite', share: 0.06 }],
+      props: [
+        { kind: 'stalactite', share: 0.06 },
+        { kind: 'grass', share: 0.06, tones: ['mat.obsidian.dark', 'mat.darkbrick.base', 'mat.stone.base'] },
+        { kind: 'rubble', share: 0.1 },
+      ],
     },
   ],
   keeps: ['marsh', 'planters', 'quench', 'pool-arena', 'colosseum', 'lava-ring'],
+  carved: ['pergola', 'glasshouse', 'fountain-court', 'walled-garden', 'orangery'],
   rooms: [
     {
       id: 'lily-stair', types: ['normal', 'path'], floors: [5, 5], weight: 4, height: 9, ambiences: ['bog', 'sunken-garden'], nooks: [[0, 1, 5]], rows: [

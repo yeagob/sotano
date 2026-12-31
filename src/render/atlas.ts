@@ -8,6 +8,7 @@ import { MAT, MATERIALS, type MaterialDef } from '../content/materials';
 import { palCss, type PalToken } from '../content/palette';
 import { ATLAS_COLS, ATLAS_ROWS, CRACK_STAGES, TILE_BAMBOO_TOP, TILE_CRACK0, TILE_GRASS_TOP, TILE_LOG_TOP, TILE_PX, TILE_SKYWOOD_TOP } from '../content/tiles';
 import { Rng } from '../core/rng';
+import { paintTileVariants } from './tile-variants';
 import { finishUmbralAtlas, finishUmbralDoor } from './umbral-materials';
 
 const T = TILE_PX;
@@ -922,6 +923,7 @@ export function buildProceduralAtlas(): THREE.CanvasTexture {
   paintSkyTop(g, ...at(TILE_BAMBOO_TOP), 'bamboo');
   for (let s = 0; s < CRACK_STAGES; s++) paintCracks(g, ...at(TILE_CRACK0 + s), s);
   finishUmbralAtlas(c);
+  paintTileVariants(c);
   return pixelTexture(c);
 }
 
