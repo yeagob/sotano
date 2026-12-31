@@ -4,7 +4,7 @@ export const FLOOR_6: FloorDesign = {
   floor: 6,
   ambiences: [
     {
-      key: 'rampart', wall: 'darkbrick', floor: 'slate', trim: 'darkbrick', base: 'obsidian',
+      key: 'rampart', wall: 'darkbrick', floor: 'slate', trim: 'stone', base: 'obsidian',
       post: { material: 'obsidian', every: 5 },
       patch: { material: 'darkbrick', share: 0.2 },
       props: [{ kind: 'chain', share: 0.04 }],
@@ -36,7 +36,7 @@ export const FLOOR_6: FloorDesign = {
       layers: [
         {
           y: 3, rows: [
-            '....bb.bb....',
+            '....bb.bb...f',
             '.............',
             '.............',
             '.............',
@@ -67,6 +67,19 @@ export const FLOOR_6: FloorDesign = {
         '.............',
         '44.........LL',
         '444.......LLL',
+      ],
+      layers: [
+        {
+          y: 4, rows: [
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            'f............',
+          ],
+        },
       ],
     },
     {
@@ -123,6 +136,19 @@ export const FLOOR_6: FloorDesign = {
         '.vv=.....vvv.',
         '.vv......vvv.',
       ],
+      layers: [
+        {
+          y: 3, rows: [
+            '.............',
+            '.............',
+            '.............',
+            '....f...f....',
+            '.............',
+            '.............',
+            '.............',
+          ],
+        },
+      ],
     },
     {
       id: 'roof-bridge', types: ['normal', 'path'], floors: [6, 6], weight: 5, height: 8, ambiences: ['burnt-street', 'rampart'], nooks: [[2, 0, 4], [10, 6, 4]], rows: [
@@ -137,13 +163,13 @@ export const FLOOR_6: FloorDesign = {
       layers: [
         {
           y: 3, rows: [
-            '.............',
+            '....f........',
             '.............',
             '.............',
             '.....bbb.....',
             '.............',
             '.............',
-            '.............',
+            '........f....',
           ],
         },
       ],
@@ -276,7 +302,7 @@ export const FLOOR_6: FloorDesign = {
         'XXXXXEEEXXXXX',
         'X...........X',
         'X.XXXXXXXXX.X',
-        'X.X...K...X.X',
+        'X.X...K..fX.X',
         'X.XXXEEEXXX.X',
         'X...........X',
         'XXXXXXXXXXXXX',
@@ -291,6 +317,19 @@ export const FLOOR_6: FloorDesign = {
         '...............55...........',
         '...............55...333..333',
         '...............55321333..333',
+      ],
+      layers: [
+        {
+          y: 3, rows: [
+            '..........................f.',
+            '............................',
+            '............................',
+            '............................',
+            '............................',
+            '....................f.......',
+            '............................',
+          ],
+        },
       ],
     },
     {

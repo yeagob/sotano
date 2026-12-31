@@ -80,7 +80,7 @@ export const FLOOR_5: FloorDesign = {
       ],
     },
     {
-      id: 'mire-bridge', types: ['normal', 'path'], floors: [5, 5], weight: 3, height: 9, ambiences: ['bog', 'sunken-garden'], nooks: [[8, 1, 4]], rows: [
+      id: 'last-root', types: ['normal', 'path'], floors: [5, 5], weight: 3, height: 9, ambiences: ['bog', 'sunken-garden'], nooks: [[8, 1, 4]], rows: [
         'WWWWW...WWWWW',
         'WVVWW...4WVVW',
         '.WWWW...WWWW.',
@@ -95,7 +95,7 @@ export const FLOOR_5: FloorDesign = {
             '.............',
             '.............',
             '.............',
-            '....bbbbb....',
+            '....ttttt....',
             '.............',
             '.............',
             '.............',
@@ -181,7 +181,7 @@ export const FLOOR_5: FloorDesign = {
       ],
     },
     {
-      id: 'sunken-parterre', types: ['normal', 'path'], floors: [5, 5], size: [1, 2], weight: 3, height: 8, ceiling: 'cave', nooks: [[6, 12, -3]], rows: [
+      id: 'sunken-parterre', types: ['normal', 'path'], floors: [5, 5], size: [1, 2], weight: 3, height: 8, ceiling: 'cave', ambiences: ['sunken-garden', 'bog'], nooks: [[6, 12, -3]], rows: [
         '.............',
         '.............',
         '.............',
@@ -204,11 +204,24 @@ export const FLOOR_5: FloorDesign = {
       id: 'fountain-court', types: ['normal', 'path'], floors: [5, 5], size: [2, 1], weight: 1, height: 9, ceiling: 'dome', ambiences: ['bog', 'sunken-garden'], nooks: [[21, 3, 3]], rows: [
         '.............WWWWWWWWWWWWWWW',
         '.............WVVVVVVVVVVVVVW',
-        '.............WVVVVV121VVVVVW',
-        '...1..K..1...W.W.V.1W3W1V.VW',
-        '.............WVVVVV111VVVVVW',
+        '.............WVVVVV22222VVVW',
+        '...1..K..1...W.W..121312VVVW',
+        '.............WVVVVV22222VVVW',
         '.............WVVVVVVVVVVVVVW',
         '.............WWWWWWWWWWWWWWW',
+      ],
+      layers: [
+        {
+          y: 1, rows: [
+            '............................',
+            '............................',
+            '............................',
+            '....................w.w.....',
+            '............................',
+            '............................',
+            '............................',
+          ],
+        },
       ],
     },
     {
