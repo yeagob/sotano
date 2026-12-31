@@ -1509,7 +1509,7 @@ export const CELL_ELEMENT: Record<string, { el: 'water' | 'lava' | 'fire' | null
 };
 
 /** Characters a layer may use: single blocks, a flame, or nothing. */
-export const LAYER_CHARS = new Set(['.', 'r', 'c', 'o', 'd', 'i', 'b', 't', 'f']);
+export const LAYER_CHARS = new Set(['.', 'r', 'c', 'o', 'd', 'i', 'b', 't', 'f', 'w']);
 
 /** Not room: the rock stays (a template's irregular outline). */
 export const ROCK = ' ';
@@ -1707,6 +1707,7 @@ function validateVolume(t: RoomTemplate, shaftTiles: number[][]): string[] {
     // a layer block must stand on something or span between supports: no floating single blocks
     layer.rows.forEach((row, r) => [...row].forEach((ch, c) => {
       if (ch !== '.' && t.rows[r]?.[c] === ROCK) errs.push(`${t.id}: layer ${li} puts a block in the rock at ${c},${r}`);
+      if (ch === 'w') { if (!heldWater(t, c, r, layer.y)) errs.push(`${t.id}: layer ${li} water at ${c},${r} would spill: it needs a block or water right under it and a block, a wall or water on its four sides`); return; }
       if (ch === '.' || ch === 'f') return;
       const below = layer.y === 1 ? t.rows[r][c] : '.';
       const held = CELL_STACK[below] || N4.some(([dc, dr]) => at(layer.rows, c + dc, r + dr) !== '.' && at(layer.rows, c + dc, r + dr) !== '#');
@@ -1752,6 +1753,24 @@ export function cellAt(t: RoomTemplate, col: number, row: number, flipX: boolean
 
 // ───────────────────────── reachability: does a room need building? ─────────────────────────
 
+function solidAt(t: RoomTemplate, c: number, r: number, y: number): boolean {
+  const ch = t.rows[r]?.[c];
+  if (ch === undefined || ch === ROCK || '#DE'.includes(ch)) return true;
+  if (ch === 'X') return y < (t.height ?? ROOM_H) - 2;
+  if ((CELL_STACK[ch]?.h ?? 0) > y) return true;
+  return !!CELL_STACK[layerAt(t, c, r, y)];
+}
+
+function layerAt(t: RoomTemplate, c: number, r: number, y: number): string {
+  return t.layers?.find(l => l.y === y)?.rows[r]?.[c] ?? '.';
+}
+
+function heldWater(t: RoomTemplate, c: number, r: number, y: number): boolean {
+  if ((CELL_STACK[t.rows[r]?.[c]]?.h ?? 0) > y || t.rows[r]?.[c] === ROCK) return false;
+  if (!solidAt(t, c, r, y - 1) && layerAt(t, c, r, y - 1) !== 'w') return false;
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dc, dr]) => solidAt(t, c + dc, r + dr, y) || layerAt(t, c + dc, r + dr, y) === 'w');
+}
+
 /** Standing levels (blocks above the floor) on one tile, walking only; empty = you can't stand there. */
 function standLevels(t: RoomTemplate, col: number, row: number): number[] {
   const h = t.height ?? ROOM_H;
@@ -1767,7 +1786,9 @@ function standLevels(t: RoomTemplate, col: number, row: number): number[] {
   else if (DECOR_CHARS.has(ch) || ch === 'T') ground = 1;
   else ground = 0;
   const out: number[] = [];
-  const tops = (t.layers ?? []).filter(l => l.rows[row]?.[col] && l.rows[row][col] !== '.' && l.rows[row][col] !== 'f').map(l => l.y + 1);
+  const pool = (t.layers ?? []).filter(l => l.rows[row]?.[col] === 'w').map(l => l.y);
+  if (pool.length) ground = pool.length > 1 ? Math.max(...pool) + 1 : pool[0];
+  const tops = (t.layers ?? []).filter(l => l.rows[row]?.[col] && !'.fw'.includes(l.rows[row][col]) && l.y >= (pool.length ? Math.max(...pool) : 0)).map(l => l.y + 1);
   // the ground counts if there is headroom under the lowest layer block above it
   if (ground !== null && (tops.length === 0 || Math.min(...tops) - 1 - ground >= 2)) out.push(ground);
   for (const y of tops) if (y <= h - 2) out.push(y);

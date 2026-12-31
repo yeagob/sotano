@@ -108,7 +108,7 @@ describe('levels: rooms with height and elements', () => {
       return look ? [look.floor, look.patch?.material ?? look.floor, 'palestone'].map(m => MAT[m]) : [MAT[level(floor).palette.floor]];
     };
     for (const f of floors) for (const r of f.rooms) for (let z = r.z0; z < r.z0 + r.d; z++) for (let x = r.x0; x < r.x0 + r.w; x++)
-      if (w.elemAt(x, r.y0 - 2, z)) expect(lining(f.floor, r.ambience)).toContain(w.get(x, r.y0 - 3, z));
+      if (w.elemAt(x, r.y0 - 2, z)) expect(lining(f.floor, r.ambience)).toContain(w.get(x, r.y0 - (w.elemAt(x, r.y0 - MAX_PIT, z) ? MAX_PIT + 1 : 3), z));
   });
 
   it('vaults and domes rise highest in the middle', () => {
