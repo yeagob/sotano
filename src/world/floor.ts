@@ -762,6 +762,8 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
           w.writeBlock(w.idx(x, ly, z), mood === 'reinforced' ? hardened(m) : m);
         }
         else if (lc === 'f') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_FIRE);
+        else if (lc === 'w' && lv.frozen) w.writeBlock(w.idx(x, ly, z), MAT.ice);
+        else if (lc === 'w') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_WATER);
       }
       if (DECOR_CHARS.has(ch)) {
         // decor slot: rolled in row order from the room's own layout fork
@@ -1154,6 +1156,8 @@ export function carveInterior(w: VoxelWorld, t: RoomTemplate, x0: number, y0: nu
       const ls = CELL_STACK[lc];
       if (ls) w.writeBlock(w.idx(x, ly, z), mood === 'reinforced' ? hardened(zoned(ls.m, k)) : zoned(ls.m, k));
       else if (lc === 'f') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_FIRE);
+      else if (lc === 'w' && frozen) w.writeBlock(w.idx(x, ly, z), MAT.ice);
+      else if (lc === 'w') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_WATER);
     }
     if (DECOR_CHARS.has(ch)) {
       // decor slot: rolled in row order from the room's own layout fork

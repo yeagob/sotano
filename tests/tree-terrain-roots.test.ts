@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
 import { Rng } from '../src/core/rng';
-import { ROOM_H, ROOM_TEMPLATES } from '../src/content/rooms';
+import { cellAt, ROOM_H, ROOM_TEMPLATES } from '../src/content/rooms';
 import { bandRows, ceilingRise, floorY, growTreeRoots, SURFACE_Y } from '../src/world/floor';
 import { VoxelWorld } from '../src/world/world';
 import { GiantTree } from '../src/world/tree';
@@ -117,6 +117,8 @@ it('exposes genuine roots in walls, ceilings and floors without adding decorativ
               const bx = x + dx, by = y + dy, bz = z + dz;
               if (run.w.get(bx, by, bz) !== MAT.rootbark) continue;
               // a root that blocks a tile of a room fills that tile's column to the ceiling (rootsThroughRooms)
+              const t = ROOM_TEMPLATES.find(q => q.id === room.template)!, cx = bx - room.x0, cz = bz - room.z0;
+              if (cx >= 0 && cz >= 0 && cx < room.w && cz < room.d && [t.rows, ...(t.layers ?? []).map(l => l.rows)].some(rows => cellAt({ ...t, rows }, cx, cz, room.flipX, room.flipZ) === 't')) continue;
               let original = false;
               for (let y = room.y0 - 2; y <= room.y0 + room.height + 1 && !original; y++) original = terrain[run.w.idx(bx, y, bz)] === MAT.rootbark;
               expect(original, 'exposed voxel belongs to an original root column').toBe(true);

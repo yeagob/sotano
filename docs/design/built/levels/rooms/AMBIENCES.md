@@ -22,7 +22,7 @@ A nook is a far, high or deep spot that may hold something. One pale stone marks
 
 ## Heights and liquids
 
-Rooms may be 9 blocks high, and pits and pools 3 deep. One layer of rock still separates a 3-deep pit from the lava between floors. Ice can lie flush with the floor or cover water. The characters are in [ROOMS](../../../../architecture/ROOMS.md#3-templates).
+Rooms may be 9 blocks high, and pits and pools 3 deep. One layer of rock still separates a 3-deep pit from the lava between floors. Water can also stand above the floor, inside a rim of blocks, so breaking the rim makes it fall. Ice can lie flush with the floor or cover water. The characters are in [ROOMS](../../../../architecture/ROOMS.md#3-templates).
 
 ## Budget
 
