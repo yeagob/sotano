@@ -57,7 +57,8 @@ export function drift(x: number, y: number, z: number, scale: number, seed: numb
 }
 
 export interface Plain { readonly x0: number; readonly y0: number; readonly z0: number; readonly x1: number; readonly y1: number; readonly z1: number }
-export interface TrimZone extends Plain { readonly theme: ThemeKey }
+export interface Hall extends Plain { readonly x: number; readonly z: number; readonly px: number; readonly pz: number; readonly hx: number; readonly hz: number; readonly floor: number; readonly climbs?: true; readonly trades?: true }
+export interface TrimZone extends Plain { readonly hall?: Hall; readonly theme: ThemeKey }
 export interface Wear { readonly origin: readonly [number, number, number]; readonly plain?: readonly Plain[]; readonly zones?: readonly TrimZone[]; readonly bare?: readonly Plain[] }
 
 export const holds = (b: Plain, x: number, y: number, z: number) => x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1 && z >= b.z0 && z < b.z1;

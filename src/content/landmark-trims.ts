@@ -1,6 +1,7 @@
 import type { PalToken } from './palette';
 import { TILE_PX } from './tiles';
 import { MATERIALS } from './materials';
+import { HALL_TONES } from './hall-pieces';
 
 export type Tones = readonly [PalToken, PalToken, PalToken];
 export type ThemeKey = 'trunk' | 'crown' | 'desert' | 'ice' | 'mountain' | 'port';
@@ -115,7 +116,7 @@ export const THEMES: Readonly<Record<ThemeKey, Theme>> = {
 export const THEME_KEYS = Object.keys(THEMES) as readonly ThemeKey[];
 
 const tokensOf = (t: Theme) => Object.values(t).flatMap(v => typeof v === 'object' && 'tones' in v ? [...v.tones] : []);
-export const SWATCHES: readonly PalToken[] = [...new Set<PalToken>([...Object.values(THEMES).flatMap(tokensOf), ...BLOOM, ROD, HOLLOW, ...CORD, ...FLAGS])];
+export const SWATCHES: readonly PalToken[] = [...new Set<PalToken>([...Object.values(THEMES).flatMap(tokensOf), ...BLOOM, ROD, HOLLOW, ...CORD, ...FLAGS, ...HALL_TONES])];
 export const SWATCH_PX = 4;
 export const SWATCHES_PER_TILE = (TILE_PX / SWATCH_PX) ** 2;
 const PLACE = new Map(SWATCHES.map((t, i) => [t, i]));

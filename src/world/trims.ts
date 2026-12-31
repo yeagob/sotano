@@ -2,7 +2,9 @@ import { AIR, MAT } from '../content/materials';
 import type { PalToken } from '../content/palette';
 import { ATLAS_COLS, ATLAS_ROWS, TILE_PX, tileFor } from '../content/tiles';
 import { BLOOM, CORD, HOLLOW, onMask, ROD, SWATCH_PX, SWATCHES_PER_TILE, swatchOf, THEMES, type Theme, type ThemeKey, type Tones } from '../content/landmark-trims';
-import { drift, hash, holds, TILE_SWATCH0, twined, type TrimZone, type Wear } from '../content/tile-variants';
+import { HALLS, PIECES, type HallStyle, type Piece } from '../content/hall-pieces';
+import { deck } from './mountain-temple';
+import { drift, hash, holds, TILE_SWATCH0, twined, type Hall, type TrimZone, type Wear } from '../content/tile-variants';
 
 type V3 = readonly [number, number, number];
 type Cell = (x: number, y: number, z: number) => number;
@@ -83,6 +85,9 @@ type Masks = { readonly [K in keyof Theme]?: Uint8Array };
 const MASKS = Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, Object.fromEntries(Object.entries(t).flatMap(([part, v]) => typeof v === 'object' && 'on' in v ? [[part, onMask(v.on)]] : []))])) as Record<ThemeKey, Masks>;
 const PANES = Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, t.pane ? MAT[t.pane.beside] : -1])) as Record<ThemeKey, number>;
 
+const HALL_MASKS = new Map(Object.entries(HALLS).map(([k, h]) => [k, onMask(h!.on)]));
+const THIN = 0.075;
+
 class Trimmer {
   zone!: TrimZone;
   private readonly s: Shaper;
@@ -114,6 +119,83 @@ class Trimmer {
     if (!dressed) return;
     if (this.clear(x, y + 1, z)) this.top(x, y, z, m, t, k);
     if (this.clear(x, y - 1, z)) this.under(x, y, z, m, t, k);
+  }
+
+  indoors(x: number, y: number, z: number, m: number, hall: Hall, style: HallStyle, mask: Uint8Array) {
+    const Y = this.o[1] + y;
+    if (mask[m] && Y < hall.y1) for (const w of WALLS) if (this.clear(x + w.n[0], y, z + w.n[2])) this.panel({ x, y, z, w }, hall, style);
+    if (this.clear(x, y + 1, z)) this.ground(x, y, z, hall, style);
+    if (Y > hall.floor + 3 && this.clear(x, y - 1, z)) this.dangle(x, y, z, hall, style);
+  }
+
+  private chamber(x: number, z: number, hall: Hall, style: HallStyle) {
+    const X = this.o[0] + x, Z = this.o[2] + z, i = Math.floor((X - hall.x) / hall.px), j = Math.floor((Z - hall.z) / hall.pz);
+    const cx = hall.x + (i + 0.5) * hall.px + 0.5, cz = hall.z + (j + 0.5) * hall.pz + 0.5, dx = X + 0.5 - cx, dz = Z + 0.5 - cz;
+    if (Math.abs(dx) > hall.hx || Math.abs(dz) > hall.hz || hall.climbs && i === 3 && j === 3) return undefined;
+    const roll = (seed: number) => hash(i, seed, j, 1009);
+    return { cx, cz, dx, dz, roll, kind: style.chambers[hall.trades ? (3 - i + j + 4) % 4 : Math.floor(roll(1) * style.chambers.length)] };
+  }
+
+  private level(hall: Hall, X: number, Z: number) {
+    if (!hall.climbs) return hall.floor;
+    return hall.floor + deck(Math.max(Math.abs(X - hall.x - 28), Math.abs(Z - hall.z - 28)));
+  }
+
+  private panel(q: Face, hall: Hall, style: HallStyle) {
+    const { x, y, z, w } = q, fx = x + w.n[0], fz = z + w.n[2], room = this.chamber(fx, fz, hall, style);
+    if (!room || Math.abs(room.dx - w.n[0]) <= hall.hx && Math.abs(room.dz - w.n[2]) <= hall.hz) return;
+    const X = this.o[0] + fx, Z = this.o[2] + fz, Y = this.o[1] + y, side = w.u[0] + w.u[2], along = (w.u[0] ? room.dx : room.dz) * side - 0.5;
+    const solid = (s: number) => this.at(fx + w.u[0] * s, y, fz + w.u[2] * s) !== AIR;
+    const ends = (solid(-1) ? 1 << bit([-w.u[0], 0, -w.u[2]]) : 0) | (solid(1) ? 1 << bit([w.u[0], 0, w.u[2]]) : 0), low = this.level(hall, X, Z) - Y;
+    if (low > 4.5) return;
+    for (const [, , y0, y1, , z1, tone] of style.courses) {
+      const b0 = Math.max(0, y0 + low), b1 = Math.min(1, y1 + low);
+      if (b1 > b0) this.slab(q, [0, 1], [b0, b1], [0, z1], tone, ends);
+    }
+    for (const [n, slot] of style.slots.entries()) {
+      const off = slot - along;
+      if (Math.abs(off - 0.5) > 2.2 || room.roll(20 + w.f * 3 + n) > style.share) continue;
+      const list = room.kind.walls, piece = PIECES[list[Math.floor(room.roll(50 + w.f * 3 + n) * list.length)] as keyof typeof PIECES] as readonly Piece[];
+      const base = this.level(hall, w.u[0] ? Math.floor(room.cx + slot * side) : X, w.u[2] ? Math.floor(room.cz + slot * side) : Z) - Y;
+      if (hall.climbs && base !== low && (base < low - 1 || base > low + 1)) continue;
+      for (const [x0, x1, y0, y1, z0, z1, tone] of piece) {
+        const a0 = Math.max(0, x0 + off), a1 = Math.min(1, x1 + off), b0 = Math.max(0, y0 + base), b1 = Math.min(1, y1 + base);
+        if (a1 - a0 < 0.002 || b1 - b0 < 0.002) continue;
+        const cut = (a0 > x0 + off ? 1 << bit([-w.u[0], 0, -w.u[2]]) : 0) | (a1 < x1 + off ? 1 << bit([w.u[0], 0, w.u[2]]) : 0) | (b0 > y0 + base ? DOWN : 0) | (b1 < y1 + base ? UP : 0);
+        if (z1 <= THIN) this.s.flat([on(q, a0, b0, z1), on(q, a1, b0, z1), on(q, a1, b1, z1), on(q, a0, b1, z1)], tone, w.n[0] ? SHADE.x + 0.08 : SHADE.z + 0.14);
+        else this.slab(q, [a0, a1], [b0, b1], [z0, z1], tone, cut);
+      }
+    }
+  }
+
+  private ground(x: number, y: number, z: number, hall: Hall, style: HallStyle) {
+    const room = this.chamber(x, z, hall, style), X = this.o[0] + x, Z = this.o[2] + z, top = y + 1;
+    if (!room || this.o[1] + y + 1 !== this.level(hall, X, Z)) return;
+    const { dx, dz, kind, roll } = room;
+    if (kind.floors.length) {
+      const turn = roll(3) < 0.5, piece = PIECES[kind.floors[Math.floor(roll(4) * kind.floors.length)] as keyof typeof PIECES] as readonly Piece[];
+      for (const [u0, u1, , h, v0, v1, tone] of piece) {
+        const [x0, x1, z0, z1] = turn ? [v0, v1, u0, u1] : [u0, u1, v0, v1];
+        const a0 = Math.max(-0.5, x0 - dx) + 0.5, a1 = Math.min(0.5, x1 - dx) + 0.5, c0 = Math.max(-0.5, z0 - dz) + 0.5, c1 = Math.min(0.5, z1 - dz) + 0.5;
+        if (a1 - a0 < 0.002 || c1 - c0 < 0.002) continue;
+        this.s.flat([[x + a0, top + h, z + c1], [x + a1, top + h, z + c1], [x + a1, top + h, z + c0], [x + a0, top + h, z + c0]], tone, 1);
+      }
+    }
+    if (Math.abs(dx) !== hall.hx - 0.5 || Math.abs(dz) !== hall.hz - 0.5 || !kind.nooks.length) return;
+    const sx = Math.sign(dx), sz = Math.sign(dz), corner = (sx > 0 ? 1 : 0) + (sz > 0 ? 2 : 0);
+    if (roll(10 + corner) > 0.55 || this.at(x + sx, top, z) === AIR || this.at(x, top, z + sz) === AIR) return;
+    this.stand(PIECES[kind.nooks[Math.floor(roll(15 + corner) * kind.nooks.length)] as keyof typeof PIECES] as readonly Piece[], x + 0.5 + sx * 0.08, top, z + 0.5 + sz * 0.08, DOWN);
+  }
+
+  private stand(piece: readonly Piece[], x: number, y: number, z: number, hidden: number) {
+    for (const [x0, x1, y0, y1, z0, z1, tone] of piece) this.s.box([x + x0, y + y0, z + z0], [x + x1, y + y1, z + z1], tone, y0 === 0 ? hidden : 0);
+  }
+
+  private dangle(x: number, y: number, z: number, hall: Hall, style: HallStyle) {
+    const room = this.chamber(x, z, hall, style);
+    if (!room || !room.kind.hung.length || room.dx + (hall.climbs ? 2 : 0) !== (hall.hx % 1 ? 0 : 0.5) || room.dz !== (hall.hz % 1 ? 0 : 0.5)) return;
+    const x0 = x + (hall.hx % 1 ? 0.5 : 0), z0 = z + (hall.hz % 1 ? 0.5 : 0);
+    this.stand(PIECES[room.kind.hung[0] as keyof typeof PIECES] as readonly Piece[], x0, y, z0, 0);
   }
 
   private wall(q: Face, m: number, key: ThemeKey, t: Theme, k: Masks) {
@@ -413,7 +495,7 @@ class Trimmer {
   }
 }
 
-export function trim(out: Buffers, wear: Wear, size: number, at: Cell, wet: Wet) {
+export function trim(out: Buffers, wear: Wear, size: number, at: Cell, wet: Wet): number {
   const [ox, oy, oz] = wear.origin, t = new Trimmer(out, wear, at, wet);
   for (const zone of wear.zones ?? []) {
     t.zone = zone;
@@ -424,4 +506,15 @@ export function trim(out: Buffers, wear: Wear, size: number, at: Cell, wet: Wet)
       t.cell(x, y, z, m, zone.theme, !wear.bare?.some(b => holds(b, ox + x, oy + y, oz + z)));
     }
   }
+  const near = out.idx.length;
+  for (const { hall, theme } of wear.zones ?? []) {
+    const style = HALLS[theme], mask = HALL_MASKS.get(theme);
+    if (!hall || !style || !mask) continue;
+    const from = (lo: number, o: number) => Math.max(0, lo - o), to = (hi: number, o: number) => Math.min(size, hi - o);
+    for (let z = from(hall.z0, oz); z < to(hall.z1, oz); z++) for (let y = from(hall.y0, oy); y < to(hall.y1, oy); y++) for (let x = from(hall.x0, ox); x < to(hall.x1, ox); x++) {
+      const m = at(x, y, z);
+      if (m !== AIR && !wear.bare?.some(b => holds(b, ox + x, oy + y, oz + z))) t.indoors(x, y, z, m, hall, style, mask);
+    }
+  }
+  return near;
 }
