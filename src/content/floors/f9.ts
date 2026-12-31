@@ -156,13 +156,13 @@ export const FLOOR_9: FloorDesign = {
     },
     {
       id: 'pressure-ridge', types: ['normal'], floors: [9, 9], weight: 3, height: 8, rows: [
-        '........232..',
-        '.zz....2342..',
-        '.zz....242...',
-        '.......232.K.',
-        '.......232...',
-        '..zz..2342...',
-        '........242..',
+        '........233..',
+        '.zz....2343..',
+        '.zz....243...',
+        '..r....233.K.',
+        '.......233.R.',
+        '..zz..2343...',
+        '........243..',
       ],
     },
     {
@@ -583,22 +583,22 @@ export const FLOOR_9: FloorDesign = {
     },
     {
       id: 'island-hearth', types: ['normal'], floors: [9, 9], weight: 3, height: 8, ceiling: 'dome', rows: [
-        'LLL.......LLL',
+        'LLLrr...rrLLL',
         'LLLLL...LLLLL',
         '.rLLL1.1LLLr.',
         '.rLLL...LLLr.',
         '.rLLLLLLLLLr.',
         'LLLLLLLLLLLLL',
-        'LLL.......LLL',
+        'LLLrr...rrLLL',
       ],
     },
     {
       id: 'ember-river', types: ['normal'], floors: [9, 9], weight: 3, height: 9, nooks: [[12, 0, 5]], rows: [
         '..LLL...12345',
         '.zLLLz.......',
-        '..zLLLz.r....',
+        '.rrLLLz.r....',
         '.K.LLL..rr...',
-        '..LLLz.......',
+        '.rLLLz.......',
         '.zLLL........',
         '..LLL........',
       ],
@@ -1201,9 +1201,9 @@ export const FLOOR_9: FloorDesign = {
       id: 'fire-circle', types: ['normal'], floors: [9, 9], size: [1, 2], weight: 3, height: 8, nooks: [[12, 15, 4]], rows: [
         '..LLL...LLL..',
         '..LLL...LLL..',
-        '..LLL...LLL..',
-        '..LLL...LLL..',
-        '..LLL...LLL..',
+        '.rLLL...LLLr.',
+        '.rLLL...LLLr.',
+        '.rLLL...LLLr.',
         '..LLL...LLL..',
         '..LLL...LLL..',
         '..LLL...LLL..',
@@ -1602,9 +1602,9 @@ export const FLOOR_9: FloorDesign = {
       id: 'empty-dormitory', types: ['normal'], floors: [9, 9], size: [2, 1], weight: 3, height: 6, nooks: [[27, 0, 2]], rows: [
         '...2.........1..1..1..1..222',
         '...3.........1..1..1..1..111',
-        '...3........................',
-        '...2.................f......',
-        '...3........................',
+        '...3..r.....................',
+        '.r.2.................f......',
+        '...3..r.....................',
         '...2.........1..1.....1..111',
         '...3.........1..1.....1..222',
       ],
@@ -2036,13 +2036,13 @@ export const FLOOR_9: FloorDesign = {
     },
     {
       id: 'four-towers', types: ['normal'], floors: [9, 9], weight: 3, height: 8, rows: [
+        '#555r...r5555',
+        '#555r...r5555',
+        '.rLLL...LLLr.',
+        '.rLLL.K.LLLr.',
+        '.rLLL...LLLr.',
         '#555.....5555',
-        '#555.....5555',
-        '.LLL.....LLL.',
-        '.LLL..K..LLL.',
-        '.LLL.....LLL.',
-        '#555.....5555',
-        '#555.....5555',
+        '#555r...r5555',
       ],
       layers: [
         {
