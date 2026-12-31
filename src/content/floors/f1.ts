@@ -1211,10 +1211,10 @@ export const FLOOR_1: FloorDesign = {
       id: 'climbing-root', types: ['normal', 'path'], floors: [1, 1], weight: 6, height: 8, ambiences: ['larder'], nooks: [[12, 0, 5]], rows: [
         '........3....',
         '....d...3....',
-        '.__.....3....',
+        '.__....12....',
         '.___....3..K.',
         '.__t....3....',
-        '...tt.3.3.21.',
+        '...tt...3.21.',
         '........3....',
       ],
       layers: [

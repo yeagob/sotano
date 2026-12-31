@@ -593,9 +593,9 @@ export const FLOOR_4: FloorDesign = {
     {
       id: 'loading-dock', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, nooks: [[9, 1, -3]], rows: [
         '........vvv..',
-        '...dd...vvv..',
-        '......234vv..',
-        '.....K..vvv..',
+        '...dd2..vvv..',
+        '.......3vvv..',
+        '.....K.4vvv..',
         '._=vvvvvvvv..',
         'vvvvvvvvvvv..',
         'vvv.....vvv..',
@@ -606,8 +606,8 @@ export const FLOOR_4: FloorDesign = {
             '.............',
             '.............',
             '.............',
-            '........b....',
-            '........bbb..',
+            '.............',
+            '.......bbbb..',
             '........bbb..',
             '........bbb..',
           ],

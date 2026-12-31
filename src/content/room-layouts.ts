@@ -456,11 +456,11 @@ export const LAYOUTS_115: RoomTemplate[] = [
     // canal locks: the side halls are flooded behind obsidian gates with plugs of dirt; open one and the water comes in
     id: 'locks', types: ['normal'], floors: [3, 9], weight: 3, height: 7, rows: [
       'WWWWX...XWWWW',
-      'WWWWX...XWWWW',
+      'WWWWX1..XWWWW',
+      '.WWWa2..aWWW.',
+      '.WWWa3K.aWWW.',
       '.WWWa...aWWW.',
-      '.WWWa.K.aWWW.',
-      '.WWWa...aWWW.',
-      'WWWWX.21XWWWW',
+      'WWWWX..1XWWWW',
       'WWWWX...XWWWW',
     ],
     layers: [
