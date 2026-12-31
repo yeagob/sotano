@@ -9169,7 +9169,7 @@ export class Game {
       if (!p.item || p.taken) return false;
       const threshold = this.startInputs?.rootsOnboarding === true && !this.rootsPracticeCollected && this.below &&
         rootsThresholdPractice(this.floors.get(FIRST_FLOOR), p.room);
-      if (p.item.maxCopies !== undefined && !this.inventory.canGainCopy(p.item)) {
+      if ((p.rootsGift || p.item.maxCopies !== undefined) && !this.inventory.canGainCopy(p.item)) {
         if (!threshold) return false;
         const candidates = [...this.runItemById.values()].filter(def => !def.harmful && this.inventory.canGainCopy(def)).map(def => def.id);
         const replacement = this.pools.drawAmong(candidates, this.rng.fork('floor', FIRST_FLOOR, 'roots', 'threshold-replacement', p.item.id));
