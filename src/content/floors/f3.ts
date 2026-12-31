@@ -231,8 +231,8 @@ export const FLOOR_3: FloorDesign = {
       ],
     },
     {
-      id: 'silted-arcade', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 6, ceiling: 'vault-x', ambiences: ['cloister'], rows: [
-        'www.......www',
+      id: 'silted-arcade', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 6, ceiling: 'vault-x', ambiences: ['cloister'], nooks: [[0, 0, 2]], rows: [
+        '21w.......www',
         '#DDD#DDD#DDD#',
         '.............',
         '......K......',
@@ -568,14 +568,14 @@ export const FLOOR_3: FloorDesign = {
       ],
     },
     {
-      id: 'silted-chapter', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ceiling: 'cross', ambiences: ['cloister', 'cistern'], rows: [
+      id: 'silted-chapter', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ceiling: 'cross', ambiences: ['cloister', 'cistern'], nooks: [[0, 6, 2]], rows: [
         'www.......www',
         '#####DDD#####',
         '...D.....D...',
         '...D..K..D...',
         '...D.....D...',
         'www#.....#www',
-        'www#.....#www',
+        '21w#.....#www',
       ],
     },
     {
@@ -601,10 +601,10 @@ export const FLOOR_3: FloorDesign = {
       ],
     },
     {
-      id: 'cracked-floor', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ambiences: ['bathhouse', 'cloister'], nooks: [[0, 0, -3]], rows: [
+      id: 'cracked-floor', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ambiences: ['bathhouse', 'cloister'], nooks: [[0, 0, -3], [5, 1, 2]], rows: [
         'vvvv.........',
-        'vvvvv........',
-        '..vvvv.......',
+        'vvvvv21......',
+        '..vvvv21.....',
         '...vvv..d....',
         '.d.vvvvvv....',
         '.....vvvvvvv.',
@@ -676,7 +676,7 @@ export const FLOOR_3: FloorDesign = {
       ],
     },
     {
-      id: 'mud-slide', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ambiences: ['bathhouse', 'cloister'], rows: [
+      id: 'mud-slide', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 8, ambiences: ['bathhouse', 'cloister'], nooks: [[5, 4, 4]], rows: [
         '...dd........',
         '...dd........',
         '....dd.......',
@@ -692,7 +692,7 @@ export const FLOOR_3: FloorDesign = {
             '...dd........',
             '....dd.......',
             '....dd.......',
-            '....ddddd....',
+            '....diidd....',
             '........dd...',
             '........dd...',
           ],
@@ -706,6 +706,17 @@ export const FLOOR_3: FloorDesign = {
             '....ddddd....',
             '........dd...',
             '........dd...',
+          ],
+        },
+        {
+          y: 3, rows: [
+            '.............',
+            '.............',
+            '.............',
+            '....dd.......',
+            '....dd.......',
+            '.............',
+            '.............',
           ],
         },
       ],

@@ -559,7 +559,7 @@ export const FLOOR_4: FloorDesign = {
     {
       id: 'loading-dock', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, nooks: [[9, 1, -3]], rows: [
         '........vvv..',
-        '........vvv..',
+        '...dd...vvv..',
         '........vvv..',
         '.....K..vvv..',
         '._=vvvvvvvv..',
@@ -805,7 +805,7 @@ export const FLOOR_4: FloorDesign = {
         '..vvv...vvv..',
         '..vvv.K.vvv..',
         '..vvv...vvv..',
-        'vvvv.....vvvv',
+        'vvvvd...dvvvv',
         'vvv=_..._=vvv',
       ],
       layers: [
@@ -1072,25 +1072,36 @@ export const FLOOR_4: FloorDesign = {
       ],
     },
     {
-      id: 'pigeonholes', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['treasury', 'scales'], rows: [
-        '...2.....2...',
-        '...2.....2...',
-        '...2.....2...',
-        '...2..K..2...',
-        '...2.....2...',
-        '...2.....2...',
-        '...2.....2...',
+      id: 'pigeonholes', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['treasury', 'scales'], nooks: [[3, 1, 4]], rows: [
+        '...6.....6...',
+        '...4.....2...',
+        '...6.....6...',
+        '...3..K..3...',
+        '...6.....6...',
+        '...2.....4...',
+        '...6.....6...',
       ],
       layers: [
         {
+          y: 5, rows: [
+            '.........b...',
+            '.........b...',
+            '...b.....b...',
+            '...b.....b...',
+            '...b.....b...',
+            '...b.........',
+            '...b.........',
+          ],
+        },
+        {
           y: 4, rows: [
-            '...b.....b...',
-            '...b.....b...',
-            '...b.....b...',
-            '...b.....b...',
-            '...b.....b...',
-            '...b.....b...',
-            '...b.....b...',
+            '.........b...',
+            '.........b...',
+            '.........b...',
+            '.............',
+            '...b.........',
+            '...b.........',
+            '...b.........',
           ],
         },
       ],
@@ -1237,9 +1248,9 @@ export const FLOOR_4: FloorDesign = {
       id: 'tally-towers', types: ['normal', 'path'], floors: [4, 4], weight: 2, height: 9, ambiences: ['scales', 'quarry'], nooks: [[3, 0, 6]], rows: [
         '3456.........',
         '21...........',
-        '.............',
-        '......K......',
-        '.............',
+        '.._._..._._..',
+        '.._._.K._._..',
+        '.._._..._._..',
         '...........12',
         '.........6543',
       ],
