@@ -4,6 +4,7 @@ import { MATERIALS } from '../content/materials';
 import type { AmbienceProp, PropKind } from '../content/floors/types';
 import { ambienceOf } from '../content/floors';
 import { elemKind, EL_NONE } from '../content/elements';
+import { adornments, PROP_SIGHTS } from './adornments';
 import { unit, type DressingRoom, type DressingWorld, type LampPlace } from './dressing-plan';
 
 type Cell = readonly [number, number, number];
@@ -226,7 +227,6 @@ function build(f: Facets, p: PropPlace) {
 }
 
 const FALL_CHECK = 0.2;
-export const PROP_SIGHT = 34;
 
 export interface PropBox { readonly x0: number; readonly y0: number; readonly z0: number; readonly w: number; readonly d: number; readonly height: number }
 interface Part { readonly supports: readonly Cell[]; readonly from: number; readonly to: number }
@@ -252,10 +252,14 @@ export class AmbienceProps {
   readonly mesh: THREE.Mesh;
   private readonly parts: Part[];
   private wait = 0;
+  readonly triangles: number;
+  distance = 0;
 
   constructor(private readonly room: PropBox, geometry: THREE.BufferGeometry, parts: readonly Part[], private readonly world: DressingWorld, material: THREE.Material) {
     this.parts = [...parts];
     this.mesh = new THREE.Mesh(geometry, material);
+    this.triangles = (geometry.index ?? geometry.getAttribute('position')).count / 3;
+    this.mesh.onBeforeRender = () => adornments.prop(this.triangles);
   }
 
   private away(p: { x: number; y: number; z: number }): number {
@@ -263,8 +267,9 @@ export class AmbienceProps {
     return Math.hypot(past(p.x, x0, x0 + w), past(p.y, y0, y0 + height), past(p.z, z0, z0 + d));
   }
 
-  update(dt: number, eye?: { x: number; y: number; z: number }) {
-    this.mesh.visible = !eye || this.away(eye) < PROP_SIGHT;
+  update(dt: number, eye?: { x: number; y: number; z: number }, detail = 0) {
+    this.distance = eye ? this.away(eye) : 0;
+    this.mesh.visible = this.distance < PROP_SIGHTS[detail]!;
     this.wait -= dt;
     if (this.wait > 0 || !this.mesh.visible) return;
     this.wait = FALL_CHECK;

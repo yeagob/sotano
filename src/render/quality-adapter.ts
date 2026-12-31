@@ -1,4 +1,5 @@
 import type { WebGLRenderer } from 'three';
+import { NO_ADORNMENTS, type AdornmentLoad } from './adornments';
 import { FrameWindow, type Phase, type Timing } from './frame-sampler';
 import { QualityPolicy, ratioFor, type Exterior } from './quality-policy';
 
@@ -46,6 +47,8 @@ export class QualityAdapter {
   private particleProtectedSum = 0;
   private particleSamples = 0;
 
+  private adorned = NO_ADORNMENTS;
+
   constructor(private readonly renderer: WebGLRenderer, private readonly report: Report, readonly observe: boolean,
     allowPixels = true, allowDecor = true) {
     this.policy = new QualityPolicy(allowPixels, allowDecor);
@@ -67,6 +70,12 @@ export class QualityAdapter {
     this.particleDemand = demand;
     this.particleProtected = protectedCount;
     this.particleCapacity = capacity;
+  }
+
+  observeAdornments(load: AdornmentLoad, draws: number, triangles: number) {
+    this.adorned = load;
+    this.draws -= draws;
+    this.triangles -= triangles;
   }
 
   private resetSamples() {
@@ -137,6 +146,7 @@ export class QualityAdapter {
     this.exterior = 'indoor';
     this.visual = this.submit = this.draws = this.triangles = 0;
     this.observeParticles(0, 0, 0);
+    this.adorned = NO_ADORNMENTS;
   }
 
   prepare(phase: Phase, scene: number) {
@@ -174,6 +184,7 @@ export class QualityAdapter {
           const p = this.policy;
           p.cosmeticPressure(Math.floor(this.particleDemandSum / this.particleSamples),
             Math.ceil(this.particleProtectedSum / this.particleSamples), this.priorParticleCapacity);
+          p.adornmentPressure(this.adorned, w.triangles);
           this.resetSamples();
           const pixels = p.pixels, decor = p.decor;
           if (phase === 'play' || phase === 'dream' || phase === 'morning' || phase === 'title') {

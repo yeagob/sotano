@@ -12,6 +12,7 @@ import type { Polarity } from '../combat/polarity';
 import { TorchMotion, type TorchPasser } from './torch-motion';
 import type { LightSource, RoomLight } from './room-light';
 import type { Mount } from './panel-layout';
+import { PROP_SIGHTS, type AdornmentLoad } from './adornments';
 import { AmbienceProps, planProps, planted, type PropRoom } from './ambience-props';
 import { carve, type CarvedDoor } from './carvings';
 import { isCarved } from '../content/floors';
@@ -324,6 +325,7 @@ export class RoomDressing {
   private readonly floors = new Map<number, FloorDressing>();
   private t = 0;
   private rootCheck = 0;
+  readonly load = { triangles: [0, 0, 0, 0], draws: [0, 0, 0, 0] } satisfies AdornmentLoad;
   private yielded = { room: -1, share: 0 };
 
   stone?: THREE.Material;
@@ -409,14 +411,16 @@ export class RoomDressing {
    * One frame: a lamp is lit while its room is cleared (`cleared(room)`), and its flame wobbles on slow sines (under 3 Hz).
    * The light warms up over a short ramp, never a flash.
    */
-  update(dt: number, cleared: (room: number) => boolean, body?: TorchPasser) {
+  update(dt: number, cleared: (room: number) => boolean, body?: TorchPasser, detail = 0) {
     this.t += dt;
+    this.load.triangles.fill(0);
+    this.load.draws.fill(0);
     this.rootCheck -= dt;
     if (this.rootCheck <= 0) {
       this.rootCheck = 0.2;
       for (const floor of this.floors.values()) floor.seal?.refresh();
     }
-    for (const f of this.floors.values()) { this.unhang(f); for (const p of f.props) p.update(dt, body); }
+    for (const f of this.floors.values()) { this.unhang(f); for (const p of f.props) { p.update(dt, body, detail); this.weigh(p); } }
     const shaded = !!this.light?.enabled;
     for (const { wicks } of this.floors.values()) for (const wick of wicks) {
       animateFlame(wick.mesh, wick.motion, this.t, dt, body);
@@ -446,6 +450,13 @@ export class RoomDressing {
       l.flame.visible = l.wallPool.visible = l.floorPool.visible = true;
       (l.wallPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.34 * l.motion.energy * l.level;
       (l.floorPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.22 * l.motion.energy * l.level;
+    }
+  }
+
+  private weigh(p: AmbienceProps) {
+    for (let i = 0; i < 4; i++) if (p.distance < PROP_SIGHTS[i]!) {
+      this.load.triangles[i]! += p.triangles;
+      this.load.draws[i]!++;
     }
   }
 
