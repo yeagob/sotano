@@ -64,6 +64,10 @@ describe('every heart has its own note (#1258)', () => {
     for (const [first, answer] of notes) expect(answer).toBeGreaterThan(first);
   });
 
+  it('no heart shares the bomb pickup\'s two notes', () => {
+    for (const kind of HEART_KINDS) expect(HEART_NOTES[kind], kind).not.toEqual([523, 784]);
+  });
+
   it('the red heart keeps the approved notes', () => {
     expect(HEART_NOTES.red).toEqual([659, 1046.5]);
   });
