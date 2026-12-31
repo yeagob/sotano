@@ -492,7 +492,7 @@ export const FLOOR_9: FloorDesign = {
       ],
     },
     {
-      id: 'stopped-wave', types: ['normal'], floors: [9, 9], weight: 3, height: 9, rows: [
+      id: 'stopped-wave', types: ['normal'], floors: [9, 9], weight: 3, height: 9, ambiences: ['frozen-lake', 'blue-heart'], rows: [
         '..355........',
         '..3455.......',
         '..345........',
@@ -527,7 +527,7 @@ export const FLOOR_9: FloorDesign = {
       ],
     },
     {
-      id: 'iced-doors', types: ['normal'], floors: [9, 9], weight: 3, height: 7, rows: [
+      id: 'iced-doors', types: ['normal'], floors: [9, 9], weight: 3, height: 7, ambiences: ['frozen-lake', 'blue-heart'], rows: [
         'f..#.....#...',
         '...#.....#...',
         '...3.....4...',
@@ -569,6 +569,20 @@ export const FLOOR_9: FloorDesign = {
         '======_======',
         '===......1===',
       ],
+      variants: [
+        {
+          nooks: [],
+          rows: [
+            'WWW......1WWW',
+            'WWWWWWWWWWWWW',
+            '.WWWWWWWWWWW.',
+            '.......WWWWW.',
+            '.WWWWWWWWWWW.',
+            'WWWWWWWWWWWWW',
+            'WWW......1WWW',
+          ],
+        },
+      ],
     },
     {
       id: 'ice-bars', types: ['normal'], floors: [9, 9], weight: 3, height: 7, rows: [
@@ -590,6 +604,19 @@ export const FLOOR_9: FloorDesign = {
         '.LLLLLLLLLLL.',
         'LLLLLLLLLLLLL',
         'LLL.......LLL',
+      ],
+      variants: [
+        {
+          rows: [
+            '===.......===',
+            '=====...=====',
+            '.===1...1===.',
+            '.===.....===.',
+            '.===========.',
+            '=============',
+            '===.......===',
+          ],
+        },
       ],
     },
     {
@@ -626,7 +653,7 @@ export const FLOOR_9: FloorDesign = {
       ],
     },
     {
-      id: 'snowed-doors', types: ['normal'], floors: [9, 9], weight: 3, height: 6, rows: [
+      id: 'snowed-doors', types: ['normal'], floors: [9, 9], weight: 3, height: 6, ambiences: ['frozen-lake', 'blue-heart'], rows: [
         '_..K........_',
         '3322222222233',
         '.............',
@@ -705,6 +732,20 @@ export const FLOOR_9: FloorDesign = {
           ],
         },
       ],
+      variants: [
+        {
+          rows: [
+            '.............',
+            '..11.111.....',
+            '..1......zL..',
+            '.............',
+            '..Lz.....1...',
+            '.....11.11...',
+            '.............',
+          ],
+          layers: [],
+        },
+      ],
     },
     {
       id: 'ice-organ', types: ['normal'], floors: [9, 9], weight: 3, height: 9, rows: [
@@ -729,7 +770,7 @@ export const FLOOR_9: FloorDesign = {
       ],
     },
     {
-      id: 'frozen-waves', types: ['normal'], floors: [9, 9], weight: 3, height: 7, ceiling: 'vault-z', rows: [
+      id: 'frozen-waves', types: ['normal'], floors: [9, 9], weight: 3, height: 7, ceiling: 'vault-z', ambiences: ['frozen-lake', 'blue-heart'], rows: [
         '.............',
         '..111222111..',
         '.............',
@@ -829,6 +870,32 @@ export const FLOOR_9: FloorDesign = {
             'b...........b',
             'b...........b',
             '....bbbbbbbbb',
+          ],
+        },
+      ],
+      variants: [
+        {
+          rows: [
+            '.............',
+            '......zLLz...',
+            '.............',
+            '.............',
+            '.............',
+            '...zLLz......',
+            '321..........',
+          ],
+          layers: [
+            {
+              y: 3, rows: [
+                'b............',
+                'b............',
+                'bbbbbb.bbbbbb',
+                'b...........b',
+                'b...........b',
+                'b...........b',
+                '............b',
+              ],
+            },
           ],
         },
       ],
@@ -984,7 +1051,7 @@ export const FLOOR_9: FloorDesign = {
       ],
     },
     {
-      id: 'snowed-house', types: ['normal'], floors: [9, 9], size: [1, 2], weight: 3, height: 9, rows: [
+      id: 'snowed-house', types: ['normal'], floors: [9, 9], size: [1, 2], weight: 3, height: 9, ambiences: ['frozen-lake', 'blue-heart'], rows: [
         '.............',
         '..zz.....zz..',
         '.............',
@@ -1061,6 +1128,70 @@ export const FLOOR_9: FloorDesign = {
             '.....bbb.....',
             '.....bbb.....',
             '.....bbb.....',
+          ],
+        },
+      ],
+      variants: [
+        {
+          rows: [
+            '.............',
+            '..zz.....zz..',
+            '.............',
+            '.............',
+            '.............',
+            '..zz.....zz..',
+            '.............',
+            '.............',
+            '..1..333..1..',
+            'zz.4443444.zz',
+            'z..4.....4..z',
+            'z..4.....4..z',
+            'z..4..f..4..z',
+            'z..4.K..14..z',
+            'z..411..14..z',
+            'zz.4444444.zz',
+          ],
+          layers: [
+            {
+              y: 4, rows: [
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '...bbbbbbb...',
+                '...bbb.bbb...',
+                '...bb........',
+                '.............',
+                '.............',
+                '.............',
+                '...bbbbbbb...',
+              ],
+            },
+            {
+              y: 5, rows: [
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '....bbbbb....',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+              ],
+            },
           ],
         },
       ],
@@ -1208,9 +1339,73 @@ export const FLOOR_9: FloorDesign = {
           ],
         },
       ],
+      variants: [
+        {
+          rows: [
+            '.............',
+            '..zz.....zz..',
+            '.............',
+            '.............',
+            '.............',
+            '..zz.....zz..',
+            '.............',
+            '.............',
+            '.............',
+            '....33..3....',
+            '...3.........',
+            '..3...1......',
+            '..3.1.f...2..',
+            '..3.......3..',
+            '...3.....3...',
+            '...3333333...',
+          ],
+          layers: [
+            {
+              y: 3, rows: [
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '..bbb...bbb..',
+                '...bbbbbbb...',
+                '...bbbbbbb...',
+              ],
+            },
+            {
+              y: 4, rows: [
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '....bbbbb....',
+                '.............',
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
-      id: 'glacier-pass', types: ['normal'], floors: [9, 9], size: [1, 2], weight: 3, height: 9, rows: [
+      id: 'glacier-pass', types: ['normal'], floors: [9, 9], size: [1, 2], weight: 3, height: 9, ambiences: ['frozen-lake', 'blue-heart'], rows: [
         '..66.....65..',
         '..65.....66..',
         '...5.....6...',
@@ -1294,7 +1489,7 @@ export const FLOOR_9: FloorDesign = {
       ],
     },
     {
-      id: 'icicle-forest', types: ['normal'], floors: [9, 9], size: [1, 2], weight: 3, height: 9, ceiling: 'cave', ambiences: ['blue-heart', 'frozen-lake'], rows: [
+      id: 'icicle-forest', types: ['normal'], floors: [9, 9], size: [1, 2], weight: 3, height: 9, ceiling: 'cave', ambiences: ['blue-heart'], rows: [
         '.............',
         '..zz.....zz..',
         '.............',
@@ -1325,7 +1520,7 @@ export const FLOOR_9: FloorDesign = {
       ],
     },
     {
-      id: 'behind-the-glacier', types: ['normal'], floors: [9, 9], size: [2, 1], weight: 3, height: 9, rows: [
+      id: 'behind-the-glacier', types: ['normal'], floors: [9, 9], size: [2, 1], weight: 3, height: 9, ambiences: ['frozen-lake', 'blue-heart'], rows: [
         '.............3456654........',
         '..............456654........',
         '..............45665....1....',
@@ -1336,7 +1531,7 @@ export const FLOOR_9: FloorDesign = {
       ],
     },
     {
-      id: 'frozen-aqueduct', types: ['normal'], floors: [9, 9], size: [2, 1], weight: 3, height: 9, rows: [
+      id: 'frozen-aqueduct', types: ['normal'], floors: [9, 9], size: [2, 1], weight: 3, height: 9, ambiences: ['frozen-lake', 'blue-heart'], rows: [
         '.............LLLLLLLLLLLL...',
         '........1234.4LL4LLL4LLL4...',
         '.............LLLLLLLLLLLL...',
@@ -1384,7 +1579,7 @@ export const FLOOR_9: FloorDesign = {
       ],
     },
     {
-      id: 'skating-rink', types: ['normal'], floors: [9, 9], size: [2, 1], weight: 3, height: 8, ceiling: 'vault-x', rows: [
+      id: 'skating-rink', types: ['normal'], floors: [9, 9], size: [2, 1], weight: 3, height: 8, ceiling: 'vault-x', ambiences: ['frozen-lake', 'blue-heart'], rows: [
         '............1222222222222222',
         '.............zzzzzzzzzzzzz12',
         '............zzzzzzzzzzzzzz12',
@@ -1403,6 +1598,19 @@ export const FLOOR_9: FloorDesign = {
             '............................',
             '............................',
             '................f.....f.....',
+          ],
+        },
+      ],
+      variants: [
+        {
+          rows: [
+            '............1222222222222222',
+            '.............zzzzzzzzzzzzz12',
+            '............zzzzzLLzzzzzzz12',
+            '............zzzzLLLzzfzzzz12',
+            '............zzzzzLLzzzzzzz12',
+            '.............zzzzzzzzzzzzz12',
+            '............1222222222222222',
           ],
         },
       ],
