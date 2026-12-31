@@ -2,7 +2,7 @@
 
 Up: [rooms](README.md) · Status: built.
 
-The build's 154 templates in six kinds, and the rooms of the floors that they fill. Each template lists the floors it may appear on (blank floors mean every floor), its height and ceiling (flat when none is given), its footprint in cells, its weight among templates of its kind, and what it features.
+The build has 296 templates in six kinds. This page lists the shared ones; the 137 rooms that belong to one floor are in the page of [each floor](../floors/README.md). Each template lists the floors it may appear on (blank floors mean every floor), its height and ceiling (flat when none is given), its footprint in cells, its weight among templates of its kind, and what it features.
 
 ## Kinds
 

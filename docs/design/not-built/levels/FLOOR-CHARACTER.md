@@ -1,6 +1,6 @@
 # The character of each floor
 
-Up: [not-built levels](README.md) · Status: direction for floors 1 to 9 (issue #1383). The common pieces are built ([AMBIENCES](../../built/levels/rooms/AMBIENCES.md)); the rooms of each floor are not. Floor 0 is the model and is not touched.
+Up: [not-built levels](README.md) · Status: direction for floors 1 to 9 (issue #1383). The common pieces are built ([AMBIENCES](../../built/levels/rooms/AMBIENCES.md)) and so are the rooms of each floor ([F1 to F9](../../built/levels/floors/README.md)). This page keeps the direction and the brief they were made from. Floor 0 is the model and is not touched.
 
 Owner request (30 Dec 2026): every floor should have the charisma of floor 0, with texture combinations that make zones and moods, original and varied rooms above all at the bottom, heights, liquids, ice and their mixes, platforming, places that may hold a reward, and a story per floor. The plans stay: the Tree of Life on 1 to 5, random plans on 6 to 9.
 

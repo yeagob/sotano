@@ -31,11 +31,12 @@ Checked by `tests/floor-character.test.ts`. A face is one visible side of a bloc
 | Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|
 | Faces before (generation 68) | 16,205 | 16,660 | 16,999 | 17,167 | 17,512 | 13,294 | 18,578 | 22,438 | 35,414 |
-| Faces now | 16,166 | 16,967 | 17,330 | 16,484 | 17,168 | 13,280 | 18,392 | 22,708 | 35,985 |
+| Faces now, with the rooms of every floor | 17,713 | 19,506 | 17,632 | 18,188 | 17,811 | 14,902 | 20,752 | 25,937 | 39,372 |
 | Limit | 20,200 | 20,800 | 21,200 | 21,400 | 21,900 | 16,600 | 23,200 | 28,000 | 44,200 |
 
 - One room: 1,800 faces, or 2,700 when it takes more than two cells.
 - Details: 14 per room, one draw call per floor for all of them.
-- Measured in the browser from one corner of the same share of rooms (average): floor 7, 1,578 draw calls before and 1,545 now, 320 and 336 thousand triangles; floor 8, 1,165 and 1,233 draw calls, 292 and 329 thousand triangles.
+- Measured in the browser from one corner of the same share of rooms (average of two seeds, before and now): floor 3, 563 and 724 draw calls, 124 and 150 thousand triangles; floor 7, 1,104 and 1,297 draw calls, 280 and 318 thousand triangles. The added cost is the larger rooms and what they hold.
+- A heart or a key on the floor is one mesh per colour, so what the nooks hold stays cheap (`src/entities/pickups.ts`).
 
 Code: `src/content/floors/`, `src/content/tables/nooks.ts`, `zoneRooms` and `roomLook` in `src/world/floor.ts`, `src/render/ambience-props.ts`.
