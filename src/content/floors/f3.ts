@@ -215,6 +215,20 @@ export const FLOOR_3: FloorDesign = {
         '.v=_.VVV._=v.',
         '.............',
       ],
+      variants: [
+        {
+          rows: [
+            '.............',
+            '.vvv.VVV.vvv.',
+            '.v=_.VVV._=v.',
+            '.............',
+            '.VVV.vvv.VVV.',
+            '.VVV._=v.VVV.',
+            '.............',
+          ],
+          nooks: [[1, 1, -3]],
+        },
+      ],
     },
     {
       id: 'silted-arcade', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 6, ceiling: 'vault-x', ambiences: ['cloister'], rows: [
@@ -372,6 +386,229 @@ export const FLOOR_3: FloorDesign = {
         '.............',
         '2222222222222',
         'www.......www',
+      ],
+    },
+    {
+      id: 'corner-isle', types: ['normal', 'path'], floors: [3, 3], weight: 2, height: 8, ceiling: 'vault-z', ambiences: ['cistern', 'cloister'], nooks: [[0, 0, 4]], rows: [
+        '444V.....VVVV',
+        '4443.....VVVV',
+        '...2.....VVV.',
+        '...1..K......',
+        '.........VVV.',
+        'VVVV.....VVVV',
+        'VVVV.....VVVV',
+      ],
+      variants: [
+        {
+          rows: [
+            '444V....._=vv',
+            '4443....._=vv',
+            '...2.........',
+            '...1..K......',
+            '.........VVV.',
+            'vv=_.....VVVV',
+            'vv=_.....VVVV',
+          ],
+          nooks: [[0, 0, 4], [12, 0, -3]],
+        },
+      ],
+    },
+    {
+      id: 'stair-bath', types: ['normal', 'path'], floors: [3, 3], weight: 2, height: 8, ambiences: ['bathhouse'], nooks: [[0, 0, 4]], rows: [
+        '42244...22112',
+        '444432...1222',
+        '.....1.......',
+        '......K......',
+        '.............',
+        'wwww.....wwww',
+        'wwww.....wwww',
+      ],
+      layers: [
+        {
+          y: 1, rows: [
+            '..........ww.',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+          ],
+        },
+        {
+          y: 2, rows: [
+            '.ww..........',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+          ],
+        },
+        {
+          y: 3, rows: [
+            '.ww..........',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'sighing-bridge', types: ['normal', 'path'], floors: [3, 3], weight: 2, height: 8, ceiling: 'vault-x', ambiences: ['bathhouse', 'cistern'], nooks: [[8, 0, 4]], rows: [
+        '1234.....4321',
+        'VVVV.....VVVV',
+        '.VVV.....VVV.',
+        '.VVV..K..VVV.',
+        '.VVV.....VVV.',
+        'VVVV.....VVVV',
+        'VVVV.....VVVV',
+      ],
+      layers: [
+        {
+          y: 3, rows: [
+            '....bbbbb....',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'font-rows', types: ['normal', 'path'], floors: [3, 3], weight: 2, height: 6, ceiling: 'cross', ambiences: ['cloister', 'bathhouse'], rows: [
+        'WW.WW...WW.WW',
+        'WW.WW...WW.WW',
+        '.............',
+        '.WW.W.K.W.WW.',
+        '.............',
+        'WW.WW...WW.WW',
+        'WW.WW...WW.WW',
+      ],
+    },
+    {
+      id: 'overhead-channel', types: ['normal', 'path'], floors: [3, 3], weight: 2, height: 8, ambiences: ['cloister', 'cistern'], nooks: [[12, 0, 5]], rows: [
+        '2344.........',
+        '1235.........',
+        '.............',
+        '......K......',
+        '.............',
+        'WWWW.....WWWW',
+        'WWWW.....WWWW',
+      ],
+      layers: [
+        {
+          y: 3, rows: [
+            '.............',
+            '....bbbbbbbbb',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+          ],
+        },
+        {
+          y: 4, rows: [
+            '....bbbbbbbbb',
+            '....wwwwwwwww',
+            '...bbbbbbbbbb',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+          ],
+        },
+      ],
+      variants: [
+        {
+          rows: [
+            '2344....WWWW.',
+            '1235....WWWW.',
+            '.............',
+            '......K......',
+            '.............',
+            'WWWW.....WWWW',
+            'WWWW.....WWWW',
+          ],
+          layers: [
+            {
+              y: 3, rows: [
+                '.............',
+                '....bbb....bb',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+              ],
+            },
+          ],
+          nooks: [[6, 1, 4]],
+        },
+      ],
+    },
+    {
+      id: 'elbow-dam', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ceiling: 'vault-x', rows: [
+        '...2.....WWWW',
+        '...2.....WWWW',
+        '...2.........',
+        '...2..K......',
+        '...2.........',
+        '...2222222222',
+        '...ww...wwwww',
+      ],
+    },
+    {
+      id: 'silted-chapter', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ceiling: 'cross', ambiences: ['cloister', 'cistern'], rows: [
+        'www.......www',
+        '#####DDD#####',
+        '...D.....D...',
+        '...D..K..D...',
+        '...D.....D...',
+        'www#.....#www',
+        'www#.....#www',
+      ],
+    },
+    {
+      id: 'steam-benches', types: ['normal', 'path'], floors: [3, 3], weight: 2, height: 7, ceiling: 'dome', ambiences: ['bathhouse'], rows: [
+        '3321.....1233',
+        '2211.....1122',
+        '.............',
+        '..ww..K..ww..',
+        '.............',
+        '2211.....1122',
+        '3321.....1233',
+      ],
+    },
+    {
+      id: 'mirror-lake', types: ['normal', 'path'], floors: [3, 3], weight: 2, height: 8, ceiling: 'vault-z', ambiences: ['cloister', 'cistern'], rows: [
+        'wwwww...wwwww',
+        'wVVVw...wVVVw',
+        '.wwww...wwww.',
+        '..#...K...#..',
+        '.wwww...wwww.',
+        'wVVVw...wVVVw',
+        'wwwww...wwwww',
+      ],
+    },
+    {
+      id: 'cracked-floor', types: ['normal', 'path'], floors: [3, 3], weight: 3, height: 7, ambiences: ['bathhouse', 'cloister'], nooks: [[0, 0, -3]], rows: [
+        'vvvv.........',
+        'vvvvv........',
+        '..vvvv.......',
+        '...vvv..d....',
+        '.d.vvvvvv....',
+        '.....vvvvvvv.',
+        '........v=_..',
       ],
     },
   ],
