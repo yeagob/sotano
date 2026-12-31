@@ -223,6 +223,7 @@ describe('the Sun\'s entrance (SKY.md §8; owner, 2026-11-05)', () => {
       fx: vi.fn(),
     } as unknown as SkyHost;
     const t = new Threshold(host, plan);
+    t.useEgoLeap();
     /** Puts the feet at (x, y, z), on the ground or in the air with a vertical speed. */
     const put = (x: number, y: number, z: number, onGround: boolean, vy = 0) => Object.assign(body, { x, y, z, onGround, vy });
     const last = plan.platforms[plan.platforms.length - 1];
@@ -354,6 +355,7 @@ describe('the Sun\'s entrance (SKY.md §8; owner, 2026-11-05)', () => {
     }
     expect(spawnAt).toHaveBeenCalledTimes(3);
     const threshold = new Threshold(host, realm.plans.totality);
+    threshold.useEgoLeap();
     Object.assign(body, { onGround: true, y: last.y }); threshold.update(.1);
     expect(realm.enteredUnity).toBe(false);
     Object.assign(body, { x: sun.x, y: sun.y - .9, z: sun.z, onGround: false, vy: 8 });

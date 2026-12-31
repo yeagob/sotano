@@ -3613,7 +3613,7 @@ export class Game {
       fork: (...path) => this.rng.fork(...path),
       fx: (kind, x, y, z, n) => this.skyFx(kind, x, y, z, n),
       cue: (kind, x, y, z) => playSkyCue(kind, x, y, z),
-      enterUnity: () => this.sky?.enterUnity(),
+      enterUnity: at => this.sky?.enterUnity(at),
       expel: () => this.expelFromSun(),
       toast: (key, params) => this.hud.toast(key, params),
       card: (name, lines) => this.hud.presenceCard(name, lines),
@@ -11911,6 +11911,25 @@ export class Game {
       inp.endFrame();
       return;
     }
+    if (!this.below && this.sky?.cameraRide) {
+      if (!document.hidden && document.hasFocus()) {
+        this.player.look(inp);
+        if (this.sky.ascension.time < .65 && inp.lookDX === 0 && inp.lookDY === 0) {
+          const eye = this.player.eye, sun = this.sky.plans.totality.sun;
+          const yaw = Math.atan2(eye.x - sun.x, eye.z - sun.z);
+          const pitch = Math.atan2(sun.y - eye.y, Math.hypot(sun.x - eye.x, sun.z - eye.z));
+          const ease = 1 - Math.exp(-7 * presentationDt);
+          this.player.yaw += Math.atan2(Math.sin(yaw - this.player.yaw), Math.cos(yaw - this.player.yaw)) * ease;
+          this.player.pitch += (pitch - this.player.pitch) * ease;
+        }
+        this.sky.advanceCameraRide(presentationDt);
+        this.updateEnding(presentationDt);
+        this.particles.update(dt, this.camera.position);
+      }
+      this.drawWorld(dt, false);
+      inp.endFrame();
+      return;
+    }
     this.deadT = this.player.dead ? this.deadT + dt : 0;
     const playing = inp.playing || this.simulateUnlocked;
     const deityWasActive=!!this.deityVictory;
@@ -12166,8 +12185,9 @@ export class Game {
     this.stars.position.set(e.x, 0, e.z);
 
     // camera with a little walking bob and explosion shake
-    const bob = Math.sin(p.walkPhase * 3.2) * 0.035;
-    const sh = this.backdropOnly ? 0 : this.hud.shakeAmount();
+    const cameraRide = !below && this.sky?.cameraRide;
+    const bob = cameraRide ? 0 : Math.sin(p.walkPhase * 3.2) * 0.035;
+    const sh = this.backdropOnly || cameraRide ? 0 : this.hud.shakeAmount();
     this.camera.position.set(e.x + fx.spread(sh / 2), e.y + bob + fx.spread(sh / 2), e.z + fx.spread(sh / 2));
     this.camera.rotation.set(rite ? rite.pitch : p.pitch, rite ? rite.yaw : p.yaw, 0, 'YXZ');
 
@@ -12246,7 +12266,7 @@ export class Game {
         q.triangles = this.renderer.info.render.triangles;
       }
       this.renderer.clearDepth();
-      if (!this.photo && !rite && !this.dream && !this.morning && !this.deityVictory) this.renderer.render(this.hands.scene, this.hands.camera);
+      if (!this.photo && !rite && !this.dream && !this.morning && !this.deityVictory && !cameraRide) this.renderer.render(this.hands.scene, this.hands.camera);
     }
     if (q && worldFrame >= 0) {
       if (this.renderer.info.render.frame !== worldFrame) {
@@ -12514,7 +12534,7 @@ export class Game {
       this.updateSpits(dt);
     } else {
       if(!this.sky!.recoverEgoLanding())this.skyGate();
-      this.sky!.update(dt);
+      this.sky!.update(dt, dashFrom);
       this.updateEnding(dt);
     }
     if (this.inventory.has('comparison-burden')) updateComparison(this.stats, below ? this.room : -1, this.enemies.list);

@@ -41,6 +41,13 @@ export class RisingPlatformView {
     this.mesh.position.set(top.x, top.y - LAYERS / 2, top.z);
   }
 
+  dissolve(progress: number) {
+    const k = Math.min(1, Math.max(0, progress));
+    this.mesh.visible = k < 1;
+    this.mesh.scale.setScalar(Math.max(.01, 1 - k * .35));
+    for (const mat of this.mats) { mat.transparent = true; mat.opacity = 1 - k; mat.depthWrite = false; }
+  }
+
   dispose() {
     this.root.remove(this.mesh);
     this.mesh.geometry.dispose();

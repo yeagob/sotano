@@ -21,8 +21,8 @@ export const ASCENT_BLOCKS = {
   /** A block's first reflection is due this long after the block begins (once the fade has settled). */
   VOICE_FIRST_S: 5,
   /** The next reflection is due this long after the one before was due... */
-  VOICE_EVERY_S: 6,
-  /** ...and never sooner than this long after the one before ended: two clips never overlap. */
+  VOICE_EVERY_S: 12,
+  /** ...and never sooner than this minimum after the one before ended. */
   VOICE_GAP_S: 1.5,
   /** A reflection not begun by this second of its block is dropped, so the voice is done before the next fade. */
   VOICE_LAST_S: 31,
@@ -67,7 +67,8 @@ export function skyAt(t: number): { from: SkySlot; to: SkySlot; k: number } {
  * ascent goes through all of them and a given loop always says the same.
  */
 export function blockClips(seq: Sequence, loop: number): string[] {
-  return seq.parts.map((p, i) => lineKey(seq, i, (Math.max(0, loop) % p.lines) + 1));
+  const pass = Math.max(0, loop);
+  return seq.parts.flatMap((p, i) => i % 2 === pass % 2 ? [lineKey(seq, i, (Math.floor(pass / 2) % p.lines) + 1)] : []);
 }
 
 /** The second of its block the `i`th reflection is due (it may start later, never sooner). */
@@ -98,6 +99,7 @@ export class AscentBlocks {
   private next = 0;
   private clip: Handle | null = null;
   private clipEndedAt = -Infinity;
+  private clipGap: number = ASCENT_BLOCKS.VOICE_GAP_S;
 
   constructor(
     private readonly music: readonly [BlockMusic, BlockMusic],
@@ -155,15 +157,16 @@ export class AscentBlocks {
   private speak(into: number) {
     if (this.clip || this.next >= this.clips.length) return;
     if (into > ASCENT_BLOCKS.VOICE_LAST_S) { this.next = this.clips.length; return; }
-    if (into < clipDue(this.next) || this.t - this.clipEndedAt < ASCENT_BLOCKS.VOICE_GAP_S) return;
+    if (into < clipDue(this.next) || this.t - this.clipEndedAt < this.clipGap) return;
     const key = this.clips[this.next++], url = this.src(key);
     if (!url) return;
     let done = false;
     const level = (l: number) => { if (this.playing) this.music[this.turn].setLevel(l); };
-    const onEnd = () => {
+    const started = this.t;
+    const onEnd = (duration?: number) => {
       if (done) return;
       done = true;
-      if (this.clip === handle || handle === null) { this.clip = null; this.clipEndedAt = this.t; level(ASCENT_BLOCKS.MUSIC_LEVEL); }
+      if (this.clip === handle || handle === null) { this.clip = null; this.clipEndedAt = this.t; this.clipGap = Math.max(ASCENT_BLOCKS.VOICE_GAP_S, duration ?? this.t - started); level(ASCENT_BLOCKS.MUSIC_LEVEL); }
     };
     let handle: Handle | null = null;
     level(ASCENT_BLOCKS.DUCK_LEVEL);

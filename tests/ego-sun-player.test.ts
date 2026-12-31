@@ -12,6 +12,7 @@ it('reaches the real Sun threshold with a forward base-kit takeoff before the fa
   const plan={platforms:[last],sun} as unknown as TotalityPlan;
   let entered=false;
   const threshold=new Threshold({player:()=>player,enterUnity:()=>{entered=true;},cue:()=>{}} as unknown as SkyHost,plan);
+  threshold.useEgoLeap();
   player.spawnAt(169.5,964,118.5);player.body.onGround=true;player.yaw=Math.PI;
   const solid=(x:number,y:number,z:number)=>Math.floor(x)>=168&&Math.floor(x)<171&&Math.floor(z)>=117&&Math.floor(z)<120&&Math.floor(y)>=962&&Math.floor(y)<964;
   let jumped=false;

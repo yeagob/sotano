@@ -192,6 +192,7 @@ export class SkyRealm implements SkyRealmApi {
   winClouds(): void { if (this.frontier) this.restoreCloudWins(this.frontier.order); }
 
   get ascension() { return this.rise; }
+  get cameraRide(): boolean { return this.rise.started && this.rise.cameraRide; }
 
   /** The five guardians of the sky (the deities of the five floors: panda, koala, elephant, lion, horse) are won. */
   get fiveWon(): boolean {
@@ -206,6 +207,13 @@ export class SkyRealm implements SkyRealmApi {
     for (let y = last.y - 2; y < last.y; y++) for (let z = f.z0; z < f.z1; z++) for (let x = f.x0; x < f.x1; x++) this.world.setStory(x, y, z, AIR);
     this.platformView = new RisingPlatformView(this.root, last.w, last.d, shape && 'm' in shape ? shape.m : 0);
     const b = this.host.player().body, top = this.rise.platformAt();
+    if (this.cameraRide) {
+      this.platformView.place({ x: (f.x0 + f.x1) / 2, y: last.y, z: (f.z0 + f.z1) / 2 });
+      this.host.player().spawnAt?.(top.x, top.y, top.z);
+      Object.assign(b, top, { vx: 0, vy: 0, vz: 0, onGround: false });
+      this.host.fx?.('shimmer', top.x, top.y, top.z, 24);
+      return;
+    }
     this.riderOffset = { x: b.x - top.x, z: b.z - top.z };
     this.platformView.place(top);
   }
@@ -224,17 +232,21 @@ export class SkyRealm implements SkyRealmApi {
    * The player's jump entered the Sun (Threshold). Only with the five guardians is the entrance accepted (the rise
    * carries them in); without them the Sun sends the player back to the base of the sky (the owner's rule, 2026-11-30).
    */
-  enterUnity(): void {
+  enterUnity(at?: Vec3): void {
     if (!this.fiveWon && !this.egoLanding) { this.host.expel(); return; }
+    if (!this.egoLanding && !at) return;
     this.unityEntered = true;
-    // the leap of faith starts the rise: the jump into the Sun is what activates the ending (owner, 2026-11-30)
-    if (this.rise.tryBegin(true, true)) this.beginRise();
+    const player = this.host.player(), sun = this.plans.totality.sun;
+    const eyeHeight = player.eye ? player.eye.y - player.body.y : 1.62;
+    const path = !this.egoLanding && at ? { from: at, to: { x: sun.x, y: sun.y - eyeHeight, z: sun.z } } : undefined;
+    if (this.rise.tryBegin(true, true, path)) this.beginRise();
   }
 
   /** Allow the Ego route to take the ordinary, jump-armed Sun threshold without granting deity wins. */
   armEgoLanding(): void {
     if(this.egoLanding)return;
     this.egoLanding=true;
+    this.threshold.useEgoLeap();
     // Progressive Sky excludes Totality until real guardians win. This route needs only the actual final platform.
     if(!this.frontier || this.frontier.complete)return;
     const final=this.plans.totality.shapes[this.rise.last.id];
@@ -285,7 +297,17 @@ export class SkyRealm implements SkyRealmApi {
     return false;
   }
 
-  update(dt: number) {
+  advanceCameraRide(dt: number) {
+    if (!this.cameraRide) return;
+    this.rise.update(dt);
+    this.pendingSunTime = Math.min(.05, this.pendingSunTime + dt);
+    const top = this.rise.platformAt(), body = this.host.player().body;
+    Object.assign(body, top, { vx: 0, vy: 0, vz: 0, onGround: false });
+    this.platformView?.dissolve(this.rise.time / 1.2);
+  }
+
+  update(dt: number, from?: Vec3) {
+    if (this.cameraRide) { this.advanceCameraRide(dt); return; }
     if (Number.isFinite(dt) && dt > 0) this.pendingSunTime = Math.min(.05, this.pendingSunTime + dt);
     const body = this.host.player().body;
     // the nests spawn their cubes now, while the sky is the active world (built earlier they would fill the dungeon's)
@@ -311,7 +333,7 @@ export class SkyRealm implements SkyRealmApi {
     }
     // the ending of illumination (ILLUMINATION.md): while it runs, the ride carries the body and no fall is caught
     if (this.rise.started) { this.rise.update(dt); this.ride(dt); } else if(!this.egoLanding)this.updraft.update(dt);
-    this.threshold.update(dt);
+    if (!this.rise.started && (!this.frontier || this.frontier.complete || this.egoLanding)) this.threshold.update(dt, from);
     if (floor !== this.reachedFloor) {
       this.reachedFloor = floor;
       if (floor >= 1 && floor <= this.plans.floors.length) this.host.meetFloor(this.plans.floors[floor - 1].animal);

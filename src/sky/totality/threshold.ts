@@ -1,9 +1,4 @@
-// The Sun's entrance (docs/architecture/SKY.md §8; built: docs/design/built/levels/totality/THRESHOLD.md). The last
-// jump of the chain, taken from the last checkpoint, that carries the player's body into the Sun's volume calls
-// the host's enterUnity once. The host decides: with the five guardians it records the entrance (Unity, the ending of
-// illumination, starts from the last checkpoint: ascension.ts), without them it refuses (owner, 2026-11-30).
-
-import type { Place, SkyHost, ThresholdApi, TotalityPlan } from '../types';
+import type { Place, SkyHost, ThresholdApi, TotalityPlan, Vec3 } from '../types';
 import { footprint } from './chain';
 import { JUMP_V } from '../../physics/jump';
 
@@ -25,6 +20,17 @@ export function egoLaunchVelocity(
   return toward>.65&&facing>.72?Math.max(intended,JUMP_V*Math.sqrt(1.8)):intended;
 }
 
+export function platformArrival(last: Place, b: Vec3 & { onGround: boolean; hw: number }, from?: Vec3): Vec3 | null {
+  const f = footprint(last), eps = .0001;
+  const overlaps = (x: number, z: number) => x + b.hw > f.x0 + eps && x - b.hw < f.x1 - eps &&
+    z + b.hw > f.z0 + eps && z - b.hw < f.z1 - eps;
+  if (b.onGround && Math.abs(b.y - last.y) <= .08 && overlaps(b.x, b.z)) return { x: b.x, y: last.y, z: b.z };
+  if (!from || from.y < last.y || b.y >= from.y || b.y > last.y) return null;
+  const t = (from.y - last.y) / (from.y - b.y);
+  const x = from.x + (b.x - from.x) * t, z = from.z + (b.z - from.z) * t;
+  return overlaps(x, z) ? { x, y: last.y, z } : null;
+}
+
 export class Threshold implements ThresholdApi {
   private done = false;
   /** On the ground of the last checkpoint at the last frame. */
@@ -32,6 +38,8 @@ export class Threshold implements ThresholdApi {
   /** Jumped off the last checkpoint and still in the air: only then may the Sun be entered. */
   private armed = false;
   private hum = 0;
+  private platformContact = false;
+  private egoLeap = false;
   private readonly last: Place;
   private readonly sun: TotalityPlan['sun'];
 
@@ -40,12 +48,13 @@ export class Threshold implements ThresholdApi {
     this.sun = plan.sun;
   }
 
-  /** True once a jump from the last checkpoint has carried the body into the Sun (the host accepts it or refuses it). */
   get entered(): boolean {
     return this.done;
   }
 
-  update(dt: number) {
+  useEgoLeap() { this.egoLeap = true; this.standing = this.armed = false; }
+
+  update(dt: number, from?: Vec3) {
     this.hum = Math.max(0, this.hum - dt);
     const b = this.host.player().body;
     const s = this.sun;
@@ -54,6 +63,15 @@ export class Threshold implements ThresholdApi {
     if (d - s.r <= HUM_RANGE && this.hum <= 0) {
       this.host.cue('totality.hum', s.x, s.y, s.z);
       this.hum = HUM_EVERY;
+    }
+    if (!this.egoLeap) {
+      const at = platformArrival(this.last, b, from);
+      if (at && !this.platformContact) {
+        this.done = true;
+        this.host.enterUnity(at);
+      }
+      this.platformContact = !!at;
+      return;
     }
     // a jump begun on the last checkpoint arms the entrance; walking off it, or standing on any other ground, does not
     if (b.onGround) {

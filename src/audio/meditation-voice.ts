@@ -8,7 +8,7 @@
 
 /** What plays a clip. `onEnd` is called once, when the clip ends or cannot be played (a missing clip is silent). */
 export interface VoicePlayer {
-  play(src: string, onEnd: () => void): { stop(fadeS?: number): void; pause(on: boolean): void };
+  play(src: string, onEnd: (duration?: number) => void): { stop(fadeS?: number): void; pause(on: boolean): void };
 }
 
 export class NarrationQueue {
@@ -90,7 +90,7 @@ export function htmlPlayer(volume = 0.9): VoicePlayer {
       const mine = {}; ticket.set(el, mine);
       el.currentTime = 0;
       el.volume = volume;
-      const end = () => { if (ticket.get(el) !== mine) return; el.onended = null; el.onerror = null; onEnd(); };
+      const end = () => { if (ticket.get(el) !== mine) return; const duration = Number.isFinite(el.currentTime) ? el.currentTime : undefined; el.onended = null; el.onerror = null; onEnd(duration); };
       el.onended = end;
       el.onerror = end;
       el.play().catch(end);

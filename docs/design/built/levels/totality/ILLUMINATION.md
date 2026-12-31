@@ -4,28 +4,28 @@ Up: [Totality](README.md) · how a run ends in the Sun, with the friends the pla
 
 The ending of the Sun is Unity (owner, 2026-11-30). Issues #95 and #116 are closed and nothing else is needed for it. The rest of this document is the ending as built.
 
-When the player has won the five guardians of the sky and climbed the whole of Totality, the last checkpoint rises and carries them into the Sun. The friends of the run rise with them. The screen fills with light, four lines are drawn over it to an original celestial bell score, the achievement "Turned to Light" is granted, and the player returns to the Roots.
+When the player has won the five guardians of the sky and climbed the whole of Totality, the last checkpoint dissolves and the camera carries them into the Sun. The friends of the run rise with them. The screen fills with light, four lines are drawn over it to an original celestial bell score, the achievement "Turned to Light" is granted, and the player returns to the Roots.
 
 ## 1. The trigger
 
 - **The five animals** are the five guardians of the sky, the deities of its five floors: the panda, the koala, the elephant, the lion and the horse. A guardian counts as passed once it is won (it has turned to the player's side). The code counts exactly these five, one per floor.
-- **The whole ascent** is made when the player leaps from the last checkpoint into the Sun, the last of the 108 platforms of Totality, the one before the Sun.
-- The rise begins with the leap of faith: the jump from the last checkpoint into the Sun, taken with the five guardians won. Standing on the last checkpoint does not start it. Without the five, the Sun refuses the leap (THRESHOLD.md). The rise begins once per run.
-- Without all five guardians, the last checkpoint stays where it is, and a jump into the Sun is refused: the player is set down on the deck, the base of the sky ([THRESHOLD.md](THRESHOLD.md)). Nothing rises.
+- **The whole ascent** is made when the player lands on the final checkpoint of Totality. Its actual top and swept descending-foot contact are checked, so speed, a triple leap and a missed frame cannot require a second jump.
+- The normal entrance begins once, provided all five guardians are won. Without them the existing refusal returns the player to the deck. The separate Ego route keeps its forward leap, platform recovery and shared finale.
 
 ## 2. The sequence
 
 | Moment | Seconds from the start of the rise | What the player sees and hears |
 |---|---|---|
-| The rise | 0 to 8 | The last checkpoint, the same solar glass the player stood on, leaves its place and glides up and in. It carries the player: walking and jumping wait, looking and casting do not. It rises 12 blocks above the Sun's centre and ends inside the Sun, 12 blocks from its centre toward where it started (four tenths of its radius). |
-| The light | 0 to 8 | The screen whitens in six even steps, one every 1.33 seconds, each easing in over 0.8 seconds, in the light's core colour, until everything is light. The HUD goes under it. |
+| The camera | 0 to 4 | The last solar-glass checkpoint dissolves. The camera travels smoothly from the actual arrival to the exact centre of the Sun. Movement, combat, and other play actions are suspended; looking around remains possible. |
+| Inside | 4 to 5.5 | The camera stays inside at its destination and the crystalline companions remain around it, visible before the fade. |
+| The light | 5.5 to 8 | The screen whitens in six even steps, each easing in over 0.8 seconds, in the light’s core colour. The HUD goes under it. |
 | Full light | 8 to 9.5 | All light, held for a second and a half. |
 | The score rises | 2.5 to 9.5 | A low resonance and an ascending bell motif accompany the actual platform ride, not a cutscene copy of the leap. |
 | The epilogue | 9.5, 12.7, 16, 19.1 | One line is drawn in at each moment. The soft celesta/bell melody changes with the words, resolving in a wider final chord. |
-| The achievement | 9.5 | "Turned to Light" is granted. Its notice waits for the next run. |
+| The achievement | 9.5 | "Turned to Light" is granted; the existing first-awakening reward page follows. |
 | Return | From 24.0 | The final words stay visible; the player confirms when ready. |
 
-The timings are written once, in `ASCENSION` (`src/sky/totality/ascension.ts`): the rise (8 s, 12 blocks, 0.4 of the radius), the steps (6, each easing in over 0.8 s), and the hold (1.5 s). The text markers live in the separate finale timeline. The sequence runs on its own clock from the moment the rise begins: it never reads the seed, so every run and every seed gives the same timings. After the rise the player stays held inside the Sun; no fall is caught while the ending runs.
+The timings are written once in `ASCENSION`: the camera reaches the centre at 4 s, the clear look period extends until 5.5 s, the six-step fade completes by 8 s, and the same 1.5 s hold and epilogue follow. The Ego ride retains its previous path and timing. The text markers live in the separate finale timeline. The sequence runs on its own clock from the moment the rise begins: it never reads the seed, so every run and every seed gives the same timings. After the rise the player stays held inside the Sun; no fall is caught while the ending runs.
 
 ## 3. The friends who rise alongside
 
@@ -43,7 +43,7 @@ The timings are written once, in `ASCENSION` (`src/sky/totality/ascension.ts`): 
 From the same moment the friends begin (the first checkpoint), the sky and the sound run one cycle of 40-second blocks: the starry sky, then the six meditations in the Sanctuary's order (Grounding, Gratitude, Visualization, Box Breathing, Self-Compassion, Listening to the River), and again. The cycle runs on the ascent's own clock (it holds while the game is paused or the player is out of Totality) and never reads the seed, so every run gives the same cycle.
 
 - **The sky.** A meditation's block shows its background as the sky: its three stops (`med.<id>.high` at the zenith, `mid` on the horizon, `deep` below) on a low dome round the eye, drawn behind everything; the fog melts into its horizon and the stars dim to 40 %. The starry block is the strata's own sky. Each block cross-fades from the one before over its first 4 seconds.
-- **The sound (#1288).** Requiem CADE plays under the voices in place of the meditation's synthesised music, one block of the song per checkpoint ([music rules](../../feel/music/RULES.md#requiem-cade-1288)). A block's reflections are spoken as game audio, no text: one guidance line of each part, in the parts' order (the first loop the first lines, the next loop the next ones), the first due 5 s into the block and each next one 6 s later, never sooner than 1.5 s after the one before ended, none begun after 31 s. The music is lowered while a line is spoken.
+- **The sound (#1288).** Requiem CADE plays under the voices in place of the meditation's synthesised music, one block of the song per checkpoint ([music rules](../../feel/music/RULES.md#requiem-cade-1288)). A block's reflections are spoken as game audio, no text: one guidance line from alternating parts each pass, in parts’ order (even and odd parts alternate, with the next line every two passes), the first due 5 s into the block and each next one 12 s later, never sooner than the full duration of the voice that just ended (minimum 1.5 s), none begun after 31 s. The music is lowered while a line is spoken.
 - **The friends' chimes** (§3) still play as friends appear, a quieter layer on top (0.45 of the app's level, against 0.85 of the music bus for the song and 0.6 while a line is spoken).
 - **Muted.** With the Sanctuary's sound off, the blocks and the friends' chimes are silent; the sky still turns. The Sanctuary's voice switch does not apply here: the ascent speaks.
 - **The end.** When the rise into the Sun begins, no new block or line begins, the backgrounds clear over 4 s. The song and companion chimes quiet down; the song has a 1.9 s release. The current reflection can finish naturally in the first 1.65 s; any remaining voice fades over 0.5 s. The first new bell enters at 2.5 s, after this sound handoff.
@@ -107,7 +107,7 @@ Code: `src/content/morning.ts` (timing), `src/game/morning.ts` (the scene over t
 
 **Platinum (#881).** The same true Sun arrival is used whether the player climbed Totality or came through the Ego's ending. Just before the `illumination` event, a genuine run checks that all 99 other active achievement IDs were already earned. Retired entries and the numeric mastery level cannot substitute for them; achievements earned during this arrival only count toward the next arrival. Platinum is granted once, and only then does the player see its extra ending.
 
-Code: the trigger, the ride and the timings in `src/sky/totality/ascension.ts`, wired in `src/sky/sky-realm.ts`, with the rising box in `src/sky/render/rising-platform.ts`. The friend count is `AllyTally` in `src/game/ally-tally.ts`; the Shadow reads the same tally to call the player's friends against them ([Its summons](../../bosses/SHADOW.md#its-summons)). The companions are in `src/game/ascent-companions.ts` and drawn by `src/render/companion-view.ts`. The light is the Fade's light tone (`Hud.lightLevel`). The original score is in src/audio/illumination-score.ts; the timing and typography are in src/sky/totality/finale-timing.ts and src/game/illumination-finale.ts. The run end is still handled in Game. Tests: tests/illumination.test.ts.
+Code: the trigger, the ride and the timings in `src/sky/totality/ascension.ts`, wired in `src/sky/sky-realm.ts`, with the dissolving checkpoint and separate Ego rising box in `src/sky/render/rising-platform.ts`. The friend count is `AllyTally` in `src/game/ally-tally.ts`; the Shadow reads the same tally to call the player's friends against them ([Its summons](../../bosses/SHADOW.md#its-summons)). The companions are in `src/game/ascent-companions.ts` and drawn by `src/render/companion-view.ts`. The light is the Fade's light tone (`Hud.lightLevel`). The original score is in src/audio/illumination-score.ts; the timing and typography are in src/sky/totality/finale-timing.ts and src/game/illumination-finale.ts. The run end is still handled in Game. Tests: tests/illumination.test.ts.
 
 ### The Platinum coda: Afterlight
 

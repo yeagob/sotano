@@ -10,6 +10,8 @@ import { footprint } from './chain';
 export const ASCENSION = {
   /** Seconds the last platform takes to rise into the Sun. */
   RISE_S: 8,
+  CAMERA_TRAVEL_S: 4,
+  CAMERA_LIGHT_AT: 5.5,
   /** Blocks the platform rises above the Sun's centre while it glides in. */
   RISE_HEIGHT: 12,
   /** Where the rise ends, as a share of the Sun's radius from its centre toward the platform. */
@@ -34,10 +36,11 @@ const STAND = 0.5;
 export type AscensionPhase = 'waiting' | 'rising' | 'light' | 'card';
 
 /** The screen's light at `t` seconds after the rise began: 0, then LIGHT_STEPS even steps, 1 from the end of the rise. */
-export function lightAt(t: number): number {
-  if (t < 0) return 0;
-  const step = ASCENSION.RISE_S / ASCENSION.LIGHT_STEPS;
-  return Math.min(ASCENSION.LIGHT_STEPS, Math.floor(t / step) + 1) / ASCENSION.LIGHT_STEPS;
+export function lightAt(t: number, cameraRide = false): number {
+  const at = cameraRide ? ASCENSION.CAMERA_LIGHT_AT : 0;
+  if (t < at) return 0;
+  const step = (ASCENSION.RISE_S - at) / ASCENSION.LIGHT_STEPS;
+  return Math.min(ASCENSION.LIGHT_STEPS, Math.floor((t - at) / step) + 1) / ASCENSION.LIGHT_STEPS;
 }
 
 /** The seconds after the card at which each bell strikes. */
@@ -64,11 +67,13 @@ export class Ascension {
   /** Seconds since the rise began, or -1 while waiting. */
   private t = -1;
   private cardTaken = false;
-  readonly from: Vec3;
-  readonly to: Vec3;
+  private path: { from: Vec3; to: Vec3 };
+  cameraRide = false;
+  get from(): Vec3 { return this.path.from; }
+  get to(): Vec3 { return this.path.to; }
 
   constructor(readonly last: Place, sun: TotalityPlan['sun']) {
-    ({ from: this.from, to: this.to } = ridePath(last, sun));
+    this.path = ridePath(last, sun);
   }
 
   get started(): boolean { return this.t >= 0; }
@@ -81,11 +86,12 @@ export class Ascension {
   }
 
   /** The screen's light now (0 while waiting). */
-  get light(): number { return lightAt(this.t); }
+  get light(): number { return lightAt(this.t, this.cameraRide); }
 
   /** Begins the rise once, only when the five guardians are won. Called by the accepted leap into the Sun (sky-realm enterUnity). */
-  tryBegin(fiveWon: boolean, standing: boolean): boolean {
+  tryBegin(fiveWon: boolean, standing: boolean, cameraPath?: { from: Vec3; to: Vec3 }): boolean {
     if (this.t >= 0 || !fiveWon || !standing) return false;
+    if (cameraPath) { this.path = cameraPath; this.cameraRide = true; }
     this.t = 0;
     return true;
   }
@@ -96,7 +102,7 @@ export class Ascension {
 
   /** The platform's top centre now: smoothstep from the checkpoint into the Sun, then held there. */
   platformAt(): Vec3 {
-    const u = Math.min(1, Math.max(0, this.t / ASCENSION.RISE_S)), e = u * u * (3 - 2 * u);
+    const u = Math.min(1, Math.max(0, this.t / (this.cameraRide ? ASCENSION.CAMERA_TRAVEL_S : ASCENSION.RISE_S))), e = u * u * (3 - 2 * u);
     return {
       x: this.from.x + (this.to.x - this.from.x) * e,
       y: this.from.y + (this.to.y - this.from.y) * e,

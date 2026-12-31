@@ -142,9 +142,9 @@ describe('the blocks', () => {
         for (const [j, p] of mine.entries()) {
           expect(p.from - from).toBeGreaterThanOrEqual(clipDue(j) - 1e-9);
           expect(p.from - from).toBeLessThanOrEqual(ASCENT_BLOCKS.VOICE_LAST_S + 0.25);
-          if (j > 0) expect(p.from - mine[j - 1].to).toBeGreaterThanOrEqual(ASCENT_BLOCKS.VOICE_GAP_S - 1e-9);
+          if (j > 0) expect(p.from - mine[j - 1].to).toBeGreaterThanOrEqual(Math.max(ASCENT_BLOCKS.VOICE_GAP_S, mine[j - 1].to - mine[j - 1].from) - 1e-9);
         }
-        if (clipS <= 4.5) expect(mine.length).toBe(SEQUENCE[id].parts.length);
+        if (clipS <= 4.5) expect(mine.length).toBe(keys.length);
       }
       // never overlap anywhere, not even across blocks
       const all = [...voice.played].sort((a, b) => a.from - b.from);
@@ -156,9 +156,10 @@ describe('the blocks', () => {
     for (const s of SEQUENCE_IDS.map(id => SEQUENCE[id])) {
       for (let loop = 0; loop < 4; loop++) {
         const keys = blockClips(s, loop);
-        expect(keys.length).toBe(s.parts.length);
-        for (const [i, k] of keys.entries()) {
-          expect(k).toBe(`med.${s.id}.${s.parts[i].id}.${(loop % s.parts[i].lines) + 1}`);
+        expect(keys.length).toBe(s.parts.filter((_, i) => i % 2 === loop % 2).length);
+        for (const [j, k] of keys.entries()) {
+          const i = j * 2 + loop % 2;
+          expect(k).toBe(`med.${s.id}.${s.parts[i].id}.${(Math.floor(loop / 2) % s.parts[i].lines) + 1}`);
           expect(EN.messages as Record<string, unknown>).toHaveProperty([k]);
           expect(ES.messages as Record<string, unknown>).toHaveProperty([k]);
         }

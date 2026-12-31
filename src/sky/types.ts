@@ -825,7 +825,7 @@ export interface AtmosphereSample {
   stars: number;
 }
 
-export interface ThresholdApi { update(dt: number): void; readonly entered: boolean }
+export interface ThresholdApi { update(dt: number, from?: Vec3): void; readonly entered: boolean }
 export type ThresholdCtor = new (host: SkyHost, plan: TotalityPlan) => ThresholdApi;
 
 export interface SkyViewApi { update(eye: Vec3, dt: number): void; dispose(): void }
@@ -853,7 +853,7 @@ export interface SkyRealmApi {
   floorAt(y: number): number;
   readonly creatures: SkyCreaturesApi | null;
   /** The player's last jump entered the Sun: with the five guardians the realm records it (Unity's entrance), without them the Sun refuses (`expel`). */
-  enterUnity(): void;
+  enterUnity(at?: Vec3): void;
   /** True once `enterUnity` has been called. */
   readonly enteredUnity: boolean;
   /** The ending of illumination (totality/ascension.ts): the game reads its light and takes its card once. */
@@ -915,7 +915,7 @@ export interface SkyHost {
   fx(kind: SkyFx, x: number, y: number, z: number, n?: number): void;
   cue(kind: SkyCue, x: number, y: number, z: number): void;
   /** The player's jump entered the Sun's volume (Threshold). The realm accepts it only with the five guardians, else calls `expel`. */
-  enterUnity(): void;
+  enterUnity(at?: Vec3): void;
   /** The Sun refuses a player who came without the guardians: the game sends them to the base of the sky, under a card. */
   expel(): void;
   toast(key: MessageKey, params?: Params): void;

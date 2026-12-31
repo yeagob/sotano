@@ -8,7 +8,7 @@ Two bodies hang in Totality's sky: the Earth below, small and whole, and the Sun
 
 - **The strata.** The sky's colour and fog change with height: pale blue over the lower stratum, cyan and violet, then black with stars in the void, then a gold wash near the Sun.
 - **The Earth.** Seen only from the middle of the climb (eye height 380 to 720), a sphere of sea blue, 280 blocks across, hanging 300 blocks below the eye, with a faint pale rim round its limb. It is never fogged and never lit. It is one sea colour today: no land, no cloud.
-- **The Sun.** Seen from the solar approach upward (eye height 640 and above): a flat disc, 60 blocks across, in the corona's warm tone, with a corona of three soft steps round it that fades in as the player moves away from it (none at its edge, full from 180 blocks). The Sun stands exactly where its volume is, past the last checkpoint, so the last jump visibly enters the thing the player sees ([THRESHOLD](THRESHOLD.md)).
+- **The Sun.** Seen from the solar approach upward (eye height 640 and above): a flat disc, 60 blocks across, in the corona's warm tone, with a corona of three soft steps round it that fades in as the player moves away from it (none at its edge, full from 180 blocks). The Sun stands exactly where its volume is, past the last checkpoint, so the automatic camera journey enters the thing the player sees ([THRESHOLD](THRESHOLD.md)).
 - **The far view.** Past 150 blocks from the eye, the Earth and the Sun are drawn on their line at 150 blocks, scaled so their size on screen is kept: the camera's far plane never cuts them. Within 150 blocks the Sun is drawn at its true size.
 - **Backdrops.** Both are drawn behind the world: a block always draws over them.
 
