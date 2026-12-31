@@ -71,8 +71,8 @@ export class DreamIntro {
   press() {
     unlockAudio();
     this.awake.hold();
-    if (this.start.armed) this.skipped = true;
-    else this.start.press();
+    if (!this.start.armed) this.start.press();
+    else if (this.start.running && this.frame.hint) this.skipped = true;
   }
 
   get time() { return this.clock.t; }

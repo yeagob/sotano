@@ -30,11 +30,14 @@ export class VigilKeeper {
   private lap: VigilLap | null = null;
   private cues: WalkCues | null = null;
   private flame: VigilFlame | null = null;
+  private tollFlame: VigilFlame | null = null;
+  tollShowing = false;
 
   constructor(private readonly host: VigilHost) {}
 
   reset() {
     this.endLap();
+    this.endToll();
     this.seat = null;
     this.floor = null;
   }
@@ -75,7 +78,9 @@ export class VigilKeeper {
     const eye = this.host.eye();
     const to = Math.hypot(eye.x - from.x, eye.y - from.y, eye.z - from.z) <= WALK_HOME ? eye : from;
     this.cues = cues;
-    this.lap = new VigilLap(route, s.y - s.raised, from, [s.x, s.z], this.host.still(), to, s.raised);
+    const hole = this.floor?.hole;
+    const thresholdOpen = !hole || !this.host.solid(hole.x + 1, hole.yTop, hole.z + 1);
+    this.lap = new VigilLap(route, s.y - s.raised, from, [s.x, s.z], this.host.still(), to, s.raised, thresholdOpen);
     this.flame ??= new VigilFlame(this.host.root);
     this.host.doors(false);
     return true;
@@ -95,6 +100,26 @@ export class VigilKeeper {
       }
     }
     this.flame?.update(dt, lap.flame, lap.size);
+  }
+
+  appearForToll() {
+    this.endToll();
+    this.tollShowing = true;
+    const eye = this.host.eye(), y = Math.floor(eye.y - WALK_EYE + 0.1);
+    for (const turn of [0, -0.5, 0.5, -1, 1]) {
+      const yaw = eye.yaw + turn, x = eye.x - Math.sin(yaw) * 2.7, z = eye.z - Math.cos(yaw) * 2.7;
+      const cx = Math.floor(x), cz = Math.floor(z);
+      if (this.host.solid(cx, y, cz) || this.host.solid(cx, y + 1, cz)) continue;
+      this.tollFlame = new VigilFlame(this.host.root);
+      this.tollFlame.update(0, { x, y, z, face: Math.atan2(eye.x - x, eye.z - z) });
+      return;
+    }
+  }
+
+  endToll() {
+    this.tollFlame?.dispose();
+    this.tollFlame = null;
+    this.tollShowing = false;
   }
 
   endLap() {

@@ -26,7 +26,7 @@ export const RUN_FATES: RunFates = {
     seed: 'kept', mastery: 'kept', difficulty: 'kept', rootsPage: 'kept', echoFloor: 'kept', echoKept: 'kept',
     staircase: 'kept', lucidUnlocked: 'kept',
     treeLayout: 'rebuilt', rootsCurve: 'rebuilt', branchMobilityOnly: 'rebuilt', wallSlideBranchOnly: 'rebuilt',
-    finiteExterior: 'rebuilt', rapportTierThree: 'rebuilt', rootsExitAltarBehind: 'rebuilt', rootsHome: 'rebuilt', ascent: 'rebuilt',
+    finiteExterior: 'rebuilt', rapportTierThree: 'rebuilt', rootsExitAltarBehind: 'rebuilt', rootsHome: 'rebuilt', rootsOnboarding: 'rebuilt', ascent: 'rebuilt',
   },
   world: { floors: 'rebuilt', fingerprints: 'rebuilt', stories: 'rebuilt', voxels: 'rebuilt', terrain: 'rebuilt' },
   rooms: {
