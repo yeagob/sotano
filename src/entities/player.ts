@@ -41,6 +41,8 @@ const WALL_TOUCH = 0.05;
 /** How fast an external push fades, per second: on the ground, on ice, and in the air or water. */
 const PUSH_DRAG = 8, PUSH_DRAG_ICE = 1, PUSH_DRAG_AIR = 2;
 const FLY_SPEED = 9;
+const AUTO_JUMP = { wish: 0.5, facing: 0.7, touch: 0.05, over: 0.3, height: 1.05 };
+const VIEW_SETTLE = 16;
 
 /** What the hand holds: a block (its material), a part a projection left (docs/design/built/projections/PARTS.md), or a flask brewed in a laboratory. */
 export type Carried = number | PartDef | Flask;
@@ -83,6 +85,7 @@ export interface PlayerHooks {
   bump(speed: number): number;
   ledgeCatch?(): void;
   dashBreak?(x: number, y: number, z: number): boolean;
+  autoStep?(x: number, y: number, z: number): boolean;
 }
 
 /** The player: an actor like any projection (docs/architecture/ACTORS.md), plus input, a hand and counters. */
@@ -101,6 +104,8 @@ export class Player implements Actor {
   set alive(v: boolean) { this.dead = !v; }
   body: Body = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: false };
   yaw = 0; pitch = 0;
+  autoJump = false;
+  readonly viewShift = new THREE.Vector3();
   /** What your hand holds, bottom to top. The active one is placed, thrown, drunk or fed first. */
   private carriedItems: Carried[] = [];
   private handCharges: CubeCharge[] = [];
@@ -293,6 +298,7 @@ export class Player implements Actor {
    */
   spawnAt(x: number, y: number, z: number) {
     this.sandGliding = false; this.duneStride.stop();
+    this.viewShift.set(0, 0, 0);
     this.ledge = this.droppedLedge = null;
     this.mantledGround = false;
     this.cling = null; this.clingDrop = false;
@@ -309,6 +315,14 @@ export class Player implements Actor {
     this.jumpBuffer = 0;
     this.coyote = 0;
     this.wishX = this.wishZ = 0;
+  }
+
+  shift(dx: number, dy: number, dz: number, eased: boolean) {
+    const b = this.body;
+    b.x += dx; b.y += dy; b.z += dz;
+    this.ledge = this.cling = null;
+    this.clingDrop = false;
+    if (eased) { this.viewShift.x -= dx; this.viewShift.y -= dy; this.viewShift.z -= dz; }
   }
 
   /** A new run: no slow, no mute, no fall from heaven carried over from the last one. */
@@ -515,6 +529,7 @@ export class Player implements Actor {
   update(dt: number, input: Input, stats: Stats, solid: (x: number, y: number, z: number) => boolean, hooks: PlayerHooks,
     medium: PlayerMedium = { feet: null, head: null }, opts: PlayerUpdateOptions = {}) {
     this.look(input);
+    this.viewShift.multiplyScalar(Math.exp(-VIEW_SETTLE * dt));
     this.slowT = Math.max(0, this.slowT - dt);
     this.muteT = Math.max(0, this.muteT - dt);
     this.holdT = Math.max(0, this.holdT - dt);
@@ -755,6 +770,8 @@ export class Player implements Actor {
     // jump with a little leeway (coyote time and input buffer)
     if (held) this.jumpBuffer = 0;
     if (jumpPressed && !ropeJump) this.jumpBuffer = JUMP_BUFFER;
+    else if (this.autoJump && !held && !crouch && !swim && !fluid && !this.float && !this.ghost && !this.grapple.rope
+      && this.stepAhead(wx, wz, jumpStat, solid, hooks)) this.jumpBuffer = JUMP_BUFFER + dt;
     this.jumpBuffer -= dt;
     this.coyote = b.onGround ? COYOTE : this.coyote - dt;
     const wet = medium.wuWei === true && (fluid?.key === 'water' || wuWei)
@@ -864,6 +881,25 @@ export class Player implements Actor {
     if (b.onGround && this.float) this.float = false;
     else if (b.onGround && !wasGround && fall > 2) hooks.land(fall, b.x, b.y, b.z);
     if (rise > 0 && b.vy === 0 && !b.onGround) b.vy = hooks.bump(rise);
+  }
+
+  private stepAhead(wx: number, wz: number, jumpStat: number, solid: (x: number, y: number, z: number) => boolean, hooks: PlayerHooks): boolean {
+    const b = this.body, wish = Math.hypot(wx, wz), e = 1e-4;
+    if (!b.onGround || wish < AUTO_JUMP.wish || JUMP_V * JUMP_V * jumpStat / (2 * GRAVITY) < AUTO_JUMP.height) return false;
+    const y = Math.floor(b.y + e), rise = y + 1 - b.y;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if ((wx * dx + wz * dz) / wish < AUTO_JUMP.facing) continue;
+      const fx = b.x + dx * AUTO_JUMP.touch, fz = b.z + dz * AUTO_JUMP.touch;
+      if (!boxHits(solid, fx, b.y, fz, b.hw, rise)) continue;
+      if (boxHits(solid, b.x, b.y, b.z, b.hw, rise + b.h)) continue;
+      if (boxHits(solid, b.x + dx * AUTO_JUMP.over, y + 1, b.z + dz * AUTO_JUMP.over, b.hw, b.h)) continue;
+      let allowed = true;
+      for (let z = Math.floor(fz - b.hw + e); z <= Math.floor(fz + b.hw - e); z++)
+        for (let x = Math.floor(fx - b.hw + e); x <= Math.floor(fx + b.hw - e); x++)
+          if (solid(x, y, z) && hooks.autoStep?.(x, y, z) === false) allowed = false;
+      if (allowed) return true;
+    }
+    return false;
   }
 
   private mantle(ledge: Ledge) {
