@@ -635,6 +635,20 @@ export const FLOOR_8: FloorDesign = {
           ],
         },
       ],
+      variants: [
+        {
+          ambiences: ['masks'],
+          rows: [
+            '4LLL.....LLL4',
+            'LLLLLLLLLLLLL',
+            '.LLLLLLLLLLL.',
+            '..d...K.LLLL.',
+            '.LLLLLLLLLLL.',
+            'LLLLLLLLLLLLL',
+            '4LLL.....LLL4',
+          ],
+        },
+      ],
     },
     {
       id: 'cold-forge', types: ['normal'], floors: [8, 8], weight: 4, height: 7, ceiling: 'cave', ambiences: ['frostline'], rows: [
@@ -645,6 +659,19 @@ export const FLOOR_8: FloorDesign = {
         '..LLL...zzzz.',
         '..L2L...zzzz.',
         '..LLL...zzz..',
+      ],
+      variants: [
+        {
+          rows: [
+            '..vvv...zzz..',
+            '..v2v...zzzz.',
+            '..vvv...zzzz.',
+            '.dvvv.K.zzzz.',
+            '..vvv...zzzz.',
+            '..v2v...zzzz.',
+            '..vvv...zzz..',
+          ],
+        },
       ],
     },
     {
@@ -751,6 +778,45 @@ export const FLOOR_8: FloorDesign = {
           ],
         },
       ],
+      variants: [
+        {
+          layers: [
+            {
+              y: 3, rows: [
+                '..r.r.....r..',
+                '..r.r.....r..',
+                '.............',
+                '.............',
+                '.............',
+                '..r.....r.r..',
+                '..r.....r.r..',
+              ],
+            },
+            {
+              y: 4, rows: [
+                '.............',
+                '..r.r.....r..',
+                '..r.r.....r..',
+                '.............',
+                '..r.....r.r..',
+                '..r.....r.r..',
+                '.............',
+              ],
+            },
+            {
+              y: 5, rows: [
+                '.............',
+                '.............',
+                '..r.r.....r..',
+                '.rrrr...rrrr.',
+                '..r.....r.r..',
+                '.............',
+                '.............',
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       id: 'judges-benches', types: ['normal'], floors: [8, 8], weight: 3, height: 7, ambiences: ['masks'], rows: [
@@ -775,6 +841,32 @@ export const FLOOR_8: FloorDesign = {
           ],
         },
       ],
+      variants: [
+        {
+          rows: [
+            '33333...33333',
+            '22222...22222',
+            '.1111...1111.',
+            '......K......',
+            '.............',
+            '.............',
+            '.............',
+          ],
+          layers: [
+            {
+              y: 3, rows: [
+                'f...........f',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+                '.............',
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       id: 'drift-ice', types: ['normal'], floors: [8, 8], weight: 3, height: 7, ceiling: 'cave', ambiences: ['frostline'], rows: [
@@ -785,6 +877,19 @@ export const FLOOR_8: FloorDesign = {
         '.zzVz...VVVz.',
         'VVVzV...VzzVV',
         'VVVVV...VVVVV',
+      ],
+      variants: [
+        {
+          rows: [
+            'VVVzV...VVVVV',
+            'VVVzz...VzVVV',
+            '.zVVV...zzVz.',
+            '.zzVV.K.VVzz.',
+            '.VzVV...VVVz.',
+            'VVzzV...VzVVV',
+            'VVVVV...VzzVV',
+          ],
+        },
       ],
     },
     {
@@ -818,6 +923,20 @@ export const FLOOR_8: FloorDesign = {
         '.vv..v.v..vv.',
         '..vvvv.vvvv..',
         '..v.......v..',
+      ],
+      variants: [
+        {
+          ambiences: ['masks'],
+          rows: [
+            '..L.......L..',
+            '..LLLL.LLLL..',
+            '.LL..L.L..LL.',
+            '.LL..LKL..LL.',
+            '.LL..L.L..LL.',
+            '..LLLL.LLLL..',
+            '..L.......L..',
+          ],
+        },
       ],
     },
     {
@@ -922,6 +1041,26 @@ export const FLOOR_8: FloorDesign = {
             '.............',
           ],
         },
+        {
+          y: 4, rows: [
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            'f...........f',
+          ],
+        },
       ],
     },
     {
@@ -1012,6 +1151,20 @@ export const FLOOR_8: FloorDesign = {
         '...2...........XXX....XEX...',
         '...2...........XXX....X.X222',
         '...2...........XXX....XXX222',
+      ],
+      variants: [
+        {
+          nooks: [[16, 1, 0]],
+          rows: [
+            '...2...........XXX....XXX222',
+            '...2...........X.X....XXX222',
+            '...2...........XEX....XXX...',
+            '.d.2.d......................',
+            '...2...........XXX....XXX...',
+            '...2...........XXX....XXX222',
+            '...2...........XXX....XXX222',
+          ],
+        },
       ],
     },
     {
@@ -1108,14 +1261,36 @@ export const FLOOR_8: FloorDesign = {
         '.............',
         '.............',
         '.............',
-        'LLLL2LLLLLLLL',
-        'LLLL2LLL3LLLL',
+        'LLLL1LLLLLLLL',
+        'LLLLLL2LLLLLL',
         'LLLLLLLL3LLLL',
         '4444444444444',
         '4444444444444',
         '5555555555555',
         '6666666666666',
         '6666666666666',
+      ],
+      variants: [
+        {
+          rows: [
+            '.............',
+            '.............',
+            '.............',
+            '..d...K...d..',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            'LLLLLLLLL1LLL',
+            'LLLLLLL2LLLLL',
+            'LLLLL3LLLLLLL',
+            '4444444444444',
+            '4444444444444',
+            '5555555555555',
+            '6666666666666',
+            '6666666666666',
+          ],
+        },
       ],
     },
     {
@@ -1160,6 +1335,45 @@ export const FLOOR_8: FloorDesign = {
             '.........bbb.',
             '.bbb.....bbb.',
             '.bbb.....bbb.',
+          ],
+        },
+      ],
+      variants: [
+        {
+          layers: [
+            {
+              y: 4, rows: [
+                '.............',
+                '.............',
+                '.bbb.....bbb.',
+                '.bbb.....bbb.',
+                '.bbb.....bbb.',
+                '.............',
+                '.............',
+              ],
+            },
+            {
+              y: 5, rows: [
+                '.............',
+                '.............',
+                '.bbb.....bbb.',
+                '.bbb.....bbb.',
+                '.bbb.....bbb.',
+                '.............',
+                '.............',
+              ],
+            },
+            {
+              y: 6, rows: [
+                '.bbb.....bbb.',
+                '.bbb.....bbb.',
+                '.bbb.....bbb.',
+                '.bbb.....bbb.',
+                '.bbb.....bbb.',
+                '.bbb.....bbb.',
+                '.bbb.....bbb.',
+              ],
+            },
           ],
         },
       ],
@@ -1244,6 +1458,34 @@ export const FLOOR_8: FloorDesign = {
           ],
         },
       ],
+      variants: [
+        {
+          layers: [
+            {
+              y: 5, rows: [
+                '.............',
+                '.............',
+                'bbbbb...bbbbb',
+                'bbbbb...bbbbb',
+                'bbbbb...bbbbb',
+                '.............',
+                '.............',
+              ],
+            },
+            {
+              y: 6, rows: [
+                '.............',
+                '.............',
+                'bbbbb...bbbbb',
+                '.............',
+                'bbbbb...bbbbb',
+                '.............',
+                '.............',
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       id: 'sand-bowl', types: ['normal'], floors: [8, 8], weight: 3, height: 7, ceiling: 'cave', ambiences: ['dry-ditch', 'frostline'], rows: [
@@ -1265,6 +1507,20 @@ export const FLOOR_8: FloorDesign = {
         '..33....vvv..',
         '..33....vvv..',
         '..33....vvv..',
+      ],
+      variants: [
+        {
+          ambiences: ['masks'],
+          rows: [
+            '..33....LLL..',
+            '..33....LLL..',
+            '..33....LLL..',
+            '.d23..K.LLLd.',
+            '..33....LLL..',
+            '..33....LLL..',
+            '..33....LLL..',
+          ],
+        },
       ],
     },
   ],
