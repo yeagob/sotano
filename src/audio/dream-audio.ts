@@ -25,6 +25,8 @@ function file(name: string): Promise<ArrayBuffer> {
 
 const names = (lang: string) => ({ song: 'requiem-cade-intro.mp3', mother: `${lang}/mother.mp3` });
 const WALK_LINES = ['home', 'sit', 'crates', 'lap', 'walls', 'down', 'hole', 'practices', 'where'];
+const CROWN_LINES = ['crownReal', 'crownHello', 'crownEgo', 'crownTree', 'crownHere', 'crownWhere'];
+const SONG_TAIL = 7;
 
 interface Track { name: string; at: number; until: number; out: () => AudioNode | null; song: boolean; started: boolean }
 
@@ -38,8 +40,8 @@ export class DreamAudio {
   private song: GainNode | null = null;
   private bed = SONG_GAIN;
 
-  constructor(lang: string) {
-    this.spoken = WALK_LINES.map(line => `${lang}/${line}.mp3`);
+  constructor(lang: string, crown = false) {
+    this.spoken = (crown ? CROWN_LINES : WALK_LINES).map(line => `${lang}/${line}.mp3`);
     const n = names(lang);
     const voices = () => effectsOut();
     this.tracks = [
@@ -129,7 +131,15 @@ export class DreamAudio {
   finish(t: number, voice = 0) {
     if (this.closed) return;
     this.closed = true;
-    const left = this.tracks[0]!.started ? Math.max(0, DREAM.song - t) : 0;
+    const rest = this.tracks[0]!.started ? Math.max(0, DREAM.song - t) : 0, left = Math.min(rest, SONG_TAIL), ctx = audioContext();
+    if (rest > left && ctx && this.song) {
+      const now = ctx.currentTime, gain = this.song.gain;
+      gain.cancelScheduledValues(now);
+      gain.setTargetAtTime(this.bed * DUCK, now, 0.1);
+      gain.setValueAtTime(this.bed * DUCK, now + voice);
+      gain.linearRampToValueAtTime(0, now + left);
+      this.playing.find(p => p.gain === this.song)?.src.stop(now + left + 0.05);
+    }
     setTimeout(() => music.dreamEnd(), Math.max(left, voice + 0.3) * 1000);
   }
 
