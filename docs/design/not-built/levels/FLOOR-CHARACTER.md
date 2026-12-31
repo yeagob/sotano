@@ -16,7 +16,7 @@ Owner request (30 Dec 2026): every floor should have the charisma of floor 0, wi
 
 1. **One sentence of story, told by the place.** No text is needed to understand it. No figures from Dante, no punishment, no gore.
 2. **Three ambiences**, each with its own colour, found as joined zones. Two neighbouring floors never share a wall colour in all three.
-3. **Twelve to sixteen rooms of its own**, at least eight of them impossible to mistake for another floor. Then the floor lists in `keeps` the few generic rooms it still wants.
+3. **Enough rooms of its own to fill a run without a repeat**, more the deeper it goes (owner, 31 Dec 2026): 24, 24, 26, 26, 28, 32, 38, 46 and 56 on floors 1 to 9. At least eight are impossible to mistake for another floor. Then the floor lists in `keeps` the few generic rooms it still wants.
 4. **Every room has a verb and a height.** At least half use three levels or more (pit, floor, ledge).
 5. **One mix per floor** that no other floor has as its main idea (table below).
 6. **A nook in one room of three.** It is always visible from the door or from the way in, always marked by one pale stone, and it is empty four times out of ten.
@@ -31,8 +31,8 @@ Measured on 8 seeds, per room. `tests/floor-character.test.ts` checks that both 
 
 | Floor | 1 | 2 | 3 | 4 | 5 | 6 to 9 |
 |---|---|---|---|---|---|---|
-| Visible blocks of great root | 89 | 57 | 34 | 11 | 2 | 0 |
-| Thin hanging roots | 3.6 | 2.2 | 1.4 | 0.5 | 0.3 | 0 |
+| Visible blocks of great root | 94 | 60 | 34 | 12 | 3 | 0 |
+| Thin hanging roots | 4.0 | 2.0 | 0.8 | 0.5 | 0.2 | 0 |
 
 ## The descent
 

@@ -73,10 +73,10 @@ const shape = (f: FloorResult) => JSON.stringify({
  *  issue #488): the world and floors 1 to 9 moved; floor 0 and its band are unchanged. Re-recorded at GEN_VERSION 65: the priority practice review changes the Roots
  *  gentle practice reservations and thus only floor 0 shape. The band, world voxels and floors 1–9 remain byte-identical. */
 const BASELINE: Record<string, { shape: number; band: number; world: number; floors1to9: number }> = {
-  '1/0': { shape: 869605571, band: 1010960314, world: 3044834701, floors1to9: 2072631140 },
-  '1/22': { shape: 4159861510, band: 1107795640, world: 4277828383, floors1to9: 2072631140 },
-  '48879/0': { shape: 1376172859, band: 1678104088, world: 740720110, floors1to9: 2600608039 },
-  '48879/22': { shape: 3301277642, band: 3875687474, world: 2942086516, floors1to9: 2600608039 },
+  '1/0': { shape: 869605571, band: 1010960314, world: 1647500455, floors1to9: 370879280 },
+  '1/22': { shape: 4159861510, band: 1107795640, world: 354999733, floors1to9: 370879280 },
+  '48879/0': { shape: 1376172859, band: 1678104088, world: 909046304, floors1to9: 2149431971 },
+  '48879/22': { shape: 3301277642, band: 3875687474, world: 1504359658, floors1to9: 2149431971 },
 };
 
 // ── the walker's routes: door middles and room centres, in the frame each room is carved in ──

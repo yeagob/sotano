@@ -940,7 +940,7 @@ export const FLOOR_8: FloorDesign = {
       ],
     },
     {
-      id: 'dug-and-piled', types: ['normal'], floors: [8, 8], weight: 3, height: 8, ambiences: ['dry-ditch', 'frostline'], rows: [
+      id: 'spoil-heap', types: ['normal'], floors: [8, 8], weight: 3, height: 8, ambiences: ['dry-ditch', 'frostline'], rows: [
         '.............',
         '.____...1111.',
         '._==_...1111.',

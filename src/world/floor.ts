@@ -447,6 +447,8 @@ export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan, outer?: 
  *  on floors 1 to 3, fewer on 4, and eight reach floor 5. Eleven leave each quarter of the trunk (the count must stay a
  *  multiple of four); which one ends where is shuffled per seed. */
 const ROOT_ENDS = [4, 8, 9, 8, 7, 8];
+const LAST_ROOTS_FLOOR = ROOT_ENDS.length - 1;
+const LAST_ROOTS_SHARE = 0.75;
 /** Half the footprint of the rooms of floors 0 to 5 round the tree's axis (7 cells of 15 × 9, less a margin):
  *  a root that ends outside it would never cross a room. */
 const ROOT_REACH_X = 49, ROOT_REACH_Z = 28;
@@ -1089,7 +1091,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     ].map(p => [p.x, p.z]);
     keep.push([Math.floor(spawn[0]), Math.floor(spawn[2])], ...nookFeet);
     if (hole) for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) keep.push([hole.x + dx, hole.z + dz]);
-    const eligible = rooms.filter(rm => (rm.type === 'normal' || rm.type === 'path') && !rm.presence && !fitted.get(rm.id % ROOM_ID_STRIDE)!.t.layers?.length);
+    const eligible = rooms.filter(rm => (k < LAST_ROOTS_FLOOR || hash3(k, rm.x0, rm.y0, rm.z0) < LAST_ROOTS_SHARE) && (rm.type === 'normal' || rm.type === 'path') && !rm.presence && !fitted.get(rm.id % ROOM_ID_STRIDE)!.t.layers?.length);
     for (const rm of rootsThroughRooms(w, eligible, doors, keep, rootCells)) markRoomDirty(w, rm);
   }
   // 4c. an extra station (issue #853): one roll per station floor, from its own fork, after every

@@ -72,7 +72,7 @@ describe('the character of each floor (#1383)', () => {
     }
   });
 
-  it('brings out nearly every room before one comes back, and none a fourth time', () => {
+  it('brings out nearly every room before one comes back, and none a third time', () => {
     for (let k = 1; k <= 9; k++) {
       let rooms = 0, layouts = 0;
       for (const run of runs) {
@@ -83,9 +83,9 @@ describe('the character of each floor (#1383)', () => {
           rooms++;
         }
         layouts += times.size;
-        expect(Math.max(...times.values()), `floor ${k}`).toBeLessThanOrEqual(3);
+        expect(Math.max(...times.values()), `floor ${k}`).toBeLessThanOrEqual(2);
       }
-      expect(layouts / rooms, `floor ${k}`).toBeGreaterThanOrEqual(0.78);
+      expect(layouts / rooms, `floor ${k}`).toBeGreaterThanOrEqual(0.92);
     }
   });
 
