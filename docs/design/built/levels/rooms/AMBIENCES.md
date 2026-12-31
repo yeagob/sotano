@@ -23,9 +23,9 @@ Measured on 16 runs, normal and path rooms:
 | Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|
 | Rooms in a run, average | 20.8 | 20.6 | 20.5 | 20.4 | 16.4 | 16.7 | 22.9 | 28.6 | 34.6 |
-| Different ones | 20.0 | 19.9 | 20.0 | 20.3 | 16.4 | 16.7 | 22.9 | 28.3 | 34.6 |
-| The floor's own rooms to draw from | 24 | 24 | 26 | 26 | 28 | 32 | 38 | 47 | 56 |
-| Rooms also seen in the run before | 82 % | 75 % | 74 % | 79 % | 66 % | 56 % | 62 % | 68 % | 54 % |
+| Different ones | 20.6 | 20.4 | 20.5 | 20.4 | 16.4 | 16.7 | 22.9 | 28.4 | 34.6 |
+| The floor's own rooms to draw from | 34 | 34 | 38 | 40 | 50 | 58 | 70 | 82 | 94 |
+| Rooms also seen in the run before | 61 % | 64 % | 59 % | 60 % | 53 % | 41 % | 39 % | 45 % | 38 % |
 
 ## Nooks
 
@@ -42,9 +42,10 @@ Checked by `tests/floor-character.test.ts`. A face is one visible side of a bloc
 | Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|
 | Faces before (generation 68) | 16,205 | 16,660 | 16,999 | 17,167 | 17,512 | 13,294 | 18,578 | 22,438 | 35,414 |
-| Faces now, with the rooms of every floor | 19,127 | 19,719 | 17,197 | 17,195 | 17,978 | 15,315 | 19,470 | 27,421 | 41,067 |
+| Faces now, with the rooms of every floor | 17,660 | 19,035 | 17,661 | 17,125 | 17,718 | 14,608 | 19,960 | 26,045 | 41,885 |
 | Limit | 20,200 | 20,800 | 21,200 | 21,400 | 21,900 | 16,600 | 23,200 | 28,000 | 44,200 |
 
+- One more room costs about 0.19 KB of compressed download, 1.9 KB of memory and 0.1 ms when the nine floors are built (on a PC). How many rooms exist does not change the frame cost; what each one shows does.
 - One room: 1,800 faces, or 2,700 when it takes more than two cells.
 - Details: 14 per room, one draw call per floor for all of them.
 - Measured in the browser from one corner of the same share of rooms (average of two seeds, before and now): floor 3, 563 and 657 draw calls, 124 and 143 thousand triangles; floor 7, 1,104 and 1,296 draw calls, 280 and 312 thousand triangles. The added cost is the larger rooms and what they hold.
