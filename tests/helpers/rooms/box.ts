@@ -1,4 +1,4 @@
-import { AIR, MATERIALS } from '../../../src/content/materials';
+import { AIR, MAT, MATERIALS, sameMaterial } from '../../../src/content/materials';
 import { ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemKind } from '../../../src/content/elements';
 import type { VoxelWorld } from '../../../src/world/world';
 
@@ -23,6 +23,13 @@ export class RoomBox {
   private static size(r: { w: number; d: number; height: number }) { return (r.w + 2 * SIDE) * (r.d + 2 * SIDE) * (r.height + BELOW + ABOVE); }
 
   clone(): RoomBox { return new RoomBox(this.w, this.d, this.height, this.open, this.blocks.slice(), this.elems.slice()); }
+
+  opened(): RoomBox | null {
+    const out = this.clone();
+    let any = false;
+    for (let i = 0; i < out.blocks.length; i++) if (sameMaterial(out.blocks[i], MAT.crate)) { out.blocks[i] = AIR; any = true; }
+    return any ? out : null;
+  }
 
   private index(x: number, y: number, z: number): number {
     if (x < -SIDE || z < -SIDE || y < -BELOW || x >= this.w + SIDE || z >= this.d + SIDE || y >= this.height + ABOVE) return -1;

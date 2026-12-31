@@ -68,7 +68,8 @@ export function checkRoom(sample: RoomSample, likeness: Likeness, fought = false
   const from = new Map(real.map(d => [d.side, walk.reach([d.spot])]));
   const crossings: string[] = [];
   let most = 0;
-  const short: Record<string, string[]> = {};
+  const short: Record<string, string[]> = {}, hard: Record<string, string[]> = {};
+  const opened = fought ? null : settled.opened(), openWalk = opened && new Explorer(opened);
   const all = new Set<string>();
   for (const seen of from.values()) for (const k of seen) all.add(k);
   for (const a of real) for (const b of real) {
@@ -76,11 +77,15 @@ export function checkRoom(sample: RoomSample, likeness: Likeness, fought = false
     const w = wayOut(settled, walk, from.get(a.side)!, (x, y, z) => x === b.spot.x && y === b.spot.y && z === b.spot.z);
     if (!w.ok) fails.push(`${a.side} to ${b.side}: ${w.reason}`);
     else if (w.reason) (short[a.side] ??= []).push(`${b.side} ${w.reason}`);
+    const start = openWalk?.spots.get(spotKey(a.spot));
+    if (!start || !openWalk!.reach([start]).has(spotKey(b.spot))) (hard[a.side] ??= []).push(b.side);
     crossings.push(`${a.side}>${b.side}:${w.ok ? w.blocks || 'dig' : '-'}`);
     most = Math.max(most, w.blocks);
   }
 
   for (const [side, ways] of Object.entries(short)) notes.push(`from ${side} the room has too little to build with: ${ways.join(', ')}`);
+
+  if (!fought) for (const [side, to] of Object.entries(hard)) notes.push(`no peaceful way from ${side} to ${to.join(', ')}`);
 
   const [cx, cz] = centreOf(t), centre = walk.column(cx, cz)[0];
   if (centre) for (const k of walk.reach([centre])) all.add(k);
