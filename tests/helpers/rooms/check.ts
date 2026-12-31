@@ -50,13 +50,16 @@ function wayOut(box: RoomBox, walk: Explorer, reached: ReadonlySet<string>, goal
 
 function place(key: string): string { const [x, y, z] = key.split(','); return `${x},${z} h${y}`; }
 
-export function checkRoom(sample: RoomSample, likeness: Likeness): RoomReport {
+export function checkRoom(sample: RoomSample, likeness: Likeness, fought = false): RoomReport {
   const { template, room, carved, settled } = sample;
   const fails: string[] = [], notes: string[] = [];
   const t = flipped(template, room.flipX, room.flipZ);
   const walk = new Explorer(settled);
-  const doors = Object.entries(doorApproach(t)).map(([side, tiles]) => ({ side, spot: walk.spots.get(`${tiles![1][0]},0,${tiles![1][1]}`) }));
-  for (const d of doors) if (!d.spot) fails.push(`door ${d.side}: nobody can stand in front of it`);
+  const doors = Object.entries(doorApproach(t)).map(([side, tiles]) => {
+    const [x, z] = tiles![1], spot = walk.spots.get(`${x},0,${z}`);
+    return { side, spot: spot ?? (fought ? walk.column(x, z)[0] : undefined) };
+  });
+  for (const d of doors) if (!d.spot) (fought ? notes : fails).push(`door ${d.side}: nobody can stand in front of it`);
   const real = doors.filter((d): d is { side: string; spot: Spot } => !!d.spot);
 
   const settledBy = settled.changes(carved);
@@ -102,7 +105,7 @@ export function checkRoom(sample: RoomSample, likeness: Likeness): RoomReport {
   }
 
   const nooks: string[] = [];
-  for (const [c, r, h] of template.nooks ?? []) {
+  for (const [c, r, h] of fought ? [] : template.nooks ?? []) {
     const x = room.flipX ? room.w - 1 - c : c, z = room.flipZ ? room.d - 1 - r : r;
     const taken = settled.solid(x, h, z);
     const there: Goal = (a, b, e) => taken ? Math.abs(a - x) + Math.abs(e - z) <= 1 && Math.abs(b - h) <= 1 : a === x && b === h && e === z;
