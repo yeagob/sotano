@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENEMY_BUDGET } from '../src/content/enemies';
+import { onFloor } from '../src/content/floors';
 import { GENERATION_ITEMS as ITEMS, branchMobilityItems, rapportTierItems } from '../src/content/items';
 import { ROOM_TEMPLATES, TUTORIAL_CELLS, validateTemplate } from '../src/content/rooms';
 import { ALL_TABLES } from '../src/content/tables';
@@ -148,7 +149,7 @@ describe('variety', () => {
     const smallBosses = BOSSES.some(b => b.smallRoom);
     // the easy Roots' rooms are carved only from page 2 on (EASY-LAYOUT §7): the default layout never draws them
     const easyOnly = new Set(Object.values(TUTORIAL_CELLS).map(c => c.easy).filter(Boolean));
-    for (const t of ROOM_TEMPLATES.filter(q => (!q.floors || q.floors[0] <= 1) && (smallBosses || !smallBossRoom(q)) && !easyOnly.has(q.id))) expect(templates.get(t.id) ?? 0, `template ${t.id} never used`).toBeGreaterThan(0);
+    for (const t of ROOM_TEMPLATES.filter(q => (q.floors?.[1] === 0 || onFloor(q, 1)) && (smallBosses || !smallBossRoom(q)) && !easyOnly.has(q.id))) expect(templates.get(t.id) ?? 0, `template ${t.id} never used`).toBeGreaterThan(0);
     for (const m of ['sparse', 'normal', 'cluttered']) expect(moods.get(m) ?? 0).toBeGreaterThan(0);
     // no single item dominates the pedestals
     const total = [...items.values()].reduce((a, b) => a + b, 0);
