@@ -225,7 +225,7 @@ export class ChunkRenderer {
       const v = (this.version[layer].get(key) ?? 0) + 1;
       this.version[layer].set(key, v);
       const req: MeshRequest = {
-        key, version: v, layer, size: CHUNK,
+        key, version: v, layer, size: CHUNK, look: (globalThis as { __look?: object }).__look,
         padded: this.world.paddedChunk(cx, cy, cz), elem: this.world.paddedChunk(cx, cy, cz, true),
       };
       if (this.worker) {

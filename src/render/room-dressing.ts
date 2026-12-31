@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { pal, palCss, type PalToken } from '../content/palette';
+import { trialMeshes } from './trial-scenery';
 import { templeSeal } from './temple-seal';
 import { LIGHT_BASE, LIGHT_REACH, stepLight } from './light-steps';
 import type { Polarity } from '../combat/polarity';
@@ -385,6 +386,14 @@ export class RoomDressing {
       this.light?.attach(material);
       props = new AmbienceProps(places, world, material);
       group.add(props.mesh);
+    }
+    if (floor > 0) for (const [name, geometry] of Object.entries(trialMeshes(floor, rooms, world))) {
+      const material = solidMaterial();
+      this.light?.attach(material);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.name = `trial-${name}`;
+      mesh.visible = false;
+      group.add(mesh);
     }
     this.group.add(group);
     this.floors.set(floor, { group, seal, props, lamps, wicks, world });

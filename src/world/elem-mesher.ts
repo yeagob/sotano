@@ -100,7 +100,7 @@ export function meshElements(blocks: Uint8Array, elem: Uint8Array, size: number)
   };
 }
 
-export function meshLayer({ key, version, layer, padded, elem, size }: MeshRequest) {
-  const m = layer === 'blocks' ? { ...meshChunk(padded, size, elem), groups: null } : meshElements(padded, elem, size);
+export function meshLayer({ key, version, layer, padded, elem, size, look }: MeshRequest) {
+  const m = layer === 'blocks' ? { ...meshChunk(padded, size, elem, look, key.split(',').map(q => Number(q) * size)), groups: null } : meshElements(padded, elem, size);
   return { key, version, layer, ...m };
 }
