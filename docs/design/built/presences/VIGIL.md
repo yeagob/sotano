@@ -4,11 +4,11 @@ Up: [built presences](README.md) · Its story and its words: [the dream of awake
 
 Morfeo in Spanish, `vigil` in the code. The guide of the opening, and only of the opening: a small keeper of dreams in a robe made of a patched blanket, with a flame for a face. It is the night light of the bedroom, awake inside the dream. The owner chose [the keeper](vigil/keeper.webp) on 2026-12-28, in place of [the little house](vigil/lantern.webp) chosen the day before; [the candlestick](vigil/candlestick.webp) was the third look (issue [#1286](https://github.com/yeagob/sotano/issues/1286)). The name answers the wink at Morpheus he asked for.
 
-He is not in the game itself (owner, 2026-12-28): after the opening he goes down the hole and does not come back. His cards, his lines on later runs, his answers to intentions and the lap of the house he offered were built and taken out the same day. The chalk arrows point the way instead ([HOME](../levels/roots/HOME.md)).
+After the opening the guide normally stays away. Since #1380 he reappears once, just after the first actual toll payment of a profile, in front of the player with a short Presence card; the simulation holds until the card is read, and the guide leaves. His cards, his lines on later runs, his answers to intentions and the lap of the house he offered were built and taken out the same day. The chalk arrows point the way instead ([HOME](../levels/roots/HOME.md)).
 
 ## Where it wakes
 
-In the start room, on the stump beside the south door, at x 4.4, z 6.5 of the room and 0.54 blocks above the floor (`VIGIL_STUMP`), facing the spawn. If that cell is taken it wakes on the nearest free one. It is a figure of the cinematic, not a being of the run: nothing collides with it, and no save knows it. In play the stump is empty.
+In the start room, on the stump beside the south door, at x 4.4, z 6.5 of the room and 0.54 blocks above the floor (`VIGIL_STUMP`), facing the spawn. If that cell is taken it wakes on the nearest free one. It is a figure of the cinematic, not a being of the run: nothing collides with it, and no save knows it. In play the stump is empty. The toll reappearance is a separate transient, non-colliding figure, not a run being.
 
 ## The guided walk of the opening
 

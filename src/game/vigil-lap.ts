@@ -78,7 +78,7 @@ export class VigilLap {
   private words = Infinity;
   private dark = false;
 
-  constructor(route: readonly Spot[], private readonly floor: number, private readonly from: Pose, private readonly seat: Spot, private readonly still: boolean, private readonly to: Pose = from, private readonly seatY = 0.4) {
+  constructor(route: readonly Spot[], private readonly floor: number, private readonly from: Pose, private readonly seat: Spot, private readonly still: boolean, private readonly to: Pose = from, private readonly seatY = 0.4, private readonly thresholdOpen = true) {
     this.path = softened(route);
     for (let i = 1; i < this.path.length; i++) {
       this.run.push(this.run[i - 1] + Math.hypot(this.path[i][0] - this.path[i - 1][0], this.path[i][1] - this.path[i - 1][1]));
@@ -150,7 +150,7 @@ export class VigilLap {
 
   get flame(): { x: number; y: number; z: number; face: number } {
     const out = this.flight;
-    return { ...out, y: out.y - SINK_DEPTH * this.lost };
+    return { ...out, y: out.y - (this.thresholdOpen ? SINK_DEPTH : 0) * this.lost };
   }
 
   private get flight(): { x: number; y: number; z: number; face: number } {

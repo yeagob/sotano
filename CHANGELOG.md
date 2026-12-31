@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.7.5 · 2026-12-31](#075--2026-12-31)
 - [0.7.4 · 2026-12-30](#074--2026-12-30)
 - [0.7.3 · 2026-12-30](#073--2026-12-30)
 - [0.7.2 · 2026-12-30](#072--2026-12-30)
@@ -83,6 +84,20 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.7.5 · 2026-12-31
+
+### #1380 — A clearer first journey
+
+- The opening can be skipped only after the bedroom door closes (src/game/dream-intro.ts).
+- The tutorial was changed.
+- The way down's first offering and the home’s guided route are restored (src/game/game.ts).
+
+Issue: https://github.com/yeagob/sotano/issues/1380
+
+#### Deployment notes
+
+No deployment action required. The new guidance applies only to newly started runs; older saved runs retain their open threshold. No generation change.
 
 ## 0.7.4 · 2026-12-30
 
