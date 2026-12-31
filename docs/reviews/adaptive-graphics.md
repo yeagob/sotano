@@ -2,7 +2,7 @@
 
 Up to [Reviews](README.md) · [Engineering proposal](../architecture/ADAPTIVE-GRAPHICS.md) · [Player decision](../design/not-built/feel/ADAPTIVE-GRAPHICS.md)
 
-**Status: QA only** · [#1341](https://github.com/yeagob/sotano/issues/1341) · Baseline `1f39e1f8efd6f3a18869eb0d3689250a390017d9`. The following rulings apply to the plan only. Santiago approved the V2 trial. Physical-device validation remains pending.
+**Status: on for every player since 2026-12-31** · [#1341](https://github.com/yeagob/sotano/issues/1341) · Baseline `1f39e1f8efd6f3a18869eb0d3689250a390017d9`. The following rulings apply to the plan only. Physical-device validation remains pending.
 
 ## Implementation review
 

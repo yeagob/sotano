@@ -142,12 +142,12 @@ describe('adaptive graphics preferences', () => {
   });
 
   async function qaSettings() {
-    vi.stubGlobal('location', { search: '?test&quality=qa' });
+    vi.stubGlobal('location', { search: '' });
     vi.resetModules();
     return import('../src/game/settings');
   }
 
-  it('defaults to Auto and Full only in QA and migrates old records without a write', async () => {
+  it('defaults to Auto and Full in the browser and migrates old records without a write', async () => {
     const qa = await qaSettings();
     for (const raw of [null, JSON.stringify({ v: 1, fov: 85 })]) {
       const store = memory(raw);
@@ -157,7 +157,7 @@ describe('adaptive graphics preferences', () => {
     }
   });
 
-  it('preserves manual quality and absent brightness across unrelated edits inside and outside QA', async () => {
+  it('preserves manual quality and absent brightness across unrelated edits with the controller on and off', async () => {
     const qa = await qaSettings();
     const store = memory();
     for (const graphicsProfile of [0, 1, 2, 3]) {

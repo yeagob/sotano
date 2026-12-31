@@ -25,7 +25,7 @@ World visibility, the camera frustum and a 20-block reach discount emitters befo
 
 ## Adaptive controller integration contract
 
-This integration worktree ports the draft at `056b406eb51ecc290b67abda1f2684182e30cbd6` on top of the isolated particle branch. Only the existing `?test&quality=qa` entry enables adaptive settings. Leaving the gate off retains Full desktop / Balanced touch defaults rather than consulting the QA selector. `decor=off` also leaves particle quality at those defaults.
+This integration worktree ports the draft at `056b406eb51ecc290b67abda1f2684182e30cbd6` on top of the isolated particle branch. Since 2026-12-31 the controller runs for every player. Without it (`?quality=off`) the defaults are Full on desktop and Balanced on touch, and on touch the controller never goes above Balanced. `decor=off` also leaves particle quality at those defaults.
 
 `Game` connects `Particles.setCosmeticRung(decor)` to the last argument of the `QualityAdapter` report callback. That is the **applied** decorative rung, including trials, rollback, observe mode and fail-safe. It is not the saved choice (`policy.ceiling`), a pixel scale or a raw FPS average. The callback preserves the HUD and the pool constructor is synchronized without assuming it already exists.
 

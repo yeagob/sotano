@@ -2,13 +2,17 @@
 
 Up to [Architecture](README.md) · [Player decision and rollout](../design/not-built/feel/ADAPTIVE-GRAPHICS.md) · [Review](../reviews/adaptive-graphics.md)
 
-**Status: QA only** · [#1341](https://github.com/yeagob/sotano/issues/1341) · Production behavior is unchanged. The approved thresholds are trial parameters.
+**Status: on for every player** · [#1341](https://github.com/yeagob/sotano/issues/1341) · Santiago approved it on 2026-12-31 for 0.7.6, before any measurement on a physical device. The thresholds are still trial parameters.
 
 [V1 at 13b5873](https://github.com/yeagob/sotano/blob/13b5873b86d93192e0bf260c2d177eaf3d5e9d50/docs/architecture/ADAPTIVE-GRAPHICS.md) remains the scale-only comparator. V2 adds independent pixel, decorative and CPU work controls. The [approved proposal](https://github.com/yeagob/sotano/blob/035e89aaad407d3b43806bc67dc7939debedcbe5/docs/architecture/ADAPTIVE-GRAPHICS.md) preserves the original targets.
 
 ## QA implementation and evidence
 
-Santiago approved the V2 trial on December 29. The implementation is restricted to `?test&quality=qa`. See [the test bench](../testing/TEST-BENCH.md#adaptive-graphics) for switches and the [acceptance gates](../design/not-built/feel/ADAPTIVE-GRAPHICS.md#evidence-required-before-shipping). Everything below **Baseline audit** records the original audit and design targets. The following describes what is running.
+The controller runs on every ordinary entry (`qualityOn` in `src/render/quality-flags.ts`). It stays out of the sandbox, lab, gallery, Ego test and sky debug starts, out of `?quality=off`, and out of automated browsers that do not pass a `quality` parameter, so captures keep full detail. Chest batching and partial uploads still need `?test&quality=qa`: they change the drawing path for everyone and have no device measurement.
+
+**Adornments.** `src/render/adornments.ts` holds the distance at which each decorative level draws the trunk and castle trims (56, 40, 24, none), the castle furnishings (26, 18, 10, none) and the room props and carvings (34, 20, 8 and only the current room). Full is the look before the controller. The policy takes a step only when it removes at least 5 % of the triangles or four draw calls, tries it before resolution when it removes at least 10 %, and compares scenes without counting the adornments, so removing them is not read as a different view. None of them collides or gives light. On touch the shared particle allowance never rises above its earlier Balanced level.
+
+The first trial was approved on December 29. See [the test bench](../testing/TEST-BENCH.md#adaptive-graphics) for switches and the [acceptance gates](../design/not-built/feel/ADAPTIVE-GRAPHICS.md#evidence-required-before-shipping). Everything below **Baseline audit** records the original audit and design targets. The following describes what is running.
 
 - `src/entry.ts` observes opportunities during existing waits, marks module, atlas, world and first frame and tears down on failure or handoff. `src/main.ts` times raw rAF intervals separately from clamped gameplay time. `FrameWindow` holds at most 1,024 intervals and uses nearest ranks once per window. It keeps the real worst frame, charges at most 250 ms per interval to the valid second and needs six samples. There is no synthetic benchmark.
 - `QualityAdapter` pairs an interval with the previous frame's CPU-side work, selected nested presentation work, submission wall time and world plus hands counters. The measures are proxies. Submission may include waits. The controller has no GPU timer or simulation access. Busy or covered dream frames are reported as `dreamLoading`, separate from settled world frames in `dream`. Loading and covered views cannot establish a play benefit. An uncovered intro or title can suggest one step. The first safe play comparison tests both the cheaper setting and the selected ceiling. Neither a slow download nor a missing intro implies slow rendering.

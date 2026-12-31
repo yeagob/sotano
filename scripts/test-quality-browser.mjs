@@ -12,15 +12,16 @@ if (!process.env.ROOTS_DIST) await server?.listen();
 const base = process.env.ROOTS_URL || server.resolvedUrls.local[0];
 const seed = 'S2AA-AABL';
 try {
-  for (const mode of process.argv.length > 2 ? process.argv.slice(2) : ['normal', 'desktop', 'touch', 'dream']) {
+  for (const mode of process.argv.length > 2 ? process.argv.slice(2) : ['normal', 'off', 'desktop', 'touch', 'dream']) {
     const touch = mode === 'touch';
     const dream = mode === 'dream';
-    const qa = mode !== 'normal';
-    const url = base + '?seed=' + seed + (dream ? '&dream' : '') + (qa ? '&test&quality=qa' : '') + (touch ? '&lang=es' : '&lang=en');
+    const on = mode !== 'off';
+    const entry = mode === 'off' ? '&quality=off' : mode === 'normal' ? '&quality=on' : '&test&quality=qa';
+    const url = base + '?seed=' + seed + (dream ? '&dream' : '') + entry + (touch ? '&lang=es' : '&lang=en');
     const rec = await startRecording(browser, {
       feature: 'adaptive-graphics', issue: 1341, slug: mode, url, seed,
       title: 'Graphics controls ' + mode, description: 'Real title, Graphics, profile and entry checks',
-      designDoc: 'docs/design/not-built/feel/ADAPTIVE-GRAPHICS.md',
+      designDoc: 'docs/architecture/ADAPTIVE-GRAPHICS.md',
       viewport: dream ? { width: 640, height: 400 } : touch ? { width: 844, height: 390 } : { width: 1024, height: 640 },
       context: { locale: touch ? 'es-ES' : 'en-US', hasTouch: touch, isMobile: touch, deviceScaleFactor: 1, reducedMotion: 'reduce' },
     });
@@ -52,9 +53,9 @@ try {
       } else {
         await press('[data-page-link="options"]');
         await press('[data-page-link="graphics"]');
-        assert.equal(await page.locator('#quality-controls').isVisible(), qa);
-        assert.equal(await page.evaluate(() => !!window.S.quality), qa);
-        if (qa) {
+        assert.equal(await page.locator('#quality-controls').isVisible(), on);
+        assert.equal(await page.evaluate(() => !!window.S.quality), on);
+        if (on) {
           assert.equal(await page.locator('#quality-auto').getAttribute('aria-checked'), 'true');
           await press('#quality-auto');
           assert.equal(await page.locator('#quality-auto').getAttribute('aria-checked'), 'false');
@@ -93,7 +94,7 @@ try {
       }
       await press('#play');
       await page.waitForFunction(() => window.S.game.input.playing);
-      if (qa) {
+      if (on) {
         await page.waitForFunction(() => window.S.quality.windows.play, undefined, { timeout: 90000 });
         console.log(await page.evaluate(() => window.S.quality.windows));
       }

@@ -275,3 +275,56 @@ it('offers a reversible indoor decor trial only when the shared pool can actuall
   expect(crowded.decor).toBe(0);
   expect(crowded.reason).toBe('no benefit');
 });
+
+const adorned = { triangles: [60000, 40000, 20000, 0], draws: [0, 0, 0, 0] };
+
+it('reduces heavy adornments before resolution and gives them back when play is smooth', () => {
+  const p = fresh();
+  p.adornmentPressure(adorned, 100000);
+  play(p, 2, 30);
+  expect([p.pixels, p.decor]).toEqual([0, 1]);
+  play(p, 2, 17);
+  expect(p.reason).toBe('confirmed');
+  play(p, 15, 17);
+  expect([p.pixels, p.decor]).toEqual([0, 0]);
+});
+
+it('never touches adornments while play is healthy and skips the ones that weigh nothing', () => {
+  const healthy = fresh();
+  healthy.adornmentPressure(adorned, 100000);
+  play(healthy, 60, 1000 / 60);
+  expect([healthy.pixels, healthy.decor, healthy.changes]).toEqual([0, 0, 0]);
+  const light = fresh();
+  light.adornmentPressure({ triangles: [900, 600, 300, 0], draws: [1, 1, 1, 0] }, 100000);
+  play(light, 2, 30);
+  expect([light.pixels, light.decor]).toEqual([1, 0]);
+});
+
+it('compares the scene without its adornments, so removing them still counts as the same view', () => {
+  const gl = { drawingBufferWidth: 1000, drawingBufferHeight: 600, isContextLost: () => false };
+  const a = new QualityAdapter({ getContext: () => gl, setDrawingBufferSize: vi.fn() } as unknown as WebGLRenderer, vi.fn(), false);
+  a.resize(1000, 600, 1);
+  const frames = (n: number, ms: (decor: number) => number) => {
+    for (let i = 0; i < n; i++) {
+      a.begin();
+      a.prepare('play', 0);
+      a.rendered = true;
+      a.draws = 50;
+      a.triangles = 100000 + adorned.triangles[a.decor]!;
+      a.observeAdornments(adorned, 0, adorned.triangles[a.decor]!);
+      a.end(ms(a.decor), 4, 3);
+    }
+  };
+  frames(400, () => 1000 / 60);
+  expect([a.decor, a.percent]).toEqual([0, 100]);
+  frames(260, decor => decor ? 17 : 30);
+  expect([a.decor, a.percent, a.policy.reason]).toEqual([1, 100, 'confirmed']);
+});
+
+it('keeps the touch particle allowance as the lightest starting point', () => {
+  const p = fresh();
+  p.cosmeticFloor = 1;
+  p.cosmeticPressure(200, 0, 1020);
+  play(p, 2, 28);
+  expect([p.pixels, p.decor]).toEqual([1, 0]);
+});

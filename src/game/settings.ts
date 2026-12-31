@@ -1,6 +1,6 @@
 import type { PerspectiveCamera } from 'three';
 import { localStore, type MetaStore } from './meta';
-import { qualityQA } from '../render/quality-flags';
+import { qualityOn } from '../render/quality-flags';
 import { BRIGHTNESS_DESKTOP, BRIGHTNESS_STEP, BRIGHTNESS_TOUCH, clampBrightness } from '../render/brightness';
 
 export const FOV_MIN = 70;
@@ -102,7 +102,7 @@ export function loadSettings(store: MetaStore = settingsStore): Settings {
   const fallback = (): Settings => ({
     v: 1, fov: FOV_DEFAULT, pickupPreview: true,
     practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT, torchLight: LIGHT_DEFAULT, objectLight: LIGHT_DEFAULT,
-    ...(qualityQA && { adaptiveQuality: true, graphicsProfile: 0 }),
+    ...(qualityOn && { adaptiveQuality: true, graphicsProfile: 0 }),
   });
   try {
     const raw = store.read();
@@ -123,7 +123,7 @@ export function loadSettings(store: MetaStore = settingsStore): Settings {
     if (typeof o.brightness === 'number' && Number.isFinite(o.brightness)) out.brightness = clampBrightness(o.brightness);
     if (typeof o.autoJump === 'boolean') out.autoJump = o.autoJump;
     if (typeof o.lookSpeed === 'number' && Number.isFinite(o.lookSpeed)) out.lookSpeed = clampLookSpeed(o.lookSpeed);
-    if (qualityQA) {
+    if (qualityOn) {
       out.adaptiveQuality = o.adaptiveQuality !== false;
       out.graphicsProfile = qualityProfile(o.graphicsProfile);
     }
@@ -150,7 +150,7 @@ export function saveSettings(s: Settings, store: MetaStore = settingsStore): voi
     if (typeof s.brightness === 'number') record.brightness = clampBrightness(s.brightness);
     if (typeof s.autoJump === 'boolean') record.autoJump = s.autoJump;
     if (typeof s.lookSpeed === 'number') record.lookSpeed = clampLookSpeed(s.lookSpeed);
-    if (qualityQA) {
+    if (qualityOn) {
       record.adaptiveQuality = (s.adaptiveQuality ?? previous?.adaptiveQuality) !== false;
       record.graphicsProfile = qualityProfile(s.graphicsProfile ?? previous?.graphicsProfile);
     } else {

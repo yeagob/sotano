@@ -4,7 +4,8 @@ import { FLOOR_DESIGNS, isCarved } from '../src/content/floors';
 import { MAT, MATERIALS } from '../src/content/materials';
 import { ATLAS_COLS, ATLAS_ROWS, tileFor } from '../src/content/tiles';
 import { frameTile, FRAME_STONE, TILE_FRAME0, VARIANTS, VARIED, variantTile, wornFloor, type Wear } from '../src/content/tile-variants';
-import { AmbienceProps, PROP_SIGHT, planProps, PROP_TRIANGLES, planted } from '../src/render/ambience-props';
+import { PROP_SIGHTS } from '../src/render/adornments';
+import { AmbienceProps, planProps, PROP_TRIANGLES, planted } from '../src/render/ambience-props';
 import { carve, MAX_CARVED_TRIANGLES } from '../src/render/carvings';
 import { meshChunk } from '../src/world/mesher';
 import { buildRun } from './helpers';
@@ -102,7 +103,7 @@ describe('richer rooms (#1433)', () => {
     const world = { solid: () => held, elemAt: () => 0 }, room = { x0: 0, y0: 0, z0: 0, w: 10, d: 10, height: 5 };
     const { geometry, parts } = planted([{ kind: 'rubble', x: 5, y: 0, z: 5, drop: 0.2, tones: ['mat.stone.dark', 'mat.stone.base', 'mat.stone.hi'], supports: [[5, -1, 5]] }]);
     const props = new AmbienceProps(room, geometry, parts, world, new THREE.MeshBasicMaterial());
-    props.update(1, { x: 10 + PROP_SIGHT + 1, y: 1, z: 5 });
+    props.update(1, { x: 10 + PROP_SIGHTS[0] + 1, y: 1, z: 5 });
     expect(props.mesh.visible).toBe(false);
     held = false;
     props.update(1, { x: 20, y: 1, z: 5 });
