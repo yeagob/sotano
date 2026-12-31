@@ -7,6 +7,10 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.7.5 · 2026-12-31](#075--2026-12-31)
+- [0.7.4 · 2026-12-30](#074--2026-12-30)
+- [0.7.3 · 2026-12-30](#073--2026-12-30)
+- [0.7.2 · 2026-12-30](#072--2026-12-30)
 - [0.7.1 · 2026-12-29](#071--2026-12-29)
 - [0.7.0 · 2026-12-28](#070--2026-12-28)
 - [0.6.1 · 2026-12-27](#061--2026-12-27)
@@ -80,6 +84,250 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.7.5 · 2026-12-31
+
+### #1380 — A clearer first journey
+
+- The opening can be skipped only after the bedroom door closes (src/game/dream-intro.ts).
+- The tutorial was changed.
+- The way down's first offering and the home’s guided route are restored (src/game/game.ts).
+
+Issue: https://github.com/yeagob/sotano/issues/1380
+
+#### Deployment notes
+
+No deployment action required. The new guidance applies only to newly started runs; older saved runs retain their open threshold. No generation change.
+
+## 0.7.4 · 2026-12-30
+
+### #1378 — Beings of Imagination stay alive while crystallising
+
+- **Living Prisma (src/render/transcendence.ts)**: all thirteen beings keep their original motion and expressions while evolving or reverting, with progressive white stars in the shared cosmetic pool. Their fourth-hit golden transcendence stays the same.
+
+Issue: https://github.com/yeagob/sotano/issues/1378
+
+#### Deployment notes
+
+Visual only. No generation or save-format change. No deployment action required.
+
+### #1376 — Shared cosmetic particle budget
+
+- Prisma and soft creature particles share a reusable, adjustable drawing budget while impact and heart feedback keep their existing capacity.
+
+#### Deployment notes
+
+- No world-generation, gameplay or save changes.
+- The adaptive-controller connection remains gated by the separate quality trial and physical-device approval.
+
+### #1375 — Projections and bosses crystallise with positive intentions
+
+- **Prisma (src/content/prisma, src/render/prisma-conversion.ts)**: 40 projections and 14 bosses gradually gain crystalline facets, joyful eyes and sparks in proportion to conversion; damage reverses the appearance. The original animation and fight remain intact.
+- **Ascent (src/render/companion-view.ts)**: befriended projections and bosses appear in their joyful full Prisma forms, without changing the procession or the deities.
+
+Issue: https://github.com/yeagob/sotano/issues/1375
+
+#### Deployment notes
+
+Visual only. No world-generation or save-format change. Physical device performance and owner visual approval required before merge.
+
+### #1373 — Celebrate the awakening
+
+- **Ending (src/game/illumination-finale.ts)**: the first earned achievement and its unlocked practice are revealed before returning to the menu.
+- **New run (src/game/game.ts)**: the unlocked practice arrives as a one-time starting gift; existing unlocked profiles can claim it too.
+
+Issue: https://github.com/yeagob/sotano/issues/1373
+
+#### Deployment notes
+
+No deployment action required. No generation or save-schema version changes; existing profiles remain readable.
+
+### #1367 — A working kitchen in the Roots home
+
+- **Kitchen and meal (src/world/floor.ts)**: the home has a working cooking range and one prepared meal, without reducing mastery rewards.
+
+Issue: https://github.com/yeagob/sotano/issues/1367
+
+#### Deployment notes
+
+Candidate generation 68 changes the generated home. Coordinate one generation with the room redesign and review branch reservations. Before release, announce that older runs wake at the tree foot with supported belongings retained and the world rebuilt.
+
+### #1341 — Test adaptive graphics and manual profiles
+
+- **Graphics in QA (src/game/hud.ts)** lets testers choose Auto or a fixed profile in English and Spanish. Auto checks whether a change helps during play and restores the previous setting when it fails.
+- **Rendering in QA (src/render/quality-flags.ts)** can batch chest shells and upload just the active parts of instance buffers. Regular play keeps its existing rendering path.
+
+Issue: https://github.com/yeagob/sotano/issues/1341
+
+#### Deployment notes
+
+No deployment action required. QA only via `?test&quality=qa`. No save or world format changes.
+
+## 0.7.3 · 2026-12-30
+
+### #1370 — Boss victories and legendary rewards are saved promptly
+
+- **Victories and legendary rewards (src/game/game.ts)**: completed bosses and guardians, the gifts of deities, castles, and the great tree's branches, hall and crown now request a critical checkpoint. A claimed reward does not return on Continue.
+- **Immediate refresh (src/save/run-autosave.ts)**: critical checkpoints keep a bounded recovery copy during asynchronous storage writes, without replacing incomplete combat state. The sky's completed deity checkpoints can restore at a safe landing.
+
+Issue: https://github.com/yeagob/sotano/issues/1370
+
+#### Deployment notes
+
+No world-generation change. Compatible saves remain readable. The bounded recovery journal is removed after a verified durable write, run replacement or death. If storage is unavailable or full, save attempts are retried; do not report success until confirmed.
+
+### #1369 — Understand spirit on reaching the sky
+
+- **Sky arrival (src/i18n/locales/sky/core.en.ts)**: the bilingual notice explains the return home, loss of unprotected practices and recharge in the Roots, with additional reading time.
+
+Issue: https://github.com/yeagob/sotano/issues/1369
+
+#### Deployment notes
+
+No deployment action required. Existing saves and generation remain compatible.
+
+### #1368 — A potion awaits in the first laboratory
+
+- **Laboratory gifts (src/game/laboratory-gift.ts)**: the first underground laboratory offers a prepared potion; later stations have a 10% chance. Gifts do not spend a brew or reappear on return.
+
+Issue: https://github.com/yeagob/sotano/issues/1368
+
+#### Deployment notes
+
+No deployment action required. Existing saves and generation remain compatible.
+
+## 0.7.2 · 2026-12-30
+
+### #1362 — Reachable brewed potions
+
+- **Alembic output (src/game/alembic-output.ts)**: freshly brewed flasks hop out beside the station onto clear ground, ready to collect without climbing on the alembic. A blocked output keeps ingredients and brewing uses.
+
+Issue: https://github.com/yeagob/sotano/issues/1362
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1360 — Clearer alembic feedback
+
+- **Ingredient capacity (src/i18n/locales/en.ts)**: the current ingredient count explicitly labels the maximum rather than appearing to require three ingredients.
+- The tutorial was changed.
+
+Issue: https://github.com/yeagob/sotano/issues/1360
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1359 — Spirit returns only at the Roots
+
+- **Refill only at home (src/game/game.ts)**: the crown, surface and other places no longer authorize spirit recovery; a genuine depleted arrival inside the Roots restores the reserve with a brief luminous ring, motes and a restoration message.
+- **Zero spirit (src/sky/laws/spirit.ts)**: a depleted saved run entering the sky still returns to the Roots once, not repeatedly. Forced returns now guarantee the loss of half the eligible practices, preserving the existing total penalty and protected gifts, and clearly report the actual loss only upon arrival.
+
+Issue: https://github.com/yeagob/sotano/issues/1359
+
+#### Deployment notes
+
+No deployment action required. Existing saves and generation remain compatible.
+
+### #1358 — Control airborne Irimi
+
+- **Irimi (src/entities/player.ts)**: hold the initiating direction to keep the fast airborne travel; release it or change direction to return to normal movement before landing, on keyboard, gamepad and mobile.
+
+Issue: https://github.com/yeagob/sotano/issues/1358
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1357 — Deity alliance scales with positive intention force
+
+- The panda, koala, elephant, lion and horse alliance targets are 3600, 7200, 14400, 28800 and 57600. A warm positive intention adds its effective force instead of a fixed contact; force 15 preserves the former baseline and force 30 doubles progress. Negative shields, guards, minion conversion thresholds and beam repeat suppression remain unchanged.
+- Positive explosions add 300 alliance force per deity; Gentled horse doubles progress once and allied helpers add 15 per help with equivalent total caps. The alliance bar shows the new units in English and Spanish. Saved completed alliances remain complete.
+
+#### Deployment notes
+
+No deployment or save migration required. Partial alliance was not persisted; existing completed alliances retain their victories.
+
+### #1356 — Walkable Elephant sanctuary exit
+
+- After befriending the Elephant, a clear inner staircase connects the mesa to the existing cloud ascent.
+- The new exit also appears when continuing a run in which the Elephant was already befriended.
+
+#### Deployment notes
+
+Post-victory layout only. No generation bump, save migration or reward change.
+
+### #1355 — Face-to-face guardian victories
+
+- **One conversation (src/game/game.ts)**: a defeated guardian faces the player, speaks without a duplicate victory toast and departs before control returns. Achievement notices remain earned and appear at a calm moment.
+- **Clear guardian poses (src/sky/creatures/victory-pose.ts)**: the guardian checks its model's size against the actual island blocks before speaking and settling.
+
+Issue: https://github.com/yeagob/sotano/issues/1355
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1352 — Transmit Your Energy: controlled charge and impact
+
+- **Four charge hits, then a normal action (src/game/game.ts)**: the fifth negative intention breaks the cube; the fifth positive intention discharges and places it when there is room.
+- **Fast deliberate impacts only (src/physics/rapport-charge.ts)**: fully charged cubes no longer explode from a small fall, gentle kick or glancing contact.
+
+Issue: https://github.com/yeagob/sotano/issues/1352
+
+#### Deployment notes
+
+No deployment action required. No world generation change. Old maximum carried charges are safely promoted to stage four. New saves distinguish the previous maximum from the new third stage; a save carrying a stage-four block cannot be resumed by 0.7.1 if rolled back.
+
+### #1351 — Limit Affirmation's copying rate
+
+- **Affirmation (src/game/game.ts)**: a successful copy now waits one second of gameplay before another; blocked attempts spend no cooldown and all weapons share the limit. The effect text is shorter.
+
+Issue: https://github.com/yeagob/sotano/issues/1351
+
+#### Deployment notes
+
+No deployment action required. Existing saves without the optional cooldown field resume ready; no generation or save-version change.
+
+### #1350 — Opening crates peacefully
+
+- **Crates (src/game/game.ts)**: positive intentions now open crates at the same hit threshold as negative intentions, lifting the wooden lid, spitting any reward upward and preserving the original wood texture until the crate vanishes. The chance of a reward is unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/1350
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1346 — Irimi is a single practice
+
+- **Irimi (src/content/items/irimi.ts)**: can only be held once, without changing its normal dash or the Wall Jump recharge. Existing runs with several copies keep one Irimi.
+
+Issue: https://github.com/yeagob/sotano/issues/1346
+
+#### Deployment notes
+
+No deployment action required. Old saves load through the existing unique-practice restore rule; no save format or world generation change.
+
+### #1345 — Crates break apart
+
+- **Crates (src/game/game.ts)**: a broken crate splinters into short-lived wooden fragments instead of dropping a collectible cube. Its chance of giving a reward is unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/1345
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1344 — Clearer mountain castle at a distance
+
+- Removes the conflicting distant and nearby geometry at the mountain castle and its slope.
+- Keeps the castle readable as its real blocks stream into view, with smoother mid-distance textures.
+
+#### Deployment notes
+
+Rendering-only change. No world generation, collision or save migration changes.
 
 ## 0.7.1 · 2026-12-29
 
