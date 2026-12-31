@@ -13,8 +13,8 @@ import type { VoxelWorld } from './world';
 
 /** Generation choices local to the tree. Absence on a saved run means the
  * original shape, even for storeys that have not grown yet. */
-export interface TreeLayout { readonly taperedTrunk?: boolean; readonly stagedStairs?: boolean; readonly nursery?: boolean; readonly peacefulStairs?: boolean }
-export const NEW_TREE_LAYOUT: TreeLayout = Object.freeze({ taperedTrunk: true, stagedStairs: true, nursery: true, peacefulStairs: true });
+export interface TreeLayout { readonly taperedTrunk?: boolean; readonly stagedStairs?: boolean; readonly nursery?: boolean; readonly peacefulStairs?: boolean; readonly parkourStairs?: boolean }
+export const NEW_TREE_LAYOUT: TreeLayout = Object.freeze({ taperedTrunk: true, stagedStairs: true, nursery: true, peacefulStairs: true, parkourStairs: true });
 
 export type TreeZone = 'trunk' | 'branches' | 'leaves' | 'heaven';
 
@@ -106,8 +106,9 @@ export const STAIR_GAPS: Gaps = {
  *    above asks for);
  *  - `falls`: steps `from` to `to` are washed out, and a waterfall falls beside the step above them from the story's
  *    ceiling to its floor: swim up it, and step out onto the stair. */
-export type StairWorkKind = 'treads' | 'leap' | 'plug' | 'falls';
-export interface StairWork { kind: StairWorkKind; from: number; to: number }
+export type StairWorkKind = 'treads' | 'leap' | 'plug' | 'falls' | 'stones';
+export interface StairWork { kind: StairWorkKind; from: number; to: number; radii?: readonly number[] }
+export type StairStyle = 'original' | 'staged' | 'parkour';
 type Works = Readonly<Partial<Record<TreeStory['key'], readonly StairWork[]>>>;
 const ORIGINAL_WORKS: Works = {
   roots: [{ kind: 'treads', from: 4, to: 4 }, { kind: 'treads', from: 6, to: 6 }, { kind: 'plug', from: 8, to: 9 }],
@@ -126,6 +127,13 @@ export const STAIR_WORKS: Works = {
     { kind: 'leap', from: 9, to: 9 }, { kind: 'leap', from: 11, to: 11 }, { kind: 'leap', from: 18, to: 18 },
   ],
 };
+const stones = (from: number, ...radii: number[]): StairWork => ({ kind: 'stones', from, to: from + radii.length - 1, radii });
+export const PARKOUR_WORKS: Works = {
+  roots: [{ kind: 'treads', from: 4, to: 4 }, stones(7, 4.6, 4.6), { kind: 'treads', from: 11, to: 11 }, stones(14, 4.6, 5.2, 4.6), { kind: 'leap', from: 19, to: 19 }],
+  rings: [{ kind: 'treads', from: 3, to: 3 }, stones(5, 5, 4.6, 5.2), { kind: 'leap', from: 10, to: 10 }, stones(12, 4.8, 5.2, 3.8, 5.4), { kind: 'leap', from: 18, to: 18 }],
+  galleries: [{ kind: 'falls', from: 2, to: 8 }, { kind: 'leap', from: 11, to: 11 }, stones(13, 5.2, 3.8, 5, 3.8, 4.2), stones(19, 4.6)],
+  hollows: [{ kind: 'leap', from: 3, to: 3 }, { kind: 'plug', from: 6, to: 6 }, stones(8, 5.4, 4.4, 5.2), { kind: 'leap', from: 12, to: 12 }, stones(14, 5.2, 4.4, 5.2, 4.4, 5.2, 4.6)],
+};
 /** The share of its step a leap takes away: about a block and a third of air on the line you walk (a ground jump carries
  *  two at a block's rise), less on the inner side of the stair, more on the outer. */
 export const LEAP = 0.65;
@@ -133,22 +141,23 @@ export const LEAP = 0.65;
 export const PLUG = MAT.dirt;
 
 /** The steps of stair `i` that are missing (STAIR_GAPS), or null when its stair is whole. */
-export function stairGap(i: number, staged = true): { from: number; to: number } | null {
-  const g = (staged ? STAIR_GAPS : ORIGINAL_GAPS)[TREE_STORIES[i]?.key];
+export function stairGap(i: number, style: StairStyle = 'staged'): { from: number; to: number } | null {
+  if (style === 'parkour') return null;
+  const g = (style === 'staged' ? STAIR_GAPS : ORIGINAL_GAPS)[TREE_STORIES[i]?.key];
   return g ? { from: g.from, to: g.from + g.len - 1 } : null;
 }
 
 /** The works of stair `i` (STAIR_WORKS), none when it has none. */
-export function stairWorks(i: number, staged = true): readonly StairWork[] {
-  return (staged ? STAIR_WORKS : ORIGINAL_WORKS)[TREE_STORIES[i]?.key] ?? [];
+export function stairWorks(i: number, style: StairStyle = 'staged'): readonly StairWork[] {
+  return (style === 'parkour' ? PARKOUR_WORKS : style === 'staged' ? STAIR_WORKS : ORIGINAL_WORKS)[TREE_STORIES[i]?.key] ?? [];
 }
 
 /** Is the tread cell of step `j` at share `frac` of its step missing (a gap, a washed-out flight, a broken tread)? */
-export function treadMissing(i: number, j: number, frac: number, staged = true): boolean {
-  const g = stairGap(i, staged);
+export function treadMissing(i: number, j: number, frac: number, style: StairStyle = 'staged'): boolean {
+  const g = stairGap(i, style);
   if (g && j >= g.from && j <= g.to) return true;
-  return stairWorks(i, staged).some(w =>
-    (w.kind === 'falls' && j >= w.from && j <= w.to)
+  return stairWorks(i, style).some(w =>
+    ((w.kind === 'falls' || w.kind === 'stones') && j >= w.from && j <= w.to)
     || (w.kind === 'treads' && j >= w.from && j <= w.to && frac < 0.5)
     || (w.kind === 'leap' && j >= w.from && j <= w.to && frac < LEAP));
 }
@@ -571,13 +580,17 @@ export class GiantTree {
     return cells;
   }
 
+  get stairStyle(): StairStyle {
+    return this.layout.parkourStairs ? 'parkour' : this.layout.stagedStairs ? 'staged' : 'original';
+  }
+
   footholds(i: number): [number, number, number][] {
-    const gap = stairGap(i, this.layout.stagedStairs === true);
-    if (!gap) return [];
+    const gap = stairGap(i, this.stairStyle), runs: { from: number; to: number; radii?: readonly number[] }[] = gap ? [gap] : [];
+    runs.push(...stairWorks(i, this.stairStyle).filter(w => w.kind === 'stones'));
     const [sx, sz] = this.stairAt(i), fy = this.base + stairSteps(i).floor, out: [number, number, number][] = [];
-    for (let j = gap.from; j <= gap.to; j++) {
-      const a = i * 1.3 + (j - 0.5) * STAIR_DA;
-      out.push([Math.floor(sx + 0.5 + Math.cos(a) * STAIR_LINE), fy + j - 1, Math.floor(sz + 0.5 + Math.sin(a) * STAIR_LINE)]);
+    for (const run of runs) for (let j = run.from; j <= run.to; j++) {
+      const a = i * 1.3 + (j - 0.5) * STAIR_DA, r = run.radii?.[j - run.from] ?? STAIR_LINE;
+      out.push([Math.floor(sx + 0.5 + Math.cos(a) * r), fy + j - 1, Math.floor(sz + 0.5 + Math.sin(a) * r)]);
     }
     return out;
   }
@@ -587,13 +600,13 @@ export class GiantTree {
     const R = Math.ceil(STAIR_R);
     for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++)
       if (Math.hypot(dx, dz) <= STAIR_CORE) for (let y = fy; y < fy + steps; y++) put(sx + dx, y, sz + dz, MAT.log);
-    const staged = this.layout.stagedStairs === true;
-    const cells = this.stairCells(i), works = stairWorks(i, staged);
+    const style = this.stairStyle;
+    const cells = this.stairCells(i), works = stairWorks(i, style);
     const plugged = (j: number) => works.some(w => w.kind === 'plug' && j >= w.from && j <= w.to);
     const peaceful = this.layout.peacefulStairs === true;
     const open = (x: number, z: number) => peaceful && Math.hypot(x - sx, z - sz) > PLUG_WAY;
     for (const [x, y, z, j] of cells) for (let h = 1; h <= STAIR_HEAD; h++) put(x, y + h, z, plugged(j) && !open(x, z) ? PLUG : AIR);
-    for (const [x, y, z, j, f] of cells) put(x, y, z, treadMissing(i, j, f, staged) ? AIR : MAT.log);
+    for (const [x, y, z, j, f] of cells) put(x, y, z, treadMissing(i, j, f, style) ? AIR : MAT.log);
     if (peaceful) for (const [x, y, z] of this.footholds(i)) put(x, y, z, MAT.log);
     // the waterfall is the story's own: written once, when the story it falls in grows
     if (own) for (const w of works) if (w.kind === 'falls') this.waterfall(i, w.to + 1);
