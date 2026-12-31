@@ -15,6 +15,7 @@
     "changelog:release": "node scripts/build-changelog.mjs --release",
     "changelog:toc": "node scripts/build-changelog.mjs --toc",
     "test:changelog": "node --test scripts/build-changelog.test.mjs",
+    "rooms": "node scripts/rooms.mjs",
     "sandbox": "node scripts/sandbox.mjs",
     "bestiary": "node scripts/bestiary-capture.mjs",
     "bestiary:menu": "node scripts/bestiary-menu-check.mjs",
