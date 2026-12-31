@@ -85,7 +85,7 @@ describe('the character of each floor (#1383)', () => {
         layouts += times.size;
         expect(Math.max(...times.values()), `floor ${k}`).toBeLessThanOrEqual(2);
       }
-      expect(layouts / rooms, `floor ${k}`).toBeGreaterThanOrEqual(0.92);
+      expect(layouts / rooms, `floor ${k}`).toBeGreaterThanOrEqual(0.96);
     }
   });
 
