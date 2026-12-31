@@ -288,8 +288,9 @@ describe('waking in the clouds in a whole Game (#1283)', () => {
 
   it('follows the rules of a run begun today', T, async () => {
     const { g } = await open(new MemoryRunStore());
-    const { seed: _s, mastery: _m, difficulty: _d, rootsPage: _r, echoFloor: _e, echoKept: _k, staircase: _c, lucidUnlocked: _l, ...rules } = { seed: 0, ...g.startInputs };
+    const { seed: _s, mastery: _m, difficulty: _d, rootsPage: _r, echoFloor: _e, echoKept: _k, staircase: _c, lucidUnlocked: _l, rootsOnboarding, ...rules } = { seed: 0, ...g.startInputs };
     expect(rules).toEqual(NEW_RUN_RULES);
+    expect(rootsOnboarding).toBe(true);
   });
 
   it('a run that already woke in the clouds without the way down gets it too', T, async () => {
@@ -302,16 +303,17 @@ describe('waking in the clouds in a whole Game (#1283)', () => {
   });
 });
 
-describe('the hole of the Roots is open from the start (#1283)', () => {
+describe('the Roots threshold keeps the legacy free opening but gates new runs (#1380)', () => {
   const shaft = (g: Any) => {
     const h = g.floors.get(0).hole, cells: number[] = [];
     for (let y = h.yBottom; y <= h.yTop; y++) for (let x = 0; x < h.size; x++) for (let z = 0; z < h.size; z++) cells.push(g.world.get(h.x + x, y, h.z + z));
     return cells;
   };
 
-  it('in a new run, and in a run saved while it was still shut', T, async () => {
+  it('keeps new runs sealed and resumes a legacy run with its original free shaft', T, async () => {
     const { g } = await open(new MemoryRunStore());
-    expect(shaft(g).every(m => m === 0)).toBe(true);
+    expect(g.startInputs.rootsOnboarding).toBe(true);
+    expect(shaft(g).some(m => m !== 0)).toBe(true);
     const { runs } = await wake(await oldRun(RICH)), base = await open(runs);
     expect(base.g.resume(JSON.parse(JSON.stringify(base.saved.snapshot)))).toEqual({ ok: true });
     base.g.gate.cancel();
@@ -323,6 +325,7 @@ describe('the hole of the Roots is open from the start (#1283)', () => {
     s.rooms.bosses = s.rooms.bosses.map((b: Any) => (b.floor === 0 ? { ...b, open: false } : b));
     const again = await open(new MemoryRunStore());
     expect(again.g.resume(s)).toEqual({ ok: true });
+    expect(again.g.startInputs.rootsOnboarding).toBeUndefined();
     expect(shaft(again.g).every(m => m === 0)).toBe(true);
     for (const st of again.g.bossRooms.entries()) if (st[0] === 0) expect(st[1].open).toBe(true);
   });

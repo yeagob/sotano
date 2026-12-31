@@ -64,6 +64,7 @@ import { beingDef, carriedFrom, carriedPlain } from './run-carried';
 import { withoutRetiredPotions } from '../save/retired-potions';
 import { flaskName } from '../content/potion-text';
 import { heartTollPlan, tollIndex } from './toll';
+import { rootsGateDoor, rootsLapHalfway, rootsRightDoor, rootsThresholdPractice } from './roots-onboarding';
 import { adoptMeta, defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaState, type MetaStore } from './meta';
 import { bookSectionAtLastPage } from './book-section-achievements';
 import { debugRootsPage, openRoots, roomKeyOf, type RootsKeeper, type WallSink } from './roots-keeper';
@@ -1035,6 +1036,8 @@ export class Game {
   /** The frame's input context, last frame: opening the menu from play asks for a save. */
   private autosaveCtx = '';
   /** Floor 0's Roots pedestals (extra practices and the altar): each site, the item it shows and its pickup (roots-draws.ts). */
+  private rootsLapUnlocked = false;
+  private rootsPracticeCollected = false;
   private rootsSpots: { site: RootsSite; item: string | null; again: number; pickup: Pickup | null }[] = [];
   /** The Roots' call (issue #295): from mastery level 50 what the Roots lay comes to the player. Null below it and in the sandbox. */
   private call: RootsCall | null = null;
@@ -1319,6 +1322,8 @@ export class Game {
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
     this.awakeningGiftPending = false;
+    this.rootsLapUnlocked = false;
+    this.rootsPracticeCollected = false;
     this.cardinalJourney.reset();
     this.clearEgo();
     this.treeLandmark?.dispose(); this.treeLandmark = null;
@@ -1446,6 +1451,7 @@ export class Game {
       // Earlier saved runs keep the exact generated pedestal and pickup location.
       ...(rules.rootsExitAltarBehind === undefined ? {} : { rootsExitAltarBehind: rules.rootsExitAltarBehind }),
       ...(rules.rootsHome === undefined ? {} : { rootsHome: rules.rootsHome }),
+      ...(!sandbox && (resume ? resume.rootsOnboarding === true : true) ? { rootsOnboarding: true } : {}),
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
       echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
       staircase: resume ? resume.staircase : this.keeper.staircase,
@@ -1626,7 +1632,7 @@ export class Game {
     if (!box) this.placeKundalini();
     if (!box) this.spawnGardener();
     this.carve(FIRST_FLOOR + 1);
-    if (!box && roots0?.hole) this.openRootsHole(roots0.hole);
+    if (!box && roots0?.hole && !this.startInputs.rootsOnboarding) this.openRootsHole(roots0.hole);
     p.spawnAt(...this.floors.get(k)!.spawn);
     p.yaw = box ? 0 : arrivalYaw(this.floors.get(k)!); p.pitch = 0;
     this.stream();
@@ -1899,6 +1905,7 @@ export class Game {
           elderGiven: this.elderGiven, threadDropped: this.threadDropped, menderCame: this.menderCame, guilt: this.guilt,
           silenceSeen: this.silenceSeen, leavesSeen: this.leavesSeen, secretRevealed: this.secretRevealed, starMapSeen: this.starMapSeen,
           wormKnifeLaid: this.wormKnifeLaid, branchesAll: this.branchesAll, missileHinted: this.missileHinted, stoneGone: this.stoneGone,
+          ...(this.startInputs.rootsOnboarding ? { rootsLapUnlocked: this.rootsLapUnlocked, rootsPracticeCollected: this.rootsPracticeCollected } : {}),
           ...(this.journeyTaken ? { journeyTaken: true } : {}),
           ...(this.marinePeace ? { marinePeace: true } : {}),
         },
@@ -2018,10 +2025,11 @@ export class Game {
     for (const k of s.rooms.activated) this.activate(k);
     this.restoreRooms(s);
     const laid = this.restoreThings({ ...s, things: { ...s.things, pickups: savedPickups } });
-    if (this.backdropOnly) this.doors.poseForBackdrop();
     this.restorePractices(s);
     this.restorePlayer(s);
     this.restoreStory(s);
+    if (this.backdropOnly) this.doors.poseForBackdrop(d => this.rootsDoorHeld(d));
+    if (this.startInputs.rootsOnboarding && this.bossRooms.get(FIRST_FLOOR)?.open) this.home?.rebuild('roots-door');
     const remap = this.restoreProjections(s);
     if (this.inventory.has('comparison-burden')) updateComparison(this.stats, this.room, this.enemies.list);
     this.restoreGardener(s.projections.byId.gardenGiven ?? []);
@@ -2096,7 +2104,7 @@ export class Game {
       const room = this.floors.get(q.floor)?.rooms.find(x => x.type === 'boss');
       const boss = this.floors.get(q.floor)?.boss;
       const lift = q.lift ?? (treeFloor(q.floor) && q.defeated && !!boss && this.keeper.bossAllied(boss));
-      if (room) this.bossRooms.set(q.floor, { room: room.id, lift, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open || q.floor === FIRST_FLOOR, warned: q.warned, dust: 0, asked: q.asked, rewarded: q.rewarded, ...(q.allyThisRun ? { allyThisRun: true } : {}) });
+      if (room) this.bossRooms.set(q.floor, { room: room.id, lift, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open || (q.floor === FIRST_FLOOR && !this.startInputs.rootsOnboarding), warned: q.warned, dust: 0, asked: q.asked, rewarded: q.rewarded, ...(q.allyThisRun ? { allyThisRun: true } : {}) });
     }
     this.visited = new Set(r.visited);
     this.room = r.room;
@@ -2183,7 +2191,7 @@ export class Game {
   private reopenWay(q: BossFlags) {
     const f = this.floors.get(q.floor), arena = f?.rooms.find(r => r.type === 'boss');
     if (!f || !arena) return;
-    const open = q.open || !f.hole || q.floor === FIRST_FLOOR;
+    const open = q.open || !f.hole || (q.floor === FIRST_FLOOR && !this.startInputs.rootsOnboarding);
     this.bossRooms.set(q.floor, {
       room: arena.id, lift: q.lift, wake: 0, spawned: true, defeated: true, t: 0, open, warned: false, dust: 0, asked: false,
       rewarded: true, ...(q.allyThisRun ? { allyThisRun: true } : {}),
@@ -2322,6 +2330,8 @@ export class Game {
     this.heardLesson = f.heardLesson ?? false; this.elderGiven = f.elderGiven ?? false; this.threadDropped = f.threadDropped ?? false;
     this.menderCame = f.menderCame ?? false; this.silenceSeen = f.silenceSeen ?? false; this.leavesSeen = f.leavesSeen ?? false;
     this.secretRevealed = f.secretRevealed ?? false; this.starMapSeen = f.starMapSeen ?? false; this.wormKnifeLaid = f.wormKnifeLaid ?? false;
+    this.rootsLapUnlocked = f.rootsLapUnlocked ?? false;
+    this.rootsPracticeCollected = f.rootsPracticeCollected ?? false;
     this.journeyTaken = f.journeyTaken ?? false;
     // Older runs predate this flag; the unique practice proves that it was already found.
     this.marinePeace = f.marinePeace ?? this.inventory.has(FREEDIVING_ID);
@@ -2953,7 +2963,7 @@ export class Game {
     const f = this.floors.get(k);
     if (!f || this.activated.has(k)) return;
     this.activated.add(k);
-    const opening = k === FIRST_FLOOR && !this.sandbox && !this.hud.menu.started ? arrivalDoor(f) : undefined;
+    const opening = k === FIRST_FLOOR && !this.sandbox ? this.startInputs.rootsOnboarding ? rootsRightDoor(f) : !this.hud.menu.started ? arrivalDoor(f) : undefined : undefined;
     this.doors.add(f.doors, opening?.id);
     // the boss's pedestal stays bare until the boss is overcome (revealBossItem)
     for (const p of f.pedestals) if (!p.boss && !p.chest) this.placePedestalItem(p);
@@ -6782,6 +6792,7 @@ export class Game {
   /** Damages a block through the shared pipeline (`amount` is block damage, before armor). Returns true if it breaks. */
   damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }, crateOpening = false): boolean {
     if(this.egoBlocks)return this.damageEgoBlock(x,y,z,amount,kind,source,debris,face);
+    if (this.startInputs?.rootsOnboarding && this.rootsHoleHeld(x, y, z)) return false;
     const id = this.world.get(x, y, z);
     // the mountains outside the array are a formula with exceptions: every block of the surface's soil breaks (issues #10, #330)
     if (id === AIR || !(this.world.inside(x, y, z) || this.world.breakable?.(x, y, z))) return false;
@@ -6808,6 +6819,7 @@ export class Game {
 
   breakBlock(x: number, y: number, z: number, kind: DamageKind, source: string, debris = true, face?: { x: number; y: number; z: number }, crateOpening = false): boolean {
     if(this.egoBlocks)return this.breakEgoBlock(x,y,z,kind,source,debris,face);
+    if (this.startInputs?.rootsOnboarding && this.rootsHoleHeld(x, y, z)) return false;
     if (!this.world.inside(x, y, z) && !this.world.breakable?.(x, y, z)) return false;
     const id = this.world.get(x, y, z);
     if (id === AIR) return false;
@@ -9025,7 +9037,18 @@ export class Game {
 
   // ───────────────────────── dungeon ─────────────────────────
 
+  private rootsDoorHeld(d: Door): boolean {
+    return this.startInputs?.rootsOnboarding === true && !this.rootsLapUnlocked && rootsGateDoor(this.floors.get(FIRST_FLOOR), d);
+  }
+
+  private rootsHoleHeld(x: number, y: number, z: number): boolean {
+    if (!this.startInputs?.rootsOnboarding || !this.below || this.world !== this.dw || this.bossRooms.get(FIRST_FLOOR)?.open) return false;
+    const hole = this.floors.get(FIRST_FLOOR)?.hole;
+    return !!hole && y >= hole.yBottom && y <= hole.yTop && holeContains(hole, x, z);
+  }
+
   private requestDoor(d: Door): boolean {
+    if (this.rootsDoorHeld(d)) return false;
     // the practices that answer the door (Socratic's lock) raise their notices inside the gather; the
     // door's own line (or none, when the door opens freely) is the one toast it shows
     const { result: ev, lines } = practiceNotices.gather(() => this.bus.emit('doorOpen', { door: d.id, locked: d.locked, needsKey: d.locked }));
@@ -9153,7 +9176,22 @@ export class Game {
     if (p.taken) return false;
     if (p.type === 'item') {
       if (!p.item || p.taken) return false;
-      if (p.item.maxCopies !== undefined && !this.inventory.canGainCopy(p.item)) return false;
+      const threshold = this.startInputs?.rootsOnboarding === true && !this.rootsPracticeCollected && this.below &&
+        rootsThresholdPractice(this.floors.get(FIRST_FLOOR), p.room);
+      if (p.item.maxCopies !== undefined && !this.inventory.canGainCopy(p.item)) {
+        if (!threshold) return false;
+        const candidates = [...this.runItemById.values()].filter(def => !def.harmful && this.inventory.canGainCopy(def)).map(def => def.id);
+        const replacement = this.pools.drawAmong(candidates, this.rng.fork('floor', FIRST_FLOOR, 'roots', 'threshold-replacement', p.item.id));
+        if (replacement) {
+          this.pickups.take(p);
+          this.pickups.add('item', p.x, p.y, p.z, p.room, this.runItemById.get(replacement)!);
+          this.runSave?.request();
+          return false;
+        }
+        this.rootsPracticeCollected = true;
+        this.runSave?.request();
+        return false;
+      }
       const id = p.item.id;
       const award = authoredOuterPractice(p);
       const journey = award?.source === JOURNEY_ANCHOR && id === JOURNEY_ID;
@@ -9162,6 +9200,10 @@ export class Game {
       if (journey && this.journeyTaken) return true;
       if (journey) this.journeyTaken = true;
       if (!journey || !this.inventory.has(JOURNEY_ID)) this.give(id);
+      if (threshold) {
+        this.rootsPracticeCollected = true;
+        this.runSave?.request();
+      }
       if (id === 'kiai') this.collectSecretGift();
       if (award?.source === 'port:freediving' && id === FREEDIVING_ID) {
         this.player.breath = this.stats.get('breath');
@@ -11246,6 +11288,7 @@ export class Game {
       const first = !this.visited.has(r.id);
       if (first) this.giftLaboratory(r);
       this.visited.add(r.id);
+      if (this.startInputs?.rootsOnboarding && rootsLapHalfway(r)) this.rootsLapUnlocked = true;
       this.bus.emit('roomEnter', { room: r.id, floor: r.floor, type: r.type, template: r.template, firstVisit: first });
       // a checkpoint: the run is saved at the first calm moment from here (RUN-SAVE §10)
       this.runSave?.request();
@@ -11310,7 +11353,7 @@ export class Game {
 
   private enterBossRoom(r: RoomInfo) {
     const f = this.floors.get(r.floor)!;
-    const st: BossRoom = { room: r.id, wake: BOSS_WAKE, spawned: false, defeated: false, t: HOLE_DELAY, open: !f.hole || r.floor === FIRST_FLOOR, warned: false, dust: 0, asked: false, rewarded: false };
+    const st: BossRoom = { room: r.id, wake: BOSS_WAKE, spawned: false, defeated: false, t: HOLE_DELAY, open: !f.hole || (r.floor === FIRST_FLOOR && !this.startInputs?.rootsOnboarding), warned: false, dust: 0, asked: false, rewarded: false };
     this.bossRooms.set(r.floor, st);
     if (!f.boss) { st.spawned = true; st.defeated = true; return; }
     // a boss the player left on their side is met friendly (issue #537): its room does not seal and no fight music starts
@@ -11519,6 +11562,7 @@ export class Game {
       return;
     }
     if (!st.defeated || st.open) return;
+    if (k === FIRST_FLOOR && this.startInputs?.rootsOnboarding && !this.rootsPracticeCollected) return;
     const hole = f.hole;
     st.t -= dt;
     if (hole) this.crackHole(hole, Math.min(1, 1 - st.t / HOLE_DELAY));
@@ -11559,6 +11603,7 @@ export class Game {
 
   payToll(k: number, ids: readonly string[]): boolean {
     const toll = tollOf(k), f = this.floors.get(k), st = this.bossRooms.get(k);
+    if (k === FIRST_FLOOR && (!this.startInputs?.rootsOnboarding || !this.rootsPracticeCollected)) return false;
     const p = this.player;
     if (!toll || !f?.hole || !st || st.open || p.dead || new Set(ids).size !== ids.length || ids.length !== toll.count) return false;
     const hands: number[] = [], items: number[] = [], base: number[] = [], bonus: number[] = [];
@@ -11587,7 +11632,8 @@ export class Game {
     this.clampHealth();
     for (const j of [...plan.layers].sort((a, b) => b - a)) this.heartLost(p.layers.splice(j, 1)[0].kind);
     st.open = true;
-    openHole(this.dw, f.hole);
+    if (k === FIRST_FLOOR) this.openRootsHole(f.hole);
+    else openHole(this.dw, f.hole);
     // the opening, its burst and its sound stay here; only the automatic camera waits for the break effects (#1090)
     const opensCamera = !this.sandbox && tollOpensPhoto(this.photoRule(k));
     const h = f.hole;
@@ -11596,6 +11642,20 @@ export class Game {
     this.hud.shake(0.5);
     this.hud.toast('toast.wayDown');
     sfx3.rumble();
+    return true;
+  }
+
+  presentTollLesson(onRead: () => void = () => {}): boolean {
+    if (this.runSave && !this.runSave.saveMilestone(this)) this.requestMilestone();
+    if (!this.keeper?.firstTollLesson()) return false;
+    this.vigil.appearForToll();
+    this.input.swallowPresses();
+    this.touch.clear();
+    this.hud.presenceCard('presence.vigil.toll.name', ['presence.vigil.toll.line'], undefined, undefined, () => {
+      this.vigil.endToll();
+      this.input.swallowPresses();
+      onRead();
+    }, true);
     return true;
   }
 
@@ -11912,7 +11972,10 @@ export class Game {
     if (ctx === 'prompt') this.hud.tickListen(dt);
     // an information banner stays until clicked; that click only dismisses it. A practice card closes on a pointer's
     // tap release (hud.practiceRelease), so a pointer's press here does not close it (#375)
-    if (ctx === 'prompt' && this.hud.readingPanel) {
+    if (ctx === 'prompt' && this.vigil?.tollShowing && inp.hit('back')) {
+      this.hud.confirmBanner();
+      inp.suppressPressedInputs();
+    } else if (ctx === 'prompt' && this.hud.readingPanel) {
       const nav = inp.navigate();
       if (nav.x) this.hud.selectPanelShare(nav.x > 0);
       if (inp.hit('back')) this.hud.closeReadingPanel();
@@ -12008,7 +12071,7 @@ export class Game {
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
     // the sandbox moves in fixed steps, one per frame, so a session can be replayed
     if (this.rite.active) this.guard('simulate', () => this.riteFrame(dt));
-    else if (running && !deityHeld && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
+    else if (running && !deityHeld && !this.vigil?.tollShowing && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
     // Walk Slowly: the sound follows the slowed world; menus, pauses and Kairos's stop sound as they always did
     setWorldTimeScale(running && !this.paused && !this.kairos.stopped ? this.timeScale : 1);
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
