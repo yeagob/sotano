@@ -1793,7 +1793,11 @@ function standLevels(t: RoomTemplate, col: number, row: number): number[] {
   else ground = 0;
   const out: number[] = [];
   const pool = (t.layers ?? []).filter(l => l.rows[row]?.[col] === 'w').map(l => l.y);
-  if (pool.length) ground = pool.length > 1 ? Math.max(...pool) + 1 : pool[0];
+  if (pool.length) {
+    const under = Math.min(...(t.layers ?? []).filter(l => !'.f'.includes(l.rows[row]?.[col] ?? '.')).map(l => l.y));
+    if (ground !== null && under - ground >= 2) out.push(ground);
+    ground = pool.length > 1 ? Math.max(...pool) + 1 : pool[0];
+  }
   const tops = (t.layers ?? []).filter(l => l.rows[row]?.[col] && !'.fw'.includes(l.rows[row][col]) && l.y >= (pool.length ? Math.max(...pool) : 0)).map(l => l.y + 1);
   // the ground counts if there is headroom under the lowest layer block above it
   if (ground !== null && (tops.length === 0 || Math.min(...tops) - 1 - ground >= 2)) out.push(ground);
@@ -1891,6 +1895,38 @@ export function walkReach(t: RoomTemplate, flipX: boolean, flipZ: boolean, from:
     }
   }
   return seen;
+}
+
+const wayMemo = new Map<string, [number, number, number][] | null>();
+
+export function wayAcross(t: RoomTemplate, flipX: boolean, flipZ: boolean, from: string, to: string): [number, number, number][] | null {
+  const key = `${t.id}|${+flipX}|${+flipZ}|${from}|${to}`;
+  const known = wayMemo.get(key);
+  if (known !== undefined) return known;
+  const ft = flipped(t, flipX, flipZ), { levels, next } = walkEdges(ft);
+  const state = (end: string) => {
+    const r = ft.rows.findIndex(row => row.includes(end));
+    const at = doorApproach(ft)[end as 'N']?.[1] ?? (r < 0 ? undefined : [ft.rows[r].indexOf(end), r]);
+    const all = at ? levels[at[1]][at[0]] : [];
+    return all.length ? `${at![0]},${at![1]},${all.indexOf(Math.min(...all))}` : '';
+  };
+  const start = state(from), goal = state(to), came = new Map(start ? [[start, '']] : []);
+  for (const s of came.keys()) {
+    if (s === goal) break;
+    const [c, r, i] = s.split(',').map(Number);
+    for (const step of next(c, r, i)) if (!came.has(step.join())) came.set(step.join(), s);
+  }
+  let way: [number, number, number][] | null = null;
+  if (goal && came.has(goal)) {
+    way = [];
+    for (let s = goal; s; s = came.get(s)!) {
+      const [c, r, i] = s.split(',').map(Number), last = way[0];
+      if (last && Math.abs(last[0] - c) + Math.abs(last[1] - r) === 2) way.unshift([(last[0] + c) / 2, (last[1] + r) / 2, levels[r][c][i]]);
+      way.unshift([c, r, levels[r][c][i]]);
+    }
+  }
+  wayMemo.set(key, way);
+  return way;
 }
 
 /** True when walking alone can't join every key tile of the room: you have to break and place. */

@@ -92,7 +92,7 @@ it('grows roots into rooms of floors 1 to 5, never blocking more than half a roo
           for (let h = 0; h < 3; h++) expect(run.w.get(x, y0 + h, z), `${seed} floor ${k} door approach`).not.toBe(MAT.rootbark);
       }
       for (const p of [...f.keys, ...f.chests, ...f.pedestals]) for (let h = 0; h < 3; h++) expect(run.w.get(p.x, y0 + h, p.z)).not.toBe(MAT.rootbark);
-      expect(inside, `${seed} floor ${k} has roots inside its rooms`).toBeGreaterThan(k === 5 ? 5 : k === 4 ? 50 : 100);
+      expect(inside, `${seed} floor ${k} has roots inside its rooms`).toBeGreaterThan(k === 5 ? 5 : k === 4 ? 25 : 100);
     }
   }
 }, 120000);

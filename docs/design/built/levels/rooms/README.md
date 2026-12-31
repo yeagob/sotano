@@ -20,6 +20,19 @@ These hold for every room, because the validator refuses a template that breaks 
 - A start room never needs building; it always has a clear four-by-four centre.
 - Corners stay open where projections rise: no loose block or decor slot in a corner, no notch a projection can hide in, and nothing two blocks high between the centre and a corner it can walk to ([LAYOUT-RULES](LAYOUT-RULES.md)).
 
+## A peaceful way to the boss
+
+Owner, 31 Dec 2026: on every floor there is always at least one way to the boss that asks for no broken block. Rooms that force the player to break may exist, but never on that way. It is what makes The Path of Peace (#1434) possible: the whole game without one negative intention.
+
+- **The way** is the shortest route of rooms from the start to the boss that does not cross the locked vault. On it, a room is drawn only if the player can walk both ways between the two doors of the route, with a mirroring that allows it: steps of one block, jumps, drops and swimming. No block is broken, and none is placed either, because without breaking there is almost nothing to build with.
+- **A room on the way may still ask to build** for its centre, its nooks or its other doors.
+- **The side branches** build a little more, so half the fighting rooms of the floor still need building.
+- **The tree's roots** never grow over the tiles of the way.
+- **Every floor needs enough rooms that can be walked.** When you design one, say which pairs of doors can be crossed on foot. Keep at least half a floor's own rooms open from any door to any other, in each ambience.
+- **From floor 9 on** nothing asks to break: the Shadow and every boss can be turned to your side, silence asks you to stand still, the guardians of the sky and the Ego answer to positive intentions.
+
+`tests/rooms-route.test.ts` checks it on carved floors, and `npm run rooms -- --route` on 100 runs ([ROOMS](../../../../architecture/ROOMS.md)).
+
 ## Building is the key
 
 At least half of the fighting rooms with two or more doors need building on every hostile floor. This is tested per floor over many seeds. "Needs building" means the player cannot reach every door on foot from the centre without breaking a block, climbing a wall too tall to jump, or bridging a trench too wide to jump: isolated parts, trenches of three tiles or more, walls two blocks or higher, lava rivers to bridge. From the roots, where the lessons teach it step by step, to the bottom, the puzzles become more original and follow each floor's theme. Every building room carries its own soft blocks to build with.
