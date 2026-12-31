@@ -43,7 +43,7 @@ function rig(active: boolean, options: { ego?: boolean; patience?: boolean; hook
     stats: { all: strong, get: (key: keyof Stats) => strong[key] },
     inventory: { synergiesActive: active ? [{ id: 'doublehelix' }] : [], has: (id: string) => id === 'kaizen' && !!options.patience },
     bus: { emit: (_name: string, event: { intent: { volley: number } }) => { event.intent.volley = 3; return { ...event, cancelled: false }; } },
-    input: { held: () => true },
+    input: { device: 'keyboard', held: () => true },
     hands: { holding: false, fire: vi.fn() },
     player: { eye, forward, castSide: 1, fireCooldown: 0, muteT: 0, body: { x: 0.5, z: 0.5, vx: 0, vz: 0 } },
     enemies: { mirror() {} },

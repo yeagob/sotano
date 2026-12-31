@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import {
-  applyFov, brightnessOf, clampFov, defaultBrightness, FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, loadSettings, saveSettings,
+  applyFov, brightnessOf, clampFov, clampLookSpeed, defaultBrightness, FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, loadSettings, saveSettings,
   settingsStore, stepBrightness, stepFov, type Settings,
 } from '../src/game/settings';
 import { BRIGHTNESS_MAX, BRIGHTNESS_MIN } from '../src/render/brightness';
@@ -325,4 +325,13 @@ it('keeps the auto-jump unset until the player chooses, so each device has its o
     expect(loadSettings(store).autoJump).toBe(autoJump);
   }
   expect(loadSettings(memory(JSON.stringify({ v: 1, autoJump: 'yes' }))).autoJump).toBeUndefined();
+});
+
+it('keeps the look sensitivity, clamped and on its step, and leaves older records at the default', () => {
+  const store = memory();
+  expect(clampLookSpeed(loadSettings(store).lookSpeed)).toBe(100);
+  saveSettings({ ...loadSettings(store), lookSpeed: 134 }, store);
+  expect(loadSettings(store).lookSpeed).toBe(130);
+  expect(loadSettings(memory(JSON.stringify({ v: 1, lookSpeed: 999 }))).lookSpeed).toBe(200);
+  expect(loadSettings(memory(JSON.stringify({ v: 1, lookSpeed: 'fast' }))).lookSpeed).toBeUndefined();
 });

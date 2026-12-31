@@ -125,6 +125,7 @@ export class Input {
   /** A full-screen layer of its own (the Sanctuary) is open: a click belongs to it and never captures the mouse. */
   modal = false;
   sensitivity = 0.0022;
+  lookScale = 1;
   onPadChange: ((connected: boolean) => void) | null = null;
 
   constructor(private el: HTMLElement, isWorldInteractive: () => boolean = () => false) {
@@ -197,7 +198,7 @@ export class Input {
       // Firefox can report a jump for the first move after the lock is taken (measured from the
       // cursor's old spot), so that event is dropped and no single event may exceed LOOK_EVENT_MAX
       if (this.skipLookEvent) { this.skipLookEvent = false; return; }
-      this.lookDX += clampLook(e.movementX); this.lookDY += clampLook(e.movementY);
+      this.lookDX += clampLook(e.movementX) * this.lookScale; this.lookDY += clampLook(e.movementY) * this.lookScale;
     });
     addEventListener('touchstart', () => { this.lastTouch = performance.now(); this.use('touch'); }, { capture: true, passive: true });
     addEventListener('gamepadconnected', () => this.onPadChange?.(true));
@@ -406,8 +407,8 @@ export class Input {
   }
 
   touchLook(dx: number, dy: number) {
-    this.lookDX += dx * TOUCH_LOOK_SPEED / this.sensitivity;
-    this.lookDY += dy * TOUCH_LOOK_SPEED / this.sensitivity;
+    this.lookDX += dx * TOUCH_LOOK_SPEED * this.lookScale / this.sensitivity;
+    this.lookDY += dy * TOUCH_LOOK_SPEED * this.lookScale / this.sensitivity;
   }
 
   poll(dt: number) {
@@ -453,8 +454,8 @@ export class Input {
     if (this.stickPushed && !pushed) this.runLatch = false;
     this.stickPushed = pushed;
     this.padMove.x = mx; this.padMove.y = -my;
-    this.lookDX += lookCurve(lx) * PAD_LOOK_SPEED * dt / this.sensitivity;
-    this.lookDY += lookCurve(ly) * PAD_LOOK_SPEED * 0.75 * dt / this.sensitivity;
+    this.lookDX += lookCurve(lx) * PAD_LOOK_SPEED * this.lookScale * dt / this.sensitivity;
+    this.lookDY += lookCurve(ly) * PAD_LOOK_SPEED * 0.75 * this.lookScale * dt / this.sensitivity;
   }
 
   rumble(strength: number, ms: number) {

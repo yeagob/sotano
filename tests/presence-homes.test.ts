@@ -7,7 +7,7 @@ import { LightCandidates } from '../src/render/dynamic-lights';
 import { HomeFittings, homePieces } from '../src/render/home-fittings';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { Mountains } from '../src/world/mountains';
-import { OUTER_LANDMARK_KEYS, stationWidth } from '../src/world/outer-landmark';
+import { OUTER_LANDMARK_KEYS, overlapStructures, stationWidth } from '../src/world/outer-landmark';
 import { outerLandmarkFactoryForRun } from '../src/world/outer-landmark-content';
 import { homeCell, homeSites, presenceHomes, type HomeSite } from '../src/world/presence-homes';
 import { GiantTree, NEW_TREE_LAYOUT } from '../src/world/tree';
@@ -178,6 +178,14 @@ describe('the ten homes of the Presences', () => {
       for (const dx of [-14, 14]) for (const dz of [-14, 14]) expect(Math.abs(t.height(camp.at.x + dx, camp.at.z + dz) - (camp.at.y - 1 - SURFACE_Y))).toBeLessThanOrEqual(6);
     }
     expect(ways.size).toBe(4);
+  });
+
+  it('moves the camp to the next level spot when the best one touches the port village (#1415)', () => {
+    for (const seed of [760969950, 970144246]) {
+      const t = terrain(seed), camp = t.biomes.structures.find(s => s.key === 'wanderer-camp')!;
+      expect(homeSites(t).map(s => s.id).sort()).toEqual(TEN);
+      for (const other of t.biomes.structures) if (other !== camp) expect(overlapStructures(camp, other), `${seed} ${other.key}`).toBe(false);
+    }
   });
 
   it('sets one kitchen in the fire of the camp, on solid ground with air above, where nobody stands', () => {
