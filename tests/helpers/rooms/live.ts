@@ -101,6 +101,7 @@ export class RoomMatch {
       if (g.player.body.y < room.y0 - 0.5) g.teleportPlayer(room.x0 + door.x + 0.5, room.y0 + 0.01, room.z0 + door.z + 0.5);
       for (const e of live()) if (e.spawning <= 0) g.enemies.kill(e);
       roam(t);
+      if (held === 0) g.teleportPlayer(room.x0 + goal.x + 0.5, room.y0 + goal.y + 0.01, room.z0 + goal.z + 0.5);
       step();
       if (state.cleared) { cleared = Math.round(t); break; }
     }
