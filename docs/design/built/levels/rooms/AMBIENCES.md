@@ -14,7 +14,7 @@ Floors 1 to 9 each have three ambiences. An ambience is a set of materials for a
 
 ## Fewer repeats
 
-Every room that fits comes out once before any comes back on the same floor. A floor's own rooms weigh double the shared ones, and a floor file may list in `keeps` the only shared layouts it still draws. When fewer than about half the rooms so far need building with the doors they really have, the next one is taken from those that do, which keeps the half-and-half rule. A few may still come back for that reason, never a third time.
+Every room that fits comes out once before any comes back on the same floor. A floor's own rooms weigh double the shared ones, and a floor file may list in `keeps` the only shared layouts it still draws. When fewer than about half the rooms so far need building with the doors they really have, the next one is taken from those that do, which keeps the half-and-half rule. The rooms on the [peaceful way to the boss](README.md#a-peaceful-way-to-the-boss) are drawn only among those that can be walked, so the other branches build more. A few may still come back for that reason, never a third time.
 
 A room may have `variants`: other `rows`, `layers`, `height`, `ceiling`, `ambiences` or `nooks` for the same idea. They share the room's chance and count as the same room, so two versions of one room are not drawn on a floor while another room is still waiting. The next run may bring another version. The generator still mirrors each room, changes its ambience with the zone, and grows the tree's roots through other places in each run.
 
@@ -23,9 +23,9 @@ Measured on 16 runs, normal and path rooms:
 | Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|
 | Rooms in a run, average | 20.8 | 20.6 | 20.5 | 20.4 | 16.4 | 16.7 | 22.9 | 28.6 | 34.6 |
-| Different ones | 20.6 | 20.4 | 20.5 | 20.4 | 16.4 | 16.7 | 22.9 | 28.4 | 34.6 |
+| Different ones | 20.6 | 20.3 | 20.5 | 20.4 | 16.4 | 16.6 | 22.9 | 28.3 | 34.6 |
 | The floor's own rooms to draw from | 34 | 34 | 38 | 40 | 50 | 58 | 70 | 82 | 94 |
-| Rooms also seen in the run before | 61 % | 64 % | 59 % | 60 % | 53 % | 41 % | 39 % | 45 % | 38 % |
+| Rooms also seen in the run before | 65 % | 67 % | 60 % | 62 % | 59 % | 37 % | 41 % | 47 % | 38 % |
 
 ## Nooks
 
@@ -42,7 +42,7 @@ Checked by `tests/floor-character.test.ts`. A face is one visible side of a bloc
 | Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|
 | Faces before (generation 68) | 16,205 | 16,660 | 16,999 | 17,167 | 17,512 | 13,294 | 18,578 | 22,438 | 35,414 |
-| Faces now, with the rooms of every floor | 17,660 | 19,035 | 17,661 | 17,125 | 17,718 | 14,608 | 19,960 | 26,045 | 41,885 |
+| Faces now, with the rooms of every floor | 18,083 | 18,932 | 17,896 | 17,156 | 17,914 | 15,078 | 20,124 | 26,715 | 42,523 |
 | Limit | 20,200 | 20,800 | 21,200 | 21,400 | 21,900 | 16,600 | 23,200 | 28,000 | 44,200 |
 
 - One more room costs about 0.19 KB of compressed download, 1.9 KB of memory and 0.1 ms when the nine floors are built (on a PC). How many rooms exist does not change the frame cost; what each one shows does.

@@ -69,6 +69,10 @@ Ground grid (13 × 7, first row north): `.` floor · `P` `T` `K` `H` markers · 
 Layers: `.` `r` `c` `o` `d` `i` `b` `f`.
 Fields: `height`, `ceiling` (`flat`, `vault-x`, `vault-z`, `dome`, `pointed-x`, `pointed-z`, `cross`, `stepped`, `cave`), `layers: [{ y, rows }]`, `floors: [first, last]`, `size` (1–2 cells each way: [2, 1] = 28 × 7, [1, 2] = 13 × 16, [2, 2] = 28 × 16) and `home` (the cell that is the room on the map: its doors, centre, `P`, `H`), `weight`, `mirror` (big templates may mirror; vaults keep to one cell). Types: `start`, `normal`, `treasure`, `vault`, `boss`, `path` (the Tree's corridors).
 
+## 5c. A peaceful way to the boss (owner, 2026-12-31)
+
+On every floor of every run there is at least one way from the start to the boss that breaks no block. Rooms may force the player to break, but never on that way. The floor draws the rooms of the way among those that can be walked both ways between its doors (`routeToBoss`, `wayAcross`), so each floor and ambience needs plenty of rooms open on foot from any door to any other. After a change to rooms or to the choice of rooms, run `npm run rooms -- --route`. The rule: `docs/design/built/levels/rooms/README.md`.
+
 ## 5b. Building is the key (owner, 2026-10-27)
 
 At least half of the fighting rooms on every floor must **need building** (`needsBuilding`, tested by weight per floor): isolated parts, trenches too wide to jump (three tiles or more), walls too tall to climb (two blocks or more, `X`), lava rivers to bridge. From floor 0 (where the lessons teach it step by step) to the bottom, puzzles get more original and follow the floor's theme. Know the grid: the north and south doors sit in columns 5–7, the east and west doors in rows 2–4; cut between them (trenches between columns, walls between rows) and leave the centre joined to at least one door. Every building room carries its own soft blocks. Ask: what is the clever build here (a bridge, a stair, a dam of blocks against lava, breaking the obsidian so water makes the bridge, luring Panic to a wall)?

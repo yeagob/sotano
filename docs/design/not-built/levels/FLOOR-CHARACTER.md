@@ -20,7 +20,7 @@ Owner request (30 Dec 2026): every floor should have the charisma of floor 0, wi
 4. **Every room has a verb and a height.** At least half use three levels or more (pit, floor, ledge).
 5. **One mix per floor** that no other floor has as its main idea (table below).
 6. **A nook in one room of three.** It is always visible from the door or from the way in, always marked by one pale stone, and it is empty four times out of ten.
-7. **Half the fighting rooms need building**, as before.
+7. **Half the fighting rooms need building**, as before, but there is always a way to the boss that breaks no block (owner, 31 Dec 2026): [the rule](../../built/levels/rooms/README.md#a-peaceful-way-to-the-boss).
 8. **The roots reach down and fade.** The tree's roots enter from above, and each floor shows fewer than the one before (table below). None from floor 6. A floor's rooms never add roots of their own beyond its share (owner, 31 Dec 2026).
 9. **Better rooms before more rooms.** Each room has one clear idea, at least two ways to cross it, something to see from the door, and a reason to climb or go down. A room that is only a box with obstacles is not done.
 10. **Within the budget** of [AMBIENCES](../../built/levels/rooms/AMBIENCES.md#budget).
