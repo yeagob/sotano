@@ -109,7 +109,7 @@ No boss drops a pickup or a part. The practice on the pedestal is drawn by the f
 
 On Tree floors 1 through 5, a boss persuaded (its bar full, see [polarity](../encounters/POLARITY.md)) stays on the player's side in every later run. The save record keeps each boss's disposition by its id (`bosses` in [SAVE](../progression/SAVE.md) §1), independently of the run:
 
-On the random floors a boss can still turn during combat. Its allegiance lasts for that visit. Leaving the room restores its hostile disposition, and a return fight cannot pay a second boss reward.
+On the random floors a boss can still turn during combat. Its allegiance lasts for that visit. Leaving the room restores its hostile disposition, and a return fight cannot pay a second boss reward. This is for the boss only: the floor's other allies stay friendly and follow you (#1448).
 
 - **Met friendly.** When the player next enters its room on its floor, in any run and after any reload, the boss is not summoned. It stands in its room at half its health on the player's side. The room does not seal and no fight music starts. The room counts as defeated, so its way down opens as after a fight (on floors 1 to 8 the toll still applies). Nothing is rewarded: no `bossOvercome`, no practice on the pedestal, no toast. As any ally, it does not leave its floor.
 - **Turned hostile.** A negative intention that brings it to zero turns it hostile again, as for any ally ([polarity](../encounters/POLARITY.md)). The save records it hostile at once. Its room closes its doors and the boss is a fight again, until it is beaten. If the player leaves without beating it, or the tab is closed, the next visit (new run or after a reload) summons it hostile.
