@@ -81,7 +81,13 @@ export interface RoomTemplate {
   circuit?: [number, number][];
   ambiences?: readonly string[];
   nooks?: readonly [col: number, row: number, h: number][];
+  variants?: readonly RoomVariant[];
+  family?: string;
 }
+
+export type RoomVariant = Partial<Pick<RoomTemplate, 'rows' | 'layers' | 'height' | 'ceiling' | 'ambiences' | 'nooks'>>;
+
+export const familyOf = (t: RoomTemplate) => t.family ?? t.id;
 
 /** The id of the Wanderer's room (WANDERER.md). */
 export const WANDERER_ROOM = 'wanderer-circuit';
