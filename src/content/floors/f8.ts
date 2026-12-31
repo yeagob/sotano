@@ -2107,7 +2107,7 @@ export const FLOOR_8: FloorDesign = {
       ],
     },
     {
-      id: 'empty-throne', types: ['normal'], floors: [8, 8], weight: 3, size: [2, 1], height: 9, ambiences: ['masks'], nooks: [[24, 3, 3]], rows: [
+      id: 'giants-seat', types: ['normal'], floors: [8, 8], weight: 3, size: [2, 1], height: 9, ambiences: ['masks'], nooks: [[24, 3, 3]], rows: [
         '...............__________666',
         '...............______4444466',
         '...............______3333366',
