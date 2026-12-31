@@ -423,11 +423,12 @@
     .completion li span:last-child { text-align: right; }
     #graphics { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 0; font-size: 14px; }
     #graphics h2 { margin: 0; }
-    #graphics .row { display: flex; align-items: center; gap: 6px; }
-    #graphics label { flex: 1; color: var(--ui-text); }
+    #graphics .row, #controls-options.row { display: flex; align-items: center; gap: 6px; }
+    #graphics label, #controls-options label { flex: 1; color: var(--ui-text); }
+    #controls-options { margin: 0 0 10px; font-size: 14px; }
     #graphics output { color: var(--ui-gold); font-weight: bold; font-variant-numeric: tabular-nums; }
     #overlay #graphics button { flex: none; width: 28px; height: 28px; padding: 0; font-weight: bold; }
-    #overlay #graphics button.switch { width: auto; min-width: 84px; padding: 0 10px; }
+    #overlay #graphics button.switch, #overlay #controls-options button.switch { width: auto; min-width: 84px; padding: 0 10px; }
     #graphics input { flex: 1; min-width: 0; height: 28px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
     #graphics input:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
     #graphics input::-webkit-slider-runnable-track { height: 6px; background: var(--ui-line); box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); }
@@ -1215,7 +1216,9 @@
             <div class="row"><label for="light-object" data-i18n="graphics.objectLight">Light on objects</label><button type="button" id="light-object" class="switch" data-act="light-object" role="switch" aria-checked="true">On</button></div>
           </section></div>
           <section class="menu-page" data-menu-page="controls" hidden>
-            <h2 data-i18n="intro.controls">Controls</h2><table id="controls"></table>
+            <h2 data-i18n="intro.controls">Controls</h2>
+            <div class="row" id="controls-options"><label for="auto-jump" data-i18n="menu.autoJump">Auto-jump when walking into a block</label><button type="button" id="auto-jump" class="switch" data-act="auto-jump" role="switch" aria-checked="false">Off</button></div>
+            <table id="controls"></table>
           </section>
           <section class="menu-page" data-menu-page="journal" hidden>
             <h2 data-i18n="menu.journal">Run journal</h2>

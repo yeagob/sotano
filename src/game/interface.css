@@ -31,7 +31,7 @@
 #overlay .menu-mast { position: relative; }
 #overlay:not([data-page="home"]) .utilities { z-index: 1; }
 #overlay .utilities { position: absolute; top: 10px; right: 12px; display: flex; gap: 6px; }
-#overlay .utility, #menu-back, .section-grid > button, #lang button, .menu-action, #phototake {
+#overlay .utility, #menu-back, .section-grid > button, #lang button, .menu-action, #phototake, #auto-jump {
   font: inherit; color: var(--ui-text); border: 1px solid var(--ui-edge); border-radius: 0;
   background: var(--ui-panel); clip-path: var(--cut); cursor: pointer; min-height: 44px;
 }

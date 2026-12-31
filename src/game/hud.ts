@@ -318,6 +318,7 @@ export class Hud {
   private mapFocusRoom: number | null = null;
   /** The two graphics switches on the Graphics page (the game keeps and saves them). */
   private pickupPreviewShown = true;
+  private autoJumpShown = false;
   private lightsShown = { practice: LIGHT_DEFAULT, intention: LIGHT_DEFAULT, torch: LIGHT_DEFAULT, object: LIGHT_DEFAULT };
   private lastCleared = new Set<number>();
   private mapState: { floor: FloorResult; room: number; visited: Set<number> } | null = null;
@@ -846,6 +847,11 @@ export class Hud {
     this.renderGraphics();
   }
 
+  setAutoJump(on: boolean) {
+    this.autoJumpShown = on;
+    this.renderGraphics();
+  }
+
   setQuality(auto: boolean, profile: number, effectivePercent: number, decor: number) {
     if (!qualityQA) return;
     const q = this.qualityShown;
@@ -901,10 +907,11 @@ export class Hud {
       ['light-torch', 'graphics.torchLight', this.lightsShown.torch],
       ['light-object', 'graphics.objectLight', this.lightsShown.object],
       ['pickup-preview', 'menu.pickupPreview', this.pickupPreviewShown],
+      ['auto-jump', 'menu.autoJump', this.autoJumpShown],
     ] as const) {
       const b = this.overlay.querySelector<HTMLElement>('#' + id);
       if (!b) continue;
-      const name = t(key), state = t(on ? 'graphics.lightOn' : 'graphics.lightOff');
+      const name = t(key), state = id === 'auto-jump' ? t(on ? 'menu.autoJumpOn' : 'menu.autoJumpOff') : t(on ? 'graphics.lightOn' : 'graphics.lightOff');
       b.textContent = state;
       b.setAttribute('aria-checked', String(on));
       b.setAttribute('aria-label', `${name}: ${state}`);

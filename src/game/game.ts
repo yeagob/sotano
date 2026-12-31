@@ -77,7 +77,7 @@ import { callActive, chestAnswersCall, RootsCall } from './roots-call';
 import { offerPedestal, rollChestContents, rollChestFlask, rollChestKeyBonus } from './chest-draws';
 import { STILLNESS_TAG } from '../content/bosses/shadow';
 import { summonPool } from '../content/bosses/summons';
-import { cellOverlap, cellTaken, PLACE_NUDGE_CLEAR, PLACE_NUDGE_MAX, type CellOverlap } from './placement';
+import { cellOverlap, cellTaken, placementShift } from './placement';
 import { RecountClock, strandedIn } from './room-watchdog';
 import { HEARTH, hearthCastingStats } from '../combat/hearth';
 import { SYNERGIES } from '../content/synergies';
@@ -526,6 +526,7 @@ export class Game {
   /** The Graphics page's light on objects: projections, the chest, pickups, loose cubes and the hands take the rooms' light. */
   private lightObject = true;
   private pickupPreview = true;
+  private autoJumpSaved: boolean | undefined;
   /** The brightness in effect (-50 to +50) and the value the player saved (undefined until the bar is moved). */
   private brightnessNow = 0;
   private brightnessSaved: number | undefined;
@@ -1250,6 +1251,8 @@ export class Game {
     this.lightObject = saved.objectLight;
     this.pickupPreview = saved.pickupPreview;
     this.hud.setPickupPreview(this.pickupPreview);
+    this.autoJumpSaved = saved.autoJump;
+    this.hud.setAutoJump(this.autoJump);
     this.brightnessSaved = saved.brightness;
     this.brightnessNow = brightnessOf(saved, isTouchDevice());
     this.lightScale = this.emissionAt(this.brightnessNow);
@@ -8833,6 +8836,13 @@ export class Game {
     return { x: e.x + rx * 0.3 + f.x * 0.35, y: e.y - 0.3 + f.y * 0.35, z: e.z + rz * 0.3 + f.z * 0.35 };
   }
 
+  private autoStep(x: number, y: number, z: number): boolean {
+    const id = (this.egoWorld ?? this.world).get(x, y, z);
+    if (id === AIR || mat(id).model || this.elementAt(x + 0.5, y + 1.1, z + 0.5)?.harm) return false;
+    if (this.stats.get('crush') > 0) return !Number.isFinite(mat(id).hp);
+    return !(this.player.starT > 0 && this.looseBlock(x, y, z));
+  }
+
   private tryPlace() {
     const p = this.player;
     if (!this.input.hit('place')) return;
@@ -8857,16 +8867,14 @@ export class Game {
     if (!ok) { if (tap || hit) sfx.denied(); else this.throwTop(); return; }
     // a cell another body stands in is refused like a doorway: the block would bury it (issue #301)
     if (cellTaken(this.egoEnemies?.list??[...this.actors.all()].filter(a => a.kind !== 'player'), x, y, z)) { sfx.denied(); return; }
-    // the body reaching into the cell: a quarter of a block or less is nudged out and the block goes
-    // down; deeper, the block waits in hand until the player steps clear (never thrown, never a jump)
-    // the push is worked out now but applied only once the placement goes through (an item may cancel it)
-    const over = cellOverlap(p.body, x, y, z);
-    const push: [number, number] | null = over ? this.nudgeTarget(over) : [0, 0];
-    if (over && (over.depth > PLACE_NUDGE_MAX || !push)) { sfx.denied(); return; }
+    const back = p.forward.negate();
+    const shift = placementShift((xx, yy, zz) => this.solid(xx, yy, zz), (xx, yy, zz) => !this.elementAt(xx, yy + 0.1, zz)?.harm,
+      p.body, x, y, z, back, typeof p.active === 'number' && !this.worm?.rider);
+    if (!shift) { sfx.denied(); return; }
     const top = p.active!;
     if (typeof top !== 'number') {
       this.pickups.add(isFlask(top) ? 'flask' : 'part', x + 0.5, y, z + 0.5, this.room, null, PART_DROP_DELAY, top);
-      this.nudge(push!);
+      p.shift(shift.x, shift.y, shift.z, shift.eased);
       p.takeActive();
       this.hands.placed();
       sfx.place();
@@ -8887,27 +8895,12 @@ export class Game {
       }else this.world.set(x,y,z,ev.material);
     } finally { if (sky) sky.placing = false; }
     this.debris.clearCell(x, y, z);
-    this.nudge(push!);
+    p.shift(shift.x, shift.y, shift.z, shift.eased);
     p.takeActive();
     this.bus.emit('drop', { material: top, how: 'place' });
     this.bus.emit('blockPlaced', { afterPact: this.keeper?.pact === true });
     this.hands.placed();
     sfx.place();
-  }
-
-  /** The shift that takes the player out of the cell it is placing into; null when a wall is in the way. */
-  private nudgeTarget(over: CellOverlap): [number, number] | null {
-    const b = this.player.body;
-    const push = over.depth + PLACE_NUDGE_CLEAR;
-    const dx = over.axis === 0 ? over.dir * push : 0, dz = over.axis === 2 ? over.dir * push : 0;
-    if (boxHits((xx, yy, zz) => this.solid(xx, yy, zz), b.x + dx, b.y, b.z + dz, b.hw, b.h)) return null;
-    return [dx, dz];
-  }
-
-  /** Applies a shift from nudgeTarget once the placement is certain. */
-  private nudge([dx, dz]: [number, number]) {
-    const b = this.player.body;
-    b.x += dx; b.z += dz;
   }
 
   /** The ray through a tapped pixel, as the camera sees it. */
@@ -11733,8 +11726,10 @@ export class Game {
     this.saveGraphics(this.fovNow);
   }
 
+  private get autoJump() { return this.autoJumpSaved ?? isTouchDevice(); }
+
   private saveGraphics(fov: number) {
-    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, pickupPreview: this.pickupPreview, brightness: this.brightnessSaved };
+    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, pickupPreview: this.pickupPreview, brightness: this.brightnessSaved, autoJump: this.autoJumpSaved };
     if (this.quality) {
       record.adaptiveQuality = this.quality.policy.auto;
       record.graphicsProfile = this.quality.policy.ceiling;
@@ -12186,7 +12181,7 @@ export class Game {
     // camera with a little walking bob and explosion shake
     const bob = Math.sin(p.walkPhase * 3.2) * 0.035;
     const sh = this.backdropOnly ? 0 : this.hud.shakeAmount();
-    this.camera.position.set(e.x + fx.spread(sh / 2), e.y + bob + fx.spread(sh / 2), e.z + fx.spread(sh / 2));
+    this.camera.position.set(e.x + fx.spread(sh / 2), e.y + bob + fx.spread(sh / 2), e.z + fx.spread(sh / 2)).add(p.viewShift);
     this.camera.rotation.set(rite ? rite.pitch : p.pitch, rite ? rite.yaw : p.yaw, 0, 'YXZ');
 
     if (exterior && terrain?.biomes.outerLandmarks && treeDistance >= OUTER_SIGHTLINE_START && !rite) {
@@ -12412,6 +12407,7 @@ export class Game {
     this.iceGuardsView?.update(below ? this.iceGuards : null, b);
     const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
     this.checkRope();
+    this.player.autoJump = this.autoJump;
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air, source) => {
         // seated on a tame head the jump is the worm's (#648): it lifts its head or, held, steps off (wormAfter)
@@ -12443,6 +12439,7 @@ export class Game {
       bump: speed => this.headBump(speed),
       ledgeCatch: () => sfx.land(2.5),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
+      autoStep: (x, y, z) => this.autoStep(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing, dune: phasing ? undefined : this.desertDune(solid) } :
       { minJump: 1, air: skyAir ?? undefined, phased: phasing, dune: cloudDune });
     if (bossCurrentEligible && !this.player.dead) this.noteBossCurrentArrival(feet0);
@@ -13016,11 +13013,13 @@ export class Game {
         if(inp.hit('polarity')) this.togglePolarity();
         const previous={x:b.x,y:b.y+b.h*.5,z:b.z}, wasGround=b.onGround;
         this.breakFx=this.breakSfx=0;
+        this.player.autoJump=this.autoJump;
         this.player.update(dt,inp,this.stats.all,(x,y,z)=>this.egoWorld!.solid(x,y,z),{
           jump:v=>{sfx.jump(false);return v;},
           land:(fall,x,y,z)=>this.withEgoBlocks(()=>{sfx.land(fall);this.bus.emit('land',{fallSpeed:fall,cause:'fall',x,y,z,acted:new Set<string>()});}),
           bump:()=>0,
           dashBreak:(x,y,z)=>this.egoDashBreak(x,y,z),
+          autoStep:(x,y,z)=>this.autoStep(x,y,z),
         },this.bodyMedium(b,this.player.eyeHeight));
         if (this.footstepPace.update(dt, b.x - previous.x, b.z - previous.z,
           wasGround && b.onGround && !this.player.dead && !this.player.ghost && !this.player.flying && !this.player.carried &&
@@ -13133,7 +13132,7 @@ export class Game {
       }
       if(encounter.phase==='sun'){ this.egoPhase={version:1,phase:'sun'};this.runSave?.saveNow(this);this.finishEgo();return true; }
     }
-    this.camera.position.copy(this.player.eye);
+    this.camera.position.copy(this.player.eye).add(this.player.viewShift);
     if(this.egoRuntime && (posture==='dialogue' || posture==='release')){
       const f=this.egoEncounter!.contact;
       const side=globalThis.matchMedia?.('(max-height: 490px) and (orientation: landscape)').matches;
@@ -13623,6 +13622,11 @@ export class Game {
     else if (act === 'pickup-preview') {
       this.pickupPreview = !this.pickupPreview;
       this.hud.setPickupPreview(this.pickupPreview);
+      this.saveGraphics(this.fovNow);
+    }
+    else if (act === 'auto-jump') {
+      this.autoJumpSaved = !this.autoJump;
+      this.hud.setAutoJump(this.autoJump);
       this.saveGraphics(this.fovNow);
     }
     else if (this.quality && (act === 'quality-auto' || act === 'quality-profile')) {

@@ -314,3 +314,15 @@ it('keeps pickup previews enabled for old settings and preserves an explicit opt
   expect(loadSettings(store)).toMatchObject({ fov: 80, pickupPreview: false });
   expect(loadSettings(memory(JSON.stringify({ v: 1, pickupPreview: 'false' }))).pickupPreview).toBe(true);
 });
+
+it('keeps the auto-jump unset until the player chooses, so each device has its own default', () => {
+  const store = memory();
+  expect(loadSettings(store).autoJump).toBeUndefined();
+  saveSettings(loadSettings(store), store);
+  expect(JSON.parse(store.value!)).not.toHaveProperty('autoJump');
+  for (const autoJump of [false, true]) {
+    saveSettings({ ...loadSettings(store), autoJump }, store);
+    expect(loadSettings(store).autoJump).toBe(autoJump);
+  }
+  expect(loadSettings(memory(JSON.stringify({ v: 1, autoJump: 'yes' }))).autoJump).toBeUndefined();
+});
