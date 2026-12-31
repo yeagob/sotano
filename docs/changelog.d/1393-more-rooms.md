@@ -1,7 +1,8 @@
 ### #1393 — Floor 7 has more than twice as many rooms of its own
 
 - **Floor 7 (src/content/floors/f7.ts)**: 23 more rooms, 39 in all. Among them a stair of glass that floats over lava, raised canals, terraces with pools, a kiln you can look into, a broken ridge across a lake of fire and a wall bent between water and lava.
-- **Far fewer repeats**: in a normal run, 96 of every 100 fighting rooms on the floor are different from one another, up from 68.
+- **Two versions**: nine of them have a second one, such as the moat full of water or the river gone dry.
+- **No repeats**: over 24 seeds, no fighting room of the floor came out twice in the same run.
 
 Issue: https://github.com/yeagob/sotano/issues/1393
 

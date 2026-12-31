@@ -97,6 +97,19 @@ export const FLOOR_7: FloorDesign = {
         'ww.X...12X.ll',
         'ww.X....3X.ll',
       ],
+      variants: [
+        {
+          rows: [
+            'll.X1...1X.ww',
+            'll.X.....X.ww',
+            '...EWW.WWE...',
+            '..KEWW.WWE...',
+            '...EWW.WWE...',
+            'll.X.....X.ww',
+            'll.X1...1X.ww',
+          ],
+        },
+      ],
     },
     {
       id: 'drained-bath', types: ['normal'], floors: [7, 7], weight: 2, height: 7, ceiling: 'vault-x', ambiences: ['steam-baths', 'scorched-bank'], nooks: [[4, 1, -3]], rows: [
@@ -354,6 +367,19 @@ export const FLOOR_7: FloorDesign = {
           ],
         },
       ],
+      variants: [
+        {
+          rows: [
+            '...........234vvvvvvvvvv4...',
+            '.............4vv2vvvv2vv3...',
+            '..ww..........vvvvvvvvvv2...',
+            '......K.......vvvvvvvvvv1.K.',
+            '..ww..........vvvvvvvvvv....',
+            '..ww...d......vvvvvvvvvv....',
+            '..............vvvvvvvvvv.123',
+          ],
+        },
+      ],
     },
     {
       id: 'black-heart', types: ['normal'], floors: [7, 7], weight: 3, height: 7, ceiling: 'dome', rows: [
@@ -540,6 +566,19 @@ export const FLOOR_7: FloorDesign = {
         '._=vvvvvvv=_.',
         '.............',
       ],
+      variants: [
+        {
+          nooks: [[4, 3, 2]], rows: [
+            '.............',
+            '.wWVVVVVVVWw.',
+            '.VV.......VV.',
+            '.VV.2.K.2.VV.',
+            '.VV.......VV.',
+            '.wWVVVVVVVWw.',
+            '.............',
+          ],
+        },
+      ],
     },
     {
       id: 'floating-stair', types: ['normal'], floors: [7, 7], weight: 2, height: 9, ambiences: ['scorched-bank', 'glass-wood'], nooks: [[3, 1, 6]], rows: [
@@ -605,6 +644,19 @@ export const FLOOR_7: FloorDesign = {
             '.............',
             '.............',
             '.............',
+          ],
+        },
+      ],
+      variants: [
+        {
+          rows: [
+            'vvvv.....WWWW',
+            'vvv1.....WWWW',
+            '.vvv.....WWW.',
+            '.vvv..K..WWW.',
+            '.vvv.....WWW.',
+            'vvvv.1...WWWW',
+            'vvvv.....WWWW',
           ],
         },
       ],
@@ -727,6 +779,28 @@ export const FLOOR_7: FloorDesign = {
         'LLLLL.K.LLLLL',
         'LLLLL...LLLLL',
       ],
+      variants: [
+        {
+          rows: [
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            'LL1LLLLLLL1LL',
+            'LL2LLLLLLL2LL',
+            'LLLLLLLLLLLLL',
+            'LL234LLL432LL',
+            'LLLLLLLLLLLLL',
+            'LLLLLLLLLLLLL',
+            'LLLLL...LLLLL',
+            'LLLLL.K.LLLLL',
+            'LLLLL...LLLLL',
+          ],
+        },
+      ],
     },
     {
       id: 'steam-cells', types: ['normal'], floors: [7, 7], size: [2, 1], weight: 3, height: 7, ceiling: 'vault-x', ambiences: ['steam-baths', 'scorched-bank'], nooks: [[24, 1, 0]], rows: [
@@ -780,6 +854,28 @@ export const FLOOR_7: FloorDesign = {
           ],
         },
       ],
+      variants: [
+        {
+          rows: [
+            '.............',
+            '.............',
+            '.............',
+            '......K......',
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '..333222333..',
+            '..3.......3..',
+            '..3WW...WW3..',
+            '..3WW...WW3..',
+            '..3WW.K.WW3..',
+            '..3..121..3..',
+            '..333333333..',
+            '.............',
+          ],
+        },
+      ],
     },
     {
       id: 'slanting-river', types: ['normal'], floors: [7, 7], weight: 3, height: 8, ceiling: 'cave', ambiences: ['scorched-bank', 'steam-baths'], nooks: [[12, 0, 3]], rows: [
@@ -790,6 +886,19 @@ export const FLOOR_7: FloorDesign = {
         '....LLLLLL...',
         'WW...LLLLLLLL',
         'WWW.....LLLLL',
+      ],
+      variants: [
+        {
+          rows: [
+            'vvv.......123',
+            'vvvv.........',
+            '..vvv........',
+            '...vvvK......',
+            '....vvvvvv...',
+            'WW...vvvvvvvv',
+            'WWW.....vvvvv',
+          ],
+        },
       ],
     },
     {
@@ -813,6 +922,19 @@ export const FLOOR_7: FloorDesign = {
         '..ff.www.ff..',
         '..ff.....ff..',
       ],
+      variants: [
+        {
+          rows: [
+            '.............',
+            '..fffffffff..',
+            '..f.......f..',
+            '..f.1.K.1.f..',
+            '..f.......f..',
+            '..fffffffff..',
+            '.............',
+          ],
+        },
+      ],
     },
     {
       id: 'four-niches', types: ['normal'], floors: [7, 7], weight: 3, height: 7, ambiences: ['scorched-bank', 'steam-baths'], nooks: [[1, 0, 0]], rows: [
@@ -834,6 +956,19 @@ export const FLOOR_7: FloorDesign = {
         '...D.....D...',
         '...##DDD##...',
         'L...........L',
+      ],
+      variants: [
+        {
+          rows: [
+            'L..#.....#..L',
+            'L..#WW.WW#..L',
+            '...#WW.WW#...',
+            '...D..K..D...',
+            '...D.....D...',
+            '...###D###...',
+            'L...........L',
+          ],
+        },
       ],
     },
     {
