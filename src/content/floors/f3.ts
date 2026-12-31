@@ -228,7 +228,7 @@ export const FLOOR_3: FloorDesign = {
       ],
     },
     {
-      id: 'drained-bath', types: ['normal', 'path'], floors: [3, 3], size: [1, 2], weight: 3, height: 8, ceiling: 'cross', ambiences: ['bathhouse'], nooks: [[3, 12, -3]], rows: [
+      id: 'emptied-bath', types: ['normal', 'path'], floors: [3, 3], size: [1, 2], weight: 3, height: 8, ceiling: 'cross', ambiences: ['bathhouse'], nooks: [[3, 12, -3]], rows: [
         '.............',
         '..111...111..',
         '.............',

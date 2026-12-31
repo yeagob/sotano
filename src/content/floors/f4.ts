@@ -257,7 +257,7 @@ export const FLOOR_4: FloorDesign = {
       ],
     },
     {
-      id: 'abacus', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 6, ambiences: ['treasury'], nooks: [[1, 1, -3]], rows: [
+      id: 'abacus', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['treasury'], nooks: [[1, 1, -3]], rows: [
         '.v_.v..._._v.',
         '.vv1vv.v=.=v.',
         '.vv1vv1vv2vv.',
@@ -410,7 +410,7 @@ export const FLOOR_4: FloorDesign = {
       ],
     },
     {
-      id: 'ledger-bars', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 7, ambiences: ['scales', 'treasury'], nooks: [[9, 5, 5]], rows: [
+      id: 'ledger-bars', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['scales', 'treasury'], nooks: [[9, 5, 5]], rows: [
         '..123...234..',
         '..124...345..',
         '..135...223..',
@@ -456,7 +456,7 @@ export const FLOOR_4: FloorDesign = {
       ],
     },
     {
-      id: 'strongboxes', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 7, ambiences: ['treasury'], nooks: [[12, 0, 4]], rows: [
+      id: 'strongboxes', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['treasury'], nooks: [[12, 0, 4]], rows: [
         '....2...44444',
         '.....22244444',
         '..........2..',
@@ -467,7 +467,7 @@ export const FLOOR_4: FloorDesign = {
       ],
     },
     {
-      id: 'crane', types: ['normal', 'path'], floors: [4, 4], height: 7, nooks: [[10, 6, -3]], rows: [
+      id: 'crane', types: ['normal', 'path'], floors: [4, 4], height: 8, nooks: [[10, 6, -3]], rows: [
         '123.....vvvv.',
         '........vvvv.',
         '........vvvv.',
@@ -491,7 +491,7 @@ export const FLOOR_4: FloorDesign = {
       ],
     },
     {
-      id: 'counter', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 7, ambiences: ['treasury', 'scales'], nooks: [[6, 3, 4]], rows: [
+      id: 'counter', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 8, ambiences: ['treasury', 'scales'], nooks: [[6, 3, 4]], rows: [
         'v=_......._=v',
         '2323222223232',
         '.............',
@@ -517,7 +517,7 @@ export const FLOOR_4: FloorDesign = {
     {
       id: 'buried-way', types: ['normal', 'path'], floors: [4, 4], weight: 3, height: 7, ambiences: ['quarry', 'treasury'], rows: [
         '..###...###..',
-        '..###...###..',
+        '..###DDD###..',
         '..DDD...DDD..',
         '..DDD.K.DDD..',
         '..DDD...DDD..',
@@ -561,5 +561,5 @@ export const FLOOR_4: FloorDesign = {
       ],
     },
   ],
-  keeps: ['weights', 'gates', 'galleries', 'stepping-stones', 'bunkers', 'gauntlet'],
+  keeps: ['weights', 'gates', 'galleries', 'bunkers', 'gauntlet'],
 };
