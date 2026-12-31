@@ -22,11 +22,17 @@ export const FLOOR_DESIGNS: readonly FloorDesign[] = [
   FLOOR_9,
 ];
 
-export const FLOOR_ROOMS: readonly RoomTemplate[] = FLOOR_DESIGNS.flatMap(d => d.rooms);
+export const versionsOf = ({ variants, ...room }: RoomTemplate): RoomTemplate[] =>
+  [room, ...(variants ?? []).map((v, i) => ({ ...room, ...v, id: `${room.id}~${i + 2}`, family: room.id }))]
+    .map(t => ({ ...t, weight: (room.weight ?? 1) / (1 + (variants?.length ?? 0)) }));
+
+export const FLOOR_ROOMS: readonly RoomTemplate[] = FLOOR_DESIGNS.flatMap(d => d.rooms.flatMap(versionsOf));
 
 const BY_FLOOR = new Map(FLOOR_DESIGNS.map(d => [d.floor, d]));
 const OWN = new Set(FLOOR_ROOMS.map(t => t.id));
 const CHOSEN = ['normal', 'path', 'challenge'];
+
+export const isOwnRoom = (id: string) => OWN.has(id);
 
 export function ambiencesOf(floor: number): readonly Ambience[] {
   return BY_FLOOR.get(floor)?.ambiences ?? [];
