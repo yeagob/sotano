@@ -1874,6 +1874,8 @@ export const ES: Catalog = {
     // ── the achievement card (ACHIEVEMENTS §4) ──
     'achievement.outer.hell.name': 'Perséfone',
     'achievement.outer.hell.desc': 'Entra en la región de lava bajo el exterior. Cuenta aunque no sobrevivas.',
+    'achievement.ending.peace.name': 'El camino de la paz',
+    'achievement.ending.peace.desc': 'Llega a cualquiera de los finales sin cambiar nunca a intenciones negativas.',
     'achievement.meditation.another.name': 'Un rato más',
     'achievement.meditation.another.desc': 'Termina una meditación y elige hacer otra en vez de reclamar la recompensa.',
     'achievement.chakra.all-in-run.name': 'La serpiente despierta',

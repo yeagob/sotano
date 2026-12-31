@@ -131,7 +131,7 @@ The tutorial, achievements guide and practices guide each give one achievement o
 
 The old page 7 and 69 milestones and the 100 destroyed/converted projections are retired. Earned timestamps remain visible in history but do not grant any replacement or count toward current mastery. The board keeps its 100 active slots.
 
-Retired: book pages 54 and 100, Face to Face, Mind Crafter, and Made Omh. The save keeps their IDs and dates. They appear in history if previously earned; they do not fill active slots or count toward mastery, completion, or Platinum.
+Retired: book pages 54 and 100, Face to Face, Mind Crafter, Made Omh, and A Little Longer (`meditation.another`, #1434). The save keeps their IDs and dates. They appear in history if previously earned; they do not fill active slots or count toward mastery, completion, or Platinum.
 
 A landmark achievement requires the exact generated pickup object and matching practice/source IDs; only world generation marks that object. The mark survives a normal resume of a moved, uncollected pickup and cannot be added by a copy. Generic gains, copies, entering a zone, and restoration do not award it. A legitimate untouched source can still be found after Continue; a previously collected source does not return. Usual no-achievement rules for debug runs, sandbox, lab and read-only profiles apply.
 
@@ -228,6 +228,12 @@ The owner's achievement for becoming light. The names are the owner's, provision
 
 #1373: both routes share this achievement. Its first unlock is presented within the ending, before the next game, and grants the one-time starting reward described in [Miracles](../practices/MIRACLES.md#lucid-dream). There is no duplicate queued notice. No criteria or mastery changes.
 
+| Id | Unlocked by | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
+|---|---|---|---|---|---|
+| `ending.peace` | `illumination` with `peaceful: true` | The Path of Peace | El camino de la paz | Reach any ending without ever switching to negative intentions. | Llega a cualquiera de los finales sin cambiar nunca a intenciones negativas. |
+
+**The Path of Peace** (owner, 2026-12-31, #1434) takes the numbered slot of A Little Longer. A run starts positive and is peaceful until its first switch to negative, wherever it happens, the Ego cave included; switching back does not restore it. Both endings count, because both emit `illumination`. The run save keeps the flag only while it holds, so a run saved before this rule, which cannot prove it never switched, does not count; a new run does. A Rebirth Draught starts a new run.
+
 ### The bestiary complete (1, issue #360)
 
 | Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
@@ -302,7 +308,7 @@ New events the 46 need (`src/game/events.ts`):
 | `projectionDestroyed` | `{ def: string; boss: boolean }` | In `onEnemyDeath`, when a hostile projection dies with its health at zero (not a self-ending) |
 | `chakrasAll` | `{ chakras: number }` | In `Game.showCompletion`, on a live run, when the seven chakra achievements are unlocked and `chakra.all` is not |
 | `synergyOn` | `{ synergy: string }` | In `Game.give`, for each synergy a practice gained turns on (its id, as in `src/content/synergies.ts`) |
-| `illumination` | `{ friends: number }` | Once per run, in `Game.illuminate`, when the ending's light is full and its card shows (ILLUMINATION §2); `friends` is the run's friend count (`AllyTally`). React only |
+| `illumination` | `{ friends: number; platinum?: true; peaceful?: true }` | Once per run, in `Game.illuminate`, when the ending's light is full and its card shows (ILLUMINATION §2); `friends` is the run's friend count (`AllyTally`). React only |
 | `presenceMet` | `{ presence: string }` | In `Game.meet`, the first time a presence's enemy is met: its first exchange is done (its id, as in `src/content/presences`). Once per presence and encounter |
 | `branchPracticesAll` | `{ practices: number }` | In `Game.updateLoop`, the first frame of a run in which the inventory holds every practice of `BRANCH_PRACTICES` (`src/world/branches.ts`). It fires once a run (`branchesAll`) |
 | `wormDismount` | `{ warmth: number }` | In `Game.wormAfter`, when the rider steps off a tame worm onto the ground (`SandWorm.support`), once per run; `warmth` is the positive intentions its head took. There is no worm in the sandbox or the lab. React only |
@@ -346,7 +352,7 @@ The title and pause menu has an **Achievements** button on its home page that op
 ### Platinum release rules (#881)
 
 - Surface counts first genuine arrival regardless of origin. Yin and Yang requires completing the fifth Tree floor after allying bosses 1–5 in one run.
-- Persephone is entering the exterior's lava realm even if the player dies. A Little Longer requires choosing another real meditation after finishing one rather than claiming the reward. A sanctuary debug preview cannot award it.
+- Persephone is entering the exterior's lava realm even if the player dies.
 - Secret room entry and the first genuine Remember to Breathe reward are distinct milestones. The Cartographer's hint alone gives neither.
 - Chakra discoveries persist as a profile-level record only; active boosts still follow the run's inventory. Kundalini counts once toward each of the seven chakra thresholds. Completing the lifetime collection and opening all seven together in one run are separate achievements.
 - Platinum is slot 100. Eligibility is checked immediately before authentic Sun arrival: all 99 other active IDs must already be earned. Historical, unknown and debug IDs do not substitute. Either route qualifies; the newly awarded badge enables the extra epilogue.

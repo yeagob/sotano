@@ -357,10 +357,10 @@ describe('the library around the six', () => {
 });
 
 describe('Kundalini Yoga', () => {
-  it('the nine meditation achievements contain one collective award for the three secret sittings', () => {
+  it('the eight meditation achievements contain one collective award for the three secret sittings', () => {
     const ids = ACHIEVEMENTS.map(a => a.id);
     for (const id of SECRET_SEQUENCE_IDS) expect(ids.join()).not.toContain(id);
-    expect(ids.filter(id => id.startsWith('meditation.')).sort()).toEqual([...SIX_ACHIEVEMENTS, 'meditation.another', 'meditation.hour', 'meditation.kundalini'].sort());
+    expect(ids.filter(id => id.startsWith('meditation.')).sort()).toEqual([...SIX_ACHIEVEMENTS, 'meditation.hour', 'meditation.kundalini'].sort());
     expect(ACHIEVEMENTS.find(a => a.id === 'meditation.kundalini')).toMatchObject({ times: 3, each: { field: 'meditation', values: SECRET_SEQUENCE_IDS } });
     for (const a of ACHIEVEMENTS) {
       const where = (a as { where?: Record<string, unknown> }).where;

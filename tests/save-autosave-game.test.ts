@@ -599,6 +599,37 @@ describe('the autosave in a whole Game (#497)', () => {
     }
   });
 
+  it('awards The Path of Peace only to a run that never switched to negative', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const seed = encodeSeed(77), { g } = await game(seed, store, runs), live = g as Any;
+    const earned = () => loadMeta(store).achievements['ending.peace'];
+    expect(settle(g)).toBeNull();
+    const peaceful = g.snapshot(7000)!;
+    const older = structuredClone(peaceful);
+    delete older.story.flags.peaceful;
+    live.togglePolarity();
+    live.togglePolarity();
+    expect(live.polarity).toBe('positive');
+    const switched = g.snapshot(7000)!;
+    live.illuminate(30);
+    expect(loadMeta(store).achievements['sun.illumination']).toBeGreaterThan(0);
+    for (const run of [older, switched]) {
+      expect(g.resume(run)).toEqual({ ok: true });
+      live.illuminate(30);
+      expect(earned()).toBeUndefined();
+    }
+    expect(g.resume(peaceful)).toEqual({ ok: true });
+    live.egoBase = peaceful;
+    live.egoPhase = { version: 1, phase: 'cave' };
+    expect(live.egoSnapshot().story.flags.peaceful).toBe(true);
+    live.togglePolarity();
+    expect(live.egoSnapshot().story.flags.peaceful).toBe(false);
+    live.egoBase = live.egoPhase = null;
+    g.newRun(seed);
+    live.illuminate(30);
+    expect(earned()).toBeGreaterThan(0);
+  });
+
   it('unlocks Lucid Dream and grants it once on the next played new run', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const seed = encodeSeed(77), { g } = await game(seed, store, runs);
