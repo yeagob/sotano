@@ -75,16 +75,19 @@ describe('Tree reconciliation', () => {
     expect(emit).toHaveBeenCalledExactlyOnceWith('treeReconciled', { kind: 'five-bosses' });
   });
 
-  it('a deep projection made friendly by another source returns to its shadow faction on departure', () => {
+  it('a deep boss made friendly returns to its shadow faction on departure; a deep projection stays friendly, in older saves too', () => {
     const g: any = Object.create(Game.prototype);
     const room = { id: 700, floor: 7 };
-    const enemy = { id: 3, def: 'doubt', kind: 'projection', room: room.id, alive: true,
-      faction: 'projection', targetId: 1, tags: new Set<string>(), hp: 100, maxHp: 100, spec: { kind: 'projection' } };
-    Object.assign(g, { rooms: new Map([[room.id, room]]), enemies: { list: [enemy] }, bus: { emit() {} } });
-    g.setFaction(enemy, 'self', 'mender');
+    const being = (id: number, kind: string) => ({ id, def: 'doubt', kind: 'projection', room: room.id, alive: true,
+      faction: 'projection', targetId: 1, tags: new Set<string>(), hp: 100, maxHp: 100, spec: { kind } });
+    const enemy = being(3, 'boss'), friend = being(4, 'projection'), old = being(5, 'projection');
+    Object.assign(g, { rooms: new Map([[room.id, room]]), enemies: { list: [enemy, friend, old] }, bus: { emit() {} } });
+    for (const e of [enemy, friend, old]) g.setFaction(e, 'self', 'mender');
+    old.tags.add('shadow-visit');
     expect(enemy.tags.has('shadow-visit')).toBe(true);
     g.leaveShadowRoom(room);
     expect(enemy.faction).toBe('projection');
+    expect([friend.faction, old.faction]).toEqual(['self', 'self']);
     expect(enemy.tags.has('shadow-visit')).toBe(false);
   });
 

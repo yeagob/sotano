@@ -6008,7 +6008,7 @@ export class Game {
       if (e.def === 'scarcity' && faction !== 'projection') this.returnPrizes(e);
       e.targetId = -1;
       const floor = this.rooms?.get(e.room)?.floor;
-      if (faction === 'self' && floor !== undefined && floor > 5 && !isMarine(e.def)) e.tags.add('shadow-visit');
+      if (faction === 'self' && floor !== undefined && floor > 5 && e.spec.kind === 'boss') e.tags.add('shadow-visit');
     }
     this.bus.emit('factionChange', { target: a.id, targetKind: a.kind, def: a.def, from, to: faction, source, ...(friendRewardRoom !== undefined ? { friendRewardRoom } : {}) });
   }
@@ -11246,13 +11246,12 @@ export class Game {
     return [floorY(s) - 2, floorY(s) - 2 + BAND - 1];
   }
 
-  /** Dark encounters can end in friendship, but their allegiance lasts only for this visit. */
   private leaveShadowRoom(r: RoomInfo) {
     for (const e of this.enemies.list) {
-      if (!e.alive || e.room !== r.id || e.faction !== 'self' || !e.tags.delete('shadow-visit')) continue;
+      if (!e.alive || e.room !== r.id || e.faction !== 'self' || !e.tags.delete('shadow-visit') || e.spec.kind !== 'boss') continue;
       e.hp = relapseHp(e.maxHp);
       this.setFaction(e, 'projection', 'shadow');
-      if (e.spec.kind === 'boss') e.tags.add('shadow-return');
+      e.tags.add('shadow-return');
     }
   }
 
