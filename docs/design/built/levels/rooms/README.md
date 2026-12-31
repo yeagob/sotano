@@ -39,7 +39,7 @@ Owner, 31 Dec 2026: there are no walls without a way up, and no area that only o
 - **Give every height its way up**: a step in front of a wall, blocks that stick out of it as a stair, a stone to hop on, an arch through a wall that shuts the room (`A` in brick, `a` in obsidian). A gap to jump is two blocks at most.
 - **What a run adds never cuts a place off**: the roots, the chests and the brewing and cooking stations give way (`cutOff` in `src/world/footing.ts`). Crates stay crates in reinforced rooms.
 - **Building is still a good way**: a bridge or a hole may be the quick, safe or clever route. It is never the only one.
-- **Two exceptions**: `warm-hollow` keeps a sealed nook where nothing rises, and the trunks and boughs that dress the central temple on floor 5 are scenery.
+- **One exception**: the trunks and boughs that dress the central temple on floor 5 are scenery.
 
 Check it with `npm run rooms` and `npm run rooms -- --runs` ([ROOMS](../../../../architecture/ROOMS.md)).
 
