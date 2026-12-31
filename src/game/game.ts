@@ -432,6 +432,8 @@ const SPAWN_GAP = 0.45;
 const FACES: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 /** Seconds after entering a boss room until the boss counts as overcome (no bosses yet). */
 const HOLE_DELAY = 1.5;
+const LAST_HOME_SECONDS = 6;
+const LAST_HOME_LIMIT = 14;
 const BOSS_WAKE = 1.2;
 /** Seconds of the fade to black before a new run (R). The fade back waits for the world's meshes. */
 const RESTART_FADE = 0.45;
@@ -580,6 +582,7 @@ export class Game {
   private egoJournal = createEgoJournalRecorder(null);
   private egoJournalStarted = false;
   private egoQueued = false;
+  private lastHome = 0;
   private egoPreparing = false;
   private egoBase: RunSnapshot | null = null;
   private egoPhase: EgoCheckpoint | null = null;
@@ -2460,18 +2463,33 @@ export class Game {
     return this.roots?.variant === 'teaching' && this.startInputs.rootsHome === true && !this.roots.book.lessonDone(key) ? 'first' : 'full';
   }
 
-  private updateAllyHome(dt: number) {
+  private allyHere() {
     const r = this.rooms.get(this.room), f = r && this.floors.get(r.floor);
     const boss = r?.type === 'boss' && r.floor > FIRST_FLOOR && !this.sandbox && this.bossRooms.get(r.floor)?.defeated ? f?.boss : undefined;
     const ally = boss ? this.enemies.list.find(e => e.alive && e.def === boss && e.faction === 'self' && this.rooms.get(e.room)?.floor === r!.floor) : undefined;
-    if (!ally) { this.allyHome?.update(dt, null); return; }
+    return ally && { r: r!, f: f!, ally };
+  }
+
+  private get lastHomeOver(): boolean {
+    return (this.egoQueued || this.egoPreparing) && ((this.allyHome?.stood ?? 0) >= LAST_HOME_SECONDS || this.lastHome >= LAST_HOME_LIMIT);
+  }
+
+  private get lastHomeHolds(): boolean {
+    return !!this.allyHere() && !(this.lastHomeOver && !this.allyHome?.state?.share);
+  }
+
+  private updateAllyHome(dt: number) {
+    const here = this.allyHere();
+    this.lastHome = here && (this.egoQueued || this.egoPreparing) ? this.lastHome + dt : 0;
+    if (!here || this.lastHomeOver) { this.allyHome?.update(dt, null); return; }
+    const { r, f, ally } = here;
     this.allyHome ??= new AllyHome(this.dungeonRoot, this.dw, this.roomLight, this.dressing, {
       prepare: async o => { await this.renderer.compileAsync(o, this.camera, this.scene); },
       still: prefersReducedMotion,
       opened: () => sfx.mend(),
     });
-    const hole = f!.hole, { x, y, z } = ally.body;
-    this.allyHome.update(dt, { room: r!, boss: ally.def, hx: r!.hx, hz: r!.hz, doors: r!.doors, from: { x, y, z }, keep: (cx, cz) => !!hole && holeContains(hole, cx, cz) });
+    const hole = f.hole, { x, y, z } = ally.body;
+    this.allyHome.update(dt, { room: r, boss: ally.def, hx: r.hx, hz: r.hz, doors: r.doors, from: { x, y, z }, keep: (cx, cz) => !!hole && holeContains(hole, cx, cz) });
   }
 
   private updateHome(now = false) {
@@ -11572,7 +11590,7 @@ export class Game {
       }
       return;
     }
-    if (!st.defeated || st.open) return;
+    if (!st.defeated || st.open || (k === LAST_FLOOR && this.egoQueued)) return;
     if (k === FIRST_FLOOR && this.startInputs?.rootsOnboarding && !this.rootsPracticeCollected) return;
     const hole = f.hole;
     st.t -= dt;
@@ -12698,6 +12716,7 @@ export class Game {
   private prepareEgo() {
     if (!this.egoQueued || this.egoPreparing || this.backdropOnly) return;
     if (!this.egoGateReady || this.depth !== LAST_FLOOR) { this.egoQueued = false; return; }
+    if (this.lastHomeHolds) return;
     const base = this.snapshot();
     if (!base) return; // Finish ordinary boss resolution before committing the one-way checkpoint.
     this.egoBase = base; this.egoPhase = {version:1,phase:'collapse'};

@@ -74,7 +74,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   isolatedEgoTest: D('Preview-only scratch room; never enrolls, resumes, writes or exports an actual save'),
   egoJournal: S('bounded current-run diary summary and optional device-only history handle'),
   egoJournalStarted: R('native active frame vs restored Continue, never enrol an imported run'),
-  egoQueued: D('recomputed from nine genuine alliances and the current Shadow floor'),
+  lastHome: D(FX), egoQueued: D('recomputed from nine genuine alliances and the current Shadow floor'),
   egoPreparing: D('awaiting durable storage confirmation; never a saved live promise'),
   egoBase: S('frozen underlying Roots run, the ordinary RunSnapshot sections'),
   egoPhase: S('ego checkpoints: collapse, cave, local script and cursor, or the shared finale'),

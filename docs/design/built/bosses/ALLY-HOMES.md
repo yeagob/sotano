@@ -10,6 +10,7 @@ Built. Owner, 2026-12-30: each time a boss is overcome by making it an ally, its
 - **Leaving.** The home folds away in under a second.
 - **Coming back.** While the boss is on the player's side, the home spreads again on every entry, from where the boss is. It includes a Tree boss allied in an earlier run ([FIGHT-FLOW §7.1](FIGHT-FLOW.md#71-allied-bosses-across-runs-built-issue-537)) and a restored run.
 - **The boss turns hostile.** The home folds away and the arena is bare again. On floors 6 to 9 a boss turns hostile when the player leaves, so its home lasts for that visit.
+- **The last room (#1405).** When the Shadow turns and all nine bosses are allies, its home stands for six seconds (`LAST_HOME_SECONDS`) and folds; then the room falls apart toward floor 10. The way down stays closed meanwhile. The wait never passes 14 seconds.
 - A boss that is destroyed, or ends in stillness, leaves no home.
 - With reduced motion, the home stands or goes at once.
 

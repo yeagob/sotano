@@ -58,6 +58,7 @@ export class AllyHome {
   private time = 0;
   private wait = 0;
   private wanted = false;
+  stood = 0;
 
   constructor(private readonly parent: THREE.Object3D, private readonly world: DressingWorld, private readonly light?: RoomLight, private readonly dressing?: RoomDressing, private readonly hooks: AllyHomeHooks = {}) {}
 
@@ -78,6 +79,7 @@ export class AllyHome {
     this.wanted = !!wish;
     const still = this.hooks.still?.() ?? false;
     h.front.value = still ? wish ? h.reach : 0 : Math.max(0, Math.min(h.reach, h.front.value + h.reach * dt * (wish ? 1 / UNFOLD_SECONDS : -1 / FOLD_SECONDS)));
+    if (wish && h.front.value >= h.reach) this.stood += dt;
     this.present(h, dt);
   }
 
@@ -108,6 +110,7 @@ export class AllyHome {
     h.reach = EDGE + Math.hypot(Math.max(f.x - x0, x0 + w - f.x), Math.max(f.y - y0, y0 + height - f.y), Math.max(f.z - z0, z0 + d - f.z));
     this.wait = 0;
     if (h.front.value > 0) return;
+    this.stood = 0;
     this.hooks.opened?.();
   }
 
@@ -151,6 +154,7 @@ export class AllyHome {
     if (this.light) this.light.homeRoom = undefined;
     this.home = undefined;
     this.wanted = false;
+    this.stood = 0;
   }
 
   dispose() { this.clear(); }
