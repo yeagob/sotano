@@ -14,7 +14,18 @@ Floors 1 to 9 each have three ambiences. An ambience is a set of materials for a
 
 ## Fewer repeats
 
-A layout already used on the floor is twenty times less likely to be drawn again. A floor file may list in `keeps` the only shared layouts it still draws. Rooms that need building weigh a quarter more, which keeps the half-and-half rule.
+Every room that fits comes out once before any comes back on the same floor. A floor's own rooms weigh double the shared ones, and a floor file may list in `keeps` the only shared layouts it still draws. When fewer than about half the rooms so far need building with the doors they really have, the next one is taken from those that do, which keeps the half-and-half rule. Until every floor reaches its number of rooms, a few still come back.
+
+A room may have `variants`: other `rows`, `layers`, `height`, `ceiling`, `ambiences` or `nooks` for the same idea. They share the room's chance and count as the same room, so two versions of one room are not drawn on a floor while another room is still waiting. The next run may bring another version. The generator still mirrors each room, changes its ambience with the zone, and grows the tree's roots through other places in each run.
+
+How many rooms a floor needs, measured on 16 runs:
+
+| Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Normal and path rooms in a run, most | 21 | 21 | 21 | 21 | 17 | 18 | 25 | 31 | 37 |
+| Rooms of its own to reach | 24 | 24 | 26 | 26 | 28 | 32 | 38 | 46 | 56 |
+| Rooms also seen in the run before, now | 93 % | 94 % | 91 % | 91 % | 89 % | 87 % | 98 % | 96 % | 99 % |
+| The same with that many rooms (simulated) | 79 % | 77 % | 75 % | 82 % | 64 % | 55 % | 62 % | 63 % | 58 % |
 
 ## Nooks
 

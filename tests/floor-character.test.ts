@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FLOOR_DESIGNS, ambienceOf, ambiencesOf, onFloor } from '../src/content/floors';
+import { FLOOR_DESIGNS, ambienceOf, ambiencesOf, onFloor, versionsOf } from '../src/content/floors';
 import { AIR, MAT, MATERIALS } from '../src/content/materials';
-import { ROOM_TEMPLATES, spawnPockets, validateTemplate, walkReach, type RoomTemplate } from '../src/content/rooms';
+import { ROOM_TEMPLATES, familyOf, spawnPockets, validateTemplate, walkReach, type RoomTemplate } from '../src/content/rooms';
 import { elemKind, EL_LAVA, EL_WATER } from '../src/content/elements';
 import { ENEMY_BUDGET } from '../src/content/enemies';
 import { RunRandom } from '../src/core/rng';
@@ -45,7 +45,7 @@ describe('the character of each floor (#1383)', () => {
   });
 
   it('keeps every room of a floor valid, on that floor and in ambiences that exist', () => {
-    for (const d of FLOOR_DESIGNS) for (const t of d.rooms) {
+    for (const d of FLOOR_DESIGNS) for (const t of d.rooms.flatMap(versionsOf)) {
       expect(validateTemplate(t), t.id).toEqual([]);
       expect(spawnPockets(t), t.id).toEqual([]);
       expect(t.floors, t.id).toEqual([d.floor, d.floor]);
@@ -72,16 +72,28 @@ describe('the character of each floor (#1383)', () => {
     }
   });
 
-  it('repeats few layouts inside a floor', () => {
+  it('brings out nearly every room before one comes back, and none a fourth time', () => {
     for (let k = 1; k <= 9; k++) {
       let rooms = 0, layouts = 0;
       for (const run of runs) {
-        const fights = run.floors[k].rooms.filter(r => r.type === 'normal' || r.type === 'path');
-        rooms += fights.length;
-        layouts += new Set(fights.map(r => r.template)).size;
+        const times = new Map<string, number>();
+        for (const r of run.floors[k].rooms) if (r.type === 'normal' || r.type === 'path') {
+          const family = familyOf(ROOM_TEMPLATES.find(t => t.id === r.template)!);
+          times.set(family, (times.get(family) ?? 0) + 1);
+          rooms++;
+        }
+        layouts += times.size;
+        expect(Math.max(...times.values()), `floor ${k}`).toBeLessThanOrEqual(3);
       }
-      expect(layouts / rooms, `floor ${k}`).toBeGreaterThanOrEqual(0.65);
+      expect(layouts / rooms, `floor ${k}`).toBeGreaterThanOrEqual(0.78);
     }
+  });
+
+  it('offers each version of a room as one family with the room\'s own chance', () => {
+    const room = FLOOR_DESIGNS[0].rooms[0], versions = versionsOf({ ...room, variants: [{ height: 7 }, { height: 8 }] });
+    expect(versions.map(t => t.id)).toEqual([room.id, `${room.id}~2`, `${room.id}~3`]);
+    expect(new Set(versions.map(familyOf))).toEqual(new Set([room.id]));
+    expect(versions.reduce((sum, t) => sum + t.weight!, 0)).toBeCloseTo(room.weight ?? 1);
   });
 
   it('marks every nook with a pale stone and leaves room to stand', () => {
