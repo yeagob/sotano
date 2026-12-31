@@ -21,7 +21,7 @@ import { CourseRunner, cellsAt, offsetAt, pulseOn } from '../src/world/course';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { CROWN_PLACE } from '../src/world/crown';
 import {
-  GiantTree, NEW_TREE_LAYOUT, PLUG, STAIR_GAPS, TREE_STORIES, junction as treeJunction, stairGap, stairSteps, stairWorks, treadMissing,
+  GiantTree, NEW_TREE_LAYOUT, PLUG, STAIR_GAPS, TREE_STORIES, junction as treeJunction, stairGap, stairSteps, stairWorks, treadMissing, type TreeLayout,
 } from '../src/world/tree';
 import { VoxelWorld } from '../src/world/world';
 import { branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from '../src/game/branch-gifts';
@@ -32,7 +32,9 @@ const TRUNK = TREE_STORIES.map((_, i) => i).filter(i => TREE_STORIES[i].zone ===
 const BRANCHES = TREE_STORIES.findIndex(s => s.key === 'branches');
 const GALLERIES = TREE_STORIES.findIndex(s => s.key === 'galleries');
 
-function tree(seed: number, stories: readonly number[] = TREE_STORIES.map((_, i) => i), layout = NEW_TREE_LAYOUT) {
+const REPAIR_LAYOUT: TreeLayout = { ...NEW_TREE_LAYOUT, peacefulStairs: false };
+
+function tree(seed: number, stories: readonly number[] = TREE_STORIES.map((_, i) => i), layout = REPAIR_LAYOUT) {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) w.data[w.idx(x, SURFACE_Y, z)] = MAT.grass;
   const t = new GiantTree(w, SURFACE_Y, i => new Rng(seed * 31 + i), undefined, undefined, layout);
@@ -383,6 +385,65 @@ describe('the broken climb (issue #328): treads to hop, plugs to dig, a waterfal
       const seen = walk(w, cellOf(land), box);
       expect(seen.has(w.idx(Math.floor(CROWN_PLACE.x), CROWN_PLACE.y, Math.floor(CROWN_PLACE.z))), `seed ${seed}`).toBe(true);
     }
+  });
+});
+
+describe('a peaceful way up the trunk: no block broken, none placed, no practice', () => {
+  const outer = (t: GiantTree, i: number, j: number, f: number) => {
+    const [sx, sz] = t.stairAt(i), a = i * 1.3 + (j - 1 + f) * (2 / 4.5);
+    return { x: sx + 0.5 + Math.cos(a) * 5.6, y: t.base + stairSteps(i).floor + j, z: sz + 0.5 + Math.sin(a) * 5.6 };
+  };
+
+  it('the real body climbs every flight from its floor to the next story', () => {
+    for (const seed of [1, 7, 42, 77]) {
+      const { w, t } = tree(seed, undefined, NEW_TREE_LAYOUT);
+      const before = w.data.slice();
+      const solid = (x: number, y: number, z: number) => w.solid(x, y, z);
+      for (const i of TRUNK) {
+        const gap = stairGap(i), held = new Map(t.footholds(i).map((c, k) => [gap!.from + k, c]));
+        const plug = stairWorks(i).find(k => k.kind === 'plug'), falls = stairWorks(i).find(k => k.kind === 'falls');
+        const route: Target[] = [];
+        let from = tread(t, i, 1), first = 2;
+        if (falls) {
+          const cols = t.fallsCells(i, falls.to + 1), [sx, sz] = t.stairAt(i), y = t.base + stairSteps(i).floor;
+          const x = cols.reduce((a, c) => a + c[0], 0) / cols.length + 0.5, z = cols.reduce((a, c) => a + c[1], 0) / cols.length + 0.5;
+          const d = Math.hypot(x - sx - 0.5, z - sz - 0.5);
+          from = { x: x + (x - sx - 0.5) / d * 1.5, y, z: z + (z - sz - 0.5) / d * 1.5 };
+          route.push({ at: { x, y, z } }, { at: tread(t, i, falls.to + 1), swim: true });
+          first = falls.to + 2;
+        }
+        for (let j = first; j <= stairSteps(i).steps; j++) {
+          const cell = held.get(j);
+          if (cell) route.push({ at: { x: cell[0] + 0.5, y: cell[1] + 1, z: cell[2] + 0.5 } });
+          else if (plug && j >= plug.from - 1 && j <= plug.to + 1) route.push({ at: outer(t, i, j, 0.5) });
+          else route.push({ at: tread(t, i, j, treadMissing(i, j, 0) ? 0.85 : 0.5) });
+        }
+        expect(parkour(solid, from, route, { elem: (x, y, z) => w.elemAt(x, y, z) }), `seed ${seed} ${TREE_STORIES[i].key}`).toMatchObject({ ok: true });
+      }
+      expect(Buffer.from(w.data.buffer).equals(Buffer.from(before.buffer))).toBe(true);
+    }
+  });
+
+  it('keeps the repair to do: one foothold per missing step, and earth left to dig beside the way through', () => {
+    const { w, t } = tree(42, undefined, NEW_TREE_LAYOUT);
+    for (const i of TRUNK) {
+      const gap = stairGap(i);
+      expect(t.footholds(i)).toHaveLength(gap ? gap.to - gap.from + 1 : 0);
+      if (gap) expect(t.stairCells(i).filter(([x, y, z, j]) => j >= gap.from && j <= gap.to && w.solid(x, y, z))).toHaveLength(gap.to - gap.from + 1);
+      for (const k of stairWorks(i)) if (k.kind === 'plug')
+        expect(t.stairCells(i).filter(([x, y, z, j]) => j >= k.from && j <= k.to && w.get(x, y + 1, z) === PLUG).length).toBeGreaterThan(1);
+    }
+  });
+
+  it('changes nothing outside the four flights, and nothing at all in a run saved without it', () => {
+    const next = tree(42, undefined, NEW_TREE_LAYOUT), old = tree(42), { peacefulStairs: _, ...saved } = NEW_TREE_LAYOUT;
+    const flights = new Set<number>();
+    for (const i of TRUNK) for (const [x, y, z] of old.t.stairCells(i)) for (let h = 0; h <= 3; h++) flights.add(old.w.idx(x, y + h, z));
+    let outside = 0, inside = 0;
+    for (let k = 0; k < next.w.data.length; k++) if (next.w.data[k] !== old.w.data[k]) { if (flights.has(k)) inside++; else outside++; }
+    expect(outside).toBe(0);
+    expect(inside).toBeGreaterThan(0);
+    expect(Buffer.from(tree(42, undefined, saved).w.data.buffer).equals(Buffer.from(old.w.data.buffer))).toBe(true);
   });
 });
 
