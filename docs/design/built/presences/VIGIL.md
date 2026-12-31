@@ -14,6 +14,10 @@ In the start room, on the stump beside the south door, at x 4.4, z 6.5 of the ro
 
 45.6 seconds, for the opening of [#1285](https://github.com/yeagob/sotano/issues/1285): it leaves its stump, takes the view round the ring by the west, as the chalk footprints go, and sinks until it hovers over the way down. Once it has shown the hole it goes down it and is gone, and the view backs to the spawn alone. `VigilKeeper.guide()` starts it and hands each line to the opening as it is due; `endLap()` leaves it at once. With reduced motion it is eight still views. The opening calls it before the menu ([DREAM-INTRO](../story/DREAM-INTRO.md)). The whole figure flies, not the flame alone.
 
+## The welcome in the crown
+
+Once the Ego is transcended (#1382), Morpheus lands on the floor of the crown instead, four blocks ahead of the player, speaks there and rises through the leaves ([DREAM-INTRO](../story/DREAM-INTRO.md#once-the-ego-is-transcended-owner-2026-12-30-1382)). `VigilKeeper.perch()` sets the place and `src/game/crown-welcome.ts` holds the lines and the view.
+
 ## Code and tests
 
 `src/content/presences/vigil.ts` and `vigil-light.ts` (its definition and model), `src/game/vigil-keeper.ts` (its place and the walk), `src/game/vigil-lap.ts` (the path and the lines), `src/render/vigil-flame.ts` (the figure), `tests/vigil.test.ts`.

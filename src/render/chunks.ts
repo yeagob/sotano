@@ -259,6 +259,8 @@ export class ChunkRenderer {
     this.inFlight.elem.clear();
   }
 
+  get blocksBusy() { return this.inFlight.blocks.size > 0 || this.world.dirty.size > 0; }
+
   get busy() {
     return this.inFlight.blocks.size > 0 || this.world.dirty.size > 0 || this.inFlight.elem.size > 0 || this.world.elemDirty.size > 0;
   }

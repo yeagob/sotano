@@ -13305,7 +13305,7 @@ export class Game {
     const inp = this.input, dream = this.dream;
     if (!dream) return false;
     if (inp.padPress) dream.press();
-    const ready = !this.chunks.busy && !this.wallsLoading;
+    const ready = !(dream.crown ? this.chunks.blocksBusy : this.chunks.busy) && !this.wallsLoading;
     if (!dream.skipped) {
       const gone = dream.step(realDt, ready, !inp.portrait);
       if (this.vigil.walking) this.vigil.step(gone);
