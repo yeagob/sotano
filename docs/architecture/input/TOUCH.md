@@ -15,7 +15,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | run (Fartlek) | the left stick pushed past 95 % of its radius; released when it comes back in (see [RUN-AND-CROUCH](../../design/built/practices/RUN-AND-CROUCH.md)) |
 | crouch (Child's Pose) | the **body button** (§1.1), a toggle; also a swipe down that starts at the bottom twelfth of the right side, right of the middle (it toggles and takes back the look it turned) |
 | choose the active carried item (`pick`, and `previous` / `next` by the same tap) | **a tap on a slot of the hand** (bottom centre, in play): that carried item becomes the active one. In the inventory the tab button opens, a tap on a hand slot or on an item chooses it. A tap that drags does nothing, and it never places a block |
-| jump (hold to swim up; with air jumps, again in the air) | the arrow |
+| jump (hold to swim up; with air jumps, again in the air) | the arrow; walking straight into a block also jumps while the auto-jump is on, the default on touch (README §4) |
 | place | **a tap on the world**: the block under the finger is where the block in your hand goes. With Tender la mano the hook is the use button in its hook state (§1.1), never a tap |
 | throw | the use button (one button for the active hand, owner #376): drawn as the flying block while it throws |
 | drink | the use button, while a flask is on top of the hand: drawn as that potion in its liquid colour (#159; one button with throw since the owner's ruling on #376) |
