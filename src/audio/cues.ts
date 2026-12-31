@@ -307,7 +307,7 @@ export const HEART_NOTES: Readonly<Record<HeartKind, HeartNotes>> = {
   blue: [784, 1174.7],
   black: [440, 659.3],
   stone: [392, 587.3],
-  blood: [523.3, 784],
+  blood: [466.2, 698.5],
   star: [987.8, 1568],
   berserker: [587.3, 880],
 };
