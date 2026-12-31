@@ -601,7 +601,7 @@ export const LAYOUTS_115: RoomTemplate[] = [
   // ── rooms bigger than their cell ──
   {
     // twin courts: an obsidian wall with a plug of dirt between two courts; the far one is a pool with an island
-    id: 'twin-courts', types: ['normal', 'path'], floors: [2, 9], size: [2, 1], weight: 3, height: 7, rows: [
+    id: 'twin-courts', types: ['normal', 'path'], floors: [2, 9], size: [2, 1], weight: 3, height: 7, nooks: [[21, 3, 0]], rows: [
       '...............X............',
       '...............X.WWWWWWWWW..',
       '...............E.WWW...WWW..',
@@ -625,7 +625,7 @@ export const LAYOUTS_115: RoomTemplate[] = [
   },
   {
     // an aqueduct: the room runs on into a flooded hall crossed by a parapeted bridge
-    id: 'aqueduct', types: ['normal', 'path'], floors: [1, 5], size: [2, 1], height: 8, ceiling: 'vault-x', rows: [
+    id: 'aqueduct', types: ['normal', 'path'], floors: [1, 5], size: [2, 1], height: 8, ceiling: 'vault-x', nooks: [[24, 3, 0]], rows: [
       '...............WWWWWWWWWWWWW',
       '...............WWWWWWWWWWWWW',
       '...............bbbbbbbbbb...',
@@ -649,7 +649,7 @@ export const LAYOUTS_115: RoomTemplate[] = [
   },
   {
     // a lake hall: the room drops south into a cavern lake with the key on an island
-    id: 'lake-hall', types: ['normal', 'path'], floors: [3, 5], size: [1, 2], height: 8, ceiling: 'cave', rows: [
+    id: 'lake-hall', types: ['normal', 'path'], floors: [3, 5], size: [1, 2], height: 8, ceiling: 'cave', nooks: [[6, 12, 0]], rows: [
       '.............',
       '.............',
       '.............',
@@ -670,7 +670,7 @@ export const LAYOUTS_115: RoomTemplate[] = [
   },
   {
     // an ember hall: the far hall is a floor of lava; walk its edges, and bridge to the key's island
-    id: 'ember-hall', types: ['normal', 'path'], floors: [5, 9], size: [2, 1], weight: 3, height: 8, ceiling: 'pointed-x', rows: [
+    id: 'ember-hall', types: ['normal', 'path'], floors: [5, 9], size: [2, 1], weight: 3, height: 8, ceiling: 'pointed-x', nooks: [[26, 3, 0]], rows: [
       '............................',
       '...............LLLLLLLLLLLLL',
       '...............LLLLLLLLLLLLL',
@@ -682,7 +682,7 @@ export const LAYOUTS_115: RoomTemplate[] = [
   },
   {
     // catacombs: an obsidian wall with a plug of dirt, and beyond it the crypt's cells with flames in their niches
-    id: 'catacombs', types: ['normal'], floors: [6, 9], size: [1, 2], mirror: false, weight: 3, height: 7, rows: [
+    id: 'catacombs', types: ['normal'], floors: [6, 9], size: [1, 2], mirror: false, weight: 3, height: 7, nooks: [[6, 12, 0]], rows: [
       '.............',
       '.............',
       '.............',

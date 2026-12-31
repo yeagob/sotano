@@ -31,7 +31,7 @@ const templateOf = (id: string): RoomTemplate => ROOM_TEMPLATES.find(t => t.id =
 
 // ── the same hashes and shape as the baseline recorded before the change (roots-carving's pinned values) ──
 
-const ROOTS_FROM = floorY(0) - 6, ROOTS_TO = floorY(0) + ROOM_H + 8;
+const ROOTS_FROM = floorY(0) - 5, ROOTS_TO = floorY(0) + ROOM_H + 8;
 
 function hashHeights(w: VoxelWorld, from: number, to: number): number {
   let h = 0x811c9dc5;
@@ -73,10 +73,10 @@ const shape = (f: FloorResult) => JSON.stringify({
  *  issue #488): the world and floors 1 to 9 moved; floor 0 and its band are unchanged. Re-recorded at GEN_VERSION 65: the priority practice review changes the Roots
  *  gentle practice reservations and thus only floor 0 shape. The band, world voxels and floors 1–9 remain byte-identical. */
 const BASELINE: Record<string, { shape: number; band: number; world: number; floors1to9: number }> = {
-  '1/0': { shape: 869605571, band: 4234737251, world: 790084710, floors1to9: 3198021997 },
-  '1/22': { shape: 4159861510, band: 613384929, world: 2273725300, floors1to9: 3198021997 },
-  '48879/0': { shape: 1376172859, band: 19615203, world: 3453569845, floors1to9: 2697875260 },
-  '48879/22': { shape: 3301277642, band: 2132429273, world: 3516396927, floors1to9: 2697875260 },
+  '1/0': { shape: 869605571, band: 1010960314, world: 1647500455, floors1to9: 370879280 },
+  '1/22': { shape: 4159861510, band: 1107795640, world: 354999733, floors1to9: 370879280 },
+  '48879/0': { shape: 1376172859, band: 1678104088, world: 909046304, floors1to9: 2149431971 },
+  '48879/22': { shape: 3301277642, band: 3875687474, world: 1504359658, floors1to9: 2149431971 },
 };
 
 // ── the walker's routes: door middles and room centres, in the frame each room is carved in ──

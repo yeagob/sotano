@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENEMY_BUDGET } from '../src/content/enemies';
+import { onFloor } from '../src/content/floors';
 import { GENERATION_ITEMS as ITEMS, branchMobilityItems, rapportTierItems } from '../src/content/items';
 import { ROOM_TEMPLATES, TUTORIAL_CELLS, validateTemplate } from '../src/content/rooms';
 import { ALL_TABLES } from '../src/content/tables';
@@ -148,7 +149,7 @@ describe('variety', () => {
     const smallBosses = BOSSES.some(b => b.smallRoom);
     // the easy Roots' rooms are carved only from page 2 on (EASY-LAYOUT §7): the default layout never draws them
     const easyOnly = new Set(Object.values(TUTORIAL_CELLS).map(c => c.easy).filter(Boolean));
-    for (const t of ROOM_TEMPLATES.filter(q => (!q.floors || q.floors[0] <= 1) && (smallBosses || !smallBossRoom(q)) && !easyOnly.has(q.id))) expect(templates.get(t.id) ?? 0, `template ${t.id} never used`).toBeGreaterThan(0);
+    for (const t of ROOM_TEMPLATES.filter(q => (q.floors?.[1] === 0 || onFloor(q, 1)) && (smallBosses || !smallBossRoom(q)) && !easyOnly.has(q.id))) expect(templates.get(t.id) ?? 0, `template ${t.id} never used`).toBeGreaterThan(0);
     for (const m of ['sparse', 'normal', 'cluttered']) expect(moods.get(m) ?? 0).toBeGreaterThan(0);
     // no single item dominates the pedestals
     const total = [...items.values()].reduce((a, b) => a + b, 0);
@@ -251,10 +252,10 @@ describe('golden seed', () => {
       for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
       return h.toString(16);
     };
-    expect([GEN_VERSION, digest(false, false)]).toEqual([68, GOLDEN]);
-    expect([GEN_VERSION, digest(true, false)]).toEqual([68, GOLDEN_BRANCH_ONLY]);
-    expect([GEN_VERSION, digest(true, true)]).toEqual([68, GOLDEN_ALL_THREE]);
-    expect([GEN_VERSION, digest(true, true, true)]).toEqual([68, GOLDEN_ALL_THREE]); // the recorded seed's lottery stays identical
+    expect([GEN_VERSION, digest(false, false)]).toEqual([69, GOLDEN]);
+    expect([GEN_VERSION, digest(true, false)]).toEqual([69, GOLDEN_BRANCH_ONLY]);
+    expect([GEN_VERSION, digest(true, true)]).toEqual([69, GOLDEN_ALL_THREE]);
+    expect([GEN_VERSION, digest(true, true, true)]).toEqual([69, GOLDEN_ALL_THREE]); // the recorded seed's lottery stays identical
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
@@ -265,6 +266,6 @@ const GOLDEN_ALL_THREE = '144ed98e'; // new G65 with three exclusive branch gift
 it('no seed link starts an older generator (issue #944)', () => {
   const code = encodeSeed(42);
   for (const [seed, v] of [[code, null], [code, '50'], [code, '57'], [code, '62'], [code, '63'], [code, '64'], [code, '65'], [null, '50'], ['bad', '50'], [code, '49']]) {
-    expect(sharedGeneration(seed, v)).toBe(68);
+    expect(sharedGeneration(seed, v)).toBe(69);
   }
 });

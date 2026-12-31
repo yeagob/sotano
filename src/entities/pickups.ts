@@ -4,6 +4,7 @@
 // Floor pickups fall until they rest on something solid (a vertical settle, no physics engine).
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { PickupKind } from '../game/events';
 import type { ItemDef } from '../items/types';
 import type { PartDef } from '../content/parts';
@@ -83,22 +84,22 @@ export const PUSH_WAIT = 0.3;
 /** A planned move of a pickup out of a cell that a block is about to be placed on (see `Pickups.planClear`). */
 export interface PickupMove { pickup: Pickup; x: number; y: number; z: number }
 
-function box(g: THREE.Group, m: THREE.Material, w: number, h: number, d: number, x: number, y: number, z = 0) {
-  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-  b.position.set(x, y, z);
-  g.add(b);
-}
+const block = (w: number, h: number, d: number, x: number, y: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, 0);
 
+let keyGeometry: THREE.BufferGeometry | null = null, eyeGeometry: THREE.BufferGeometry | null = null;
 function keyMesh(): THREE.Object3D {
   const g = new THREE.Group();
   // a key with an eye (an insight): gold body, brass shade, a white-hot eye (docs/art/DECISIONS.md §10.2)
   const m = new THREE.MeshLambertMaterial({ color: pal('light.gold'), emissive: pal('brass.dark') });
   const eye = new THREE.MeshBasicMaterial({ color: pal('light.core') });
-  box(g, m, 0.32, 0.08, 0.08, 0, 0.36); box(g, m, 0.32, 0.08, 0.08, 0, 0.12);
-  box(g, m, 0.08, 0.32, 0.08, -0.12, 0.24); box(g, m, 0.08, 0.32, 0.08, 0.12, 0.24);
-  box(g, eye, 0.1, 0.1, 0.1, 0, 0.24);
-  box(g, m, 0.08, 0.5, 0.08, 0, -0.17);
-  box(g, m, 0.14, 0.07, 0.08, 0.1, -0.3); box(g, m, 0.1, 0.07, 0.08, 0.08, -0.16);
+  keyGeometry ??= mergeGeometries([
+    block(0.32, 0.08, 0.08, 0, 0.36), block(0.32, 0.08, 0.08, 0, 0.12),
+    block(0.08, 0.32, 0.08, -0.12, 0.24), block(0.08, 0.32, 0.08, 0.12, 0.24),
+    block(0.08, 0.5, 0.08, 0, -0.17),
+    block(0.14, 0.07, 0.08, 0.1, -0.3), block(0.1, 0.07, 0.08, 0.08, -0.16),
+  ]);
+  eyeGeometry ??= block(0.1, 0.1, 0.1, 0, 0.24);
+  g.add(new THREE.Mesh(keyGeometry, m), new THREE.Mesh(eyeGeometry, eye));
   return g;
 }
 
@@ -108,7 +109,7 @@ function bombMesh(): THREE.Object3D {
   return m.root;
 }
 
-interface HeartAssets { geo: THREE.BoxGeometry; mats: Map<string, THREE.Material>; glow: THREE.SpriteMaterial | null }
+interface HeartAssets { parts: { geo: THREE.BufferGeometry; mat: THREE.Material }[]; glow: THREE.SpriteMaterial | null }
 const heartAssets = new Map<HeartKind, HeartAssets>();
 
 /** One geometry and one material per colour of each heart kind, shared by every pickup of that kind. */
@@ -116,16 +117,19 @@ function heartAssetsOf(kind: HeartKind): HeartAssets {
   let a = heartAssets.get(kind);
   if (a) return a;
   const art = HEART_PICKUP[kind];
-  const w = Math.max(...art.rows.map(r => r.length)), c = 0.4 / w;
-  const mats = new Map<string, THREE.Material>();
+  const w = Math.max(...art.rows.map(r => r.length)), c = 0.4 / w, top = 0.36;
+  const parts: HeartAssets['parts'] = [];
   for (const k of new Set(art.rows.join('').replace(/\./g, ''))) {
     if (!art.palette[k]) continue;
-    mats.set(k, art.lit.includes(k)
+    const cubes = art.rows.flatMap((r, j) => [...r].flatMap((ch, i) => ch === k
+      ? [new THREE.BoxGeometry(c, c, 0.1).translate((i - (w - 1) / 2) * c, top - j * c, 0)] : []));
+    const mat = art.lit.includes(k)
       ? new THREE.MeshBasicMaterial({ color: pal(art.palette[k]) })
-      : new THREE.MeshLambertMaterial({ color: pal(art.palette[k]), emissive: pal(art.emissive) }));
+      : new THREE.MeshLambertMaterial({ color: pal(art.palette[k]), emissive: pal(art.emissive) });
+    parts.push({ geo: mergeGeometries(cubes), mat });
   }
   const glow = kind === 'red' ? null : new THREE.SpriteMaterial({ map: glowTexture(), color: pal(HEART_FX[kind]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 });
-  a = { geo: new THREE.BoxGeometry(c, c, 0.1), mats, glow };
+  a = { parts, glow };
   heartAssets.set(kind, a);
   return a;
 }
@@ -133,15 +137,9 @@ function heartAssetsOf(kind: HeartKind): HeartAssets {
 function heartMesh(kind: HeartKind = 'red'): THREE.Object3D {
   const g = new THREE.Group();
   const art = HEART_PICKUP[kind];
-  const { geo, mats, glow } = heartAssetsOf(kind);
+  const { parts, glow } = heartAssetsOf(kind);
   const w = Math.max(...art.rows.map(r => r.length)), c = 0.4 / w, top = 0.36;
-  art.rows.forEach((r, j) => [...r].forEach((ch, i) => {
-    const m = mats.get(ch);
-    if (!m) return;
-    const cube = new THREE.Mesh(geo, m);
-    cube.position.set((i - (w - 1) / 2) * c, top - j * c, 0);
-    g.add(cube);
-  }));
+  for (const { geo, mat } of parts) g.add(new THREE.Mesh(geo, mat));
   if (glow) {
     const s = new THREE.Sprite(glow);
     s.scale.set(0.9, 0.9, 1);
