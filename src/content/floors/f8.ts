@@ -1525,6 +1525,6 @@ export const FLOOR_8: FloorDesign = {
     },
   ],
   keeps: [
-    'ditches', 'giants-well', 'catacombs',
+    'ditches', 'giants-well', 'catacombs', 'colosseum', 'lava-ring', 'pool-arena',
   ],
 };
