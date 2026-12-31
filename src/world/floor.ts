@@ -309,12 +309,23 @@ export function zoneRooms(rr: RunRandom, k: number, plan: FloorPlan): (string | 
   for (let i = rest.length - 1; i > 0; i--) { const j = rng.int(0, i); [rest[i], rest[j]] = [rest[j], rest[i]]; }
   const order = [ambiences[0].key, ...rest];
   const count = Math.max(order.length, Math.round(plan.rooms.length / ROOMS_PER_ZONE));
-  const nearest = stepsFrom(plan.start), owner = plan.rooms.map(() => 0);
-  for (let n = 1; n < count; n++) {
+  const nearest = stepsFrom(plan.start), seeds = [plan.start];
+  while (seeds.length < count) {
     const far = Math.max(...nearest);
     if (far === 0) break;
     const seed = rng.pick(plan.rooms.filter(r => nearest[r.id] === far)).id;
-    stepsFrom(seed).forEach((d, i) => { if (d < nearest[i]) { nearest[i] = d; owner[i] = n; } });
+    seeds.push(seed);
+    stepsFrom(seed).forEach((d, i) => { nearest[i] = Math.min(nearest[i], d); });
+  }
+  const owner = plan.rooms.map(() => -1), grown = seeds.map((seed, n) => { owner[seed] = n; return [seed]; });
+  const size = (n: number) => grown.reduce((sum, z, m) => sum + (m % order.length === n % order.length ? z.length : 0), 0);
+  const edge = (n: number) => grown[n].flatMap(i => (Object.values(plan.rooms[i].links) as number[]).filter(j => owner[j] < 0));
+  for (;;) {
+    const open = seeds.map((_, n) => n).filter(n => edge(n).length).sort((a, b) => size(a) - size(b) || grown[a].length - grown[b].length || a - b);
+    if (!open.length) break;
+    const next = edge(open[0])[0];
+    owner[next] = open[0];
+    grown[open[0]].push(next);
   }
   return owner.map(n => order[n % order.length]);
 }

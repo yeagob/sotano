@@ -6,7 +6,7 @@ Up: [rooms](README.md) · Status: common pieces built (issue #1383, generation 6
 
 Floors 1 to 9 each have three ambiences. An ambience is a set of materials for a room's shell: wall, floor, trim, and optionally a base row, a ceiling, pillars, posts every few blocks, floor and wall patches, and hanging or growing details (icicles, stalactites, roots, chains, crystals, ferns). Floor 0 has none and looks as before.
 
-- **Zones.** Rooms joined by doors share an ambience, about one zone for every seven rooms. The start always has the floor's first ambience, and every ambience appears on every floor.
+- **Zones.** Rooms joined by doors share an ambience, about one zone for every seven rooms, and the zones grow in turns so the three ambiences share the floor. The start always has the floor's first ambience, and every ambience appears on every floor.
 - **Shared walls.** Each room keeps its own face of a shared wall, so a doorway shows the change.
 - **Boss rooms** keep the level's own palette and carry no ambience.
 - **Safe materials.** Nothing that burns is used in a shell.

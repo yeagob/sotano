@@ -63,6 +63,15 @@ describe('the character of each floor (#1383)', () => {
     }
   });
 
+  it('shares each floor evenly between its ambiences', () => {
+    for (let k = 1; k <= 9; k++) {
+      const seen = new Map<string, number>();
+      for (const run of runs) for (const r of run.floors[k].rooms) if (r.ambience) seen.set(r.ambience, (seen.get(r.ambience) ?? 0) + 1);
+      const total = [...seen.values()].reduce((a, b) => a + b, 0);
+      for (const [key, n] of seen) expect(n / total, `floor ${k} ${key}`).toBeLessThanOrEqual(0.55);
+    }
+  });
+
   it('repeats few layouts inside a floor', () => {
     for (let k = 1; k <= 9; k++) {
       let rooms = 0, layouts = 0;
