@@ -1614,7 +1614,7 @@ export const FLOOR_8: FloorDesign = {
       ],
     },
     {
-      id: 'side-doors', types: ['normal'], floors: [8, 8], weight: 4, height: 8, ambiences: ['masks'], rows: [
+      id: 'side-doors', types: ['normal'], floors: [8, 8], weight: 4, height: 8, ambiences: ['masks'], nooks: [[0, 6, 0]], rows: [
         '...X.....X...',
         '...E.....X...',
         '...X.....X...',
@@ -1636,10 +1636,10 @@ export const FLOOR_8: FloorDesign = {
       ],
     },
     {
-      id: 'four-cubes', types: ['normal'], floors: [8, 8], weight: 3, height: 8, ambiences: ['frostline'], rows: [
-        '##.........##',
-        '##..zz.zz..##',
-        '...zzz.zzz...',
+      id: 'four-cubes', types: ['normal'], floors: [8, 8], weight: 3, height: 8, ambiences: ['frostline'], nooks: [[12, 0, 3]], rows: [
+        '##........233',
+        '##..zz.zz.233',
+        '...zzz.zzz1..',
         '...zz.K.zz...',
         '...zzz.zzz...',
         '##..zz.zz..##',
@@ -1764,35 +1764,46 @@ export const FLOOR_8: FloorDesign = {
     },
     {
       id: 'stone-teeth', types: ['normal'], floors: [8, 8], weight: 3, height: 9, ceiling: 'cave', ambiences: ['dry-ditch', 'frostline'], rows: [
-        '13.........21',
-        '2...........3',
+        '___.......___',
+        '___32...23___',
         '.............',
         '......K......',
         '.............',
-        '3...........1',
-        '12.........31',
+        '___23...32___',
+        '___.......___',
       ],
       layers: [
         {
-          y: 6, rows: [
-            '.r..r....r...',
-            'rr..r....r...',
+          y: 4, rows: [
             '.............',
             '.............',
+            '...rr...rr...',
             '.............',
-            '...r....r..rr',
-            '...r....r..r.',
+            '...rr...rr...',
+            '.............',
+            '.............',
           ],
         },
         {
           y: 5, rows: [
-            '....r........',
-            '....r........',
             '.............',
             '.............',
+            '...rr...rr...',
             '.............',
-            '........r....',
-            '........r....',
+            '...rr...rr...',
+            '.............',
+            '.............',
+          ],
+        },
+        {
+          y: 6, rows: [
+            '.............',
+            '...rr...rr...',
+            '...rr...rr...',
+            '.............',
+            '...rr...rr...',
+            '...rr...rr...',
+            '.............',
           ],
         },
       ],
@@ -1809,11 +1820,11 @@ export const FLOOR_8: FloorDesign = {
       ],
     },
     {
-      id: 'two-holes', types: ['normal'], floors: [8, 8], weight: 3, height: 7, ceiling: 'cave', ambiences: ['frostline'], rows: [
+      id: 'two-holes', types: ['normal'], floors: [8, 8], weight: 3, height: 7, ceiling: 'cave', ambiences: ['frostline'], nooks: [[2, 2, -3]], rows: [
         'zzzzz...zzzzz',
         'zzzzzzzzzzzzz',
         '.zvvvzzzvvvz.',
-        '.zvvv.K.vvvz.',
+        '.zv#v.K.v#vz.',
         '.z_=vzzzv=_z.',
         'zzzzzzzzzzzzz',
         'zzzzz...zzzzz',
@@ -1866,14 +1877,27 @@ export const FLOOR_8: FloorDesign = {
       ],
     },
     {
-      id: 'wet-and-dry', types: ['normal'], floors: [8, 8], weight: 3, height: 7, ambiences: ['dry-ditch', 'frostline'], rows: [
+      id: 'wet-and-dry', types: ['normal'], floors: [8, 8], weight: 3, height: 7, ambiences: ['dry-ditch', 'frostline'], nooks: [[9, 4, -2]], rows: [
         '.............',
         '.wwww...____.',
-        '.wWWw...__=_.',
-        '.wWWw.K._==_.',
-        '.wWWw...____.',
+        '.wWWw..._==_.',
+        '.wW3w.K._=3_.',
+        '.wWWw..._==_.',
         '.wwww...____.',
         '.............',
+      ],
+      layers: [
+        {
+          y: 3, rows: [
+            '.............',
+            '.............',
+            '.............',
+            '..........f..',
+            '.............',
+            '.............',
+            '.............',
+          ],
+        },
       ],
     },
     {
