@@ -423,18 +423,18 @@
     .completion li span:last-child { text-align: right; }
     #graphics { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 0; font-size: 14px; }
     #graphics h2 { margin: 0; }
-    #graphics .row, #controls-options.row { display: flex; align-items: center; gap: 6px; }
+    #graphics .row, #controls-options .row { display: flex; align-items: center; gap: 6px; }
     #graphics label, #controls-options label { flex: 1; color: var(--ui-text); }
-    #controls-options { margin: 0 0 10px; font-size: 14px; }
-    #graphics output { color: var(--ui-gold); font-weight: bold; font-variant-numeric: tabular-nums; }
-    #overlay #graphics button { flex: none; width: 28px; height: 28px; padding: 0; font-weight: bold; }
+    #controls-options { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; font-size: 14px; }
+    #graphics output, #controls-options output { color: var(--ui-gold); font-weight: bold; font-variant-numeric: tabular-nums; }
+    #overlay #graphics button, #overlay #controls-options button { flex: none; width: 28px; height: 28px; padding: 0; font-weight: bold; }
     #overlay #graphics button.switch, #overlay #controls-options button.switch { width: auto; min-width: 84px; padding: 0 10px; }
-    #graphics input { flex: 1; min-width: 0; height: 28px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
-    #graphics input:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
-    #graphics input::-webkit-slider-runnable-track { height: 6px; background: var(--ui-line); box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); }
-    #graphics input::-moz-range-track { height: 6px; background: var(--ui-line); box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); }
-    #graphics input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 20px; margin-top: -7px; border: 0; border-radius: 0; background: var(--ui-gold); box-shadow: 0 0 0 1px var(--ui-line); }
-    #graphics input::-moz-range-thumb { width: 12px; height: 20px; border: 0; border-radius: 0; background: var(--ui-gold); box-shadow: 0 0 0 1px var(--ui-line); }
+    #graphics input, #controls-options input { flex: 1; min-width: 0; height: 28px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+    #graphics input:focus-visible, #controls-options input:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
+    #graphics input::-webkit-slider-runnable-track, #controls-options input::-webkit-slider-runnable-track { height: 6px; background: var(--ui-line); box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); }
+    #graphics input::-moz-range-track, #controls-options input::-moz-range-track { height: 6px; background: var(--ui-line); box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); }
+    #graphics input::-webkit-slider-thumb, #controls-options input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 20px; margin-top: -7px; border: 0; border-radius: 0; background: var(--ui-gold); box-shadow: 0 0 0 1px var(--ui-line); }
+    #graphics input::-moz-range-thumb, #controls-options input::-moz-range-thumb { width: 12px; height: 20px; border: 0; border-radius: 0; background: var(--ui-gold); box-shadow: 0 0 0 1px var(--ui-line); }
     #graphics .hint { margin: 0; color: var(--ui-faded); }
     #quality-controls:not([hidden]) { display: grid; gap: 4px; }
     #overlay #graphics #quality-controls button.switch { width: auto; padding: 0 10px; }
@@ -939,10 +939,11 @@
     body.dev-touch #overlay .tagline { margin: 6px 12px 8px; font-size: 14px; }
     body.dev-touch #overlay .menu { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 10px 20px; }
     body.dev-touch #overlay .actions button { padding: 10px 14px; }
-    body.dev-touch #overlay #graphics button { width: 40px; height: 40px; padding: 0; }
-    body.dev-touch #graphics input { height: 40px; }
-    body.dev-touch #graphics input::-webkit-slider-thumb { width: 18px; height: 28px; margin-top: -11px; }
-    body.dev-touch #graphics input::-moz-range-thumb { width: 18px; height: 28px; }
+    body.dev-touch #overlay #graphics button, body.dev-touch #overlay #controls-options button { width: 40px; height: 40px; padding: 0; }
+    body.dev-touch #overlay #controls-options button.switch { width: auto; padding: 0 10px; }
+    body.dev-touch #graphics input, body.dev-touch #controls-options input { height: 40px; }
+    body.dev-touch #graphics input::-webkit-slider-thumb, body.dev-touch #controls-options input::-webkit-slider-thumb { width: 18px; height: 28px; margin-top: -11px; }
+    body.dev-touch #graphics input::-moz-range-thumb, body.dev-touch #controls-options input::-moz-range-thumb { width: 18px; height: 28px; }
     body.dev-touch #overlay table { font-size: 14px; }
     body.dev-touch #controls tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
     body.dev-touch #controls tr { display: flex; flex-direction: column; padding: 3px 0; }
@@ -980,8 +981,8 @@
     #overlay #lang button:hover, #overlay #lang button:focus-visible, #overlay #lang button.on { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
     #overlay #sound button { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; padding: 5px 8px 6px; box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
     #overlay #sound button:hover, #overlay #sound button:focus-visible { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
-    #graphics output { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-    #overlay #graphics button { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; }
+    #graphics output, #controls-options output { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+    #overlay #graphics button, #overlay #controls-options button { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; }
     #overlay #controls td:first-child { color: var(--ui-gold); }
     #overlay #controls tr + tr td { border-top: 1px solid var(--ui-line); }
     #overlay .credits .coffee, #overlay .credits .bug { box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
@@ -1217,7 +1218,15 @@
           </section></div>
           <section class="menu-page" data-menu-page="controls" hidden>
             <h2 data-i18n="intro.controls">Controls</h2>
-            <div class="row" id="controls-options"><label for="auto-jump" data-i18n="menu.autoJump">Auto-jump when walking into a block</label><button type="button" id="auto-jump" class="switch" data-act="auto-jump" role="switch" aria-checked="false">Off</button></div>
+            <div id="controls-options">
+              <div class="row"><label for="look-speed" data-i18n="menu.lookSpeed">Look sensitivity</label><output id="look-speed-value" for="look-speed">100 %</output></div>
+              <div class="row">
+                <button type="button" data-act="look-down" aria-label="Slower look">−</button>
+                <input type="range" id="look-speed" min="50" max="200" step="10" value="100" />
+                <button type="button" data-act="look-up" aria-label="Faster look">+</button>
+              </div>
+              <div class="row"><label for="auto-jump" data-i18n="menu.autoJump">Auto-jump when walking into a block</label><button type="button" id="auto-jump" class="switch" data-act="auto-jump" role="switch" aria-checked="false">Off</button></div>
+            </div>
             <table id="controls"></table>
           </section>
           <section class="menu-page" data-menu-page="journal" hidden>

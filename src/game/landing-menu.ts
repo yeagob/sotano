@@ -140,6 +140,10 @@ export class LandingMenu {
       this.overlay.querySelector<HTMLElement>(step < 0 ? '[data-act="bright-down"]' : '[data-act="bright-up"]')?.click();
       return;
     }
+    if (horizontal && document.activeElement?.id === 'look-speed') {
+      this.overlay.querySelector<HTMLElement>(step < 0 ? '[data-act="look-down"]' : '[data-act="look-up"]')?.click();
+      return;
+    }
     const controls = this.controls();
     const at = controls.indexOf(document.activeElement as HTMLElement);
     if (at < 0 && !this.inSection) { this.focusPlay(); return; }
