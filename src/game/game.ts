@@ -9071,7 +9071,7 @@ export class Game {
   /** A blast that reaches a door blows it apart for good (`doorBreak`): Isaac's bombed doors. */
   private blastDoors(x: number, y: number, z: number, r: number, source: string, bedroomOnly = false) {
     for (const d of this.doors.list) {
-      if (d.broken || this.rootsDoorHeld(d) || (bedroomOnly && d.rooms[0] !== d.rooms[1])) continue;
+      if (d.broken || (bedroomOnly && d.rooms[0] !== d.rooms[1])) continue;
       // distance from the blast to the nearest point of the doorway
       const nx = Math.max(d.x0, Math.min(d.x1 + 1, x)), ny = Math.max(d.y0, Math.min(d.y1 + 1, y)), nz = Math.max(d.z0, Math.min(d.z1 + 1, z));
       if (Math.hypot(nx - x, ny - y, nz - z) > r) continue;

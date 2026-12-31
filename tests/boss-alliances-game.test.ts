@@ -620,6 +620,34 @@ it('the isolated Ego bench cannot adopt, overwrite, advance or resume the active
 
 
 describe('the home threshold has a real practice and first toll', () => {
+  it('lets a normal bomb shortcut either gated door without opening the sealed descent', T, async () => {
+    const { live, g } = await world(memoryStore());
+    const roots = live.floors.get(0), hole = roots.hole;
+    const hall = roots.rooms.find((r: Any) => r.type === 'start');
+    const door = (template: string) => live.doors.list.find((d: Any) => d.rooms.includes(hall.id) &&
+      d.rooms.includes(roots.rooms.find((r: Any) => r.template.startsWith(template)).id));
+    for (const template of ['roots-step', 'roots-door']) {
+      const d = door(template);
+      expect(live.requestDoor(d)).toBe(false);
+      live.blastDoors(d.cx, d.cy, d.cz, 1, 'bomb', true);
+      expect(d.broken).toBe(false);
+      live.blastDoors(d.cx, d.cy, d.cz, 1, 'bomb');
+      expect(d.broken).toBe(true);
+      expect(live.doors.solidAt(d.x0, d.y0, d.z0)).toBe(false);
+    }
+    expect(live.rootsLapUnlocked).toBe(false);
+    expect(live.rootsPracticeCollected).toBe(false);
+    const seal = () => live.dw.solid(hole.x + 1, hole.yTop, hole.z + 1);
+    expect(seal()).toBe(true);
+    expect(live.damageBlock(hole.x + 1, hole.yTop, hole.z + 1, 1e6, 'explosion', 'bomb')).toBe(false);
+    const snapshot = g.snapshot(5000, 'milestone');
+    const restored = decodeRunSnapshot(encodeRunSnapshot(snapshot!));
+    expect(g.resume(restored!)).toEqual({ ok: true });
+    expect(door('roots-step').broken).toBe(true);
+    expect(door('roots-door').broken).toBe(true);
+    expect(seal()).toBe(true);
+  });
+
   it('gates both entrance doors, stages the opening and preserves a paid run on Continue', T, async () => {
     const store = memoryStore();
     const { live, g } = await world(store);
@@ -631,8 +659,6 @@ describe('the home threshold has a real practice and first toll', () => {
     expect(live.requestDoor(right)).toBe(true);
     expect(live.requestDoor(left)).toBe(false);
     expect(live.requestDoor(down)).toBe(false);
-    live.blastDoors(left.cx, left.cy, left.cz, 1, 'test');
-    expect(left.broken).toBe(false);
     const bridge = roots.rooms.find((r: Any) => r.template.startsWith('roots-bridge'));
     g.player.spawnAt(bridge.x0 + bridge.w / 2, bridge.y0, bridge.z0 + bridge.d / 2);
     live.trackPlace(0);
