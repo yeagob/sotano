@@ -243,7 +243,7 @@ describe('the guide', () => {
 
   it('reads the toll and the bosses from the content', () => {
     const asks = (k: number) => dungeonGuide()[k].rows.find(r => r.label === 'test.guide.asks')!.text;
-    expect(asks(0)).toBe('test.toll.none');
+    expect(asks(0)).toEqual({ key: 'test.toll.things', params: { n: 1 } });
     expect(asks(1)).toEqual({ key: 'test.toll.things', params: { n: 2 } });
     expect(asks(5)).toEqual({ key: 'test.toll.practices', params: { n: 1 } });
     expect(asks(9)).toBe('test.toll.none');

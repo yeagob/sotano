@@ -52,9 +52,9 @@ export class Doors {
   show(on: boolean) { this.group.visible = on; }
 
   /** Match the calm scene seen after Continue without opening, unlocking, or requesting any door. */
-  poseForBackdrop() {
+  poseForBackdrop(keepClosed: (d: Door) => boolean = () => false) {
     for (const d of this.list) {
-      if (!d.locked && !d.sealed && !d.broken) d.mesh.position.y = d.cy + TRAVEL;
+      if (!d.locked && !d.sealed && !d.broken && !keepClosed(d)) d.mesh.position.y = d.cy + TRAVEL;
     }
   }
 

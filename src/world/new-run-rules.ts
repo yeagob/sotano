@@ -3,7 +3,7 @@ import type { GenInputs } from '../save/run-snapshot';
 import { NEW_RUN_ASCENT } from './staircase';
 import { NEW_TREE_LAYOUT } from './tree';
 
-export type RunRules = Omit<GenInputs, 'seed' | 'mastery' | 'difficulty' | 'rootsPage' | 'echoFloor' | 'echoKept' | 'staircase' | 'lucidUnlocked'>;
+export type RunRules = Omit<GenInputs, 'seed' | 'mastery' | 'difficulty' | 'rootsPage' | 'echoFloor' | 'echoKept' | 'staircase' | 'lucidUnlocked' | 'rootsOnboarding'>;
 
 export const NEW_RUN_RULES: Readonly<Required<RunRules>> = Object.freeze({
   treeLayout: NEW_TREE_LAYOUT,

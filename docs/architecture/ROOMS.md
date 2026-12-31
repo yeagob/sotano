@@ -127,7 +127,7 @@ Optional fields: `weight` (relative chance among templates of the same type, def
 | Normal | Obstacles from the template; a roster of projections (budget 2 + floor; one room in five is quiet); maybe the key |
 | Treasure | A pedestal with a practice from the `treasure` pool (drawn when the floor is carved) |
 | Vault (if the plan has a third dead end) | Locked; a pedestal with a practice from the `vault` pool (quality-4 practices are twice as likely there) |
-| Boss | No boss yet: entering it loads the next floor; 1.5 s later the boss's practice appears on its pedestal and a 2×2 hole opens down into the next start room (never while you stand on it) |
+| Boss | Floor 0: guided runs unlock the threshold door with the midpoint milestone or a negative bomb and its shaft with the practice and one-resource toll; legacy runs retain the open shaft. No boss yet: entering it loads the next floor; 1.5 s later the boss's practice appears on its pedestal and a 2×2 hole opens down into the next start room (never while you stand on it) |
 
 ## 5. Next
 

@@ -158,6 +158,9 @@ describe('Beginning the Ascent (#1136)', () => {
     expect(hole).toBeTruthy();
     expect(hole.size).toBe(3);
     live.enterBossRoom(roots.rooms.find((r: Any) => r.id === hole.room));
+    const practice = live.pickups.list.find((q: Any) => q.room === hole.room && q.type === 'item');
+    expect(live.absorbPickup(practice)).toBe(true);
+    expect(g.payToll(0, ['bomb:0'])).toBe(true);
     const x = hole.x + hole.size / 2, z = hole.z + hole.size / 2, top = hole.yTop + 1;
     const setBody = (atX: number, y: number, onGround: boolean, vy = 0) => {
       Object.assign(g.player.body, { x: atX, y, z, vy, vx: 0, vz: 0, onGround });
@@ -613,4 +616,90 @@ it('the isolated Ego bench cannot adopt, overwrite, advance or resume the active
   expect(x.egoPhase?.phase).toBe('cave');
   expect(await autosave.savedRun()).toEqual(before);
   expect(store.text).toBe(metaBefore);
+});
+
+
+describe('the home threshold has a real practice and first toll', () => {
+  it('lets a normal bomb shortcut either gated door without opening the sealed descent', T, async () => {
+    const { live, g } = await world(memoryStore());
+    const roots = live.floors.get(0), hole = roots.hole;
+    const hall = roots.rooms.find((r: Any) => r.type === 'start');
+    const door = (template: string) => live.doors.list.find((d: Any) => d.rooms.includes(hall.id) &&
+      d.rooms.includes(roots.rooms.find((r: Any) => r.template.startsWith(template)).id));
+    for (const template of ['roots-step', 'roots-door']) {
+      const d = door(template);
+      expect(live.requestDoor(d)).toBe(false);
+      live.blastDoors(d.cx, d.cy, d.cz, 1, 'bomb', true);
+      expect(d.broken).toBe(false);
+      live.blastDoors(d.cx, d.cy, d.cz, 1, 'bomb');
+      expect(d.broken).toBe(true);
+      expect(live.doors.solidAt(d.x0, d.y0, d.z0)).toBe(false);
+    }
+    expect(live.rootsLapUnlocked).toBe(false);
+    expect(live.rootsPracticeCollected).toBe(false);
+    const seal = () => live.dw.solid(hole.x + 1, hole.yTop, hole.z + 1);
+    expect(seal()).toBe(true);
+    expect(live.damageBlock(hole.x + 1, hole.yTop, hole.z + 1, 1e6, 'explosion', 'bomb')).toBe(false);
+    const snapshot = g.snapshot(5000, 'milestone');
+    const restored = decodeRunSnapshot(encodeRunSnapshot(snapshot!));
+    expect(g.resume(restored!)).toEqual({ ok: true });
+    expect(door('roots-step').broken).toBe(true);
+    expect(door('roots-door').broken).toBe(true);
+    expect(seal()).toBe(true);
+  });
+
+  it('gates both entrance doors, stages the opening and preserves a paid run on Continue', T, async () => {
+    const store = memoryStore();
+    const { live, g } = await world(store);
+    const roots = live.floors.get(0), hole = roots.hole;
+    const hall = roots.rooms.find((r: Any) => r.type === 'start');
+    const door = (template: string) => live.doors.list.find((d: Any) => d.rooms.includes(hall.id) &&
+      d.rooms.includes(roots.rooms.find((r: Any) => r.template.startsWith(template)).id));
+    const right = door('roots-gift'), left = door('roots-step'), down = door('roots-door');
+    expect(live.requestDoor(right)).toBe(true);
+    expect(live.requestDoor(left)).toBe(false);
+    expect(live.requestDoor(down)).toBe(false);
+    const bridge = roots.rooms.find((r: Any) => r.template.startsWith('roots-bridge'));
+    g.player.spawnAt(bridge.x0 + bridge.w / 2, bridge.y0, bridge.z0 + bridge.d / 2);
+    live.trackPlace(0);
+    expect(live.rootsLapUnlocked).toBe(true);
+    expect(live.requestDoor(left)).toBe(true);
+    expect(live.requestDoor(down)).toBe(true);
+    live.enterBossRoom(roots.rooms.find((r: Any) => r.id === hole.room));
+    const seal = () => live.dw.solid(hole.x + 1, hole.yTop, hole.z + 1);
+    expect(seal()).toBe(true);
+    expect(live.damageBlock(hole.x + 1, hole.yTop, hole.z + 1, 1e6, 'intent', 'test')).toBe(false);
+    expect(g.payToll(0, ['bomb:0'])).toBe(false);
+    expect(g.player.bombs).toBe(1);
+    const practice = live.pickups.list.find((q: Any) => !q.taken && q.room === hole.room && q.type === 'item');
+    expect(live.absorbPickup(practice)).toBe(true);
+    expect(live.rootsPracticeCollected).toBe(true);
+    expect(seal()).toBe(true);
+    expect(store.text).not.toContain('tollLessonSeen');
+    g.player.hp = 8; g.player.bombs = 0; g.player.keys = 0; g.player.hand = [];
+    expect(g.payToll(0, ['heart:0'])).toBe(false);
+    expect(g.payToll(0, ['hand:0'])).toBe(false);
+    expect(seal()).toBe(true);
+    g.player.gain(1);
+    expect(g.player.hand).toEqual([1]);
+    expect(g.payToll(0, ['hand:0'])).toBe(true);
+    expect(g.player.hand).toHaveLength(0);
+    expect(seal()).toBe(false);
+    g.presentTollLesson();
+    expect(loadMeta(store).tollLessonSeen).toBe(true);
+    live.vigil.endToll();
+    expect(g.payToll(0, ['heart:0'])).toBe(false);
+    expect(live.bossRooms.get(0).open).toBe(true);
+    const snapshot = g.snapshot(5000, 'milestone');
+    expect(snapshot?.inputs.rootsOnboarding).toBe(true);
+    expect(snapshot?.story.flags.rootsLapUnlocked).toBe(true);
+    expect(snapshot?.story.flags.rootsPracticeCollected).toBe(true);
+    const restored = decodeRunSnapshot(encodeRunSnapshot(snapshot!));
+    expect(restored).toBeTruthy();
+    expect(g.resume(restored!)).toEqual({ ok: true });
+    expect(live.rootsLapUnlocked).toBe(true);
+    expect(live.rootsPracticeCollected).toBe(true);
+    expect(seal()).toBe(false);
+    expect(live.bossRooms.get(0).open).toBe(true);
+  });
 });
