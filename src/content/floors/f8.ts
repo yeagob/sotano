@@ -200,7 +200,7 @@ export const FLOOR_8: FloorDesign = {
       ],
     },
     {
-      id: 'great-mask', types: ['normal'], floors: [8, 8], weight: 4, size: [1, 2], height: 9, ambiences: ['masks'], nooks: [[6, 15, 2]], rows: [
+      id: 'great-mask', types: ['normal'], floors: [8, 8], weight: 3, size: [1, 2], height: 9, ambiences: ['masks'], nooks: [[6, 15, 2]], rows: [
         '...2.....2...',
         '...2.....2...',
         '...2.....2...',
@@ -282,7 +282,7 @@ export const FLOOR_8: FloorDesign = {
       ],
     },
     {
-      id: 'frozen-fall', types: ['normal'], floors: [8, 8], weight: 4, size: [1, 2], height: 9, ambiences: ['frostline'], nooks: [[6, 12, 0]], rows: [
+      id: 'frozen-fall', types: ['normal'], floors: [8, 8], weight: 3, size: [1, 2], height: 9, ambiences: ['frostline'], nooks: [[6, 12, 0]], rows: [
         '.............',
         '.............',
         '.............',
@@ -335,10 +335,10 @@ export const FLOOR_8: FloorDesign = {
       ],
     },
     {
-      id: 'double-span', types: ['normal'], floors: [8, 8], weight: 4, height: 9, ambiences: ['dry-ditch', 'masks', 'frostline'], rows: [
+      id: 'double-span', types: ['normal'], floors: [8, 8], weight: 3, height: 9, ambiences: ['dry-ditch', 'masks', 'frostline'], rows: [
         '..vvv...vvv..',
-        '.._=v...v=_..',
-        '..vvv...vvv..',
+        '.._=vvvvv=_..',
+        '..vvvvvvvvv..',
         '..dvv.K.vvd..',
         '..vvv...vvv..',
         '2234v...v4322',
@@ -359,13 +359,13 @@ export const FLOOR_8: FloorDesign = {
       ],
     },
     {
-      id: 'broken-arch', types: ['normal'], floors: [8, 8], weight: 4, height: 8, ceiling: 'pointed-x', ambiences: ['dry-ditch', 'frostline'], rows: [
+      id: 'broken-arch', types: ['normal'], floors: [8, 8], weight: 3, height: 8, ceiling: 'pointed-x', ambiences: ['dry-ditch', 'frostline'], rows: [
         '.vvvv...vvvv.',
         '.vvvv...vvvv.',
         '.vvvv...vvvv.',
         '.12vv.K.vv21.',
-        '.vvvv...vvvv.',
-        '._=vv...vv=_.',
+        '.vvvvvvvvvvv.',
+        '._=vvvvvvv=_.',
         '.vvvv...vvvv.',
       ],
     },
