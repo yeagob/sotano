@@ -880,7 +880,7 @@ export class Enemies {
       }
       else if (e.fear > 0) { e.fear -= dt; this.flee(e, ctx); }
       else if (e.hold > 0) { e.hold -= dt; e.wishX = 0; e.wishZ = 0; }
-      else if (this.escortHost && e.faction === 'self' && this.escortHost.settled?.(e.room)) {
+      else if (this.escortHost && e.faction === 'self' && this.escortHost.settled?.(e.room) && !this.foeInRoom(e, actors)) {
         e.wishX = 0; e.wishZ = 0;
         this.doorWalk.delete(e.id);
         this.still.add(e.id);
@@ -1028,6 +1028,10 @@ export class Enemies {
     return cur ? { id: cur.id, x: cur.body.x, y: cur.body.y, z: cur.body.z, vx: cur.body.vx, vz: cur.body.vz } : null;
   }
 
+  private foeInRoom(e: Enemy, actors: Actor[]): boolean {
+    return actors.some(a => a.alive && a.spawning <= 0 && a.room === e.room && hostile(e.faction, a.faction));
+  }
+
   /**
    * An ally's way around the player (issue #327, MOVEMENT.md): with nothing hostile in its room a projection
    * on your side follows you at FOLLOW_NEAR to FOLLOW_FAR blocks; one left behind at a door walks to it and
@@ -1041,7 +1045,7 @@ export class Enemies {
     if (!p || p.room !== e.room) return;
     const b = e.body, pb = p.body, solid = this.host.solid;
     const d = Math.hypot(pb.x - b.x, pb.z - b.z);
-    if (e.faction === 'self' && !actors.some(a => a.alive && a.spawning <= 0 && a.room === e.room && hostile(e.faction, a.faction))) {
+    if (e.faction === 'self' && !this.foeInRoom(e, actors)) {
       if (d > FOLLOW_FAR) [e.wishX, e.wishZ] = this.toward(e, { id: p.id, x: pb.x, y: pb.y, z: pb.z });
       else if (d < FOLLOW_NEAR) { const l = d || 1; e.wishX = (b.x - pb.x) / l; e.wishZ = (b.z - pb.z) / l; }
       else { e.wishX = 0; e.wishZ = 0; }
