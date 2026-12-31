@@ -9,6 +9,7 @@ import { CHUNK, chunkKey, parseChunkKey } from '../world/world';
 import { meshChunk, type MeshData } from '../world/mesher';
 import { meshLayer } from '../world/elem-mesher';
 import type { MeshRequest } from '../world/mesher.worker';
+import type { Plain, Wear } from '../content/tile-variants';
 import { elementTextures } from './element-textures';
 import { scenicGroundFog, scenicRootContact, scenicTileSample, type ScenicRootContact } from './scenic-tile';
 import { fillMountainNativeMask, mountainHandoffFog, type MountainMaskBounds } from './mountain-handoff';
@@ -68,6 +69,8 @@ export class ChunkRenderer {
   private readonly rootContactMap = { value: null as THREE.DataTexture | null };
   private readonly rootContactOrigin = { value: new THREE.Vector3() };
   private readonly rootContactStrength = { value: 0 };
+
+  private plain: Plain[] | undefined;
 
   constructor(private world: VoxelSpace, private scene: THREE.Object3D, private readonly atlas: THREE.Texture, private perFrame = 4, private elemPerFrame = 3) {
     this.material = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true });
@@ -225,7 +228,7 @@ export class ChunkRenderer {
       const v = (this.version[layer].get(key) ?? 0) + 1;
       this.version[layer].set(key, v);
       const req: MeshRequest = {
-        key, version: v, layer, size: CHUNK,
+        key, version: v, layer, size: CHUNK, wear: this.wearOf(cx, cy, cz),
         padded: this.world.paddedChunk(cx, cy, cz), elem: this.world.paddedChunk(cx, cy, cz, true),
       };
       if (this.worker) {
@@ -237,6 +240,14 @@ export class ChunkRenderer {
     }
   }
 
+  weather(plain: readonly Plain[] = []) { this.plain = [...(this.plain ?? []), ...plain]; }
+
+  private wearOf(cx: number, cy: number, cz: number): Wear | undefined {
+    if (!this.plain) return undefined;
+    const [x, y, z] = [cx * CHUNK, cy * CHUNK, cz * CHUNK];
+    return { origin: [x, y, z], plain: this.plain.filter(b => b.x0 < x + CHUNK && b.x1 > x && b.y0 < y + CHUNK && b.y1 > y && b.z0 < z + CHUNK && b.z1 > z) };
+  }
+
   remeshNow(keys: string[]) {
     if (this.held) return;
     for (const key of keys) {
@@ -245,7 +256,7 @@ export class ChunkRenderer {
       const [cx, cy, cz] = parseChunkKey(key);
       const v = (this.version.blocks.get(key) ?? 0) + 1;
       this.version.blocks.set(key, v);
-      const m = meshChunk(this.world.paddedChunk(cx, cy, cz), CHUNK, this.world.paddedChunk(cx, cy, cz, true));
+      const m = meshChunk(this.world.paddedChunk(cx, cy, cz), CHUNK, this.world.paddedChunk(cx, cy, cz, true), this.wearOf(cx, cy, cz));
       this.receive({ ...m, key, version: v, layer: 'blocks', groups: null });
     }
   }

@@ -1551,6 +1551,8 @@ export class Game {
     this.elements = this.elementSim(this.world, this.rng.fork('elements').u32());
     this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
+    this.chunks.weather();
+    if (this.dressing) this.dressing.stone = this.chunks.material;
     this.roomLight?.attach(this.chunks.material, true);
     // water is not a light: it takes the rooms' shade and torches like the blocks (lava and fire keep their own glow)
     this.roomLight?.attach(this.chunks.waterMaterial);
@@ -2586,7 +2588,8 @@ export class Game {
         wallPanels.set(r.id, mounts);
       }
     }
-    this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels);
+    this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels, f.doors);
+    this.chunks.weather(f.rooms.filter(r => r.template === 'central-temple').map(r => ({ x0: r.x0 - 1, y0: r.y0 - 4, z0: r.z0 - 1, x1: r.x0 + r.w + 1, y1: r.y0 + r.height + 1, z1: r.z0 + r.d + 1 })));
     if (f.floor === FIRST_FLOOR && this.roots) {
       if (this.roomLight) this.roomLight.rootsMood = HOME_MOOD;
       this.home = new HomeDressing(this.dungeonRoot, this.roomLight);

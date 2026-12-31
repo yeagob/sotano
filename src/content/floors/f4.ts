@@ -7,19 +7,33 @@ export const FLOOR_4: FloorDesign = {
       key: 'treasury', wall: 'ashlar', floor: 'palestone', trim: 'flagstone', base: 'ashlar',
       post: { material: 'solarglass', every: 4 },
       patch: { material: 'ashlar', share: 0.3 },
-      props: [{ kind: 'chain', share: 0.03 }],
+      props: [
+        { kind: 'chain', share: 0.03 },
+        { kind: 'grass', share: 0.04, tones: ['mat.palestone.dark', 'mat.dryleaf.dark', 'mat.dryleaf.base'] },
+        { kind: 'rubble', share: 0.06 },
+      ],
     },
     {
       key: 'quarry', wall: 'stone', floor: 'rubble', trim: 'ashlar', base: 'deepstone', ceiling: 'deepstone',
       patch: { material: 'stone', share: 0.35 },
-      props: [{ kind: 'stalactite', share: 0.06 }, { kind: 'root', share: 0.015 }],
+      props: [
+        { kind: 'stalactite', share: 0.06 },
+        { kind: 'root', share: 0.015 },
+        { kind: 'grass', share: 0.06, tones: ['mat.palestone.dark', 'mat.dryleaf.dark', 'mat.dryleaf.base'] },
+        { kind: 'mushroom', share: 0.05, tones: ['copper.dark', 'copper.base', 'copper.hi'] },
+        { kind: 'rubble', share: 0.14 },
+      ],
     },
     {
       key: 'scales', wall: 'slate', floor: 'ashlar', trim: 'stone', base: 'palestone', ceiling: 'slate',
       patch: { material: 'slate', share: 0.2 },
-      props: [{ kind: 'chain', share: 0.08 }],
+      props: [
+        { kind: 'chain', share: 0.08 },
+        { kind: 'rubble', share: 0.08 },
+      ],
     },
   ],
+  carved: ['tower-vault', 'archive', 'great-balance', 'top-strongroom', 'counting-loft'],
   rooms: [
     {
       id: 'tower-vault', types: ['normal', 'path'], floors: [4, 4], size: [2, 1], height: 9, ambiences: ['treasury'], nooks: [[27, 0, 6]], rows: [

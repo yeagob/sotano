@@ -42,6 +42,10 @@ export function ambienceOf(floor: number, key: string | undefined): Ambience | u
   return key === undefined ? undefined : ambiencesOf(floor).find(a => a.key === key);
 }
 
+export function isCarved(floor: number, template: string | undefined): boolean {
+  return !!template && !!BY_FLOOR.get(floor)?.carved?.includes(template.split('~')[0]);
+}
+
 export function onFloor(t: RoomTemplate, floor: number): boolean {
   if (t.floors && (floor < t.floors[0] || floor > t.floors[1])) return false;
   const keeps = BY_FLOOR.get(floor)?.keeps;

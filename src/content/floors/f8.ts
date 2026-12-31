@@ -6,19 +6,32 @@ export const FLOOR_8: FloorDesign = {
     {
       key: 'dry-ditch', wall: 'loam', floor: 'rubble', trim: 'flagstone', base: 'rubble', ceiling: 'loam',
       patch: { material: 'loam', share: 0.35 },
-      props: [{ kind: 'stalactite', share: 0.07 }],
+      props: [
+        { kind: 'stalactite', share: 0.07 },
+        { kind: 'grass', share: 0.06, tones: ['mat.stone.dark', 'mat.stone.base', 'mat.stone.hi'] },
+        { kind: 'rubble', share: 0.14 },
+      ],
     },
     {
       key: 'masks', wall: 'palestone', floor: 'flagstone', trim: 'obsidian', base: 'obsidian', ceiling: 'darkbrick', pillar: 'obsidian',
       post: { material: 'obsidian', every: 4 },
-      props: [{ kind: 'chain', share: 0.04 }],
+      props: [
+        { kind: 'chain', share: 0.04 },
+        { kind: 'grass', share: 0.04, tones: ['mat.stone.dark', 'mat.stone.base', 'mat.stone.hi'] },
+        { kind: 'rubble', share: 0.12 },
+      ],
     },
     {
       key: 'frostline', wall: 'stone', floor: 'stone', trim: 'ashlar', base: 'ice', ceiling: 'stone', pillar: 'ice',
       patch: { material: 'ice', share: 0.2 },
-      props: [{ kind: 'icicle', share: 0.12 }],
+      props: [
+        { kind: 'icicle', share: 0.12 },
+        { kind: 'grass', share: 0.05, tones: ['el.water.surface', 'ore.tin.base', 'ore.tin.hi'] },
+        { kind: 'rubble', share: 0.08 },
+      ],
     },
   ],
+  carved: ['great-mask', 'theatre', 'hall-of-busts', 'buried-temple', 'ice-colonnade', 'judges-benches'],
   rooms: [
     {
       id: 'sinking-steps', types: ['normal', 'path'], floors: [8, 8], size: [2, 1], height: 9, ceiling: 'vault-x', ambiences: ['frostline', 'dry-ditch'], nooks: [[27, 3, -3], [27, 0, 5]], rows: [

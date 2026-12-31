@@ -1,24 +1,28 @@
 import * as THREE from 'three';
 import { pal, type PalToken } from '../content/palette';
+import { MATERIALS } from '../content/materials';
 import type { AmbienceProp, PropKind } from '../content/floors/types';
 import { ambienceOf } from '../content/floors';
 import { elemKind, EL_NONE } from '../content/elements';
 import { unit, type DressingRoom, type DressingWorld, type LampPlace } from './dressing-plan';
+
+type Cell = readonly [number, number, number];
 
 export interface PropPlace {
   readonly kind: PropKind;
   readonly x: number; readonly y: number; readonly z: number;
   readonly drop: number;
   readonly tones: readonly [PalToken, PalToken, PalToken];
-  readonly support: readonly [number, number, number];
+  readonly supports: readonly Cell[];
+  readonly face?: readonly [number, number];
 }
 
-export const MAX_PROPS = 14;
+export const MAX_PROPS = 24;
 export const PROP_HEADROOM = 3;
 const LAMP_CLEAR = 1.5;
 const DOOR_CLEAR = 2;
-const HANGS: Record<PropKind, boolean> = { icicle: true, stalactite: true, root: true, chain: true, crystal: false, fern: false };
-const REACH: Record<PropKind, number> = { icicle: 1.4, stalactite: 1.6, root: 1.8, chain: 2.4, crystal: 0.7, fern: 0.45 };
+const HANGS: Record<PropKind, boolean> = { icicle: true, stalactite: true, root: true, chain: true, crystal: false, fern: false, grass: false, mushroom: false, vine: false, rubble: false };
+const REACH: Record<PropKind, number> = { icicle: 1.4, stalactite: 1.6, root: 1.8, chain: 2.4, crystal: 0.7, fern: 0.45, grass: 0.7, mushroom: 0.5, vine: 3.4, rubble: 0.22 };
 const TONES: Record<PropKind, readonly [PalToken, PalToken, PalToken]> = {
   icicle: ['el.water.body', 'el.water.surface', 'el.water.foam'],
   stalactite: ['mat.deepstone.dark', 'mat.deepstone.base', 'mat.deepstone.hi'],
@@ -26,6 +30,10 @@ const TONES: Record<PropKind, readonly [PalToken, PalToken, PalToken]> = {
   chain: ['iron.dark', 'iron.dark', 'iron.base'],
   crystal: ['ore.tin.dark', 'ore.tin.base', 'ore.tin.hi'],
   fern: ['mat.cavemoss.dark', 'mat.cavemoss.base', 'mat.cavemoss.hi'],
+  grass: ['mat.cavemoss.dark', 'mat.cavemoss.base', 'mat.moss.base'],
+  mushroom: ['limestone.dark', 'limestone.base', 'limestone.hi'],
+  vine: ['mat.cavemoss.dark', 'mat.cavemoss.base', 'mat.cavemoss.hi'],
+  rubble: ['mat.stone.dark', 'mat.stone.base', 'mat.stone.hi'],
 };
 
 export type PropRoom = DressingRoom & { readonly floor?: number; readonly ambience?: string };
@@ -42,7 +50,7 @@ export function planProps(room: PropRoom, w: DressingWorld, lamps: readonly Lamp
     if (lamps.some(l => Math.hypot(l.x - x, l.z - z) < LAMP_CLEAR)) continue;
     props.forEach((prop, n) => {
       if (unit(id, x, z, n, 11) >= prop.share) return;
-      const at = HANGS[prop.kind] ? hang(prop, x, z, y0, height, w, unit(id, x, z, n, 12)) : grow(prop, c, r, x, z, y0, w, isOpen);
+      const at = prop.kind === 'vine' ? climb(prop, c, r, x, z, y0, height, w, isOpen, unit(id, x, z, n, 12)) : HANGS[prop.kind] ? hang(prop, x, z, y0, height, w, unit(id, x, z, n, 12)) : grow(prop, c, r, x, z, y0, w, isOpen);
       if (at) out.push({ at, order: unit(id, x, z, n, 13) });
     });
   }
@@ -57,7 +65,24 @@ function hang(prop: AmbienceProp, x: number, z: number, y0: number, height: numb
   const free = top + 1 - floor - PROP_HEADROOM;
   if (free < 0.5 || !w.solid(x, top + 1, z)) return null;
   const drop = Math.min(free, REACH[prop.kind] * (0.45 + 0.55 * roll));
-  return { kind: prop.kind, x: x + 0.5, y: top + 1, z: z + 0.5, drop, tones: prop.tones ?? TONES[prop.kind], support: [x, top + 1, z] };
+  return { kind: prop.kind, x: x + 0.5, y: top + 1, z: z + 0.5, drop, tones: prop.tones ?? TONES[prop.kind], supports: [[x, top + 1, z]] };
+}
+
+function fallen(w: DressingWorld, x: number, y: number, z: number): PropPlace['tones'] | undefined {
+  const ramp = MATERIALS[w.get?.(x, y, z) ?? 0]?.ramp;
+  return ramp && [ramp[1], ramp[2], ramp[3]];
+}
+
+function climb(prop: AmbienceProp, c: number, r: number, x: number, z: number, y0: number, height: number, w: DressingWorld, isOpen: (c: number, r: number) => boolean, roll: number): PropPlace | null {
+  const face = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).find(([dc, dr]) => !isOpen(c + dc, r + dr));
+  if (!face) return null;
+  let top = y0 + height - 1;
+  while (top > y0 && w.solid(x, top, z)) top--;
+  const supports: Cell[] = [], [dc, dr] = face;
+  for (let y = top; y > y0 && !w.solid(x, y, z) && w.solid(x + dc, y, z + dr); y--) supports.push([x + dc, y, z + dr]);
+  const drop = Math.min(supports.length, REACH.vine * (0.5 + 0.5 * roll));
+  if (drop < 1.5) return null;
+  return { kind: prop.kind, x: x + 0.5 + dc * 0.5, y: top + 1, z: z + 0.5 + dr * 0.5, drop, tones: prop.tones ?? TONES.vine, supports: supports.slice(0, Math.ceil(drop)), face: [-dc, -dr] };
 }
 
 function grow(prop: AmbienceProp, c: number, r: number, x: number, z: number, y0: number, w: DressingWorld, isOpen: (c: number, r: number) => boolean): PropPlace | null {
@@ -66,7 +91,7 @@ function grow(prop: AmbienceProp, c: number, r: number, x: number, z: number, y0
   if (!walls.length) return null;
   for (const [dc, dr] of walls) for (let n = -DOOR_CLEAR; n <= DOOR_CLEAR; n++) if (!w.solid(x + dc + n * Math.abs(dr), y0, z + dr + n * Math.abs(dc))) return null;
   const [dc, dr] = walls[0];
-  return { kind: prop.kind, x: x + 0.5 + dc * 0.25, y: y0, z: z + 0.5 + dr * 0.25, drop: REACH[prop.kind], tones: prop.tones ?? TONES[prop.kind], support: [x, y0 - 1, z] };
+  return { kind: prop.kind, x: x + 0.5 + dc * 0.25, y: y0, z: z + 0.5 + dr * 0.25, drop: REACH[prop.kind], tones: prop.tones ?? (prop.kind === 'rubble' ? fallen(w, x + dc, y0 + 1, z + dr) : undefined) ?? TONES[prop.kind], supports: [[x, y0 - 1, z]] };
 }
 
 class Facets {
@@ -99,14 +124,73 @@ class Facets {
     quad([[a, c, f], [a, c, g], [a, e, g], [a, e, f]], side);
   }
 
-  private tri(a: number[], b: number[], c: number[], tone: PalToken) {
+  tri(a: number[], b: number[], c: number[], tone: PalToken) {
     const k = new THREE.Color(pal(tone));
     for (const p of [a, b, c]) { this.pos.push(p[0], p[1], p[2]); this.col.push(k.r, k.g, k.b); }
   }
 }
 
+function grass(f: Facets, x: number, y: number, z: number, h: number, tones: PropPlace['tones'], seed: number) {
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.047 + unit(seed, i) * 0.8, l = h * (0.6 + 0.4 * unit(seed, i, 2)), c = Math.cos(a), d = Math.sin(a), b = 0.055;
+    const foot = [[x - d * b, y, z + c * b], [x + d * b, y, z - c * b]];
+    const bend = [[x + c * l * 0.22 + d * b, y + l * 0.62, z + d * l * 0.22 - c * b], [x + c * l * 0.22 - d * b, y + l * 0.62, z + d * l * 0.22 + c * b]];
+    f.tri(foot[0], foot[1], bend[0], tones[i % 2]);
+    f.tri(foot[0], bend[0], bend[1], tones[i % 2]);
+    f.tri(bend[1], bend[0], [x + c * l * 0.55, y + l * 0.95, z + d * l * 0.55], tones[i % 3 ? 1 : 2]);
+  }
+}
+
+function mushroom(f: Facets, x: number, y: number, z: number, h: number, tones: PropPlace['tones']) {
+  const ring = (q: number, v: number) => [0, 1, 2, 3, 4].map(i => [x + Math.cos(i * 1.2566) * q, y + v, z + Math.sin(i * 1.2566) * q]);
+  const foot = ring(h * 0.2, 0), neck = ring(h * 0.14, h * 0.7), brim = ring(h * 0.6, h * 0.62);
+  for (let i = 0; i < 5; i++) {
+    const j = (i + 1) % 5;
+    f.tri(foot[i], foot[j], neck[j], 'mat.palestone.dark');
+    f.tri(foot[i], neck[j], neck[i], 'mat.palestone.dark');
+    f.tri(brim[i], brim[j], [x, y + h, z], tones[i % 3]);
+    f.tri(brim[j], brim[i], [x, y + h * 0.66, z], tones[0]);
+  }
+}
+
+function chip(f: Facets, x: number, y: number, z: number, size: number, tones: PropPlace['tones'], seed: number) {
+  const a = unit(seed, 1) * 3, ring = (q: number, v: number) => [0, 1, 2, 3].map(i => [x + Math.cos(a + i * 1.571) * q * (0.8 + 0.4 * unit(seed, i)), y + v, z + Math.sin(a + i * 1.571) * q]);
+  const foot = ring(size, 0), top = ring(size * 0.6, size * 1.1);
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    f.tri(foot[i], foot[j], top[j], tones[i % 2]);
+    f.tri(foot[i], top[j], top[i], tones[i % 2]);
+  }
+  f.tri(top[0], top[1], top[2], tones[2]);
+  f.tri(top[0], top[2], top[3], tones[2]);
+}
+
 function build(f: Facets, p: PropPlace) {
   const r = (n: number) => unit(Math.floor(p.x * 4), Math.floor(p.z * 4), n);
+  const seed = Math.floor(p.x * 4) * 31 + Math.floor(p.z * 4) * 7;
+  if (p.kind === 'grass') {
+    for (let i = 0; i < 2; i++) grass(f, p.x + (r(i) - 0.5) * 0.4, p.y, p.z + (r(i + 4) - 0.5) * 0.4, p.drop * (0.6 + 0.4 * r(i + 8)), p.tones, seed + i);
+    return;
+  }
+  if (p.kind === 'mushroom') {
+    for (let i = 0; i < 3; i++) mushroom(f, p.x + (r(i) - 0.5) * 0.5, p.y, p.z + (r(i + 4) - 0.5) * 0.5, p.drop * (0.45 + 0.55 * r(i + 8)), p.tones);
+    return;
+  }
+  if (p.kind === 'rubble') {
+    for (let i = 0; i < 4; i++) chip(f, p.x + (r(i) - 0.5) * 0.5, p.y, p.z + (r(i + 4) - 0.5) * 0.5, p.drop * (0.4 + 0.6 * r(i + 8)), p.tones, seed + i);
+    return;
+  }
+  if (p.kind === 'vine') {
+    const [nx, nz] = p.face!, leaves = Math.round(p.drop * 7);
+    for (let i = 0; i < leaves; i++) {
+      const v = p.y - (i + 0.5) / 7, u = Math.sin(i * 0.5 + seed) * 0.16 + (unit(seed, i) - 0.5) * 0.5 * (1 - i / leaves * 0.7), q = 0.1 + 0.07 * unit(seed, i, 2), d = 0.04 + 0.08 * unit(seed, i, 3);
+      const at = (a: number, y: number, n: number) => [p.x + Math.abs(nz) * a + nx * n, y, p.z + Math.abs(nx) * a + nz * n];
+      const leaf = [at(u, Math.min(p.y, v + q), 0.02), at(u + q * 0.8, v, d), at(u, v - q * 1.2, d + 0.05), at(u - q * 0.8, v, d)];
+      f.tri(leaf[0], leaf[1], leaf[2], p.tones[i % 3]);
+      f.tri(leaf[0], leaf[2], leaf[3], p.tones[i % 3]);
+    }
+    return;
+  }
   if (p.kind === 'icicle' || p.kind === 'stalactite') {
     const wide = p.kind === 'icicle' ? 0.11 : 0.2;
     f.shard(p.x, p.y, p.z, wide, -p.drop, 0, 0, p.tones);
@@ -141,35 +225,49 @@ function build(f: Facets, p: PropPlace) {
 }
 
 const FALL_CHECK = 0.2;
+export const PROP_SIGHT = 34;
+
+export interface PropBox { readonly x0: number; readonly y0: number; readonly z0: number; readonly w: number; readonly d: number; readonly height: number }
+interface Part { readonly supports: readonly Cell[]; readonly from: number; readonly to: number }
+
+export function planted(places: readonly PropPlace[]): { geometry: THREE.BufferGeometry; parts: Part[] } {
+  const facets = new Facets(), parts: Part[] = [];
+  for (const p of places) {
+    const from = facets.pos.length / 3;
+    build(facets, p);
+    parts.push({ supports: p.supports, from, to: facets.pos.length / 3 });
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(facets.pos, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(facets.col, 3));
+  return { geometry, parts };
+}
 
 export class AmbienceProps {
   readonly mesh: THREE.Mesh;
-  private readonly parts: { support: readonly [number, number, number]; from: number; to: number }[] = [];
+  private readonly parts: Part[];
   private wait = 0;
 
-  constructor(places: readonly PropPlace[], private readonly world: DressingWorld, material: THREE.Material) {
-    const facets = new Facets();
-    for (const p of places) {
-      const from = facets.pos.length / 3;
-      build(facets, p);
-      this.parts.push({ support: p.support, from, to: facets.pos.length / 3 });
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(facets.pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(facets.col, 3));
-    g.computeVertexNormals();
-    this.mesh = new THREE.Mesh(g, material);
+  constructor(private readonly room: PropBox, geometry: THREE.BufferGeometry, parts: readonly Part[], private readonly world: DressingWorld, material: THREE.Material) {
+    this.parts = [...parts];
+    this.mesh = new THREE.Mesh(geometry, material);
   }
 
-  update(dt: number) {
+  private away(p: { x: number; y: number; z: number }): number {
+    const { x0, y0, z0, w, d, height } = this.room, past = (v: number, a: number, b: number) => Math.max(a - v, 0, v - b);
+    return Math.hypot(past(p.x, x0, x0 + w), past(p.y, y0, y0 + height), past(p.z, z0, z0 + d));
+  }
+
+  update(dt: number, eye?: { x: number; y: number; z: number }) {
+    this.mesh.visible = !eye || this.away(eye) < PROP_SIGHT;
     this.wait -= dt;
-    if (this.wait > 0) return;
+    if (this.wait > 0 || !this.mesh.visible) return;
     this.wait = FALL_CHECK;
     const pos = this.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
     for (let i = this.parts.length - 1; i >= 0; i--) {
-      const { support: [x, y, z], from, to } = this.parts[i];
-      if (this.world.solid(x, y, z)) continue;
-      for (let v = from; v < to; v++) pos.setXYZ(v, x, y, z);
+      const { supports, from, to } = this.parts[i];
+      if (supports.every(([x, y, z]) => this.world.solid(x, y, z))) continue;
+      for (let v = from; v < to; v++) pos.setXYZ(v, ...supports[0]);
       pos.needsUpdate = true;
       this.parts.splice(i, 1);
     }

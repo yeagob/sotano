@@ -7,20 +7,34 @@ export const FLOOR_2: FloorDesign = {
       key: 'broken-tower', wall: 'rubble', floor: 'rubble', trim: 'stone', base: 'stone',
       post: { material: 'palestone', every: 5 },
       patch: { material: 'stone', share: 0.25 },
-      props: [{ kind: 'stalactite', share: 0.04 }, { kind: 'root', share: 0.03 }],
+      props: [
+        { kind: 'stalactite', share: 0.04 },
+        { kind: 'root', share: 0.03 },
+        { kind: 'grass', share: 0.1, tones: ['mat.palestone.dark', 'mat.dryleaf.dark', 'mat.dryleaf.base'] },
+        { kind: 'rubble', share: 0.1 },
+      ],
     },
     {
       key: 'bell-gallery', wall: 'stone', floor: 'flagstone', trim: 'flagstone', base: 'palestone', ceiling: 'flagstone',
       patch: { material: 'rubble', share: 0.2 },
-      props: [{ kind: 'chain', share: 0.05 }],
+      props: [
+        { kind: 'chain', share: 0.05 },
+        { kind: 'vine', share: 0.08 },
+        { kind: 'rubble', share: 0.08 },
+      ],
     },
     {
       key: 'dust-loft', wall: 'brick', floor: 'fencewood', trim: 'fencewood', base: 'loam', ceiling: 'fencewood',
       patch: { material: 'rubble', share: 0.3 },
-      props: [{ kind: 'root', share: 0.05 }],
+      props: [
+        { kind: 'root', share: 0.05 },
+        { kind: 'grass', share: 0.06, tones: ['mat.palestone.dark', 'mat.dryleaf.dark', 'mat.dryleaf.base'] },
+        { kind: 'rubble', share: 0.12 },
+      ],
     },
   ],
   keeps: ['wind-hall', 'gale', 'stepped-well', 'broken-bridge', 'watchtowers', 'gauntlet', 'crossfire'],
+  carved: ['bell-chamber', 'two-galleries', 'flying-buttresses', 'carillon', 'choir-stalls'],
   rooms: [
     {
       id: 'bell-chamber', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 9, ambiences: ['bell-gallery'], nooks: [[1, 3, 7]], rows: [

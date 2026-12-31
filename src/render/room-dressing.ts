@@ -12,7 +12,9 @@ import type { Polarity } from '../combat/polarity';
 import { TorchMotion, type TorchPasser } from './torch-motion';
 import type { LightSource, RoomLight } from './room-light';
 import type { Mount } from './panel-layout';
-import { AmbienceProps, planProps, type PropPlace, type PropRoom } from './ambience-props';
+import { AmbienceProps, planProps, planted, type PropRoom } from './ambience-props';
+import { carve, type CarvedDoor } from './carvings';
+import { isCarved } from '../content/floors';
 import { clearsWallPanels, lampSupport, planRoomDressing, SOOT_TOP, sideSpan, unit, type BlockCell, type DressingRoom, type DressingWorld, type LampPlace, type TilePlace } from './dressing-plan';
 
 /** How fast a lamp warms up when its room is cleared, per second (0 to lit in about 0.7 s, one smooth ramp, no flash). */
@@ -314,7 +316,7 @@ function animateFlame(mesh: THREE.Mesh, motion: TorchMotion, time: number, dt: n
   (mesh.material as THREE.MeshBasicMaterial).color.copy(ember).lerp(white, motion.heat);
 }
 
-interface FloorDressing { readonly group: THREE.Group; readonly seal?: ReturnType<typeof templeSeal>; readonly props?: AmbienceProps; readonly lamps: LampView[]; readonly wicks: Wick[]; readonly world: DressingWorld }
+interface FloorDressing { readonly group: THREE.Group; readonly seal?: ReturnType<typeof templeSeal>; readonly props: readonly AmbienceProps[]; readonly lamps: LampView[]; readonly wicks: Wick[]; readonly world: DressingWorld }
 
 /** Every floor's dressing, under the dungeon's root. A floor is dressed once when it is carved; a new run disposes all. */
 export class RoomDressing {
@@ -324,16 +326,19 @@ export class RoomDressing {
   private rootCheck = 0;
   private yielded = { room: -1, share: 0 };
 
+  stone?: THREE.Material;
+
   constructor(scene: THREE.Object3D, private readonly light?: RoomLight) { scene.add(this.group); }
 
   yieldLight(room: number, share: number) { this.yielded = { room, share }; }
 
   /** Dresses the rooms of `floor` from the world as carved. Calling it again for a floor replaces its dressing. */
-  addFloor(floor: number, rooms: readonly (PropRoom & { template?: string })[], world: DressingWorld, wallPanels: ReadonlyMap<number, readonly Mount[]> = new Map()) {
+  addFloor(floor: number, rooms: readonly (PropRoom & { template?: string })[], world: DressingWorld, wallPanels: ReadonlyMap<number, readonly Mount[]> = new Map(), doors: readonly CarvedDoor[] = []) {
     this.removeFloor(floor);
     const group = new THREE.Group();
     const tiles = new Batch();
-    const places: PropPlace[] = [];
+    const props: AmbienceProps[] = [], grown = solidMaterial();
+    this.light?.attach(grown);
     let seal: ReturnType<typeof templeSeal> | undefined;
     const lamps: LampView[] = [];
     const wicks: Wick[] = [];
@@ -358,7 +363,15 @@ export class RoomDressing {
       const panels = wallPanels.get(room.id) ?? [];
       const plan = planRoomDressing(room, world, panels);
       for (const t of plan.moss) mossTile(tiles, t);
-      places.push(...planProps(room, world, plan.lamps));
+      const places = planProps(room, world, plan.lamps);
+      if (places.length) {
+        const { geometry, parts } = planted(places);
+        props.push(new AmbienceProps(room, geometry, parts, world, grown));
+      }
+      if (this.stone && isCarved(floor, room.template)) {
+        const c = carve(room, doors, world);
+        if (c.parts.length) props.push(new AmbienceProps(room, c.geometry(), c.parts, world, this.stone));
+      }
       const fixtures = this.light && floor === 0 && room.template ? ROOTS_FIXTURES[room.template] : undefined;
       if (this.light && fixtures) {
         if (room.template === 'roots-gift') wicks.push(sanctuaryPendant(room, world, group, this.light));
@@ -379,13 +392,7 @@ export class RoomDressing {
       this.light?.attach(moss);
       group.add(new THREE.Mesh(tiles.geometry(), moss));
     }
-    let props: AmbienceProps | undefined;
-    if (places.length) {
-      const material = solidMaterial();
-      this.light?.attach(material);
-      props = new AmbienceProps(places, world, material);
-      group.add(props.mesh);
-    }
+    for (const p of props) group.add(p.mesh);
     this.group.add(group);
     this.floors.set(floor, { group, seal, props, lamps, wicks, world });
   }
@@ -409,7 +416,7 @@ export class RoomDressing {
       this.rootCheck = 0.2;
       for (const floor of this.floors.values()) floor.seal?.refresh();
     }
-    for (const f of this.floors.values()) { this.unhang(f); f.props?.update(dt); }
+    for (const f of this.floors.values()) { this.unhang(f); for (const p of f.props) p.update(dt, body); }
     const shaded = !!this.light?.enabled;
     for (const { wicks } of this.floors.values()) for (const wick of wicks) {
       animateFlame(wick.mesh, wick.motion, this.t, dt, body);
@@ -504,7 +511,7 @@ export class RoomDressing {
     f.group.traverse(o => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
-        (o.material as THREE.Material).dispose();
+        if (o.material !== this.stone) (o.material as THREE.Material).dispose();
       }
     });
     this.group.remove(f.group);

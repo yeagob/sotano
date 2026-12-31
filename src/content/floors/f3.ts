@@ -6,20 +6,36 @@ export const FLOOR_3: FloorDesign = {
     {
       key: 'cloister', wall: 'wetbrick', floor: 'ashlar', trim: 'stone', base: 'ashlar', ceiling: 'slate',
       patch: { material: 'moss', share: 0.2 },
-      props: [{ kind: 'fern', share: 0.07 }, { kind: 'root', share: 0.03 }],
+      props: [
+        { kind: 'fern', share: 0.07 },
+        { kind: 'root', share: 0.03 },
+        { kind: 'grass', share: 0.14 },
+        { kind: 'vine', share: 0.14 },
+      ],
     },
     {
       key: 'cistern', wall: 'ashlar', floor: 'slate', trim: 'wetbrick', base: 'wetbrick',
       post: { material: 'wetbrick', every: 4 },
       patch: { material: 'wetbrick', share: 0.25 },
-      props: [{ kind: 'stalactite', share: 0.06 }],
+      props: [
+        { kind: 'stalactite', share: 0.06 },
+        { kind: 'mushroom', share: 0.1 },
+        { kind: 'vine', share: 0.08 },
+        { kind: 'rubble', share: 0.06 },
+      ],
     },
     {
       key: 'bathhouse', wall: 'palestone', floor: 'wetbrick', trim: 'ashlar', base: 'wetbrick', ceiling: 'wetbrick',
       patch: { material: 'palestone', share: 0.25 },
-      props: [{ kind: 'fern', share: 0.04 }],
+      props: [
+        { kind: 'fern', share: 0.04 },
+        { kind: 'mushroom', share: 0.05 },
+        { kind: 'vine', share: 0.1 },
+        { kind: 'rubble', share: 0.04 },
+      ],
     },
   ],
+  carved: ['weeping-garth', 'silted-arcade', 'refectory', 'impluvium', 'sunken-nave', 'silted-chapter'],
   rooms: [
     {
       id: 'weeping-garth', types: ['normal', 'path'], floors: [3, 3], size: [2, 1], weight: 2, height: 8, ambiences: ['cloister'], nooks: [[20, 3, -3], [14, 6, 5]], rows: [

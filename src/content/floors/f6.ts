@@ -7,21 +7,33 @@ export const FLOOR_6: FloorDesign = {
       key: 'rampart', wall: 'darkbrick', floor: 'slate', trim: 'stone', base: 'obsidian',
       post: { material: 'obsidian', every: 5 },
       patch: { material: 'darkbrick', share: 0.2 },
-      props: [{ kind: 'chain', share: 0.04 }],
+      props: [
+        { kind: 'chain', share: 0.04 },
+        { kind: 'grass', share: 0.05, tones: ['mat.obsidian.dark', 'mat.darkbrick.base', 'mat.stone.base'] },
+        { kind: 'rubble', share: 0.12 },
+      ],
     },
     {
       key: 'burnt-street', wall: 'stone', floor: 'flagstone', trim: 'darkbrick', base: 'darkbrick', ceiling: 'deepstone',
       post: { material: 'fencewood', every: 4 },
       patch: { material: 'rubble', share: 0.3 },
-      props: [{ kind: 'chain', share: 0.03 }],
+      props: [
+        { kind: 'chain', share: 0.03 },
+        { kind: 'grass', share: 0.06, tones: ['mat.obsidian.dark', 'mat.darkbrick.base', 'mat.stone.base'] },
+        { kind: 'rubble', share: 0.16 },
+      ],
     },
     {
       key: 'foundry', wall: 'deepstone', floor: 'stone', trim: 'solarglass', base: 'solarglass', ceiling: 'deepstone', pillar: 'darkbrick',
       patch: { material: 'deepstone', share: 0.25 },
-      props: [{ kind: 'chain', share: 0.09 }],
+      props: [
+        { kind: 'chain', share: 0.09 },
+        { kind: 'rubble', share: 0.12 },
+      ],
     },
   ],
   keeps: ['dis-hall', 'tombs', 'crypt', 'forge', 'gauntlet', 'crossfire', 'lava-ring'],
+  carved: ['gatehouse', 'empty-keep', 'casting-hall', 'broken-arcade', 'burnt-library'],
   rooms: [
     {
       id: 'rooftops', types: ['normal', 'path'], floors: [6, 6], weight: 3, height: 9, ambiences: ['rampart', 'burnt-street'], nooks: [[0, 0, 5]], rows: [

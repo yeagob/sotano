@@ -6,20 +6,34 @@ export const FLOOR_7: FloorDesign = {
     {
       key: 'scorched-bank', wall: 'deepstone', floor: 'flagstone', trim: 'solarglass', base: 'obsidian', ceiling: 'deepstone',
       patch: { material: 'solarglass', share: 0.06 },
-      props: [{ kind: 'stalactite', share: 0.08 }],
+      props: [
+        { kind: 'stalactite', share: 0.08 },
+        { kind: 'grass', share: 0.06, tones: ['mat.meteorglass.dark', 'mat.meteorglass.base', 'mat.meteorglass.hi'] },
+        { kind: 'rubble', share: 0.1 },
+      ],
     },
     {
       key: 'steam-baths', wall: 'wetbrick', floor: 'ashlar', trim: 'ashlar', base: 'ashlar', ceiling: 'wetbrick',
       patch: { material: 'wetbrick', share: 0.25 },
-      props: [{ kind: 'stalactite', share: 0.05 }, { kind: 'fern', share: 0.03 }],
+      props: [
+        { kind: 'stalactite', share: 0.05 },
+        { kind: 'fern', share: 0.03 },
+        { kind: 'mushroom', share: 0.08, tones: ['mat.darkbrick.dark', 'mat.darkbrick.base', 'mat.darkbrick.hi'] },
+        { kind: 'rubble', share: 0.05 },
+      ],
     },
     {
       key: 'glass-wood', wall: 'meteorglass', floor: 'stone', trim: 'meteorglass', base: 'deepstone', ceiling: 'deepstone', pillar: 'meteorglass',
       patch: { material: 'meteorglass', share: 0.2 },
-      props: [{ kind: 'crystal', share: 0.08 }],
+      props: [
+        { kind: 'crystal', share: 0.08 },
+        { kind: 'grass', share: 0.12, tones: ['mat.meteorglass.dark', 'mat.meteorglass.base', 'mat.meteorglass.hi'] },
+        { kind: 'rubble', share: 0.06 },
+      ],
     },
   ],
   keeps: ['quench', 'locks', 'chasm', 'lava-ring', 'pool-arena'],
+  carved: ['two-towers', 'inner-court', 'chapterhouse', 'black-arch', 'glass-nave', 'pillared-lake'],
   rooms: [
     {
       id: 'two-waters', types: ['normal', 'path'], floors: [7, 7], size: [1, 2], height: 9, ceiling: 'cave', ambiences: ['steam-baths', 'glass-wood'], nooks: [[10, 13, 2], [2, 13, 2]], rows: [

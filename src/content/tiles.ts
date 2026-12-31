@@ -4,7 +4,7 @@ import { MAT } from './materials';
 
 export const TILE_PX = 16;
 export const ATLAS_COLS = 8;
-export const ATLAS_ROWS = 16;
+export const ATLAS_ROWS = 32;
 
 /** Tiles 0..63 are materials (tile = material id); the special tiles follow the material range. The atlas grew from
  *  8 rows to 16 (still a power of two) when the presences' materials took ids 47 to 52. */
