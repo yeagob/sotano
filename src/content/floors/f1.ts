@@ -178,9 +178,9 @@ export const FLOOR_1: FloorDesign = {
       id: 'wine-racks', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 8, ceiling: 'vault-z', ambiences: ['cellar'], rows: [
         '...1....===..',
         '...1....===..',
-        '...1....===..',
+        '...1....===d.',
         '.Kc1c...===..',
-        '...1....===..',
+        '...1....===d.',
         '...1....===..',
         '...1....===..',
       ],
@@ -379,7 +379,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'ticket-counter', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 9, ceiling: 'vault-x', ambiences: ['waiting-hall'], rows: [
+      id: 'ticket-counter', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 9, ceiling: 'vault-x', ambiences: ['waiting-hall'], nooks: [[0, 0, -1]], rows: [
         '_.........K._',
         '2222222222222',
         '.............',
@@ -752,14 +752,14 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'left-luggage', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 8, ceiling: 'vault-x', ambiences: ['waiting-hall'], rows: [
+      id: 'left-luggage', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 8, ceiling: 'vault-x', ambiences: ['waiting-hall'], nooks: [[12, 6, 3]], rows: [
         '........3....',
-        '........2....',
+        '...bb...2....',
         '........2....',
         '........2.K..',
-        '........2....',
+        '.b......2....',
         '222232222....',
-        '_............',
+        '_.........123',
       ],
       layers: [
         {
@@ -1068,13 +1068,13 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'climbing-root', types: ['normal', 'path'], floors: [1, 1], weight: 6, height: 7, ceiling: 'cave', ambiences: ['larder'], rows: [
+      id: 'climbing-root', types: ['normal', 'path'], floors: [1, 1], weight: 6, height: 8, ambiences: ['larder'], nooks: [[12, 0, 5]], rows: [
         '........3....',
-        '........3....',
-        '........3....',
-        '..b.....3..K.',
-        '........3....',
-        '...t....3....',
+        '....d...3....',
+        '.__.....3....',
+        '.___....3..K.',
+        '.__t....3....',
+        '...tt...3.11.',
         '........3....',
       ],
       layers: [
@@ -1086,6 +1086,28 @@ export const FLOOR_1: FloorDesign = {
             '.............',
             '.............',
             '....tt.......',
+            '.............',
+          ],
+        },
+        {
+          y: 3, rows: [
+            '.............',
+            '.............',
+            '.............',
+            '.............',
+            '........t....',
+            '.......tt....',
+            '.............',
+          ],
+        },
+        {
+          y: 4, rows: [
+            '...........bb',
+            '........tbbbb',
+            '........t....',
+            '........t....',
+            '.............',
+            '.............',
             '.............',
           ],
         },

@@ -278,9 +278,9 @@ export const FLOOR_2: FloorDesign = {
       id: 'stair-in-the-air', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 8, ambiences: ['broken-tower', 'dust-loft'], nooks: [[8, 0, 6]], rows: [
         '1234....vvv..',
         '........vvv..',
-        '........vvv..',
+        '........vvvd.',
         '..r.....vvv.K',
-        '........vvv..',
+        '........vvvd.',
         '........vvv..',
         '........vvv..',
       ],
@@ -400,14 +400,38 @@ export const FLOOR_2: FloorDesign = {
       ],
     },
     {
-      id: 'chimney-breast', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 7, ambiences: ['dust-loft'], rows: [
+      id: 'chimney-breast', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 7, ambiences: ['dust-loft'], nooks: [[9, 4, 0]], rows: [
         '........vv.K.',
         '.......vv##..',
-        '.......vv##..',
-        '.......vv##..',
-        '.......vv##..',
+        '.......vv.#..',
+        '...b...vvf#..',
+        '.......vv.#..',
         '.......vv##..',
         '........vv...',
+      ],
+      layers: [
+        {
+          y: 3, rows: [
+            '.............',
+            '.............',
+            '........bb...',
+            '........bb...',
+            '........bb...',
+            '.............',
+            '.............',
+          ],
+        },
+        {
+          y: 4, rows: [
+            '.............',
+            '.............',
+            '.........b...',
+            '.........b...',
+            '.........b...',
+            '.............',
+            '.............',
+          ],
+        },
       ],
     },
     {
@@ -748,14 +772,14 @@ export const FLOOR_2: FloorDesign = {
       ],
     },
     {
-      id: 'great-crack', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 7, ceiling: 'cave', ambiences: ['broken-tower'], rows: [
-        '........vvv.1',
-        '.........vvv1',
+      id: 'great-crack', types: ['normal', 'path'], floors: [2, 2], weight: 4, height: 7, ceiling: 'cave', ambiences: ['broken-tower'], nooks: [[10, 0, -3]], rows: [
+        '........vvv.2',
+        '.........vvv2',
         '........vvv..',
-        '.......vvv.K.',
+        '.......v2v.K.',
         '....vvvvvv...',
-        '..vvvvvv1....',
-        'vvvvv........',
+        '..vvvvvv11122',
+        '_=vvv...11222',
       ],
     },
     {
@@ -991,11 +1015,11 @@ export const FLOOR_2: FloorDesign = {
     {
       id: 'stork-nest', types: ['normal', 'path'], floors: [2, 2], size: [2, 1], weight: 4, height: 8, ambiences: ['broken-tower', 'dust-loft'], nooks: [[25, 0, 5]], rows: [
         '............................',
-        '............................',
-        '............................',
-        '..b.......b.................',
-        '............................',
-        '........................1234',
+        '................wwww........',
+        '...............wwWWww.......',
+        '..b.......b.....wwWw..w.....',
+        '.................ww...www...',
+        '......................w.1234',
         '........................1155',
       ],
       layers: [
