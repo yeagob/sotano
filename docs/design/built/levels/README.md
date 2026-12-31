@@ -11,7 +11,7 @@ The giant tree sends wooden roots down into the ground. Many spread and branch f
 Vertical rules that hold for every level (the validator and the tests enforce them):
 
 - Floors are stacked 16 blocks apart. A room's interior is 5 to 8 blocks high (`MAX_ROOM_H` is 8) and its two brick layers sit above it, so no room reaches the floor above or below.
-- Pools and dips dig at most 2 blocks into the floor. Deep pools get a brick lining.
+- Pools and dips dig at most 3 blocks into the floor. Deep pools get a brick lining.
 - Three rock layers separate one band from the next. The tests carve every element room across every pair of bands and fail if any of that rock is air.
 - Layers (single blocks above the floor) sit at heights 1 to height minus 3, leaving two blocks of headroom over anything you can stand on.
 - The shaft between floors (the boss room's hole to the next start room) stays clear in every flip of the room.

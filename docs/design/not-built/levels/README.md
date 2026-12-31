@@ -23,6 +23,7 @@ The built levels are in [built/levels](../../built/levels/README.md). This folde
 | [extra-zones/](extra-zones/README.md) | decided in part, proposal in part | The zones beyond the surface's far plain: the Outer Void (issue #330), the north ice zone and the south desert (issue #354) |
 | [TOTALITY.md](TOTALITY.md) | decided (mechanics & ascent), proposal (layout) | Level 6 going up: high-altitude platforming across tiny platforms into space using the triple jump |
 | [UNITY.md](UNITY.md) | built as the ending (owner, 2026-11-30); proposal for the rest (the Solar Core) | The Sun: the ending is Unity, built in [ILLUMINATION](../../built/levels/totality/ILLUMINATION.md); what is not built stays here |
+| [FLOOR-CHARACTER.md](FLOOR-CHARACTER.md) | direction, common pieces built | The story, ambiences, room ideas and nooks of floors 1 to 9, and how to build a floor (issue #1383) |
 | [CAVERN-SCENERY.md](CAVERN-SCENERY.md) | proposal (three owner decisions made) | Cavern scenery in the spirit of the cover art, for floors 1 to 5 and the great pit |
 | [PYRAMID-OPEN.md](PYRAMID-OPEN.md) | open | What the root pyramid (issue #457) leaves open: the memory ceiling, the staircase's exit, the far zones' relief, the deep floors' length, the minimap |
 | [WORLD-STORAGE.md](WORLD-STORAGE.md) | accepted; the surface built (issue #10), the tree and the floors not | The tree, the surface and the floors as a formula with stored exceptions: the formulas, the exception and save format, runs, the memory argument and the tests (issue #11) |

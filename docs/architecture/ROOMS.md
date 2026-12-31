@@ -72,6 +72,8 @@ A template is 7 strings of 13 characters, top-down, first row = north:
 | `1`–`4` | a built terrace (brick) of that height | `_` | a dip, 1 deep |
 | `w` / `W` | water 1 / 2 deep (dug into the floor, a source) | `l` / `L` | lava 1 / 2 deep |
 | `f` | an eternal flame on the floor | `X` | an obsidian wall up to two blocks under the ceiling (climb it with blocks, or a bomb) |
+| `v` / `V` | a dry pit / water, 3 deep | `5` / `6` | a built terrace of that height |
+| `z` | ice flush with the floor | `Z` | a frozen pool: ice over water |
 | ` ` (space) | not room: the rock stays (the outline of a template bigger than one cell) | | |
 | `=` | a dry pit, 2 deep (you need a block to climb out) | `D` / `E` | a door-shaped plug (3 wide, 3 high) of dirt set in a `#` / `X` wall; above the dirt the wall goes on |
 
@@ -81,13 +83,14 @@ A wall that seals the whole room (a full row or column of `#` or `X`) carries a 
 
 Optional fields (design and authoring rules: [LEVELS.md](../design/built/levels/README.md), the [`sotano-levels`](../../.claude/skills/sotano-levels/SKILL.md) skill):
 
-- `height` (5–8, default 5): the interior height. `#` columns reach the ceiling, whatever its height. `RoomInfo.height` carries it to the game (combat bounds, flow fields).
+- `ambiences: [key, …]`: the ambiences of its floor it may appear in; `nooks: [[col, row, height], …]`: spots that may hold a gift, height counted from the floor ([AMBIENCES](../design/built/levels/rooms/AMBIENCES.md)). Rooms of one floor live in `src/content/floors/f<N>.ts`.
+- `height` (5–9, default 5): the interior height. `#` columns reach the ceiling, whatever its height. `RoomInfo.height` carries it to the game (combat bounds, flow fields).
 - `ceiling` (`flat`, `vault-x`, `vault-z`, `dome`, `pointed-x`, `pointed-z`, `cross`, `stepped`, `cave`): how the height above 5 is shaped (`ceilingAt` in `rooms.ts`). Two blocks of headroom stay over every stack under it (checked).
 - `size: [cellsX, cellsZ]` (1–2 each) and `home: [cx, cz]`: a room bigger than its cell. On the map it is only its home cell; its space spreads into empty cells around it that the floor allotted to it ([LEVELS.md](LEVELS.md) §11). Doors, the centre, `P` and `H` are the home cell's. Big templates may be mirrored; vaults keep to one cell.
 - `bossStart: 'far'` (boss rooms): the boss rises on the open floor tile farthest from the player (`farthestCell` in `game/omens.ts`) instead of a seeded tile away from the player; the Shadow's `mirror-hall` uses it ([ARENAS](../design/built/bosses/ARENAS.md#the-shadows-room-built)).
 - `circuit: [[col, row], …]` (the Wanderer's room only, with `types: []`): the loop the Wanderer walks, its cells in order, clockwise, from the first (its start). The loop is closed, every cell walkable, no cell twice, and every door's approach on it (`validateCircuit`). A template with a circuit has no kind, so it is never drawn at random; the Wanderer's floor carves `WANDERER_TEMPLATE` ([WANDERER](../design/built/presences/WANDERER.md)).
 - `layers: [{ y, rows }]`: extra 13×7 grids of single blocks at `y` blocks above the floor (1…height − 3): bridges, balconies, galleries. Layers use `.`, `r`, `c`, `o`, `d`, `i`, `b` and `f` (a flame on a terrace exactly `y` high: a brazier on a pillar). Layers are mirrored with the room.
-- Pools dig up to 2 blocks (`MAX_PIT`) and 2-deep ones are lined with the level's floor material; the room's shell grows with its height. Rooms with height and elements draw no randomness of their own.
+- Pools dig up to 3 blocks (`MAX_PIT`) and deep ones are lined with the floor material of the room's ambience, or of the level without one; the room's shell grows with its height. Rooms with height and elements draw no randomness of their own.
 
 Decor slots are rolled per room from the room's own seed fork, biased by its **mood** (sparse, normal, cluttered, reinforced; see [RNG.md §6](RNG.md#6-what-varies-per-run)). Reinforced rooms also harden their obstacles (dirt and crates become stone, stone becomes deepstone), never the shared walls.
 
@@ -103,7 +106,7 @@ Optional fields: `weight` (relative chance among templates of the same type, def
 - The **centre tile** (column 6, row 3) of normal rooms must be walkable: projections materialise there (checked).
 - The 2×2 shaft tiles at `H` (boss) and `P` (start) must be clear (checked): the hole opens there and lands there. The shaft is carved at +1 on each world axis, so for mirrored templates the check covers every flip; the boss's `T` may never fall on any of those tiles.
 - Every room type must have at least one template.
-- **Height and elements** (`validateVolume`): `height` 5–8; a vault or dome needs extra height; no water next to lava and no flame next to something that burns (`c`, `C`, `?`), on the floor or in a layer; layers at 1…height − 3, never two at one height, never blocking the door approaches under door height, the centre (normal rooms), the pedestal or the shaft; no lone floating layer blocks; flames on layers need a terrace that high under them.
+- **Height and elements** (`validateVolume`): `height` 5–9; a vault or dome needs extra height; no water next to lava and no flame next to something that burns (`c`, `C`, `?`), on the floor or in a layer; layers at 1…height − 3, never two at one height, never blocking the door approaches under door height, the centre (normal rooms), the pedestal or the shaft; no lone floating layer blocks; flames on layers need a terrace that high under them.
 - **Boss floor** (owner, 2026-10-28): a boss template keeps two blocks of clear floor around its hole `H` (only `.`, `H`, `T` or `K`), so a boss of 2–3 blocks never sticks between pillars. `pit` moved its pillars to the sides for this (`validateTemplate`, `tests/boss-rooms.test.ts`).
 - **Open corners** (`spawnPockets`, owner 2026-11-19, issue #115; design: [LAYOUT-RULES](../design/built/levels/rooms/LAYOUT-RULES.md)): projections spawn on any open floor tile away from the doors and the player (`pickSpawnCell`), so mostly in the corners. In every normal, path, challenge and boss template below the Roots: no open floor tile is closed on three sides with a block among them (a notch); no loose block (`r R c C d i o`) or decor slot stands in a corner zone (`CORNER_COLS` × `CORNER_ROWS`, 3 × 2 at each corner of the space) unless it is part of a run from wall to wall; and every open corner tile that can be walked to from its cell's centre and back is in line of sight of that centre over anything lower than two blocks. `tests/layouts.test.ts`. The new layouts live in `src/content/room-layouts.ts` (`LAYOUTS_115`), appended to `ROOM_TEMPLATES`.
 - **Building, as carved** (`needsBuildingIn` with the room's flips and real doors): over many seeds, at least half of every floor's fighting rooms with two or more doors need building (`tests/levels.test.ts`).

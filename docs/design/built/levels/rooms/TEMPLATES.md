@@ -2,15 +2,15 @@
 
 Up: [rooms](README.md) · Status: built.
 
-The build's 151 templates in six kinds, and the rooms of the floors that they fill. Each template lists the floors it may appear on (blank floors mean every floor), its height and ceiling (flat when none is given), its footprint in cells, its weight among templates of its kind, and what it features.
+The build's 154 templates in six kinds, and the rooms of the floors that they fill. Each template lists the floors it may appear on (blank floors mean every floor), its height and ceiling (flat when none is given), its footprint in cells, its weight among templates of its kind, and what it features.
 
 ## Kinds
 
 | Kind | Templates | Meaning |
 |---|---|---|
 | Start | 6 | Where you land on a floor; never needs building |
-| Normal | 83 | A room with projections and doors, on its own |
-| Normal or path | 32 | A normal room, or a corridor of the Tree between two emanations |
+| Normal | 84 | A room with projections and doors, on its own |
+| Normal or path | 34 | A normal room, or a corridor of the Tree between two emanations |
 | Path | 1 | A corridor only (the ford) |
 | Treasure | 9 | Holds the floor's practice on a pedestal (or in a chest) |
 | Boss | 10 | Holds the way down (the hole) and the boss's practice; below the roots always a two-cell room ([MULTI-CELL](MULTI-CELL.md#boss-rooms-are-always-large)) |
@@ -189,6 +189,9 @@ The roots (floor 0) are the eleven lesson templates, marked `0`. They are descri
 | ember-throne | boss | 6–8 | 8 cave | 2×1 | 1 | element, stone |
 | mirror-hall | boss | 9 | 8 | 2×2 | 1 | terraces, element, crates, ore, stone (the Shadow's room, [ARENAS](../../bosses/ARENAS.md#the-shadows-room-built)) |
 | wanderer-circuit | none (never drawn) | 1–9 | 5 | 1×1 | - | ring, dip, loop (the Wanderer's room, [WANDERER](../../presences/WANDERER.md)) |
+| two-waters | normal, path | 7 | 9, cave | 1×2 | 1 | water, lava, terraces, nooks |
+| sinking-steps | normal, path | 8 | 9, vault-x | 2×1 | 1 | ice, terraces, 3-deep pit, nooks |
+| ember-under-ice | normal | 9 | 9 | 1×1 | 1 | ice, lava, bridge, nook |
 
 "All" means every floor. The roots draw only from their own eleven templates. `wanderer-circuit` has no kind: it is never drawn at random, only carved on the Wanderer's floor for the Wanderer's room.
 

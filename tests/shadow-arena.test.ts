@@ -96,7 +96,7 @@ describe('the Shadow arena: the template', () => {
   it('is the biggest room a floor holds: four cells (28 by 16 blocks) at the band\'s full height', () => {
     expect(ARENA.size).toEqual([2, 2]);
     expect(templateDims(ARENA)).toEqual([28, 16]);
-    expect(ARENA.height).toBe(MAX_ROOM_H);
+    expect(ARENA.height).toBe(8);
     expect(ARENA.ceiling ?? 'flat').toBe('flat');
     // a template is at most two cells each way: nothing bigger passes the validator
     expect(validateTemplate({ ...ARENA, size: [3, 2] }).join()).toMatch(/1–2 cells each way/);

@@ -10,12 +10,12 @@ import { carveNext, startRun } from './helpers/carve-run';
 
 // The fingerprints of the carved floors 0 to 9 of three fixed seeds (0xBEEF, 0xC0FFEE and 42, the seeds the other
 // tests use), each taken right after its floor is carved, with the historical Roots reward curve a resumed run may still
-// carry. They belong to GEN_VERSION 65 (src/core/seed.ts), the only generator kept before 1.0 (issue #944): a change to
-// them is a change to the world of every current seed, so it bumps GEN_VERSION. The generation 65 practice review changes only reserved loot, so these voxel fingerprints are retained and verified.
+// carry. They belong to GEN_VERSION 69 (src/core/seed.ts), the only generator kept before 1.0 (issue #944): a change to
+// them is a change to the world of every current seed, so it bumps GEN_VERSION. Generation 69 (issue #1383) moved floors 1 to 9; floor 0 is unchanged.
 const GOLDEN: Record<number, number[]> = {
-  0xBEEF: [4046647207, 3239794041, 1636625361, 2612492537, 2596666434, 2721485727, 3843881298, 1889072528, 3953891322, 376024203],
-  0xC0FFEE: [3653640607, 10058663, 116331839, 499552880, 165286588, 1628571761, 1726896271, 2116389364, 2244484005, 1373242821],
-  42: [3065116524, 2671879465, 2009271865, 3668965020, 2099347451, 397200179, 416558219, 4020444965, 4208894317, 2025977163],
+  0xBEEF: [4046647207, 1596723994, 974430125, 761525794, 1084372019, 885171569, 598346312, 3590832160, 4086789283, 2284165066],
+  0xC0FFEE: [3653640607, 4256557699, 3555882176, 2195593422, 974251867, 3263936110, 1922204296, 3880369976, 2843918344, 526015359],
+  42: [3065116524, 2760369171, 163715458, 1682861767, 3573584676, 2698852006, 1236085966, 3915421406, 2808670348, 3750200758],
 };
 
 function carvedFingerprints(seed: number, branchOnly = true): number[] {
@@ -35,13 +35,13 @@ describe('floor fingerprint', () => {
     }
   });
 
-  it('golden: the carved floors of three fixed seeds keep their fingerprints (GEN_VERSION 65)', { timeout: 60000 }, () => {
+  it('golden: the carved floors of three fixed seeds keep their fingerprints (GEN_VERSION 69)', { timeout: 60000 }, () => {
     for (const seed of [0xBEEF, 0xC0FFEE, 42]) {
       expect(carvedFingerprints(seed), `seed ${seed.toString(16)}`).toEqual(GOLDEN[seed]);
     }
   });
 
-  it('keeps the previous G65 voxel fingerprints with the legacy branch lottery', { timeout: 60000 }, () => {
+  it('keeps the same voxel fingerprints with the legacy branch lottery', { timeout: 60000 }, () => {
     expect(carvedFingerprints(0xBEEF, false)).toEqual(GOLDEN[0xBEEF]);
   });
 

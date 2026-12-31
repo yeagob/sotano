@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMY_BUDGET } from '../src/content/enemies';
 import { EL_FIRE, EL_LAVA, EL_WATER, elemKind } from '../src/content/elements';
+import { ambienceOf } from '../src/content/floors';
 import { level } from '../src/content/levels';
 import { AIR, MAT } from '../src/content/materials';
 import { cellAt, MAX_PIT, MAX_ROOM_H, ROOM_D, ROOM_TEMPLATES, ROOM_W, validateTemplate, type RoomTemplate } from '../src/content/rooms';
@@ -102,8 +103,12 @@ describe('levels: rooms with height and elements', () => {
 
   it('deep pools are lined with the floor of their level', () => {
     const { w, floors } = carveAll(5, templates);
+    const lining = (floor: number, key?: string) => {
+      const look = ambienceOf(floor, key);
+      return look ? [look.floor, look.patch?.material ?? look.floor, 'palestone'].map(m => MAT[m]) : [MAT[level(floor).palette.floor]];
+    };
     for (const f of floors) for (const r of f.rooms) for (let z = r.z0; z < r.z0 + r.d; z++) for (let x = r.x0; x < r.x0 + r.w; x++)
-      if (w.elemAt(x, r.y0 - 2, z)) expect(w.get(x, r.y0 - 3, z)).toBe(MAT[level(f.floor).palette.floor]);
+      if (w.elemAt(x, r.y0 - 2, z)) expect(lining(f.floor, r.ambience)).toContain(w.get(x, r.y0 - 3, z));
   });
 
   it('vaults and domes rise highest in the middle', () => {
@@ -118,7 +123,7 @@ describe('levels: rooms with height and elements', () => {
     const base = Array(7).fill('.............');
     const row = (r: number, s: string) => base.map((x, i) => (i === r ? s : x));
     const v = (t: Partial<RoomTemplate>) => validateTemplate({ id: 't', types: ['treasure'], rows: row(3, '......T......'), ...t }).join();
-    expect(v({ height: 9 })).toMatch(/never reach the floor above/);
+    expect(v({ height: 10 })).toMatch(/never reach the floor above/);
     expect(v({ ceiling: 'dome' })).toMatch(/needs a height/);
     expect(v({ rows: row(3, '.wl...T......') })).toMatch(/water next to lava/);
     expect(v({ rows: row(3, '.fc...T......') })).toMatch(/flame next to something that burns/);

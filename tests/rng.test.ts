@@ -251,10 +251,10 @@ describe('golden seed', () => {
       for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
       return h.toString(16);
     };
-    expect([GEN_VERSION, digest(false, false)]).toEqual([68, GOLDEN]);
-    expect([GEN_VERSION, digest(true, false)]).toEqual([68, GOLDEN_BRANCH_ONLY]);
-    expect([GEN_VERSION, digest(true, true)]).toEqual([68, GOLDEN_ALL_THREE]);
-    expect([GEN_VERSION, digest(true, true, true)]).toEqual([68, GOLDEN_ALL_THREE]); // the recorded seed's lottery stays identical
+    expect([GEN_VERSION, digest(false, false)]).toEqual([69, GOLDEN]);
+    expect([GEN_VERSION, digest(true, false)]).toEqual([69, GOLDEN_BRANCH_ONLY]);
+    expect([GEN_VERSION, digest(true, true)]).toEqual([69, GOLDEN_ALL_THREE]);
+    expect([GEN_VERSION, digest(true, true, true)]).toEqual([69, GOLDEN_ALL_THREE]); // the recorded seed's lottery stays identical
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
@@ -265,6 +265,6 @@ const GOLDEN_ALL_THREE = '144ed98e'; // new G65 with three exclusive branch gift
 it('no seed link starts an older generator (issue #944)', () => {
   const code = encodeSeed(42);
   for (const [seed, v] of [[code, null], [code, '50'], [code, '57'], [code, '62'], [code, '63'], [code, '64'], [code, '65'], [null, '50'], ['bad', '50'], [code, '49']]) {
-    expect(sharedGeneration(seed, v)).toBe(68);
+    expect(sharedGeneration(seed, v)).toBe(69);
   }
 });
