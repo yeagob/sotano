@@ -1,7 +1,7 @@
 import type { PalToken } from '../palette';
 import type { RoomTemplate } from '../rooms';
 
-export type PropKind = 'icicle' | 'stalactite' | 'root' | 'chain' | 'crystal' | 'fern';
+export type PropKind = 'icicle' | 'stalactite' | 'root' | 'chain' | 'crystal' | 'fern' | 'grass' | 'mushroom' | 'vine' | 'rubble';
 
 export interface AmbienceProp {
   readonly kind: PropKind;
@@ -27,4 +27,5 @@ export interface FloorDesign {
   readonly ambiences: readonly Ambience[];
   readonly rooms: readonly RoomTemplate[];
   readonly keeps?: readonly string[];
+  readonly carved?: readonly string[];
 }

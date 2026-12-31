@@ -1,16 +1,26 @@
 # Ambiences, nooks and the visual budget
 
-Up: [rooms](README.md) · Status: common pieces built (issue #1383, generation 69). The rooms each floor still wants are in [FLOOR-CHARACTER](../../../not-built/levels/FLOOR-CHARACTER.md).
+Up: [rooms](README.md) · Status: common pieces built (issue #1383, generation 69), richer rooms (issue #1433). The rooms each floor still wants are in [FLOOR-CHARACTER](../../../not-built/levels/FLOOR-CHARACTER.md).
 
 ## Ambiences
 
-Floors 1 to 9 each have three ambiences. An ambience is a set of materials for a room's shell: wall, floor, trim, and optionally a base row, a ceiling, pillars, posts every few blocks, floor and wall patches, and hanging or growing details (icicles, stalactites, roots, chains, crystals, ferns). Floor 0 has none and looks as before.
+Floors 1 to 9 each have three ambiences. An ambience is a set of materials for a room's shell: wall, floor, trim, and optionally a base row, a ceiling, pillars, posts every few blocks, floor and wall patches, and hanging or growing details (icicles, stalactites, roots, chains, crystals, ferns, grass, mushrooms, vines, rubble). Floor 0 has none and looks as before.
 
 - **Zones.** Rooms joined by doors share an ambience, about one zone for every seven rooms, and the zones grow in turns so the three ambiences share the floor. The start always has the floor's first ambience, and every ambience appears on every floor.
 - **Shared walls.** Each room keeps its own face of a shared wall, so a doorway shows the change.
 - **Boss rooms** keep the level's own palette and carry no ambience.
 - **Safe materials.** Nothing that burns is used in a shell.
 - **Details** hang at least three blocks above the floor or stand against a wall, away from doors and lamps. They have no collision, and they go when the block that holds them breaks.
+
+## Worn blocks, frames and carved rooms
+
+Drawing only: the generated world, its collisions and what a block gives do not change.
+
+- **Variants.** Sixteen materials have five extra tiles each, picked when a chunk is meshed: stones of another tone, a worn one, growth on top, growth hanging from an edge or under a ceiling, and growth climbing from the foot of a wall. The growth is moss, ash on dark stone and frost on ice. It gathers near water, stays away from lava and never covers the pale stone of a nook. Each block and each patch of wall also has a slightly different tone. None of it adds a face or a draw call.
+- **Frames.** The plain door frame takes the colour of its floor. The brass and obsidian frames keep theirs, because they say what is behind the door.
+- **Plants and rubble** follow each ambience's `props`. Leaves end at floor 5; from floor 6 the same shapes are ash, crystal or frost. Rubble takes the material of the wall it fell from.
+- **Carved rooms.** Each floor lists in `carved` the five or six rooms that have door arches, corner posts and a base and head on free pillars. They have no collision, and each piece goes with the block that holds it.
+- **Left plain:** floor 0, the central temple, the sky and the Ego's cave.
 
 ## Fewer repeats
 
@@ -47,8 +57,9 @@ Checked by `tests/floor-character.test.ts`. A face is one visible side of a bloc
 
 - One more room costs about 0.19 KB of compressed download, 1.9 KB of memory and 0.1 ms when the nine floors are built (on a PC). How many rooms exist does not change the frame cost; what each one shows does.
 - One room: 1,800 faces, or 2,700 when it takes more than two cells.
-- Details: 14 per room, one draw call per floor for all of them.
+- Details: 24 per room and at most 1,400 triangles, one draw call per room, and only in rooms within 34 blocks of the player, where the fog ends. A carved room adds one more draw call and at most 1,600 triangles.
+- Before and after #1433, from the same spots of seven rooms on floors 1 to 9 (seed 7717): 6 to 36 % fewer triangles and up to 17 more draw calls, because the details of a whole floor are no longer drawn at once.
 - Measured in the browser from one corner of the same share of rooms (average of two seeds, before and now): floor 3, 563 and 657 draw calls, 124 and 143 thousand triangles; floor 7, 1,104 and 1,296 draw calls, 280 and 312 thousand triangles. The added cost is the larger rooms and what they hold.
 - A heart or a key on the floor is one mesh per colour, so what the nooks hold stays cheap (`src/entities/pickups.ts`).
 
-Code: `src/content/floors/`, `src/content/tables/nooks.ts`, `zoneRooms` and `roomLook` in `src/world/floor.ts`, `src/render/ambience-props.ts`.
+Code: `src/content/floors/`, `src/content/tables/nooks.ts`, `zoneRooms` and `roomLook` in `src/world/floor.ts`, `src/render/ambience-props.ts`, `src/render/carvings.ts`, `src/content/tile-variants.ts`, `src/render/tile-variants.ts`.

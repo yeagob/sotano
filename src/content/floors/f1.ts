@@ -6,21 +6,37 @@ export const FLOOR_1: FloorDesign = {
     {
       key: 'cellar', wall: 'brick', floor: 'flagstone', trim: 'flagstone', base: 'flagstone', ceiling: 'loam',
       patch: { material: 'loam', share: 0.18 },
-      props: [{ kind: 'root', share: 0.05 }],
+      props: [
+        { kind: 'root', share: 0.05 },
+        { kind: 'grass', share: 0.12, tones: ['mat.moss.dark', 'mat.moss.base', 'mat.moss.hi'] },
+        { kind: 'vine', share: 0.08 },
+        { kind: 'rubble', share: 0.06 },
+      ],
     },
     {
       key: 'larder', wall: 'loam', floor: 'brick', trim: 'fencewood', base: 'rubble', ceiling: 'loam',
       patch: { material: 'loam', share: 0.3 },
-      props: [{ kind: 'root', share: 0.08 }, { kind: 'fern', share: 0.05 }],
+      props: [
+        { kind: 'root', share: 0.08 },
+        { kind: 'fern', share: 0.05 },
+        { kind: 'mushroom', share: 0.08, tones: ['copper.dark', 'copper.base', 'copper.hi'] },
+        { kind: 'rubble', share: 0.08 },
+      ],
     },
     {
       key: 'waiting-hall', wall: 'palestone', floor: 'brick', trim: 'fencewood', base: 'brick', ceiling: 'brick',
       post: { material: 'brick', every: 4 },
       patch: { material: 'moss', share: 0.14 },
-      props: [{ kind: 'fern', share: 0.05 }],
+      props: [
+        { kind: 'fern', share: 0.05 },
+        { kind: 'grass', share: 0.1, tones: ['mat.moss.dark', 'mat.moss.base', 'mat.moss.hi'] },
+        { kind: 'vine', share: 0.08 },
+        { kind: 'rubble', share: 0.06 },
+      ],
     },
   ],
   keeps: ['limbo', 'barricades', 'sunken-court', 'aqueduct', 'colosseum', 'bunkers'],
+  carved: ['waiting-benches', 'station-clock', 'grand-stair', 'old-platform', 'hall-fountain'],
   rooms: [
     {
       id: 'top-shelf', types: ['normal', 'path'], floors: [1, 1], weight: 3, height: 9, ambiences: ['larder'], nooks: [[12, 0, 5]], rows: [
