@@ -13,8 +13,8 @@ import type { VoxelWorld } from './world';
 
 /** Generation choices local to the tree. Absence on a saved run means the
  * original shape, even for storeys that have not grown yet. */
-export interface TreeLayout { readonly taperedTrunk?: boolean; readonly stagedStairs?: boolean; readonly nursery?: boolean }
-export const NEW_TREE_LAYOUT: TreeLayout = Object.freeze({ taperedTrunk: true, stagedStairs: true, nursery: true });
+export interface TreeLayout { readonly taperedTrunk?: boolean; readonly stagedStairs?: boolean; readonly nursery?: boolean; readonly peacefulStairs?: boolean }
+export const NEW_TREE_LAYOUT: TreeLayout = Object.freeze({ taperedTrunk: true, stagedStairs: true, nursery: true, peacefulStairs: true });
 
 export type TreeZone = 'trunk' | 'branches' | 'leaves' | 'heaven';
 
@@ -80,6 +80,8 @@ const STAIR_R = 6.5;
 const STAIR_CORE = 2;
 const STAIR_DA = 2 / 4.5;
 const STAIR_HEAD = 3;
+const STAIR_LINE = 4.6;
+const PLUG_WAY = 4.5;
 /** How far the galleries' walkway, ramps and strands keep from the stairs (past the waterfall), so no ledge of the hall
  *  reaches the stair over its washed-out steps: the walkway's edge is three blocks of air from the tread. */
 const GALLERY_CLEAR = 4;
@@ -569,6 +571,17 @@ export class GiantTree {
     return cells;
   }
 
+  footholds(i: number): [number, number, number][] {
+    const gap = stairGap(i, this.layout.stagedStairs === true);
+    if (!gap) return [];
+    const [sx, sz] = this.stairAt(i), fy = this.base + stairSteps(i).floor, out: [number, number, number][] = [];
+    for (let j = gap.from; j <= gap.to; j++) {
+      const a = i * 1.3 + (j - 0.5) * STAIR_DA;
+      out.push([Math.floor(sx + 0.5 + Math.cos(a) * STAIR_LINE), fy + j - 1, Math.floor(sz + 0.5 + Math.sin(a) * STAIR_LINE)]);
+    }
+    return out;
+  }
+
   private stair(i: number, put: Put, own = false) {
     const [sx, sz] = this.stairAt(i), { steps, floor } = stairSteps(i), fy = this.base + floor;
     const R = Math.ceil(STAIR_R);
@@ -577,8 +590,11 @@ export class GiantTree {
     const staged = this.layout.stagedStairs === true;
     const cells = this.stairCells(i), works = stairWorks(i, staged);
     const plugged = (j: number) => works.some(w => w.kind === 'plug' && j >= w.from && j <= w.to);
-    for (const [x, y, z, j] of cells) for (let h = 1; h <= STAIR_HEAD; h++) put(x, y + h, z, plugged(j) ? PLUG : AIR);
+    const peaceful = this.layout.peacefulStairs === true;
+    const open = (x: number, z: number) => peaceful && Math.hypot(x - sx, z - sz) > PLUG_WAY;
+    for (const [x, y, z, j] of cells) for (let h = 1; h <= STAIR_HEAD; h++) put(x, y + h, z, plugged(j) && !open(x, z) ? PLUG : AIR);
     for (const [x, y, z, j, f] of cells) put(x, y, z, treadMissing(i, j, f, staged) ? AIR : MAT.log);
+    if (peaceful) for (const [x, y, z] of this.footholds(i)) put(x, y, z, MAT.log);
     // the waterfall is the story's own: written once, when the story it falls in grows
     if (own) for (const w of works) if (w.kind === 'falls') this.waterfall(i, w.to + 1);
   }
