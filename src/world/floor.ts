@@ -369,7 +369,7 @@ export function fitTemplates(rr: RunRandom, k: number, plan: FloorPlan, template
       ? WANDERER_TEMPLATE
       : cell && templates.find(q => q.id === (easyRoots && cell.easy ? cell.easy : cell.template));
     const large = pr === bossRoom && bossRoomIsLarge(k, bossSmallRoom);
-    const holds = calm.includes(pr.id) ? templates.filter(q => !q.types.includes(pr.type) || freeSpots(q, false, false).length > 0) : templates;
+    const holds = calm.includes(pr.id) ? templates.filter(q => !q.types.includes(pr.type) || !onFloor(q, k) || freeSpots(q, false, false).length > 0) : templates;
     const fight = !calm.includes(pr.id);
     const sides = Object.keys(pr.links);
     const tallies = (pr.type === 'normal' || pr.type === 'path') && pr.id !== wanderer && sides.length > 1 ? [fought.through, ...(fight ? [fought.fights] : [])] : [];
@@ -1597,8 +1597,8 @@ export function pickTemplate(templates: readonly RoomTemplate[], type: RoomType,
   const ofType = templates.filter(t => t.types.includes(type) && sized(t) && (!large || cells(t) > 1));
   const allowed = ofType.filter(t => onFloor(t, floor));
   // a floor with no template of its own for this type borrows any (never a missing room)
-  const pool = allowed.length ? allowed : ofType;
-  const options = pool.filter(fits).length ? pool.filter(fits) : large ? [] : ofType.filter(t => cells(t) === 1);
+  const pool = allowed.length ? allowed : ofType, fitting = pool.filter(fits);
+  const options = fitting.length ? fitting : large ? [] : ofType.filter(t => cells(t) === 1);
   if (!options.length) throw new Error(large ? `no large ${type} room fits on floor ${floor}` : `no room template for type "${type}"`);
   const plain = (t: RoomTemplate) => (t.weight ?? 1) * (cells(t) > 1 ? big : 1) * (isOwnRoom(t.id) ? OWN_LEAN : 1);
   const times = (t: RoomTemplate) => used?.get(familyOf(t)) ?? 0;
