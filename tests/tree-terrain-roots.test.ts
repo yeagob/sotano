@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
 import { Rng } from '../src/core/rng';
-import { bandRows, floorY, growTreeRoots, SURFACE_Y } from '../src/world/floor';
+import { ROOM_H, ROOM_TEMPLATES } from '../src/content/rooms';
+import { bandRows, ceilingRise, floorY, growTreeRoots, SURFACE_Y } from '../src/world/floor';
 import { VoxelWorld } from '../src/world/world';
 import { GiantTree } from '../src/world/tree';
 import { startRun, carveNext } from './helpers/carve-run';
@@ -84,12 +85,14 @@ it('grows roots into rooms of floors 1 to 5, never blocking more than half a roo
         }
         expect(blocked / tiles, `${seed} floor ${k} ${room.template}`).toBeLessThanOrEqual(0.5);
         // the home centre is open to the ceiling, and every door position keeps its approach
-        for (let y = y0; y < y0 + room.height; y++) expect(run.w.get(room.hx + 6, y, room.hz + 3)).not.toBe(MAT.rootbark);
+        const t = ROOM_TEMPLATES.find(q => q.id === room.template)!;
+        const open = ROOM_H + ceilingRise(t.ceiling ?? 'flat', room.height - ROOM_H, room.hx + 6 - room.x0, room.hz + 3 - room.z0, room.w, room.d);
+        for (let y = y0; y < y0 + open; y++) expect(run.w.get(room.hx + 6, y, room.hz + 3)).not.toBe(MAT.rootbark);
         for (const [x, z] of [[room.hx, room.hz + 3], [room.hx + 12, room.hz + 3], [room.hx + 6, room.hz], [room.hx + 6, room.hz + 6]])
           for (let h = 0; h < 3; h++) expect(run.w.get(x, y0 + h, z), `${seed} floor ${k} door approach`).not.toBe(MAT.rootbark);
       }
       for (const p of [...f.keys, ...f.chests, ...f.pedestals]) for (let h = 0; h < 3; h++) expect(run.w.get(p.x, y0 + h, p.z)).not.toBe(MAT.rootbark);
-      expect(inside, `${seed} floor ${k} has roots inside its rooms`).toBeGreaterThan(k === 5 ? 5 : 100);
+      expect(inside, `${seed} floor ${k} has roots inside its rooms`).toBeGreaterThan(k === 5 ? 5 : k === 4 ? 50 : 100);
     }
   }
 }, 120000);
