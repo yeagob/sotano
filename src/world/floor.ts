@@ -23,9 +23,9 @@ import { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { AIR, MAT } from '../content/materials';
 import { elemKind, isSource, EL_FIRE, EL_LAVA, EL_WATER, SOURCE } from '../content/elements';
 import { FIRST_FLOOR, LAST_FLOOR, level, LEVELS, type LevelDef } from '../content/levels';
-import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, homeAt, MAX_PIT, needsBuilding, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
+import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, familyOf, homeAt, MAX_PIT, needsBuilding, needsBuildingIn, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
 import { CHEST_LOCK, ITEM_IN_CHEST, ROOM_CHEST } from '../content/tables/chests';
-import { ambienceOf, ambiencesOf, onFloor } from '../content/floors';
+import { ambienceOf, ambiencesOf, isOwnRoom, onFloor } from '../content/floors';
 import type { Ambience } from '../content/floors/types';
 import { NOOK_GIFT } from '../content/tables/nooks';
 import { ROCK_THEME, type RockTheme } from '../content/tables/floors';
@@ -288,7 +288,8 @@ export function quietRoomsIn(rr: RunRandom, k: number, plan: FloorPlan): number[
 }
 
 const ROOMS_PER_ZONE = 7;
-const BUILD_LEAN = 1.25;
+const BUILD_SHARE = 0.52;
+const OWN_LEAN = 2;
 
 export function zoneRooms(rr: RunRandom, k: number, plan: FloorPlan): (string | undefined)[] {
   const zones: (string | undefined)[] = plan.rooms.map(() => undefined);
@@ -355,6 +356,7 @@ export function fitTemplates(rr: RunRandom, k: number, plan: FloorPlan, template
   const calm = quietRoomsIn(rr, k, plan), crossings = new Set(calm.filter((_, i) => i % 2 === 0));
   const zones = zoneRooms(rr, k, plan);
   const used = new Map<string, number>();
+  const fought = { through: [0, 0], fights: [0, 0] };
   for (const pr of plan.rooms) {
     const layout = rr.fork('floor', k, 'room', pr.id, 'layout');
     const mirror = (t: RoomTemplate) => t.mirror !== false && pr.type !== 'start';
@@ -368,13 +370,20 @@ export function fitTemplates(rr: RunRandom, k: number, plan: FloorPlan, template
       : cell && templates.find(q => q.id === (easyRoots && cell.easy ? cell.easy : cell.template));
     const large = pr === bossRoom && bossRoomIsLarge(k, bossSmallRoom);
     const holds = calm.includes(pr.id) ? templates.filter(q => !q.types.includes(pr.type) || freeSpots(q, false, false).length > 0) : templates;
-    const crossing = crossings.has(pr.id) && !pr.size
-      ? holds.filter(q => q.types.includes(pr.type) && onFloor(q, k) && needsCrossing(q) && fits(q))
+    const fight = !calm.includes(pr.id);
+    const sides = Object.keys(pr.links);
+    const tallies = (pr.type === 'normal' || pr.type === 'path') && pr.id !== wanderer && sides.length > 1 ? [fought.through, ...(fight ? [fought.fights] : [])] : [];
+    const toBuild = (t: RoomTemplate) => flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t)).filter(([x, z]) => needsBuildingIn(t, x, z, sides));
+    const owed = !lv.tutorial && tallies.some(([rooms, built]) => built < BUILD_SHARE * (rooms + 1));
+    const crossing = (crossings.has(pr.id) || owed) && !pr.size
+      ? holds.filter(q => q.types.includes(pr.type) && onFloor(q, k) && needsCrossing(q) && fits(q) && (!owed || toBuild(q).length))
       : [];
     const t = fixed || pickTemplate(crossing.length ? crossing : holds, pr.type, k, layout, pr.size, fits, lv.bigRooms, large, lv.tutorial ? undefined : used);
-    used.set(t.id, (used.get(t.id) ?? 0) + 1);
-    const flips = flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t));
+    used.set(familyOf(t), (used.get(familyOf(t)) ?? 0) + 1);
+    const toFit = flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t)), flips = owed && toBuild(t).length ? toBuild(t) : toFit;
     const [flipX, flipZ] = fixed ? [false, !!cell?.flipZ] : flips.length ? flips[layout.int(0, flips.length - 1)] : [false, false];
+    const built = tallies.length > 0 && needsBuildingIn(t, flipX, flipZ, sides);
+    for (const tally of tallies) { tally[0]++; if (built) tally[1]++; }
     for (const [cx, cz] of spaceCells(t, pr, flipX, flipZ)) space[cx + cz * plan.w] = pr.id;
     fitted.set(pr.id, { t, flipX, flipZ, layout });
   }
@@ -1576,8 +1585,6 @@ function carveLavaBelow(w: VoxelWorld, rng: Rng, y0: number, lava: NonNullable<L
 /** How many grid cells a template's space takes (1 for a one-cell room). */
 export const templateCells = (t: RoomTemplate) => (t.size ?? [1, 1])[0] * (t.size ?? [1, 1])[1];
 
-const REPEAT = 0.05;
-
 /** `own`: only the templates made for this floor (the tutorial uses its own rooms throughout).
  *  `size`: a footprint decided with the plan (the great pit's crown); only templates of that size fit it.
  *  `fits`: does a template's space fit around the room? Templates bigger than a cell weigh `big` times more.
@@ -1591,18 +1598,14 @@ export function pickTemplate(templates: readonly RoomTemplate[], type: RoomType,
   const pool = allowed.length ? allowed : ofType;
   const options = pool.filter(fits).length ? pool.filter(fits) : large ? [] : ofType.filter(t => cells(t) === 1);
   if (!options.length) throw new Error(large ? `no large ${type} room fits on floor ${floor}` : `no room template for type "${type}"`);
-  const plain = (t: RoomTemplate) => (t.weight ?? 1) * (cells(t) > 1 ? big : 1);
-  const fresh = (t: RoomTemplate) => plain(t) * REPEAT ** (used?.get(t.id) ?? 0);
-  const share = (build: boolean) => {
-    const group = options.filter(t => needsCrossing(t) === build);
-    return group.reduce((s, t) => s + plain(t), 0) / (group.reduce((s, t) => s + fresh(t), 0) || 1);
-  };
-  const scale = used ? { build: share(true) * BUILD_LEAN, open: share(false) } : undefined;
-  const weight = (t: RoomTemplate) => (scale ? fresh(t) * (needsCrossing(t) ? scale.build : scale.open) : plain(t));
+  const plain = (t: RoomTemplate) => (t.weight ?? 1) * (cells(t) > 1 ? big : 1) * (isOwnRoom(t.id) ? OWN_LEAN : 1);
+  const times = (t: RoomTemplate) => used?.get(familyOf(t)) ?? 0;
+  const least = Math.min(...options.map(times));
+  const weight = (t: RoomTemplate) => (times(t) === least ? plain(t) : 0);
   const total = options.reduce((s, t) => s + weight(t), 0);
   let r = rng.next() * total;
-  for (const t of options) { r -= weight(t); if (r <= 0) return t; }
-  return options[options.length - 1];
+  for (const t of options) { r -= weight(t); if (r <= 0 && weight(t) > 0) return t; }
+  return options.filter(t => weight(t) > 0).at(-1)!;
 }
 
 /** A room's ore is the ore of its floor's zone (levels.ts ZONES): iron on the roots and Zone I, lead at the bottom. */
