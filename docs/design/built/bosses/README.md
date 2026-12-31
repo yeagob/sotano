@@ -10,6 +10,7 @@ The bosses are the large patterns behind the small ones: each is built from its 
 |---|---|
 | [FIGHT-FLOW.md](FIGHT-FLOW.md) | The shared fight: seal, rise, health, phases, moves, defeat, toll |
 | [ARENAS.md](ARENAS.md) | The nineteen arena names: eight change the room, eleven only announce |
+| [ALLY-HOMES.md](ALLY-HOMES.md) | The room of an allied boss becomes a home before your eyes |
 | [RESISTANCE.md](RESISTANCE.md) | Floors 1 to 2. Zone I pool |
 | [INERTIA.md](INERTIA.md) | Floors 1 to 2. Zone I pool |
 | [INSATIABLE.md](INSATIABLE.md) | Floors 1 to 2. Zone I pool |
