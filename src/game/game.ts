@@ -27,6 +27,7 @@ import { splashBurst } from '../combat/splash';
 import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
 import { TouchRouter } from '../combat/touch-router';
+import { assistedDirection, lookEase, pickAim, type AimBox, type AimPick } from '../combat/aim-assist';
 import { authoredOuterPractice, stampOuterPractice } from './outer-practice-achievements';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
 import { LAVA_FLOOR, LAVA_TOP, SEA } from '../world/void';
@@ -264,7 +265,7 @@ import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder, isImaginationBeing } from '../entities/growth';
 import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, hasHeartRoom, heartFits, isLayer, landHit, stoneHalve, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { type AchievementPlace, setEcho, sfxHeart, starTheme } from '../audio/sfx';
-import { applyFov, brightnessOf, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepBrightness, stepFov, type Settings } from './settings';
+import { applyFov, brightnessOf, clampLookSpeed, FOV_DEFAULT, LOOK_SPEED_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepBrightness, stepFov, stepLookSpeed, type Settings } from './settings';
 import { brightnessMultiplier, clampBrightness, lightSourceScale } from '../render/brightness';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, hostile, type Actor, type Faction } from '../entities/actors';
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
@@ -531,6 +532,7 @@ export class Game {
   private lightObject = true;
   private pickupPreview = true;
   private autoJumpSaved: boolean | undefined;
+  private lookSpeedNow = LOOK_SPEED_DEFAULT;
   /** The brightness in effect (-50 to +50) and the value the player saved (undefined until the bar is moved). */
   private brightnessNow = 0;
   private brightnessSaved: number | undefined;
@@ -1249,6 +1251,7 @@ export class Game {
     this.album.onChange(() => { this.hud.setPhotos(this.album.cache); this.photoBoard?.show(this.album.cache); });
     this.hud.onFov = fov => this.setFov(fov);
     this.hud.onBrightness = v => this.setBrightness(v);
+    this.hud.onLookSpeed = v => this.setLookSpeed(v);
     const saved = loadSettings();
     this.quality?.initialize(saved.adaptiveQuality !== false, saved.graphicsProfile ?? 0);
     this.fovNow = applyFov(this.camera, saved.fov);
@@ -1260,6 +1263,9 @@ export class Game {
     this.hud.setPickupPreview(this.pickupPreview);
     this.autoJumpSaved = saved.autoJump;
     this.hud.setAutoJump(this.autoJump);
+    this.lookSpeedNow = clampLookSpeed(saved.lookSpeed);
+    this.input.lookScale = this.lookSpeedNow / 100;
+    this.hud.setLookSpeed(this.lookSpeedNow);
     this.brightnessSaved = saved.brightness;
     this.brightnessNow = brightnessOf(saved, isTouchDevice());
     this.lightScale = this.emissionAt(this.brightnessNow);
@@ -8520,6 +8526,44 @@ export class Game {
     return hearthCastingStats(stats, true, inFire);
   }
 
+  private *aimBoxes(): Generator<AimBox> {
+    if (this.egoWorld) {
+      if (this.polarity === 'negative') for (const e of this.egoEnemies?.list ?? [])
+        if (e.alive && e.spawning <= 0 && !e.hidden && e.faction === 'projection') yield e.body;
+      const ego = this.egoEncounter?.contact;
+      if (ego) yield { x: ego.x, y: ego.y - 1.3, z: ego.z, hw: 1.8, h: 4.6 };
+      return;
+    }
+    yield* this.router.targets(this.polarity);
+    for (const e of this.enemies.list) {
+      if (!e.alive || e.spawning > 0 || e.hidden || e.tags.has('shut') || !this.meets(e, this.polarity)) continue;
+      if (this.polarity === 'negative' && e.faction !== 'projection') continue;
+      yield e.body;
+    }
+  }
+
+  private aimPick(): AimPick | null {
+    if (this.input.device === 'keyboard') return null;
+    const eye = this.player.eye;
+    const solid = this.egoWorld ? (x: number, y: number, z: number) => this.egoWorld!.solid(x, y, z) : (x: number, y: number, z: number) => this.solid(x, y, z);
+    return pickAim(eye, this.player.forward, this.aimBoxes(), to => {
+      const dx = to.x - eye.x, dy = to.y - eye.y, dz = to.z - eye.z;
+      return !raycastVoxels(solid, eye.x, eye.y, eye.z, dx, dy, dz, Math.hypot(dx, dy, dz));
+    });
+  }
+
+  private easeAim(dt: number) {
+    const inp = this.input, turn = Math.hypot(inp.lookDX, inp.lookDY) * inp.sensitivity;
+    if (inp.device === 'keyboard' || turn === 0 || dt <= 0) return;
+    const ease = lookEase(this.aimPick(), turn / dt);
+    inp.lookDX *= ease; inp.lookDY *= ease;
+  }
+
+  private castDirection(): THREE.Vector3 {
+    const { x, y, z } = assistedDirection(this.player.eye, this.player.forward, this.aimPick());
+    return new THREE.Vector3(x, y, z);
+  }
+
   private fire() {
     const p = this.player;
     if (!this.input.held('cast') || p.fireCooldown > 0 || this.hands.holding || p.muteT > 0) return;
@@ -8527,7 +8571,7 @@ export class Game {
     const ev = this.bus.emit('fire', { intent: intentFromStats(cast, this.polarity) });
     if (ev.cancelled) return;
     p.fireCooldown = 1 / cast.fireRate;
-    const dir = p.forward;
+    const dir = this.castDirection();
     const side = this.castHand();
     const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
     const from = castOrigin(p.eye, right, side, dir);
@@ -11773,8 +11817,18 @@ export class Game {
 
   private get autoJump() { return this.autoJumpSaved ?? isTouchDevice(); }
 
+  private setLookSpeed(v: number) {
+    const value = clampLookSpeed(v);
+    if (value === this.lookSpeedNow) return;
+    sfx3.fov(value > this.lookSpeedNow);
+    this.lookSpeedNow = value;
+    this.input.lookScale = value / 100;
+    this.hud.setLookSpeed(value);
+    this.saveGraphics(this.fovNow);
+  }
+
   private saveGraphics(fov: number) {
-    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, pickupPreview: this.pickupPreview, brightness: this.brightnessSaved, autoJump: this.autoJumpSaved };
+    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, pickupPreview: this.pickupPreview, brightness: this.brightnessSaved, autoJump: this.autoJumpSaved, lookSpeed: this.lookSpeedNow };
     if (this.quality) {
       record.adaptiveQuality = this.quality.policy.auto;
       record.graphicsProfile = this.quality.policy.ceiling;
@@ -12453,6 +12507,7 @@ export class Game {
     const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
     this.checkRope();
     this.player.autoJump = this.autoJump;
+    this.easeAim(dt);
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air, source) => {
         // seated on a tame head the jump is the worm's (#648): it lifts its head or, held, steps off (wormAfter)
@@ -13060,6 +13115,7 @@ export class Game {
         const previous={x:b.x,y:b.y+b.h*.5,z:b.z}, wasGround=b.onGround;
         this.breakFx=this.breakSfx=0;
         this.player.autoJump=this.autoJump;
+        this.easeAim(dt);
         this.player.update(dt,inp,this.stats.all,(x,y,z)=>this.egoWorld!.solid(x,y,z),{
           jump:v=>{sfx.jump(false);return v;},
           land:(fall,x,y,z)=>this.withEgoBlocks(()=>{sfx.land(fall);this.bus.emit('land',{fallSpeed:fall,cause:'fall',x,y,z,acted:new Set<string>()});}),
@@ -13308,7 +13364,7 @@ export class Game {
 
   private castEgo() {
     this.egoShot=1/Math.max(.5,this.stats.get('fireRate'));
-    const dir=this.player.forward, right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
+    const dir=this.castDirection(), right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
     const from=castOrigin(this.player.eye,right,this.castHand(),dir);
     const ev=this.withEgoBlocks(()=>this.bus.emit('fire',{intent:intentFromStats(this.stats.all,'negative')}));
     if(ev.cancelled)return;
@@ -13667,6 +13723,7 @@ export class Game {
     else if (act === 'map-zoom-out' || act === 'map-zoom-in') this.hud.stepMapZoom(act === 'map-zoom-in' ? 1 : -1);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
     else if (act === 'bright-down' || act === 'bright-up') this.setBrightness(stepBrightness(this.brightnessNow, act === 'bright-up' ? 1 : -1));
+    else if (act === 'look-down' || act === 'look-up') this.setLookSpeed(stepLookSpeed(this.lookSpeedNow, act === 'look-up' ? 1 : -1));
     else if (act === 'pickup-preview') {
       this.pickupPreview = !this.pickupPreview;
       this.hud.setPickupPreview(this.pickupPreview);
