@@ -50,4 +50,4 @@ export const DECOR_SLOTS: Record<RoomMood, Record<'?' | '~' | '!', Table<string 
 };
 
 /** "reinforced" rooms swap these obstacle materials for harder ones (interior only). */
-export const REINFORCE: Record<string, string> = { dirt: 'stone', crate: 'stone', stone: 'deepstone' };
+export const REINFORCE: Record<string, string> = { dirt: 'stone', stone: 'deepstone' };

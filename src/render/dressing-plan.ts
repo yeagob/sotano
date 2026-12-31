@@ -188,9 +188,9 @@ function chooseLamps(room: DressingRoom, spots: readonly LampPlace[]): LampPlace
  */
 export function planRoomDressing(room: DressingRoom, w: DressingWorld, panels: readonly Mount[] = []): RoomDressingPlan {
   const { id, x0, y0, z0, w: W, d: D, height } = room;
-  // water in the room, in its pits too (a pit lies two rows under the floor at most: DECISIONS, MAX_PIT)
+  // water in the room, in its pits too (a pit lies MAX_PIT rows under the floor at most)
   let damp = false;
-  for (let r = 0; r < D && !damp; r++) for (let c = 0; c < W && !damp; c++) for (let h = -2; h < height && !damp; h++) {
+  for (let r = 0; r < D && !damp; r++) for (let c = 0; c < W && !damp; c++) for (let h = -3; h < height && !damp; h++) {
     if (room.open[c + r * W] !== 1) continue;
     if (elemKind(w.elemAt(x0 + c, y0 + h, z0 + r)) === EL_WATER) damp = true;
   }

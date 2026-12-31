@@ -81,6 +81,7 @@ import { DEITIES } from '../src/sky/creatures/deities';
 import { Rng } from '../src/core/rng';
 import { AIR, MAT } from '../src/content/materials';
 import { POTIONS, type PotionId } from '../src/content/potions';
+import { CROWN_STORY } from '../src/world/crown-wake';
 import { ROOM_ID_STRIDE, SURFACE_Y, inRoomSpace, type RoomInfo } from '../src/world/floor';
 
 type Any = any; // the tests reach the Game's private parts, as the other game tests do
@@ -545,6 +546,88 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(record.roots.page).toBe(3);
     expect(second.g.rootsMastery).toBe(snap.inputs.mastery);
     kept(store);
+  });
+
+  it('starts every new run in the crown once the Ego is transcended, and Continue keeps its place (#1382)', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore(), seed = encodeSeed(77);
+    const floors = (g: GameT) => (g as Any).tree.storyAt(g.player.body.y);
+    const plain = await game(seed, store, runs);
+    expect(plain.g.player.body.y).toBeLessThan(SURFACE_Y);
+    const home = [...plain.g.floors.get(0)!.rooms];
+    const meta = loadMeta(store);
+    meta.achievements['ego.only-love-is-real'] = 1000;
+    store.write(JSON.stringify(meta));
+    plain.g.newRun(seed);
+    expect(plain.g.player.body.y).toBeLessThan(SURFACE_Y);
+    meta.achievements['sun.illumination'] = 1000;
+    delete meta.achievements['climb.surface'];
+    store.write(JSON.stringify(meta));
+
+    const { g, autosave } = await game(seed, store, runs), live = g as Any;
+    expect(floors(g)).toBe(CROWN_STORY);
+    expect(g.floors.get(0)!.rooms).toEqual(home);
+    const { x, y, z } = g.player.body;
+    expect(settle(g)).toBeNull();
+    for (let i = 0; i < 120; i++) g.step();
+    expect(Math.hypot(g.player.body.x - x, g.player.body.y - y, g.player.body.z - z)).toBeLessThan(0.1);
+    expect(loadMeta(store).achievements['climb.crown']).toBeUndefined();
+    expect(loadMeta(store).achievements['climb.surface']).toBeUndefined();
+    expect(loadMeta(store).firsts?.floors).toContain('tree.canopy');
+
+    autosave.request();
+    live.autosave(0.5, 'play');
+    await autosave.flush();
+    const next = await game('ZZZZ-ZZZZ', store, runs);
+    if (next.saved.kind !== 'resumable') throw new Error('The run in the crown did not save');
+    expect(next.g.resume(next.saved.snapshot)).toEqual({ ok: true });
+    expect(floors(next.g)).toBe(CROWN_STORY);
+    next.g.step();
+    expect(loadMeta(store).achievements['climb.crown']).toBeUndefined();
+
+    const [hx, hy, hz] = g.floors.get(0)!.spawn;
+    live.teleport(hx, hy, hz);
+    g.step();
+    live.teleport(x, y, z);
+    g.step();
+    expect(loadMeta(store).achievements['climb.crown']).toBeGreaterThan(0);
+
+    g.newRun();
+    expect(floors(g)).toBe(CROWN_STORY);
+    for (let i = 1; i <= 12; i++) {
+      g.newRun(encodeSeed(1000 + i));
+      expect(floors(g), `seed ${1000 + i}`).toBe(CROWN_STORY);
+    }
+  });
+
+  it('awards The Path of Peace only to a run that never switched to negative', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const seed = encodeSeed(77), { g } = await game(seed, store, runs), live = g as Any;
+    const earned = () => loadMeta(store).achievements['ending.peace'];
+    expect(settle(g)).toBeNull();
+    const peaceful = g.snapshot(7000)!;
+    const older = structuredClone(peaceful);
+    delete older.story.flags.peaceful;
+    live.togglePolarity();
+    live.togglePolarity();
+    expect(live.polarity).toBe('positive');
+    const switched = g.snapshot(7000)!;
+    live.illuminate(30);
+    expect(loadMeta(store).achievements['sun.illumination']).toBeGreaterThan(0);
+    for (const run of [older, switched]) {
+      expect(g.resume(run)).toEqual({ ok: true });
+      live.illuminate(30);
+      expect(earned()).toBeUndefined();
+    }
+    expect(g.resume(peaceful)).toEqual({ ok: true });
+    live.egoBase = peaceful;
+    live.egoPhase = { version: 1, phase: 'cave' };
+    expect(live.egoSnapshot().story.flags.peaceful).toBe(true);
+    live.togglePolarity();
+    expect(live.egoSnapshot().story.flags.peaceful).toBe(false);
+    live.egoBase = live.egoPhase = null;
+    g.newRun(seed);
+    live.illuminate(30);
+    expect(earned()).toBeGreaterThan(0);
   });
 
   it('unlocks Lucid Dream and grants it once on the next played new run', T, async () => {

@@ -31,7 +31,7 @@
 #overlay .menu-mast { position: relative; }
 #overlay:not([data-page="home"]) .utilities { z-index: 1; }
 #overlay .utilities { position: absolute; top: 10px; right: 12px; display: flex; gap: 6px; }
-#overlay .utility, #menu-back, .section-grid > button, #lang button, .menu-action, #phototake {
+#overlay .utility, #menu-back, .section-grid > button, #lang button, .menu-action, #phototake, #controls-options button {
   font: inherit; color: var(--ui-text); border: 1px solid var(--ui-edge); border-radius: 0;
   background: var(--ui-panel); clip-path: var(--cut); cursor: pointer; min-height: 44px;
 }
@@ -65,8 +65,8 @@
 #overlay #sound button[aria-pressed="true"]::before, #overlay #lang .on::before { content: '✓ '; }
 #overlay #sound { display: grid; }
 #overlay #graphics { max-width: 32rem; margin: 0; padding: 0; border: 0; }
-#overlay #graphics button { min-width: 44px; min-height: 44px; }
-#overlay #graphics input { accent-color: var(--ui-text); }
+#overlay #graphics button, #overlay #controls-options button { min-width: 44px; min-height: 44px; }
+#overlay #graphics input, #overlay #controls-options input { accent-color: var(--ui-text); }
 #overlay #codex { margin: 18px 0 0; }
 #overlay .credits { margin: 0; flex-wrap: wrap; }
 #overlay .credits .bug, #overlay .credits .coffee { width: 44px; height: 44px; }

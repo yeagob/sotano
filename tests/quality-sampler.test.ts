@@ -44,7 +44,11 @@ describe('Raw presentation intervals', () => {
 it('gates each parity path separately and keeps special entry points opt-out', async () => {
   try {
     for (const [search, qa, batches, uploads] of [
-      ['?quality=qa', false, false, false],
+      ['', true, false, false],
+      ['?quality=off', false, false, false],
+      ['?quality=qa', true, false, false],
+      ['?sandbox', false, false, false],
+      ['?sky', false, false, false],
       ['?test&quality=qa', true, true, true],
       ['?test&quality=qa&batches=off', true, false, true],
       ['?test&quality=qa&uploads=off', true, true, false],
@@ -55,7 +59,21 @@ it('gates each parity path separately and keeps special entry points opt-out', a
       vi.stubGlobal('location', { search });
       vi.resetModules();
       const flags = await import('../src/render/quality-flags');
-      expect([flags.qualityQA, flags.qualityBatches, flags.qualityUploads]).toEqual([qa, batches, uploads]);
+      expect([flags.qualityOn, flags.qualityBatches, flags.qualityUploads]).toEqual([qa, batches, uploads]);
+    }
+  } finally {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  }
+});
+
+it('keeps automated captures at full detail unless they ask for the controller', async () => {
+  try {
+    for (const [search, on] of [['', false], ['?quality=on', true], ['?test&quality=qa', true]] as const) {
+      vi.stubGlobal('location', { search });
+      vi.stubGlobal('navigator', { webdriver: true });
+      vi.resetModules();
+      expect((await import('../src/render/quality-flags')).qualityOn).toBe(on);
     }
   } finally {
     vi.unstubAllGlobals();

@@ -72,7 +72,7 @@ export class MenuLight {
     pos.needsUpdate = true;
   }
 
-  place(x: number, y: number, z: number) { this.group.position.set(x, y, z); }
+  place(x: number, y: number, z: number, turn = 0) { this.group.position.set(x, y, z); this.group.rotation.y = turn; }
 
   update(dt: number, on: boolean) {
     this.level = Math.min(1, Math.max(0, this.level + (on ? dt : -dt) / EASE_S));

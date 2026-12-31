@@ -87,7 +87,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   synergyOn: () => ({ synergy: 'embodied' }),
   presenceMet: () => ({ presence: 'listener' }),
   branchPracticesAll: () => ({ practices: 6 }),
-  illumination: () => ({ friends: 5, platinum: true as const }),
+  illumination: () => ({ friends: 5, platinum: true as const, peaceful: true as const }),
   wormDismount: () => ({ warmth: 12 }),
   wormKilled: () => ({ blasts: 3 }),
   chakrasAll: () => ({ chakras: 7 }),

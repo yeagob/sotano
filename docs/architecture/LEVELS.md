@@ -99,6 +99,8 @@ Not built in L1 (with their milestone): a real `exit` room type and entry/exit c
 
 ## 5. L2 proposal (2026-10-27): Tree-of-Life floors and rooms you build your way through
 
+Replaced on 31 Dec 2026 (#1447): no room may need building any more ([ROOMS](ROOMS.md)). What follows is kept as history.
+
 Owner, 2026-10-27: *"Go ahead with the tree, and redesign a large part of the levels: at least half must require building with blocks to get through, because something is isolated, because there are great pits, or because there are walls you can't pass unless you destroy and place blocks. Building must be key to many layouts, starting from floor 0, with ever more original puzzles and themed mechanics tied to each layout."*
 
 ### 5.1 The Tree on the grid

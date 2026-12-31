@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMY_BUDGET } from '../src/content/enemies';
 import { EL_FIRE, EL_LAVA, EL_WATER, elemKind } from '../src/content/elements';
+import { ambienceOf } from '../src/content/floors';
 import { level } from '../src/content/levels';
 import { AIR, MAT } from '../src/content/materials';
 import { cellAt, MAX_PIT, MAX_ROOM_H, ROOM_D, ROOM_TEMPLATES, ROOM_W, validateTemplate, type RoomTemplate } from '../src/content/rooms';
@@ -102,8 +103,12 @@ describe('levels: rooms with height and elements', () => {
 
   it('deep pools are lined with the floor of their level', () => {
     const { w, floors } = carveAll(5, templates);
+    const lining = (floor: number, key?: string) => {
+      const look = ambienceOf(floor, key);
+      return look ? [look.floor, look.patch?.material ?? look.floor, 'palestone'].map(m => MAT[m]) : [MAT[level(floor).palette.floor]];
+    };
     for (const f of floors) for (const r of f.rooms) for (let z = r.z0; z < r.z0 + r.d; z++) for (let x = r.x0; x < r.x0 + r.w; x++)
-      if (w.elemAt(x, r.y0 - 2, z)) expect(w.get(x, r.y0 - 3, z)).toBe(MAT[level(f.floor).palette.floor]);
+      if (w.elemAt(x, r.y0 - 2, z)) expect(lining(f.floor, r.ambience)).toContain(w.get(x, r.y0 - (w.elemAt(x, r.y0 - MAX_PIT, z) ? MAX_PIT + 1 : 3), z));
   });
 
   it('vaults and domes rise highest in the middle', () => {
@@ -118,7 +123,7 @@ describe('levels: rooms with height and elements', () => {
     const base = Array(7).fill('.............');
     const row = (r: number, s: string) => base.map((x, i) => (i === r ? s : x));
     const v = (t: Partial<RoomTemplate>) => validateTemplate({ id: 't', types: ['treasure'], rows: row(3, '......T......'), ...t }).join();
-    expect(v({ height: 9 })).toMatch(/never reach the floor above/);
+    expect(v({ height: 10 })).toMatch(/never reach the floor above/);
     expect(v({ ceiling: 'dome' })).toMatch(/needs a height/);
     expect(v({ rows: row(3, '.wl...T......') })).toMatch(/water next to lava/);
     expect(v({ rows: row(3, '.fc...T......') })).toMatch(/flame next to something that burns/);
@@ -130,26 +135,6 @@ describe('levels: rooms with height and elements', () => {
 });
 
 describe('rooms as carved, with their real doors (L3c)', () => {
-  it('over many seeds, at least half the fighting rooms with two or more doors need building, on every hostile floor', { timeout: 240000 }, async () => {
-    const { needsBuildingIn, WANDERER_ROOM } = await import('../src/content/rooms');
-    const { buildRun } = await import('./helpers');
-    const tally = new Map<number, [number, number]>();
-    for (let s = 1; s <= 24; s++) {
-      const run = buildRun(s * 7717);
-      for (const f of run.floors) for (const r of f.rooms) {
-        if (r.type !== 'normal' && r.type !== 'path') continue;
-        const sides = Object.keys(r.doors);
-        if (sides.length < 2) continue;
-        // the Wanderer's circuit room is a pass, not a fight (owner, 2026-12-02): it needs no building and is not counted
-        if (r.template === WANDERER_ROOM) continue;
-        const t = ROOM_TEMPLATES.find(q => q.id === r.template)!;
-        const [n, b] = tally.get(f.floor) ?? [0, 0];
-        tally.set(f.floor, [n + 1, b + (needsBuildingIn(t, r.flipX, r.flipZ, sides) ? 1 : 0)]);
-      }
-    }
-    for (const [floor, [n, b]] of tally) expect(b / n, `floor ${floor}: ${b} of ${n}`).toBeGreaterThanOrEqual(0.5);
-  });
-
   it('a template mirrored is still the same room (the flip of a flip is the template)', async () => {
     const { flipped } = await import('../src/content/rooms');
     for (const t of ROOM_TEMPLATES) expect(flipped(flipped(t, true, true), true, true).rows).toEqual(t.rows);

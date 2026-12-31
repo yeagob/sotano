@@ -60,9 +60,9 @@
       "name": "By the River",
       "description": "Complete the Listening to the River meditation three times."
     },
-    "meditation.another": {
-      "name": "A Little Longer",
-      "description": "Finish a meditation and choose another instead of claiming the reward."
+    "ending.peace": {
+      "name": "The Path of Peace",
+      "description": "Reach any ending without ever switching to negative intentions."
     },
     "meditation.hour": {
       "name": "An Hour of Stillness",
@@ -462,9 +462,9 @@
       "name": "A la orilla del río",
       "description": "Completa tres veces la meditación de Escuchar el río."
     },
-    "meditation.another": {
-      "name": "Un rato más",
-      "description": "Termina una meditación y elige hacer otra en vez de reclamar la recompensa."
+    "ending.peace": {
+      "name": "El camino de la paz",
+      "description": "Llega a cualquiera de los finales sin cambiar nunca a intenciones negativas."
     },
     "meditation.hour": {
       "name": "Una hora de quietud",

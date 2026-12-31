@@ -50,6 +50,21 @@ Browsers may block sound until the player presses something. The game tries firs
 
 The sandbox, a sky debug start and the Ego scratch have none. An automated browser (`navigator.webdriver`) has none either, so captures reach the menu; `?dream` turns it on there. A release's news opens after it.
 
+### Once the Ego is transcended (owner, 2026-12-30, #1382)
+
+A player who has finished the game through the Ego starts in the crown ([CROWN-START](../levels/giant-tree/CROWN-START.md)), and the opening changes with it. The bedroom, the mother and the crossing are the same. The dream then opens in the crown of the giant tree: Morpheus lands four blocks ahead, the view swings gently round them, and at the end they rise through the leaves and are gone. There is no walk through the home.
+
+| When | Español | English |
+|---|---|---|
+| First time | Has despertado. Ya habitas el mundo real. | You have awakened. Now you live in the real world. |
+| Every later time | Te doy la bienvenida a la copa. | Welcome to the crown. |
+| Always | Has trascendido el Ego, y ahora estás por encima de las raíces. | You have transcended the Ego, and now you stand above the roots. |
+| Always | Estás comenzando a ser un árbol. | You are beginning to be a tree. |
+| First time | A partir de hoy, tu camino empieza aquí, en la copa. | From today, your way begins here, in the crown. |
+| In the menu, always | ¿Y ahora por dónde quieres continuar? | And now, where do you want to continue? |
+
+The first version lasts 24 s after the crossing and the later one 16.8 s. The first one counts as heard only when it reaches its end: a skipped one plays again on the next load (`crownWelcomed`, [SAVE](../progression/SAVE.md)). The song fades out within 7 s of the menu, since this opening ends long before it does. With reduced motion the view holds still. Code: `src/game/crown-welcome.ts`; tests: `tests/crown-welcome.test.ts`.
+
 ## 5. Skipping and safety
 
 - From the closed-door frame (6.67 s), any key, mouse button, controller button or touch ends it in the same frame. Earlier presses cannot skip. The press that skips does nothing else, even if it is held: the menu does not take it.

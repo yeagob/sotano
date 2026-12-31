@@ -90,6 +90,8 @@ function inputs(x: unknown): GenInputs {
       ...(layout.taperedTrunk === undefined ? {} : { taperedTrunk: bool(layout.taperedTrunk, 'taperedTrunk') }),
       ...(layout.stagedStairs === undefined ? {} : { stagedStairs: bool(layout.stagedStairs, 'stagedStairs') }),
       ...(layout.nursery === undefined ? {} : { nursery: bool(layout.nursery, 'nursery') }),
+      ...(layout.peacefulStairs === undefined ? {} : { peacefulStairs: bool(layout.peacefulStairs, 'peacefulStairs') }),
+      ...(layout.parkourStairs === undefined ? {} : { parkourStairs: bool(layout.parkourStairs, 'parkourStairs') }),
     };
   }
   // a run saved before the heart well (issue #900) has no ascent: it resumes with the corner well

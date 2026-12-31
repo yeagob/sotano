@@ -40,7 +40,7 @@ References: Minecraft (A jump, RT attack, LT place, B drop, Y inventory, bumpers
 
 ## 2. Polling
 
-`Input.poll(dt)` reads `navigator.getGamepads()` once per frame, before anything else. Buttons count as held when pressed or past 0.35 (triggers). Sticks use a radial dead zone of 0.18; look uses a squared curve (fine aim near the centre, fast turns at the edge) at 3.4 rad/s horizontally and 75 % of that vertically. Pads without the standard mapping are ignored (their axes mean other things).
+`Input.poll(dt)` reads `navigator.getGamepads()` once per frame, before anything else. Buttons count as held when pressed or past 0.35 (triggers). Sticks use a radial dead zone of 0.18; look uses a squared curve (fine aim near the centre, fast turns at the edge) at 3.4 rad/s horizontally and 75 % of that vertically, times the look sensitivity; the view eases over a projection ([aim assist](README.md)). Pads without the standard mapping are ignored (their axes mean other things).
 
 ## 3. Waking the device
 

@@ -57,11 +57,12 @@ import { controlKey, controlParams, forDevice, keyLabel } from '../input/labels'
 import type { CardKeys } from './achievement-keeper';
 import { PARTS, partPercent, type Completion } from './completion';
 import { bookButtonHtml } from './book-download';
-import { qualityQA } from '../render/quality-flags';
+import { qualityOn } from '../render/quality-flags';
 import { scales } from '../render/quality-policy';
 import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, prefersReducedMotion } from './settings';
 import { CounterRise, PULSE_CLASS, PULSE_SPARKS, restartPulse, sparkCount, sparkPaths } from './counter-pulse';
 import { BRIGHTNESS_DESKTOP, BRIGHTNESS_MAX, BRIGHTNESS_MIN, BRIGHTNESS_STEP } from '../render/brightness';
+import { LOOK_SPEED_DEFAULT, LOOK_SPEED_MAX, LOOK_SPEED_MIN, LOOK_SPEED_STEP } from './settings';
 import type { PresenceId, RoomPresence } from '../content/presences';
 import { elderCanContinue, elderRevealed } from '../content/presences/elder-story';
 import { COVENANT_PIECES } from '../content/presences/covenant';
@@ -318,6 +319,10 @@ export class Hud {
   private mapFocusRoom: number | null = null;
   /** The two graphics switches on the Graphics page (the game keeps and saves them). */
   private pickupPreviewShown = true;
+  private autoJumpShown = false;
+  onLookSpeed: ((value: number) => void) | null = null;
+  private lookSpeedInput = $('look-speed') as HTMLInputElement;
+  private lookSpeedShown = LOOK_SPEED_DEFAULT;
   private lightsShown = { practice: LIGHT_DEFAULT, intention: LIGHT_DEFAULT, torch: LIGHT_DEFAULT, object: LIGHT_DEFAULT };
   private lastCleared = new Set<number>();
   private mapState: { floor: FloorResult; room: number; visited: Set<number> } | null = null;
@@ -406,6 +411,10 @@ export class Hud {
     this.fovInput.max = String(FOV_MAX);
     this.fovInput.step = String(FOV_STEP);
     this.fovInput.addEventListener('input', () => this.onFov?.(Number(this.fovInput.value)));
+    this.lookSpeedInput.min = String(LOOK_SPEED_MIN);
+    this.lookSpeedInput.max = String(LOOK_SPEED_MAX);
+    this.lookSpeedInput.step = String(LOOK_SPEED_STEP);
+    this.lookSpeedInput.addEventListener('input', () => this.onLookSpeed?.(Number(this.lookSpeedInput.value)));
     this.brightnessInput.min = String(BRIGHTNESS_MIN);
     this.brightnessInput.max = String(BRIGHTNESS_MAX);
     this.brightnessInput.step = String(BRIGHTNESS_STEP);
@@ -846,8 +855,18 @@ export class Hud {
     this.renderGraphics();
   }
 
+  setAutoJump(on: boolean) {
+    this.autoJumpShown = on;
+    this.renderGraphics();
+  }
+
+  setLookSpeed(value: number) {
+    this.lookSpeedShown = value;
+    this.renderGraphics();
+  }
+
   setQuality(auto: boolean, profile: number, effectivePercent: number, decor: number) {
-    if (!qualityQA) return;
+    if (!qualityOn) return;
     const q = this.qualityShown;
     if (q.auto === auto && q.profile === profile && q.effectivePercent === effectivePercent && q.decor === decor) return;
     this.qualityShown = { auto, profile, effectivePercent, decor };
@@ -869,7 +888,7 @@ export class Hud {
   }
 
   private renderGraphics() {
-    if (qualityQA) this.renderQuality();
+    if (qualityOn) this.renderQuality();
     this.mapSizeInput.value = String(this.mapSizeShown);
     this.mapSizeInput.setAttribute('aria-valuetext', `${this.mapSizeShown}%`);
     $('map-size-value').textContent = `${this.mapSizeShown}%`;
@@ -883,6 +902,14 @@ export class Hud {
     $('fov-value').textContent = t('graphics.fovValue', { n: this.fovShown });
     $('fov-hint').textContent = t(forDevice('graphics.hint', activeDevice()));
     for (const [act, key] of [['fov-down', 'graphics.fovNarrower'], ['fov-up', 'graphics.fovWider']] as const) {
+      const b = this.overlay.querySelector<HTMLElement>(`[data-act="${act}"]`);
+      if (b) { const label = t(key); b.title = label; b.setAttribute('aria-label', label); }
+    }
+    const look = String(this.lookSpeedShown), lookText = t('menu.lookSpeedValue', { n: look });
+    if (this.lookSpeedInput.value !== look) this.lookSpeedInput.value = look;
+    this.lookSpeedInput.setAttribute('aria-valuetext', lookText);
+    $('look-speed-value').textContent = lookText;
+    for (const [act, key] of [['look-down', 'menu.lookSlower'], ['look-up', 'menu.lookFaster']] as const) {
       const b = this.overlay.querySelector<HTMLElement>(`[data-act="${act}"]`);
       if (b) { const label = t(key); b.title = label; b.setAttribute('aria-label', label); }
     }
@@ -901,10 +928,11 @@ export class Hud {
       ['light-torch', 'graphics.torchLight', this.lightsShown.torch],
       ['light-object', 'graphics.objectLight', this.lightsShown.object],
       ['pickup-preview', 'menu.pickupPreview', this.pickupPreviewShown],
+      ['auto-jump', 'menu.autoJump', this.autoJumpShown],
     ] as const) {
       const b = this.overlay.querySelector<HTMLElement>('#' + id);
       if (!b) continue;
-      const name = t(key), state = t(on ? 'graphics.lightOn' : 'graphics.lightOff');
+      const name = t(key), state = id === 'auto-jump' ? t(on ? 'menu.autoJumpOn' : 'menu.autoJumpOff') : t(on ? 'graphics.lightOn' : 'graphics.lightOff');
       b.textContent = state;
       b.setAttribute('aria-checked', String(on));
       b.setAttribute('aria-label', `${name}: ${state}`);

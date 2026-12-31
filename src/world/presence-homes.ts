@@ -1,7 +1,7 @@
 import { AIR, MAT } from '../content/materials';
 import type { RoomPresence } from '../content/presences';
 import type { LandmarkPoint, OuterLandmarkKey, OuterLandmarkPlan, OuterLandmarks, StationAnchor, Structure } from './outer-landmark';
-import { stationWidth } from './outer-landmark';
+import { overlapStructures, stationWidth } from './outer-landmark';
 
 export type HomeOwner = RoomPresence;
 export type HomePlace = OuterLandmarkKey | 'tree' | 'road';
@@ -320,10 +320,12 @@ function tricksterHome(plan: OuterLandmarkPlan): PresenceHome | null {
 
 const CAMP_FROM = 720, CAMP_TO = 1040, CAMP_HALF = 12, CAMP_BACK = -3, CAMP_FRONT = 7;
 
-function wandererHome(cx: number, cz: number, entrance: LandmarkPoint, ground: (x: number, z: number) => number): { home: PresenceHome; camp: Structure } {
+interface CampSpot { readonly x: number; readonly z: number; readonly level: number; readonly cost: number }
+
+function wandererHome(cx: number, cz: number, entrance: LandmarkPoint, ground: (x: number, z: number) => number, taken: readonly Structure[]): { home: PresenceHome; camp: Structure } {
   const dx = entrance.x - cx, dz = entrance.z - cz, far = Math.hypot(dx, dz), alongX = Math.abs(dx) >= Math.abs(dz);
   const step = alongX ? Math.sign(dx) : Math.sign(dz);
-  let best = { x: 0, z: 0, level: 1, cost: Infinity };
+  const spots: CampSpot[] = [];
   for (let r = CAMP_FROM; r <= CAMP_TO; r += 6) for (const off of [0, 8, -8]) {
     const x = Math.round(cx + dx / far * r) + (alongX ? 0 : off), z = Math.round(cz + dz / far * r) + (alongX ? off : 0);
     const heights: number[] = [];
@@ -332,9 +334,16 @@ function wandererHome(cx: number, cz: number, entrance: LandmarkPoint, ground: (
     }
     const sorted = [...heights].sort((p, q) => p - q), level = Math.max(1, sorted[heights.length >> 1]);
     const cost = heights.reduce((sum, h) => sum + (h - level) ** 2 + (h < 1 ? 60 : 0), 0) + Math.abs(off) * 0.5 + (r - CAMP_FROM) * 0.01;
-    if (cost < best.cost) best = { x, z, level, cost };
+    spots.push({ x, z, level, cost });
   }
-  const { x, z, level } = best, d = level + 1;
+  spots.sort((p, q) => p.cost - q.cost);
+  let built = campAt(spots[0], step, alongX, ground);
+  for (let i = 1; i < spots.length && taken.some(t => overlapStructures(built.camp, t)); i++) built = campAt(spots[i], step, alongX, ground);
+  return built;
+}
+
+function campAt({ x, z, level }: CampSpot, step: number, alongX: boolean, ground: (x: number, z: number) => number): { home: PresenceHome; camp: Structure } {
+  const d = level + 1;
   const s = new Site((a, b) => alongX ? x + a * step : x + b, (a, b) => alongX ? z + b : z + a * step);
   const rim = (a: number, b: number) => {
     const u = Math.max(0, Math.abs(a) - (CAMP_HALF - 2)), v = Math.max(0, b > 0 ? b - (CAMP_FRONT - 1) : -b + CAMP_BACK + 1);
@@ -407,7 +416,7 @@ export interface HomesInput {
 export function furnishHomes(plans: Readonly<Record<OuterLandmarkKey, OuterLandmarkPlan>>, input: HomesInput): HomedLandmarks {
   const { cx, cz, village: v, temple: t } = input;
   const iceX = plans.ice.entrance.x - 27, iceZ = plans.ice.entrance.z - 54, desertZ = plans.desert.gate!.z + 12;
-  const { home: wanderer, camp } = wandererHome(cx, cz, plans[input.way].entrance, input.ground);
+  const { home: wanderer, camp } = wandererHome(cx, cz, plans[input.way].entrance, input.ground, Object.values(plans).map(p => p.structure));
   const homes = [
     gardenerHome(cx, cz), menderHome(v.x, v.z), childHome(v.x, v.z),
     elderHome(t.x, t.z, t.floor), cartographerHome(t.x, t.z, t.floor),

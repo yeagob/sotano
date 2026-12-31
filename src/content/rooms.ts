@@ -15,7 +15,7 @@
 //   ?  decor slot: maybe a crate         ~  decor slot: maybe dirt, stone or ore
 //   !  decor slot: ore or obsidian       (slots are rolled per room, biased by its mood:
 //                                         src/content/tables/rooms.ts)
-//   b  brick, 1 high                     1–4  a built terrace (brick) of that height
+//   b  brick, 1 high                     1–6  a built terrace (brick) of that height
 //   w  water, 1 deep (dug into the floor: you wade)     W  water, 2 deep (you swim)
 //   l  lava, 1 deep                      L  lava, 2 deep
 //   f  an eternal flame on the floor     _  a dip, 1 deep
@@ -32,14 +32,15 @@ import { TUTORIAL_LAYOUT, type RoomType } from '../world/floorplan';
 import { hash3 } from '../core/rng';
 import { MAT } from './materials';
 import { LAYOUTS_115 } from './room-layouts';
+import { FLOOR_ROOMS } from './floors';
 
 export const ROOM_W = 13;
 export const ROOM_D = 7;
 export const ROOM_H = 5;
 /** Tallest interior a template may ask for, and the deepest a pool or pit digs below the floor.
- *  With 16-block bands and 2-block brick shells this leaves 3 layers of rock between floors. */
-export const MAX_ROOM_H = 8;
-export const MAX_PIT = 2;
+ *  With 16-block bands and 2-block brick shells this leaves 1 layer of rock between floors. */
+export const MAX_ROOM_H = 9;
+export const MAX_PIT = 3;
 
 /** `pointed-*` a gothic barrel, `cross` two barrels crossing (a groin vault), `stepped` a dome of
  *  terraces upside down, `cave` an uneven roof of rock (a fixed hash of the tile, nothing drawn). */
@@ -78,7 +79,15 @@ export interface RoomTemplate {
    *  and the one after. Every cell is a walkable tile ('.' or a marker), no cell twice, and each door's approach lies on
    *  the loop, so every door opens onto it. Only for a room with no projections (`types: []`): nothing is placed on it. */
   circuit?: [number, number][];
+  ambiences?: readonly string[];
+  nooks?: readonly [col: number, row: number, h: number][];
+  variants?: readonly RoomVariant[];
+  family?: string;
 }
+
+export type RoomVariant = Partial<Pick<RoomTemplate, 'rows' | 'layers' | 'height' | 'ceiling' | 'ambiences' | 'nooks'>>;
+
+export const familyOf = (t: RoomTemplate) => t.family ?? t.id;
 
 /** The id of the Wanderer's room (WANDERER.md). */
 export const WANDERER_ROOM = 'wanderer-circuit';
@@ -297,11 +306,11 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     id: 'altar', types: ['treasure'], rows: [
       'R...........R',
-      '.............',
+      '1...........1',
       '.....r.r.....',
       '......T......',
       '.....r.r.....',
-      '.............',
+      '1...........1',
       'R...........R',
     ],
   },
@@ -332,9 +341,9 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     id: 'pit', types: ['boss'], rows: [
       '.............',
       '.__...T...__.',
-      '.__.......__.',
+      '.__1......__.',
       '...R..H..R...',
-      '.__.......__.',
+      '.__......1__.',
       '.__.......__.',
       '.............',
     ],
@@ -343,11 +352,11 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     id: 'cache', types: ['vault'], rows: [
       'C...........C',
-      '.............',
+      '1...........1',
       '..c.......c..',
       '......T......',
       '..c.......c..',
-      '.............',
+      '1...........1',
       'C...........C',
     ],
   },
@@ -543,11 +552,11 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     id: 'sunken-court', floors: [1, 4], types: ['normal'], height: 6, rows: [
       '=====...=====',
-      '=====...=====',
-      '..c.....===..',
+      '=_===..._====',
+      '..c.....==_..',
       '........===..',
       '..c.....===..',
-      '=====...=====',
+      '===_=...=====',
       '=====...=====',
     ],
   },
@@ -943,7 +952,7 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
       '.LLLL...LLLL.',
       '.LLLL...LLLL.',
       '.LLLL...LLLL.',
-      '.1LLL.K.LLL1.',
+      '.1LL1.K.1LL1.',
       '.LLLL...LLLL.',
       '.LLLL...LLLL.',
       '.LLLL...LLLL.',
@@ -967,10 +976,10 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     id: 'path-coals', types: ['path', 'normal'], floors: [3, 9], weight: 3, rows: [
       '.LLL.....LLL.',
       '.LLL.r.r.LLL.',
-      '.LLL.....LLL.',
+      '.LLL.....L.L.',
       '.LLL..K..LLL.',
       '.LLL.....LLL.',
-      '.LLL.r.r.LLL.',
+      '.L.L.r.r.LLL.',
       '.LLL.....LLL.',
     ],
   },
@@ -1004,12 +1013,36 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     // only the west is open, so every other way out is built
     id: 'gates', types: ['normal'], floors: [4, 9], weight: 3, height: 7, ceiling: 'vault-x', rows: [
       '.............',
-      'XXXXXEEEXXXXX',
-      '..r.....===..',
+      'XXXXXaaaXXXXX',
+      '.2r....._==..',
       '......K.===..',
       '..r.....===..',
-      'XXXXXEEEXXXXX',
+      'XXXXXaaaXXXXX',
       '.............',
+    ],
+    layers: [
+      {
+        y: 2, rows: [
+          '.............',
+          '.............',
+          '..b..........',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+        ],
+      },
+      {
+        y: 3, rows: [
+          '.............',
+          '.............',
+          '...b.........',
+          '.............',
+          '...b.........',
+          '.............',
+          '.............',
+        ],
+      },
     ],
   },
   // ── big rooms (L3): footprints of two cells; their doors are those of their first cell ──
@@ -1045,7 +1078,7 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     // an antechamber split by a river of lava: the doors are walled off north and south, and the
     // key may wait across the river
-    id: 'antechamber', types: ['normal'], floors: [6, 9], size: [2, 1], mirror: false, weight: 3, height: 7, rows: [
+    id: 'antechamber', types: ['normal'], floors: [6, 9], size: [2, 1], mirror: false, weight: 3, height: 7, nooks: [[21, 3, 0]], rows: [
       '.............LLL..d.....d...',
       'XXXXXXXXXXXXXLLL............',
       '.............LLL....rr......',
@@ -1058,17 +1091,17 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     // the giants' well: trenches cut the west and east doors off, and below an obsidian wall a ring
     // of pits guards whatever lies at the bottom
-    id: 'giants-well', types: ['normal'], floors: [7, 9], size: [1, 2], mirror: false, weight: 3, height: 8, ceiling: 'dome', rows: [
+    id: 'giants-well', types: ['normal'], floors: [7, 9], size: [1, 2], mirror: false, weight: 3, height: 8, ceiling: 'dome', nooks: [[6, 11, 0]], rows: [
       '..===...===..',
       '..===...===..',
-      '.d===...===d.',
+      '.d==_...===d.',
       '..===.K.===..',
       '.d===...===d.',
-      '..===...===..',
+      '.2===...=_=2.',
       '.............',
-      'XXXXXEEEXXXXX',
+      'XXXXXaaaXXXXX',
       '.............',
-      '.d.========..',
+      '.d.====_===..',
       '...=......=..',
       '...=..K...=..',
       '...=......=..',
@@ -1076,12 +1109,74 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
       '...r.....r...',
       '.............',
     ],
+    layers: [
+      {
+        y: 2, rows: [
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.b.........b.',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+        ],
+      },
+      {
+        y: 3, rows: [
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '..b.......b..',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+        ],
+      },
+      {
+        y: 4, rows: [
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '...b.....b...',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+        ],
+      },
+    ],
   },
   // ── L7: rooms bigger than their cell, new ceilings, deep holes (docs/architecture/LEVELS.md §10) ──
   {
     // a long gallery under a pointed vault: its far half is a plateau three high, riddled with holes five
     // deep; pillars to jump across, and the key at the bottom of a well (jump down, build your way out)
-    id: 'long-gallery', types: ['normal', 'path'], floors: [1, 3], size: [2, 1], weight: 2, height: 8, ceiling: 'pointed-x', rows: [
+    id: 'long-gallery', types: ['normal', 'path'], floors: [1, 3], size: [2, 1], weight: 2, height: 8, ceiling: 'pointed-x', nooks: [[25, 3, 0]], rows: [
       '...............1233333333333',
       '...............123=3=3=3====',
       '.d..........d..123==========',
@@ -1108,31 +1203,33 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     // the winds: a hall two cells long cut by three obsidian walls, each with a plug where a door would be.
     // A stair of terraces climbs the player's side of the last wall to a brick block that stands on its top:
     // from there the walk runs over the obsidian and drops down on the far side (a one-way drop, as the ramparts)
-    id: 'wind-hall', types: ['normal', 'path'], floors: [2, 3], size: [2, 1], weight: 2, height: 8, ceiling: 'cross', rows: [
+    id: 'wind-hall', types: ['normal', 'path'], floors: [2, 3], size: [2, 1], weight: 2, height: 8, ceiling: 'cross', nooks: [[21, 2, 0]], rows: [
       '...d.......dX.....X...44X...',
       '............X.....X....4X...',
-      '............E.....E..K.3X...',
-      '............E.....E....2X...',
-      '............E.....E....1Xd..',
+      '............a.....a..K.3X...',
+      '............a.....a....2X...',
+      '............a.43..a....12d..',
       '............X.....X.....X...',
       '...d.......dX..d..X.....X...',
     ],
     layers: [
-      { y: 4, rows: [
-        '......................bb....',
-        '............................',
-        '............................',
-        '............................',
-        '............................',
-        '............................',
-        '............................',
-      ] },
+      {
+        y: 4, rows: [
+          '....................b.bb....',
+          '............................',
+          '.........................b..',
+          '............................',
+          '.............b..............',
+          '............................',
+          '............................',
+        ],
+      },
     ],
   },
   {
     // a stepped well: the room drops south into a second cell where terraces climb in a spiral around a
     // pit five deep; the key waits on the floor of the pit
-    id: 'stepped-well', types: ['normal', 'path'], floors: [2, 4], size: [1, 2], weight: 2, height: 8, ceiling: 'stepped', rows: [
+    id: 'stepped-well', types: ['normal', 'path'], floors: [2, 4], size: [1, 2], weight: 2, height: 8, ceiling: 'stepped', nooks: [[6, 12, 0]], rows: [
       '...d.....d...',
       '.............',
       '.............',
@@ -1142,8 +1239,8 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
       '.............',
       '.............',
       '.............',
-      '1233333333321',
-      '2===========2',
+      '1.33333333321',
+      '2_==========2',
       '3=3=======3=3',
       '3=====K=====3',
       '3=3=======3=3',
@@ -1154,7 +1251,7 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     // the rain: the room opens east into a drowned nave, deep water from wall to wall with a line of
     // stepping stones; galleries along the walls, the key on an island at the far end
-    id: 'drowned-nave', types: ['normal', 'path'], floors: [3, 4], size: [2, 1], weight: 2, height: 8, ceiling: 'vault-x', rows: [
+    id: 'drowned-nave', types: ['normal', 'path'], floors: [3, 4], size: [2, 1], weight: 2, height: 8, ceiling: 'vault-x', nooks: [[26, 3, 0]], rows: [
       '...c.......c...2WWWWWWWWWWW2',
       '...............WWWWWWWWWWWWW',
       '...w.....w.....W.WWrWWrWWWWW',
@@ -1178,7 +1275,7 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     // the weights: a strongroom that runs on into a second cell packed solid with great blocks two high;
     // the key waits in a chamber at their heart: break or climb your way in
-    id: 'strongroom', types: ['normal', 'path'], floors: [4, 5], size: [2, 1], weight: 2, height: 7, ceiling: 'stepped', rows: [
+    id: 'strongroom', types: ['normal', 'path'], floors: [4, 5], size: [2, 1], weight: 2, height: 7, ceiling: 'stepped', nooks: [[25, 3, 0]], rows: [
       '....R...R......XXXXXXXXXXXXX',
       '................22222222222X',
       '................22222222...X',
@@ -1191,7 +1288,7 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     // the marsh: the room breaks into a low cavern of rock, irregular, under an uneven roof: still water
     // and dips of mud, and the key on a hummock across the deep channel
-    id: 'styx-cavern', types: ['normal', 'path'], floors: [5, 6], size: [2, 1], weight: 2, height: 7, ceiling: 'cave', rows: [
+    id: 'styx-cavern', types: ['normal', 'path'], floors: [5, 6], size: [2, 1], weight: 2, height: 7, ceiling: 'cave', nooks: [[21, 3, 0]], rows: [
       '.............      ..dd..   ',
       '.__.......__...  ..__WW__.. ',
       '............... .._WWWWW_.. ',
@@ -1207,11 +1304,11 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     id: 'crown-hall', types: ['boss'], floors: [1, 4], size: [2, 1], weight: 2, height: 8, ceiling: 'dome', rows: [
       '............................',
       '...r.....r........2.........',
-      '......................1.....',
+      '..................1...1.....',
       '......H..............1T..2..',
-      '......................1.....',
+      '......................1..1..',
       '...r.....r........2.........',
-      '............................',
+      '..................1.........',
     ],
   },
   {
@@ -1239,7 +1336,7 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     // a chasm: the room's second cell is a plateau of trim broken by holes five deep, joined by a bridge
     // of single blocks with gaps you jump; the key at the bottom of the deepest hole
-    id: 'chasm', types: ['normal', 'path'], floors: [6, 9], size: [1, 2], weight: 3, height: 8, ceiling: 'cave', rows: [
+    id: 'chasm', types: ['normal', 'path'], floors: [6, 9], size: [1, 2], weight: 3, height: 8, ceiling: 'cave', nooks: [[6, 14, 0]], rows: [
       '...d.....d...',
       '.............',
       '.............',
@@ -1249,8 +1346,8 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
       '.d.........d.',
       '.............',
       '.............',
-      '1233333333321',
-      '3===========3',
+      '12333333333.1',
+      '3==========_3',
       '3=3=3=3=3=3=3',
       '3===========3',
       '3===========3',
@@ -1261,14 +1358,14 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     // the walls of Dis: a hall in two cells, a ditch of lava between them and graves of flame beyond;
     // the key lies among the graves
-    id: 'dis-hall', types: ['normal', 'path'], floors: [6, 7], size: [2, 1], weight: 2, height: 7, ceiling: 'pointed-x', rows: [
+    id: 'dis-hall', types: ['normal', 'path'], floors: [6, 7], size: [2, 1], weight: 2, height: 7, ceiling: 'pointed-x', nooks: [[23, 3, 0]], rows: [
       '...r.....r...LLL.f.f.f.f.f..',
       '.............LLL............',
       '.............LLL.f.f.f.f.f..',
       '.............LLL.......K....',
       '.............LLL.f.f.f.f.f..',
       '.............LLL............',
-      '...r.....r...LLL.f.f.f.f.f..',
+      '...r.....r...L.L.f.f.f.f.f..',
     ],
   },
   {
@@ -1305,7 +1402,7 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
       '...==...==...',
       '...=..K..=...',
       '...==...==...',
-      '....=====....',
+      '....==_==....',
       '...r.....r...',
     ],
   },
@@ -1313,11 +1410,11 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     // limbo: grey ledges over dry trenches, nothing to hurt you, nowhere to stand still
     id: 'limbo', types: ['normal'], floors: [1, 2], weight: 3, height: 6, rows: [
-      '..===...===..',
+      '..==_...===..',
       '..===.r.===..',
-      '.r===...===..',
-      '..===.K.===..',
-      '..===...===r.',
+      '.r===...==_..',
+      '.._==.K.===..',
+      '..===..._==r.',
       '..===.r.===..',
       '..===...===..',
     ],
@@ -1325,35 +1422,59 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   {
     // the winds: walls tall as the room, a gallery high above; the way across is up there
     id: 'gale', types: ['normal'], floors: [2, 3], weight: 3, height: 8, ceiling: 'vault-x', rows: [
-      '...X.....X...',
-      '...X.....X...',
-      '...E.....E...',
-      '..dE..K..Ed..',
-      '...E.....E...',
-      '...X.....X...',
-      '...X.....X...',
+      '...#.....#...',
+      '...#.....#...',
+      '...a.....a...',
+      '..da..K..ad..',
+      '..2a.....a...',
+      '...4.....#...',
+      '...#.....#...',
     ],
-    layers: [{
-      y: 4, rows: [
-        '.............',
-        '.............',
-        '.............',
-        '.............',
-        '.............',
-        '.............',
-        '.............',
-      ],
-    }],
+    layers: [
+      {
+        y: 2, rows: [
+          '.............',
+          '..........b..',
+          '.............',
+          '.............',
+          '.............',
+          '..b..........',
+          '.............',
+        ],
+      },
+      {
+        y: 3, rows: [
+          '..........b..',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '..b..........',
+        ],
+      },
+      {
+        y: 4, rows: [
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '....b..bb....',
+          '.............',
+          '.............',
+        ],
+      },
+    ],
   },
   {
     // the rain: shallow water everywhere, walls of crates to burn or break
     id: 'downpour', types: ['normal'], floors: [3, 4], weight: 3, rows: [
       'w.w.w...w.w.w',
-      'CCCCCCCCCCCCC',
+      'CC1CCCCCCCCCC',
       '.w.w.w.w.w.w.',
       '..w...K...w..',
-      '.w.w.w.w.w.w.',
-      'CCCCCCCCCCCCC',
+      '.w.w.w.w1w.w.',
+      'CCCCCCCCCC1CC',
       'w.w.w...w.w.w',
     ],
   },
@@ -1361,12 +1482,36 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     // the weights: heavy walls quarter the room; every way out goes over them
     id: 'weights', types: ['normal'], floors: [4, 5], weight: 3, height: 7, rows: [
       '.............',
-      'XXXXXEEEXXXXX',
+      'XXXXXaaaXXXXX',
       '..X.......X..',
-      '..X.d.K.d.X..',
+      '..a.2dKd2.a..',
       '..X.......X..',
-      'XXXXXEEEXXXXX',
+      'XXXXXaaaXXXXX',
       '.............',
+    ],
+    layers: [
+      {
+        y: 2, rows: [
+          '.............',
+          '.............',
+          '....b........',
+          '.............',
+          '........b....',
+          '.............',
+          '.............',
+        ],
+      },
+      {
+        y: 3, rows: [
+          '.............',
+          '.............',
+          '...b.........',
+          '.............',
+          '.........b...',
+          '.............',
+          '.............',
+        ],
+      },
     ],
   },
   {
@@ -1386,12 +1531,25 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     // the tombs: rows of open graves of flame, and tomb walls between you and the north and south doors
     id: 'tombs', types: ['normal'], floors: [6, 7], weight: 3, height: 6, ceiling: 'vault-z', rows: [
       '.............',
-      'XXXXXEEEXXXXX',
-      '.f.f.f.f.f.f.',
+      '#XXXXaaaXXXX#',
+      '.f2f.f.f.f.f.',
       '..r...K...r..',
       '.f.f.f.f.f.f.',
-      'XXXXXEEEXXXXX',
+      '#XXXXaaaXXXX#',
       '.............',
+    ],
+    layers: [
+      {
+        y: 2, rows: [
+          '.............',
+          '.............',
+          '.b...........',
+          '.............',
+          '.b...........',
+          '.............',
+          '.............',
+        ],
+      },
     ],
   },
   {
@@ -1411,10 +1569,10 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     id: 'ditches', types: ['normal'], floors: [8, 9], weight: 3, height: 6, rows: [
       '.===r....===.',
       '.===.===.===.',
-      '.===.===.===.',
-      '.===..K..===.',
-      '.===.===.===.',
-      '.===.===.===.',
+      '.===.=_=.==_.',
+      '._==..K..===.',
+      '.===._==._==.',
+      '.==_.===.===.',
       '.===.....===.',
     ],
   },
@@ -1422,12 +1580,25 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     // the cold bottom: deep, still water walled in by obsidian (ice comes later)
     id: 'cocytus', types: ['normal'], floors: [9, 9], weight: 3, height: 8, ceiling: 'dome', rows: [
       'WW.........WW',
-      'XXXXXEEEXXXXX',
+      '##XXXaaaXXX##',
+      '.WWWW3..WWWW.',
+      '.WWW12K..WWW.',
       '.WWWW...WWWW.',
-      '.WWW..K..WWW.',
-      '.WWWW...WWWW.',
-      'XXXXXEEEXXXXX',
+      '##XXXaaaXXX##',
       'WW.........WW',
+    ],
+    layers: [
+      {
+        y: 3, rows: [
+          '.............',
+          '.............',
+          '.b..b........',
+          '.............',
+          '.b...........',
+          '.............',
+          '.............',
+        ],
+      },
     ],
   },
   {
@@ -1446,6 +1617,7 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
   WANDERER_TEMPLATE,
   // ── the layouts of issue #115 (src/content/room-layouts.ts) ──
   ...LAYOUTS_115,
+  ...FLOOR_ROOMS,
 ];
 
 /** The Roots' plan cells: the teaching template of each, and (for the six rooms that change from page 2) the
@@ -1480,13 +1652,13 @@ export const CELL_STACK: Record<string, { m: number; h: number }> = {
   c: { m: MAT.crate, h: 1 }, C: { m: MAT.crate, h: 2 },
   o: { m: MAT.obsidian, h: 1 }, d: { m: MAT.dirt, h: 1 },
   i: { m: MAT.ore, h: 1 }, '#': { m: MAT.brick, h: ROOM_H },
-  b: { m: MAT.brick, h: 1 },
+  b: { m: MAT.brick, h: 1 }, t: { m: MAT.rootbark, h: 1 },
   // X: obsidian up to two blocks under the ceiling; its real height is set when the room is carved
   X: { m: MAT.obsidian, h: ROOM_H - 2 },
   // D and E: a door-shaped plug of dirt (three blocks) set in a '#' or an 'X' wall, so a wall that
   // seals the room still shows where a door would be and gives way to the softest material
   D: { m: MAT.dirt, h: 3 }, E: { m: MAT.dirt, h: 3 },
-  1: { m: MAT.brick, h: 1 }, 2: { m: MAT.brick, h: 2 }, 3: { m: MAT.brick, h: 3 }, 4: { m: MAT.brick, h: 4 },
+  1: { m: MAT.brick, h: 1 }, 2: { m: MAT.brick, h: 2 }, 3: { m: MAT.brick, h: 3 }, 4: { m: MAT.brick, h: 4 }, 5: { m: MAT.brick, h: 5 }, 6: { m: MAT.brick, h: 6 },
 };
 
 /** What stands above a plug's dirt: its wall's material, and how many blocks it stops under the ceiling. */
@@ -1494,16 +1666,21 @@ export const CELL_PLUG: Record<string, { m: number; under: number }> = {
   D: { m: MAT.brick, under: 0 }, E: { m: MAT.obsidian, under: 2 },
 };
 
+export const CELL_ARCH: Record<string, { m: number; under: number }> = { A: CELL_PLUG.D, a: CELL_PLUG.E };
+export const ARCH_H = 3;
+
 /** Element cells (docs/architecture/ELEMENTS.md §9): `depth` blocks dug below the floor and filled
  *  with a source, or an eternal flame standing on the floor (depth 0). `_` digs a dry dip. */
-export const CELL_ELEMENT: Record<string, { el: 'water' | 'lava' | 'fire' | null; depth: number }> = {
+export const CELL_ELEMENT: Record<string, { el: 'water' | 'lava' | 'fire' | null; depth: number; ice?: boolean }> = {
   w: { el: 'water', depth: 1 }, W: { el: 'water', depth: 2 }, '=': { el: null, depth: 2 },
   l: { el: 'lava', depth: 1 }, L: { el: 'lava', depth: 2 },
   f: { el: 'fire', depth: 0 }, _: { el: null, depth: 1 },
+  v: { el: null, depth: 3 }, V: { el: 'water', depth: 3 },
+  z: { el: null, depth: 0, ice: true }, Z: { el: 'water', depth: 2, ice: true },
 };
 
 /** Characters a layer may use: single blocks, a flame, or nothing. */
-export const LAYER_CHARS = new Set(['.', 'r', 'c', 'o', 'd', 'i', 'b', 'f']);
+export const LAYER_CHARS = new Set(['.', 'r', 'c', 'o', 'd', 'i', 'b', 't', 'f', 'w']);
 
 /** Not room: the rock stays (a template's irregular outline). */
 export const ROCK = ' ';
@@ -1539,7 +1716,7 @@ export function validateTemplate(t: RoomTemplate): string[] {
   if (t.rows.length !== TD) errs.push(`${t.id}: ${t.rows.length} rows (expected ${TD})`);
   t.rows.forEach((r, i) => {
     if (r.length !== TW) errs.push(`${t.id}: row ${i} is ${r.length} wide (expected ${TW})`);
-    for (const ch of r) if (!MARKERS.has(ch) && !CELL_STACK[ch] && !DECOR_CHARS.has(ch) && !CELL_ELEMENT[ch] && ch !== ROCK) errs.push(`${t.id}: unknown character "${ch}"`);
+    for (const ch of r) if (!MARKERS.has(ch) && !CELL_STACK[ch] && !DECOR_CHARS.has(ch) && !CELL_ELEMENT[ch] && !CELL_ARCH[ch] && ch !== ROCK) errs.push(`${t.id}: unknown character "${ch}"`);
   });
   for (const [side, tiles] of Object.entries(doorApproach(t))) {
     for (const [c, r] of tiles) {
@@ -1590,6 +1767,7 @@ export function validateTemplate(t: RoomTemplate): string[] {
   });
   errs.push(...validateVolume(t, shaftTiles));
   if (t.circuit) errs.push(...validateCircuit(t));
+  errs.push(...validateNooks(t));
   // the shaft lands on P and opens at H: both at the centre, which every flip keeps in place
   for (const mark of ['P', 'H']) t.rows.forEach((row, r) => { const c = row.indexOf(mark); if (c >= 0 && (c !== CC || r !== CR)) errs.push(`${t.id}: "${mark}" must be at the centre (${CC},${CR})`); });
   // building puzzles never trap: you land in a start room you can walk out of, and the projections
@@ -1598,7 +1776,7 @@ export function validateTemplate(t: RoomTemplate): string[] {
     const parts = walkParts(t);
     // a puzzle you solve by building carries its own material: soft blocks you can break and carry
     // (the room's brick walls work too, but a puzzle shouldn't send you digging into them)
-    if (needsBuilding(t) && !/[dDEcCrRb1-4?~#i]/.test(t.rows.join('') + (t.layers ?? []).map(l => l.rows.join('')).join('')))
+    if (needsBuilding(t) && !/[dDEcCrRbt1-6?~#i]/.test(t.rows.join('') + (t.layers ?? []).map(l => l.rows.join('')).join('')))
       errs.push(`${t.id}: it needs building but holds nothing to build with`);
     if (t.types.includes('start') && new Set(parts.values()).size > 1) errs.push(`${t.id}: a start room must never need building`);
     // the great pit opens 4×4 around a wide crown's H: keep that clear too
@@ -1609,6 +1787,18 @@ export function validateTemplate(t: RoomTemplate): string[] {
       if (!MARKERS.has(t.rows[r]?.[c] ?? '#')) errs.push(`${t.id}: the start room's 4×4 centre (columns ${CC - 1}–${CC + 2}, rows ${CR - 1}–${CR + 2}) must be clear for the great pit`);
     const centre = parts.get('centre');
     if (centre !== undefined && !['N', 'S', 'E', 'W'].some(d => parts.get(d) === centre)) errs.push(`${t.id}: the centre must reach at least one door on foot (projections spawn there)`);
+  }
+  return errs;
+}
+
+function validateNooks(t: RoomTemplate): string[] {
+  const errs: string[] = [];
+  for (const [c, r, h] of t.nooks ?? []) {
+    const ch = t.rows[r]?.[c];
+    if (ch === undefined || ch === ROCK) errs.push(`${t.id}: the nook ${c},${r} is outside the room`);
+    else if ('PTH'.includes(ch) || DECOR_CHARS.has(ch) || CELL_ELEMENT[ch]?.el) errs.push(`${t.id}: the nook ${c},${r} lies on "${ch}"`);
+    else if (!standLevels(t, c, r).includes(h)) errs.push(`${t.id}: nothing can stand at height ${h} of the nook ${c},${r}`);
+    if (Object.values(doorApproach(t)).some(tiles => tiles!.some(([dc, dr]) => dc === c && dr === r))) errs.push(`${t.id}: the nook ${c},${r} is in front of a door`);
   }
   return errs;
 }
@@ -1650,7 +1840,7 @@ function validateVolume(t: RoomTemplate, shaftTiles: number[][]): string[] {
   // what reacts the moment the room is carved
   const at = (rows: string[], c: number, r: number) => rows[r]?.[c] ?? '#';
   const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  const burns = new Set(['c', 'C', '?']);
+  const burns = new Set(['c', 'C', 't', '?']);
   const check = (rows: string[], where: string) => rows.forEach((row, r) => [...row].forEach((ch, c) => {
     const el = CELL_ELEMENT[ch]?.el;
     for (const [dc, dr] of N4) {
@@ -1688,9 +1878,10 @@ function validateVolume(t: RoomTemplate, shaftTiles: number[][]): string[] {
     // a layer block must stand on something or span between supports: no floating single blocks
     layer.rows.forEach((row, r) => [...row].forEach((ch, c) => {
       if (ch !== '.' && t.rows[r]?.[c] === ROCK) errs.push(`${t.id}: layer ${li} puts a block in the rock at ${c},${r}`);
+      if (ch === 'w') { if (!heldWater(t, c, r, layer.y)) errs.push(`${t.id}: layer ${li} water at ${c},${r} would spill: it needs a block or water right under it and a block, a wall or water on its four sides`); return; }
       if (ch === '.' || ch === 'f') return;
       const below = layer.y === 1 ? t.rows[r][c] : '.';
-      const held = CELL_STACK[below] || N4.some(([dc, dr]) => at(layer.rows, c + dc, r + dr) !== '.' && at(layer.rows, c + dc, r + dr) !== '#');
+      const held = CELL_STACK[below] || N4.some(([dc, dr]) => solidAt({ ...t, layers: [] }, c + dc, r + dr, layer.y)) || N4.some(([dc, dr]) => at(layer.rows, c + dc, r + dr) !== '.' && at(layer.rows, c + dc, r + dr) !== '#');
       if (!held) errs.push(`${t.id}: layer ${li} has a lone floating block at ${c},${r}`);
     }));
     // a flame on a layer burns on top of a terrace that reaches it (a brazier on a pillar)
@@ -1733,6 +1924,25 @@ export function cellAt(t: RoomTemplate, col: number, row: number, flipX: boolean
 
 // ───────────────────────── reachability: does a room need building? ─────────────────────────
 
+function solidAt(t: RoomTemplate, c: number, r: number, y: number): boolean {
+  const ch = t.rows[r]?.[c];
+  if (ch === undefined || ch === ROCK || '#DE'.includes(ch)) return true;
+  if (ch === 'X') return y < (t.height ?? ROOM_H) - 2;
+  if (CELL_ARCH[ch]) return y >= ARCH_H && y < (t.height ?? ROOM_H) - CELL_ARCH[ch].under;
+  if ((CELL_STACK[ch]?.h ?? 0) > y) return true;
+  return !!CELL_STACK[layerAt(t, c, r, y)];
+}
+
+function layerAt(t: RoomTemplate, c: number, r: number, y: number): string {
+  return t.layers?.find(l => l.y === y)?.rows[r]?.[c] ?? '.';
+}
+
+function heldWater(t: RoomTemplate, c: number, r: number, y: number): boolean {
+  if ((CELL_STACK[t.rows[r]?.[c]]?.h ?? 0) > y || t.rows[r]?.[c] === ROCK) return false;
+  if (!solidAt(t, c, r, y - 1) && layerAt(t, c, r, y - 1) !== 'w') return false;
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dc, dr]) => solidAt(t, c + dc, r + dr, y) || layerAt(t, c + dc, r + dr, y) === 'w');
+}
+
 /** Standing levels (blocks above the floor) on one tile, walking only; empty = you can't stand there. */
 function standLevels(t: RoomTemplate, col: number, row: number): number[] {
   const h = t.height ?? ROOM_H;
@@ -1742,12 +1952,20 @@ function standLevels(t: RoomTemplate, col: number, row: number): number[] {
   if (ch === '#' || ch === ROCK) ground = null;
   else if (ch === 'X') ground = h - 2;
   // shallow water: you wade on its bottom; deep water: you swim at the surface and can climb out
+  else if (el?.ice) ground = 0;
   else if (el) ground = el.el === 'lava' || el.el === 'fire' ? null : el.el === 'water' ? (el.depth === 1 ? -1 : 0) : -el.depth;
   else if (CELL_STACK[ch]) ground = CELL_STACK[ch].h;
   else if (DECOR_CHARS.has(ch) || ch === 'T') ground = 1;
   else ground = 0;
   const out: number[] = [];
-  const tops = (t.layers ?? []).filter(l => l.rows[row]?.[col] && l.rows[row][col] !== '.' && l.rows[row][col] !== 'f').map(l => l.y + 1);
+  if (CELL_ARCH[ch]) return ch === 'a' && h - 2 > ARCH_H ? [0, h - 2] : [0];
+  const pool = (t.layers ?? []).filter(l => l.rows[row]?.[col] === 'w').map(l => l.y);
+  if (pool.length) {
+    const under = Math.min(...(t.layers ?? []).filter(l => !'.f'.includes(l.rows[row]?.[col] ?? '.')).map(l => l.y));
+    if (ground !== null && under - ground >= 2) out.push(ground);
+    ground = pool.length > 1 ? Math.max(...pool) + 1 : pool[0];
+  }
+  const tops = (t.layers ?? []).filter(l => l.rows[row]?.[col] && !'.fw'.includes(l.rows[row][col]) && l.y >= (pool.length ? Math.max(...pool) : 0)).map(l => l.y + 1);
   // the ground counts if there is headroom under the lowest layer block above it
   if (ground !== null && (tops.length === 0 || Math.min(...tops) - 1 - ground >= 2)) out.push(ground);
   for (const y of tops) if (y <= h - 2) out.push(y);
@@ -1846,6 +2064,49 @@ export function walkReach(t: RoomTemplate, flipX: boolean, flipZ: boolean, from:
   return seen;
 }
 
+const edgeMemo = new WeakMap<RoomTemplate, ReturnType<typeof walkEdges>>();
+const wayMemo = new Map<string, [number, number, number][] | null>();
+
+const MIRROR_X: Record<string, string> = { E: 'W', W: 'E' }, MIRROR_Z: Record<string, string> = { N: 'S', S: 'N' };
+
+export function wayAcross(t: RoomTemplate, flipX: boolean, flipZ: boolean, from: string, to: string): [number, number, number][] | null {
+  const drawn = (end: string) => (flipX && MIRROR_X[end]) || (flipZ && MIRROR_Z[end]) || end;
+  const way = wayAsDrawn(t, drawn(from), drawn(to)), W = t.rows[0].length, D = t.rows.length;
+  return way && way.map(([c, r, h]) => [flipX ? W - 1 - c : c, flipZ ? D - 1 - r : r, h]);
+}
+
+function wayAsDrawn(t: RoomTemplate, from: string, to: string): [number, number, number][] | null {
+  const key = `${t.id}|${from}|${to}`;
+  const known = wayMemo.get(key);
+  if (known !== undefined) return known;
+  let walk = edgeMemo.get(t);
+  if (!walk) edgeMemo.set(t, walk = walkEdges(t));
+  const { levels, next } = walk;
+  const state = (end: string) => {
+    const r = t.rows.findIndex(row => row.includes(end));
+    const at = doorApproach(t)[end as 'N']?.[1] ?? (r < 0 ? undefined : [t.rows[r].indexOf(end), r]);
+    const all = at ? levels[at[1]][at[0]] : [];
+    return all.length ? `${at![0]},${at![1]},${all.indexOf(Math.min(...all))}` : '';
+  };
+  const start = state(from), goal = state(to), came = new Map(start ? [[start, '']] : []);
+  for (const s of came.keys()) {
+    if (s === goal) break;
+    const [c, r, i] = s.split(',').map(Number);
+    for (const step of next(c, r, i)) if (!came.has(step.join())) came.set(step.join(), s);
+  }
+  let way: [number, number, number][] | null = null;
+  if (goal && came.has(goal)) {
+    way = [];
+    for (let s = goal; s; s = came.get(s)!) {
+      const [c, r, i] = s.split(',').map(Number), last = way[0];
+      if (last && Math.abs(last[0] - c) + Math.abs(last[1] - r) === 2) way.unshift([(last[0] + c) / 2, (last[1] + r) / 2, levels[r][c][i]]);
+      way.unshift([c, r, levels[r][c][i]]);
+    }
+  }
+  wayMemo.set(key, way);
+  return way;
+}
+
 /** True when walking alone can't join every key tile of the room: you have to break and place. */
 export function needsBuilding(t: RoomTemplate): boolean {
   return new Set(walkParts(t).values()).size > 1;
@@ -1859,7 +2120,7 @@ export const CORNER_ROWS = 2;
 /** How far into a tall block a line of sight must pass to be hidden (a graze shows most of the body). */
 const GRAZE = 0.2;
 /** Loose blocks and decor slots: never in a corner zone. Terraces, walls, elements, pits and rock may fill one. */
-const CORNER_CLUTTER = /[rRcCdio?~!]/;
+const CORNER_CLUTTER = /[rRcCdiot?~!]/;
 
 /** Room types where projections spawn on the floor: their corners must stay open (docs/design/built/levels/rooms/LAYOUT-RULES.md). */
 const SPAWN_TYPES: readonly RoomType[] = ['normal', 'path', 'challenge', 'boss'];
@@ -1892,7 +2153,7 @@ export function spawnPockets(t: RoomTemplate): string[] {
     if (!open(at(c, r))) continue;
     const ds = doorSide.get(`${c},${r}`);
     const sides = Object.entries(OUT).filter(([s]) => s !== ds).map(([, [dc, dr]]) => at(c + dc, r + dr));
-    const closed = sides.filter(solid).length;
+    const closed = sides.filter(ch => ch !== '1' && solid(ch)).length;
     // walls alone (the room's, a '#' or 'X' wall, rock) make a corridor's end, not a pocket: a block makes the notch
     if (closed >= 3 && sides.some(ch => solid(ch) && ch !== undefined && ch !== ROCK && !'#XDE'.includes(ch))) errs.push(`${t.id}: a notch at ${c},${r} (closed on ${closed} sides): projections spawn hidden there`);
   }
@@ -1910,6 +2171,7 @@ export function spawnPockets(t: RoomTemplate): string[] {
     return true;
   };
   const { levels, next } = walkEdges(t);
+  const walled = (c: number, r: number) => !!CELL_ARCH[at(c, r)!] || hides(at(c, r));
   // the four corners of the room's space, each seen from the centre of the cell it lies in
   for (const [right, bottom] of [[false, false], [true, false], [false, true], [true, true]]) {
     const cols = [...Array(CORNER_COLS).keys()].map(i => (right ? W - 1 - i : i));
@@ -1929,7 +2191,7 @@ export function spawnPockets(t: RoomTemplate): string[] {
       const q = [from];
       while (q.length) {
         const [x, y, k] = q.pop()!;
-        for (const st of next(x, y, k)) if (!seen.has(st.join())) { seen.add(st.join()); q.push(st); }
+        for (const st of next(x, y, k)) if (!seen.has(st.join()) && levels[st[1]][st[0]][st[2]] < 2 && !walled(st[0], st[1]) && !walled((x + st[0]) >> 1, (y + st[1]) >> 1)) { seen.add(st.join()); q.push(st); }
       }
       return seen;
     };

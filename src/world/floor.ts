@@ -23,8 +23,11 @@ import { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { AIR, MAT } from '../content/materials';
 import { elemKind, isSource, EL_FIRE, EL_LAVA, EL_WATER, SOURCE } from '../content/elements';
 import { FIRST_FLOOR, LAST_FLOOR, level, LEVELS, type LevelDef } from '../content/levels';
-import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, homeAt, needsBuilding, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
+import { ARCH_H, CELL_ARCH, CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, familyOf, homeAt, MAX_PIT, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, wayAcross, type RoomTemplate } from '../content/rooms';
 import { CHEST_LOCK, ITEM_IN_CHEST, ROOM_CHEST } from '../content/tables/chests';
+import { ambienceOf, ambiencesOf, isOwnRoom, onFloor } from '../content/floors';
+import type { Ambience } from '../content/floors/types';
+import { NOOK_GIFT } from '../content/tables/nooks';
 import { ROCK_THEME, type RockTheme } from '../content/tables/floors';
 import { rootsRewards, type RootsCurve } from '../content/tables/roots-mastery';
 import type { HeartKind } from '../content/heart-art';
@@ -39,6 +42,7 @@ import { Mountains } from './mountains';
 import { LAVA_FLOOR, LAVA_TOP } from './void';
 import { carveSecretRoom, pickSecretCell, type SecretRoom } from './secret-room';
 import { dressCentralTemple, prepareTempleLanding } from './central-temple';
+import { cutOff, opensNone, plainAround, type FootingRoom } from './footing';
 import { VoxelWorld } from './world';
 
 /** How many floors go down (0 … LAST_FLOOR). */
@@ -107,6 +111,7 @@ export interface RoomInfo {
   doors: Partial<Record<Side, number>>;
   /** Enemy ids that will spawn on the first visit (normal rooms). */
   enemies: string[];
+  ambience?: string;
   /** A Presence that lives here (the Gardener on floor 0, a Listener on the Tree floors). */
   presence?: RoomPresence;
 }
@@ -283,13 +288,70 @@ export function quietRoomsIn(rr: RunRandom, k: number, plan: FloorPlan): number[
   return quiet;
 }
 
-/** Templates whose rooms need building to cross (`needsBuilding`), measured once. */
-const crossing = new WeakMap<RoomTemplate, boolean>();
-const needsCrossing = (t: RoomTemplate) => {
-  let v = crossing.get(t);
-  if (v === undefined) crossing.set(t, v = needsBuilding(t));
-  return v;
-};
+const ROOMS_PER_ZONE = 7;
+const OWN_LEAN = 2;
+
+export function zoneRooms(rr: RunRandom, k: number, plan: FloorPlan): (string | undefined)[] {
+  const zones: (string | undefined)[] = plan.rooms.map(() => undefined);
+  const ambiences = ambiencesOf(k);
+  if (!ambiences.length) return zones;
+  const rng = rr.fork('floor', k, 'ambience');
+  const stepsFrom = (from: number) => {
+    const steps = plan.rooms.map(() => Infinity), queue = [from];
+    steps[from] = 0;
+    for (const i of queue) for (const j of Object.values(plan.rooms[i].links) as number[]) {
+      if (steps[j] !== Infinity) continue;
+      steps[j] = steps[i] + 1;
+      queue.push(j);
+    }
+    return steps;
+  };
+  const rest = ambiences.slice(1).map(a => a.key);
+  for (let i = rest.length - 1; i > 0; i--) { const j = rng.int(0, i); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  const order = [ambiences[0].key, ...rest];
+  const count = Math.max(order.length, Math.round(plan.rooms.length / ROOMS_PER_ZONE));
+  const nearest = stepsFrom(plan.start), seeds = [plan.start];
+  while (seeds.length < count) {
+    const far = Math.max(...nearest);
+    if (far === 0) break;
+    const seed = rng.pick(plan.rooms.filter(r => nearest[r.id] === far)).id;
+    seeds.push(seed);
+    stepsFrom(seed).forEach((d, i) => { nearest[i] = Math.min(nearest[i], d); });
+  }
+  const owner = plan.rooms.map(() => -1), grown = seeds.map((seed, n) => { owner[seed] = n; return [seed]; });
+  const size = (n: number) => grown.reduce((sum, z, m) => sum + (m % order.length === n % order.length ? z.length : 0), 0);
+  const edge = (n: number) => grown[n].flatMap(i => (Object.values(plan.rooms[i].links) as number[]).filter(j => owner[j] < 0));
+  for (;;) {
+    const open = seeds.map((_, n) => n).filter(n => edge(n).length).sort((a, b) => size(a) - size(b) || grown[a].length - grown[b].length || a - b);
+    if (!open.length) break;
+    const next = edge(open[0])[0];
+    owner[next] = open[0];
+    grown[open[0]].push(next);
+  }
+  return owner.map(n => order[n % order.length]);
+}
+
+export interface RouteStep { room: number; from: Side | 'P'; to: Side | 'H' }
+
+export function routeToBoss(plan: FloorPlan): RouteStep[] {
+  const boss = plan.rooms.find(r => r.type === 'boss');
+  if (!boss) return [];
+  const from = (locked: boolean) => {
+    const came = new Map<number, number>([[plan.start, plan.start]]), queue = [plan.start];
+    for (const i of queue) if (locked || plan.rooms[i].type !== 'vault') for (const j of Object.values(plan.rooms[i].links) as number[]) if (!came.has(j)) { came.set(j, i); queue.push(j); }
+    return came;
+  };
+  const open = from(false), came = open.has(boss.id) ? open : from(true);
+  const rooms = [boss.id];
+  while (rooms[0] !== plan.start) rooms.unshift(came.get(rooms[0])!);
+  const side = (room: number, other: number | undefined) => (Object.entries(plan.rooms[room].links) as [Side, number][]).find(([, j]) => j === other)?.[0];
+  return rooms.map((room, n) => ({ room, from: side(room, rooms[n - 1]) ?? 'P', to: side(room, rooms[n + 1]) ?? 'H' }));
+}
+
+function waysThrough(t: RoomTemplate, flipX: boolean, flipZ: boolean, { from, to }: RouteStep): [number, number, number][][] {
+  const there = wayAcross(t, flipX, flipZ, from, to), back = from === 'P' || to === 'H' ? [] : wayAcross(t, flipX, flipZ, to, from);
+  return there && back ? [there, back] : [];
+}
 
 /**
  * Every room's template and flips on floor k, and the space each takes, from the plan and the
@@ -304,24 +366,28 @@ export function fitTemplates(rr: RunRandom, k: number, plan: FloorPlan, template
   const space = new Int16Array(plan.grid);
   const fitted = new Map<number, FittedRoom>();
   const wanderer = wandererRoomIn(rr, k, plan);
-  // every other quiet room (the first, the third…) is a crossing: a room that needs building, with no fight in it (#488)
-  const crossings = new Set(quietRoomsIn(rr, k, plan).filter((_, i) => i % 2 === 0));
+  const calm = quietRoomsIn(rr, k, plan);
+  const zones = zoneRooms(rr, k, plan);
+  const used = new Map<string, number>();
+  const route = new Map(lv.tutorial ? [] : routeToBoss(plan).map(step => [step.room, step]));
   for (const pr of plan.rooms) {
     const layout = rr.fork('floor', k, 'room', pr.id, 'layout');
     const mirror = (t: RoomTemplate) => t.mirror !== false && pr.type !== 'start';
     const cell = lv.tutorial ? TUTORIAL_CELLS[TUTORIAL_LAYOUT[pr.gz][pr.gx]] : undefined;
-    const fits = (t: RoomTemplate) => flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t)).length > 0;
+    const zone = zones[pr.id];
+    const step = pr.id === wanderer ? undefined : route.get(pr.id);
+    const flipsFor = (t: RoomTemplate) => flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t)).filter(([x, z]) => !step || waysThrough(t, x, z, step).length > 0);
+    const fits = (t: RoomTemplate) => (!t.ambiences || (zone !== undefined && t.ambiences.includes(zone))) && flipsFor(t).length > 0;
     // the easy layout (EASY-LAYOUT §7) takes the cell's easy template; the cell's own flips stay
     // the Wanderer's room takes its own circuit template, never drawn at random (WANDERER.md)
     const fixed = pr.id === wanderer
       ? WANDERER_TEMPLATE
       : cell && templates.find(q => q.id === (easyRoots && cell.easy ? cell.easy : cell.template));
     const large = pr === bossRoom && bossRoomIsLarge(k, bossSmallRoom);
-    const crossing = crossings.has(pr.id) && !pr.size
-      ? templates.filter(q => q.types.includes(pr.type) && (!q.floors || (k >= q.floors[0] && k <= q.floors[1])) && needsCrossing(q) && fits(q))
-      : [];
-    const t = fixed || pickTemplate(crossing.length ? crossing : templates, pr.type, k, layout, pr.size, fits, lv.bigRooms, large);
-    const flips = flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t));
+    const holds = calm.includes(pr.id) ? templates.filter(q => !q.types.includes(pr.type) || !onFloor(q, k) || freeSpots(q, false, false).length > 0) : templates;
+    const t = fixed || pickTemplate(holds, pr.type, k, layout, pr.size, fits, lv.bigRooms, large, lv.tutorial ? undefined : used);
+    used.set(familyOf(t), (used.get(familyOf(t)) ?? 0) + 1);
+    const flips = flipsFor(t);
     const [flipX, flipZ] = fixed ? [false, !!cell?.flipZ] : flips.length ? flips[layout.int(0, flips.length - 1)] : [false, false];
     for (const [cx, cz] of spaceCells(t, pr, flipX, flipZ)) space[cx + cz * plan.w] = pr.id;
     fitted.set(pr.id, { t, flipX, flipZ, layout });
@@ -386,6 +452,8 @@ export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan, outer?: 
  *  on floors 1 to 3, fewer on 4, and eight reach floor 5. Eleven leave each quarter of the trunk (the count must stay a
  *  multiple of four); which one ends where is shuffled per seed. */
 const ROOT_ENDS = [4, 8, 9, 8, 7, 8];
+const LAST_ROOTS_FLOOR = ROOT_ENDS.length - 1;
+const LAST_ROOTS_SHARE = 0.75;
 /** Half the footprint of the rooms of floors 0 to 5 round the tree's axis (7 cells of 15 × 9, less a margin):
  *  a root that ends outside it would never cross a room. */
 const ROOT_REACH_X = 49, ROOT_REACH_Z = 28;
@@ -648,24 +716,36 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   // 0. every room's template and flips, and the space it takes: the empty cells are shared out first
   //    from the plan and the floor's own fork, so a room's choice never depends on another room's
   const { space, fitted } = fitTemplates(rr, k, plan, opt.templates, opt.bossSmallRoom, !!opt.easyRoots);
-  const pal = { wall: MAT[lv.palette.wall], floor: MAT[lv.palette.floor], trim: MAT[lv.palette.trim] };
+  const zones = zoneRooms(rr, k, plan);
+  const looks = plan.rooms.map(pr => roomLook(lv, pr.type === 'boss' ? undefined : ambienceOf(k, zones[pr.id])));
+  const spots = plan.rooms.map(pr => {
+    const { t, flipX, flipZ } = fitted.get(pr.id)!;
+    const [hx, hz] = roomOrigin(plan, pr.gx, pr.gz), [oc, or] = homeAt(t, flipX, flipZ), [RW, RD] = templateDims(t);
+    const open = (col: number, row: number) => col >= 0 && row >= 0 && col < RW && row < RD && cellAt(t, col, row, flipX, flipZ) !== ROCK;
+    return { x0: hx - oc, z0: hz - or, RW, RD, height: t.height ?? ROOM_H, open };
+  });
+  for (const reach of [2, 1]) for (const pr of plan.rooms) {
+    const { x0, z0, RW, RD, height, open } = spots[pr.id], look = looks[pr.id];
+    for (let row = -2; row < RD + 2; row++) for (let col = -2; col < RW + 2; col++) {
+      if (open(col, row)) continue;
+      let near = false;
+      for (let dz = -reach; dz <= reach && !near; dz++) for (let dx = -reach; dx <= reach && !near; dx++) near = open(col + dx, row + dz);
+      if (!near) continue;
+      const x = x0 + col, z = z0 + row, post = look.post && (Math.abs(col - (RW >> 1)) + Math.abs(row - (RD >> 1))) % look.post.every === 0;
+      fillShell(w, x, y0 - 2, z, y0 + height + 1, post ? look.post!.material : look.wall);
+      if (reach === 1 && look.base !== look.wall) fillShell(w, x, y0, z, y0, look.base);
+    }
+  }
 
   // 1. room shells and interiors
   for (const pr of plan.rooms) {
+    const pal = looks[pr.id];
     const { t, flipX, flipZ, layout } = fitted.get(pr.id)!;
     const [hx, hz] = roomOrigin(plan, pr.gx, pr.gz);
     const [oc, or] = homeAt(t, flipX, flipZ);
     const x0 = hx - oc, z0 = hz - or;
     const [RW, RD] = templateDims(t);
     const height = t.height ?? ROOM_H;
-    const open = (col: number, row: number) => col >= 0 && row >= 0 && col < RW && row < RD && cellAt(t, col, row, flipX, flipZ) !== ROCK;
-    // the shell hugs the open tiles: two blocks of wall around each of them, the rock beyond untouched
-    for (let row = -2; row < RD + 2; row++) for (let col = -2; col < RW + 2; col++) {
-      if (open(col, row)) continue;
-      let near = false;
-      for (let dz = -2; dz <= 2 && !near; dz++) for (let dx = -2; dx <= 2 && !near; dx++) near = open(col + dx, row + dz);
-      if (near) fillShell(w, x0 + col, y0 - 2, z0 + row, y0 + height + 1, pal.wall);
-    }
     const fights = pr.type === 'normal' || pr.type === 'path';
     const mood: RoomMood = fights ? ROOM_MOOD.roll(layout, { floor: k })! : 'normal';
     const chestRng = rr.fork('floor', k, 'room', pr.id, 'chest');
@@ -680,12 +760,13 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       // the height above ROOM_H, shaped into a vault or a dome
       const top = y1 + ceilingRise(t.ceiling ?? 'flat', height - ROOM_H, col, row, RW, RD);
       fillShell(w, x, y0 - 2, z, y0 - 1, pal.floor);
+      if (pal.patch && hash3(PATCH_SEED + gid(pr.id), x >> 1, 0, z >> 1) < pal.patch.share) fillShell(w, x, y0 - 1, z, y0 - 1, pal.patch.material);
       fillBox(w, x, y0, z, x, top, z, AIR);
-      fillShell(w, x, top + 1, z, y0 + height + 1, pal.wall);
+      fillShell(w, x, top + 1, z, y0 + height + 1, pal.ceiling);
       const s = CELL_STACK[ch];
       if (s) {
         // built pieces take the floor's palette: '#' and a plug's upper wall are walls, the rest trim
-        const built = (m: number, wall: boolean) => (m === MAT.brick ? (wall ? pal.wall : pal.trim) : zoned(m, k));
+        const built = (m: number, wall: boolean) => (m === MAT.brick ? (wall ? pal.pillar : pal.trim) : zoned(m, k));
         const harden = (m: number) => (mood === 'reinforced' ? hardened(m) : m);
         const m = harden(built(s.m, ch === '#'));
         // '#' reaches the ceiling (whatever its height); 'X' stops two blocks under it
@@ -698,6 +779,8 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
         const plug = CELL_PLUG[ch];
         if (plug) for (let h = s.h; h < top - y0 + 1 - plug.under; h++) w.writeBlock(w.idx(x, y0 + h, z), harden(built(plug.m, true)));
       }
+      const arch = CELL_ARCH[ch];
+      if (arch) for (let h = ARCH_H; h < top - y0 + 1 - arch.under; h++) w.writeBlock(w.idx(x, y0 + h, z), mood === 'reinforced' ? hardened(arch.m === MAT.brick ? pal.pillar : arch.m) : arch.m === MAT.brick ? pal.pillar : arch.m);
       const el = CELL_ELEMENT[ch];
       if (el) carveElement(w, x, y0, z, el, !!lv.frozen, pal.floor);
       for (const layer of t.layers ?? []) {
@@ -708,6 +791,8 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
           w.writeBlock(w.idx(x, ly, z), mood === 'reinforced' ? hardened(m) : m);
         }
         else if (lc === 'f') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_FIRE);
+        else if (lc === 'w' && lv.frozen) w.writeBlock(w.idx(x, ly, z), MAT.ice);
+        else if (lc === 'w') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_WATER);
       }
       if (DECOR_CHARS.has(ch)) {
         // decor slot: rolled in row order from the room's own layout fork
@@ -754,17 +839,20 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     if (pr.type === 'normal') {
       // a free-standing chest in many rooms; the rest of the open tiles stay free for keys
       let spots = pr.id === wanderer ? [] : freeSpots(t, flipX, flipZ);
+      const footed: FootingRoom = { x0, y0, z0, hx, hz, w: RW, d: RD, height, open: openMask };
       for (const [c, r] of spots) labTiles.push({ x: x0 + c, y: y0, z: z0 + r, room: gid(pr.id) });
       if (pr.id === labRoom) {
         const candidates = width === 1 ? spots : spots.filter(([c, r]) => spots.some(([u, v]) => u === c + 1 && v === r));
         if (candidates.length) {
-          const [col, row] = labRng.pick(candidates);
+          const blocks = keepsFooting(w, footed);
+          const [col, row] = pickWhere(labRng, candidates, ([c, r]) => blocks(x0 + c, y0, z0 + r, stationMat, width));
           placeStation({ room: gid(pr.id), x: x0 + col, y: y0, z: z0 + row });
           spots = spots.filter(([c, r]) => r !== row || c < col || c >= col + width);
         }
       }
       if (spots.length && !lv.tutorial && (chestRng.chance(ROOM_CHEST) || quiet.has(pr.id))) {
-        const [col, row] = chestRng.pick(spots);
+        const blocks = keepsFooting(w, footed);
+        const [col, row] = pickWhere(chestRng, spots, ([c, r]) => blocks(x0 + c, y0, z0 + r, MAT.chest));
         w.writeBlock(w.idx(x0 + col, y0, z0 + row), MAT.chest);
         chests.push({ room: gid(pr.id), x: x0 + col, y: y0, z: z0 + row, keys: CHEST_LOCK.roll(chestRng, { floor: k })!, item: null });
         spots = spots.filter(([c, r]) => c !== col || r !== row);
@@ -781,7 +869,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       freeByRoom.set(gid(pr.id), spots.map(([c, r]) => [x0 + c, z0 + r]));
     }
     rooms.push({
-      id: gid(pr.id), floor: k, type: pr.type, gx: pr.gx, gz: pr.gz, x0, y0, z0, hx, hz, height, w: RW, d: RD, open: openMask, template: t.id, flipX, flipZ, mood, doors: {},
+      id: gid(pr.id), floor: k, type: pr.type, ...(zones[pr.id] && pr.type !== 'boss' ? { ambience: zones[pr.id] } : {}), gx: pr.gx, gz: pr.gz, x0, y0, z0, hx, hz, height, w: RW, d: RD, open: openMask, template: t.id, flipX, flipZ, mood, doors: {},
       // the tutorial floor is peaceful: no roster at all
       // a bigger room holds more of them (the roster budget grows with its open floor, a cell at a time); the difficulty adds more
       // the Wanderer's room holds no projections (its loop stays clear)
@@ -835,7 +923,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   // 2b. every wall around a locked door is made of obsidian: very hard to break, never impossible
   for (const d of doors) if (d.locked) for (const id of d.rooms) {
     const rm = rooms.find(r => r.id === id)!;
-    if (rm.type === 'vault') hardenShell(w, rm, [pal.wall, pal.floor, MAT.rootbark]);
+    if (rm.type === 'vault') hardenShell(w, rm, [...new Set([...looks.flatMap(shellOf), MAT.rootbark])]);
   }
 
   // 3. a key in a normal room if there is a locked door (prefer K spots)
@@ -853,12 +941,35 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       keys.push({ room: rm.id, x: rm.hx + 6, y: y0, z: rm.hz + 3 });
     }
   }
+  const nookRng = rr.fork('floor', k, 'nooks');
+  const nookFeet: [number, number][] = [], nookKeys: FloorResult['keys'] = [];
+  for (const pr of plan.rooms) {
+    const { t, flipX, flipZ } = fitted.get(pr.id)!, rm = rooms[pr.id];
+    for (const [c, r, h] of t.nooks ?? []) {
+      const x = rm.x0 + (flipX ? rm.w - 1 - c : c), z = rm.z0 + (flipZ ? rm.d - 1 - r : r), y = y0 + h;
+      nookFeet.push([x, z]);
+      if (w.genGet(x, y - 1, z) !== AIR) w.writeBlock(w.idx(x, y - 1, z), MAT.palestone);
+      const rolled = NOOK_GIFT.roll(nookRng, { floor: k })!;
+      const gift = (rolled === 'ore' || rolled === 'chest') && !keepsFooting(w, rm)(x, y, z, rolled === 'ore' ? MAT[lv.ore] : MAT.chest) ? 'bomb' : rolled;
+      if (rm.presence || keys.some(q => q.x === x && q.z === z)) continue;
+      const at = { room: rm.id, x, y, z };
+      if (gift === 'key') nookKeys.push(at);
+      else if (gift === 'bomb') bombs.push(at);
+      else if (gift === 'heart') hearts.push({ ...at, kind: 'red' });
+      else if (gift === 'ore') w.writeBlock(w.idx(x, y, z), MAT[lv.ore]);
+      else if (gift === 'chest') {
+        w.writeBlock(w.idx(x, y, z), MAT.chest);
+        chests.push({ ...at, keys: CHEST_LOCK.roll(nookRng, { floor: k })!, item: null });
+      }
+    }
+  }
   // 3b. keys for the chests: about three for every four the floor's chests ask (the rest come out of
   //     chests themselves, or from clearing rooms), left on open tiles of normal rooms
   const chestKeys = Math.ceil(0.75 * chests.reduce((s, c) => s + c.keys, 0));
   const extraRng = rr.fork('floor', k, 'chestkeys');
   const homes = [...freeByRoom.keys()].filter(id => freeByRoom.get(id)!.length);
-  for (let i = 0; i < chestKeys && homes.length; i++) {
+  keys.push(...nookKeys.slice(0, chestKeys));
+  for (let i = nookKeys.length; i < chestKeys && homes.length; i++) {
     const room = extraRng.pick(homes), spots = freeByRoom.get(room)!;
     const [x, z] = extraRng.pick(spots);
     keys.push({ room, x, y: y0, z });
@@ -976,11 +1087,12 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   for (const rm of rooms) markRoomDirty(w, rm);
   const onOther = (t: { x: number; z: number }) =>
     keys.some(k => k.x === t.x && k.z === t.z) || bombs.some(b => b.x === t.x && b.z === t.z) || (spawn[0] === t.x + 0.5 && spawn[2] === t.z + 0.5);
+  const standsWell = (m: number, wide: number) => (t: { x: number; y: number; z: number; room: number }) => keepsFooting(w, rooms.find(r => r.id === t.room)!)(t.x, t.y, t.z, m, wide);
   if (labRoom >= 0 && !placed()) {
     const free = labTiles.filter(t => w.genGet(t.x, t.y, t.z) === AIR && !onOther(t));
     const available = new Set(free.map(t => w.idx(t.x, t.y, t.z)));
     const candidates = width === 1 ? free : free.filter(t => available.has(w.idx(t.x + 1, t.y, t.z)));
-    if (candidates.length) placeStation(labRng.pick(candidates));
+    if (candidates.length) placeStation(pickWhere(labRng, candidates, standsWell(stationMat, width)));
   }
   // 4b. the tree's roots break into the rooms they cross (issue #579): what the carving emptied grows back, within
   //     the rules of `rootsThroughRooms`, around everything laid above
@@ -989,10 +1101,17 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       ...keys, ...bombs, ...hearts, ...practices, ...chests, ...pedestals, ...(altar ? [altar] : []),
       ...(laboratory ? [laboratory] : []), ...(laboratory && width === 2 ? [{ x: laboratory.x + 1, z: laboratory.z }] : []), ...(kitchen ? [kitchen] : []),
     ].map(p => [p.x, p.z]);
-    keep.push([Math.floor(spawn[0]), Math.floor(spawn[2])]);
+    keep.push([Math.floor(spawn[0]), Math.floor(spawn[2])], ...nookFeet);
     if (hole) for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) keep.push([hole.x + dx, hole.z + dz]);
     const eligible = rooms.filter(rm => (rm.type === 'normal' || rm.type === 'path') && !rm.presence && !fitted.get(rm.id % ROOM_ID_STRIDE)!.t.layers?.length);
-    for (const rm of rootsThroughRooms(w, eligible, doors, keep, rootCells)) markRoomDirty(w, rm);
+    const kept = (rm: RoomInfo) => k < LAST_ROOTS_FLOOR || hash3(k, rm.x0, rm.y0, rm.z0) < LAST_ROOTS_SHARE;
+    const ways = new Map(routeToBoss(plan).map(step => {
+      const rm = rooms[step.room], { t, flipX, flipZ } = fitted.get(step.room)!;
+      return [rm.id, waysThrough(t, flipX, flipZ, step).flatMap(way => way.map(([c, r], i): [number, number, number] => [rm.x0 + c, rm.z0 + r, Math.max(...way.slice(Math.max(0, i - 1), i + 2).map(([, , h]) => h))]))];
+    }));
+    const grow = (some: RoomInfo[]) => rootsThroughRooms(w, some, doors, keep, rootCells, ways);
+    const rooted = grow(eligible.filter(kept));
+    for (const rm of rooted.length ? rooted : grow(eligible)) markRoomDirty(w, rm);
   }
   // 4c. an extra station (issue #853): one roll per station floor, from its own fork, after every
   //     guaranteed placement and the roots. A coin toss picks the kind (a second one of a type the floor has, or the first of
@@ -1007,9 +1126,9 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       const freeKeys = new Set(free.map(t => key(t.x, t.z, t.room)));
       const candidates = kind === 'kitchen' ? free : free.filter(t => freeKeys.has(key(t.x + 1, t.z, t.room)));
       if (candidates.length) {
-        const at = extraRng.pick(candidates);
-        const mat = kind === 'kitchen' ? MAT.kitchen : MAT.alembic;
-        for (let dx = 0; dx < (kind === 'kitchen' ? 1 : 2); dx++) w.writeBlock(w.idx(at.x + dx, at.y, at.z), mat);
+        const mat = kind === 'kitchen' ? MAT.kitchen : MAT.alembic, wide = kind === 'kitchen' ? 1 : 2;
+        const at = pickWhere(extraRng, candidates, standsWell(mat, wide));
+        for (let dx = 0; dx < wide; dx++) w.writeBlock(w.idx(at.x + dx, at.y, at.z), mat);
         extra = { kind, room: at.room, x: at.x, y: at.y, z: at.z };
       }
     }
@@ -1071,6 +1190,8 @@ export function carveInterior(w: VoxelWorld, t: RoomTemplate, x0: number, y0: nu
       const plug = CELL_PLUG[ch];
       if (plug) for (let h = s.h; h < top - y0 + 1 - plug.under; h++) w.writeBlock(w.idx(x, y0 + h, z), mood === 'reinforced' ? hardened(plug.m) : plug.m);
     }
+    const arch = CELL_ARCH[ch];
+    if (arch) for (let h = ARCH_H; h < top - y0 + 1 - arch.under; h++) w.writeBlock(w.idx(x, y0 + h, z), mood === 'reinforced' ? hardened(arch.m) : arch.m);
     const el = CELL_ELEMENT[ch];
     if (el) carveElement(w, x, y0, z, el, frozen);
     for (const layer of t.layers ?? []) {
@@ -1078,6 +1199,8 @@ export function carveInterior(w: VoxelWorld, t: RoomTemplate, x0: number, y0: nu
       const ls = CELL_STACK[lc];
       if (ls) w.writeBlock(w.idx(x, ly, z), mood === 'reinforced' ? hardened(zoned(ls.m, k)) : zoned(ls.m, k));
       else if (lc === 'f') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_FIRE);
+      else if (lc === 'w' && frozen) w.writeBlock(w.idx(x, ly, z), MAT.ice);
+      else if (lc === 'w') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_WATER);
     }
     if (DECOR_CHARS.has(ch)) {
       // decor slot: rolled in row order from the room's own layout fork
@@ -1094,6 +1217,26 @@ export function inRoomSpace(rm: RoomInfo, x: number, z: number): boolean {
   const c = Math.floor(x) - rm.x0, r = Math.floor(z) - rm.z0;
   return c >= 0 && r >= 0 && c < rm.w && r < rm.d && rm.open[c + r * rm.w] === 1;
 }
+
+const PATCH_SEED = 0x7a0c;
+
+interface RoomLook {
+  wall: number; floor: number; trim: number; base: number; ceiling: number; pillar: number;
+  post?: { material: number; every: number };
+  patch?: { material: number; share: number };
+}
+
+function roomLook(lv: LevelDef, a: Ambience | undefined): RoomLook {
+  const from = a ?? lv.palette, wall = MAT[from.wall];
+  return {
+    wall, floor: MAT[from.floor], trim: MAT[from.trim],
+    base: a?.base ? MAT[a.base] : wall, ceiling: a?.ceiling ? MAT[a.ceiling] : wall, pillar: a?.pillar ? MAT[a.pillar] : wall,
+    ...(a?.post ? { post: { material: MAT[a.post.material], every: a.post.every } } : {}),
+    ...(a?.patch ? { patch: { material: MAT[a.patch.material], share: a.patch.share } } : {}),
+  };
+}
+
+const shellOf = (l: RoomLook) => [l.wall, l.floor, l.base, l.ceiling, l.post?.material, l.patch?.material].filter((m): m is number => m !== undefined);
 
 /** The shell of a room (its two-block walls, floor and ceiling) turned from its palette into obsidian. */
 function hardenShell(w: VoxelWorld, rm: RoomInfo, shell: number[]) {
@@ -1123,6 +1266,31 @@ const ROOT_HEADROOM = 3;
 /** Tiles in front of each door position, as wide as the door, that roots never block (sotano-levels §4: three). */
 const ROOT_DOOR_CLEAR = 3;
 
+function keepsFooting(w: VoxelWorld, rm: FootingRoom): (x: number, y: number, z: number, m: number, wide?: number) => boolean {
+  let before: Set<number> | undefined;
+  return (x, y, z, m, wide = 1) => {
+    if (wide === 1 && y === rm.y0 && plainAround(w, rm, x, z)) return true;
+    before ??= cutOff(w, rm);
+    const cells = Array.from({ length: wide }, (_, n) => w.idx(x + n, y, z)).map(i => ({ i, was: w.generatedAt(i), elem: w.elem[i] }));
+    for (const { i } of cells) w.writeBlock(i, m);
+    const ok = opensNone(before, cutOff(w, rm));
+    for (const { i, was, elem } of cells) { w.writeBlock(i, was); w.elem[i] = elem; }
+    return ok;
+  };
+}
+
+const CHEST_TRIES = 6;
+
+function pickWhere<T>(rng: Rng, from: readonly T[], ok: (t: T) => boolean): T {
+  let left = from;
+  for (let n = 0; n < CHEST_TRIES && left.length; n++) {
+    const t = rng.pick(left);
+    if (ok(t)) return t;
+    left = left.filter(q => q !== t);
+  }
+  return left.length ? left[0] : from[0];
+}
+
 /**
  * The tree's roots break into the rooms they cross (issue #579). The carving emptied every room; here the root bark
  * the rock held (`roots`, taken before carving) grows back into the air of the given rooms. The roots are the seed's
@@ -1142,7 +1310,7 @@ const ROOT_DOOR_CLEAR = 3;
  * Tiles are tried in a seed-free order hashed from their position, so the result depends on the roots and the room
  * only. Returns the rooms that changed.
  */
-function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: readonly DoorSpec[], keep: readonly [number, number][], roots: readonly number[]): RoomInfo[] {
+function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: readonly DoorSpec[], keep: readonly [number, number][], roots: readonly number[], ways: ReadonlyMap<number, readonly [number, number, number][]>): RoomInfo[] {
   const touched: RoomInfo[] = [];
   const plane = w.sx * w.sy;
   for (const rm of rooms) {
@@ -1189,6 +1357,10 @@ function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: rea
       guardBox(x - 1, z - 1, x + 1, z + 1);
       if (inRoom(x, z)) clear[x - x0 + (z - z0) * RW] = 1;
     }
+    for (const [x, z, h] of ways.get(rm.id) ?? []) {
+      guard[x - x0 + (z - z0) * RW] = 1;
+      if (h > 0) clear[x - x0 + (z - z0) * RW] = 1;
+    }
     // walkable tiles the doorways reach, with the tiles blocked so far left out
     const reach = () => {
       const seen = new Uint8Array(RW * RD), queue = seeds.filter(t => !blocked[t]);
@@ -1203,6 +1375,8 @@ function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: rea
       }
       return queue.length;
     };
+    const before = cutOff(w, rm), grown: number[][] = [];
+    const grow = (cells: number[]) => { for (const i of cells) w.writeBlock(i, MAT.rootbark); grown.push(cells); };
     let reachable = reach(), budget = Math.floor(walkable * ROOT_ROOM_SHARE);
     const order = (t: number) => hash3(rm.id, t % RW + x0, y0, Math.floor(t / RW) + z0) >>> 0;
     const tiles = [...byTile.keys()].sort((a, b) => order(a) - order(b) || a - b);
@@ -1212,7 +1386,7 @@ function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: rea
       const low = cells.some(i => Math.floor(i / w.sx) % w.sy < y0 + ROOT_HEADROOM);
       // a tile with water, lava or a flame in its column (a pool dug into the floor too) is never filled
       let wet = false;
-      for (let y = y0 - 2; y < y0 + height && !wet; y++) wet = w.inside(x, y, z) && !!w.elem[w.idx(x, y, z)];
+      for (let y = y0 - MAX_PIT; y < y0 + height && !wet; y++) wet = w.inside(x, y, z) && !!w.elem[w.idx(x, y, z)];
       let full = low && walk[t] && !guard[t] && !wet && budget > 0;
       if (full) {
         blocked[t] = 1;
@@ -1222,14 +1396,31 @@ function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: rea
       }
       if (full) {
         // a blocked tile is a whole column of root, floor to ceiling: no stub left low enough to stand on and fall from
-        for (let y = y0; w.inside(x, y, z) && w.genGet(x, y, z) === AIR; y++) w.writeBlock(w.idx(x, y, z), MAT.rootbark);
+        const column: number[] = [];
+        for (let y = y0; w.inside(x, y, z) && w.genGet(x, y, z) === AIR; y++) column.push(w.idx(x, y, z));
+        grow(column);
         continue;
       }
       // what stands on this tile (a crate, a step) keeps its headroom too
       let ground = y0;
       while (ground < y0 + ROOT_HEADROOM && w.genGet(x, ground, z) !== AIR) ground++;
-      for (const i of cells) if (Math.floor(i / w.sx) % w.sy >= ground + ROOT_HEADROOM) w.writeBlock(i, MAT.rootbark);
+      grow(cells.filter(i => Math.floor(i / w.sx) % w.sy >= ground + ROOT_HEADROOM));
     }
+    const settle = (some: number[][]): void => {
+      for (const cells of some) for (const i of cells) w.writeBlock(i, MAT.rootbark);
+      if (opensNone(before, cutOff(w, rm))) return;
+      for (const cells of some) for (const i of cells) w.writeBlock(i, AIR);
+      if (some.length < 2) {
+        const hung = some[0].filter(i => Math.floor(i / w.sx) % w.sy >= y0 + ROOT_HEADROOM);
+        if (hung.length && hung.length < some[0].length) settle([hung]);
+        return;
+      }
+      const half = some.length >> 1;
+      settle(some.slice(0, half));
+      settle(some.slice(half));
+    };
+    for (const cells of grown) for (const i of cells) w.writeBlock(i, AIR);
+    settle(grown);
   }
   return touched;
 }
@@ -1251,6 +1442,7 @@ export function freeSpots(t: RoomTemplate, flipX: boolean, flipZ: boolean): [num
       const c = col + dx, r = row + dz;
       if (c >= 0 && r >= 0 && c < W && r < D && 'PTKH'.includes(ground(c, r))) ok = false;
     }
+    if (t.nooks?.some(([c, r]) => (flipX ? W - 1 - c : c) === col && (flipZ ? D - 1 - r : r) === row)) ok = false;
     for (const layer of t.layers ?? []) if (ok && cellAt({ ...t, rows: layer.rows }, col, row, flipX, flipZ) !== '.') ok = false;
     if (ok) spots.push([col, row]);
   }
@@ -1416,16 +1608,21 @@ const elemByteOf = (kind: number) => (kind << 6) | SOURCE;
 
 /** A pool (dug `depth` blocks into the floor and filled with a source), a dry dip, or an eternal
  *  flame on the floor. Pools 2 deep get a brick lining under them. */
-function carveElement(w: VoxelWorld, x: number, y0: number, z: number, el: { el: 'water' | 'lava' | 'fire' | null; depth: number }, frozen = false, lining: number = MAT.brick) {
+function carveElement(w: VoxelWorld, x: number, y0: number, z: number, el: { el: 'water' | 'lava' | 'fire' | null; depth: number; ice?: boolean }, frozen = false, lining: number = MAT.brick) {
   for (let d = 1; d <= el.depth; d++) {
     const i = w.idx(x, y0 - d, z);
     // the ninth circle is frozen: its pools are ice (solid, slippery, breakable), never water
     // (only its surface: the water stays liquid under the ice, review levels L4–L6 point 9)
-    if (frozen && el.el === 'water' && d === 1) { w.writeBlock(i, MAT.ice); w.elem[i] = 0; continue; }
+    if ((frozen || el.ice) && el.el === 'water' && d === 1) { w.writeBlock(i, MAT.ice); w.elem[i] = 0; continue; }
     w.writeBlock(i, AIR);
     w.elem[i] = el.el && el.el !== 'fire' ? elemByteOf(EL_ID[el.el]) : 0;
   }
+  if (el.ice && !el.depth) w.writeBlock(w.idx(x, y0 - 1, z), MAT.ice);
   if (el.depth >= 2) w.writeBlock(w.idx(x, y0 - el.depth - 1, z), lining);
+  if (el.depth >= 3) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const i = w.idx(x + dx, y0 - el.depth, z + dz);
+    if (elemKind(w.elem[i]) === EL_LAVA) w.writeBlock(i, lining);
+  }
   if (el.el === 'fire') w.elem[w.idx(x, y0, z)] = elemByteOf(EL_FIRE);
 }
 
@@ -1438,7 +1635,7 @@ function carveLavaBelow(w: VoxelWorld, rng: Rng, y0: number, lava: NonNullable<L
   const nearShaft = (x: number, z: number) =>
     x >= hole.x - LAVA_CLEAR && x < hole.x + hole.size + LAVA_CLEAR && z >= hole.z - LAVA_CLEAR && z < hole.z + hole.size + LAVA_CLEAR;
   const put = (x: number, y: number, z: number) => {
-    if (x < 1 || z < 1 || x > w.sx - 2 || z > w.sz - 2 || w.genGet(x, y, z) === AIR || w.genGet(x, y, z) === MAT.bedrock || nearShaft(x, z)) return;
+    if (x < 1 || z < 1 || x > w.sx - 2 || z > w.sz - 2 || w.genGet(x, y, z) === AIR || w.genGet(x, y, z) === MAT.bedrock || (w.genGet(x, y + 1, z) === AIR && w.elem[w.idx(x, y + 1, z)] !== elemByteOf(EL_LAVA)) || nearShaft(x, z)) return;
     const i = w.idx(x, y, z);
     w.writeBlock(i, AIR);
     w.elem[i] = elemByteOf(EL_LAVA);
@@ -1463,20 +1660,23 @@ export const templateCells = (t: RoomTemplate) => (t.size ?? [1, 1])[0] * (t.siz
  *  `size`: a footprint decided with the plan (the great pit's crown); only templates of that size fit it.
  *  `fits`: does a template's space fit around the room? Templates bigger than a cell weigh `big` times more.
  *  `large`: only templates of two cells or more (a boss room on floor 0 and below); none fitting is an error. */
-export function pickTemplate(templates: readonly RoomTemplate[], type: RoomType, floor: number, rng: Rng, size: [number, number] | undefined, fits: (t: RoomTemplate) => boolean, big = 1, large = false): RoomTemplate {
+export function pickTemplate(templates: readonly RoomTemplate[], type: RoomType, floor: number, rng: Rng, size: [number, number] | undefined, fits: (t: RoomTemplate) => boolean, big = 1, large = false, used?: ReadonlyMap<string, number>): RoomTemplate {
   const cells = templateCells;
   const sized = (t: RoomTemplate) => (size ? (t.size ?? [1, 1])[0] === size[0] && (t.size ?? [1, 1])[1] === size[1] : true);
   const ofType = templates.filter(t => t.types.includes(type) && sized(t) && (!large || cells(t) > 1));
-  const allowed = ofType.filter(t => !t.floors || (floor >= t.floors[0] && floor <= t.floors[1]));
+  const allowed = ofType.filter(t => onFloor(t, floor));
   // a floor with no template of its own for this type borrows any (never a missing room)
-  const pool = allowed.length ? allowed : ofType;
-  const options = pool.filter(fits).length ? pool.filter(fits) : large ? [] : ofType.filter(t => cells(t) === 1);
+  const pool = allowed.length ? allowed : ofType, fitting = pool.filter(fits);
+  const options = fitting.length ? fitting : large ? [] : ofType.filter(t => cells(t) === 1);
   if (!options.length) throw new Error(large ? `no large ${type} room fits on floor ${floor}` : `no room template for type "${type}"`);
-  const weight = (t: RoomTemplate) => (t.weight ?? 1) * (cells(t) > 1 ? big : 1);
+  const plain = (t: RoomTemplate) => (t.weight ?? 1) * (cells(t) > 1 ? big : 1) * (isOwnRoom(t.id) ? OWN_LEAN : 1);
+  const times = (t: RoomTemplate) => used?.get(familyOf(t)) ?? 0;
+  const least = Math.min(...options.map(times));
+  const weight = (t: RoomTemplate) => (times(t) === least ? plain(t) : 0);
   const total = options.reduce((s, t) => s + weight(t), 0);
   let r = rng.next() * total;
-  for (const t of options) { r -= weight(t); if (r <= 0) return t; }
-  return options[options.length - 1];
+  for (const t of options) { r -= weight(t); if (r <= 0 && weight(t) > 0) return t; }
+  return options.filter(t => weight(t) > 0).at(-1)!;
 }
 
 /** A room's ore is the ore of its floor's zone (levels.ts ZONES): iron on the roots and Zone I, lead at the bottom. */

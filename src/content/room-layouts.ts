@@ -113,8 +113,8 @@ export const LAYOUTS_115: RoomTemplate[] = [
       '.====...====.',
       '.====...====.',
       '.1====K====1.',
-      '.====...====.',
-      '.====...====.',
+      '.====...===_.',
+      '._===...====.',
       '.====...====.',
     ],
     layers: [{ y: 1, rows: ['.............', '.............', '.............', '..bb.....bb..', '.............', '.............', '.............'] }],
@@ -196,11 +196,24 @@ export const LAYOUTS_115: RoomTemplate[] = [
     id: 'trapdoors', types: ['normal', 'path'], floors: [1, 9], weight: 3, height: 6, rows: [
       '.............',
       'X===========X',
-      '.===========.',
+      '.2===_=====2.',
       '.d....K....d.',
-      '.===========.',
+      '.2=======_=2.',
       'X===========X',
       '.............',
+    ],
+    layers: [
+      {
+        y: 2, rows: [
+          '.............',
+          '.b.........b.',
+          '.............',
+          '.............',
+          '.............',
+          '.b.........b.',
+          '.............',
+        ],
+      },
     ],
   },
   {
@@ -395,10 +408,10 @@ export const LAYOUTS_115: RoomTemplate[] = [
     id: 'barricades', types: ['normal'], floors: [1, 5], weight: 3, height: 6, rows: [
       '...C.....C...',
       '...C.....C...',
-      '...C.....C...',
+      '..1C....1C...',
       '...C..K..C...',
       '...C.....C...',
-      '...C.....C...',
+      '...C1....C1..',
       '...C.....C...',
     ],
   },
@@ -443,12 +456,36 @@ export const LAYOUTS_115: RoomTemplate[] = [
     // canal locks: the side halls are flooded behind obsidian gates with plugs of dirt; open one and the water comes in
     id: 'locks', types: ['normal'], floors: [3, 9], weight: 3, height: 7, rows: [
       'WWWWX...XWWWW',
+      'WWWWX1..XWWWW',
+      '.WWWa2..aWWW.',
+      '.WWWa3K.aWWW.',
+      '.WWWa...aWWW.',
+      'WWWWX..1XWWWW',
       'WWWWX...XWWWW',
-      '.WWWE...EWWW.',
-      '.WWWE.K.EWWW.',
-      '.WWWE...EWWW.',
-      'WWWWX...XWWWW',
-      'WWWWX...XWWWW',
+    ],
+    layers: [
+      {
+        y: 2, rows: [
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.....b.......',
+          '.............',
+        ],
+      },
+      {
+        y: 3, rows: [
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.....b.b.....',
+          '.............',
+          '.............',
+        ],
+      },
     ],
   },
   {
@@ -456,11 +493,11 @@ export const LAYOUTS_115: RoomTemplate[] = [
     id: 'quench', types: ['normal', 'path'], floors: [3, 9], weight: 3, height: 7, rows: [
       'wwoLL...LLoww',
       'wwoLL...LLoww',
-      '..oLL...LLo..',
+      '..o.L...LLo..',
       '.doLL.K.LLod.',
       '..oLL...LLo..',
       'wwoLL...LLoww',
-      'wwoLL...LLoww',
+      'wwoLL...L.oww',
     ],
   },
   {
@@ -601,7 +638,7 @@ export const LAYOUTS_115: RoomTemplate[] = [
   // ── rooms bigger than their cell ──
   {
     // twin courts: an obsidian wall with a plug of dirt between two courts; the far one is a pool with an island
-    id: 'twin-courts', types: ['normal', 'path'], floors: [2, 9], size: [2, 1], weight: 3, height: 7, rows: [
+    id: 'twin-courts', types: ['normal', 'path'], floors: [2, 9], size: [2, 1], weight: 3, height: 7, nooks: [[21, 3, 0]], rows: [
       '...............X............',
       '...............X.WWWWWWWWW..',
       '...............E.WWW...WWW..',
@@ -625,7 +662,7 @@ export const LAYOUTS_115: RoomTemplate[] = [
   },
   {
     // an aqueduct: the room runs on into a flooded hall crossed by a parapeted bridge
-    id: 'aqueduct', types: ['normal', 'path'], floors: [1, 5], size: [2, 1], height: 8, ceiling: 'vault-x', rows: [
+    id: 'aqueduct', types: ['normal', 'path'], floors: [1, 5], size: [2, 1], height: 8, ceiling: 'vault-x', nooks: [[24, 3, 0]], rows: [
       '...............WWWWWWWWWWWWW',
       '...............WWWWWWWWWWWWW',
       '...............bbbbbbbbbb...',
@@ -649,7 +686,7 @@ export const LAYOUTS_115: RoomTemplate[] = [
   },
   {
     // a lake hall: the room drops south into a cavern lake with the key on an island
-    id: 'lake-hall', types: ['normal', 'path'], floors: [3, 5], size: [1, 2], height: 8, ceiling: 'cave', rows: [
+    id: 'lake-hall', types: ['normal', 'path'], floors: [3, 5], size: [1, 2], height: 8, ceiling: 'cave', nooks: [[6, 12, 0]], rows: [
       '.............',
       '.............',
       '.............',
@@ -670,7 +707,7 @@ export const LAYOUTS_115: RoomTemplate[] = [
   },
   {
     // an ember hall: the far hall is a floor of lava; walk its edges, and bridge to the key's island
-    id: 'ember-hall', types: ['normal', 'path'], floors: [5, 9], size: [2, 1], weight: 3, height: 8, ceiling: 'pointed-x', rows: [
+    id: 'ember-hall', types: ['normal', 'path'], floors: [5, 9], size: [2, 1], weight: 3, height: 8, ceiling: 'pointed-x', nooks: [[26, 3, 0]], rows: [
       '............................',
       '...............LLLLLLLLLLLLL',
       '...............LLLLLLLLLLLLL',
@@ -682,23 +719,45 @@ export const LAYOUTS_115: RoomTemplate[] = [
   },
   {
     // catacombs: an obsidian wall with a plug of dirt, and beyond it the crypt's cells with flames in their niches
-    id: 'catacombs', types: ['normal'], floors: [6, 9], size: [1, 2], mirror: false, weight: 3, height: 7, rows: [
+    id: 'catacombs', types: ['normal'], floors: [6, 9], size: [1, 2], mirror: false, weight: 3, height: 7, nooks: [[6, 12, 0]], rows: [
       '.............',
       '.............',
       '.............',
       '...r..K..r...',
+      '...2.........',
+      '...3.........',
       '.............',
-      '.............',
-      '.............',
-      'XXXXXEEEXXXXX',
+      'XXXXXaaaXXXXX',
       '....X...X....',
       '....X...X....',
       '.f..X...X..f.',
-      '....E...E....',
-      '.f..E.K.E..f.',
-      '....E...E....',
+      '....a...a....',
+      '.f..a.K.a..f.',
+      '....a...a....',
       '.f..X...X..f.',
       '....X...X....',
+    ],
+    layers: [
+      {
+        y: 3, rows: [
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '...b.........',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+          '.............',
+        ],
+      },
     ],
   },
   // ── starts ──
@@ -830,15 +889,16 @@ export const LAYOUTS_115: RoomTemplate[] = [
       '.........c.......##........C',
       '.Cc..............##.....i..c',
       '..........r..........cC.....',
-      '..R...........od.....X......',
-      '..r..iii.............X..##..',
-      '.1233.......ww...Rr..X..##..',
+      '..R...........od.....#......',
+      '..r..iii.............#..##..',
+      '.1233.......ww...Rr..#..##..',
       '.1233...##.www............R.',
       '........##......i.www.T...r.',
       '...b................d.bbb...',
-      '...o....d....XXXX...........',
+      '...o....d....####...........',
       '.......Rr..Cc....1233321....',
       '.................1233321....',
     ],
+    layers: [],
   },
 ];

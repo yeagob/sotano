@@ -22,7 +22,11 @@ export const PRACTICES_REVIEW_GENERATION = 65;
 export const HOMES_GENERATION = 66;
 export const ROOTS_MINIMUM_GENERATION = 67;
 export const ROOTS_KITCHEN_GENERATION = 68;
-export const GEN_VERSION = ROOTS_KITCHEN_GENERATION;
+export const FLOOR_CHARACTER_GENERATION = 69;
+export const MORE_ROOMS_GENERATION = 70;
+export const PEACEFUL_WAY_GENERATION = 71;
+export const OPEN_ROOMS_GENERATION = 72;
+export const GEN_VERSION = OPEN_ROOMS_GENERATION;
 
 export function usesRootsKitchen(version: number): boolean {
   return version >= ROOTS_KITCHEN_GENERATION;

@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.7.6 · 2026-12-31](#076--2026-12-31)
 - [0.7.5 · 2026-12-31](#075--2026-12-31)
 - [0.7.4 · 2026-12-30](#074--2026-12-30)
 - [0.7.3 · 2026-12-30](#073--2026-12-30)
@@ -84,6 +85,404 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.7.6 · 2026-12-31
+
+### #1449 — More broken stairs and more jumps in the trunk
+
+- **Giant tree (src/world/tree.ts)**: the four flights of the trunk are more broken, with runs of single-block footholds to hop. They can still be climbed with no practice, without breaking or placing a block.
+
+Issue: https://github.com/yeagob/sotano/issues/1449
+
+#### Deployment notes
+
+No generation raise. New runs save `treeLayout.parkourStairs`; runs in progress keep their stairs. An older build ignores the new flag.
+
+### #1448 — Allies always follow you through doors
+
+- **Allies (src/entities/enemies.ts)**: once a floor's boss is overcome or on your side, its allies still come through doors with you. In a calm room they stand and face you. The boss stays in its own room.
+- **Floors 6 to 9 (src/game/game.ts)**: allies no longer turn hostile when you leave their room; they follow you there too. The boss still does.
+
+Issue: https://github.com/yeagob/sotano/issues/1448
+
+#### Deployment notes
+
+No generation or save-format change. No deployment action required.
+
+### #1447 — Every place in every room can be reached on foot
+
+- **Rooms (src/content/floors, src/content/rooms.ts)**: on floors 1 to 9 you can get everywhere without breaking or placing a block, also onto the walls and to the projections behind them. About 370 rooms gained steps, blocks that stick out of the walls as stairs, or open arches where plugs of dirt shut the way.
+- **Floors (src/world/floor.ts)**: roots, chests, laboratories and kitchens no longer block the only way to a place. Rooms no longer have to ask you to build, so any room can come out on any branch.
+
+Issue: https://github.com/yeagob/sotano/issues/1447
+
+#### Deployment notes
+
+World generation goes from 71 to 72. Runs in progress are kept: they wake at the foot of the giant tree with their practices, allies and progress, and the world is rebuilt. No save format change.
+
+### #1444 — Furnished castle interiors
+
+- **Castles (src/content/hall-pieces.ts, src/world/trims.ts)**: the chambers of the diamond castle, the ice temple, the mountain temple and the harbour houses have rugs, wall cloths, shelves, niches, shields and pots, with a different character from one chamber to the next.
+- **Drawing (src/render/chunks.ts)**: the furnishings add no draw calls and are only drawn close to the player.
+
+Issue: https://github.com/yeagob/sotano/issues/1444
+
+#### Deployment notes
+
+None. The world, the saves and the generation do not change.
+
+### #1443 — Allies keep fighting at your side
+
+- **Allies (src/entities/enemies.ts)**: once a floor's boss was overcome or on your side, every ally of that floor stood still even with hostile projections in the room. They now fight them, with the same look and movements, and stand facing you again when none is left.
+
+Issue: https://github.com/yeagob/sotano/issues/1443
+
+#### Deployment notes
+
+No generation or save-format change. No deployment action required.
+
+### #1441 — A peaceful way up the trunk
+
+- **Giant tree (src/world/tree.ts)**: the trunk can be climbed without breaking or placing a block. Each missing step keeps a one-block foothold, and the earth in the fourth flight leaves its outer edge open.
+
+Issue: https://github.com/yeagob/sotano/issues/1441
+
+#### Deployment notes
+
+No generation raise. New runs save `treeLayout.peacefulStairs`; runs in progress keep their stairs. An older build ignores the new flag.
+
+### #1439 — Decorated giant tree and castles
+
+- **Giant tree (src/world/trims.ts, src/content/landmark-trims.ts)**: flowering ivy winds up the trunk, and the bark has ribs, knots, fungus, hanging roots and patches of other tones.
+- **Castles**: the diamond castle, the ice temple, the mountain temple and the harbour have cornices, corner stones, arches and details of their own, such as banners, icicles, snow, ivy, bunting and nets.
+- **Drawing (src/render/chunks.ts)**: the details add no draw calls and are only drawn near the player.
+
+Issue: https://github.com/yeagob/sotano/issues/1439
+
+#### Deployment notes
+
+None. The world, the saves and the generation do not change.
+
+### #1437 — Always a way to the boss without breaking a block
+
+- **Floors (src/world/floor.ts)**: on floors 1 to 9 there is always a way from the start to the boss that can be walked without breaking or placing a block. It never needs the vault's key. Rooms that ask you to break stay on the other branches.
+
+Issue: https://github.com/yeagob/sotano/issues/1437
+
+#### Deployment notes
+
+World generation goes from 70 to 71. Runs in progress are kept: they wake at the foot of the giant tree with their practices, allies and progress, and the world is rebuilt. No save format change.
+
+### #1434 — The Path of Peace
+
+- **A new achievement (src/content/achievements.ts)**: The Path of Peace, for reaching any ending without ever switching to negative intentions. It takes the place of A Little Longer.
+- **Runs already started (src/game/game.ts)**: they do not count for it, because they do not know whether you switched before. Any new run does.
+
+Issue: https://github.com/yeagob/sotano/issues/1434
+
+#### Deployment notes
+
+Players who had A Little Longer keep it in their history, and their mastery drops one level until they earn the new achievement. No generation or save-format change. No deployment action required.
+
+### #1433 — Richer rooms with worn blocks, plants and arches
+
+- **Blocks (src/content/tile-variants.ts, src/world/mesher.ts)**: walls and floors below the house mix stones of another tone, worn stones and moss, ash or frost at their edges.
+- **Doors (src/render/tile-variants.ts)**: the plain door frame takes the colour of each floor.
+- **Details (src/render/ambience-props.ts)**: grass, mushrooms, vines and rubble suit each part of a floor. Only the details of near rooms are drawn.
+- **Architecture (src/render/carvings.ts)**: chosen rooms have door arches, corner posts and carved pillars.
+
+Issue: https://github.com/yeagob/sotano/issues/1433
+
+#### Deployment notes
+
+None. The world, the saves and the generation do not change.
+
+### #1418 — Floor 7 grows to 70 rooms of its own
+
+- **Floor 7 (src/content/floors/f7.ts)**: 31 more rooms, 70 in all. Among them a river that runs over a door, a hill cut in two by lava, two glass ships stuck in a burning lake, a giant lying across the room, a serpent whose back is a stair, and a pit and a pyramid with the same shape.
+- **Fewer rooms seen twice**: about 4 in 10 fighting rooms of the floor were also in the run before, down from 6.
+- **After the room review**: `inner-court` has a corner that may hold something, `black-heart` and `candle-rows` have blocks to dig by the side doors, the rune of `ember-rune` can be read from the door, and `broken-bridges` has a new plan.
+
+Issue: https://github.com/yeagob/sotano/issues/1418
+
+#### Deployment notes
+
+Part of the world generation raise of #1418. No deployment action required.
+
+### #1418 — The eighth floor has 82 rooms of its own
+
+- **Thirty-five more rooms (src/content/floors/f8.ts)**: a field of burning pillars, an empty throne, a round well, a ship aground, a buried temple, a glacier in steps, a hall of busts, a table you walk under, stairs that only go one way and more.
+- **Fewer repeats between runs (src/content/floors/f8.ts)**: fewer than half of the rooms of a run were also in the run before.
+- **Sixteen earlier rooms improved (src/content/floors/f8.ts)**: the last fire has a shelter of ice, the jaws have upper teeth, four rooms gain a nook, and there is earth to build with wherever a door asks for it.
+
+Issue: https://github.com/yeagob/sotano/issues/1418
+
+#### Deployment notes
+
+No deployment action of its own. It ships with generation 70 (#1418).
+
+### #1418 — Floor 9 has ninety-four rooms of its own
+
+- **Floor 9 (src/content/floors/f9.ts)**: thirty-eight more rooms, among them a mammoth held in the lake, a hand that comes up through it, a stopped clock, a throne between two canals of lava and a fall of black glass with a room behind it. A run shows fewer than half of the floor's rooms.
+- **Clearer rooms**: eighteen rooms of the floor were redrawn after a review of every one, so that each shows what it is, gives something to do and leaves blocks at hand where they are needed. Four more got stone beside the doors that had none.
+
+Issue: https://github.com/yeagob/sotano/issues/1418
+
+#### Deployment notes
+
+It changes what floor 9 builds for a seed, inside generation 70 (#1418). No other deployment action required.
+
+### #1418 — Ten more rooms for floors 1 and 2
+
+- **Floor 1 (src/content/floors/f1.ts)**: ten more rooms, thirty-four in all, among them a toy castle, a lamp that fell through the floor and still burns, a store buried in earth and a stair with its cupboard boarded up.
+- **Floor 2 (src/content/floors/f2.ts)**: ten more rooms, thirty-four in all, among them the gears of a clock, a fallen statue that works as a bridge, a theatre in the attic and a crater burnt by lightning.
+- **Rooms made better**: eight rooms of these floors have more to do, among them a hearth still lit inside the chimney, a crack you can go down and a safe behind the ticket counter.
+
+Issue: https://github.com/yeagob/sotano/issues/1418
+
+#### Deployment notes
+
+No deployment action required beyond generation 70 (#1418).
+
+### #1418 — Every room is played automatically
+
+- **Automatic player (tests/rooms-played.test.ts)**: crosses every room and version, checks that nothing traps the player, that nooks can be reached and that liquids hold still, and rejects near copies. `npm run rooms -- 7` runs it on one floor; `--live` adds the real game with projections and `--shots` two pictures of each room.
+
+Issue: https://github.com/yeagob/sotano/issues/1418
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1418 — Five hundred rooms for the floors below the house
+
+- **Rooms (src/content/floors)**: floors 1 to 9 now draw from 500 rooms of their own, more the deeper they are.
+
+Issue: https://github.com/yeagob/sotano/issues/1418
+
+#### Deployment notes
+
+World generation goes from 69 to 70. Runs in progress are kept: they wake at the foot of the giant tree with their practices, allies and progress, and the world is rebuilt. No save format change.
+
+### #1415 — Every seed can start
+
+- **The Wanderer's camp (src/world/presence-homes.ts)**: in a few very rare seeds the camp landed on the port village and the run could not start. The camp now takes the next level spot beside its road. All other seeds keep the same world.
+
+Issue: https://github.com/yeagob/sotano/issues/1415
+
+#### Deployment notes
+
+No generation or save-format change. No deployment action required.
+
+### #1414 — Faster look on mobile, look sensitivity and aim assist
+
+- **The view turns faster on mobile (src/input/bindings.ts)**: half a turn takes one drag instead of two.
+- **A look sensitivity slider (index.html)**: in Options, Controls, from 50 % to 200 %, for mouse, gamepad and touch.
+- **Aim assist on mobile and gamepad (src/combat/aim-assist.ts)**: the view slows over a projection, and a shot that would just miss leaves toward it. The mouse has none.
+
+Issue: https://github.com/yeagob/sotano/issues/1414
+
+#### Deployment notes
+
+No deployment action required. The sensitivity is an optional field of the settings kept on the device; older settings keep working.
+
+### #1405 — The home of the last room stands before it falls apart
+
+- **The last home (src/game/game.ts)**: with all nine bosses on your side, the Shadow's home now unfolds and stands for six seconds, then folds, and only then the room falls apart toward floor 10. Before, the room fell apart at once and the home was never seen.
+
+Issue: https://github.com/yeagob/sotano/issues/1405
+
+#### Deployment notes
+
+No generation or save-format change. No deployment action required.
+
+### #1397 — Floor 9 has its own rooms: the frozen lake
+
+- **Floor 9 (src/content/floors/f9.ts)**: the floor goes from one room of its own to 56, among them a frozen waterfall, a boat held in the ice, a wave stopped in the air, a tower that stands out of the lake and a mill wheel. A run shows about half of them, so two runs do not look the same. The floor keeps only the shared layouts that suit it.
+- **Versions**: four rooms can appear in a second state, such as an igloo with its dome fallen in.
+- **Heights and nooks**: rooms go from two blocks below the floor to seven above it, and about one in three has a far, high or sunken spot that may hold something.
+
+Issue: https://github.com/yeagob/sotano/issues/1397
+
+#### Deployment notes
+
+It changes what floor 9 builds for a seed, inside generation 69 (#1383), which it does not raise. No other deployment action required.
+
+### #1396 — Floors 3 and 4 have rooms of their own
+
+- **Floor 3, the flooded cloister (src/content/floors/f3.ts)**: thirty-eight rooms with water below, level with and above the floor: baths in cascade, a pool with a dry well, tanks you can break open, columns over deep water, a channel overhead and a bridge above the doors. Three rooms have a second version.
+- **Floor 4, the counting house (src/content/floors/f4.ts)**: forty rooms at a giant's scale: a balance over a pit, an abacus, a table you can walk under or climb, a strongroom entered from above, slabs that hang at six heights, a press screw to climb and a mine face. Three rooms have a second version.
+- **Shared rooms**: each of these floors keeps only a few of the layouts it shared with the others.
+
+Issue: https://github.com/yeagob/sotano/issues/1396
+
+#### Deployment notes
+
+Part of generation 69 (#1383). No other action required.
+
+### #1395 — The eighth floor has 47 rooms of its own
+
+- **Thirty-one more rooms (src/content/floors/f8.ts)**: a fallen mask with lava in its eyes, three stones across a river of lava, a maze of ice, a black lake with a tower, a tower with its stair wound round it, a pyramid, a dug burrow and more. A run of this floor now almost never shows the same room twice.
+- **Second versions (src/content/floors/f8.ts)**: eleven rooms have another version, with lava where there was a ditch, stones on the other side or another hollow pillar.
+- **Fewer shared rooms (src/content/floors/f8.ts)**: only six shared rooms are left on the floor, three of them challenges.
+
+Issue: https://github.com/yeagob/sotano/issues/1395
+
+#### Deployment notes
+
+No deployment action of its own. It ships with generation 69 (#1383).
+
+### #1395 — The eighth floor has its own rooms
+
+- **Fifteen new rooms (src/content/floors/f8.ts)**: the ten steps down now has sixteen rooms that no other floor has: a great mask with burning eyes, a frozen fall with a hollow behind it, an ice slide that ends at lava, a bridge above a bridge, a stair of ten steps and more.
+- **Fewer shared rooms (src/content/floors/f8.ts)**: the floor keeps only twelve of the rooms it shared with other floors.
+- **Ice pillars (src/content/floors/f8.ts)**: pillars in the cold rooms of this floor are made of ice.
+
+Issue: https://github.com/yeagob/sotano/issues/1395
+
+#### Deployment notes
+
+No deployment action of its own. It ships with generation 69 (#1383).
+
+### #1394 — The cellar under the house and the broken tower
+
+- **Floor 1 (src/content/floors/f1.ts)**: twenty-four new rooms, among them a coal chute, a waiting hall whose floor fell in, a dry well, a bricked-up door at the top of a stair a root that works as a bridge, a flooded pantry, an old platform and the hall clock fallen through the floor.
+- **Floor 2 (src/content/floors/f2.ts)**: twenty-four new rooms, among them a hanging bell over a drop, a bell that fell through, a stair that ends in the air, flying arches a loft with half its floor gone, a carillon over a pit, a drawbridge and a water tank in the roof.
+- **Second versions**: eight of these rooms have another version, such as the same cistern full or dry.
+- **Heights and nooks**: more climbing, more ways down, and far corners marked with a pale stone that may hold something.
+
+Issue: https://github.com/yeagob/sotano/issues/1394
+
+#### Deployment notes
+
+No deployment action required beyond generation 69 (#1383).
+
+### #1393 — Floor 7 has more than twice as many rooms of its own
+
+- **Floor 7 (src/content/floors/f7.ts)**: 23 more rooms, 39 in all. Among them a stair of glass that floats over lava, raised canals, terraces with pools, a kiln you can look into, a broken ridge across a lake of fire and a wall bent between water and lava.
+- **Two versions**: nine of them have a second one, such as the moat full of water or the river gone dry.
+- **No repeats**: over 24 seeds, no fighting room of the floor came out twice in the same run.
+
+Issue: https://github.com/yeagob/sotano/issues/1393
+
+#### Deployment notes
+
+Part of world generation 69 (#1383), which is raised once for the whole release. No deployment action required.
+
+### #1393 — Floor 7, where two rivers meet, has its own rooms
+
+- **Floor 7 (src/content/floors/f7.ts)**: fifteen new rooms join the first one: a dam of water above a river of lava, a canal that runs over a lake of fire, a ferry landing, a heated bath floor, a glass wood to climb, stone steps in the lava and more. Most have more than one way across.
+- **Corners that may hold something**: fourteen of the sixteen rooms have a marked spot that is far, high or sunken.
+- **The scorched bank is easier to read**: its steps and walls are now amber glass instead of black stone.
+- **Fewer shared rooms**: the floor keeps only five of the layouts it shared with other floors, apart from its start, treasure and boss rooms.
+
+Issue: https://github.com/yeagob/sotano/issues/1393
+
+#### Deployment notes
+
+Part of world generation 69 (#1383), which is raised once for the whole release. No deployment action required.
+
+### #1392 — More rooms in the sunken garden and the burning city
+
+- **Floor 5 (src/content/floors/f5.ts)**: twenty-two more rooms, fifty in all: a giant watering can still pouring, a hedge spiral and a hedge maze you can walk over, a hand out of the bog, tulips of fire, a web of paths over the embers, a warren under the lawn and one last island of grass.
+- **Floor 6 (src/content/floors/f6.ts)**: twenty-six more rooms, fifty-eight in all: a cannon aimed at the door, a stone dragon that pours lava, a cage over the fire, a broken dome, a chimney to climb, a bridge with houses, a street of steps, a catapult never fired and the last bedroom.
+
+Issue: https://github.com/yeagob/sotano/issues/1392
+
+#### Deployment notes
+
+No deployment action required beyond the shared generation 70 of #1418.
+
+### #1392 — Ten rooms of floors 5 and 6, better drawn
+
+- **Floor 5 (src/content/floors/f5.ts)**: the scarecrow stands between two fires and can be climbed; the fire beds have gaps to hop through and one end that does not burn; the dry canals, the garden wall and the water gate always give enough blocks to cross, and the last lawn enough to reach its tree.
+- **Floor 6 (src/content/floors/f6.ts)**: the barracks have bunks two high and a fire; the empty keep has a broken outer wall to climb and two braziers in its yard; the portcullis hides the guard's bench; the dolls' house has a gable and a lit hearth.
+
+Issue: https://github.com/yeagob/sotano/issues/1392
+
+#### Deployment notes
+
+No deployment action required beyond the shared generation 70 of #1418.
+
+### #1392 — New rooms in the sunken garden and the burning city
+
+- **Floor 5 (src/content/floors/f5.ts)**: twenty-eight rooms of its own, with pillars that climb out of black pools, an arbour to walk on, dry canals, a fountain that still holds water, terraces that go under, giant pots, an aqueduct, toadstools to climb, a sundial and the first cracks of lava. Four of them can also be found flooded. In the bog, steps and platforms are now mossy and stand out from the walls.
+- **Floor 6 (src/content/floors/f6.ts)**: thirty-two rooms of its own, with roofs to cross, gates and rampart walks, ditches of fire, a drawbridge that is gone, a foundry, a keep with nobody inside, a tunnel under a wall, a market, beacons and a model of the city with streets of lava. Three of them have a second version. Walls and stairs stand out better from the brick.
+- **Less repetition**: each floor now has more rooms of its own than one run can use.
+- **Nooks**: most of these rooms have a high, sunken or hidden corner that may hold something.
+
+Issue: https://github.com/yeagob/sotano/issues/1392
+
+#### Deployment notes
+
+No deployment action required beyond the shared generation 69 of #1383.
+
+### #1391 — Auto-jump, and blocks placed right beside you
+
+- **Walking straight into a block jumps on its own (src/entities/player.ts)**: a switch in Options, Controls, on by default on mobile and off by default on desktop.
+- **A block can be placed underfoot or against a wall you are pressed to (src/game/placement.ts)**: you end up on top of it, or are pushed back when there is no room above.
+
+Issue: https://github.com/yeagob/sotano/issues/1391
+
+#### Deployment notes
+
+No deployment action required. The switch is an optional field of the settings kept on the device; older settings keep working.
+
+### #1383 — Every floor below the house has its own character
+
+- **Floors 1 to 9 (src/content/floors)**: each floor now has three ambiences with their own stone, colours and details, found as joined zones. Floor 0 is unchanged.
+- **Rooms (src/content/rooms.ts, src/world/floor.ts)**: rooms wait their turn, so nearly all come out before one repeats on the same floor, a room may have several versions, rooms can be higher and pits deeper, and there are three new rooms with water beside lava, steps that sink to an altar, and embers under ice.
+- **Nooks (src/content/tables/nooks.ts)**: far, high or sunken corners marked with a pale stone may hold a key, a bomb, a heart, a chest or ore, or nothing.
+- **Pickups (src/entities/pickups.ts)**: a heart or a key on the floor is drawn in a few calls instead of one per cube. It looks the same.
+
+Issue: https://github.com/yeagob/sotano/issues/1383
+
+#### Deployment notes
+
+World generation goes from 68 to 69. Runs in progress are kept: they wake at the foot of the giant tree with their practices, allies and progress, and the world is rebuilt. No save format change.
+
+### #1382 — A new beginning after the Ego
+
+- **Start (src/world/crown-wake.ts)**: after finishing the game through the Ego, every new run starts in the crown of the giant tree.
+- **Opening (src/game/crown-welcome.ts)**: Morpheus gives a new welcome there, with something more to say the first time.
+
+Issue: https://github.com/yeagob/sotano/issues/1382
+
+#### Deployment notes
+
+No deployment action required. No generation or save-version change; profiles that already finished through the Ego are recognised.
+
+### #1381 — An allied boss's room becomes a home
+
+- **A home for each boss (src/render/ally-home.ts)**: when a boss turns to your side, its room becomes a home that spreads from the boss, with a hearth and furniture of its own. It happens again each time you enter while the boss is on your side.
+
+Issue: https://github.com/yeagob/sotano/issues/1381
+
+#### Deployment notes
+
+Visual only. No generation or save-format change. No deployment action required.
+
+### #1341 — Adaptive quality for everyone
+
+- **Adaptive quality (src/render/quality-policy.ts)**: when play slows down, the game lowers one thing at a time, keeps it only if it helps, and gives it back once play is smooth. It is on by default on desktop and touch, and a device that already runs well sees no change.
+- **Fewer decorations when it helps (src/render/adornments.ts)**: room plants, rubble and stonework, the giant tree's details and the castles' furnishings are now part of what can be reduced.
+- **Options, Graphics (src/game/hud.ts)**: a switch for adaptive quality and four quality levels, in English and Spanish.
+
+Issue: https://github.com/yeagob/sotano/issues/1341
+
+#### Deployment notes
+
+- No environment, save-format or world-generation change. The graphics record `the-roots.settings` may gain the optional fields `adaptiveQuality` and `graphicsProfile`, which older builds ignore.
+- **How to verify**: Options, Graphics shows Adaptive quality set to On.
+- **Rollback**: a player can turn it off in Options, or open the game with `?quality=off`. For everyone, set `qualityOn` to `false` in `src/render/quality-flags.ts` and redeploy.
+
+### #1290 — The blood heart no longer sounds like the bomb
+
+- **Blood heart pickup (src/audio/cues.ts)** rises on B♭4 and F5 instead of C5 and G5, which were the bomb pickup's own two notes. The bomb pickup is unchanged.
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.7.5 · 2026-12-31
 

@@ -1,5 +1,6 @@
 import { QualityAdapter } from '../render/quality-adapter';
-import { qualityQA, qualityObserve, qualityPixels, qualityDecor } from '../render/quality-flags';
+import { adornments } from '../render/adornments';
+import { qualityOn, qualityObserve, qualityPixels, qualityDecor } from '../render/quality-flags';
 import { headImpactMining } from './head-impact-mining';
 import { dodgeStep, impactTime, lateralSign, spiderSenseEdge, SPIDER_SCALE, SPIDER_WINDOW, SpiderCooldown, type ThreatShot } from './spider-sense';
 import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
@@ -27,6 +28,7 @@ import { splashBurst } from '../combat/splash';
 import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
 import { TouchRouter } from '../combat/touch-router';
+import { assistedDirection, lookEase, pickAim, type AimBox, type AimPick } from '../combat/aim-assist';
 import { authoredOuterPractice, stampOuterPractice } from './outer-practice-achievements';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
 import { LAVA_FLOOR, LAVA_TOP, SEA } from '../world/void';
@@ -77,7 +79,7 @@ import { callActive, chestAnswersCall, RootsCall } from './roots-call';
 import { offerPedestal, rollChestContents, rollChestFlask, rollChestKeyBonus } from './chest-draws';
 import { STILLNESS_TAG } from '../content/bosses/shadow';
 import { summonPool } from '../content/bosses/summons';
-import { cellOverlap, cellTaken, PLACE_NUDGE_CLEAR, PLACE_NUDGE_MAX, type CellOverlap } from './placement';
+import { cellOverlap, cellTaken, placementShift } from './placement';
 import { RecountClock, strandedIn } from './room-watchdog';
 import { HEARTH, hearthCastingStats } from '../combat/hearth';
 import { SYNERGIES } from '../content/synergies';
@@ -155,6 +157,7 @@ import { boxHits, type Body } from '../physics/voxel-collide';
 import { recoveredLoadPosition } from './load-position';
 import { buildAtlas } from '../render/atlas';
 import { ChunkRenderer, EXTERIOR_VIEW, EXTERIOR_VOID_VIEW, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
+import { trimZones } from '../world/trim-zones';
 import { TreeLandmark } from '../render/tree-landmark';
 import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, TREE_LANDMARK_FULL_NATIVE, TREE_LANDMARK_SCENIC_NEAR, treeNativeRows } from '../world/tree-landmark';
 import { OuterSightlineView } from '../render/outer-sightline-view';
@@ -175,6 +178,7 @@ import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
 import { ChalkTutorial, chalkKeepouts } from '../render/chalk';
 import { HomeDressing } from '../render/home-dressing';
+import { AllyHome } from '../render/ally-home';
 import { chalkLasts, spareBlocks, type ChalkState } from '../render/chalk-lessons';
 import { HOME_MOOD, type HomeLevel } from '../render/home-rooms';
 import { shotPanelFace, shotProjector } from '../render/light-steps';
@@ -208,7 +212,9 @@ import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { NEW_RUN_RULES, type RunRules } from '../world/new-run-rules';
 import { ascentOf, carveStairNow, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
-import { treeWakeView, wakesAtTree } from '../world/tree-wake';
+import { treeWakeView, wakesAtTree, type TreeWakeView } from '../world/tree-wake';
+import { CROWN_STORY, crownWakeView } from '../world/crown-wake';
+import { CROWN_WHERE } from './crown-welcome';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
@@ -261,7 +267,7 @@ import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder, isImaginationBeing } from '../entities/growth';
 import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, hasHeartRoom, heartFits, isLayer, landHit, stoneHalve, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { type AchievementPlace, setEcho, sfxHeart, starTheme } from '../audio/sfx';
-import { applyFov, brightnessOf, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepBrightness, stepFov, type Settings } from './settings';
+import { applyFov, brightnessOf, clampLookSpeed, FOV_DEFAULT, LOOK_SPEED_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepBrightness, stepFov, stepLookSpeed, type Settings } from './settings';
 import { brightnessMultiplier, clampBrightness, lightSourceScale } from '../render/brightness';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, hostile, type Actor, type Faction } from '../entities/actors';
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
@@ -431,6 +437,8 @@ const SPAWN_GAP = 0.45;
 const FACES: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 /** Seconds after entering a boss room until the boss counts as overcome (no bosses yet). */
 const HOLE_DELAY = 1.5;
+const LAST_HOME_SECONDS = 6;
+const LAST_HOME_LIMIT = 14;
 const BOSS_WAKE = 1.2;
 /** Seconds of the fade to black before a new run (R). The fade back waits for the world's meshes. */
 const RESTART_FADE = 0.45;
@@ -525,6 +533,8 @@ export class Game {
   /** The Graphics page's light on objects: projections, the chest, pickups, loose cubes and the hands take the rooms' light. */
   private lightObject = true;
   private pickupPreview = true;
+  private autoJumpSaved: boolean | undefined;
+  private lookSpeedNow = LOOK_SPEED_DEFAULT;
   /** The brightness in effect (-50 to +50) and the value the player saved (undefined until the bar is moved). */
   private brightnessNow = 0;
   private brightnessSaved: number | undefined;
@@ -564,6 +574,9 @@ export class Game {
   private hellReached = false;
   /** The giant tree's story the body was in last frame (for `treeStory`, emitted when it changes). */
   private treeStoryNow: string | undefined;
+  private fromCrown = false;
+  private peaceful = false;
+  private crownView: TreeWakeView | null = null;
   /** The Outer Void zone the body stood in last frame (`exteriorMapZone`), for its first-time record (COMPLETION §2). */
   private outerZoneNow: string | null = null;
   /** The sides of the player's body that touched bedrock last frame, so each side emits once when it starts (`bedrockTouches`). */
@@ -578,6 +591,7 @@ export class Game {
   private egoJournal = createEgoJournalRecorder(null);
   private egoJournalStarted = false;
   private egoQueued = false;
+  private lastHome = 0;
   private egoPreparing = false;
   private egoBase: RunSnapshot | null = null;
   private egoPhase: EgoCheckpoint | null = null;
@@ -991,6 +1005,7 @@ export class Game {
   /** The lamps and dirt of every carved room (render/room-dressing.ts, issue #502). Rebuilt at each run start. */
   private dressing?: RoomDressing;
   private home?: HomeDressing;
+  private allyHome?: AllyHome;
   private chalk?: ChalkTutorial;
   private homeForced?: HomeLevel;
   private pageStone!: PageStone;
@@ -1119,12 +1134,13 @@ export class Game {
     this.keeper = new AchievementKeeper(this.meta, this.metaStore);
     this.album = new PhotoAlbum(isolatedEgoTest ? noStore : save?.photos ?? noStore);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    if (qualityQA && !this.backdropOnly && !isolatedEgoTest) {
+    if (qualityOn && !this.backdropOnly && !isolatedEgoTest) {
       this.quality = new QualityAdapter(this.renderer, (auto, limit, percent, decor) => {
         this.hud.setQuality(auto, limit, percent, decor);
-        if (qualityDecor) this.particles?.setCosmeticRung(decor);
+        if (qualityDecor) this.particles?.setCosmeticRung(Math.max(decor, isTouchDevice() ? 1 : 0));
       },
         qualityObserve, qualityPixels, qualityDecor);
+      this.quality.policy.cosmeticFloor = isTouchDevice() ? 1 : 0;
       canvas.addEventListener('webglcontextlost', () => this.quality?.invalidate(true));
       canvas.addEventListener('webglcontextrestored', () => {
         this.quality?.restore();
@@ -1149,7 +1165,7 @@ export class Game {
     sun.position.set(0.4, 1, 0.3);
     this.scene.add(sun);
     this.particles = new Particles(this.scene, 900);
-    this.particles.setCosmeticRung(this.quality && qualityDecor ? this.quality.decor : isTouchDevice() ? 1 : 0);
+    this.particles.setCosmeticRung(Math.max(this.quality && qualityDecor ? this.quality.decor : 0, isTouchDevice() ? 1 : 0));
     this.stars = makeStars();
     this.scene.add(this.stars);
     this.debrisView = new DebrisView(this.scene, this.atlas, MAX_CUBES);
@@ -1239,6 +1255,7 @@ export class Game {
     this.album.onChange(() => { this.hud.setPhotos(this.album.cache); this.photoBoard?.show(this.album.cache); });
     this.hud.onFov = fov => this.setFov(fov);
     this.hud.onBrightness = v => this.setBrightness(v);
+    this.hud.onLookSpeed = v => this.setLookSpeed(v);
     const saved = loadSettings();
     this.quality?.initialize(saved.adaptiveQuality !== false, saved.graphicsProfile ?? 0);
     this.fovNow = applyFov(this.camera, saved.fov);
@@ -1248,6 +1265,11 @@ export class Game {
     this.lightObject = saved.objectLight;
     this.pickupPreview = saved.pickupPreview;
     this.hud.setPickupPreview(this.pickupPreview);
+    this.autoJumpSaved = saved.autoJump;
+    this.hud.setAutoJump(this.autoJump);
+    this.lookSpeedNow = clampLookSpeed(saved.lookSpeed);
+    this.input.lookScale = this.lookSpeedNow / 100;
+    this.hud.setLookSpeed(this.lookSpeedNow);
     this.brightnessSaved = saved.brightness;
     this.brightnessNow = brightnessOf(saved, isTouchDevice());
     this.lightScale = this.emissionAt(this.brightnessNow);
@@ -1289,6 +1311,7 @@ export class Game {
       return;
     }
     this.awakeningGiftPending = !keep;
+    if (this.keeper.transcended && !this.backdropOnly) this.wakeInCrown();
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
@@ -1348,7 +1371,9 @@ export class Game {
     this.keeper.debugRun = this.isolatedEgoTest;
     this.heightWatch.reset();
     this.rawBand = undefined;
-    this.surfaceReached = this.hellReached = false;
+    this.surfaceReached = this.hellReached = this.fromCrown = false;
+    this.peaceful = true;
+    this.crownView = null;
     // a resumed run regenerates from the inputs it was saved with (RUN-SAVE §6.1), never from the record as it is now
     const resume = this.resumeInputs;
     this.runMastery = sandbox ? 0 : clampLevel(resume?.mastery ?? this.debugMastery ?? achievedMastery(this.meta));
@@ -1394,6 +1419,8 @@ export class Game {
     this.tablets = new Tablets(this.dungeonRoot);
     this.home?.dispose();
     this.home = undefined;
+    this.allyHome?.dispose();
+    this.allyHome = undefined;
     this.chalk?.dispose();
     this.chalk = undefined;
     this.dressing?.dispose();
@@ -1529,6 +1556,12 @@ export class Game {
     this.elements = this.elementSim(this.world, this.rng.fork('elements').u32());
     this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
+    this.chunks.weather();
+    if (!this.sandbox) {
+      const biomes = this.dw.terrain?.biomes, { zones, bare } = trimZones({ tree: this.tree, size: this.dw, surfaceY: SURFACE_Y, landmarks: biomes?.outerLandmarks, homes: biomes?.homes });
+      this.chunks.adorn(zones, bare);
+    }
+    if (this.dressing) this.dressing.stone = this.chunks.material;
     this.roomLight?.attach(this.chunks.material, true);
     // water is not a light: it takes the rooms' shade and torches like the blocks (lava and fire keep their own glow)
     this.roomLight?.attach(this.chunks.waterMaterial);
@@ -1907,6 +1940,8 @@ export class Game {
           wormKnifeLaid: this.wormKnifeLaid, branchesAll: this.branchesAll, missileHinted: this.missileHinted, stoneGone: this.stoneGone,
           ...(this.startInputs.rootsOnboarding ? { rootsLapUnlocked: this.rootsLapUnlocked, rootsPracticeCollected: this.rootsPracticeCollected } : {}),
           ...(this.journeyTaken ? { journeyTaken: true } : {}),
+          ...(this.fromCrown ? { fromCrown: true } : {}),
+          ...(this.peaceful ? { peaceful: true } : {}),
           ...(this.marinePeace ? { marinePeace: true } : {}),
         },
         counters: {
@@ -2155,17 +2190,35 @@ export class Game {
     return { ok: true };
   }
 
-  private wakeAtTree() {
-    if (!this.tree.isGrown(0)) this.growStory(0);
-    const view = treeWakeView(this.tree, {
-      firm: (x, y, z) => this.solid(x, y, z),
-      open: (x, y, z) => !this.solid(x, y, z) && !elemDef(this.world.elemAt(x, y, z)),
-    });
-    if (!view) throw new Error('No safe ground at the foot of the tree');
+  private get wakeGround() {
+    return {
+      firm: (x: number, y: number, z: number) => this.solid(x, y, z),
+      open: (x: number, y: number, z: number) => !this.solid(x, y, z) && !elemDef(this.world.elemAt(x, y, z)),
+    };
+  }
+
+  private wakeAt(view: TreeWakeView) {
     this.teleport(...view.at);
     this.player.yaw = view.yaw;
     this.player.pitch = view.pitch;
     this.stream();
+  }
+
+  private wakeAtTree() {
+    if (!this.tree.isGrown(0)) this.growStory(0);
+    const view = treeWakeView(this.tree, this.wakeGround);
+    if (!view) throw new Error('No safe ground at the foot of the tree');
+    this.wakeAt(view);
+  }
+
+  private wakeInCrown() {
+    if (!this.tree.isGrown(CROWN_STORY)) this.growStory(CROWN_STORY);
+    const view = crownWakeView(this.tree, this.wakeGround);
+    if (!view) return;
+    this.crownView = view;
+    this.fromCrown = true;
+    this.wakeAt(view);
+    this.vigil.perch(view.at, view.yaw);
   }
 
   private wakeInClouds() {
@@ -2333,6 +2386,8 @@ export class Game {
     this.rootsLapUnlocked = f.rootsLapUnlocked ?? false;
     this.rootsPracticeCollected = f.rootsPracticeCollected ?? false;
     this.journeyTaken = f.journeyTaken ?? false;
+    this.fromCrown = f.fromCrown ?? false;
+    this.peaceful = f.peaceful ?? false;
     // Older runs predate this flag; the unique practice proves that it was already found.
     this.marinePeace = f.marinePeace ?? this.inventory.has(FREEDIVING_ID);
     this.marineAllies = new Set((l.marineAllies ?? []).filter(validMarineSlot));
@@ -2453,6 +2508,35 @@ export class Game {
     return this.roots?.variant === 'teaching' && this.startInputs.rootsHome === true && !this.roots.book.lessonDone(key) ? 'first' : 'full';
   }
 
+  private allyHere() {
+    const r = this.rooms.get(this.room), f = r && this.floors.get(r.floor);
+    const boss = r?.type === 'boss' && r.floor > FIRST_FLOOR && !this.sandbox && this.bossRooms.get(r.floor)?.defeated ? f?.boss : undefined;
+    const ally = boss ? this.enemies.list.find(e => e.alive && e.def === boss && e.faction === 'self' && this.rooms.get(e.room)?.floor === r!.floor) : undefined;
+    return ally && { r: r!, f: f!, ally };
+  }
+
+  private get lastHomeOver(): boolean {
+    return (this.egoQueued || this.egoPreparing) && ((this.allyHome?.stood ?? 0) >= LAST_HOME_SECONDS || this.lastHome >= LAST_HOME_LIMIT);
+  }
+
+  private get lastHomeHolds(): boolean {
+    return !!this.allyHere() && !(this.lastHomeOver && !this.allyHome?.state?.share);
+  }
+
+  private updateAllyHome(dt: number) {
+    const here = this.allyHere();
+    this.lastHome = here && (this.egoQueued || this.egoPreparing) ? this.lastHome + dt : 0;
+    if (!here || this.lastHomeOver) { this.allyHome?.update(dt, null); return; }
+    const { r, f, ally } = here;
+    this.allyHome ??= new AllyHome(this.dungeonRoot, this.dw, this.roomLight, this.dressing, {
+      prepare: async o => { await this.renderer.compileAsync(o, this.camera, this.scene); },
+      still: prefersReducedMotion,
+      opened: () => sfx.mend(),
+    });
+    const hole = f.hole, { x, y, z } = ally.body;
+    this.allyHome.update(dt, { room: r, boss: ally.def, hx: r.hx, hz: r.hz, doors: r.doors, from: { x, y, z }, keep: (cx, cz) => !!hole && holeContains(hole, cx, cz) });
+  }
+
   private updateHome(now = false) {
     const home = this.home, rooms = this.floors.get(FIRST_FLOOR)?.rooms;
     if (!home || !rooms) return;
@@ -2515,7 +2599,8 @@ export class Game {
         wallPanels.set(r.id, mounts);
       }
     }
-    this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels);
+    this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels, f.doors);
+    this.chunks.weather(f.rooms.filter(r => r.template === 'central-temple').map(r => ({ x0: r.x0 - 1, y0: r.y0 - 4, z0: r.z0 - 1, x1: r.x0 + r.w + 1, y1: r.y0 + r.height + 1, z1: r.z0 + r.d + 1 })));
     if (f.floor === FIRST_FLOOR && this.roots) {
       if (this.roomLight) this.roomLight.rootsMood = HOME_MOOD;
       this.home = new HomeDressing(this.dungeonRoot, this.roomLight);
@@ -5925,7 +6010,7 @@ export class Game {
       if (e.def === 'scarcity' && faction !== 'projection') this.returnPrizes(e);
       e.targetId = -1;
       const floor = this.rooms?.get(e.room)?.floor;
-      if (faction === 'self' && floor !== undefined && floor > 5 && !isMarine(e.def)) e.tags.add('shadow-visit');
+      if (faction === 'self' && floor !== undefined && floor > 5 && e.spec.kind === 'boss') e.tags.add('shadow-visit');
     }
     this.bus.emit('factionChange', { target: a.id, targetKind: a.kind, def: a.def, from, to: faction, source, ...(friendRewardRoom !== undefined ? { friendRewardRoom } : {}) });
   }
@@ -6344,6 +6429,7 @@ export class Game {
     const from = this.polarity;
     this.polarityHint.learned();
     this.polarity = from === 'positive' ? 'negative' : 'positive';
+    this.peaceful &&= this.polarity === 'positive';
     this.hud.setPolarity(this.polarity);
     this.bus.emit('polarityChange', { from, to: this.polarity });
     this.hud.toast(this.polarity === 'positive' ? 'toast.polarityPositive' : 'toast.polarityNegative');
@@ -8455,6 +8541,44 @@ export class Game {
     return hearthCastingStats(stats, true, inFire);
   }
 
+  private *aimBoxes(): Generator<AimBox> {
+    if (this.egoWorld) {
+      if (this.polarity === 'negative') for (const e of this.egoEnemies?.list ?? [])
+        if (e.alive && e.spawning <= 0 && !e.hidden && e.faction === 'projection') yield e.body;
+      const ego = this.egoEncounter?.contact;
+      if (ego) yield { x: ego.x, y: ego.y - 1.3, z: ego.z, hw: 1.8, h: 4.6 };
+      return;
+    }
+    yield* this.router.targets(this.polarity);
+    for (const e of this.enemies.list) {
+      if (!e.alive || e.spawning > 0 || e.hidden || e.tags.has('shut') || !this.meets(e, this.polarity)) continue;
+      if (this.polarity === 'negative' && e.faction !== 'projection') continue;
+      yield e.body;
+    }
+  }
+
+  private aimPick(): AimPick | null {
+    if (this.input.device === 'keyboard') return null;
+    const eye = this.player.eye;
+    const solid = this.egoWorld ? (x: number, y: number, z: number) => this.egoWorld!.solid(x, y, z) : (x: number, y: number, z: number) => this.solid(x, y, z);
+    return pickAim(eye, this.player.forward, this.aimBoxes(), to => {
+      const dx = to.x - eye.x, dy = to.y - eye.y, dz = to.z - eye.z;
+      return !raycastVoxels(solid, eye.x, eye.y, eye.z, dx, dy, dz, Math.hypot(dx, dy, dz));
+    });
+  }
+
+  private easeAim(dt: number) {
+    const inp = this.input, turn = Math.hypot(inp.lookDX, inp.lookDY) * inp.sensitivity;
+    if (inp.device === 'keyboard' || turn === 0 || dt <= 0) return;
+    const ease = lookEase(this.aimPick(), turn / dt);
+    inp.lookDX *= ease; inp.lookDY *= ease;
+  }
+
+  private castDirection(): THREE.Vector3 {
+    const { x, y, z } = assistedDirection(this.player.eye, this.player.forward, this.aimPick());
+    return new THREE.Vector3(x, y, z);
+  }
+
   private fire() {
     const p = this.player;
     if (!this.input.held('cast') || p.fireCooldown > 0 || this.hands.holding || p.muteT > 0) return;
@@ -8462,7 +8586,7 @@ export class Game {
     const ev = this.bus.emit('fire', { intent: intentFromStats(cast, this.polarity) });
     if (ev.cancelled) return;
     p.fireCooldown = 1 / cast.fireRate;
-    const dir = p.forward;
+    const dir = this.castDirection();
     const side = this.castHand();
     const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
     const from = castOrigin(p.eye, right, side, dir);
@@ -8815,6 +8939,13 @@ export class Game {
     return { x: e.x + rx * 0.3 + f.x * 0.35, y: e.y - 0.3 + f.y * 0.35, z: e.z + rz * 0.3 + f.z * 0.35 };
   }
 
+  private autoStep(x: number, y: number, z: number): boolean {
+    const id = (this.egoWorld ?? this.world).get(x, y, z);
+    if (id === AIR || mat(id).model || this.elementAt(x + 0.5, y + 1.1, z + 0.5)?.harm) return false;
+    if (this.stats.get('crush') > 0) return !Number.isFinite(mat(id).hp);
+    return !(this.player.starT > 0 && this.looseBlock(x, y, z));
+  }
+
   private tryPlace() {
     const p = this.player;
     if (!this.input.hit('place')) return;
@@ -8839,16 +8970,14 @@ export class Game {
     if (!ok) { if (tap || hit) sfx.denied(); else this.throwTop(); return; }
     // a cell another body stands in is refused like a doorway: the block would bury it (issue #301)
     if (cellTaken(this.egoEnemies?.list??[...this.actors.all()].filter(a => a.kind !== 'player'), x, y, z)) { sfx.denied(); return; }
-    // the body reaching into the cell: a quarter of a block or less is nudged out and the block goes
-    // down; deeper, the block waits in hand until the player steps clear (never thrown, never a jump)
-    // the push is worked out now but applied only once the placement goes through (an item may cancel it)
-    const over = cellOverlap(p.body, x, y, z);
-    const push: [number, number] | null = over ? this.nudgeTarget(over) : [0, 0];
-    if (over && (over.depth > PLACE_NUDGE_MAX || !push)) { sfx.denied(); return; }
+    const back = p.forward.negate();
+    const shift = placementShift((xx, yy, zz) => this.solid(xx, yy, zz), (xx, yy, zz) => !this.elementAt(xx, yy + 0.1, zz)?.harm,
+      p.body, x, y, z, back, typeof p.active === 'number' && !this.worm?.rider);
+    if (!shift) { sfx.denied(); return; }
     const top = p.active!;
     if (typeof top !== 'number') {
       this.pickups.add(isFlask(top) ? 'flask' : 'part', x + 0.5, y, z + 0.5, this.room, null, PART_DROP_DELAY, top);
-      this.nudge(push!);
+      p.shift(shift.x, shift.y, shift.z, shift.eased);
       p.takeActive();
       this.hands.placed();
       sfx.place();
@@ -8869,27 +8998,12 @@ export class Game {
       }else this.world.set(x,y,z,ev.material);
     } finally { if (sky) sky.placing = false; }
     this.debris.clearCell(x, y, z);
-    this.nudge(push!);
+    p.shift(shift.x, shift.y, shift.z, shift.eased);
     p.takeActive();
     this.bus.emit('drop', { material: top, how: 'place' });
     this.bus.emit('blockPlaced', { afterPact: this.keeper?.pact === true });
     this.hands.placed();
     sfx.place();
-  }
-
-  /** The shift that takes the player out of the cell it is placing into; null when a wall is in the way. */
-  private nudgeTarget(over: CellOverlap): [number, number] | null {
-    const b = this.player.body;
-    const push = over.depth + PLACE_NUDGE_CLEAR;
-    const dx = over.axis === 0 ? over.dir * push : 0, dz = over.axis === 2 ? over.dir * push : 0;
-    if (boxHits((xx, yy, zz) => this.solid(xx, yy, zz), b.x + dx, b.y, b.z + dz, b.hw, b.h)) return null;
-    return [dx, dz];
-  }
-
-  /** Applies a shift from nudgeTarget once the placement is certain. */
-  private nudge([dx, dz]: [number, number]) {
-    const b = this.player.body;
-    b.x += dx; b.z += dz;
   }
 
   /** The ray through a tapped pixel, as the camera sees it. */
@@ -11134,13 +11248,12 @@ export class Game {
     return [floorY(s) - 2, floorY(s) - 2 + BAND - 1];
   }
 
-  /** Dark encounters can end in friendship, but their allegiance lasts only for this visit. */
   private leaveShadowRoom(r: RoomInfo) {
     for (const e of this.enemies.list) {
-      if (!e.alive || e.room !== r.id || e.faction !== 'self' || !e.tags.delete('shadow-visit')) continue;
+      if (!e.alive || e.room !== r.id || e.faction !== 'self' || !e.tags.delete('shadow-visit') || e.spec.kind !== 'boss') continue;
       e.hp = relapseHp(e.maxHp);
       this.setFaction(e, 'projection', 'shadow');
-      if (e.spec.kind === 'boss') e.tags.add('shadow-return');
+      e.tags.add('shadow-return');
     }
   }
 
@@ -11192,7 +11305,7 @@ export class Game {
 
   /** First genuine arrival at the surface. The previous floor is context, not a route requirement. */
   private noteSurfaceArrival(raw: number) {
-    if (this.surfaceReached || !this.keeper?.live || this.keeper.debugRun || this.runDebug ||
+    if (this.surfaceReached || this.fromCrown || !this.keeper?.live || this.keeper.debugRun || this.runDebug ||
         this.meta?.readOnly || this.sandbox || this.dimension || !this.below || this.world !== this.dw) return;
     const terrain = this.dw?.terrain;
     if (!terrain) return;
@@ -11244,12 +11357,13 @@ export class Game {
     // A swimmer sinks at 1.5 blocks a second, so the landing hook (a fall over 2) never fires in the sea.
     if (this.falling && b.y <= floorY(LAST_FLOOR)) this.falling = false;
     const raw = bandOf(b.y);
+    if (raw !== SURFACE && this.fromCrown) { this.fromCrown = false; this.treeStoryNow = undefined; }
     this.noteSurfaceArrival(raw);
     this.rawBand = raw;
     // the story of the giant tree the body is in, above the surface: its canopy is the crown (ACHIEVEMENTS §1)
     if (raw === SURFACE && this.tree) {
       const story = TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].key;
-      if (story !== this.treeStoryNow) { this.treeStoryNow = story; this.bus.emit('treeStory', { story }); this.reachCrown(story); }
+      if (story !== this.treeStoryNow) { this.treeStoryNow = story; if (this.fromCrown) this.firstTime('floors', `tree.${story}`); else this.bus.emit('treeStory', { story }); this.reachCrown(story); }
     }
     const previous = this.rooms.get(this.room);
     if (previous && previous.floor > 5 && previous.floor !== band) {
@@ -11561,7 +11675,7 @@ export class Game {
       }
       return;
     }
-    if (!st.defeated || st.open) return;
+    if (!st.defeated || st.open || (k === LAST_FLOOR && this.egoQueued)) return;
     if (k === FIRST_FLOOR && this.startInputs?.rootsOnboarding && !this.rootsPracticeCollected) return;
     const hole = f.hole;
     st.t -= dt;
@@ -11715,8 +11829,20 @@ export class Game {
     this.saveGraphics(this.fovNow);
   }
 
+  private get autoJump() { return this.autoJumpSaved ?? isTouchDevice(); }
+
+  private setLookSpeed(v: number) {
+    const value = clampLookSpeed(v);
+    if (value === this.lookSpeedNow) return;
+    sfx3.fov(value > this.lookSpeedNow);
+    this.lookSpeedNow = value;
+    this.input.lookScale = value / 100;
+    this.hud.setLookSpeed(value);
+    this.saveGraphics(this.fovNow);
+  }
+
   private saveGraphics(fov: number) {
-    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, pickupPreview: this.pickupPreview, brightness: this.brightnessSaved };
+    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, pickupPreview: this.pickupPreview, brightness: this.brightnessSaved, autoJump: this.autoJumpSaved, lookSpeed: this.lookSpeedNow };
     if (this.quality) {
       record.adaptiveQuality = this.quality.policy.auto;
       record.graphicsProfile = this.quality.policy.ceiling;
@@ -12127,6 +12253,7 @@ export class Game {
     if (below) {
       this.stream(!this.backdropOnly && exterior && treeDistance <= TREE_LANDMARK_APPROACH);
       this.chunks.streamOuter(p.eye.x, p.eye.z, terrainRadius, open || !!terrain?.nearEdge(e.x, e.z, terrainRadius));
+      this.chunks.trimAround(p.eye, this.quality?.decor);
     } else this.sky!.stream(p.eye);
     if (!this.backdropOnly) this.chunks.update();
     if (exterior && treeDistance <= TREE_LANDMARK_FAR + 70 && !this.treeLandmark) {
@@ -12168,7 +12295,7 @@ export class Game {
     // camera with a little walking bob and explosion shake
     const bob = Math.sin(p.walkPhase * 3.2) * 0.035;
     const sh = this.backdropOnly ? 0 : this.hud.shakeAmount();
-    this.camera.position.set(e.x + fx.spread(sh / 2), e.y + bob + fx.spread(sh / 2), e.z + fx.spread(sh / 2));
+    this.camera.position.set(e.x + fx.spread(sh / 2), e.y + bob + fx.spread(sh / 2), e.z + fx.spread(sh / 2)).add(p.viewShift);
     this.camera.rotation.set(rite ? rite.pitch : p.pitch, rite ? rite.yaw : p.yaw, 0, 'YXZ');
 
     if (exterior && terrain?.biomes.outerLandmarks && treeDistance >= OUTER_SIGHTLINE_START && !rite) {
@@ -12239,11 +12366,13 @@ export class Game {
         q.visual += submitAt - lightsAt;
       }
       this.renderer.clear();
+      adornments.begin();
       this.renderer.render(this.scene, this.camera);
       if (q) {
         worldFrame = this.renderer.info.render.frame;
         q.draws = this.renderer.info.render.calls;
         q.triangles = this.renderer.info.render.triangles;
+        q.observeAdornments(adornments.load(below ? this.dressing?.load : undefined), adornments.draws, adornments.triangles);
       }
       this.renderer.clearDepth();
       if (!this.photo && !rite && !this.dream && !this.morning && !this.deityVictory) this.renderer.render(this.hands.scene, this.hands.camera);
@@ -12394,6 +12523,8 @@ export class Game {
     this.iceGuardsView?.update(below ? this.iceGuards : null, b);
     const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
     this.checkRope();
+    this.player.autoJump = this.autoJump;
+    this.easeAim(dt);
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air, source) => {
         // seated on a tame head the jump is the worm's (#648): it lifts its head or, held, steps off (wormAfter)
@@ -12425,6 +12556,7 @@ export class Game {
       bump: speed => this.headBump(speed),
       ledgeCatch: () => sfx.land(2.5),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
+      autoStep: (x, y, z) => this.autoStep(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing, dune: phasing ? undefined : this.desertDune(solid) } :
       { minJump: 1, air: skyAir ?? undefined, phased: phasing, dune: cloudDune });
     if (bossCurrentEligible && !this.player.dead) this.noteBossCurrentArrival(feet0);
@@ -12503,8 +12635,9 @@ export class Game {
     this.bus.flush();
     this.notePhotoPlace();
     if (below) {
-      this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
+      this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body, this.quality?.decor);
       this.home?.update(dt);
+      this.updateAllyHome(dt);
       this.chalk?.update(dt, this.chalkState());
       this.trackPlace(dt);
       this.updateLoop(dt);
@@ -12647,6 +12780,7 @@ export class Game {
     return { ...base, egoJournal:this.egoJournalPart(), player: { ...basePlayer, hp:p.hp, bombs:p.bombs, blood:p.blood ? {t:p.blood.t} : null,
       layers:p.layers.map(l=>({...l})), hand:p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot:p.activeSlot, polarity:this.polarity,
       ...this.affirmationCooldownPart() },
+      story: { ...base.story, flags: { ...base.story.flags, peaceful: this.peaceful } },
       header: { ...base.header, savedAt: now, floor: 10 }, ego: checkpoint };
 
   }
@@ -12682,6 +12816,7 @@ export class Game {
   private prepareEgo() {
     if (!this.egoQueued || this.egoPreparing || this.backdropOnly) return;
     if (!this.egoGateReady || this.depth !== LAST_FLOOR) { this.egoQueued = false; return; }
+    if (this.lastHomeHolds) return;
     const base = this.snapshot();
     if (!base) return; // Finish ordinary boss resolution before committing the one-way checkpoint.
     this.egoBase = base; this.egoPhase = {version:1,phase:'collapse'};
@@ -12997,11 +13132,14 @@ export class Game {
         if(inp.hit('polarity')) this.togglePolarity();
         const previous={x:b.x,y:b.y+b.h*.5,z:b.z}, wasGround=b.onGround;
         this.breakFx=this.breakSfx=0;
+        this.player.autoJump=this.autoJump;
+        this.easeAim(dt);
         this.player.update(dt,inp,this.stats.all,(x,y,z)=>this.egoWorld!.solid(x,y,z),{
           jump:v=>{sfx.jump(false);return v;},
           land:(fall,x,y,z)=>this.withEgoBlocks(()=>{sfx.land(fall);this.bus.emit('land',{fallSpeed:fall,cause:'fall',x,y,z,acted:new Set<string>()});}),
           bump:()=>0,
           dashBreak:(x,y,z)=>this.egoDashBreak(x,y,z),
+          autoStep:(x,y,z)=>this.autoStep(x,y,z),
         },this.bodyMedium(b,this.player.eyeHeight));
         if (this.footstepPace.update(dt, b.x - previous.x, b.z - previous.z,
           wasGround && b.onGround && !this.player.dead && !this.player.ghost && !this.player.flying && !this.player.carried &&
@@ -13114,7 +13252,7 @@ export class Game {
       }
       if(encounter.phase==='sun'){ this.egoPhase={version:1,phase:'sun'};this.runSave?.saveNow(this);this.finishEgo();return true; }
     }
-    this.camera.position.copy(this.player.eye);
+    this.camera.position.copy(this.player.eye).add(this.player.viewShift);
     if(this.egoRuntime && (posture==='dialogue' || posture==='release')){
       const f=this.egoEncounter!.contact;
       const side=globalThis.matchMedia?.('(max-height: 490px) and (orientation: landscape)').matches;
@@ -13244,7 +13382,7 @@ export class Game {
 
   private castEgo() {
     this.egoShot=1/Math.max(.5,this.stats.get('fireRate'));
-    const dir=this.player.forward, right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
+    const dir=this.castDirection(), right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
     const from=castOrigin(this.player.eye,right,this.castHand(),dir);
     const ev=this.withEgoBlocks(()=>this.bus.emit('fire',{intent:intentFromStats(this.stats.all,'negative')}));
     if(ev.cancelled)return;
@@ -13309,7 +13447,7 @@ export class Game {
     // Snapshot the profile before this arrival can grant Turned to Light, floors or completion.
     const platinum = this.journalAuthentic() && this.keeper.platinumReady;
     const firstAwakening = !this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
-    this.bus.emit('illumination', { friends: this.allies.total, ...(platinum ? { platinum: true } : {}) });
+    this.bus.emit('illumination', { friends: this.allies.total, ...(platinum ? { platinum: true } : {}), ...(this.peaceful ? { peaceful: true } : {}) });
     if(this.journalAuthentic()){this.egoJournal.finish(this.egoGodsVisual?'ego':'sun');this.egoJournal.flush();}
     this.input.modal = true;
     this.input.unlockFor();
@@ -13324,7 +13462,7 @@ export class Game {
   }
 
   enableDream(): Promise<void> {
-    this.dream = new DreamIntro(this.atlas, this.brightnessNow, prefersReducedMotion(), () => { this.hud.keysTaken = false; });
+    this.dream = new DreamIntro(this.atlas, this.brightnessNow, prefersReducedMotion(), () => { this.hud.keysTaken = false; }, this.crownView !== null);
     this.hud.keysTaken = true;
     this.dressHome('first');
     return new Promise(resolve => { this.dreamOver = resolve; });
@@ -13341,13 +13479,13 @@ export class Game {
     const inp = this.input, dream = this.dream;
     if (!dream) return false;
     if (inp.padPress) dream.press();
-    const ready = !this.chunks.busy && !this.wallsLoading;
+    const ready = !(dream.crown ? this.chunks.blocksBusy : this.chunks.busy) && !this.wallsLoading;
     if (!dream.skipped) {
       const gone = dream.step(realDt, ready, !inp.portrait);
       if (this.vigil.walking) this.vigil.step(gone);
       else {
         this.vigil.dawn(gone, dream.now.wake);
-        if (dream.walkDue && !dream.done && !this.vigil.guide({ say: line => dream.say(line), hush: () => dream.hush(), done: () => { dream.done = true; } })) dream.done = true;
+        if (dream.walkDue && !dream.done && !this.vigil.guide({ say: line => dream.say(line), hush: () => dream.hush(), done: () => { dream.done = true; if (dream.crown) this.keeper.recordCrownWelcome(); } }, this.keeper.crownWelcomed)) dream.done = true;
       }
     }
     if (dream.skipped || dream.done) {
@@ -13389,14 +13527,16 @@ export class Game {
     if (this.backdropOnly) return;
     const awake = this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
     this.hud.menu.awake = awake;
+    this.hud.menu.question = this.keeper.transcended ? CROWN_WHERE : 'presence.vigil.walk.where';
     const on = awake && !this.hud.menu.started && !this.dream && !this.sandbox && this.below;
     if (!on && !this.menuLight?.group.visible) return;
     if (!this.menuLight) {
       this.menuLight = new MenuLight(prefersReducedMotion());
       this.dungeonRoot.add(this.menuLight.group);
     }
-    const spawn = this.floors.get(FIRST_FLOOR)?.spawn;
-    if (on && spawn) this.menuLight.place(spawn[0], spawn[1], spawn[2] + MENU_LIGHT_AHEAD);
+    const crown = this.crownView, spawn = this.floors.get(FIRST_FLOOR)?.spawn;
+    if (on && crown) this.menuLight.place(crown.at[0] - Math.sin(crown.yaw) * MENU_LIGHT_AHEAD, crown.at[1], crown.at[2] - Math.cos(crown.yaw) * MENU_LIGHT_AHEAD, crown.yaw + Math.PI);
+    else if (on && spawn) this.menuLight.place(spawn[0], spawn[1], spawn[2] + MENU_LIGHT_AHEAD);
     this.menuLight.update(dt, on && !!spawn);
   }
 
@@ -13601,9 +13741,15 @@ export class Game {
     else if (act === 'map-zoom-out' || act === 'map-zoom-in') this.hud.stepMapZoom(act === 'map-zoom-in' ? 1 : -1);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
     else if (act === 'bright-down' || act === 'bright-up') this.setBrightness(stepBrightness(this.brightnessNow, act === 'bright-up' ? 1 : -1));
+    else if (act === 'look-down' || act === 'look-up') this.setLookSpeed(stepLookSpeed(this.lookSpeedNow, act === 'look-up' ? 1 : -1));
     else if (act === 'pickup-preview') {
       this.pickupPreview = !this.pickupPreview;
       this.hud.setPickupPreview(this.pickupPreview);
+      this.saveGraphics(this.fovNow);
+    }
+    else if (act === 'auto-jump') {
+      this.autoJumpSaved = !this.autoJump;
+      this.hud.setAutoJump(this.autoJump);
       this.saveGraphics(this.fovNow);
     }
     else if (this.quality && (act === 'quality-auto' || act === 'quality-profile')) {

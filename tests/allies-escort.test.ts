@@ -406,9 +406,24 @@ describe('criterion 6: allies come through the door with the player', () => {
     expect(r.en.list.filter(e => e.room === 1).length).toBe(3);
   });
 
-  it('on a settled floor nobody comes through', () => {
-    const { near, far } = crossing(true);
-    expect([...near, far].every(t => t === Infinity)).toBe(true);
+  it('on a settled floor they come through too, then stand and face the player', () => {
+    const { near, far, r, all } = crossing(true);
+    expect(Math.min(...near)).toBeLessThanOrEqual(MAX_CROSS_TICKS);
+    for (const t of [...near, far]) expect(t).toBeLessThanOrEqual(MAX_LATE_CROSS_TICKS);
+    for (let i = 0; i < 120; i++) r.tick();
+    const at = all.map(e => ({ x: e.body.x, z: e.body.z }));
+    for (let i = 0; i < SETTLE_TICKS; i++) r.tick();
+    all.forEach((e, i) => expect(Math.hypot(e.body.x - at[i].x, e.body.z - at[i].z)).toBeLessThan(0.05));
+  });
+
+  it('on a settled floor its boss stays in its room', () => {
+    const r = rig({ solid: wall, rooms: [A, B], px: 15.5, pz: 3.5 }, true);
+    r.state.settled = true;
+    const boss = r.add({ ...ENEMY_BY_ID.get('doubt')!, kind: 'boss' }, 10.5, 0, 3.5, 'self');
+    r.player.room = 1;
+    r.en.crossDoor(0, 1);
+    for (let i = 0; i < MAX_LATE_CROSS_TICKS; i++) r.tick();
+    expect(boss.room).toBe(0);
   });
 
   it('entrySpot sets a body down inside the door, on the floor, clear of the player and of the bounds', () => {
@@ -552,6 +567,23 @@ describe('criterion 8: following allies keep their spacing and do not fall', () 
 });
 
 describe('criterion 9: after the floor boss, allies stand still and face the player', () => {
+  it('on a settled floor an ally still fights a hostile in its room, and stands again once it is gone', () => {
+    const r = rig({ px: 6.5, pz: 5.5 }, true);
+    r.state.settled = true;
+    const e = r.add('spark', 2.5, 0, 2.5, 'self');
+    const h = r.add('doubt', 10.5, 0, 2.5, 'projection');
+    h.frozen = 1e9;
+    const from = centres(e.body, h.body);
+    for (let i = 0; i < 240; i++) r.tick();
+    expect(e.targetId).toBe(h.id);
+    expect(centres(e.body, h.body)).toBeLessThan(from - 1);
+    h.alive = false;
+    for (let i = 0; i < 60; i++) r.tick();
+    const at = { x: e.body.x, z: e.body.z };
+    for (let i = 0; i < SETTLE_TICKS; i++) r.tick();
+    expect(Math.hypot(e.body.x - at.x, e.body.z - at.z)).toBeLessThan(0.05);
+  });
+
   it('on a settled floor an ally keeps its place and turns to the player as it walks away', () => {
     const r = rig({ px: 6.5, pz: 3.5, walk: [0, -1], until: 0.5 }, true);
     const e = ally(r, 2.5, 3.5);

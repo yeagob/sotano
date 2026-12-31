@@ -79,6 +79,31 @@ What a stair asks below its gap:
 
 The climb is met in every run on the way to the crown. It adds no room, no projection and no boss. What #328 still leaves open is in [TREE-CORE](../../../not-built/levels/TREE-CORE.md).
 
+## A peaceful way up (#1441)
+
+Owner, 31 Dec 2026: the rule that there is always [a way that breaks no block](../rooms/README.md#a-peaceful-way-to-the-boss) also covers the trunk. In new runs every flight can be climbed with the base body, with nothing broken, nothing placed and no practice.
+
+- **Gaps.** Each missing step of the [current stairs](../../../not-built/levels/STAGED-STAIRS.md) keeps one block of living wood on the line you walk: one foothold in the rings, two in the galleries and two in the hollows. You hop from one to the next. The rest of the step is still missing.
+- **Earth.** The plug over step 6 of the hollows fills only the inner side of the stair. Its outer edge, two blocks wide, is open.
+- **What stays.** The repairs and the earth to dig are there for whoever wants a wide stair. The waterfall, the broken treads and the leaps do not change.
+- **Runs in progress.** New runs record `inputs.treeLayout.peacefulStairs`. A run saved without it keeps its stairs, so the generation does not rise.
+
+## The climb by jumps (#1449)
+
+Owner, 31 Dec 2026: the climb never asks to break a block, but the stairs are more broken and ask for more platforming. New runs use `PARKOUR_WORKS` in place of the gaps and works above. In a run of **footholds**, each step is one block of living wood; they alternate between the inner and the outer side of the stair, one block up at each hop.
+
+| Flight | Step by step | Broken steps, before and now |
+|---|---|---|
+| roots | half tread 4, footholds 7 and 8, half tread 11, footholds 14 to 16, leap 19 | 3, 8 |
+| rings | half tread 3, footholds 5 to 7, leap 10, footholds 12 to 15, leap 18 | 4, 10 |
+| galleries | the waterfall over 2 to 8, leap 11, footholds 13 to 17, foothold 19 | 10, 14 |
+| hollows | leap 3, earth on 6 with its outer edge open, footholds 8 to 10, leap 12, footholds 14 to 19 | 7, 12 |
+
+- **Rest.** There is at least one whole step between two works, and at both ends of a flight.
+- **Loose thumbs.** The test body also climbs with the stick at three quarters, and jumping early or late. No hop is longer than 2.85 blocks between centres.
+- **A fall** does no damage. You land on the turn below or on the floor of the same hall, and climb again from there.
+- **Runs in progress.** New runs record `inputs.treeLayout.parkourStairs`. A run saved without it keeps its stairs, so the generation does not rise.
+
 ## Knots
 
 The wall of each trunk story has knots at heights three to six: small gaps in the bark, placed at random per run.

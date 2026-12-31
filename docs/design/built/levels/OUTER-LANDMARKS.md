@@ -35,3 +35,38 @@ Eight of the ten Presences have their home in these four places, two in each; th
 New harbours (G56+) distribute rays between six paired reefs and giant sharks between five distinct nearshore/offshore patrol lanes. Proximity activates only nearby fish. Older world versions retain their original roster and all old reef home IDs. Wild fish use the same midpoint release/conversion bar as projections; Wu Wei befriends the entire sea. See [Exterior creatures](../encounters/EXTERIOR-CREATURES.md) for ecology and persistence.
 
 **Mountain visibility (#1344).** The summit temple remains legible throughout the handoff from distant silhouette to the real streamed voxel castle. Ready native rows and columns own the picture; the distant shape never paints over them. The summit haze is shared locally, so the real structure does not disappear behind a fully fogged surface in the middle of the approach. This is presentation only: the terrain, blocks, paths, rewards, seeds and save format are unchanged.
+
+### Decorated castles (#1439)
+
+The four landmarks and the [giant tree](giant-tree/BARK.md#ivy-burls-and-growth) wear details that are only drawn. Generation, collisions, routes, saves and seeds do not change, so no way in or up can close.
+
+| Place | What it wears |
+|---|---|
+| Diamond castle | broken cornices, corner stones, carved arches, rows of verdigris studs, frames round the dark glass, banners high on the walls, sand drifts, tin-coloured crystals and chips |
+| Ice temple | snow on ledges and battlements, icicles, ice crystals, snow drifts, cornices |
+| Mountain temple | ivy, moss and small flowers, snow on the open edges, slate banners, cornices, corner stones, fallen chips |
+| Harbour | bunting under the eaves, ropes along the decks, nets on the posts, ivy on the walls |
+
+- **Themes** are data in `src/content/landmark-trims.ts`: which materials each detail sits on, how often, and its three palette tones.
+- **Placement** reads the world position, the run's blocks and one neighbour in each direction, so a chunk always looks the same and needs nothing saved. `src/world/trim-zones.ts` gives the boxes. The homes of the Presences are left bare.
+- **Cost**: the details are part of each chunk's own mesh and texture, so they add no draw call. Past 56 blocks only the blocks are drawn. From the same 22 spots (seed 4EAAAZGP), before and after: the heaviest view goes from 568,000 to 675,000 triangles on a computer and from 592,000 to 691,000 at phone size, and the lighter halls and walls, all below 485,000 now, gain between half as many and three times as many. Not measured on a real phone.
+- **Rules**: nothing glows, blinks or looks like a key, a door or a step; banners start 22 blocks up in the desert so that none reads as a door.
+
+### Castle interiors (#1444)
+
+The chambers inside the four landmarks are furnished, also only as drawing. Each chamber of the plan draws one character from four, always the same for a seed's castle, so neighbouring chambers differ.
+
+| Place | Characters of its chambers |
+|---|---|
+| Diamond castle | scroll room, armoury, sun shrine with a floor mosaic, store of amphorae; hanging censers |
+| Ice temple | ice organ, frozen library, frost shrine, hall of mirrors |
+| Mountain temple | scriptorium, stone-circle chapel, herb room, chamber of small flags; the oculus stays bare |
+| Harbour houses | each house shows its trade: nets and oars, tools, crockery, seed jars, with drying fish, garlic or leaves under the ridge |
+
+- **Wall pieces** hang from about one block up, reach out a third of a block at most, and appear only on the walls of a chamber, never on furniture or steps. Floors carry flat rugs, mats and mosaics. Corners may hold pots, candles that are not lit, crates or crystals.
+- **Nothing has collision.** Every passage, chest, altar and station stays as it was, and the homes of the Presences stay bare.
+- **Cost**: no more draw calls. The pieces are drawn within 26 blocks only. In 12 chambers (seed 4EAAAZGP) the views gain between 1 and 39 % more triangles, and none passes 570,000.
+
+Pieces and chambers are data in `src/content/hall-pieces.ts`; `hallOf` in `src/world/trim-zones.ts` gives each hall its grid.
+
+Code: `src/content/landmark-trims.ts`, `src/world/trims.ts`, `src/world/trim-zones.ts`, `src/content/tile-variants.ts`, `src/render/tile-variants.ts`, `src/render/chunks.ts`.

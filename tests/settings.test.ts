@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import {
-  applyFov, brightnessOf, clampFov, defaultBrightness, FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, loadSettings, saveSettings,
+  applyFov, brightnessOf, clampFov, clampLookSpeed, defaultBrightness, FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, loadSettings, saveSettings,
   settingsStore, stepBrightness, stepFov, type Settings,
 } from '../src/game/settings';
 import { BRIGHTNESS_MAX, BRIGHTNESS_MIN } from '../src/render/brightness';
@@ -142,12 +142,12 @@ describe('adaptive graphics preferences', () => {
   });
 
   async function qaSettings() {
-    vi.stubGlobal('location', { search: '?test&quality=qa' });
+    vi.stubGlobal('location', { search: '' });
     vi.resetModules();
     return import('../src/game/settings');
   }
 
-  it('defaults to Auto and Full only in QA and migrates old records without a write', async () => {
+  it('defaults to Auto and Full in the browser and migrates old records without a write', async () => {
     const qa = await qaSettings();
     for (const raw of [null, JSON.stringify({ v: 1, fov: 85 })]) {
       const store = memory(raw);
@@ -157,7 +157,7 @@ describe('adaptive graphics preferences', () => {
     }
   });
 
-  it('preserves manual quality and absent brightness across unrelated edits inside and outside QA', async () => {
+  it('preserves manual quality and absent brightness across unrelated edits with the controller on and off', async () => {
     const qa = await qaSettings();
     const store = memory();
     for (const graphicsProfile of [0, 1, 2, 3]) {
@@ -313,4 +313,25 @@ it('keeps pickup previews enabled for old settings and preserves an explicit opt
   saveSettings({ ...loadSettings(store), pickupPreview: false }, store);
   expect(loadSettings(store)).toMatchObject({ fov: 80, pickupPreview: false });
   expect(loadSettings(memory(JSON.stringify({ v: 1, pickupPreview: 'false' }))).pickupPreview).toBe(true);
+});
+
+it('keeps the auto-jump unset until the player chooses, so each device has its own default', () => {
+  const store = memory();
+  expect(loadSettings(store).autoJump).toBeUndefined();
+  saveSettings(loadSettings(store), store);
+  expect(JSON.parse(store.value!)).not.toHaveProperty('autoJump');
+  for (const autoJump of [false, true]) {
+    saveSettings({ ...loadSettings(store), autoJump }, store);
+    expect(loadSettings(store).autoJump).toBe(autoJump);
+  }
+  expect(loadSettings(memory(JSON.stringify({ v: 1, autoJump: 'yes' }))).autoJump).toBeUndefined();
+});
+
+it('keeps the look sensitivity, clamped and on its step, and leaves older records at the default', () => {
+  const store = memory();
+  expect(clampLookSpeed(loadSettings(store).lookSpeed)).toBe(100);
+  saveSettings({ ...loadSettings(store), lookSpeed: 134 }, store);
+  expect(loadSettings(store).lookSpeed).toBe(130);
+  expect(loadSettings(memory(JSON.stringify({ v: 1, lookSpeed: 999 }))).lookSpeed).toBe(200);
+  expect(loadSettings(memory(JSON.stringify({ v: 1, lookSpeed: 'fast' }))).lookSpeed).toBeUndefined();
 });

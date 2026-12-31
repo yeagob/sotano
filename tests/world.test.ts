@@ -358,19 +358,6 @@ describe('the giant tree takes only whole story numbers', () => {
 });
 
 describe('rooms you build your way through', () => {
-  it('on every floor at least half of the rooms that fight need building (by weight)', async () => {
-    const { needsBuilding } = await import('../src/content/rooms');
-    for (let f = 0; f <= LAST_FLOOR; f++) {
-      let all = 0, build = 0;
-      for (const t of ROOM_TEMPLATES) {
-        if (!t.types.includes('normal') && !t.types.includes('path')) continue;
-        if (t.floors && (f < t.floors[0] || f > t.floors[1])) continue;
-        all += t.weight ?? 1;
-        if (needsBuilding(t)) build += t.weight ?? 1;
-      }
-      expect(build / all, `floor ${f}`).toBeGreaterThanOrEqual(0.5);
-    }
-  });
   it('the walk check sees what a wall, a trench and a gap do', async () => {
     const { needsBuilding } = await import('../src/content/rooms');
     const room = (rows: string[]) => ({ id: 't', types: ['normal' as const], rows });
@@ -465,9 +452,9 @@ describe('silence, the ice and the tree (L4, L5)', () => {
     const { treadMissing, stairWorks, PLUG } = await import('../src/world/tree');
     TREE_STORIES.forEach((_, i) => {
       if (i === TREE_STORIES.length - 1) return;
-      const plugs = stairWorks(i).filter(k => k.kind === 'plug');
+      const plugs = stairWorks(i, 'parkour').filter(k => k.kind === 'plug');
       for (const [x, y, z, j, f] of t.stairCells(i)) {
-        if (treadMissing(i, j, f)) w.data[w.idx(x, y, z)] = MAT.log;
+        if (treadMissing(i, j, f, 'parkour')) w.data[w.idx(x, y, z)] = MAT.log;
         if (plugs.some(k => j >= k.from && j <= k.to)) for (let h = 1; h <= 3; h++) if (w.get(x, y + h, z) === PLUG) w.data[w.idx(x, y + h, z)] = AIR;
       }
     });
