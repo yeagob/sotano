@@ -6,7 +6,7 @@ Built (#1285). The owner approved the storyboard, the timing, the mother's voice
 
 ## 1. The brief
 
-First person, lying in a bed, looking up. A maternal voice says "Good night". Two blinks, the eyes close, and the dream begins. The night light wakes as [Morpheus](../presences/VIGIL.md) and shows the home, up to the way down. The menu then asks where to continue the dream. The original song plays under it. It has voices and subtitles in every shipped language, appears each time the page loads, just before the menu, and any key, controller button or touch skips it at once. It never interferes with Continue or the saves.
+First person, lying in a bed, looking up. A maternal voice says "Good night". Two blinks, the eyes close, and the dream begins. The night light wakes as [Morpheus](../presences/VIGIL.md) and shows the home, up to the way down. The menu then asks where to continue the dream. The original song plays under it. It has voices and subtitles in every shipped language, appears each time the page loads, just before the menu, and any key, controller button or touch skips it once the bedroom door has closed. It never interferes with Continue or the saves.
 
 ## 2. The storyboard
 
@@ -27,8 +27,8 @@ The picture lasts about 64 s: 16.7 s in the bed and the crossing, and a walk of 
 | 13.33 to 16.00 | The start room, the menu's backdrop, appears round the flame | |
 | 14.90 to 18.10 | Morpheus lands on its stump and wakes, face to face | |
 | 18.30 | The guided walk starts: the living room, the meditation room, the ring, the way down | Eight lines of the guide, with at least 0.7 s of silence between them ([texts](DREAM-OF-AWAKENING.md)) |
-| 55.30 to 56.80 | The guide goes down the hole and is gone (owner, 2026-12-28). The view turns back alone | |
-| About 64 | The view is back at the start position. The menu appears. The guide does not come back in play | "¿Y ahora por dónde quieres continuar este sueño?" / "And now, where do you want to continue this dream?" |
+| 55.30 to 56.80 | The guide fades at the threshold; on an older open threshold it goes down the hole. The view turns back alone | |
+| About 64 | The view is back at the start position. The menu appears. The guide comes back once, only after the profile’s first successful toll payment | "¿Y ahora por dónde quieres continuar este sueño?" / "And now, where do you want to continue this dream?" |
 
 The night light of the bedroom is already Morpheus, small on a shelf. The doors are out of the way during the walk, and closed again in play. The question also stays under the menu's title whenever the menu opens. New Game and Continue start without the cinematic. The whole walk shows the home of the first lap, with its chalk and little decoration, whatever the run (owner, 2026-12-28; `Game.dressHome('first')`). The menu gives the home back to the level of the run.
 
@@ -45,7 +45,7 @@ Every time the page loads, before the menu. Never on New Game, Continue, a new r
 Browsers may block sound until the player presses something. The game tries first:
 
 - If the browser allows sound, the eyes open by themselves.
-- If not, the screen stays dark, as with closed eyes, with a button framed by roots, "Comenzar" / "Start" (owner, 2026-12-28), and a speaker under it. The speaker turns the music and the effects on and off, the same two switches as the menu. It is the only other place to press: anywhere else, any key or any controller button opens the eyes, with sound. The next press skips.
+- If not, the screen stays dark, as with closed eyes, with a button framed by roots, "Comenzar" / "Start" (owner, 2026-12-28), and a speaker under it. The speaker turns the music and the effects on and off, the same two switches as the menu. It is the only other place to press: anywhere else, any key or any controller button opens the eyes, with sound. Presses before the bedroom door closes are ignored for skipping.
 - If the sound does not come within 2 s of the press, the picture plays without it.
 
 The sandbox, a sky debug start and the Ego scratch have none. An automated browser (`navigator.webdriver`) has none either, so captures reach the menu; `?dream` turns it on there. A release's news opens after it.
@@ -67,8 +67,8 @@ The first version lasts 24 s after the crossing and the later one 16.8 s. The fi
 
 ## 5. Skipping and safety
 
-- Any key, mouse button, controller button or touch ends it in the same frame. The press that skips does nothing else, even if it is held: the menu does not take it.
-- A small line says how to skip, in the words of the device in use, for the first 3 s.
+- From the closed-door frame (6.67 s), any key, mouse button, controller button or touch ends it in the same frame. Earlier presses cannot skip. The press that skips does nothing else, even if it is held: the menu does not take it.
+- A small line says how to skip, in the words of the device in use, only once the door is shut, until the cinematic ends.
 - The screen does not dim or lock while it is open (`src/game/screen-awake.ts`, the browser's Screen Wake Lock). A browser without it, or a phone in battery saver that refuses it, dims as usual.
 - The cinematic reads the game and writes nothing. The saved run, Continue and the run behind the menu are as they were.
 - If a voice or the song is not loaded, the picture plays without it. If the world is not built when the eyes close, the dark holds for up to 6 s.

@@ -221,6 +221,15 @@ export class AchievementKeeper {
     this.save();
   }
 
+  firstTollLesson(): boolean {
+    if (!this.live || this.debugRun || this.record.readOnly || this.record.tollLessonSeen) return false;
+    const stored = loadMeta(this.store);
+    if (stored.readOnly || stored.tollLessonSeen) return false;
+    this.record.tollLessonSeen = true;
+    this.save();
+    return true;
+  }
+
   private save(): void {
     const merged = saveMeta(this.record, this.store);
     if (merged) adoptMeta(this.record, merged);

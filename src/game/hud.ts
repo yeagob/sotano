@@ -2323,9 +2323,13 @@ export class Hud {
     this.moveCursor(this.selected);
   }
 
-  closeToll(g: Game) {
+  closeToll(g: Game, resume = true) {
     this.tollOpen = false;
     this.tollEl.classList.remove('show');
+    if (resume) this.resumeAfterToll(g);
+  }
+
+  private resumeAfterToll(g: Game) {
     g.input.modal = false;
     if (g.input.device === 'keyboard') { g.input.release(); g.input.lock(); }
     else g.input.resume();
@@ -2356,7 +2360,11 @@ export class Hud {
     if (id === 'close') { this.closeToll(g); return; }
     if (id === 'pay') {
       if (this.tollPicked.size !== toll.count) this.toast('toll.need', { n: toll.count });
-      else if (g.payToll(this.tollFloor, [...this.tollPicked])) { this.closeToll(g); return; }
+      else if (g.payToll(this.tollFloor, [...this.tollPicked])) {
+        this.closeToll(g, false);
+        if (!g.presentTollLesson(() => this.resumeAfterToll(g))) this.resumeAfterToll(g);
+        return;
+      }
       else this.toast('toll.cannot');
       this.renderToll(g);
       return;

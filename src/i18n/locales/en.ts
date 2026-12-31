@@ -655,6 +655,8 @@ const messages = {
   'presence.vigil.walk.down': 'But the way is down, into the subconscious and deeper into your dream.',
   'presence.vigil.walk.hole': 'Here is the hole. It opens before you.',
   'presence.vigil.walk.practices': 'Remember to cultivate the practices of the way. They will make you stronger each time.',
+  'presence.vigil.toll.name': 'Morpheus',
+  'presence.vigil.toll.line': 'To go deeper into the layers of the unconscious and the world of dreams, you must leave something behind so something new can come.',
   'presence.vigil.walk.where': 'And now, where do you want to continue this dream?',
   'presence.vigil.walk.crownReal': 'You have awakened. Now you live in the real world.',
   'presence.vigil.walk.crownHello': 'Welcome to the crown.',

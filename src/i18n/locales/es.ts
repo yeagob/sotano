@@ -625,6 +625,8 @@ export const ES: Catalog = {
     'presence.vigil.walk.down': 'Pero el camino es hacia abajo, para adentrarte en el subconsciente y profundizar en tu sueño.',
     'presence.vigil.walk.hole': 'Aquí está el agujero. Se abre ante ti.',
     'presence.vigil.walk.practices': 'No te olvides de cultivar las prácticas del camino. Te harán más fuerte cada vez.',
+    'presence.vigil.toll.name': 'Morfeo',
+    'presence.vigil.toll.line': 'Para profundizar en las capas del inconsciente y adentrarte en el mundo de los sueños, debes dejar algo atrás para que algo nuevo pueda llegar.',
     'presence.vigil.walk.where': '¿Y ahora por dónde quieres continuar este sueño?',
     'presence.vigil.walk.crownReal': 'Has despertado. Ya habitas el mundo real.',
     'presence.vigil.walk.crownHello': 'Te doy la bienvenida a la copa.',

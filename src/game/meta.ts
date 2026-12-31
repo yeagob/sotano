@@ -61,6 +61,7 @@ export interface MetaState {
   openedRecipeBooks?: RecipeTab[];
   awakeningGiftClaimed?: true;
   crownWelcomed?: true;
+  tollLessonSeen?: true;
   bosses?: Record<string, BossStance>;
 }
 
@@ -130,6 +131,7 @@ function clean(input: unknown): MetaState {
   if (o.postit === true) s.postit = true;
   if (o.awakeningGiftClaimed === true) s.awakeningGiftClaimed = true;
   if (o.crownWelcomed === true) s.crownWelcomed = true;
+  if (o.tollLessonSeen === true) s.tollLessonSeen = true;
   if (typeof o.requests === 'number' && Number.isInteger(o.requests) && o.requests > 0) s.requests = o.requests;
   const fade = cleanFade(o.fade);
   if (fade) s.fade = fade;
@@ -256,6 +258,7 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
   if (stored.postit || mine.postit) out.postit = true;
   if (stored.awakeningGiftClaimed || mine.awakeningGiftClaimed) out.awakeningGiftClaimed = true;
   if (stored.crownWelcomed || mine.crownWelcomed) out.crownWelcomed = true;
+  if (stored.tollLessonSeen || mine.tollLessonSeen) out.tollLessonSeen = true;
   const requests = Math.max(stored.requests ?? 0, mine.requests ?? 0);
   if (requests > 0) out.requests = requests;
   // the Echo's place is the tab's own latest word: a death writes it, meeting the Echo forgets it (ECHO.md)
@@ -308,6 +311,7 @@ export function adoptMeta(target: LoadedMeta, from: MetaState): void {
   if (from.postit) target.postit = true; else delete target.postit;
   if (from.awakeningGiftClaimed) target.awakeningGiftClaimed = true; else delete target.awakeningGiftClaimed;
   if (from.crownWelcomed) target.crownWelcomed = true; else delete target.crownWelcomed;
+  if (from.tollLessonSeen) target.tollLessonSeen = true; else delete target.tollLessonSeen;
   if (from.requests) target.requests = from.requests; else delete target.requests;
   if (from.fade) target.fade = copyFade(from.fade); else delete target.fade;
   if (from.firsts) target.firsts = unionFirsts(from.firsts, undefined); else delete target.firsts;
@@ -331,6 +335,7 @@ export function resetMeta(s: LoadedMeta, store: MetaStore = browserStore): Loade
   // the bosses the player left on their side are the world's memory too, not the Roots' (issue #537): they are kept
   if (s.openedRecipeBooks) out.openedRecipeBooks = [...s.openedRecipeBooks];
   if (s.awakeningGiftClaimed) out.awakeningGiftClaimed = true;
+  if (s.tollLessonSeen) out.tollLessonSeen = true;
   if (s.alliedRooms) out.alliedRooms = [...s.alliedRooms];
   if (s.bosses) out.bosses = copyBosses(s.bosses);
   if (s.readOnly || loadMeta(store).readOnly) { out.readOnly = true; return out; }
