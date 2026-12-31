@@ -10,6 +10,7 @@ import { meshChunk, type MeshData } from '../world/mesher';
 import { meshLayer } from '../world/elem-mesher';
 import type { MeshRequest } from '../world/mesher.worker';
 import type { Plain, TrimZone, Wear } from '../content/tile-variants';
+import { adornments, HALL_SIGHTS, trimEnd, type TrimCuts } from './adornments';
 import { elementTextures } from './element-textures';
 import { scenicGroundFog, scenicRootContact, scenicTileSample, type ScenicRootContact } from './scenic-tile';
 import { fillMountainNativeMask, mountainHandoffFog, type MountainMaskBounds } from './mountain-handoff';
@@ -39,8 +40,6 @@ export function skipChunk(empty: boolean, hasMesh: boolean): boolean {
   return empty && !hasMesh;
 }
 
-export const TRIM_SIGHT = 56;
-export const HALL_SIGHT = 26;
 
 const LOCAL_MESH_MS = 12;
 
@@ -76,8 +75,9 @@ export class ChunkRenderer {
   private plain: Plain[] | undefined;
   private zones: readonly TrimZone[] = [];
   private bare: readonly Plain[] = [];
-  private readonly trimmed = new Map<string, readonly [number, number]>();
+  private readonly trimmed = new Map<string, TrimCuts>();
   private trimEye: { x: number; y: number; z: number } | null = null;
+  private trimDetail = 0;
 
   constructor(private world: VoxelSpace, private scene: THREE.Object3D, private readonly atlas: THREE.Texture, private perFrame = 4, private elemPerFrame = 3) {
     this.material = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true });
@@ -251,19 +251,20 @@ export class ChunkRenderer {
 
   adorn(zones: readonly TrimZone[], bare: readonly Plain[]) { this.zones = zones; this.bare = bare; }
 
-  trimAround(eye: { x: number; y: number; z: number }) {
+  trimAround(eye: { x: number; y: number; z: number }, detail = 0) {
     const old = this.trimEye;
-    if (old && Math.hypot(old.x - eye.x, old.y - eye.y, old.z - eye.z) < 4) return;
+    if (old && detail === this.trimDetail && Math.hypot(old.x - eye.x, old.y - eye.y, old.z - eye.z) < 4) return;
     this.trimEye = { x: eye.x, y: eye.y, z: eye.z };
+    this.trimDetail = detail;
     for (const [key, cuts] of this.trimmed) this.trimRange(key, cuts);
   }
 
-  private trimRange(key: string, [bare, hall]: readonly [number, number]) {
+  private trimRange(key: string, cuts: TrimCuts) {
     const g = this.meshes.blocks.get(key)?.geometry, eye = this.trimEye;
     if (!g) { this.trimmed.delete(key); return; }
     const past = (v: number, c: number) => Math.max(c * CHUNK - v, 0, v - (c + 1) * CHUNK), [cx, cy, cz] = parseChunkKey(key);
-    const far = eye ? Math.hypot(past(eye.x, cx), past(eye.y, cy), past(eye.z, cz)) : 0;
-    g.setDrawRange(0, far < HALL_SIGHT ? Infinity : far < TRIM_SIGHT ? hall : bare);
+    cuts.far = eye ? Math.hypot(past(eye.x, cx), past(eye.y, cy), past(eye.z, cz)) : 0;
+    g.setDrawRange(0, cuts.far < HALL_SIGHTS[this.trimDetail]! ? Infinity : trimEnd(cuts, this.trimDetail));
   }
 
   private wearOf(cx: number, cy: number, cz: number): Wear | undefined {
@@ -329,7 +330,8 @@ export class ChunkRenderer {
     if (layer !== 'blocks') return;
     if (d.bare === undefined) this.trimmed.delete(d.key);
     else {
-      const cuts = [d.bare, d.hall ?? d.bare] as const;
+      const cuts: TrimCuts = { bare: d.bare, hall: d.hall ?? d.bare, full: d.indices.length, far: 0 };
+      m.onBeforeRender = () => adornments.trim(cuts, this.trimDetail);
       this.trimmed.set(d.key, cuts);
       this.trimRange(d.key, cuts);
     }

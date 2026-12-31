@@ -2,7 +2,7 @@
 
 Up to [Feel](README.md) · [Engineering audit and thresholds](../../../architecture/ADAPTIVE-GRAPHICS.md) · [Review](../../../reviews/adaptive-graphics.md)
 
-**Status: approved for QA** · [Issue #1341](https://github.com/yeagob/sotano/issues/1341) · Santiago approved V2 for implementation on December 29. Production enablement is pending device and art review. See the [implemented subset](../../../architecture/ADAPTIVE-GRAPHICS.md#qa-implementation-and-evidence).
+**Status: built, device evidence pending** · [Issue #1341](https://github.com/yeagob/sotano/issues/1341) · Santiago enabled it for every player on 2026-12-31. The behaviour is in [HUD, Graphics settings](../../built/feel/HUD.md#graphics-settings) and [the implementation](../../../architecture/ADAPTIVE-GRAPHICS.md#qa-implementation-and-evidence). This page keeps the approved proposal and the device checks that are still open.
 
 Santiago wants the next development cycle to adapt graphics to each device by default, using the loading screen, the introduction and play to spot sustained drops, while keeping the player in control.
 

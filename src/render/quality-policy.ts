@@ -1,4 +1,5 @@
 import type { Timing } from './frame-sampler';
+import { NO_ADORNMENTS, type AdornmentLoad } from './adornments';
 import { particleRung, remainingCosmetics } from './particle-budget';
 
 export const scales = [1, 0.9, 0.8, 0.75] as const;
@@ -43,6 +44,9 @@ export class QualityPolicy {
   ceiling = 0;
   target = 60;
   reason = 'initial';
+  cosmeticFloor = 0;
+  private adorned = NO_ADORNMENTS;
+  private plainTriangles = 0;
   private exterior: Exterior = 'indoor';
   private particleDemand = 0;
   private protectedParticles = 0;
@@ -124,8 +128,24 @@ export class QualityPolicy {
     this.particleCapacity = capacity;
   }
 
+  adornmentPressure(load: AdornmentLoad, plainTriangles: number) {
+    this.adorned = load;
+    this.plainTriangles = plainTriangles;
+  }
+
+  private relief(from: number, to: number) {
+    const { triangles } = this.adorned;
+    return (triangles[from]! - triangles[to]!) / Math.max(1, this.plainTriangles + triangles[from]!);
+  }
+
+  private adornmentsDiffer(from: number, to: number) {
+    const { triangles, draws } = this.adorned;
+    if (to < from) return triangles[to]! > triangles[from]! || draws[to]! > draws[from]!;
+    return this.relief(from, to) >= 0.05 || draws[from]! - draws[to]! >= 4;
+  }
+
   private cosmeticAt(level: number) {
-    return Math.min(this.particleDemand, remainingCosmetics(particleRung(level), this.particleCapacity, this.protectedParticles));
+    return Math.min(this.particleDemand, remainingCosmetics(particleRung(Math.max(level, this.cosmeticFloor)), this.particleCapacity, this.protectedParticles));
   }
 
   private step(axis: Axis, direction: 1 | -1) {
@@ -134,7 +154,7 @@ export class QualityPolicy {
     const limit = axis === 'pixels' ? this.maxPixel : 3;
     for (let i = current + direction; i >= this.ceiling && i <= limit; i += direction) {
       if (axis === 'pixels' || detail(i, this.exterior) !== detail(current, this.exterior)
-        || this.cosmeticAt(i) !== this.cosmeticAt(current)) return i;
+        || this.cosmeticAt(i) !== this.cosmeticAt(current) || this.adornmentsDiffer(current, i)) return i;
     }
     return current;
   }
@@ -189,8 +209,9 @@ export class QualityPolicy {
   private classify(w: Timing): Axis | undefined {
     const b = this.budget;
     if (w.work - w.submit - w.visual >= 0.8 * b) return;
-    const decorAvailable = this.step('decor', 1) !== this.decor && this.elapsed >= this.locks.decor;
-    if (decorAvailable && w.visual >= 0.25 * b) return 'decor';
+    const lighter = this.step('decor', 1);
+    const decorAvailable = lighter !== this.decor && this.elapsed >= this.locks.decor;
+    if (decorAvailable && (w.visual >= 0.25 * b || this.relief(this.decor, lighter) >= 0.1)) return 'decor';
     if (this.allowPixels && this.pixels < this.maxPixel && this.elapsed >= this.locks.pixels) return 'pixels';
     if (decorAvailable) return 'decor';
     return;

@@ -57,7 +57,7 @@ import { controlKey, controlParams, forDevice, keyLabel } from '../input/labels'
 import type { CardKeys } from './achievement-keeper';
 import { PARTS, partPercent, type Completion } from './completion';
 import { bookButtonHtml } from './book-download';
-import { qualityQA } from '../render/quality-flags';
+import { qualityOn } from '../render/quality-flags';
 import { scales } from '../render/quality-policy';
 import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, prefersReducedMotion } from './settings';
 import { CounterRise, PULSE_CLASS, PULSE_SPARKS, restartPulse, sparkCount, sparkPaths } from './counter-pulse';
@@ -866,7 +866,7 @@ export class Hud {
   }
 
   setQuality(auto: boolean, profile: number, effectivePercent: number, decor: number) {
-    if (!qualityQA) return;
+    if (!qualityOn) return;
     const q = this.qualityShown;
     if (q.auto === auto && q.profile === profile && q.effectivePercent === effectivePercent && q.decor === decor) return;
     this.qualityShown = { auto, profile, effectivePercent, decor };
@@ -888,7 +888,7 @@ export class Hud {
   }
 
   private renderGraphics() {
-    if (qualityQA) this.renderQuality();
+    if (qualityOn) this.renderQuality();
     this.mapSizeInput.value = String(this.mapSizeShown);
     this.mapSizeInput.setAttribute('aria-valuetext', `${this.mapSizeShown}%`);
     $('map-size-value').textContent = `${this.mapSizeShown}%`;

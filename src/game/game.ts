@@ -1,5 +1,6 @@
 import { QualityAdapter } from '../render/quality-adapter';
-import { qualityQA, qualityObserve, qualityPixels, qualityDecor } from '../render/quality-flags';
+import { adornments } from '../render/adornments';
+import { qualityOn, qualityObserve, qualityPixels, qualityDecor } from '../render/quality-flags';
 import { headImpactMining } from './head-impact-mining';
 import { dodgeStep, impactTime, lateralSign, spiderSenseEdge, SPIDER_SCALE, SPIDER_WINDOW, SpiderCooldown, type ThreatShot } from './spider-sense';
 import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
@@ -1133,12 +1134,13 @@ export class Game {
     this.keeper = new AchievementKeeper(this.meta, this.metaStore);
     this.album = new PhotoAlbum(isolatedEgoTest ? noStore : save?.photos ?? noStore);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    if (qualityQA && !this.backdropOnly && !isolatedEgoTest) {
+    if (qualityOn && !this.backdropOnly && !isolatedEgoTest) {
       this.quality = new QualityAdapter(this.renderer, (auto, limit, percent, decor) => {
         this.hud.setQuality(auto, limit, percent, decor);
-        if (qualityDecor) this.particles?.setCosmeticRung(decor);
+        if (qualityDecor) this.particles?.setCosmeticRung(Math.max(decor, isTouchDevice() ? 1 : 0));
       },
         qualityObserve, qualityPixels, qualityDecor);
+      this.quality.policy.cosmeticFloor = isTouchDevice() ? 1 : 0;
       canvas.addEventListener('webglcontextlost', () => this.quality?.invalidate(true));
       canvas.addEventListener('webglcontextrestored', () => {
         this.quality?.restore();
@@ -1163,7 +1165,7 @@ export class Game {
     sun.position.set(0.4, 1, 0.3);
     this.scene.add(sun);
     this.particles = new Particles(this.scene, 900);
-    this.particles.setCosmeticRung(this.quality && qualityDecor ? this.quality.decor : isTouchDevice() ? 1 : 0);
+    this.particles.setCosmeticRung(Math.max(this.quality && qualityDecor ? this.quality.decor : 0, isTouchDevice() ? 1 : 0));
     this.stars = makeStars();
     this.scene.add(this.stars);
     this.debrisView = new DebrisView(this.scene, this.atlas, MAX_CUBES);
@@ -12251,7 +12253,7 @@ export class Game {
     if (below) {
       this.stream(!this.backdropOnly && exterior && treeDistance <= TREE_LANDMARK_APPROACH);
       this.chunks.streamOuter(p.eye.x, p.eye.z, terrainRadius, open || !!terrain?.nearEdge(e.x, e.z, terrainRadius));
-      this.chunks.trimAround(p.eye);
+      this.chunks.trimAround(p.eye, this.quality?.decor);
     } else this.sky!.stream(p.eye);
     if (!this.backdropOnly) this.chunks.update();
     if (exterior && treeDistance <= TREE_LANDMARK_FAR + 70 && !this.treeLandmark) {
@@ -12364,11 +12366,13 @@ export class Game {
         q.visual += submitAt - lightsAt;
       }
       this.renderer.clear();
+      adornments.begin();
       this.renderer.render(this.scene, this.camera);
       if (q) {
         worldFrame = this.renderer.info.render.frame;
         q.draws = this.renderer.info.render.calls;
         q.triangles = this.renderer.info.render.triangles;
+        q.observeAdornments(adornments.load(below ? this.dressing?.load : undefined), adornments.draws, adornments.triangles);
       }
       this.renderer.clearDepth();
       if (!this.photo && !rite && !this.dream && !this.morning && !this.deityVictory) this.renderer.render(this.hands.scene, this.hands.camera);
@@ -12631,7 +12635,7 @@ export class Game {
     this.bus.flush();
     this.notePhotoPlace();
     if (below) {
-      this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
+      this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body, this.quality?.decor);
       this.home?.update(dt);
       this.updateAllyHome(dt);
       this.chalk?.update(dt, this.chalkState());
