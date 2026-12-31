@@ -1553,9 +1553,13 @@ Owner: the calm shows as a colour progression on the worm itself, from its cold 
 
 Owner: go ahead with every idea of the scenery study, without windows. Variants are painted from the finished base tile of each material, stone by stone, so they keep its ramp and its 16-texel grid. Growth uses `mat.cavemoss` and `mat.moss`, the `mat.stone` ramp on dark stone and the water ramp on ice, and stays at edges, wall feet and water: spread over a whole wall it read as wallpaper. The plain door frame is recoloured from the ramp of each floor's stone; brass and obsidian stay. Arches, corner posts and pillar heads are cut on the texel grid with the blocks' own tiles, only in the rooms a floor lists. Rules and budget: [AMBIENCES](../design/built/levels/rooms/AMBIENCES.md#worn-blocks-frames-and-carved-rooms).
 
-### 15.7 Decorated tree and castles (issue #1439, awaiting the owner's review)
+### 15.7 Decorated tree and castles (owner approved, 2026-12-31, issue #1439)
 
 Owner's brief (2026-12-31): shades, decoration, irregularity and a design pass on everything, above all decoration. Details use flat palette tones from swatch tiles, or the block's own tile when they are part of the building (cornices, corner stones, arches, ribs). Verdigris is the accent of the desert, snow and ice of the north, slate and ivy of the mountain, bunting and rope of the harbour. Ivy climbs the tree in broad ribbons instead of an even scatter, so that the trunk has a large shape as well as small detail. Gold, red and emissive tones are not used. Rules and cost: [Outer landmarks](../design/built/levels/OUTER-LANDMARKS.md#decorated-castles-1439).
+
+### 15.8 Castle interiors (issue #1444, awaiting the owner's review)
+
+Owner's brief (2026-12-31): decoration outside and inside. Furnishings are built from flat boxes in palette tones, with stepped motifs that keep the pixel look. Each place keeps one family: teal, plum, copper and verdigris in the desert; obsidian violet, water blues and tin in the ice; slate, moss and dark wood in the mountain; rust, teal and pale wood in the harbour. Candles are not lit and nothing emits light. Rules and cost: [Outer landmarks](../design/built/levels/OUTER-LANDMARKS.md#castle-interiors-1444).
 
 ## Practice icon grids (#1175 — owner-approved catalogue)
 

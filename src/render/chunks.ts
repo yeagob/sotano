@@ -40,6 +40,7 @@ export function skipChunk(empty: boolean, hasMesh: boolean): boolean {
 }
 
 export const TRIM_SIGHT = 56;
+export const HALL_SIGHT = 26;
 
 const LOCAL_MESH_MS = 12;
 
@@ -75,7 +76,7 @@ export class ChunkRenderer {
   private plain: Plain[] | undefined;
   private zones: readonly TrimZone[] = [];
   private bare: readonly Plain[] = [];
-  private readonly trimmed = new Map<string, number>();
+  private readonly trimmed = new Map<string, readonly [number, number]>();
   private trimEye: { x: number; y: number; z: number } | null = null;
 
   constructor(private world: VoxelSpace, private scene: THREE.Object3D, private readonly atlas: THREE.Texture, private perFrame = 4, private elemPerFrame = 3) {
@@ -254,15 +255,15 @@ export class ChunkRenderer {
     const old = this.trimEye;
     if (old && Math.hypot(old.x - eye.x, old.y - eye.y, old.z - eye.z) < 4) return;
     this.trimEye = { x: eye.x, y: eye.y, z: eye.z };
-    for (const [key, bare] of this.trimmed) this.trimRange(key, bare);
+    for (const [key, cuts] of this.trimmed) this.trimRange(key, cuts);
   }
 
-  private trimRange(key: string, bare: number) {
+  private trimRange(key: string, [bare, hall]: readonly [number, number]) {
     const g = this.meshes.blocks.get(key)?.geometry, eye = this.trimEye;
     if (!g) { this.trimmed.delete(key); return; }
     const past = (v: number, c: number) => Math.max(c * CHUNK - v, 0, v - (c + 1) * CHUNK), [cx, cy, cz] = parseChunkKey(key);
-    const near = !eye || Math.hypot(past(eye.x, cx), past(eye.y, cy), past(eye.z, cz)) < TRIM_SIGHT;
-    g.setDrawRange(0, near ? Infinity : bare);
+    const far = eye ? Math.hypot(past(eye.x, cx), past(eye.y, cy), past(eye.z, cz)) : 0;
+    g.setDrawRange(0, far < HALL_SIGHT ? Infinity : far < TRIM_SIGHT ? hall : bare);
   }
 
   private wearOf(cx: number, cy: number, cz: number): Wear | undefined {
@@ -328,8 +329,9 @@ export class ChunkRenderer {
     if (layer !== 'blocks') return;
     if (d.bare === undefined) this.trimmed.delete(d.key);
     else {
-      this.trimmed.set(d.key, d.bare);
-      this.trimRange(d.key, d.bare);
+      const cuts = [d.bare, d.hall ?? d.bare] as const;
+      this.trimmed.set(d.key, cuts);
+      this.trimRange(d.key, cuts);
     }
   }
 
