@@ -32,7 +32,8 @@ const TRUNK = TREE_STORIES.map((_, i) => i).filter(i => TREE_STORIES[i].zone ===
 const BRANCHES = TREE_STORIES.findIndex(s => s.key === 'branches');
 const GALLERIES = TREE_STORIES.findIndex(s => s.key === 'galleries');
 
-const REPAIR_LAYOUT: TreeLayout = { ...NEW_TREE_LAYOUT, peacefulStairs: false };
+const PEACEFUL_LAYOUT: TreeLayout = { ...NEW_TREE_LAYOUT, parkourStairs: false };
+const REPAIR_LAYOUT: TreeLayout = { ...PEACEFUL_LAYOUT, peacefulStairs: false };
 
 function tree(seed: number, stories: readonly number[] = TREE_STORIES.map((_, i) => i), layout = REPAIR_LAYOUT) {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
@@ -222,10 +223,10 @@ describe('the trunk stairs have gaps you rebuild (issue #317)', () => {
     const { w: original, t: old } = tree(42, undefined, { ...t.layout, stagedStairs: false });
     const affected = new Set<number>();
     for (const i of TRUNK) {
-      expect(stairGap(i, false)).toEqual({ from: 13, to: 17 + i });
-      const plugs = stairWorks(i, false).filter(k => k.kind === 'plug');
+      expect(stairGap(i, 'original')).toEqual({ from: 13, to: 17 + i });
+      const plugs = stairWorks(i, 'original').filter(k => k.kind === 'plug');
       for (const [x, y, z, j, f] of old.stairCells(i)) {
-        expect(original.get(x, y, z)).toBe(treadMissing(i, j, f, false) ? AIR : MAT.log);
+        expect(original.get(x, y, z)).toBe(treadMissing(i, j, f, 'original') ? AIR : MAT.log);
         if (plugs.some(k => k.from <= j && j <= k.to)) expect(original.get(x, y + 1, z)).toBe(PLUG);
         for (let h = 0; h <= 3; h++) affected.add(w.idx(x, y + h, z));
       }
@@ -396,7 +397,7 @@ describe('a peaceful way up the trunk: no block broken, none placed, no practice
 
   it('the real body climbs every flight from its floor to the next story', () => {
     for (const seed of [1, 7, 42, 77]) {
-      const { w, t } = tree(seed, undefined, NEW_TREE_LAYOUT);
+      const { w, t } = tree(seed, undefined, PEACEFUL_LAYOUT);
       const before = w.data.slice();
       const solid = (x: number, y: number, z: number) => w.solid(x, y, z);
       for (const i of TRUNK) {
@@ -425,7 +426,7 @@ describe('a peaceful way up the trunk: no block broken, none placed, no practice
   });
 
   it('keeps the repair to do: one foothold per missing step, and earth left to dig beside the way through', () => {
-    const { w, t } = tree(42, undefined, NEW_TREE_LAYOUT);
+    const { w, t } = tree(42, undefined, PEACEFUL_LAYOUT);
     for (const i of TRUNK) {
       const gap = stairGap(i);
       expect(t.footholds(i)).toHaveLength(gap ? gap.to - gap.from + 1 : 0);
@@ -436,13 +437,92 @@ describe('a peaceful way up the trunk: no block broken, none placed, no practice
   });
 
   it('changes nothing outside the four flights, and nothing at all in a run saved without it', () => {
-    const next = tree(42, undefined, NEW_TREE_LAYOUT), old = tree(42), { peacefulStairs: _, ...saved } = NEW_TREE_LAYOUT;
+    const next = tree(42, undefined, PEACEFUL_LAYOUT), old = tree(42), { peacefulStairs: _, ...saved } = PEACEFUL_LAYOUT;
     const flights = new Set<number>();
     for (const i of TRUNK) for (const [x, y, z] of old.t.stairCells(i)) for (let h = 0; h <= 3; h++) flights.add(old.w.idx(x, y + h, z));
     let outside = 0, inside = 0;
     for (let k = 0; k < next.w.data.length; k++) if (next.w.data[k] !== old.w.data[k]) { if (flights.has(k)) inside++; else outside++; }
     expect(outside).toBe(0);
     expect(inside).toBeGreaterThan(0);
+    expect(Buffer.from(tree(42, undefined, saved).w.data.buffer).equals(Buffer.from(old.w.data.buffer))).toBe(true);
+  });
+});
+
+describe('the trunk climbed by jumps: more broken, no block broken, none placed, no practice', () => {
+  const polar = (t: GiantTree, i: number, j: number, f: number, r: number) => {
+    const [sx, sz] = t.stairAt(i), a = i * 1.3 + (j - 1 + f) * (2 / 4.5);
+    return { x: sx + 0.5 + Math.cos(a) * r, y: t.base + stairSteps(i).floor + j, z: sz + 0.5 + Math.sin(a) * r };
+  };
+  const climb = (t: GiantTree, i: number) => {
+    const works = stairWorks(i, 'parkour'), falls = works.find(k => k.kind === 'falls'), plug = works.find(k => k.kind === 'plug');
+    const held = new Map(t.footholds(i).map(c => [c[1] - t.base - stairSteps(i).floor + 1, c]));
+    const route: Target[] = [];
+    let from = tread(t, i, 1), first = 2;
+    if (falls) {
+      const cols = t.fallsCells(i, falls.to + 1), [sx, sz] = t.stairAt(i), y = t.base + stairSteps(i).floor;
+      const x = cols.reduce((a, c) => a + c[0], 0) / cols.length + 0.5, z = cols.reduce((a, c) => a + c[1], 0) / cols.length + 0.5;
+      const d = Math.hypot(x - sx - 0.5, z - sz - 0.5);
+      from = { x: x + (x - sx - 0.5) / d * 1.5, y, z: z + (z - sz - 0.5) / d * 1.5 };
+      route.push({ at: { x, y, z } }, { at: tread(t, i, falls.to + 1), swim: true });
+      first = falls.to + 2;
+    }
+    for (let j = first; j <= stairSteps(i).steps; j++) {
+      const cell = held.get(j);
+      if (cell) route.push({ at: { x: cell[0] + 0.5, y: cell[1] + 1, z: cell[2] + 0.5 } });
+      else if (plug && j >= plug.from - 1 && j <= plug.to + 1) route.push({ at: polar(t, i, j, 0.5, 5.6) });
+      else route.push({ at: tread(t, i, j, treadMissing(i, j, 0, 'parkour') ? 0.85 : 0.5) });
+    }
+    return { from, route };
+  };
+
+  it('the real body climbs every flight, also with a loose thumb: a softer stick and an early or a late jump', () => {
+    for (const seed of [1, 7, 42, 77]) {
+      const { w, t } = tree(seed, undefined, NEW_TREE_LAYOUT);
+      const before = w.data.slice(), solid = (x: number, y: number, z: number) => w.solid(x, y, z);
+      for (const i of TRUNK) for (const hand of [{}, { stick: 0.75 }, { edge: 0.45 }, { edge: 0.2 }]) {
+        const { from, route } = climb(t, i);
+        expect(parkour(solid, from, route, { ...hand, elem: (x, y, z) => w.elemAt(x, y, z) }), `seed ${seed} ${TREE_STORIES[i].key} ${JSON.stringify(hand)}`).toMatchObject({ ok: true });
+      }
+      expect(Buffer.from(w.data.buffer).equals(Buffer.from(before.buffer))).toBe(true);
+    }
+  });
+
+  it('is more broken than before in every flight, with a whole step to rest between works and at both ends', () => {
+    const broken = (i: number, style: 'staged' | 'parkour') => {
+      const steps = new Set<number>(), gap = stairGap(i, style);
+      for (const k of [...stairWorks(i, style), ...(gap ? [gap] : [])]) for (let j = k.from; j <= k.to; j++) steps.add(j);
+      return steps.size;
+    };
+    for (const i of TRUNK) {
+      expect(broken(i, 'parkour'), TREE_STORIES[i].key).toBeGreaterThan(broken(i, 'staged'));
+      const works = stairWorks(i, 'parkour');
+      for (let k = 1; k < works.length; k++) expect(works[k].from - works[k - 1].to, TREE_STORIES[i].key).toBeGreaterThanOrEqual(2);
+      expect(works[0].from).toBeGreaterThan(1);
+      expect(works[works.length - 1].to).toBeLessThan(stairSteps(i).steps);
+    }
+  });
+
+  it('whoever falls from any foothold lands on the stair or the floor of the same hall, from where it climbs again', () => {
+    const { w, t } = tree(42, undefined, NEW_TREE_LAYOUT);
+    for (const i of TRUNK) {
+      const floor = t.base + stairSteps(i).floor, box = trunkBox(t, i), start = cellOf(climb(t, i).from);
+      for (const [x, y, z] of t.footholds(i)) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        let fy = y + 1;
+        while (!w.solid(x + dx, fy - 1, z + dz)) fy--;
+        expect(fy).toBeGreaterThanOrEqual(floor);
+        if (!stands(w, x + dx, fy, z + dz)) continue;
+        expect(jumper(w, [x + dx, fy, z + dz], box).has(w.idx(...start)), `${TREE_STORIES[i].key} (${x}, ${y}, ${z})`).toBe(true);
+      }
+    }
+  });
+
+  it('changes nothing outside the four flights, and nothing in a run saved without it', () => {
+    const next = tree(42, undefined, NEW_TREE_LAYOUT), old = tree(42, undefined, PEACEFUL_LAYOUT), { parkourStairs: _, ...saved } = NEW_TREE_LAYOUT;
+    const flights = new Set<number>();
+    for (const i of TRUNK) for (const [x, y, z] of old.t.stairCells(i)) for (let h = 0; h <= 3; h++) flights.add(old.w.idx(x, y + h, z));
+    let outside = 0;
+    for (let k = 0; k < next.w.data.length; k++) if (next.w.data[k] !== old.w.data[k] && !flights.has(k)) outside++;
+    expect(outside).toBe(0);
     expect(Buffer.from(tree(42, undefined, saved).w.data.buffer).equals(Buffer.from(old.w.data.buffer))).toBe(true);
   });
 });

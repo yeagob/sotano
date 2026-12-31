@@ -465,9 +465,9 @@ describe('silence, the ice and the tree (L4, L5)', () => {
     const { treadMissing, stairWorks, PLUG } = await import('../src/world/tree');
     TREE_STORIES.forEach((_, i) => {
       if (i === TREE_STORIES.length - 1) return;
-      const plugs = stairWorks(i).filter(k => k.kind === 'plug');
+      const plugs = stairWorks(i, 'parkour').filter(k => k.kind === 'plug');
       for (const [x, y, z, j, f] of t.stairCells(i)) {
-        if (treadMissing(i, j, f)) w.data[w.idx(x, y, z)] = MAT.log;
+        if (treadMissing(i, j, f, 'parkour')) w.data[w.idx(x, y, z)] = MAT.log;
         if (plugs.some(k => j >= k.from && j <= k.to)) for (let h = 1; h <= 3; h++) if (w.get(x, y + h, z) === PLUG) w.data[w.idx(x, y + h, z)] = AIR;
       }
     });

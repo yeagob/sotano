@@ -21,6 +21,8 @@ export interface ParkourResult { ok: boolean; reached: number; at: Point; time: 
 
 export function parkour(solid: Solid, from: Point, route: readonly Target[], opts: {
   airJumps?: number;
+  stick?: number;
+  edge?: number;
   tick?: (t: number, dt: number, b: Body) => void;
   elem?: (x: number, y: number, z: number) => number;
 } = {}): ParkourResult {
@@ -64,7 +66,7 @@ export function parkour(solid: Solid, from: Point, route: readonly Target[], opt
       } else {
         p.yaw = Math.atan2(-dx, -dz);
         // full speed through every target but the last, as a player runs a course
-        move.y = waiting || d < 0.05 ? 0 : i < route.length - 1 ? 1 : Math.min(1, d * 2);
+        move.y = waiting || d < 0.05 ? 0 : (i < route.length - 1 ? 1 : Math.min(1, d * 2)) * (opts.stick ?? 1);
       }
       if (!waiting) {
         const swimming = !!medium.head?.swim || !!medium.feet?.swim;
@@ -80,7 +82,7 @@ export function parkour(solid: Solid, from: Point, route: readonly Target[], opt
           stuck = Math.hypot(b.vx, b.vz) < 0.2 && d > 0.4 ? stuck + DT : 0;
           if (stuck > 0.15) pressed.add('jump');
           // jump at the edge (the ground ahead ends), or onto a block just in front at the feet's height
-          if ((d > 0.6 && !ahead(0.32) && w.y > b.y - 2.5) || (w.y > b.y + 0.2 && step(0.5))) pressed.add('jump');
+          if ((d > 0.6 && !ahead(opts.edge ?? 0.32) && w.y > b.y - 2.5) || (w.y > b.y + 0.2 && step(0.5))) pressed.add('jump');
         }
       }
       if (r.doubleJump && !b.onGround && b.vy > 0 && b.vy < 1 && b.y < w.y) pressed.add('jump');

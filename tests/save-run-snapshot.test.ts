@@ -130,6 +130,18 @@ describe('the run snapshot (RUN-SAVE §6, §8)', () => {
     expect(parseRunSnapshot(invalid)).toBeNull();
   });
 
+  it('keeps the parkourStairs choice local to new runs and rejects non-boolean choices', () => {
+    const s = sampleSnapshot();
+    expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs).not.toHaveProperty('treeLayout');
+    for (const value of [true, false]) {
+      s.inputs.treeLayout = { parkourStairs: value };
+      expect(decodeRunSnapshot(encodeRunSnapshot(s))?.inputs.treeLayout).toEqual(s.inputs.treeLayout);
+    }
+    const invalid = JSON.parse(encodeRunSnapshot(s));
+    invalid.inputs.treeLayout.parkourStairs = 'true';
+    expect(parseRunSnapshot(invalid)).toBeNull();
+  });
+
   it('drops the whole run when any one field is bad', () => {
     const base = sampleSnapshot();
     const paths = leaves(base).filter(p => p.length > 0);
