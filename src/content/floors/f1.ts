@@ -906,7 +906,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'cheese-wheels', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 6, ambiences: ['larder'], rows: [
+      id: 'cheese-wheels', types: ['normal', 'path'], floors: [1, 1], weight: 6, height: 6, ambiences: ['larder'], rows: [
         '........vvvv.',
         '........v22v.',
         '........v22v.',
@@ -941,7 +941,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'fallen-lamp', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 7, ambiences: ['waiting-hall'], rows: [
+      id: 'fallen-lamp', types: ['normal', 'path'], floors: [1, 1], weight: 6, height: 7, ambiences: ['waiting-hall'], rows: [
         '........vvvv.',
         '.......vvvvv.',
         '.......v111v.',
@@ -965,7 +965,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'buried-store', types: ['normal', 'path'], floors: [1, 1], size: [2, 1], weight: 4, height: 6, ambiences: ['cellar'], nooks: [[27, 6, 1]], rows: [
+      id: 'buried-store', types: ['normal', 'path'], floors: [1, 1], size: [2, 1], weight: 6, height: 6, ambiences: ['cellar'], nooks: [[27, 6, 1]], rows: [
         '................dddd........',
         '...b......b.....dddd....1...',
         '................dddd........',
@@ -1068,7 +1068,7 @@ export const FLOOR_1: FloorDesign = {
       ],
     },
     {
-      id: 'climbing-root', types: ['normal', 'path'], floors: [1, 1], weight: 4, height: 7, ceiling: 'cave', ambiences: ['larder'], rows: [
+      id: 'climbing-root', types: ['normal', 'path'], floors: [1, 1], weight: 6, height: 7, ceiling: 'cave', ambiences: ['larder'], rows: [
         '........3....',
         '........3....',
         '........3....',
