@@ -120,6 +120,24 @@ Optional fields: `weight` (relative chance among templates of the same type, def
 2. Run `npm test`: the validator tells you if a doorway is blocked or a marker is missing.
 3. Play a few seeds (`?seed=N`, or R in game) and use `S.game.floor.rooms` in the console to see which template each room got. To walk straight into it: `?sandbox` and `S.sb.template('<id>', { floor: k })` ([SANDBOX.md](SANDBOX.md)).
 
+### Playing every room automatically
+
+`npm run rooms -- 7` plays every room and version of floor 7; `npm run rooms -- three-pots` plays one room with its versions; with nothing it plays them all. It takes seconds and leaves its data in `.local/rooms/`. `tests/rooms-played.test.ts` runs the same checks on every room in the full suite.
+
+Each version is carved by the floor generator on a real plan of its floor. The liquids and flames then run for 15 seconds, and the real `Player`, at base stats and with no practice, tries every step, jump, fall and swim from the doors.
+
+| It fails when | |
+|---|---|
+| Crossing | A door of the home cell cannot be reached from another, on foot or by digging and placing blocks. The route with the blocks placed is played too |
+| Way out | A place that can be reached has no way back to a door, not even by digging and building with what is at hand there |
+| Nooks | A nook cannot be reached (or touched, when it holds ore or a chest) |
+| Liquids | Any liquid, flame or block changes when nobody touches the room |
+| Budget | Too many faces or details ([AMBIENCES](../design/built/levels/rooms/AMBIENCES.md)) |
+| Likeness | It shares 85 % or more of its filled tiles with another room, in any mirroring |
+| Id | Two rooms share an id |
+
+Notes do not fail: too little to build with from one door (a broken crate gives no block), a pit you leave only with blocks, or 70 % likeness. Read them while designing. Code: `tests/helpers/rooms/`.
+
 ## 4. What's on a floor today (M1.5)
 
 | Room | Contents |
