@@ -58,7 +58,7 @@ Checked by `tests/floor-character.test.ts`. A face is one visible side of a bloc
 - One more room costs about 0.19 KB of compressed download, 1.9 KB of memory and 0.1 ms when the nine floors are built (on a PC). How many rooms exist does not change the frame cost; what each one shows does.
 - One room: 1,800 faces, or 2,700 when it takes more than two cells.
 - Details: 24 per room and at most 1,400 triangles, one draw call per room, and only in rooms within 34 blocks of the player, where the fog ends. A carved room adds one more draw call and at most 1,600 triangles.
-- Before and after #1433, from the same spots of seven rooms on floors 1 to 9 (seed 7717): 6 to 36 % fewer triangles and up to 17 more draw calls, because the details of a whole floor are no longer drawn at once.
+- Before and after #1433, from the same spots of six rooms on floors 1 to 9 (seed 7717): 6 to 25 % fewer triangles and 4 to 14 more draw calls, because the details of a whole floor are no longer drawn at once.
 - Measured in the browser from one corner of the same share of rooms (average of two seeds, before and now): floor 3, 563 and 657 draw calls, 124 and 143 thousand triangles; floor 7, 1,104 and 1,296 draw calls, 280 and 312 thousand triangles. The added cost is the larger rooms and what they hold.
 - A heart or a key on the floor is one mesh per colour, so what the nooks hold stays cheap (`src/entities/pickups.ts`).
 
