@@ -356,7 +356,7 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
   it('awards new discoveries once and first surface arrivals regardless of floor of origin', () => {
     expect(ids(run(EMPTY, 'surfaceEnter', { from: 6 }).unlocked)).toEqual(['climb.surface']);
     for (const [event, id] of [
-      ['hellEntered', 'outer.hell'], ['meditationAnother', 'meditation.another'],
+      ['hellEntered', 'outer.hell'],
       ['secretRoomEntered', 'secret.room'], ['secretBreathingAcquired', 'secret.remember-breathing'],
       ['bossCurrentAscent', 'climb.boss-current'],
     ]) {
@@ -364,6 +364,16 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
       expect(ids(first.unlocked)).toEqual([id]);
       expect(run(first.state, event, {}).unlocked).toEqual([]);
     }
+  });
+
+  it('replaces A Little Longer with The Path of Peace in the same slot, without awarding one for the other', () => {
+    expect(ACHIEVEMENTS[15].id).toBe('ending.peace');
+    expect(RETIRED_ACHIEVEMENTS).toContain('meditation.another');
+    expect(run(EMPTY, 'meditationAnother', { meditation: 'ground' }).unlocked).toEqual([]);
+    const known = { ...EMPTY, achievements: { 'sun.illumination': 1, 'meditation.another': 2 } };
+    expect(mastery(known)).toBe(1);
+    expect(run(known, 'illumination', { friends: 3 }).unlocked).toEqual([]);
+    expect(ids(run(known, 'illumination', { friends: 3, peaceful: true }).unlocked)).toEqual(['ending.peace']);
   });
 
   it('several first times in one run each count, in any order', () => {

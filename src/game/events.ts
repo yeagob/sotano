@@ -234,7 +234,7 @@ export interface GameEvents {
    *  is all light; the card is shown. Once per run, by the game. `friends` is the run's befriended beings (ally-tally.ts).
    *  `platinum` is present only if all 99 active prerequisites were already earned before this arrival.
    *  React only (ACHIEVEMENTS §1). */
-  illumination: { friends: number; platinum?: true };
+  illumination: { friends: number; platinum?: true; peaceful?: true };
   chakrasAll: { chakras: number };
   /** The player reached the previous floor while riding a current opened by a converted dungeon boss. React only. */
   bossCurrentAscent: { from: number; to: number };

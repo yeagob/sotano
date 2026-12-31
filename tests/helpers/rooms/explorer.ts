@@ -58,11 +58,17 @@ export class Explorer {
   }
 
   can(from: Spot, to: Spot): boolean {
-    if (to.y > from.y + 1) return false;
+    if (to.y > from.y + 1 && !this.risesFrom(from, to)) return false;
     const key = `${spotKey(from)}>${spotKey(to)}`;
     let ok = this.tried.get(key);
     if (ok === undefined) this.tried.set(key, ok = this.plain(from, to) || (['edge', 'now', 'never'] as const).some(jump => this.hop(from, to, jump)));
     return ok;
+  }
+
+  private risesFrom(from: Spot, to: Spot): boolean {
+    if (!to.swim || Math.abs(to.x - from.x) + Math.abs(to.z - from.z) !== 1) return false;
+    for (let y = from.y; y <= to.y; y++) if (!this.box.water(to.x, y, to.z)) return false;
+    return true;
   }
 
   private plain(from: Spot, to: Spot): boolean {

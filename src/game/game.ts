@@ -574,6 +574,7 @@ export class Game {
   /** The giant tree's story the body was in last frame (for `treeStory`, emitted when it changes). */
   private treeStoryNow: string | undefined;
   private fromCrown = false;
+  private peaceful = false;
   private crownView: TreeWakeView | null = null;
   /** The Outer Void zone the body stood in last frame (`exteriorMapZone`), for its first-time record (COMPLETION §2). */
   private outerZoneNow: string | null = null;
@@ -1369,6 +1370,7 @@ export class Game {
     this.heightWatch.reset();
     this.rawBand = undefined;
     this.surfaceReached = this.hellReached = this.fromCrown = false;
+    this.peaceful = true;
     this.crownView = null;
     // a resumed run regenerates from the inputs it was saved with (RUN-SAVE §6.1), never from the record as it is now
     const resume = this.resumeInputs;
@@ -1937,6 +1939,7 @@ export class Game {
           ...(this.startInputs.rootsOnboarding ? { rootsLapUnlocked: this.rootsLapUnlocked, rootsPracticeCollected: this.rootsPracticeCollected } : {}),
           ...(this.journeyTaken ? { journeyTaken: true } : {}),
           ...(this.fromCrown ? { fromCrown: true } : {}),
+          ...(this.peaceful ? { peaceful: true } : {}),
           ...(this.marinePeace ? { marinePeace: true } : {}),
         },
         counters: {
@@ -2382,6 +2385,7 @@ export class Game {
     this.rootsPracticeCollected = f.rootsPracticeCollected ?? false;
     this.journeyTaken = f.journeyTaken ?? false;
     this.fromCrown = f.fromCrown ?? false;
+    this.peaceful = f.peaceful ?? false;
     // Older runs predate this flag; the unique practice proves that it was already found.
     this.marinePeace = f.marinePeace ?? this.inventory.has(FREEDIVING_ID);
     this.marineAllies = new Set((l.marineAllies ?? []).filter(validMarineSlot));
@@ -6423,6 +6427,7 @@ export class Game {
     const from = this.polarity;
     this.polarityHint.learned();
     this.polarity = from === 'positive' ? 'negative' : 'positive';
+    this.peaceful &&= this.polarity === 'positive';
     this.hud.setPolarity(this.polarity);
     this.bus.emit('polarityChange', { from, to: this.polarity });
     this.hud.toast(this.polarity === 'positive' ? 'toast.polarityPositive' : 'toast.polarityNegative');
@@ -12772,6 +12777,7 @@ export class Game {
     return { ...base, egoJournal:this.egoJournalPart(), player: { ...basePlayer, hp:p.hp, bombs:p.bombs, blood:p.blood ? {t:p.blood.t} : null,
       layers:p.layers.map(l=>({...l})), hand:p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot:p.activeSlot, polarity:this.polarity,
       ...this.affirmationCooldownPart() },
+      story: { ...base.story, flags: { ...base.story.flags, peaceful: this.peaceful } },
       header: { ...base.header, savedAt: now, floor: 10 }, ego: checkpoint };
 
   }
@@ -13438,7 +13444,7 @@ export class Game {
     // Snapshot the profile before this arrival can grant Turned to Light, floors or completion.
     const platinum = this.journalAuthentic() && this.keeper.platinumReady;
     const firstAwakening = !this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
-    this.bus.emit('illumination', { friends: this.allies.total, ...(platinum ? { platinum: true } : {}) });
+    this.bus.emit('illumination', { friends: this.allies.total, ...(platinum ? { platinum: true } : {}), ...(this.peaceful ? { peaceful: true } : {}) });
     if(this.journalAuthentic()){this.egoJournal.finish(this.egoGodsVisual?'ego':'sun');this.egoJournal.flush();}
     this.input.modal = true;
     this.input.unlockFor();

@@ -18,6 +18,7 @@ export interface PropPlace {
 }
 
 export const MAX_PROPS = 24;
+export const PROP_TRIANGLES = 1400;
 export const PROP_HEADROOM = 3;
 const LAMP_CLEAR = 1.5;
 const DOOR_CLEAR = 2;
@@ -235,6 +236,10 @@ export function planted(places: readonly PropPlace[]): { geometry: THREE.BufferG
   for (const p of places) {
     const from = facets.pos.length / 3;
     build(facets, p);
+    if (facets.pos.length / 9 > PROP_TRIANGLES) {
+      facets.pos.length = facets.col.length = from * 3;
+      break;
+    }
     parts.push({ supports: p.supports, from, to: facets.pos.length / 3 });
   }
   const geometry = new THREE.BufferGeometry();

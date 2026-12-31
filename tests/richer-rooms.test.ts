@@ -4,13 +4,12 @@ import { FLOOR_DESIGNS, isCarved } from '../src/content/floors';
 import { MAT, MATERIALS } from '../src/content/materials';
 import { ATLAS_COLS, ATLAS_ROWS, tileFor } from '../src/content/tiles';
 import { frameTile, FRAME_STONE, TILE_FRAME0, VARIANTS, VARIED, variantTile, wornFloor, type Wear } from '../src/content/tile-variants';
-import { AmbienceProps, PROP_SIGHT, planProps, planted } from '../src/render/ambience-props';
+import { AmbienceProps, PROP_SIGHT, planProps, PROP_TRIANGLES, planted } from '../src/render/ambience-props';
 import { carve, MAX_CARVED_TRIANGLES } from '../src/render/carvings';
 import { meshChunk } from '../src/world/mesher';
 import { buildRun } from './helpers';
 
 const SEEDS = [7717, 15434];
-const PROP_TRIANGLES = 1400;
 let runs: ReturnType<typeof buildRun>[];
 beforeAll(() => { runs = SEEDS.map(s => buildRun(s)); }, 120000);
 

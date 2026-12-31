@@ -70,7 +70,7 @@ export const BESTIARY_ACHIEVEMENT = 'bestiary.full';
 
 /** Kept only for profiles that already earned them. Not unlockable or required for current completion. */
 export const RETIRED_BOOK_ACHIEVEMENTS = ['book.page.54', 'book.page.100', 'book.page.7', 'book.page.69'] as const;
-export const RETIRED_ACHIEVEMENTS = [...RETIRED_BOOK_ACHIEVEMENTS, 'boss.shadow.max-difficulty', 'mind.crafter', COMPLETION_ACHIEVEMENT, 'projections.converted', 'projections.destroyed', 'chakra.all-in-run', 'synergy.one-clear-cut', 'synergy.somatic-release'] as const;
+export const RETIRED_ACHIEVEMENTS = [...RETIRED_BOOK_ACHIEVEMENTS, 'boss.shadow.max-difficulty', 'mind.crafter', COMPLETION_ACHIEVEMENT, 'projections.converted', 'projections.destroyed', 'chakra.all-in-run', 'synergy.one-clear-cut', 'synergy.somatic-release', 'meditation.another'] as const;
 
 /** Order is the numbered board contract; persisted identity is always the ID. */
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
@@ -92,7 +92,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'meditation.box', on: 'meditationComplete', where: { meditation: 'box' }, times: 3 },
   { id: 'meditation.warm', on: 'meditationComplete', where: { meditation: 'warm' }, times: 3 },
   { id: 'meditation.river', on: 'meditationComplete', where: { meditation: 'river' }, times: 3 },
-  { id: 'meditation.another', on: 'meditationAnother' },
+  { id: 'ending.peace', on: 'illumination', where: { peaceful: true } },
   { id: 'meditation.hour', on: 'meditationComplete', amount: 'seconds', times: 3600 },
   { id: 'presence.cartographer', on: 'presenceMet', where: { presence: 'cartographer' } },
   { id: 'presence.child', on: 'presenceMet', where: { presence: 'child' } },

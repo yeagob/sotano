@@ -78,7 +78,7 @@ Three sittings appear only after the owner's unlock. They are extras, to meditat
 
 **Sound.** Each has its own music and cue entry (Mula bandha on the low earth texture with a held note during the hold; the Sufi circle on wind; the Breath of fire on the breath texture, a puff of air on each out-breath). **Voice:** their clips are not generated yet (`scripts/meditation-voice/generate.py`), so their lines are read and not spoken; the view skips the voice for a secret sitting until the clips exist.
 
-**What they still count for.** A finished secret sitting is a finished meditation: it earns the visit's better reward, its seconds count toward the hour of meditation (a total of all sitting), and it counts in the ego's journal as a meditation completed. It never counts toward any of the six meditation achievements, and Choose another after one still counts for A Little Longer (`meditation.another`), which is about choosing another sitting, not about one meditation.
+**What they still count for.** A finished secret sitting is a finished meditation: it earns the visit's better reward, its seconds count toward the hour of meditation (a total of all sitting), and it counts in the ego's journal as a meditation completed. It never counts toward any of the six meditation achievements.
 
 ## 4. The six meditations
 

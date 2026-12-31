@@ -23,7 +23,7 @@ import { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { AIR, MAT } from '../content/materials';
 import { elemKind, isSource, EL_FIRE, EL_LAVA, EL_WATER, SOURCE } from '../content/elements';
 import { FIRST_FLOOR, LAST_FLOOR, level, LEVELS, type LevelDef } from '../content/levels';
-import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, familyOf, homeAt, MAX_PIT, needsBuilding, needsBuildingIn, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
+import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, familyOf, homeAt, MAX_PIT, needsBuilding, needsBuildingIn, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, wayAcross, type RoomTemplate } from '../content/rooms';
 import { CHEST_LOCK, ITEM_IN_CHEST, ROOM_CHEST } from '../content/tables/chests';
 import { ambienceOf, ambiencesOf, isOwnRoom, onFloor } from '../content/floors';
 import type { Ambience } from '../content/floors/types';
@@ -289,6 +289,7 @@ export function quietRoomsIn(rr: RunRandom, k: number, plan: FloorPlan): number[
 
 const ROOMS_PER_ZONE = 7;
 const BUILD_SHARE = 0.52;
+const SIDE_BUILD_SHARE = 0.65;
 const OWN_LEAN = 2;
 
 export function zoneRooms(rr: RunRandom, k: number, plan: FloorPlan): (string | undefined)[] {
@@ -331,6 +332,28 @@ export function zoneRooms(rr: RunRandom, k: number, plan: FloorPlan): (string | 
   return owner.map(n => order[n % order.length]);
 }
 
+export interface RouteStep { room: number; from: Side | 'P'; to: Side | 'H' }
+
+export function routeToBoss(plan: FloorPlan): RouteStep[] {
+  const boss = plan.rooms.find(r => r.type === 'boss');
+  if (!boss) return [];
+  const from = (locked: boolean) => {
+    const came = new Map<number, number>([[plan.start, plan.start]]), queue = [plan.start];
+    for (const i of queue) if (locked || plan.rooms[i].type !== 'vault') for (const j of Object.values(plan.rooms[i].links) as number[]) if (!came.has(j)) { came.set(j, i); queue.push(j); }
+    return came;
+  };
+  const open = from(false), came = open.has(boss.id) ? open : from(true);
+  const rooms = [boss.id];
+  while (rooms[0] !== plan.start) rooms.unshift(came.get(rooms[0])!);
+  const side = (room: number, other: number | undefined) => (Object.entries(plan.rooms[room].links) as [Side, number][]).find(([, j]) => j === other)?.[0];
+  return rooms.map((room, n) => ({ room, from: side(room, rooms[n - 1]) ?? 'P', to: side(room, rooms[n + 1]) ?? 'H' }));
+}
+
+function waysThrough(t: RoomTemplate, flipX: boolean, flipZ: boolean, { from, to }: RouteStep): [number, number, number][][] {
+  const there = wayAcross(t, flipX, flipZ, from, to), back = from === 'P' || to === 'H' ? [] : wayAcross(t, flipX, flipZ, to, from);
+  return there && back ? [there, back] : [];
+}
+
 /** Templates whose rooms need building to cross (`needsBuilding`), measured once. */
 const crossing = new WeakMap<RoomTemplate, boolean>();
 const needsCrossing = (t: RoomTemplate) => {
@@ -357,12 +380,15 @@ export function fitTemplates(rr: RunRandom, k: number, plan: FloorPlan, template
   const zones = zoneRooms(rr, k, plan);
   const used = new Map<string, number>();
   const fought = { through: [0, 0], fights: [0, 0] };
+  const route = new Map(lv.tutorial ? [] : routeToBoss(plan).map(step => [step.room, step]));
   for (const pr of plan.rooms) {
     const layout = rr.fork('floor', k, 'room', pr.id, 'layout');
     const mirror = (t: RoomTemplate) => t.mirror !== false && pr.type !== 'start';
     const cell = lv.tutorial ? TUTORIAL_CELLS[TUTORIAL_LAYOUT[pr.gz][pr.gx]] : undefined;
     const zone = zones[pr.id];
-    const fits = (t: RoomTemplate) => (!t.ambiences || (zone !== undefined && t.ambiences.includes(zone))) && flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t)).length > 0;
+    const step = pr.id === wanderer ? undefined : route.get(pr.id);
+    const flipsFor = (t: RoomTemplate) => flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t)).filter(([x, z]) => !step || waysThrough(t, x, z, step).length > 0);
+    const fits = (t: RoomTemplate) => (!t.ambiences || (zone !== undefined && t.ambiences.includes(zone))) && flipsFor(t).length > 0;
     // the easy layout (EASY-LAYOUT §7) takes the cell's easy template; the cell's own flips stay
     // the Wanderer's room takes its own circuit template, never drawn at random (WANDERER.md)
     const fixed = pr.id === wanderer
@@ -373,14 +399,14 @@ export function fitTemplates(rr: RunRandom, k: number, plan: FloorPlan, template
     const fight = !calm.includes(pr.id);
     const sides = Object.keys(pr.links);
     const tallies = (pr.type === 'normal' || pr.type === 'path') && pr.id !== wanderer && sides.length > 1 ? [fought.through, ...(fight ? [fought.fights] : [])] : [];
-    const toBuild = (t: RoomTemplate) => flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t)).filter(([x, z]) => needsBuildingIn(t, x, z, sides));
-    const owed = !lv.tutorial && tallies.some(([rooms, built]) => built < BUILD_SHARE * (rooms + 1));
+    const toBuild = (t: RoomTemplate) => flipsFor(t).filter(([x, z]) => needsBuildingIn(t, x, z, sides));
+    const owed = !lv.tutorial && tallies.some(([rooms, built]) => built < (step ? BUILD_SHARE : SIDE_BUILD_SHARE) * (rooms + 1));
     const crossing = (crossings.has(pr.id) || owed) && !pr.size
       ? holds.filter(q => q.types.includes(pr.type) && onFloor(q, k) && needsCrossing(q) && fits(q) && (!owed || toBuild(q).length))
       : [];
     const t = fixed || pickTemplate(crossing.length ? crossing : holds, pr.type, k, layout, pr.size, fits, lv.bigRooms, large, lv.tutorial ? undefined : used);
     used.set(familyOf(t), (used.get(familyOf(t)) ?? 0) + 1);
-    const toFit = flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t)), flips = owed && toBuild(t).length ? toBuild(t) : toFit;
+    const toFit = flipsFor(t), flips = owed && toBuild(t).length ? toBuild(t) : toFit;
     const [flipX, flipZ] = fixed ? [false, !!cell?.flipZ] : flips.length ? flips[layout.int(0, flips.length - 1)] : [false, false];
     const built = tallies.length > 0 && needsBuildingIn(t, flipX, flipZ, sides);
     for (const tally of tallies) { tally[0]++; if (built) tally[1]++; }
@@ -1091,8 +1117,15 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     ].map(p => [p.x, p.z]);
     keep.push([Math.floor(spawn[0]), Math.floor(spawn[2])], ...nookFeet);
     if (hole) for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) keep.push([hole.x + dx, hole.z + dz]);
-    const eligible = rooms.filter(rm => (k < LAST_ROOTS_FLOOR || hash3(k, rm.x0, rm.y0, rm.z0) < LAST_ROOTS_SHARE) && (rm.type === 'normal' || rm.type === 'path') && !rm.presence && !fitted.get(rm.id % ROOM_ID_STRIDE)!.t.layers?.length);
-    for (const rm of rootsThroughRooms(w, eligible, doors, keep, rootCells)) markRoomDirty(w, rm);
+    const eligible = rooms.filter(rm => (rm.type === 'normal' || rm.type === 'path') && !rm.presence && !fitted.get(rm.id % ROOM_ID_STRIDE)!.t.layers?.length);
+    const kept = (rm: RoomInfo) => k < LAST_ROOTS_FLOOR || hash3(k, rm.x0, rm.y0, rm.z0) < LAST_ROOTS_SHARE;
+    const ways = new Map(routeToBoss(plan).map(step => {
+      const rm = rooms[step.room], { t, flipX, flipZ } = fitted.get(step.room)!;
+      return [rm.id, waysThrough(t, flipX, flipZ, step).flatMap(way => way.map(([c, r], i): [number, number, number] => [rm.x0 + c, rm.z0 + r, Math.max(...way.slice(Math.max(0, i - 1), i + 2).map(([, , h]) => h))]))];
+    }));
+    const grow = (some: RoomInfo[]) => rootsThroughRooms(w, some, doors, keep, rootCells, ways);
+    const rooted = grow(eligible.filter(kept));
+    for (const rm of rooted.length ? rooted : grow(eligible)) markRoomDirty(w, rm);
   }
   // 4c. an extra station (issue #853): one roll per station floor, from its own fork, after every
   //     guaranteed placement and the roots. A coin toss picks the kind (a second one of a type the floor has, or the first of
@@ -1264,7 +1297,7 @@ const ROOT_DOOR_CLEAR = 3;
  * Tiles are tried in a seed-free order hashed from their position, so the result depends on the roots and the room
  * only. Returns the rooms that changed.
  */
-function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: readonly DoorSpec[], keep: readonly [number, number][], roots: readonly number[]): RoomInfo[] {
+function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: readonly DoorSpec[], keep: readonly [number, number][], roots: readonly number[], ways: ReadonlyMap<number, readonly [number, number, number][]>): RoomInfo[] {
   const touched: RoomInfo[] = [];
   const plane = w.sx * w.sy;
   for (const rm of rooms) {
@@ -1310,6 +1343,10 @@ function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: rea
     for (const [x, z] of keep) {
       guardBox(x - 1, z - 1, x + 1, z + 1);
       if (inRoom(x, z)) clear[x - x0 + (z - z0) * RW] = 1;
+    }
+    for (const [x, z, h] of ways.get(rm.id) ?? []) {
+      guard[x - x0 + (z - z0) * RW] = 1;
+      if (h > 0) clear[x - x0 + (z - z0) * RW] = 1;
     }
     // walkable tiles the doorways reach, with the tiles blocked so far left out
     const reach = () => {

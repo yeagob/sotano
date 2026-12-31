@@ -166,3 +166,5 @@ Generation 68 (Roots home kitchen candidate, pending shared release reservation)
 Generation 69 (#1383) gives floors 1 to 9 ambiences in zones, nooks, three new rooms, heights up to 9 and pits up to 3, and makes a repeated layout less likely, so the same seed picks other layouts there. Two new forks, `ambience` and `nooks`, draw it. Floor 0, the plans, the bosses' rooms' palettes and the practice reservations are unchanged. The generation-68 fixtures in `tests/fixtures/old-runs/` cover the migration. The boss homes and the start in the crown share this number.
 
 Generation 70 (#1418) adds rooms to floors 1 to 9, so the same seed picks other rooms there. No new fork; the plans, the reservations, the ambiences' zones and floor 0 are the same.
+
+Generation 71 (#1437) draws the rooms on the way to the boss only among those that can be walked, on floors 1 to 9, and keeps the tree's roots off that way, so the same seed picks other rooms there. No new fork; the plans, the reservations, the ambiences' zones and floor 0 are the same.

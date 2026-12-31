@@ -10,12 +10,12 @@ import { carveNext, startRun } from './helpers/carve-run';
 
 // The fingerprints of the carved floors 0 to 9 of three fixed seeds (0xBEEF, 0xC0FFEE and 42, the seeds the other
 // tests use), each taken right after its floor is carved, with the historical Roots reward curve a resumed run may still
-// carry. They belong to GEN_VERSION 70 (src/core/seed.ts), the only generator kept before 1.0 (issue #944): a change to
-// them is a change to the world of every current seed, so it bumps GEN_VERSION. Generation 70 (issue #1418) moved floors 1 to 9; floor 0 is unchanged.
+// carry. They belong to GEN_VERSION 71 (src/core/seed.ts), the only generator kept before 1.0 (issue #944): a change to
+// them is a change to the world of every current seed, so it bumps GEN_VERSION. Generation 71 (issue #1437) moved floors 1 to 9; floor 0 is unchanged.
 const GOLDEN: Record<number, number[]> = {
-  0xBEEF: [4046647207, 1244933109, 1732365268, 3014408686, 2042032707, 1172434183, 1633071904, 3714146962, 293106864, 3340144433],
-  0xC0FFEE: [3653640607, 3209995789, 129196636, 1098425379, 1521607372, 3285785854, 3267449712, 3211140839, 3039665961, 2038260002],
-  42: [3065116524, 504557569, 1501941064, 951320359, 287780972, 346163362, 1111623809, 1719829882, 964015495, 2888715253],
+  0xBEEF: [4046647207, 4083749817, 175348146, 1257189055, 4263555315, 1599277747, 60882835, 2744571457, 4052674822, 1337648720],
+  0xC0FFEE: [3653640607, 2877452448, 2626201863, 368788404, 3219650621, 2045861251, 2272176884, 234461951, 1996482999, 891799469],
+  42: [3065116524, 2348061764, 1095663805, 320372261, 1830911292, 2933110375, 4120924983, 1958170997, 1348717099, 2062815598],
 };
 
 function carvedFingerprints(seed: number, branchOnly = true): number[] {
@@ -35,7 +35,7 @@ describe('floor fingerprint', () => {
     }
   });
 
-  it('golden: the carved floors of three fixed seeds keep their fingerprints (GEN_VERSION 70)', { timeout: 60000 }, () => {
+  it('golden: the carved floors of three fixed seeds keep their fingerprints (GEN_VERSION 71)', { timeout: 60000 }, () => {
     for (const seed of [0xBEEF, 0xC0FFEE, 42]) {
       expect(carvedFingerprints(seed), `seed ${seed.toString(16)}`).toEqual(GOLDEN[seed]);
     }
