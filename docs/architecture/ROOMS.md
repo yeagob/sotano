@@ -138,6 +138,10 @@ Each version is carved by the floor generator on a real plan of its floor. The l
 
 Notes do not fail: too little to build with from one door (a broken crate gives no block), a pit you leave only with blocks, or 70 % likeness. Read them while designing. Code: `tests/helpers/rooms/`.
 
+`npm run rooms -- 7 --live` also plays each room in the real `Game`, with only the picture and the sound stubbed (`tests/rooms-live.test.ts`). At least three projections of the floor come out; the player runs, jumps and falls among them for 15 seconds without shooting. After that the doors must still be reachable and no place may have become a trap, with the holes and spills of the fight. Then every projection goes, and the room must open. It takes about 2 seconds a room and stays out of the full suite.
+
+`npm run rooms -- 7 --shots` takes two pictures of each room from the real game on a touch screen, from above and from a door, in `.local/rooms/shots/`. It needs Playwright; `CHROMIUM` names another browser.
+
 ## 4. What's on a floor today (M1.5)
 
 | Room | Contents |

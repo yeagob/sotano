@@ -11,9 +11,9 @@ import { RoomBox } from './box';
 
 export interface RoomSample { template: RoomTemplate; floor: number; seed: number; room: RoomInfo; carved: RoomBox; settled: RoomBox; lit: number; faces: number; props: number }
 
-const CHOSEN = ['normal', 'path', 'challenge'];
+export const CHOSEN = ['normal', 'path', 'challenge'];
 const FIXED = ROOM_TEMPLATES.filter(t => !t.types.some(type => CHOSEN.includes(type)));
-const FILLER: RoomTemplate = { id: 'filler', types: ['normal', 'path', 'challenge'], weight: 1e-6, rows: Array(7).fill('.............') };
+export const FILLER: RoomTemplate = { id: 'filler', types: ['normal', 'path', 'challenge'], weight: 1e-6, rows: Array(7).fill('.............') };
 const SEEDS = 40, SETTLE = 150;
 
 export const versionsOn = (floor: number, only?: ReadonlySet<string>): RoomTemplate[] =>
