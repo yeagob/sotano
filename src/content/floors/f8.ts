@@ -282,7 +282,7 @@ export const FLOOR_8: FloorDesign = {
       ],
     },
     {
-      id: 'frozen-fall', types: ['normal'], floors: [8, 8], weight: 3, size: [1, 2], height: 9, ambiences: ['frostline'], nooks: [[6, 12, 0]], rows: [
+      id: 'icefall-shelf', types: ['normal'], floors: [8, 8], weight: 3, size: [1, 2], height: 9, ambiences: ['frostline'], nooks: [[6, 12, 0]], rows: [
         '.............',
         '.............',
         '.............',
