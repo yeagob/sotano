@@ -156,6 +156,7 @@ import { boxHits, type Body } from '../physics/voxel-collide';
 import { recoveredLoadPosition } from './load-position';
 import { buildAtlas } from '../render/atlas';
 import { ChunkRenderer, EXTERIOR_VIEW, EXTERIOR_VOID_VIEW, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
+import { trimZones } from '../world/trim-zones';
 import { TreeLandmark } from '../render/tree-landmark';
 import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, TREE_LANDMARK_FULL_NATIVE, TREE_LANDMARK_SCENIC_NEAR, treeNativeRows } from '../world/tree-landmark';
 import { OuterSightlineView } from '../render/outer-sightline-view';
@@ -1552,6 +1553,10 @@ export class Game {
     this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
     this.chunks.weather();
+    if (!this.sandbox) {
+      const biomes = this.dw.terrain?.biomes, { zones, bare } = trimZones({ tree: this.tree, size: this.dw, surfaceY: SURFACE_Y, landmarks: biomes?.outerLandmarks, homes: biomes?.homes });
+      this.chunks.adorn(zones, bare);
+    }
     if (this.dressing) this.dressing.stone = this.chunks.material;
     this.roomLight?.attach(this.chunks.material, true);
     // water is not a light: it takes the rooms' shade and torches like the blocks (lava and fire keep their own glow)
@@ -12242,6 +12247,7 @@ export class Game {
     if (below) {
       this.stream(!this.backdropOnly && exterior && treeDistance <= TREE_LANDMARK_APPROACH);
       this.chunks.streamOuter(p.eye.x, p.eye.z, terrainRadius, open || !!terrain?.nearEdge(e.x, e.z, terrainRadius));
+      this.chunks.trimAround(p.eye);
     } else this.sky!.stream(p.eye);
     if (!this.backdropOnly) this.chunks.update();
     if (exterior && treeDistance <= TREE_LANDMARK_FAR + 70 && !this.treeLandmark) {

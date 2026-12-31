@@ -1553,6 +1553,10 @@ Owner: the calm shows as a colour progression on the worm itself, from its cold 
 
 Owner: go ahead with every idea of the scenery study, without windows. Variants are painted from the finished base tile of each material, stone by stone, so they keep its ramp and its 16-texel grid. Growth uses `mat.cavemoss` and `mat.moss`, the `mat.stone` ramp on dark stone and the water ramp on ice, and stays at edges, wall feet and water: spread over a whole wall it read as wallpaper. The plain door frame is recoloured from the ramp of each floor's stone; brass and obsidian stay. Arches, corner posts and pillar heads are cut on the texel grid with the blocks' own tiles, only in the rooms a floor lists. Rules and budget: [AMBIENCES](../design/built/levels/rooms/AMBIENCES.md#worn-blocks-frames-and-carved-rooms).
 
+### 15.7 Decorated tree and castles (issue #1439, awaiting the owner's review)
+
+Owner's brief (2026-12-31): shades, decoration, irregularity and a design pass on everything, above all decoration. Details use flat palette tones from swatch tiles, or the block's own tile when they are part of the building (cornices, corner stones, arches, ribs). Verdigris is the accent of the desert, snow and ice of the north, slate and ivy of the mountain, bunting and rope of the harbour. Ivy climbs the tree in broad ribbons instead of an even scatter, so that the trunk has a large shape as well as small detail. Gold, red and emissive tones are not used. Rules and cost: [Outer landmarks](../design/built/levels/OUTER-LANDMARKS.md#decorated-castles-1439).
+
 ## Practice icon grids (#1175 — owner-approved catalogue)
 
 Every active practice uses native 48 × 48 square pixel art, with "." for transparent

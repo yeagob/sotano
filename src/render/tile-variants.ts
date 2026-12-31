@@ -1,9 +1,11 @@
 import { MAT, MATERIALS } from '../content/materials';
-import { pal, type PalToken } from '../content/palette';
+import { pal, palCss, type PalToken } from '../content/palette';
 import { ATLAS_COLS, TILE_PX } from '../content/tiles';
-import { ASHEN, FRAME_STONE, hash as mix, TILE_FRAME0, variantTile, VARIED, type Variant } from '../content/tile-variants';
+import { SWATCH_PX, SWATCHES, SWATCHES_PER_TILE } from '../content/landmark-trims';
+import { ASHEN, FRAME_STONE, hash as mix, OUTER, outerSource, outerTile, TILE_FRAME0, TILE_SWATCH0, variantTile, VARIED, type Variant } from '../content/tile-variants';
 
 const T = TILE_PX;
+const IVIED: ReadonlySet<string> = new Set(['log', 'rootbark', 'oldbark', 'bough']);
 type C = [number, number, number];
 const rgb = (t: PalToken): C => { const h = pal(t); return [h >> 16 & 255, h >> 8 & 255, h & 255]; };
 const lum = (c: C) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
@@ -25,8 +27,17 @@ export function paintTileVariants(canvas: HTMLCanvasElement) {
     }
     g.putImageData(img, tile % ATLAS_COLS * T, Math.floor(tile / ATLAS_COLS) * T);
   });
-  VARIED.forEach((key, row) => {
-    const id = MAT[key], ramp = MATERIALS[id].ramp.map(rgb) as [C, C, C, C];
+  SWATCHES.forEach((token, i) => {
+    const tile = TILE_SWATCH0 + Math.floor(i / SWATCHES_PER_TILE), n = i % SWATCHES_PER_TILE, per = T / SWATCH_PX;
+    g.fillStyle = palCss(token);
+    g.fillRect(tile % ATLAS_COLS * T + n % per * SWATCH_PX, Math.floor(tile / ATLAS_COLS) * T + Math.floor(n / per) * SWATCH_PX, SWATCH_PX, SWATCH_PX);
+  });
+  const jobs = [
+    ...VARIED.map((key, row) => ({ key: key as string, row, id: MAT[key] as number, look: MAT[key] as number, tile: (v: Variant) => variantTile(MAT[key], v) })),
+    ...OUTER.map((key, i) => ({ key: key as string, row: VARIED.length + i, id: outerSource(key), look: key === 'logtop' ? MAT.log : MAT[key], tile: (v: Variant) => outerTile(key, v) })),
+  ];
+  jobs.forEach(({ key, row, id, look, tile: tileOf }) => {
+    const ramp = MATERIALS[look].ramp.map(rgb) as [C, C, C, C];
     const data = g.getImageData(id % ATLAS_COLS * T, Math.floor(id / ATLAS_COLS) * T, T, T).data;
     const base: C[] = Array.from({ length: T * T }, (_, i) => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]);
     const cut = (lum(ramp[0]) + lum(ramp[1])) / 2, joint = base.map(c => lum(c) < cut);
@@ -39,10 +50,10 @@ export function paintTileVariants(canvas: HTMLCanvasElement) {
       }
       parts.push(list);
     }
-    const grow = (key === 'ice' ? ['el.water.surface', 'el.water.foam', 'ore.tin.hi'] : key === 'moss' ? ['mat.moss.dark', 'mat.moss.base', 'mat.moss.hi'] : ASHEN.has(key) ? ['mat.stone.outline', 'mat.stone.dark', 'mat.stone.base'] : ['mat.cavemoss.base', 'mat.cavemoss.hi', 'mat.moss.hi']).map(t => rgb(t as PalToken));
+    const grow = (key === 'diamond' ? ['mat.palestone.dark', 'mat.palestone.base', 'mat.palestone.hi'] : key === 'ice' ? ['el.water.surface', 'el.water.foam', 'ore.tin.hi'] : key === 'moss' ? ['mat.moss.dark', 'mat.moss.base', 'mat.moss.hi'] : ASHEN.has(key) ? ['mat.stone.outline', 'mat.stone.dark', 'mat.stone.base'] : ['mat.cavemoss.base', 'mat.cavemoss.hi', 'mat.moss.hi']).map(t => rgb(t as PalToken));
     const roll = (n: number, s: number) => mix(n, row, 5, s);
     const put = (kind: Variant, px: C[]) => {
-      const tile = variantTile(id, kind), img = g.createImageData(T, T);
+      const tile = tileOf(kind), img = g.createImageData(T, T);
       px.forEach((c, i) => img.data.set([Math.round(c[0]), Math.round(c[1]), Math.round(c[2]), 255], i * 4));
       g.putImageData(img, tile % ATLAS_COLS * T, Math.floor(tile / ATLAS_COLS) * T);
     };
@@ -56,6 +67,10 @@ export function paintTileVariants(canvas: HTMLCanvasElement) {
     if (parts.every(l => l.length > 90 || l.length < 4)) for (let n = 0; n < 4; n++) {
       const cx = roll(n, 2) * T, cy = roll(n, 3) * T;
       for (let y = -2; y <= 2; y++) for (let x = -4; x <= 4; x++) if (x * x / 16 + y * y / 4 <= 1) { const i = at(Math.round(cx) + x, Math.round(cy) + y); alt[i] = blend(alt[i], ramp[n % 2 ? 1 : 3], 0.32); }
+    }
+    if (key === 'logtop') for (let i = 0; i < T * T; i++) {
+      const x = i % T, y = Math.floor(i / T), edge = Math.min(x, y, T - 1 - x, T - 1 - y);
+      if (edge < 2) alt[i] = blend(ramp[2], ramp[mix(x >> 1, y >> 1, row, 41) < 0.4 ? 1 : 3], 0.35);
     }
     put('alt', alt);
 
@@ -87,6 +102,14 @@ export function paintTileVariants(canvas: HTMLCanvasElement) {
       const dx = Math.abs(((i - cx) % T + T + T / 2) % T - T / 2), dy = Math.abs(((j - cy) % T + T + T / 2) % T - T / 2);
       return (dx / w) ** 2 + (dy / h) ** 2 < 0.78 + 0.5 * mix(i & 15, 3, row, 8);
     })));
+    if (IVIED.has(key)) {
+      const ivy = [...alt], tones = (['mat.cavemoss.base', 'mat.leaf.dark', 'mat.leaf.base', 'mat.leaf.hi'] as const).map(t => rgb(t));
+      for (let n = 0; n < 17; n++) {
+        const cx = Math.floor((n % 4 + roll(n, 51)) * 4), cy = Math.floor((Math.floor(n / 4) + roll(n, 52)) * 4), tone = 1 + n % 2;
+        for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(y) <= 2) ivy[at(cx + x, cy + y)] = tones[y === 2 || x + y > 1 ? tone - 1 : y < 0 && x < 1 ? tone + 1 : tone];
+      }
+      put('growth', ivy);
+    }
     const drop = Array.from({ length: T }, (_, i) => 2 + Math.round(1.4 * Math.sin(i / T * Math.PI * 4 + row)) + Math.floor(mix(i >> 1, 1, row, 31) * 4));
     put('climb', cover((i, j) => j <= T && T - 1 - j < drop[(i + 5 + T) % T] - 1));
     put('fringe', cover((i, j) => j >= 0 && j < drop[(i + T) % T]));
