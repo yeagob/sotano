@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { loadMeta, mergeMeta, resetMeta, type MetaStore } from '../src/game/meta';
-import { rootsGateDoor, rootsLapHalfway, rootsRightDoor, rootsThresholdPractice } from '../src/game/roots-onboarding';
+import { rootsGateDoor, rootsGateOf, rootsLapHalfway, rootsRightDoor, rootsThresholdPractice } from '../src/game/roots-onboarding';
 import type { FloorResult } from '../src/world/floor';
 
 const rooms = [
@@ -18,6 +18,7 @@ describe('the guided first lap', () => {
   it('only closes the initial left-hand and descent doors, not the right-hand door or another lesson', () => {
     expect(rootsRightDoor(floor)?.id).toBe(0);
     expect(floor.doors.filter(d => rootsGateDoor(floor, d)).map(d => d.id)).toEqual([1, 2]);
+    expect(floor.doors.map(d => rootsGateOf(floor, d))).toEqual([undefined, 'left', 'threshold', undefined]);
   });
 
   it('releases the initial doors on the halfway bridge in both home variants, never on a lower floor', () => {
@@ -31,6 +32,25 @@ describe('the guided first lap', () => {
     expect(rootsThresholdPractice(floor, 10)).toBe(true);
     expect(rootsThresholdPractice(floor, 7)).toBe(false);
     expect(rootsThresholdPractice(undefined, 10)).toBe(false);
+  });
+
+  it('remembers each broken gate across reloads, tabs and imports, never from a debug run', () => {
+    let save: string | null = null;
+    const store: MetaStore = { read: () => save, write: data => { save = data; } };
+    const game = new AchievementKeeper(loadMeta(store), store), stale = new AchievementKeeper(loadMeta(store), store);
+    game.debugRun = true;
+    game.recordGateBroken('left');
+    game.debugRun = false;
+    game.recordGateBroken(undefined);
+    expect(save).toBeNull();
+    game.recordGateBroken('threshold');
+    expect(loadMeta(store).brokenGates).toEqual(['threshold']);
+    stale.recordGateBroken('left');
+    expect(loadMeta(store).brokenGates).toEqual(['left', 'threshold']);
+    expect(new AchievementKeeper(loadMeta(store), store).gateBroken('threshold')).toBe(true);
+    expect(mergeMeta(loadMeta(store), loadMeta({ read: () => null, write: () => {} })).brokenGates).toEqual(['left', 'threshold']);
+    expect(loadMeta({ read: () => JSON.stringify({ v: 4, brokenGates: ['other', 3, 'left', 'left'] }), write: () => {} }).brokenGates).toEqual(['left']);
+    expect(resetMeta(loadMeta(store), store).brokenGates).toBeUndefined();
   });
 
   it('remembers the successful first toll once per profile across reloads, tabs and merged imports', () => {
