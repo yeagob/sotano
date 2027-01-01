@@ -1271,6 +1271,12 @@ export const ES: Catalog = {
     'inv.stats': 'Estadísticas',
     'inv.noStats': 'No cambia ninguna estadística.',
     'inv.withoutIt': 'Sin ella',
+    'inv.copyBase': 'De base:',
+    'inv.copyNumber': 'Copia {n}:',
+    'inv.copyAllStats': 'Todas tus estadísticas',
+    'inv.copyAtMax': '{stat}: ya estaba al máximo',
+    'inv.copyReachesMax': '{gain} (llega al máximo)',
+    'inv.copyNothing': 'No cambia nada más en esta práctica. Cuenta para abrir su chakra.',
     'inv.copies': { one: '{n} copia', other: '{n} copias' },
 
     // ── enseñanzas de las prácticas (issue #202) ──
@@ -2081,6 +2087,7 @@ export const ES: Catalog = {
         name: 'Tomar perspectiva',
         description: 'Cuando dejas de pensar en el problema, la solución tiene espacio para llegar.',
         effect: 'Las intenciones que impactan una proyección saltan en arco a la proyección más cercana a menos de 4 bloques, con la mitad de su fuerza, hasta 2 veces.',
+        copyEffects: ['Cada impacto lanza una cadena de arcos más, también con la mitad de la fuerza y hasta 2 saltos.'],
       },
       rapport: {
         name: 'Transmitir tu energía',
@@ -2121,6 +2128,7 @@ export const ES: Catalog = {
         name: 'Compartir tu comida',
         description: 'Cuando compartes tu comida, fortaleces la amistad. Una mesa compartida es una pequeña paz.',
         effect: 'Tú y tus proyecciones aliadas ganáis +0,35 de fuerza al recogerla y con cada comida, hasta seis veces.',
+        copyEffects: ['Otro +0,35 de fuerza para ti y tus proyecciones aliadas al recogerla y con cada comida, hasta seis veces.'],
         messages: { stack: 'Compartir tu comida ×{n}: aumenta tu fuerza y la de tus proyecciones aliadas (bono +{value})', allies: 'Compartir tu comida ×{n}: aumenta la fuerza de tus proyecciones aliadas (bono +{value})' },
       },
       harahachibu: {
@@ -2155,11 +2163,13 @@ export const ES: Catalog = {
         name: 'Resonancia',
         description: 'Cuando un pensamiento suena verdadero, los que están cerca empiezan a vibrar.',
         effect: 'Cada intención en vuelo suma a todas las demás un 1,5% de su fuerza actual mientras vuelan juntas, y sus ondas lo muestran.',
+        copyEffects: ['Cada intención en vuelo suma otro 1,5 % a las demás.'],
       },
       discharge: {
         name: 'Actitud',
         description: 'Pisa fuerte al andar; tu actitud transforma quién eres en realidad.',
         effect: 'Al caer desde unos dos bloques o más, lanzas una onda de choque de 4,25 bloques que causa 8 de daño y empuja menos cuanto más lejos. El suelo bajo tus pies se desgasta levemente; el primer aterrizaje no rompe un bloque intacto.',
+        copyEffects: ['La onda de choque gana un 25 % de su radio base y un 50 % de su empuje base. Su daño no cambia.'],
       },
       kindling: {
         name: "Furia controlada",
@@ -2175,6 +2185,7 @@ export const ES: Catalog = {
         name: 'Triangulación',
         description: 'Tres puntos de vista, y la verdad está donde se cruzan.',
         effect: 'Cada disparo lanza tres intenciones en abanico; las dos extra llevan el 60 % de la fuerza y de la excavación.',
+        copyEffects: ['Dos intenciones más en el abanico, cada una con el 60 % de la fuerza y de la excavación.'],
       },
       bilateral: {
         name: 'Pequeña danza',
@@ -2278,11 +2289,13 @@ export const ES: Catalog = {
         name: 'Unir los puntos',
         description: 'Ideas que no pensabas juntar: entre ellas puede abrirse un camino para avanzar.',
         effect: 'Las intenciones se dividen en dos al impactar. Cada una conserva la mitad de la fuerza y de la capacidad de romper bloques, y el 60 % de la velocidad. \nTe permite llevar un bloque más.',
+        copyEffects: ['Los trozos vuelven a dividirse en dos una vez más al impactar.'],
       },
       bounceback: {
         name: 'Volver a levantarse',
         description: 'Caer es parte del camino; levantarse es el camino.',
         effect: 'Las intenciones que no rompen un bloque rebotan, hasta 2 veces, conservando el 75 % de su velocidad y de su fuerza en cada rebote.',
+        copyEffects: ['Tus intenciones rebotan una vez más.'],
       },
       affirmation: {
         name: 'Afirmación',
@@ -2303,6 +2316,7 @@ export const ES: Catalog = {
         name: 'Autocompasión',
         description: 'Te hablas como le hablarías a un amigo, y se abre un poco más de espacio en ti.',
         effect: '+1 contenedor de corazón, y cura un corazón al tomarlo.',
+        copyEffects: ['Otro corazón curado al recogerla.'],
       },
       sleephygiene: {
         name: 'Higiene del sueño',
@@ -2323,11 +2337,13 @@ export const ES: Catalog = {
         name: 'Respiración cuadrada',
         description: 'Practica la respiración en cuatro tiempos. Es una forma de meditación que puede ayudar a calmarte.',
         effect: '+1 contenedor de corazón y curación completa al recogerla. Perderla quita el contenedor.',
+        copyEffects: ['Otra curación completa al recogerla.'],
       },
       catharsis: {
         name: 'Acto simbólico',
         description: 'Un acto simbólico llega adonde no llegan las palabras.',
         effect: 'Los cubos que lanzas explotan al chocar, con los mismos efectos que tus bombas. Te permite lanzar los cubos más lejos y añade un 10 % a la fuerza y al radio de la explosión.',
+        copyEffects: ['Otro 10 % de fuerza y de radio para la explosión.'],
       },
       constellation: {
         name: 'Constelación sistémica',
@@ -2367,7 +2383,8 @@ export const ES: Catalog = {
       habitstack: {
         name: 'Cadena de favores',
         description: 'Si cada favor que recibimos nos lleva a hacerle otro a alguien más, la cadena puede dar la vuelta al mundo.',
-        effect: 'Al romper un bloque, daña un cuadrado de 3×3 a 5×5 en el plano del impacto, nunca en profundidad.',
+        effect: 'Al romper un bloque, daña un cuadrado de 3×3 en el plano del impacto, nunca en profundidad.',
+        copyEffects: ['El cuadrado pasa de 3×3 a 5×5. Los ocho bloques más cercanos reciben el 90 % de la resistencia del bloque roto en lugar del 60 %.'],
       },
       kaizen: {
         name: 'Paciencia',
@@ -2383,6 +2400,7 @@ export const ES: Catalog = {
         name: 'Meditar cada día',
         description: 'Sentarte contigo cada día. Cada intención cae con un peso enorme.',
         effect: 'Aumenta la fuerza un 150 % y añade un hueco al inventario.',
+        copyEffects: ['Despierta a Kali: el mapa muestra todas las salas del piso.'],
         inspiredBy: 'Santiago Dopazo, sobre la meditación diaria; las tradiciones orientales de meditación',
       },
       mindset: {
@@ -2419,22 +2437,26 @@ export const ES: Catalog = {
         name: 'Escuchar el corazón',
         description: 'Cuando cuidas tu corazón, este empieza a hablarte. No te olvides de cuidar de los corazones de los demás también.',
         effect: 'Añade un contenedor de corazón lleno, cura un corazón y prolonga medio segundo la invulnerabilidad tras recibir daño.',
+        copyEffects: ['Otro corazón curado al recogerla.'],
       },
       waymark: {
         name: 'Hito del camino',
         description: 'Un montón de piedras en el camino, apiladas por alguien que pasó antes. Adonde te reconociste por última vez, siempre puedes volver.',
         effect: 'Marca dónde estás y el inicio de cada nuevo piso. Cuando fueras a morir, vuelves allí con corazones llenos, 2,5 s de invulnerabilidad y todo lo que llevas. Se gasta cuando te salva.',
+        copyEffects: ['Una vida más: te salva de otra muerte.'],
         messages: { revived: 'El hito te trae de vuelta.' },
       },
       luciddream: {
         name: 'Sueño lúcido',
         description: 'Las paredes están hechas de sueños. Y los sueños están hechos de ti',
         effect: 'Recoge una llave para volar y atravesar bloques durante 3 s, incluido el lecho de roca. Cada llave que recojas antes de que termine el vuelo añade 2 s más que la anterior. Las puertas siguen siendo sólidas.',
+        copyEffects: ['Cada llave te da 2 segundos más de vuelo.'],
       },
       tummo: {
         name: 'Fuego interior',
         description: 'Un calor encendido desde dentro, suficiente para secar una tela mojada en la nieve.',
         effect: 'Las intenciones negativas arden: prenden fuego a los bloques inflamables a menos de 1 bloque y causan +1.5 de daño de fuego a las proyecciones. El fuego te hace la mitad de daño.',
+        copyEffects: ['Otro +1,5 de daño de fuego a las proyecciones, y el fuego te vuelve a hacer la mitad de daño.'],
       },
       firewalking: {
         name: "No perder la calma",
@@ -2445,6 +2467,11 @@ export const ES: Catalog = {
         name: 'Cuidar los límites',
         description: 'Cada persona necesita su propio espacio. Aprende a reconocerlo y respetarlo',
         effect: 'Una intención de cada cinco (20 %) es una semilla de fuego, un 40 % más grande. La semilla negativa estalla al impactar (1,6 bloques, 5 de daño) y prende fuego a los bloques inflamables a menos de 1,5 bloques, sin hacerte daño. La positiva, al impactar en una proyección, te cura además un cuarto de corazón, como máximo cada 5 segundos y medio corazón por sala. A vida completa no consume curación.',
+        copyEffects: [
+          'Las semillas de fuego pasan del 20 % al 25 % de tus intenciones. Pueden curarte hasta 1 corazón por sala.',
+          'Las semillas de fuego pasan del 25 % al 33 % de tus intenciones. Pueden curarte hasta 1,5 corazones por sala.',
+          'Las semillas de fuego pasan del 33 % al 50 % de tus intenciones. Pueden curarte hasta 2 corazones por sala.',
+        ],
       },
       'self-distancing': {
         name: 'Dar un paso atrás',
@@ -2546,6 +2573,7 @@ export const ES: Catalog = {
         name: 'Aprender',
         description: 'Conocimiento es información; la sabiduría es acción.',
         effect: 'Al cocinar o preparar una poción recuperas un cuarto de corazón. Tus pociones salen heladas: los efectos temporales duran 60 segundos más.',
+        copyEffects: ['Al cocinar o preparar una poción recuperas otro cuarto de corazón. Los efectos temporales de tus pociones duran 30 segundos más.'],
       },
       secondbrain: {
         name: 'Hacer una lista de tareas',
@@ -2567,6 +2595,11 @@ export const ES: Catalog = {
         name: "Cultivar la curiosidad",
         description: "Cada pregunta puede abrir una puerta que antes estaba cerrada",
         effect: "Obtienes dos llaves. Las puertas cerradas tienen un 35 % de probabilidad de abrirse sin gastar una llave",
+        copyEffects: [
+          'Te dio 4 llaves. Las puertas cerradas se abren sin gastar llave el 70 % de las veces.',
+          'Te dio 8 llaves. Las puertas cerradas ya se abren siempre sin gastar llave.',
+          'Te dio el doble de llaves que la copia anterior, hasta 99. Las puertas ya se abrían siempre.',
+        ],
         messages: { lock: 'La cerradura cede ante una buena pregunta' },
       },
       stoic: {
@@ -2578,6 +2611,7 @@ export const ES: Catalog = {
         name: 'Tao Te King',
         description: 'Lo más blando vence a lo más duro: las intenciones fluyen a través de cinco bloques de cualquier tipo.',
         effect: 'Las intenciones atraviesan hasta 5 bloques de CUALQUIER nivel (incluso obsidiana), dañando cada bloque que cruzan, y siguen volando. Excavación ×1,5.',
+        copyEffects: ['Tus intenciones atraviesan 5 bloques más.'],
         inspiredBy: 'Lao Tse, Tao Te King (dominio público)',
       },
       thinkwaitfast: {
@@ -2606,16 +2640,22 @@ export const ES: Catalog = {
         name: 'Sumar fuerzas',
         description: 'Lo que a solas cuesta imaginar, entre dos se empieza a crear',
         effect: 'Las intenciones rebotan una vez más. Cada rebote las divide en dos que van en direcciones opuestas, cada una con la mitad de fuerza (como máximo dos veces por disparo).',
+        copyEffects: [
+          'Un rebote más. El primer rebote ya divide la intención en tres: una con la mitad de la fuerza y dos con un cuarto.',
+          'Un rebote más.',
+        ],
       },
       reframing: {
         name: 'Reencuadre',
         description: 'Mirado de nuevo, un revés señala lo que importa.',
         effect: 'Las intenciones rebotan una vez más. Tras cada rebote, una intención gira hacia la proyección más cercana a menos de 8 bloques y lleva un 25 % más de fuerza.',
+        copyEffects: ['Un rebote más, y cada rebote multiplica la fuerza por 1,25 una vez más.'],
       },
       pressurevalve: {
         name: 'Explotar a tiempo',
         description: 'Explota con fuerza si lo necesitas',
         effect: 'Obtienes 3 bombas. Radio y potencia de explosión de las bombas +50 % (daño o curación según su polaridad).',
+        copyEffects: ['Te dio 3 bombas más.'],
       },
       controlledburn: {
         name: 'Reunirse alrededor del fuego',
@@ -2626,6 +2666,7 @@ export const ES: Catalog = {
         name: 'Bajar información',
         description: "A veces, una certeza llega de golpe. No sabes de dónde viene, pero se siente verdadera",
         effect: 'Tus bombas alcanzan hasta 4 proyecciones en el radio de explosión más 3 bloques. Los rayos rojos hacen 6 de daño; los blancos aumentan la barra de alianza o curan a tus aliados. Sin objetivos, cuatro rayos iluminan la sala sin hacer daño.',
+        copyEffects: ['2 rayos más por bomba, y cada rayo gana 2 de fuerza.'],
       },
       serendipity: {
         name: 'Estar abierto a lo inesperado',

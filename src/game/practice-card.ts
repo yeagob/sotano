@@ -1,4 +1,4 @@
-import { formattedMod, percentMod, statDelta, statDiffers, statGlyph } from './stat-glyphs';
+import { copyStatGains, formattedMod, percentMod, statDelta, statDiffers, statGlyph } from './stat-glyphs';
 // The two places a practice is read in full (sotano-popups): the practice card that opens when it is taken (the item
 // banner) and its detail in the inventory of the pause menu. Pure markup from a definition and its words, so the HUD
 // (hud.ts) and the practices editor (tools/book-editor) draw exactly the same thing. The labels come from the current
@@ -21,7 +21,7 @@ const th = (key: MessageKey, params?: Params) => esc(t(key, params));
 export const chakraChip = (c: ChakraId) => `<em class="path" style="--p:${palCss(CHAKRA_LOOK[c].base)}">${CHAKRA_LOOK[c].glyph} ${esc(chakraName(c))}</em>`;
 
 /** A practice's words as the cards show them (`itemText` in i18n/content). */
-export interface PracticeWords { name: string; description: string; effect: string; inspiredBy?: string }
+export interface PracticeWords { name: string; description: string; effect: string; copyEffects?: readonly string[]; inspiredBy?: string }
 /** A practice's teaching (`practiceTeaching`): the phrase and how to live it. */
 export interface PracticeLesson { quote: string; lesson: string }
 export type StatChange = { stat: StatName; from: number; to: number };
@@ -55,6 +55,19 @@ function statStepsHtml({ stat, steps }: StatSteps): string {
   }).join('') + `</span>`;
 }
 
+export type CopyGain = { copy: number; text: string };
+
+export function copyGain(def: ItemDef, tx: PracticeWords, copy: number, before: Readonly<Stats> | null, after: Readonly<Stats> | null): CopyGain {
+  const words = tx.copyEffects?.length ? tx.copyEffects[Math.min(copy - 2, tx.copyEffects.length - 1)]! : '';
+  const stats = copyStatGains(copyMods(def, copy - 1), before, after);
+  const text = [words, stats.length ? `${stats.join(' · ')}.` : ''].filter(Boolean).join(' ');
+  return { copy, text: text || t('inv.copyNothing') };
+}
+
+const copyGainsHtml = (gains: readonly CopyGain[]) =>
+  gains.map(g => `<p class="effect copy-gain"><b class="copy-n">${th('inv.copyNumber', { n: g.copy })}</b> ${esc(g.text)}</p>`).join('');
+const baseHtml = (gains: readonly CopyGain[]) => gains.length ? `<b class="copy-n">${th('inv.copyBase')}</b> ` : '';
+
 /** Reading time for a pickup card: six to ten seconds based on its displayed characters. */
 export function practiceBannerMillis(length: number): number {
   return Math.min(10000, 6000 + Math.max(0, length) * 10);
@@ -62,7 +75,7 @@ export function practiceBannerMillis(length: number): number {
 
 
 /** The inside of the practice card (#banner): icon, name, stars, meaning, effect, credit, stat changes and new synergies. */
-export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: readonly StatChange[], synergies: readonly SynergyDef[], device: Device): string {
+export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: readonly StatChange[], synergies: readonly SynergyDef[], device: Device, gains: readonly CopyGain[] = []): string {
   const lines = changes.map(c => {
     const up = c.to > c.from;
     return `<i class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${statGlyph(c.stat)} ${esc(fmtStat(c.stat, c.from))} → ${esc(fmtStat(c.stat, c.to))}</i>`;
@@ -71,7 +84,7 @@ export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: rea
   return `<div class="ribbon slate"><img src="${iconDataUrl(def, 5)}" alt=""><div>` +
     `<b>${esc(tx.name)}</b><em class="q q${def.quality}">${qualityStars(def.quality)}</em>${chakraOf(def) ? ` ${chakraChip(chakraOf(def)!)}` : ''}` +
     `<span>${esc(tx.description)}</span>` +
-    `<p class="effect">${esc(fill(tx.effect, controlParams(device)))}</p>` +
+    `${copyGainsHtml(gains)}<p class="effect">${baseHtml(gains)}${esc(fill(tx.effect, controlParams(device)))}</p>` +
     (!def.hideVisibleCredit && tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : '') +
     `${lines.concat(syn).join('')}<p class="dismiss">${th(forDevice('banner.practice.continue', device), controlParams(device))}</p></div></div>`;
 }
@@ -82,7 +95,7 @@ export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: rea
  * each with its symbol. From two held copies on (#950), `states` (the held copies down to none) adds the count to the
  * title and the steps to not having the practice; with one copy, or none held (the book, the editor), neither shows.
  */
-export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: PracticeLesson, copies: readonly number[] = [], icon = iconDataUrl, states: readonly CopyState[] = []): string {
+export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: PracticeLesson, copies: readonly number[] = [], icon = iconDataUrl, states: readonly CopyState[] = [], gains: readonly CopyGain[] = []): string {
   const held = states[0]?.copies ?? 1;
   const steps = held > 1 ? practiceStatSteps(states) : [];
   const mods = copyMods(def, 0);
@@ -102,7 +115,7 @@ export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: Prac
     (number === undefined ? '' : `<small class="practice-catalogue-id">#${number} · ${esc(def.id)}</small>`) + `</div></header>` +
     `<section class="d-block d-teach"><h4>${th('inv.teaching')}</h4><blockquote>${esc(lesson.quote)}</blockquote><p>${esc(lesson.lesson)}</p>` +
     `${!def.hideVisibleCredit && tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : ''}</section>` +
-    `<section class="d-block d-game"><h4>${th('inv.inGame')}</h4>${lesson.quote === tx.description ? '' : `<p>${esc(tx.description)}</p>`}<p class="effect">${esc(tx.effect)}</p>` +
+    `<section class="d-block d-game"><h4>${th('inv.inGame')}</h4>${lesson.quote === tx.description ? '' : `<p>${esc(tx.description)}</p>`}<p class="effect">${baseHtml(gains)}${esc(tx.effect)}</p>${copyGainsHtml(gains)}` +
     `${def.stack && copies.length ? `<p class="stacks">${copies.map(n => th('inv.stacks', { n, max: def.stack!.max })).join(' · ')}</p>` : ''}</section>` +
     `<section class="d-block d-stats"><h4>${th('inv.stats')}</h4>${steps.length ? `<p class="fx-head">${stepsHead(states)}</p>` : ''}${fx ? `<ul class="fx">${fx}</ul>` : `<p class="none">${th('inv.noStats')}</p>`}</section></div>`;
 }

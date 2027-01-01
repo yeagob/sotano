@@ -8,6 +8,7 @@ export default defineItem({
   name: 'Receiving Insight',
   description: "Sometimes a certainty arrives all at once. You don’t know where it comes from, but it feels true",
   effect: 'Bombs reach up to 4 projections within the blast radius + 3 blocks. Red rays deal 6 damage; white rays build trust or heal allies. With no targets, four harmless rays light the room.',
+  copyEffects: ['2 more rays per bomb, and every ray gains 2 force.'],
   pools: { treasure: 1 },
   tags: ['crown', 'mind', 'explosive', 'bomb', 'lightning'],
   color: pal('path.mind.glow'),

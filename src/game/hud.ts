@@ -77,7 +77,7 @@ import { bindRecipeDetails, bindRecipeSearch, recipeBook, recipeBookHtml } from 
 import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
 import { ITEMS } from '../content/items';
 import artOfNourishment from '../content/items/art-of-nourishment';
-import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, stopCounts } from './practice-card';
+import { copyGain, practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, stopCounts } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
 import { movePhotoSelection, photoStripHtml, photosTabHtml } from './photos-view';
 import { PAN_STEP, panBy, toggleZoom, VIEW_START, WHEEL_ZOOM, zoomAbout, type View } from './photo-viewer';
@@ -1825,12 +1825,12 @@ export class Hud {
     this.bannerEl.removeAttribute('aria-describedby');
   }
 
-  itemBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[]) {
+  itemBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[], game?: Game) {
     this.hideAchievement();
-    this.lastBanner = [def, changes, synergies];
+    this.lastBanner = [def, changes, synergies, game];
     this.lastCard = null;
     this.clearPresenceOfferState();
-    this.renderBanner(def, changes, synergies);
+    this.renderBanner(def, changes, synergies, game);
     this.bannerEl.dataset.practice = 'true';
     this.bannerEl.classList.remove('show');
     void this.bannerEl.offsetWidth; // restart the entrance animation
@@ -1849,9 +1849,9 @@ export class Hud {
     this.practiceTimer = null;
   }
 
-  private renderBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[]) {
+  private renderBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[], game?: Game) {
     this.bannerEl.style.setProperty('--c', hex(def.color));
-    this.bannerEl.innerHTML = practiceBannerHtml(def, itemText(def), changes, synergies, activeDevice());
+    this.bannerEl.innerHTML = practiceBannerHtml(def, itemText(def), changes, synergies, activeDevice(), game ? this.copyGains(game, def).slice(-1) : []);
   }
 
   /** The practice card (the item banner) is on screen: its text scrolls, and a tap's release closes it (#375). */
@@ -2693,7 +2693,13 @@ export class Hud {
       const stats = g.inventory.statsWithCopies(d.id, copies);
       return stats ? [{ copies, stats }] : [];
     });
-    return practiceDetailHtml(d, itemText(d), practiceTeaching(d), stacks, iconDataUrl, states);
+    return practiceDetailHtml(d, itemText(d), practiceTeaching(d), stacks, iconDataUrl, states, this.copyGains(g, d));
+  }
+
+  private copyGains(g: Game, d: ItemDef) {
+    const words = itemText(d);
+    return Array.from({ length: Math.max(0, g.inventory.copyCount(d.id) - 1) }, (_, i) =>
+      copyGain(d, words, i + 2, g.inventory.statsWithCopies(d.id, i + 1), g.inventory.statsWithCopies(d.id, i + 2)));
   }
 
   private chakraTree(g: Game, active: ReadonlySet<string>, discovered: Game['discoveredChakras']) {
