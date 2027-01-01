@@ -6713,13 +6713,27 @@ export class Game {
     const boss = r.type === 'boss' ? this.bossRooms.get(r.floor) : undefined;
     if (this.challenges.get(r.id)?.active || (boss?.spawned && !boss.defeated)) {
       if (doors.some(d => !d.sealed)) this.doors.seal(r.id, true);
+      if (this.recountRooms) this.recallStrays(r);
       return;
     }
-    if ((boss && !boss.defeated) || !this.roomState.get(r.id)?.cleared || !doors.some(d => d.sealed)) return;
+    if (boss && !boss.defeated) return;
+    if (!this.roomState.get(r.id)?.cleared) {
+      if (this.recountRooms) this.recallStrays(r);
+      return;
+    }
+    if (!doors.some(d => d.sealed)) return;
     this.doors.seal(r.id, false);
     for (const id of new Set(doors.flatMap(d => d.rooms))) {
       const st = this.roomState.get(id);
       if (st) st.sealed = false;
+    }
+  }
+
+  private recallStrays(r: RoomInfo) {
+    for (const e of this.enemies.blockers(r.id)) {
+      const b = e.body;
+      if (e.ghost || (b.x > r.x0 - 0.5 && b.x < r.x0 + r.w + 0.5 && b.z > r.z0 - 0.5 && b.z < r.z0 + r.d + 0.5)) continue;
+      Object.assign(b, this.spawnSpot(r, e.id), { vx: 0, vy: 0, vz: 0 });
     }
   }
 

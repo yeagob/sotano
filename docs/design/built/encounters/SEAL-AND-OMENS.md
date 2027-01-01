@@ -51,6 +51,8 @@ A room that is cleared once stays cleared: re-entering it does not seal it again
 
 A room with nothing left to fight has every door open, even the one it shares with a room whose fight is unfinished (owner, 1 Jan 2027, issue #1475). That can happen when the player leaves a fight through the wall, by digging or with Lucid Dream. The unfinished room seals again when the player goes back in. A locked door still needs its key.
 
+A projection belongs to the room it was born in. Killed in the room next door, it counts for its own room, which clears from afar. One still alive outside its room while the player is shut inside is brought back within 2 seconds, so the player never faces a shut room with nobody in it.
+
 ### Nothing keeps a room shut for good
 
 A room must never stay sealed with nothing left to fight (issue #301). Three rules see to it:

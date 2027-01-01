@@ -131,6 +131,50 @@ describe('a room with nothing left to fight opens every door it has', () => {
     expect(doorsOf(g, b).some((d: Any) => d.sealed)).toBe(false);
   });
 
+  it('opens every door of a room befriended in an earlier run, entered through the wall from a live fight', T, async () => {
+    const g = await game('ABCD-EFGH');
+    g.activate(1);
+    const { door, a, b } = pair(g, fights, fights);
+    stand(g, a);
+    expect(door.sealed).toBe(true);
+    g.keeper.roomAllied = () => true;
+    g.visitTreeRoom(b);
+    stand(g, b);
+    expect(g.roomState.get(a.id).cleared).toBe(false);
+    expect(doorsOf(g, b).some((d: Any) => d.sealed)).toBe(false);
+  });
+
+  it('clears a room whose last projections were killed next door, and brings back those still alive there', T, async () => {
+    const g = await game('ABCD-EFGH');
+    g.activate(1);
+    const { a, b } = pair(g, fights, fights);
+    stand(g, a);
+    const st = g.roomState.get(a.id);
+    st.wave = st.waves.length - 1;
+    st.queue = [];
+    const spawn = () => g.spawnEnemy(a.enemies[0], a, 0, b.hx + 6.5, b.y0 + 1, b.hz + 3.5);
+    const stray = spawn();
+    tick(g);
+    expect(st.cleared).toBe(false);
+
+    g.roomWatch = { tick: () => true };
+    g.solid = (_x: number, y: number) => y < a.y0;
+    tick(g);
+    expect(stray.body.x).toBeGreaterThan(a.x0);
+    expect(stray.body.x).toBeLessThan(a.x0 + a.w);
+    expect(stray.body.z).toBeGreaterThan(a.z0);
+    expect(stray.body.z).toBeLessThan(a.z0 + a.d);
+    expect(st.cleared).toBe(false);
+
+    stand(g, b);
+    Object.assign(stray.body, { x: b.hx + 6.5, z: b.hz + 3.5 });
+    g.enemies.kill(stray);
+    tick(g);
+    expect(st.cleared).toBe(true);
+    stand(g, a);
+    expect(doorsOf(g, a).some((d: Any) => d.sealed)).toBe(false);
+  });
+
   it('a boss still standing shuts its doors again when the player comes back', T, async () => {
     const g = await game('ABCD-EFGH');
     g.activate(1);
