@@ -341,6 +341,7 @@ export class Intents {
   }
 
   get count() { return this.list.length; }
+  get flights(): readonly object[] { return this.list; }
 
   /** Release a dedicated realm's projectile meshes and their shared geometry. */
   dispose() {

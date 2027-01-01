@@ -7081,7 +7081,7 @@ export class Game {
     // a chest stops the intention and is unbreakable: a positive hit on a closed one opens it (issue #1087); a negative hit,
     // and any hit on an open chest, does nothing (no sound, no change)
     if (id === MAT.chest || id === MAT.chestopen) {
-      if (polarity === 'positive' && id === MAT.chest) this.intentOpensChest(hit.x, hit.y, hit.z);
+      if (polarity === 'positive' && id === MAT.chest) this.intentOpensChest(hit.x, hit.y, hit.z, shot);
       return false;
     }
     if (id === MAT.alembic) {
@@ -9432,12 +9432,13 @@ export class Game {
   /** A positive intention that stops at a closed chest opens it as walking up to it and touching it does (issue #1087):
    *  the same keys, toast and opening, once (useChest). A guarded chest is not opened by a hit: its Boundary comes first.
    *  The hit reached the chest through no wall: the intention's voxel ray stops at the first solid block, and a chest is one. */
-  private intentOpensChest(x: number, y: number, z: number) {
+  private intentOpensChest(x: number, y: number, z: number, flight?: object) {
     if (!this.below) return;
     const c = this.chests.find(q => !q.opened && !q.spec.guard && q.spec.x === x && q.spec.y === y && q.spec.z === z);
     // a refused keyed chest waits for the player to move away (touchChests clears refused), as touching does: a hit
     // toasts once per approach. A Sanctuary chest reopens on every positive hit, even after a refusal (issue #1082).
     if (!c || (c.refused && !c.spec.meditation)) return;
+    if (c.spec.meditation && flight && this.reachedByIntention.has(flight)) return;
     this.useChest(c);
   }
 
@@ -9871,7 +9872,7 @@ export class Game {
     if (flight && this.reachedByIntention.has(flight)) return;
     let best: Enemy | null = null, bestD = Infinity;
     for (const e of this.enemies.list) {
-      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary'))) continue;
+      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary') || isResident(e))) continue;
       if (e.tags.has('walking') || e.tags.has('silent') || this.elderStory?.enemyId === e.id) continue;
       const d = Math.hypot(e.body.x - x, e.body.z - z);
       if (d > TALK_REACH || Math.abs(e.body.y - y) > 2 || d >= bestD) continue;
@@ -9879,11 +9880,24 @@ export class Game {
     }
     if (!best) return;
     if (flight) this.reachedByIntention.add(flight);
+    for (const other of this.intents.flights) this.reachedByIntention.add(other);
+    if (isResident(best)) { this.restartHomeVisit(best); return; }
     if (!best.tags.has('boundary')) { this.updatePresences({ x, y, z }, best); return; }
-    const target = best;
-    const c = this.chests.find(q => q.spec.guard && !q.opened && q.spec.room === target.room);
-    if (!c || c.refused || this.hud.tollOpen || this.hud.sanctuaryOpen || this.hud.bannerOpen) return;
-    this.openGuardSanctuary(c);
+    if (this.hud.tollOpen || this.hud.sanctuaryOpen || this.hud.bannerOpen) return;
+    const { room } = best;
+    const c = this.chests.find(q => (q.spec.guard || q.spec.meditation) && !q.opened && q.spec.room === room);
+    if (!c) return;
+    if (c.spec.guard) this.openGuardSanctuary(c);
+    else this.useChest(c);
+  }
+
+  private restartHomeVisit(e: Enemy) {
+    const home = this.homes().find(h => h.id === e.def);
+    if (!home) return;
+    e.tags.delete('answering');
+    e.tags.delete('offer-declined');
+    const p = this.player.body;
+    this.visitHome(e, home, { near: true, away: Math.hypot(p.x - e.body.x, p.z - e.body.z) }, 0);
   }
 
   /** The intention flights that already started their interaction (issue #1082): one interaction per impact. */
@@ -10160,7 +10174,7 @@ export class Game {
           this.hud.presenceCard(talk.name, [talk.hint]);
           return;
         }
-        if (!answerDue(this.presenceReplies.get(e.id), now)) continue;
+        if (!only && !answerDue(this.presenceReplies.get(e.id), now)) continue;
         e.tags.add('answering');
         this.presenceReplies.set(e.id, now);
         if (top === undefined) this.hud.presenceCard(talk.name, ['presence.empty']);
