@@ -122,7 +122,7 @@ export class AllyHome {
   private present(h: Home, dt: number) {
     const front = h.front.value, shown = front > 0, share = h.reach ? front / h.reach : 0;
     h.group.visible = shown;
-    this.dressing?.yieldLight(h.id, h.fires.length ? Math.min(1, share * 1.5) : 0);
+    this.dressing?.yieldLight(h.id, h.fires.length ? Math.min(1, share * 3) : 0);
     if (this.light) this.light.homeRoom = this.wanted ? { room: h.id, mood: ALLY_MOOD } : undefined;
     if (!shown) { this.douse(h); return; }
     this.wait -= dt;
