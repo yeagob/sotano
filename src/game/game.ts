@@ -9530,7 +9530,7 @@ export class Game {
       done(outcome, meditation, seconds);
     }, rate, guard, source === undefined ? undefined : meditation => {
       this.bus.emit('meditationAnother', { meditation, source });
-    }, secretMeditationsOpen(id => this.keeper.unlocked(id)), source === 'roots');
+    }, secretMeditationsOpen(id => this.keeper.unlocked(id)), source === 'roots', id => this.keeper.sittings(id));
   }
 
   /** The Sanctuary sittings' random draws for a Roots chest: one fork per chest, continued across a "not now" (REWARDS §5). */

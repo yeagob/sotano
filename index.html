@@ -868,9 +868,20 @@
     #sanctuary .ctl.spent:not(.cur) { background: none; }
     #sanctuary .library { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: min(940px, 100%); }
     #sanctuary .card { display: grid; grid-template-columns: 46px 1fr; grid-template-areas: "s b" "s t" "s e"; column-gap: 14px; align-items: center; text-align: left; padding: 14px 18px; min-height: 96px; }
-    #sanctuary .card .swatch { grid-area: s; width: 46px; height: 46px; border-radius: 50%;
+    #sanctuary .card .swatch { grid-area: s; position: relative; width: 46px; height: 46px; border-radius: 50%;
+      --s-lit: var(--s-glow); --s-off: color-mix(in srgb, var(--m-ink) 20%, transparent); --s-1: var(--s-off); --s-2: var(--s-off); --s-3: var(--s-off); }
+    #sanctuary .card .swatch::before { content: ""; position: absolute; inset: 0; border-radius: 50%; filter: brightness(.55) saturate(.7);
       background: radial-gradient(circle at 50% 42%, var(--s-glow) 0 14%, var(--s-accent) 30%, var(--s-mid) 62%, var(--s-high) 100%);
       box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-ink) 30%, transparent); }
+    #sanctuary .card .swatch::after { content: ""; position: absolute; inset: -6px; border-radius: 50%;
+      background: conic-gradient(from 8deg, var(--s-1) 0 104deg, transparent 0 120deg, var(--s-2) 0 224deg, transparent 0 240deg, var(--s-3) 0 344deg, transparent 0);
+      -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), var(--m-ink) calc(100% - 2px)); mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), var(--m-ink) calc(100% - 2px)); }
+    #sanctuary .card .swatch.sat-1 { --s-1: var(--s-lit); }
+    #sanctuary .card .swatch.sat-2 { --s-1: var(--s-lit); --s-2: var(--s-lit); }
+    #sanctuary .card .swatch.sat-3 { --s-1: var(--s-lit); --s-2: var(--s-lit); --s-3: var(--s-lit); }
+    #sanctuary .card .swatch.sat-1::before { filter: brightness(.75) saturate(.85); }
+    #sanctuary .card .swatch.sat-2::before { filter: brightness(.95); box-shadow: 0 0 10px color-mix(in srgb, var(--s-accent) 45%, transparent); }
+    #sanctuary .card .swatch.sat-3::before { filter: brightness(1.15); box-shadow: 0 0 20px 3px color-mix(in srgb, var(--s-accent) 75%, transparent); }
     #sanctuary .card b { grid-area: b; font-weight: 400; font-size: 18px; line-height: 1.25; }
     #sanctuary .card span { grid-area: t; font-size: 14px; line-height: 1.35; color: var(--m-ink); }
     #sanctuary .card em { grid-area: e; font-style: normal; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: var(--m-dim); }
@@ -907,7 +918,7 @@
       #sanctuary .ui { gap: 6px; padding: 8px 16px; justify-content: flex-start; }
       #sanctuary[data-screen="home"] .mark { display: none; }
       #sanctuary .hint { display: none; }
-      #sanctuary .card { min-height: 0; padding: 8px 12px; grid-template-columns: 34px 1fr; column-gap: 10px; }
+      #sanctuary .card { min-height: 0; padding: 8px 12px; grid-template-columns: 34px 1fr; column-gap: 14px; }
       #sanctuary .card .swatch { width: 34px; height: 34px; }
       #sanctuary .card b { font-size: 16px; }
       #sanctuary .choice { min-height: 52px; padding: 8px 20px; }
