@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.7.6.f1 · 2027-01-01](#076f1--2027-01-01)
 - [0.7.6 · 2026-12-31](#076--2026-12-31)
 - [0.7.5 · 2026-12-31](#075--2026-12-31)
 - [0.7.4 · 2026-12-30](#074--2026-12-30)
@@ -85,6 +86,20 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.7.6.f1 · 2027-01-01
+
+### #1456 — A broken door at home stays open
+
+- **The closed doors of the first room (src/game/game.ts)**: when a bomb breaks one of them, it appears open in every later run.
+
+Issue: https://github.com/yeagob/sotano/issues/1456
+
+#### Deployment notes
+
+No deployment action required. The save record gains the optional list `brokenGates`, without a version change. World generation does not change. Doors broken before this version were not recorded: they must be broken once more.
+
+**Rollback:** promote the 0.7.6 deployment in Vercel. It ignores the list and both doors start closed again.
 
 ## 0.7.6 · 2026-12-31
 
