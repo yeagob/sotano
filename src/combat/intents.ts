@@ -342,6 +342,14 @@ export class Intents {
 
   get count() { return this.list.length; }
 
+  each(visit: (key: object, pos: THREE.Vector3, vel: THREE.Vector3, spec: IntentSpec, age: number) => void) {
+    for (const t of this.list) visit(t, t.pos, t.vel, t.spec, t.age);
+  }
+
+  sweep(inside: (x: number, y: number, z: number) => boolean) {
+    this.list = this.list.filter(t => t.lifeHelix || !inside(t.pos.x, t.pos.y, t.pos.z));
+  }
+
   /** Release a dedicated realm's projectile meshes and their shared geometry. */
   dispose() {
     this.clear();

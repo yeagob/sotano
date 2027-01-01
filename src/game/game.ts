@@ -34,6 +34,9 @@ import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../con
 import { LAVA_FLOOR, LAVA_TOP, SEA } from '../world/void';
 import { BIOME_R } from '../world/biomes';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
+import { Clone } from '../clone/clone';
+import type { Threat } from '../clone/brain';
+import type { CloneHost } from '../clone/host';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
 import { chakraEffect, chakraNames, enemyText, itemText, materialName, partText } from '../i18n/content';
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
@@ -1575,6 +1578,7 @@ export class Game {
     for (const m of this.cracks.materials) this.roomLight?.attach(m);
     this.dynamicLights.attach(this.chunks.material);
     this.debris = this.newDebris();
+    for (const id of [...this.clones.keys()]) this.endClone(id);
     this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = []; this.lightBursts = [];
     this.missiles.clear(); this.lastCastTap = -Infinity; this.missileHinted = false;
     this.doors = new Doors(this.dungeonRoot, this.roomLight, this.dynamicLights);
@@ -4327,7 +4331,7 @@ export class Game {
         // a routed actor takes the stroke through the router alone: no projection effects reach it
         if (warm && source !== 'blade' && this.stroke.intent && !this.router.owns(id)) this.strokeHit(id, kx, kz, beamIntent ?? this.stroke.intent);
       },
-      clearProjectiles: inside => { this.enemies.clearProjectiles(p.faction, inside); },
+      clearProjectiles: inside => { this.enemies.clearProjectiles(p.faction, inside); for (const c of this.clones.values()) c.intents.sweep(inside); },
       sweep: (points, damage) => this.wormBreath(points, damage),
       clearCubes: (inside, seen) => this.clearCubesIn(inside, undefined, seen),
       touchCubes: (reach, knock, seen) => this.touchCubesIn(reach, knock, seen),
@@ -4499,6 +4503,8 @@ export class Game {
     if (t === p && p.invulnT > 0) return false;
     if (t === p && p.starT > 0 && kind !== 'toll') return false;
     if (t === p && p.shielded && kind !== 'toll') return false;
+    const clone = t !== p ? this.clones?.get(t.id) : undefined;
+    if (clone && !clone.open(kind, kind === 'beam' && intent?.warm === false)) return false;
     if (t.kind === 'projection' && kind === 'explosion' && owner !== p.id && (t as Enemy).spec.kind === 'creature') { t.body.vx += kx; t.body.vz += kz; return false; }
     const ally = t !== p && !intent && t.faction === 'projection' && this.allyOwns(owner);
     const ev = this.bus.emit('actorDamage', {
@@ -4506,6 +4512,7 @@ export class Game {
       knockback: t === p ? 1 : 3, cause: this.blasts.current ?? undefined, polarity: intent?.polarity ?? null, ally, befriend: false,
     });
     if (ev.cancelled) return false;
+    if (clone) return this.hurtClone(t as Enemy, clone, ev.amount, kind, source, owner, kx * ev.knockback, kz * ev.knockback, intent);
     if (t !== p && ally && ev.befriend) return this.intentTouch(t.id, ev.amount, kx, kz, kind, source, 'positive', true, true);
     if(t!==p&&this.egoEnemies&&this.egoEnemies.get(t.id)===t){
       return this.egoFeedback?.hit(this.egoEnemies,t as Enemy,ev.amount,kx,kz,ev.knockback)??false;
@@ -4547,6 +4554,17 @@ export class Game {
       if (d.cancelled) { p.hp = Math.max(1, p.hp); return true; }
       this.finishDeath(source, owner);
     }
+    return true;
+  }
+
+  private hurtClone(e: Enemy, clone: Clone, amount: number, kind: DamageKind, source: string, owner: Owner, kx: number, kz: number, intent?: IntentTouch): boolean {
+    const dealt = clone.take(amount, kind, source, owner);
+    if (dealt <= 0) return false;
+    const harm = intent?.polarity !== 'positive', before = e.hp;
+    if (!this.hurtEnemy(e, dealt, 0, 0, intent, this.hostileIntent(kind, owner), owner === this.player.id)) return false;
+    if (!e.alive || e.faction !== 'projection') return true;
+    clone.player.push(kx, 0, kz);
+    clone.struck(Math.abs(before - e.hp), harm, kind === 'beam');
     return true;
   }
 
@@ -5688,6 +5706,42 @@ export class Game {
 
   private spiderCooldown = new SpiderCooldown();
 
+  private senseShot(shot: ThreatShot & { faction: Actor['faction']; room?: number; damage: number }) {
+    const p = this.player;
+    if (this.spiderReaction || this.spiderCooldown?.ready(performance.now()) === false || !this.spiderSenseActive() || !p.alive || this.paused || this.kairos.stopped || !hostile(shot.faction, p.faction)
+      || shot.damage <= 0 || (shot.room !== undefined && shot.room !== p.room)) return;
+    const toSource = new THREE.Vector3(shot.x, shot.y, shot.z).sub(p.eye);
+    const length = toSource.length();
+    if (length < 0.1) return;
+    const direction = toSource.multiplyScalar(1 / length);
+    const impact = impactTime(shot, p.body, (a, b, c) => this.solid(a, b, c));
+    if (impact === undefined || impact < .025) return;
+    const forward = p.forward;
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+    const x = direction.dot(right), y = direction.dot(up), z = direction.dot(forward);
+    const fov = Math.tan(THREE.MathUtils.degToRad(this.camera.getEffectiveFOV()) / 2);
+    const inView = z > 0 && Math.abs(y) <= z * fov && Math.abs(x) <= z * fov * this.camera.aspect;
+    if (inView && !raycastVoxels((a, b, c) => this.solid(a, b, c), p.eye.x, p.eye.y, p.eye.z,
+      direction.x, direction.y, direction.z, Math.max(0, length - 0.3))) return;
+    this.spiderReaction = { left: SPIDER_WINDOW, room: p.room, shot, side: lateralSign(this.input.move.x),
+      scale: Math.min(SPIDER_SCALE, impact * .75 / SPIDER_WINDOW) };
+    const edge = globalThis.document?.getElementById('spider-sense');
+    if (!edge) return;
+    const point = spiderSenseEdge(x, y, z);
+    edge.style.setProperty('--sense-x', point.x + '%');
+    edge.style.setProperty('--sense-y', point.y + '%');
+    edge.animate([{ opacity: 0.55 }, { opacity: 0 }], { duration: SPIDER_WINDOW * 1000, easing: 'ease-out' });
+  }
+
+  private reflectsShot(t: Actor, x: number, y: number, z: number): boolean {
+    if (t !== this.player || !this.berserkOn) return false;
+    sfxHeart.reflect();
+    this.particles.burst(x, y, z, pal(HEART_FX.berserker), 10, 3, 0.06);
+    return true;
+  }
+
+
   private clearSpiderReaction() {
     if (this.spiderReaction) (this.spiderCooldown ??= new SpiderCooldown()).start(performance.now());
     this.spiderReaction = null;
@@ -5745,39 +5799,9 @@ export class Game {
         if (positive) this.intentTouch(t.id, dmg, 0, 0, 'projectile', 'judgement', 'positive', true, true);
         else this.damageActor(t, dmg, 'projectile', 'judgement', thrower, 0, 0, undefined, from ?? null);
       },
-      projectileFired: (shot: ThreatShot & { faction: Actor['faction']; room?: number; damage: number }) => {
-        const p = this.player;
-        if (this.spiderReaction || this.spiderCooldown?.ready(performance.now()) === false || !this.spiderSenseActive() || !p.alive || this.paused || this.kairos.stopped || !hostile(shot.faction, p.faction)
-          || shot.damage <= 0 || (shot.room !== undefined && shot.room !== p.room)) return;
-        const toSource = new THREE.Vector3(shot.x, shot.y, shot.z).sub(p.eye);
-        const length = toSource.length();
-        if (length < 0.1) return;
-        const direction = toSource.multiplyScalar(1 / length);
-        const impact = impactTime(shot, p.body, (a, b, c) => this.solid(a, b, c));
-        if (impact === undefined || impact < .025) return;
-        const forward = p.forward;
-        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-        const up = new THREE.Vector3().crossVectors(right, forward).normalize();
-        const x = direction.dot(right), y = direction.dot(up), z = direction.dot(forward);
-        const fov = Math.tan(THREE.MathUtils.degToRad(this.camera.getEffectiveFOV()) / 2);
-        const inView = z > 0 && Math.abs(y) <= z * fov && Math.abs(x) <= z * fov * this.camera.aspect;
-        if (inView && !raycastVoxels((a, b, c) => this.solid(a, b, c), p.eye.x, p.eye.y, p.eye.z,
-          direction.x, direction.y, direction.z, Math.max(0, length - 0.3))) return;
-        this.spiderReaction = { left: SPIDER_WINDOW, room: p.room, shot, side: lateralSign(this.input.move.x),
-          scale: Math.min(SPIDER_SCALE, impact * .75 / SPIDER_WINDOW) };
-        const edge = globalThis.document?.getElementById('spider-sense');
-        if (!edge) return;
-        const point = spiderSenseEdge(x, y, z);
-        edge.style.setProperty('--sense-x', point.x + '%');
-        edge.style.setProperty('--sense-y', point.y + '%');
-        edge.animate([{ opacity: 0.55 }, { opacity: 0 }], { duration: SPIDER_WINDOW * 1000, easing: 'ease-out' });
-      },
-      reflects: (t: Actor, x: number, y: number, z: number) => {
-        if (t !== this.player || !this.berserkOn) return false;
-        sfxHeart.reflect();
-        this.particles.burst(x, y, z, pal(HEART_FX.berserker), 10, 3, 0.06);
-        return true;
-      },
+      clone: (e: Enemy) => this.cloneOf(e),
+      projectileFired: (shot: ThreatShot & { faction: Actor['faction']; room?: number; damage: number }) => this.senseShot(shot),
+      reflects: (t: Actor, x: number, y: number, z: number) => this.reflectsShot(t, x, y, z),
       projectileBlock: (x: number, y: number, z: number) => {
         const id = this.world.get(x, y, z);
         return id !== AIR && mat(id).tier === 0 && this.damageBlock(x, y, z, 999, 'crush', 'judgement');
@@ -6456,6 +6480,7 @@ export class Game {
       for (const [x, y, z] of ice) if (this.world.get(x, y, z) === MAT.ice) this.world.set(x, y, z, AIR);
       this.iceWalls.delete(e.id);
     }
+    this.endClone(e.id, e);
     this.bus.off(null, `actor:${e.id}`); // reserved for actor-owned hooks
     this.actors.remove(e.id);
     this.contacts.forget(e.id);
@@ -7041,15 +7066,17 @@ export class Game {
     // a routed creature in range takes one puff (law 3.3); projections and the rest are below
     this.router.blast({ x, y, z }, r, 'negative', true, 'explosion');
     // The bomb's equipped power applies to projections/other actors, never increasing the existing self-damage.
-    const actorPower = owner === this.player.id && !furyPolarity && (source === 'bomb' || source === 'missile') ? this.playerBombPower() : 1;
+    const clone = typeof owner === 'number' ? this.clones?.get(owner) : undefined;
+    const actorPower = clone ? clone.bombPower : owner === this.player.id && !furyPolarity && (source === 'bomb' || source === 'missile') ? this.playerBombPower() : 1;
     // every actor in range, whatever its side (friendly fire, like bombs on the player)
     for (const a of [...this.actors.all()]) {
       if (a.kind === 'sky' || (furyPolarity && a === this.player)) continue;
       const ab = a.body, ox = ab.x - x, oz = ab.z - z, d = Math.hypot(ox, ab.y + ab.h / 2 - y, oz);
-      if (d < r + 0.4) this.damageActor(a, ev.actorDamage * (a.kind === 'player' ? 1 : actorPower), 'explosion', source, owner, ox / (d || 1) * 2, oz / (d || 1) * 2, undefined, { x, z });
+      if (d < r + 0.4) this.damageActor(a, ev.actorDamage * (a.id === owner || (a.kind === 'player' && !clone) ? 1 : actorPower), 'explosion', source, owner, ox / (d || 1) * 2, oz / (d || 1) * 2, undefined, { x, z });
     }
     // one of the player's own bombs or missiles (not a volatile cube, an enemy's burst or an item's blast)
     if (owner === this.player.id && (source === 'bomb' || source === 'missile')) this.bus.emit('bombBlast', { x, y, z, radius: r, polarity: 'negative', source, acted: new Set() });
+    clone?.blasted(x, y, z, r);
     // a bomb: white-hot core, ember sparks, ash (docs/art/DECISIONS.md §7.4)
     this.particles.burst(x, y, z, pal('light.ember'), 40, 8, 0.15);
     this.particles.burst(x, y, z, pal('light.core'), 20, 5, 0.1);
@@ -7327,6 +7354,8 @@ export class Game {
     const e = this.enemies.get(id);
     const l = Math.hypot(dx, dz);
     if (!e || e.faction !== 'projection' || !l) return;
+    const clone = this.clones?.get(id);
+    if (clone) { clone.player.push(dx / l * speed, 0, dz / l * speed); return; }
     e.body.vx += dx / l * speed;
     e.body.vz += dz / l * speed;
   }
@@ -7391,7 +7420,8 @@ export class Game {
   }
 
   private applyFreeze(e: Enemy, seconds: number) {
-    if (!freezeProjection(e, seconds)) return false;
+    const clone = this.clones?.get(e.id);
+    if (clone ? !clone.freeze(seconds) : !freezeProjection(e, seconds)) return false;
     const b = e.body;
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('cold.body'), 10, 1.4, 0.06);
     spatial.cue('field', b.x, b.y, b.z);
@@ -7400,7 +7430,7 @@ export class Game {
 
   private frighten(id: number) {
     const e = this.enemies.get(id);
-    if (!e || e.faction !== 'projection') return;
+    if (!e || e.faction !== 'projection' || this.clones?.has(id)) return;
     if (!frightenProjection(e, () => this.rng.stream('ai').next())) return;
     const b = e.body;
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('cold.body'), 10, 1.4, 0.06);
@@ -7472,11 +7502,15 @@ export class Game {
    * A bomb is only pushed, whatever the polarity (`DebrisSystem.hit`).
    */
   private hitCube(i: number, vx: number, vy: number, vz: number, polarity: Polarity, seen?: Set<number>) {
-    const d = this.debris, i3 = i * 3;
+    const d = this.debris;
     if (!d.isAlive(i)) return;
     if ((polarity === 'negative' || this.inventory?.has('rapport') || d.rapportLevel(i) === RAPPORT_MAX_LEVEL) && this.tryChargeCube(i, polarity, seen)) return;
     if (polarity === 'positive' && !d.isBomb(i)) { this.mendCube(i, vx, vy, vz); return; }
-    if (!d.hit(i, vx, vy, vz)) return;
+    if (d.hit(i, vx, vy, vz)) this.shatterCube(i);
+  }
+
+  private shatterCube(i: number) {
+    const d = this.debris, i3 = i * 3;
     const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], m = d.material[i];
     d.remove(i);
     if (sameMaterial(m, MAT.crate)) this.particles.crateShatter(x, y, z, mat(m).colors);
@@ -7593,11 +7627,12 @@ export class Game {
   }
 
   private detonateRapportCube(i: number): boolean {
-    const d = this.debris, i3 = i * 3, charge = d.rapport.get(i);
+    const d = this.debris, i3 = i * 3, charge = d.rapport.get(i), owner = d.owner.get(i), clone = owner === undefined ? undefined : this.clones?.get(owner);
     if (!charge || (this.egoBlocks && charge.polarity === 'positive')) return false;
     const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], { polarity } = charge;
     d.remove(i);
-    if (polarity === 'positive') this.loveBlast(x, y, z, 'bomb');
+    if (clone) this.explode(x, y, z, clone.stats.get('bombRadius'), clone.stats.get('bombDamage'), 'enemy:shadow', owner!);
+    else if (polarity === 'positive') this.loveBlast(x, y, z, 'bomb');
     else this.detonatePlayerBomb(x, y, z);
     return true;
   }
@@ -7684,7 +7719,7 @@ export class Game {
       if (!e.alive || e.spawning > 0 || !hostile(this.player.faction, e.faction)) continue;
       const b = e.body;
       for (let i = 0; i < d.max; i++) {
-        if (!d.isAlive(i) || d.isResting(i) || d.isBomb(i) || d.tags[i]?.has('shed')) continue;
+        if (!d.isAlive(i) || d.isResting(i) || d.isBomb(i) || d.tags[i]?.has('shed') || d.owner.get(i) === e.id) continue;
         const i3 = i * 3, vx = d.vel[i3], vy = d.vel[i3 + 1], vz = d.vel[i3 + 2];
         const speed = Math.hypot(vx, vy, vz);
         if (speed < CUBE_HIT_SPEED) continue;
@@ -7733,6 +7768,8 @@ export class Game {
     if (l < 0.5) { ux = e.body.x - cx; uz = e.body.z - cz; l = Math.hypot(ux, uz); }
     if (l < 1e-3) return;
     const k = THROW_KNOCK * Math.min(1.5, Math.max(0.5, speed / THROW_BASE_SPEED)) / l;
+    const clone = this.clones?.get(e.id);
+    if (clone) { clone.player.push(ux * k, 0, uz * k); return; }
     e.body.vx += ux * k;
     e.body.vz += uz * k;
   }
@@ -7741,6 +7778,7 @@ export class Game {
   private shoveCubes() {
     const d = this.debris;
     for (const e of this.enemies.list) {
+      if (this.clones?.has(e.id)) continue;
       const b = e.body;
       for (let i = 0; i < d.max; i++) {
         if (!d.isAlive(i) || d.isBomb(i)) continue;
@@ -7777,6 +7815,7 @@ export class Game {
       const dx = d.pos[i3] - b.x, dz = d.pos[i3 + 2] - b.z, cy = d.pos[i3 + 1];
       const horiz = Math.hypot(dx, dz);
       if (horiz > b.hw + DEBRIS_SIZE / 2 + 0.35 || cy < b.y - 0.6 || cy > b.y + b.h) continue;
+      if (d.owner.has(i) && !d.isResting(i) && Math.hypot(d.vel[i3], d.vel[i3 + 1], d.vel[i3 + 2]) >= CUBE_HIT_SPEED) continue;
       const bomb = d.isBomb(i);
       const ev = this.bus.emit('touchCube', {
         cube: i, material: d.material[i], held: p.hand.length, carry, bomb,
@@ -7800,6 +7839,7 @@ export class Game {
       });
       if (kick.cancelled) continue;
       d.launch(i, (kx / kl) * kick.speed, kick.lift, (kz / kl) * kick.speed);
+      d.owner.delete(i);
       d.thrown[i] = 0;
       d.handThrown[i] = 0;
       d.kicked[i] = 1;
@@ -7832,6 +7872,169 @@ export class Game {
     this.bombCause.delete(cube); this.bombBlast.delete(cube);
     sfx3.fuse();
   }
+
+  private clones = new Map<number, Clone>();
+
+  private cloneOf(e: Enemy): Clone | null {
+    if (!this.below || e.def !== 'shadow' || e.faction !== 'projection' || !e.alive) return null;
+    let clone = this.clones?.get(e.id);
+    if (!clone) {
+      const p = this.player;
+      clone = new Clone(e, this.cloneHost(e), {
+        catalog: this.runItemById,
+        items: this.inventory.serialize(),
+        memory: this.inventory.memoryState(),
+        mods: this.stats.modsWhere(source => !source.startsWith('item:') && !source.startsWith('syn:')),
+        hand: p.hand,
+        bombs: p.bombs,
+        profile: id => this.hasProfileChakraPower(id),
+      });
+      this.clones.set(e.id, clone);
+    }
+    return clone;
+  }
+
+  private endClone(id: number, fallen?: Enemy) {
+    const clone = this.clones?.get(id);
+    if (!clone) return;
+    this.clones.delete(id);
+    clone.dispose();
+    for (const [cube, owner] of [...this.debris.owner]) if (owner === id) this.debris.owner.delete(cube);
+    if (!fallen) return;
+    const b = fallen.body;
+    for (const kind of ['bomb', 'key'] as const) {
+      const left = Math.min(clone.picked[kind], kind === 'bomb' ? clone.player.bombs : clone.player.keys);
+      for (let k = 0; k < left; k++) this.pickups.add(kind, b.x, b.y + 0.6, b.z, fallen.room, null, 0.3);
+    }
+  }
+
+  private pruneClones() {
+    for (const id of [...this.clones.keys()]) {
+      const e = this.enemies.get(id);
+      if (!e || !e.alive || e.faction !== 'projection') this.endClone(id);
+    }
+  }
+
+  private cloneHost(e: Enemy): CloneHost {
+    const seq = this.projectionSeq.get(e.id) ?? 0, b = e.body, source = `enemy:${e.def}`;
+    const cues: Record<string, string> = { shoot: 'bolt', swish: 'sweep', beam: 'line', greatcut: 'ring', dash: 'leap', jump: 'leap', launch: 'bolt', charged: 'windup' };
+    return {
+      scene: this.scene,
+      rng: this.rng.fork('clone', seq),
+      itemRng: (id, copy) => this.rng.fork('clone-item', seq, id, copy),
+      debris: () => this.debris,
+      solid: (x, y, z) => this.solid(x, y, z),
+      spectralPass: (x, y, z) => this.spectralPass(x, y, z),
+      spectralBoundary: (x, y, z) => this.spectralBoundary(x, y, z),
+      harm: (x, y, z) => (elemDef(this.world.elemAt(Math.floor(x), Math.floor(y), Math.floor(z)))?.harm ?? 0) > 0,
+      material: (x, y, z) => this.world.get(x, y, z),
+      element: (x, y, z) => this.elementAt(x, y, z)?.key ?? null,
+      medium: (body, eye) => this.bodyMedium(body, eye),
+      foes: () => [...this.actors.all()].filter(a => a !== e && a.kind !== 'sky' && a.alive && a.spawning <= 0 && a.room === e.room &&
+        hostile(e.faction, a.faction) && !(a as Partial<Enemy>).hidden),
+      hurt: (target, amount, kind, cause, kx, kz) => this.damageActor(target, amount,
+        kind === 'intent' || kind === 'beam' || kind === 'cut' ? 'projectile' : kind, cause, e.id, kx, kz, undefined, b),
+      reflects: (target, x, y, z) => this.reflectsShot(target, x, y, z),
+      hurtSelf: (amount, cause) => { this.damageActor(e, amount, 'item', cause, e.id); },
+      damageBlock: (x, y, z, amount, debris) => this.damageBlock(x, y, z, amount, 'crush', source, debris),
+      placeBlock: (x, y, z, material) => this.tryPlaceItemBlock(x, y, z, material, source),
+      explode: (x, y, z, radius, blocks, damage) => this.explode(x, y, z, radius, blocks, source, e.id, damage),
+      lightBomb: (x, y, z, vx, vz, fuse, blast) => {
+        const cube = lightBomb(this.debris, x, y, z, vx, vz, fuse, false);
+        this.bombCause.delete(cube);
+        this.bombBlast.set(cube, { ...blast, owner: e.id, source });
+        spatial.cue('windup', x, y, z);
+      },
+      hitCube: (i, vx, vy, vz, charge) => {
+        const d = this.debris;
+        if (!d.isAlive(i)) return;
+        if (!d.isBomb(i) && isPlaceable(d.material[i]) && !d.tags[i]?.size && d.rapportLevel(i) < RAPPORT_MAX_LEVEL && charge()) {
+          this.chargeRapportCube(i, 'negative');
+          d.owner.set(i, e.id);
+        } else if (d.hit(i, vx, vy, vz)) this.shatterCube(i);
+      },
+      freeze: (id, seconds) => { if (id === this.player.id) this.player.freeze(seconds); else { const a = this.enemies.get(id); if (a) this.applyFreeze(a, seconds); } },
+      shove: (id, dx, dz, speed) => {
+        const l = Math.hypot(dx, dz), a = this.actors.get(id);
+        if (!l || !a) return;
+        if (a === this.player) { this.player.push(dx / l * speed, 0, dz / l * speed); return; }
+        a.body.vx += dx / l * speed;
+        a.body.vz += dz / l * speed;
+      },
+      ignite: (x, y, z, radius, ring) => {
+        if (ring) igniteFireRing(this.world, (i, j, k) => this.solid(i, j, k), x, y, z, radius);
+        else this.igniteArea(x, y, z, radius);
+      },
+      loot: () => this.pickups.list.flatMap(p => p.taken || p.room !== e.room || p.delay > 0 || p.homing || p.outerRewardId || this.guardianGiftPickups.has(p) ||
+        !(p.type === 'bomb' || p.type === 'key' || (p.type === 'heart' && (p.heart ?? 'red') === 'red')) ? [] :
+        [{ kind: p.type as 'heart' | 'bomb' | 'key', x: p.x, y: p.y, z: p.z, take: () => this.pickups.take(p) }]),
+      threats: () => {
+        const out: Threat[] = [], d = this.debris;
+        this.intents.each((key, pos, vel, spec, age) => {
+          out.push({ key, x: pos.x, y: pos.y, z: pos.z, vx: vel.x, vy: vel.y, vz: vel.z, gravity: age > spec.flight ? spec.gravity : 0 });
+        });
+        for (const m of this.missiles.list) out.push({ key: m, x: m.x, y: m.y, z: m.z, vx: m.dx * m.speed, vy: m.dy * m.speed, vz: m.dz * m.speed, gravity: 0 });
+        for (let i = 0; i < d.max; i++) {
+          const k = i * 3;
+          if (!d.isAlive(i) || d.isResting(i)) { delete this.cubeKeys[i]; continue; }
+          if (d.isBomb(i) || d.owner.get(i) === e.id || d.tags[i]?.has('shed')) continue;
+          if (Math.hypot(d.vel[k], d.vel[k + 1], d.vel[k + 2]) < CUBE_HIT_SPEED) continue;
+          out.push({ key: this.cubeKey(i), x: d.pos[k], y: d.pos[k + 1], z: d.pos[k + 2], vx: d.vel[k], vy: d.vel[k + 1], vz: d.vel[k + 2], gravity: 22 });
+        }
+        return out;
+      },
+      bombRadius: i => this.bombBlast.get(i)?.radius ?? this.stats.get('bombRadius'),
+      notice: shot => this.senseShot({ ...shot, faction: e.faction, room: e.room }),
+      clearShots: inside => this.intents.sweep(inside),
+      astray: () => this.cloneAstray(e),
+      comeBack: () => this.cloneComesBack(e),
+      path: to => this.enemies.toward(e, { id: -1, ...to }),
+      time: () => this.time,
+      fx: (x, y, z, color, n, speed, size) => this.particles.burst(x, y, z, color, n, speed, size),
+      ray: (cause, x, y, z, tx, ty, tz, polarity) => {
+        const body = { x: tx, y: ty - 0.9, z: tz, h: 1.8, hw: 0.3, vx: 0, vy: 0, vz: 0, onGround: false };
+        if (cause === 'boltfromtheblue' || cause === 'rapport') this.insightBolt(x, y, z, body, polarity);
+        else this.bolt(x, y, z, body);
+      },
+      cue: (kind, x, y, z) => spatial.cue(kind, x, y, z),
+      sound: name => {
+        if (name === 'fuse') sfx3.fuse();
+        else if (name === 'kick') sfx.kick();
+        else if (name === 'pickup' || name === 'heal') sfx.pickup();
+        else if (name === 'place') sfx.place();
+        else spatial.cue(cues[name], b.x, b.y + 1, b.z);
+      },
+    };
+  }
+
+  private cloneAstray(e: Enemy): boolean {
+    const r = this.rooms.get(e.room), b = e.body;
+    if (!r) return false;
+    const foe = this.player.body;
+    return (b.y < r.y0 - 1.5 && foe.y > r.y0 - 1) || !inRoomSpace(r, b.x, b.z);
+  }
+
+  private cloneComesBack(e: Enemy) {
+    const r = this.rooms.get(e.room), b = e.body, foe = this.player.body;
+    if (!r) return;
+    let best: { x: number; z: number } | null = null, near = Infinity;
+    for (let z = r.z0; z < r.z0 + r.d; z++) for (let x = r.x0; x < r.x0 + r.w; x++) {
+      if (!inRoomSpace(r, x + 0.5, z + 0.5) || !this.solid(x, r.y0 - 1, z) || this.solid(x, r.y0, z) || this.solid(x, r.y0 + 1, z)) continue;
+      if (this.elementAt(x + 0.5, r.y0 + 0.1, z + 0.5) || Math.hypot(x + 0.5 - foe.x, z + 0.5 - foe.z) < 4) continue;
+      const d = Math.hypot(x + 0.5 - b.x, z + 0.5 - b.z);
+      if (d < near) { near = d; best = { x: x + 0.5, z: z + 0.5 }; }
+    }
+    if (!best) return;
+    this.particles.burst(b.x, b.y + 1, b.z, pal('cold.body'), 14, 2, 0.06);
+    b.x = best.x; b.y = r.y0 + 0.01; b.z = best.z;
+    b.vx = b.vy = b.vz = 0;
+    this.particles.burst(b.x, b.y + 1, b.z, pal('cold.body'), 18, 2, 0.06);
+    spatial.cue('phase', b.x, b.y + 1, b.z);
+  }
+
+  private cubeKeys: object[] = [];
+
+  private cubeKey(i: number): object { return this.cubeKeys[i] ??= { cube: i }; }
 
   /** A projection drops a bomb at its feet (the Shadow): the player's bomb, cold, with the projection's own blast. */
   private enemyBomb(e: Enemy, blast: { radius: number; blocks: number; damage: number }) {
@@ -12631,6 +12834,7 @@ export class Game {
     // this frame: trackPlace counts the room change later in the frame. It also covers a loaded run, which enters its
     // room without a room change and would leave the player with no room.
     this.player.room = this.playerRoom();
+    this.pruneClones();
     this.enemies.update(dt);
     this.tempWater.update(this.time);
     this.updateFreezeCrystals(dt);

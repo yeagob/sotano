@@ -6,7 +6,7 @@ import { WU_WEI_ASCENT, WU_WEI_BREACH_HEIGHT, WU_WEI_SWIM } from '../physics/wu-
 // (via `PlayerHooks`) so items can change them.
 
 import * as THREE from 'three';
-import type { Input } from '../input/input';
+import type { BodyInput } from '../input/input';
 import { eyeLedge, findLedge, ledgeOpen, type Ledge } from '../physics/ledge';
 import { Grapple, ropeClear, ropeStep, TIE_Y } from '../physics/grapple';
 import { boxHits, moveBody, type Body } from '../physics/voxel-collide';
@@ -338,12 +338,12 @@ export class Player implements Actor {
    * Ends the dash's feel (the camera's push) at once, as a new run does: a pause, a death or a screen stops
    * the world mid-dash. The dash itself, its way and its invulnerability, are untouched (issue #306).
    */
-  endDashFeel(input?: Input) {
+  endDashFeel(input?: BodyInput) {
     this.dashAge = Infinity;
     if (input) this.observeAirHold(input);
   }
 
-  private observeAirHold(input: Input) {
+  private observeAirHold(input: BodyInput) {
     if (!this.airTravelActive || !this.dashDir) return;
     const { x, y } = input.move;
     if ((this.dashTouchId !== null && input.touchDashHeld?.id !== this.dashTouchId) || !dashDirectionHeld(this.dashDir, x, y, input.touchDashHeld)) this.dashHoldLost = true;
@@ -521,12 +521,12 @@ export class Player implements Actor {
   }
 
   /** The view alone: the mouse or the stick turns the head, the body does not move (also while time is stopped, Kairos). */
-  look(input: Input) {
+  look(input: BodyInput) {
     this.yaw -= input.lookDX * input.sensitivity;
     this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch - input.lookDY * input.sensitivity));
   }
 
-  update(dt: number, input: Input, stats: Stats, solid: (x: number, y: number, z: number) => boolean, hooks: PlayerHooks,
+  update(dt: number, input: BodyInput, stats: Stats, solid: (x: number, y: number, z: number) => boolean, hooks: PlayerHooks,
     medium: PlayerMedium = { feet: null, head: null }, opts: PlayerUpdateOptions = {}) {
     this.look(input);
     this.viewShift.multiplyScalar(Math.exp(-VIEW_SETTLE * dt));
@@ -616,7 +616,7 @@ export class Player implements Actor {
     }
   }
 
-  private flyStep(dt: number, input: Input, solid: (x: number, y: number, z: number) => boolean) {
+  private flyStep(dt: number, input: BodyInput, solid: (x: number, y: number, z: number) => boolean) {
     const b = this.body, held = this.heldT > 0;
     const { x: s, y: f } = held ? { x: 0, y: 0 } : input.move;
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
@@ -644,7 +644,7 @@ export class Player implements Actor {
     b.vx = vx; b.vz = vz;
   }
 
-  private walk(dt: number, input: Input, stats: Stats, jumpStat: number, solid: (x: number, y: number, z: number) => boolean,
+  private walk(dt: number, input: BodyInput, stats: Stats, jumpStat: number, solid: (x: number, y: number, z: number) => boolean,
     hooks: PlayerHooks, medium: PlayerMedium, eyeBeforeStance: number, airForces?: AirForces, dune?: DuneFooting) {
     const held = this.heldT > 0;
     const jumpPressed = !held && input.hit('jump');
