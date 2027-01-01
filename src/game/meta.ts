@@ -10,6 +10,7 @@
 // mode, and is never written over.
 
 import { isRecipeTab, type RecipeTab } from './recipe-navigation';
+import { ROOTS_GATES, type RootsGate } from './roots-onboarding';
 import type { EchoKept } from '../content/presences/echo';
 
 export const META_VERSION = 4;
@@ -62,6 +63,7 @@ export interface MetaState {
   awakeningGiftClaimed?: true;
   crownWelcomed?: true;
   tollLessonSeen?: true;
+  brokenGates?: RootsGate[];
   bosses?: Record<string, BossStance>;
 }
 
@@ -132,6 +134,9 @@ function clean(input: unknown): MetaState {
   if (o.awakeningGiftClaimed === true) s.awakeningGiftClaimed = true;
   if (o.crownWelcomed === true) s.crownWelcomed = true;
   if (o.tollLessonSeen === true) s.tollLessonSeen = true;
+  const gates = Array.isArray(o.brokenGates) ? o.brokenGates : [];
+  const broken = ROOTS_GATES.filter(g => gates.includes(g));
+  if (broken.length) s.brokenGates = broken;
   if (typeof o.requests === 'number' && Number.isInteger(o.requests) && o.requests > 0) s.requests = o.requests;
   const fade = cleanFade(o.fade);
   if (fade) s.fade = fade;
@@ -259,6 +264,8 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
   if (stored.awakeningGiftClaimed || mine.awakeningGiftClaimed) out.awakeningGiftClaimed = true;
   if (stored.crownWelcomed || mine.crownWelcomed) out.crownWelcomed = true;
   if (stored.tollLessonSeen || mine.tollLessonSeen) out.tollLessonSeen = true;
+  const gates = ROOTS_GATES.filter(g => stored.brokenGates?.includes(g) || mine.brokenGates?.includes(g));
+  if (gates.length) out.brokenGates = gates;
   const requests = Math.max(stored.requests ?? 0, mine.requests ?? 0);
   if (requests > 0) out.requests = requests;
   // the Echo's place is the tab's own latest word: a death writes it, meeting the Echo forgets it (ECHO.md)
@@ -312,6 +319,7 @@ export function adoptMeta(target: LoadedMeta, from: MetaState): void {
   if (from.awakeningGiftClaimed) target.awakeningGiftClaimed = true; else delete target.awakeningGiftClaimed;
   if (from.crownWelcomed) target.crownWelcomed = true; else delete target.crownWelcomed;
   if (from.tollLessonSeen) target.tollLessonSeen = true; else delete target.tollLessonSeen;
+  if (from.brokenGates) target.brokenGates = [...from.brokenGates]; else delete target.brokenGates;
   if (from.requests) target.requests = from.requests; else delete target.requests;
   if (from.fade) target.fade = copyFade(from.fade); else delete target.fade;
   if (from.firsts) target.firsts = unionFirsts(from.firsts, undefined); else delete target.firsts;

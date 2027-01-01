@@ -66,7 +66,7 @@ import { beingDef, carriedFrom, carriedPlain } from './run-carried';
 import { withoutRetiredPotions } from '../save/retired-potions';
 import { flaskName } from '../content/potion-text';
 import { heartTollPlan, tollIndex } from './toll';
-import { rootsGateDoor, rootsLapHalfway, rootsRightDoor, rootsThresholdPractice } from './roots-onboarding';
+import { rootsGateDoor, rootsGateOf, rootsLapHalfway, rootsRightDoor, rootsThresholdPractice } from './roots-onboarding';
 import { adoptMeta, defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaState, type MetaStore } from './meta';
 import { bookSectionAtLastPage } from './book-section-achievements';
 import { debugRootsPage, openRoots, roomKeyOf, type RootsKeeper, type WallSink } from './roots-keeper';
@@ -3050,6 +3050,8 @@ export class Game {
     this.activated.add(k);
     const opening = k === FIRST_FLOOR && !this.sandbox ? this.startInputs.rootsOnboarding ? rootsRightDoor(f) : !this.hud.menu.started ? arrivalDoor(f) : undefined : undefined;
     this.doors.add(f.doors, opening?.id);
+    if (k === FIRST_FLOOR && !this.sandbox && this.startInputs.rootsOnboarding)
+      for (const d of this.doors.list) if (this.keeper.gateBroken(rootsGateOf(f, d))) this.doors.break(d);
     // the boss's pedestal stays bare until the boss is overcome (revealBossItem)
     for (const p of f.pedestals) if (!p.boss && !p.chest) this.placePedestalItem(p);
     for (const spec of f.chests) {
@@ -9192,6 +9194,7 @@ export class Game {
       const ev = this.bus.emit('doorBreak', { door: d.id, locked: d.locked, source });
       if (ev.cancelled) continue;
       this.doors.break(d);
+      if (this.startInputs?.rootsOnboarding) this.keeper?.recordGateBroken(rootsGateOf(this.floors.get(FIRST_FLOOR), d));
       this.particles.burst(d.cx, d.cy, d.cz, mat(MAT.crate).colors[0], 30, 6, 0.14);
       this.particles.burst(d.cx, d.cy, d.cz, pal('ink.ash'), 16, 3, 0.2);
       sfx.break(2);
