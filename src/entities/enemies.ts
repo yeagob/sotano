@@ -144,6 +144,7 @@ export interface EscortHost {
   player(): Escortee | null;
   /** The floor of this room is settled (its boss overcome, or the floor opened): its allies stop following and stand still, facing the player. */
   settled?(room: number): boolean;
+  floor?(room: number): number;
   /** A cell the player must never be shoved into, nor an ally set down on (an element). */
   unsafe?(x: number, y: number, z: number): boolean;
 }
@@ -1033,11 +1034,19 @@ export class Enemies {
   private gatherRetinue() {
     if (!this.escortHost) return;
     for (const e of this.list) if (e.faction !== 'self') e.joined = undefined;
-    this.followers = retinue(this.list.filter(e => e.alive && e.faction === 'self' && e.spec.kind !== 'boss' && this.host.room(e.room)));
+    const floorOf = (room: number) => this.escortHost!.floor?.(room) ?? 0;
+    const floors = new Map<number, Enemy[]>();
+    for (const e of this.list) {
+      if (!e.alive || e.faction !== 'self' || e.spec.kind === 'boss' || !this.host.room(e.room)) continue;
+      const k = floorOf(e.room), mates = floors.get(k);
+      if (mates) mates.push(e); else floors.set(k, [e]);
+    }
+    this.followers.clear();
+    for (const mates of floors.values()) for (const e of retinue(mates)) this.followers.add(e);
     const p = this.escortHost.player();
     for (const e of this.list) {
       if (this.staysBehind(e)) { this.doorWalk.delete(e.id); continue; }
-      if (!this.followers.has(e) || !p || this.entry?.room !== p.room || e.room === p.room || e.spawning > 0 || e.hidden || this.doorWalk.has(e.id)) continue;
+      if (!this.followers.has(e) || !p || this.entry?.room !== p.room || e.room === p.room || floorOf(e.room) !== floorOf(p.room) || e.spawning > 0 || e.hidden || this.doorWalk.has(e.id)) continue;
       this.doorWalk.set(e.id, { room: e.room, x: e.body.x, y: e.body.y, z: e.body.z, t: DOOR_WALK_TIME });
     }
   }

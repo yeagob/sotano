@@ -70,6 +70,7 @@ function rig(s: Script, escort: boolean) {
   const en = new Enemies(new THREE.Scene(), host, escort ? {
     player: () => ({ id: 1, room: player.room, body: player.body, eye: 1.6, aim }),
     settled: () => state.settled,
+    floor: room => room < 2 ? 1 : 2,
     unsafe: s.unsafe,
   } : undefined);
   let next = 10;
@@ -88,7 +89,7 @@ function rig(s: Script, escort: boolean) {
     b.x += b.vx * TICK; b.z += b.vz * TICK;
     en.update(TICK);
   };
-  return { en, add, tick, player, solid, state, actors };
+  return { en, add, tick, player, solid, state, actors, rooms: s.rooms ?? [] };
 }
 
 /** Longest run of consecutive ticks for which `bad` held, over `ticks` ticks. */
@@ -691,6 +692,17 @@ describe('ten allies follow the player at most', () => {
     for (let i = 0; i < MAX_LATE_CROSS_TICKS; i++) r.tick();
     expect(all[3].room).toBe(1);
     expect(strong.room).toBe(0);
+  });
+
+  it('allies of another floor take no place and are not called from it', () => {
+    const { r, all } = party(10);
+    const C: RoomArea = { id: 2, x0: 0, y0: 0, z0: 20, w: 13, d: 7, hx: 0, hz: 20 };
+    r.rooms.push(C);
+    const below = Array.from({ length: 4 }, (_, i) => { const e = r.add('doubt', 2 + i * 2, 0, 23, 'self', 2); e.maxHp = e.hp = 500; return e; });
+    cross(r);
+    expect(inB(all)).toHaveLength(10);
+    expect(below.map(e => e.room)).toEqual([2, 2, 2, 2]);
+    expect(below.map(e => e.joined)).toEqual([0, 1, 2, 3]);
   });
 
   it('a wide ally comes in within the walk allowance even when the others fill the entrance', () => {

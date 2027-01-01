@@ -1595,6 +1595,7 @@ export class Game {
     this.enemies = new Enemies(this.dungeonRoot, this.enemyHost(), {
       player: () => this.escortee(),
       settled: room => this.floorSettled(room),
+      floor: room => this.rooms.get(room)?.floor ?? -1,
       unsafe: (x, y, z) => !!elemDef(this.world.elemAt(x, y, z)),
     });
     this.potions.clear();
