@@ -80,6 +80,21 @@ Three sittings appear only after the owner's unlock. They are extras, to meditat
 
 **What they still count for.** A finished secret sitting is a finished meditation: it earns the visit's better reward, its seconds count toward the hour of meditation (a total of all sitting), and it counts in the ego's journal as a meditation completed. It never counts toward any of the six meditation achievements.
 
+## 3b. The progress of each meditation (issue #1457)
+
+Each card of the library shows how many times its meditation has been completed, from none to three, on its orb of colours:
+
+| Completed | Orb | Ring around it |
+|---|---|---|
+| Never | Dim | Three faint arcs |
+| Once | A little brighter | One arc lit |
+| Twice | Nearly full light, with a faint halo | Two arcs lit |
+| Three times or more | Full light, with a halo | Three arcs lit |
+
+- It reads the counts the save already keeps for the meditation achievements (`AchievementKeeper.sittings`), for the six and for the secret three. Nothing new is stored, and it stays at three afterwards.
+- Like those achievements, it counts one sitting per visit: the first one finished. The library shows it at once when the player chooses another meditation in the same visit.
+- The count is also the orb's accessible name (`sanctuary.sittings`). Tests: `tests/meditation-progress.test.ts`.
+
 ## 4. The six meditations
 
 Every meditation has five parts. A part has its own scene effect, its own harmony, its own sound cue when it begins, its guidance lines and its breath pace. The first part arrives and the last returns; the three in between are the practice.

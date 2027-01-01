@@ -16,7 +16,7 @@ import { gainsAt, type GainLine } from '../content/tables/roots-mastery';
 import type { MessageKey } from '../i18n';
 import type { Params } from '../i18n';
 import { qualityStars } from '../render/icons';
-import { canUnlockPlatinum, isUnlocked, mastery, track, type Payload } from './achievements';
+import { canUnlockPlatinum, isUnlocked, mastery, matches, track, type Payload } from './achievements';
 import { bestiaryVariations, completion, type Completion, type VariationCount } from './completion';
 import type { RecipeTab } from './recipe-navigation';
 import { adoptMeta, emptyFirsts, loadMeta, resetMeta, saveMeta, type FirstKind, type LoadedMeta, type MetaStore } from './meta';
@@ -146,6 +146,14 @@ export class AchievementKeeper {
 
   /** Whether the achievement `id` is unlocked in the save (any run). Lets a per-frame check stop once it cannot count again. */
   unlocked(id: string): boolean { return isUnlocked(this.record, id); }
+
+  sittings(meditation: string): number {
+    const def = ACHIEVEMENTS.find(d => !d.amount && matches(d, 'meditationComplete', { meditation }));
+    if (!def) return 0;
+    const times = def.times ?? 1;
+    if (this.unlocked(def.id)) return times;
+    return Math.min(times, this.record.counts[def.each ? `${def.id}:${meditation}` : def.id] ?? 0);
+  }
 
   /**
    * The player made the Listener's pact (accepted its offer). The first time is saved at once, so the "Mind Crafter"

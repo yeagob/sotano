@@ -43,6 +43,8 @@ export function nearestTile(tiles: readonly { id: string; x: number; y: number; 
   return best;
 }
 
+export const SITTINGS_SHOWN = 3;
+
 const ROLES: readonly PaletteRole[] = ['high', 'mid', 'deep', 'glow', 'accent', 'accent2', 'mote', 'ink'];
 
 /** A span of time as the player reads it: seconds under a minute, minutes, or the hour (never "60 minutes"). */
@@ -123,6 +125,7 @@ export class MeditationView {
   /** The app's clock: real time, but no more than a short step per call, so a hidden tab does not count. */
   private clock = new AppClock();
   private rootsChest = false;
+  private sittings: (id: SequenceId) => number = () => 0;
 
   constructor() {
     onLocaleChange(() => { this.key = ''; });
@@ -163,9 +166,10 @@ export class MeditationView {
 
   /** Opens the app. `done` is called once, with the outcome that closed it, the meditation the app was on (its sequence)
    *  and the seconds of every sitting finished in the visit (each at its full length). */
-  show(done: (o: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, random: () => number = () => 0, onAnother?: (finished: SequenceId) => void, secret = false, rootsChest = false) {
+  show(done: (o: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, random: () => number = () => 0, onAnother?: (finished: SequenceId) => void, secret = false, rootsChest = false, sittings: (id: SequenceId) => number = () => 0) {
     if (this.app) return;
     this.rootsChest = rootsChest;
+    this.sittings = sittings;
     this.mount();
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.app = new MeditationApp(loadPrefs(prefsStore, reduced), random, onAnother, secret);
@@ -396,7 +400,10 @@ export class MeditationView {
         el('p', 'note', t('sanctuary.once')), el('p', 'note', t('sanctuary.note')), this.switches(app), hint('sanctuary.hint'), hint('sanctuary.hint.switches'));
     } else if (app.screen === 'library') {
       const card = (s: typeof SEQUENCES[number], cls: string) => {
-        const sw = el('i', 'swatch');
+        const n = Math.min(SITTINGS_SHOWN, this.sittings(s.id) + (app.earned === s.id ? 1 : 0));
+        const sw = el('i', `swatch sat-${n}`);
+        sw.setAttribute('role', 'img');
+        sw.setAttribute('aria-label', t('sanctuary.sittings', { n, total: SITTINGS_SHOWN }));
         for (const r of ['high', 'mid', 'glow', 'accent'] as const) sw.style.setProperty(`--s-${r}`, palCss(palOf(s.id, r)));
         const b = this.tile(`seq:${s.id}`, cls, app, sw, el('b', '', t(nameKey(s))), el('span', '', t(blurbKey(s))), el('em', '', t(s.secret ? 'sanctuary.secret' : `sanctuary.tier.${s.tier}` as MessageKey)));
         if (s.secret) b.style.setProperty('--s-ring', palCss(palOf(s.id, 'accent')));
