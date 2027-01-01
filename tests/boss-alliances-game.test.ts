@@ -97,6 +97,7 @@ type Any = any; // the tests reach the Game's private parts, as the other game t
 
 /** Wakes the boss room and lets its omen breach: the boss is in the room, as a fight begins. */
 function summonBoss(live: Any, room: Any) {
+  live.player.spawnAt(room.hx + 6.5, room.y0 + 1, room.hz + 3.5);
   live.enterBossRoom(room);
   const st = live.bossRooms.get(1);
   live.updateBossRoom(1, st, 2);
@@ -109,6 +110,7 @@ function summonBoss(live: Any, room: Any) {
 
 /** Walks the room in: the wake passes and the boss is met (friendly) or summoned (hostile). */
 function enterRoom(live: Any, room: Any) {
+  live.player.spawnAt(room.hx + 6.5, room.y0 + 1, room.hz + 3.5);
   live.enterBossRoom(room);
   const st = live.bossRooms.get(1);
   live.updateBossRoom(1, st, 2);
