@@ -9718,8 +9718,18 @@ export class Game {
   private endPhase() {
     const b = this.player.body;
     const solidNow = (x: number, y: number, z: number) => !this.world.inside(x, y, z) || this.solid(x, y, z);
-    if (!boxHits(solidNow, b.x, b.y, b.z, b.hw, b.h)) return;
-    const at = rescueSpot(solidNow, { x: b.x, y: b.y, z: b.z }, b.hw, b.h, RESCUE_RADIUS);
+    const liquid = (x: number, y: number, z: number) => {
+      const kind = elemKind(this.world.elemAt(x, y, z));
+      return kind === EL_WATER || kind === EL_LAVA;
+    };
+    const buried = boxHits(solidNow, b.x, b.y, b.z, b.hw, b.h);
+    const m = this.bodyMedium(b, this.player.eyeHeight);
+    const sunk = [m.feet, m.mid, m.head].some(d => d?.key === 'lava') || m.head?.key === 'water';
+    if (!buried && !sunk) return;
+    const feet = { x: b.x, y: b.y, z: b.z };
+    const dry = rescueSpot(solidNow, feet, b.hw, b.h, RESCUE_RADIUS, liquid);
+    if (!dry && !buried) return;
+    const at = dry ?? rescueSpot(solidNow, feet, b.hw, b.h, RESCUE_RADIUS);
     // no free cell within the radius (deep in rock): the same way out as any teleport, which opens a way up
     if (at) this.teleport(at.x, at.y, at.z);
     else this.teleport(b.x, b.y, b.z);

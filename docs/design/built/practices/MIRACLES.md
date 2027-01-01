@@ -47,7 +47,8 @@ Walls are made of dreams. And dreams are made of you.
 ### How the phase ends
 
 - When the time runs out, the body falls under normal gravity from wherever it is. The game has no fall damage: a landing makes its sound only.
-- A body left inside a block moves to the nearest free standing cell of the world, searched outward from its feet up to 48 cells. A standing spot with solid ground below is preferred. If no free cell lies within that radius, the body is moved the way any teleport moves it.
+- A body left inside a block moves to the nearest free standing cell of the world, searched outward from its feet up to 48 cells. A standing spot with solid ground below is preferred. A cell under water or lava, or one that drops into either, is never chosen while a dry one lies within the radius (#1484). If no free cell lies within that radius, the body is moved the way any teleport moves it.
+- A body that touches lava or has its head under water when the time runs out is moved to the same nearest dry spot, even if no block holds it (#1484). If there is none within the radius, it stays where it is.
 - The sky does not carry a phase: its statuses are cleared there, as before.
 
 ### Feedback
@@ -81,16 +82,16 @@ The issue left these open; the defaults below are built. The owner can change an
 3. **No box.** The body is not kept in the box of a room. The space outside the world is the only edge: the body never leaves the world.
 4. **Blocks pass.** Every block passes, bedrock included, and the body is rescued out of any block it ends in.
 5. **Doors stay solid** while phased, as before.
-6. **The rescue** takes the nearest free standing cell, within 48 cells, not only a cell of a room.
+6. **The rescue** takes the nearest free standing cell outside water and lava, within 48 cells, not only a cell of a room.
 7. **Crush pauses while phased.** A phased body is inside blocks; wearing blocks down by pressing would be a surprise.
 8. **Lowest-cost feedback.** A pill and a tint, one sound at the start and one tick in the last second. No toast, no sound at the end.
 
 ### Tests and sandbox
 
-- `tests/lucid-dream.test.ts`: the item's validity and translations; the pickup hook (bomb, key, heart start 5 s; a refused pickup does nothing; the cap of 10 s is in the item's arguments); the rescue from 400 seeded random positions inside blocks (the result is a free cell of the world); the rescue picks the nearest free spot (a brute-force check); a body deep in rock is taken to the air within the radius.
+- `tests/lucid-dream.test.ts`: the item's validity and translations; the pickup hook (bomb, key, heart start 5 s; a refused pickup does nothing; the cap of 10 s is in the item's arguments); the rescue from 400 seeded random positions inside blocks (the result is a free cell of the world); the rescue picks the nearest free spot (a brute-force check); a body deep in rock is taken to the air within the radius; cells under liquid, or that drop into it, are skipped, also under the rooms of a real floor 9.
 - `tests/lucid-dream-flight.test.ts`: the flight has no gravity, rises with jump, sinks with crouch and moves in a straight line along the look; without the phase the walk and its gravity are as before; a phase that ends in the air falls from rest.
 - `tests/lucid-dream-chest.test.ts`: in a whole Game, a chest opened in a phase drops its contents, which stay in the air two seconds into the phase and rest on the floor after it ends (a plain chest is the control).
-- `tests/lucid-dream-game.test.ts`: in the game's own methods: the solid test of a phased body (blocks and bedrock pass; doors and the space outside the world are solid); a phase starts with 5 s, caps at 10 s and ends when its timer runs out; a body left in a block is moved out, and a free body stays where it is.
+- `tests/lucid-dream-game.test.ts`: in the game's own methods: the solid test of a phased body (blocks and bedrock pass; doors and the space outside the world are solid); a phase starts with 5 s, caps at 10 s and ends when its timer runs out; a body left in a block is moved out, a free body stays where it is, and a body beside or inside a buried pool of lava or water goes to the dry floor above.
 - Scenarios in `src/sandbox/scenarios/`: `luciddream-phase` (the body flies east through a column of crates and comes out in free space), `luciddream-bedrock` (the body flies into bedrock and is moved out when the phase ends), `luciddream-stack` (linked pickups exercise the growing timer), `luciddream-fall` (a body that rises during the flight falls to the floor without losing health, and a hit during the flight still hurts).
 
 ## Kairos
