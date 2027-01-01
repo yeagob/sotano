@@ -18,7 +18,7 @@ import { HeartStrip } from './heart-strip';
 import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
 import { BASE_STATS, type StatName } from '../core/stats';
-import { fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
+import { fill, fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
 import { chakraEffect, chakraName, effectMessage, deathCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
 import { chooseLocale } from '../i18n/dom';
 import { type ItemDef, type Req, type SynergyDef } from '../items/types';
@@ -221,6 +221,7 @@ export class Hud {
   tollOpen = false;
   private tollFloor = 0;
   private tollPicked = new Set<string>();
+  private tollShown = '';
   /** The Sanctuary, the Boundary's meditation app: a full-screen layer of its own (meditation-view.ts). */
   readonly sanctuary = new MeditationView();
   get sanctuaryOpen() { return this.sanctuary.open; }
@@ -2346,6 +2347,7 @@ export class Hud {
     g.input.modal = true;
     g.input.unlockFor();
     this.selected = this.tollIds(g)[0];
+    this.tollShown = this.selected;
     this.tollEl.replaceChildren(); // a window opened anew starts at the top, not where the last one was left
     this.renderToll(g);
     this.moveCursor(this.selected);
@@ -2444,7 +2446,7 @@ export class Hud {
     // the rebuild replaces the card, so its scroll (desktop) and the layout's (phone) are put back by hand (#600)
     const scrolled = rememberTollScroll(this.tollEl);
     this.tollEl.innerHTML =
-      `<div class="card slate"><header><small>${esc(floorLabel(this.tollFloor))}</small><h2 id="toll-title">${th('toll.title')}</h2>` +
+      `<div class="card slate${toll.practices ? ' practices' : ''}"><header><small>${esc(floorLabel(this.tollFloor))}</small><h2 id="toll-title">${th('toll.title')}</h2>` +
       `<p class="threshold">${th('toll.threshold')}</p></header>` +
       `<div class="offering-layout"><section><small>${th(toll.practices ? 'toll.leadPractices' : 'toll.lead', { n: toll.count })}</small>` +
       `<div class="grid">${body || `<p class="none">${th('toll.none')}</p>`}</div></section>` +
@@ -2453,6 +2455,7 @@ export class Hud {
       `<p class="hint cost">${this.tollCost(g)}</p>` +
       (offering.length ? `<ul>${offering.join('')}</ul>` : `<p class="hint">${th('toll.offerEmpty')}</p>`) +
       `</section></div>` +
+      (toll.practices && items ? `<div class="toll-practice" aria-live="polite">${this.tollPracticeHtml(g)}</div>` : '') +
       `<div class="go-row"><button type="button" class="tile go${ready ? '' : ' off'}${cur === 'pay' ? ' cur' : ''}" aria-disabled="${!ready}" data-id="pay"><span class="lbl">${th('toll.go')}</span></button>` +
       `<button type="button" class="tile go${cur === 'close' ? ' cur' : ''}" data-id="close"><span class="lbl">${th('toll.stay')}</span></button></div><p class="hint">${tip}</p></div>`;
     restoreTollScroll(this.tollEl, scrolled);
@@ -2487,8 +2490,27 @@ export class Hud {
     return lines.join('<br>');
   }
 
+  private tollPracticeHtml(g: Game): string {
+    const params = controlParams(activeDevice());
+    return practiceTollEntries(g.inventory.items, it => !isBoundToRun(it.def)).map(({ id, item }) => {
+      const words = itemText(item.def);
+      return `<div class="does${id === this.tollShown ? ' shown' : ''}" data-does="${id}"><b>${esc(words.name)}</b><p>${esc(fill(words.effect, params))}</p></div>`;
+    }).join('');
+  }
+
+  private showTollPractice(id: string) {
+    const panel = this.tollEl.querySelector<HTMLElement>('.toll-practice');
+    const next = panel?.querySelector(`[data-does="${id}"]`);
+    if (!panel || !next || id === this.tollShown) return;
+    this.tollShown = id;
+    panel.querySelector('.does.shown')?.classList.remove('shown');
+    next.classList.add('shown');
+    panel.scrollTop = 0;
+  }
+
   private moveCursor(id: string) {
     this.selected = id;
+    this.showTollPractice(id);
     this.tollEl.querySelector('.tile.cur')?.classList.remove('cur');
     const button = this.tollEl.querySelector<HTMLButtonElement>(`.tile[data-id="${id}"]`);
     button?.classList.add('cur');
@@ -2508,6 +2530,8 @@ export class Hud {
   private updateTollHint() {
     const hint = this.tollEl.querySelector<HTMLElement>('.card > .hint');
     if (hint) hint.innerHTML = th('toll.hint', controlParams(activeDevice()));
+    const panel = this.tollEl.querySelector<HTMLElement>('.toll-practice');
+    if (panel && this.game) panel.innerHTML = this.tollPracticeHtml(this.game);
   }
 
   private readonly inventoryPanels = new InventoryPanels();
