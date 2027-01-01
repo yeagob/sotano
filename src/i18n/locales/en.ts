@@ -770,6 +770,7 @@ const messages = {
   'sanctuary.backLabel': 'Back',
   'sanctuary.cancelled': 'The chest stays closed. You can return when you are ready.',
   'sanctuary.library': 'Choose a meditation',
+  'sanctuary.sittings': 'Completed {n} of {total} times',
   'sanctuary.tier.1': 'Gentle',
   'sanctuary.tier.2': 'Deeper',
   'sanctuary.clock': '{m}:{s}',

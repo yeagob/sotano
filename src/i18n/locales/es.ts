@@ -740,6 +740,7 @@ export const ES: Catalog = {
     'sanctuary.backLabel': 'Volver',
     'sanctuary.cancelled': 'El cofre permanece cerrado. Puedes volver cuando quieras.',
     'sanctuary.library': 'Elige una meditación',
+    'sanctuary.sittings': 'Completada {n} de {total} veces',
     'sanctuary.tier.1': 'Suave',
     'sanctuary.tier.2': 'Más honda',
     'sanctuary.clock': '{m}:{s}',

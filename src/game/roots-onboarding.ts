@@ -8,11 +8,19 @@ export function rootsRightDoor(floor: Plan | undefined): DoorSpec | undefined {
   return start && right ? floor?.doors.find(d => d.rooms.includes(start.id) && d.rooms.includes(right.id)) : undefined;
 }
 
-export function rootsGateDoor(floor: Plan | undefined, door: DoorSpec): boolean {
+export const ROOTS_GATES = ['left', 'threshold'] as const;
+export type RootsGate = (typeof ROOTS_GATES)[number];
+
+export function rootsGateOf(floor: Plan | undefined, door: DoorSpec): RootsGate | undefined {
   const start = floor?.rooms.find(r => r.type === 'start');
-  if (!start || !door.rooms.includes(start.id)) return false;
+  if (!start || !door.rooms.includes(start.id)) return undefined;
   const other = floor?.rooms.find(r => r.id !== start.id && door.rooms.includes(r.id));
-  return !!other && (other.type === 'boss' || other.template.startsWith('roots-step'));
+  if (!other) return undefined;
+  return other.type === 'boss' ? 'threshold' : other.template.startsWith('roots-step') ? 'left' : undefined;
+}
+
+export function rootsGateDoor(floor: Plan | undefined, door: DoorSpec): boolean {
+  return rootsGateOf(floor, door) !== undefined;
 }
 
 export function rootsLapHalfway(room: Pick<RoomInfo, 'floor' | 'template'>): boolean {

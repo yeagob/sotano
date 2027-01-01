@@ -21,6 +21,7 @@ interface MetaState {
   firsts?: {                          // first-time records of the completion percentage (COMPLETION.md); absent until one is made
     floors: string[]; practices: string[]; bestiary: string[]; recipes: string[];
   };
+  brokenGates?: ('left' | 'threshold')[]; // the home's closed doors a bomb has broken (#1456); union across tabs
   alliedRooms?: string[]; // fixed Tree cells, keyed by floor/gx/gz; union across tabs
   bosses?: Record<string, { allied: boolean; at: number }>;  // each boss the player left on their side (true) or turned hostile again (false), with the time of that word (issue #537); absent means every boss is hostile
 }
@@ -89,5 +90,7 @@ Recipe-book visits (#1223) use the optional v3 field `openedRecipeBooks` (only `
 Awakening gift (#1373): optional profile flag `awakeningGiftClaimed: true`, unioned on import/merge and preserved through the Roots debug reset. Missing means unclaimed. Eligibility requires the existing awakening achievement; the gift is granted when a fresh run actually begins play, never during title preparation, Continue, import, sandbox or debug. The normal inventory and a critical checkpoint hold the granted practice. No generation or save-version change.
 
 The Path of Peace (#1434): the run save holds `story.flags.peaceful: true` while the run has never switched to negative intentions. Missing or false means it does not count.
+
+Broken doors at home (#1456): optional profile list `brokenGates`, written at once when a bomb breaks the left-hand or the threshold door of the living room, unioned on import/merge and forgotten by the Roots debug reset. Each door listed starts every guided run broken, so its doorway is open. Missing means both start closed. No version change.
 
 Welcome in the crown (#1382): optional profile flag `crownWelcomed: true`, written when the first welcome of the opening reaches its end, unioned on import/merge and forgotten by the Roots debug reset with the achievements it depends on. Missing means not heard. Having transcended the Ego is not stored apart: it is read from the achievements `ego.only-love-is-real` and `sun.illumination` together (`AchievementKeeper.transcended`), so profiles from before this change count too. A run in the crown keeps `story.flags.fromCrown` until the body first goes underground. No generation or save-version change.
