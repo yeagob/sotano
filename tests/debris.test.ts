@@ -50,6 +50,21 @@ describe('loose cubes', () => {
     expect(hits).not.toContain(plain);
   });
 
+  it('tell every thrown cube that lands hard, and only thrown or tagged ones', () => {
+    const thuds: [number, boolean][] = [];
+    const wall = (x: number, y: number) => y < 0 || x >= 5;
+    const d = new DebrisSystem(4, wall, () => {});
+    d.onThud = (i, speed, thrown) => { expect(speed).toBeGreaterThan(3.5); thuds.push([i, thrown]); };
+    const plain = d.spawn(1, 0.5, 1, 0.5);
+    d.launch(plain, 20, 0, 0);
+    const thrown = d.spawn(1, 0.5, 1, 2.5);
+    d.launch(thrown, 20, 0, 0);
+    d.thrown[thrown] = 1;
+    step(d, 0.5);
+    expect(thuds.length).toBeGreaterThan(0);
+    expect(thuds.every(([i, t]) => i === thrown && t)).toBe(true);
+  });
+
   it('repel each other: cubes spawned at the same spot end up apart and never inside walls', () => {
     // a 4×4 well with walls around it
     const well = (x: number, y: number, z: number) => y < 0 || x < 0 || x > 3 || z < 0 || z > 3;
