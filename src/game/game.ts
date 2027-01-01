@@ -4331,7 +4331,7 @@ export class Game {
         // a routed actor takes the stroke through the router alone: no projection effects reach it
         if (warm && source !== 'blade' && this.stroke.intent && !this.router.owns(id)) this.strokeHit(id, kx, kz, beamIntent ?? this.stroke.intent);
       },
-      clearProjectiles: inside => { this.enemies.clearProjectiles(p.faction, inside); for (const c of this.clones.values()) c.intents.sweep(inside); },
+      clearProjectiles: inside => { this.enemies.clearProjectiles(p.faction, inside); for (const c of this.clones?.values() ?? []) c.intents.sweep(inside); },
       sweep: (points, damage) => this.wormBreath(points, damage),
       clearCubes: (inside, seen) => this.clearCubesIn(inside, undefined, seen),
       touchCubes: (reach, knock, seen) => this.touchCubesIn(reach, knock, seen),
@@ -7623,6 +7623,7 @@ export class Game {
     const level = d.rapportLevel(i);
     const next = Math.min(RAPPORT_MAX_LEVEL, level + 1) as ChargeLevel;
     d.setRapportCharge(i, next, polarity);
+    d.owner.delete(i);
     this.rapportSparks(x, y, z, next, polarity);
   }
 
@@ -7676,6 +7677,7 @@ export class Game {
   /** A positive intention pushes a loose cube it does not mend: the same push, with the ground-bounce sound. */
   private pushCube(i: number, vx: number, vy: number, vz: number) {
     this.debris.push(i, vx, vy, vz);
+    this.debris.owner.delete(i);
     sfx.bounce();
   }
 
@@ -7719,7 +7721,7 @@ export class Game {
       if (!e.alive || e.spawning > 0 || !hostile(this.player.faction, e.faction)) continue;
       const b = e.body;
       for (let i = 0; i < d.max; i++) {
-        if (!d.isAlive(i) || d.isResting(i) || d.isBomb(i) || d.tags[i]?.has('shed') || d.owner.get(i) === e.id) continue;
+        if (!d.isAlive(i) || d.isResting(i) || d.isBomb(i) || d.tags[i]?.has('shed') || (d.owner.has(i) && d.owner.get(i) === e.id)) continue;
         const i3 = i * 3, vx = d.vel[i3], vy = d.vel[i3 + 1], vz = d.vel[i3 + 2];
         const speed = Math.hypot(vx, vy, vz);
         if (speed < CUBE_HIT_SPEED) continue;

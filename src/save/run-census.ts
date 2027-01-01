@@ -56,6 +56,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   breakFxEndsAt: D(FX),
   patience: D('recharges from empty after Continue'), patienceMeter: D(VIEW),
   spiderReaction: D('holds a live hostile projectile and input offer; dropped on Continue'),
+  clones: D(CALM), cubeKeys: D(FX),
   spiderCooldown: D('real-time encounter cooldown; dropped on Continue'),
   phaseLinks: D('linked Lucid Dream pickups in the transient phase'), phasePeak: D('transient halo fade tracks the last extension'),
   kairos: D(CALM), kairosBeatT: D(FX), timeScale: D(CALM), finale: D(VIEW), awakeningGiftPending: D('new-run-only latch; the monotonic claim belongs to the profile, the granted item to the run inventory'), dream: D('the opening cinematic: the run is held still under it'), menuLight: D('the light over the title, read from the achievements'), morning: D('the waking in the bedroom after the ending: the next run is held still under it'), dreamOver: D('tells the page that the opening ended'), dreamSeat: D(FX), illuminated: D(CALM), lightShown: D(FX), seamT: D(FX), viewZoomT: D(FX),
