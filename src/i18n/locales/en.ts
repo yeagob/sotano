@@ -137,7 +137,6 @@ const messages = {
   'achievements.locked': 'Not earned yet',
   'toll.offering': 'What you will leave behind',
   'toll.threshold': 'To go deeper, something you carry must stay here.',
-  'toll.offerEmpty': 'Choose what you are ready to leave.',
   'toll.noHealthCost': 'This offering does not reduce your current health.',
   'intro.play': 'Click to play',
   'intro.language': 'Language',
