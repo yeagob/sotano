@@ -20,6 +20,7 @@ import { canUnlockPlatinum, isUnlocked, mastery, track, type Payload } from './a
 import { bestiaryVariations, completion, type Completion, type VariationCount } from './completion';
 import type { RecipeTab } from './recipe-navigation';
 import { adoptMeta, emptyFirsts, loadMeta, resetMeta, saveMeta, type FirstKind, type LoadedMeta, type MetaStore } from './meta';
+import type { RootsGate } from './roots-onboarding';
 
 /** One achievement earned, waiting for its card. `level` is the mastery level once it counts (1 to 100). */
 export interface AchievementNotice {
@@ -122,6 +123,16 @@ export class AchievementKeeper {
   recordCrownWelcome(): void {
     if (!this.live || this.record.readOnly || this.record.crownWelcomed) return;
     this.record.crownWelcomed = true;
+    this.save();
+  }
+
+  gateBroken(gate: RootsGate | undefined): boolean {
+    return this.live && !!gate && !!this.record.brokenGates?.includes(gate);
+  }
+
+  recordGateBroken(gate: RootsGate | undefined): void {
+    if (!gate || !this.live || this.debugRun || this.record.readOnly || this.gateBroken(gate)) return;
+    this.record.brokenGates = [...(this.record.brokenGates ?? []), gate];
     this.save();
   }
 
