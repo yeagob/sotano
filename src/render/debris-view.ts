@@ -30,6 +30,10 @@ function atlasCubeMaterial(atlas: THREE.Texture) {
   return material;
 }
 
+export interface HeldCube { material: number; x: number; y: number; z: number; yaw: number }
+
+const HELD_UP = new THREE.Vector3(0, 1, 0);
+
 export class DebrisView {
   private mesh: THREE.InstancedMesh;
   private tile: THREE.InstancedBufferAttribute;
@@ -52,7 +56,7 @@ export class DebrisView {
     scene.add(this.mesh);
   }
 
-  update(sys: DebrisSystem) {
+  update(sys: DebrisSystem, held: Iterable<HeldCube> = []) {
     let n = 0;
     const tiles = this.tile.array as Float32Array;
     this.live.clear();
@@ -68,6 +72,12 @@ export class DebrisView {
       this.mesh.setMatrixAt(n, this.m);
       tiles[n] = tileFor(sys.material[i], 2);
       n++;
+    }
+    for (const h of held) {
+      if (n >= sys.max) break;
+      this.m.compose(this.p.set(h.x, h.y, h.z), this.q.setFromAxisAngle(HELD_UP, h.yaw), this.s.setScalar(0.8));
+      this.mesh.setMatrixAt(n, this.m);
+      tiles[n++] = tileFor(h.material, 2);
     }
     publishInstances(this.mesh, n, this.tile);
     for (const [i, m] of this.seeds) if (!this.live.has(i)) { disposeSeed(m); this.seeds.delete(i); }

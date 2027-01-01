@@ -18,7 +18,7 @@ The entrance omen lasts 1.5 seconds in total. The design asked for 2.5 seconds (
 
 ## 3. Health
 
-A boss's life is set when it spawns, from its floor and the run's seed: the floor's curve (140 on floor 1, 179 on floor 2, 229 on floor 3, 293 on floor 4, 374 on floor 5, 478 on floor 6, 612 on floor 7, 782 on floor 8 and 1000 on floor 9, about ×1.28 a floor; the Shadow is exempt, its life is yours, see [The Shadow](SHADOW.md)) times 1.3, times a factor between 0.7 and 1.5 that the seed fixes for that boss. The same seed always gives the same life; two bosses of one floor usually differ. The Shadow is exempt: its life is twice your health as it materialises, converted ([SHADOW](SHADOW.md)). The range each floor can give:
+A boss's life is set when it spawns, from its floor and the run's seed: the floor's curve (140 on floor 1, 179 on floor 2, 229 on floor 3, 293 on floor 4, 374 on floor 5, 478 on floor 6, 612 on floor 7, 782 on floor 8 and 1000 on floor 9, about ×1.28 a floor; the Shadow is exempt, its life is yours, see [The Shadow](SHADOW.md)) times 1.3, times a factor between 0.7 and 1.5 that the seed fixes for that boss. The same seed always gives the same life; two bosses of one floor usually differ. The Shadow is exempt: its life is your own health as it materialises, point for point ([SHADOW](SHADOW.md)). The range each floor can give:
 
 | Floor | Life |
 |---|---|
@@ -72,7 +72,7 @@ A boss never stands in the player's line of fire for long (issue #314). Every bo
 - **Dash**: it rushes sideways (a roll, a surge, a step aside), straight or slanting toward or away from the player.
 - **Hop**: a heavy jump sideways that lands with a thud. The landing shakes the screen a little and does not hurt.
 - **Blink**: it is gone for a moment and cannot be hit, then comes back somewhere around the player, four to seven blocks away, on safe floor. Where it will come back is marked on the floor in the pale, harmless ring as soon as it starts. If there is nowhere safe to come back, it dashes instead.
-- **Orbit**: it slides around the player, keeping its distance (the Shadow only).
+- **Orbit**: it slides around the player, keeping its distance (the Shadow on your side only; hostile, it dodges as a player does).
 
 **When it dodges.** A boss that is hit while it stands still (moving slower than one block a second) dodges. It finishes any move it has started first: a windup or an attack is never cut short, and the first 0.4 seconds of a recovery stay open to hits. After a dodge it waits about two to three seconds (each boss's cooldown) before a hit can make it dodge again, so it stays hittable. Where it goes is the spot, inside the room, that leaves the line from the player by the most, with a seeded nudge so it does not always pick the same side.
 

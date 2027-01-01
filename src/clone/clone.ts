@@ -35,7 +35,7 @@ export const CLONE_SOURCE = 'shadow';
 export const CLONE_COLOR = pal('attack.red.base');
 const BEAM_IMPACT = 3;
 const BEAM_FOLLOW = 1.5;
-const ASTRAY_SECONDS = 2;
+const ASTRAY_SECONDS = 0.8;
 const UP = new Vector3(0, 1, 0);
 
 export class Clone {
@@ -199,6 +199,14 @@ export class Clone {
   }
 
   freeze(seconds: number) { return this.player.freeze(seconds); }
+
+  *carried(): Generator<{ material: number; x: number; y: number; z: number; yaw: number }> {
+    const p = this.player, b = p.body, sin = Math.sin(p.yaw), cos = Math.cos(p.yaw), hands = p.hand.slice(-2);
+    for (const [k, material] of hands.entries()) {
+      const side = k === hands.length - 1 ? 0.3 : -0.3;
+      if (typeof material === 'number') yield { material, x: b.x - sin * 0.42 + cos * side, y: b.y + b.h * 0.58, z: b.z - cos * 0.42 - sin * side, yaw: p.yaw };
+    }
+  }
 
   dispose() {
     if (this.disposed) return;

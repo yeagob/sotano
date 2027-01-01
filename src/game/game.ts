@@ -8032,6 +8032,8 @@ export class Game {
     spatial.cue('phase', b.x, b.y + 1, b.z);
   }
 
+  private *cubesHeldByClones() { for (const c of this.clones?.values() ?? []) yield* c.carried(); }
+
   private cubeKeys: object[] = [];
 
   private cubeKey(i: number): object { return this.cubeKeys[i] ??= { cube: i }; }
@@ -12868,7 +12870,7 @@ export class Game {
     this.particles.update(dt, this.camera.position);
     if (skyAir) this.skyWindView!.update(dt, this.camera.position, this.skyWind!.direction);
     else this.skyWindView?.clear();
-    this.debrisView.update(this.debris);
+    this.debrisView.update(this.debris, this.cubesHeldByClones());
     this.missileView.update(this.missiles.list);
     const grapple = this.player.grapple, hand = this.ropeHand();
     const preview = grapple.miss ? missPoint(grapple.miss, this.time, hand) : null;
