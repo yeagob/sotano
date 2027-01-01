@@ -710,6 +710,32 @@ describe('the home threshold has a real practice and first toll', () => {
     expect(seal()).toBe(true);
   });
 
+  it('keeps a broken gate open in the next runs and leaves the other one closed', T, async () => {
+    const store = memoryStore();
+    const first = await world(store);
+    const door = (live: Any, template: string) => {
+      const roots = live.floors.get(0), hall = roots.rooms.find((r: Any) => r.type === 'start');
+      return live.doors.list.find((d: Any) => d.rooms.includes(hall.id) &&
+        d.rooms.includes(roots.rooms.find((r: Any) => r.template.startsWith(template)).id));
+    };
+    const down = door(first.live, 'roots-door');
+    first.live.blastDoors(down.cx, down.cy, down.cz, 1, 'bomb');
+    expect(loadMeta(store).brokenGates).toEqual(['threshold']);
+    const check = (live: Any) => {
+      const open = door(live, 'roots-door'), left = door(live, 'roots-step');
+      expect(open.broken).toBe(true);
+      expect(open.mesh.visible).toBe(false);
+      expect(live.doors.solidAt(open.x0, open.y0, open.z0)).toBe(false);
+      expect(left.broken).toBe(false);
+      expect(live.requestDoor(left)).toBe(false);
+      const hole = live.floors.get(0).hole;
+      expect(live.dw.solid(hole.x + 1, hole.yTop, hole.z + 1)).toBe(true);
+    };
+    first.g.newRun();
+    check(first.live);
+    check((await world(store)).live);
+  });
+
   it('gates both entrance doors, stages the opening and preserves a paid run on Continue', T, async () => {
     const store = memoryStore();
     const { live, g } = await world(store);
