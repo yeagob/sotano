@@ -16,6 +16,7 @@ import {
   ALLY_PUSH, DOOR_WALK_TIME, FOLLOW_FAR, FOLLOW_NEAR, PLAYER_PUSH, TELEPORT_RADIUS, boxGap, entrySpot, grounded, holdLedge, isAlly, keepClear, laneSide,
   narrow, nudgePlayer, overlaps, spacing, stepOf, yieldStep,
 } from '../src/enemies/escort';
+import { RETINUE_MAX, allyStrength, retinue } from '../src/enemies/retinue';
 import type { EnemyDef } from '../src/enemies/types';
 import type { Tier } from '../src/enemies/tiers';
 import type { RoomInfo } from '../src/world/floor';
@@ -629,5 +630,90 @@ describe('a tier climb and the ledge guard agree (#327 with #338)', () => {
       };
       expect(path(true)).toEqual(path(false));
     }
+  });
+});
+
+describe('ten allies follow the player at most', () => {
+  const A: RoomArea = { id: 0, x0: 0, y0: 0, z0: 0, w: 13, d: 7, hx: 0, hz: 0 };
+  const B: RoomArea = { id: 1, x0: 14, y0: 0, z0: 0, w: 13, d: 7, hx: 14, hz: 0 };
+  const wall: Blocks = (x, y, z) => y < 0 || (x === 13 && z !== 3 && y < 4);
+  const party = (n: number) => {
+    const r = rig({ solid: wall, rooms: [A, B], px: 15.5, pz: 3.5 }, true);
+    const all = Array.from({ length: n }, (_, i) => {
+      const e = ally(r, 1.5 + (i % 6) * 1.8, 0.8 + Math.floor(i / 6) * 1.8);
+      e.maxHp = e.hp = 10 + i;
+      r.tick();
+      return e;
+    });
+    return { r, all };
+  };
+  const cross = (r: ReturnType<typeof rig>) => {
+    r.player.room = 1;
+    r.en.crossDoor(0, 1);
+    for (let i = 0; i < MAX_LATE_CROSS_TICKS; i++) r.tick();
+  };
+  const inB = (all: Enemy[]) => all.flatMap((e, i) => e.alive && e.room === 1 ? [i] : []);
+
+  it('the first three and the seven strongest come through the door; the others stay and stand still', () => {
+    const { r, all } = party(13);
+    cross(r);
+    expect(inB(all)).toEqual([0, 1, 2, 6, 7, 8, 9, 10, 11, 12]);
+    const at = [3, 4, 5].map(i => ({ ...all[i].body }));
+    for (let i = 0; i < SETTLE_TICKS; i++) r.tick();
+    [3, 4, 5].forEach((n, i) => expect(Math.hypot(all[n].body.x - at[i].x, all[n].body.z - at[i].z)).toBeLessThan(0.05));
+  });
+
+  it('a lost follower is replaced by the strongest left behind, a lost first ally too', () => {
+    const { r, all } = party(13);
+    cross(r);
+    all[12].alive = false;
+    for (let i = 0; i < MAX_CROSS_TICKS; i++) r.tick();
+    expect(inB(all)).toEqual([0, 1, 2, 5, 6, 7, 8, 9, 10, 11]);
+    all[0].faction = 'projection';
+    for (let i = 0; i < MAX_CROSS_TICKS; i++) r.tick();
+    expect(all[4].room).toBe(1);
+    expect(all[3].room).toBe(0);
+  });
+
+  it('a stronger new ally takes the place of the weakest, never of the first three', () => {
+    const { r, all } = party(10);
+    cross(r);
+    const strong = r.add('doubt', 20.5, 0, 5.5, 'self', 1);
+    strong.maxHp = strong.hp = 200;
+    r.tick();
+    const chosen = retinue([...all, strong]);
+    expect(chosen.size).toBe(RETINUE_MAX);
+    expect(chosen.has(strong)).toBe(true);
+    expect(all.filter(e => !chosen.has(e))).toEqual([all[3]]);
+    r.player.room = 0;
+    r.player.body.x = 11.5;
+    r.en.crossDoor(1, 0);
+    for (let i = 0; i < MAX_LATE_CROSS_TICKS; i++) r.tick();
+    expect(all[3].room).toBe(1);
+    expect(strong.room).toBe(0);
+  });
+
+  it('a wide ally comes in within the walk allowance even when the others fill the entrance', () => {
+    const r = rig({ solid: wall, rooms: [A, B], px: 15.5, pz: 3.5 }, true);
+    const still = { ...ENEMY_BY_ID.get('doubt')!, speed: 0 };
+    for (const x of [16.5, 18, 19.5, 21]) for (const z of [1, 3.5, 6]) r.add(still, x, 0, z, 'neutral', 1);
+    const wide = r.add('tribunal', 3.5, 0, 3.5, 'self');
+    cross(r);
+    expect(wide.room).toBe(1);
+  });
+
+  it('one left behind still fights a hostile in its room', () => {
+    const { r, all } = party(13);
+    cross(r);
+    const foe = r.add('doubt', 11.5, 0, 5.5, 'projection');
+    foe.frozen = 1e9;
+    const before = Math.hypot(all[3].body.x - foe.body.x, all[3].body.z - foe.body.z);
+    for (let i = 0; i < 120; i++) r.tick();
+    expect(Math.hypot(all[3].body.x - foe.body.x, all[3].body.z - foe.body.z)).toBeLessThan(before - 1);
+  });
+
+  it('strength is full health times the damage of the tier', () => {
+    expect(allyStrength({ maxHp: 20, power: 1.5 })).toBe(30);
+    expect(allyStrength({ maxHp: 20 })).toBe(20);
   });
 });

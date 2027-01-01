@@ -127,6 +127,7 @@ export interface SavedProjection {
   hp: number; maxHp: number;
   scale: number;
   tags: string[];
+  joined?: number;
   /** Optional, assigned on conversion. Older runs do not retroactively grant room credit. */
   allyGifts?: import('../game/ally-gifts').AllyGiftMemory;
 }

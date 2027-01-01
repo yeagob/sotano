@@ -172,6 +172,7 @@ export interface Enemy extends Actor {
    *  for strikes, shots and bursts. A converted or mended ally keeps both. */
   climb?: number;
   power?: number;
+  joined?: number;
 }
 
 /** Where a target is (a snapshot for this frame). */

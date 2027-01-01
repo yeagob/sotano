@@ -1911,6 +1911,7 @@ export class Game {
         list: beings.map(e => ({
           id: e.id, def: e.def, tier: e.tier ?? 'black', faction: e.faction, room: e.room, x: e.body.x, y: e.body.y, z: e.body.z,
           yaw: e.face ?? 0, hp: e.hp, maxHp: e.maxHp, scale: e.scale, tags: [...e.tags],
+          ...(e.faction === 'self' && e.joined !== undefined ? { joined: e.joined } : {}),
           ...(e.allyGifts ? { allyGifts: copyAllyGiftMemory(e.allyGifts) } : {}),
         })),
         spawnSeq: [...this.spawnSeq],
@@ -2437,7 +2438,7 @@ export class Game {
       remap.set(q.id, e.id);
       Object.assign(e.body, { x: q.x, y: q.y, z: q.z, vx: 0, vy: 0, vz: 0 });
       e.faction = q.faction as Faction; e.spawning = 0;
-      e.maxHp = q.maxHp; e.hp = q.hp; e.tags = new Set(q.tags);
+      e.maxHp = q.maxHp; e.hp = q.hp; e.tags = new Set(q.tags); e.joined = q.joined;
       if (q.allyGifts && this.canGiveAllyGifts(e)) e.allyGifts = copyAllyGiftMemory(q.allyGifts);
       else if (e.faction === 'self' && this.canGiveAllyGifts(e)) {
         e.allyGifts = newAllyGiftMemory(this.nextAllyGiftSlot++, Math.max(0, Math.round(s.header.playMs)));
