@@ -6579,7 +6579,7 @@ export class Game {
     for (const [id, st] of this.roomState) {
       if (st.cleared) continue;
       const r = this.rooms.get(id)!;
-      if (this.onOtherFloor(r.floor)) continue;
+      if (this.onOtherFloor(r.floor)) { st.sealed = false; continue; }
       // inside its open space (a tunnel dug through the rock of an irregular room is not the room)
       const inside = b.x - b.hw > r.x0 && b.x + b.hw < r.x0 + r.w && b.z - b.hw > r.z0 && b.z + b.hw < r.z0 + r.d
         && inRoomSpace(r, b.x, b.z) && b.y > r.y0 - 3 && b.y < r.y0 + r.height;
