@@ -13,7 +13,7 @@ export const STAT_PIXELS = {
   size: '631c2222221c63',        // expanding circumference
   luck: '14363608363614', // four leaves
   mining: '3c0e0b19102060',     // pick
-  moveSpeed: '0e0e18181f3f1e',   // forward-leaning boot
+  moveSpeed: '707068767f007f',
   jump: '081c2a0808083e',        // launch
   airJumps: '081c2a00081c2a',   // stacked upward chevrons
   wallSlide: '41095129110901',   // down a wall
