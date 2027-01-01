@@ -16,7 +16,7 @@ Fuente única para el cursor de revisión, en orden alfabético de ID. No cambia
 | `balasana` | Inclinarte, aprobada; una sola copia | Integrada en #975 y #983 |
 | `bilateral` | Pequeña danza; Sacro y cuerpo físico; icono, frase y enseñanza intactos; cadencia ×1,5 | Ajuste aprobado #1276 |
 | `spiralgrowth` | Espiral de crecimiento; tier 4; cadencia ×1,5; conserva las tres hebras y sus efectos; Hélice de vida sin penalización de cadencia | Ajuste aprobado #1276 |
-| `boltfromtheblue` | Bajar información; frase corta aprobada en recogida y pausa, resto intacto | #1133 |
+| `boltfromtheblue` | Bajar información; frase corta aprobada en recogida y pausa, máximo dos copias | #1133, #1471 |
 | `bookofsecrets` | El recetario de las raíces; solo una copia | Integrada en #1028 |
 | `bounceback` | Volver a levantarse; rebotes apilables, icono y frase | Integrada en #1030; texto posterior del autor en #1073 |
 | `boxbreathing` | Respiración cuadrada; un contenedor y curación completa por copia | Integrada en #1028; texto posterior del autor en #1073 |

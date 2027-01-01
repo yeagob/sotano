@@ -12,6 +12,7 @@ export default defineItem({
   tags: ['crown', 'mind', 'explosive', 'bomb', 'lightning'],
   color: pal('path.mind.glow'),
   quality: 3,
+  maxCopies: 2,
   icon: {
     rows: [
       '................................................',
