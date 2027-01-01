@@ -172,6 +172,28 @@ describe('The home of an allied boss (#1381)', () => {
     await run(15);
     expect(live.allyHome.state.share).toBe(0);
   });
+
+  it('turns each lava pool of the room into water as the home reaches it, and leaves it water (#1469)', T, async () => {
+    const { live, room } = await world(memoryStore());
+    const { e } = summonBoss(live, room);
+    const w = live.dw, y = room.y0 - 1;
+    const pools = [[room.x0 + 1, room.z0 + 1], [room.x0 + room.w - 2, room.z0 + room.d - 2]];
+    for (const [x, z] of pools) { w.set(x, y, z, 0); w.setElem(x, y, z, 2, 8); }
+    const kinds = () => pools.map(([x, z]) => w.elemAt(x, y, z) >> 6);
+    const run = async (steps: number) => { for (let i = 0; i < steps; i++) { live.updateAllyHome(0.1); await Promise.resolve(); await Promise.resolve(); } };
+    live.room = room.id;
+    await run(5);
+    expect(kinds()).toEqual([2, 2]);
+    persuade(live, e);
+    Object.assign(e.body, { x: pools[0][0] + 0.5, y: room.y0, z: pools[0][1] + 0.5 });
+    const order = new Set<string>();
+    await vi.waitFor(async () => { for (let i = 0; i < 60; i++) { await run(1); order.add(kinds().join()); } expect(live.allyHome.state.share).toBe(1); }, { timeout: 20000 });
+    expect([...order]).toEqual(['2,2', '1,2', '1,1']);
+    turnHostile(live, e);
+    await run(15);
+    expect(live.allyHome.state.share).toBe(0);
+    expect(kinds()).toEqual([1, 1]);
+  });
 });
 
 describe('Beginning the Ascent (#1136)', () => {

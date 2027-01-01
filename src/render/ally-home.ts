@@ -67,6 +67,11 @@ export class AllyHome {
     return h && { room: h.id, ready: h.ready, share: h.reach ? Math.min(1, h.front.value / h.reach) : 0, triangles: h.kit.triangles, placed: h.kit.placed, fires: h.fires.length, hearth: h.fires[0]?.fire, lamp: h.fires[1]?.fire };
   }
 
+  reached(x: number, y: number, z: number): boolean {
+    const h = this.home;
+    return !!h && h.front.value > 0 && Math.hypot(x - h.from.value.x, y - h.from.value.y, z - h.from.value.z) <= h.front.value;
+  }
+
   update(dt: number, wish: AllyHomeWish | null) {
     this.time += dt;
     if (wish && this.home?.id !== wish.room.id) { this.clear(); this.home = this.begin(wish); }
