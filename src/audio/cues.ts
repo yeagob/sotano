@@ -12,7 +12,7 @@ export type CueFamily =
 /** Every one-shot cue, by its call name, and its family. A test checks this list against src/audio/sfx.ts. */
 export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx.shoot': 'intention', 'sfx.hit': 'block', 'sfx.break': 'block', 'sfx.pickup': 'feedback', 'sfx.kick': 'block',
-  'sfx.jump': 'intention', 'sfx.land': 'block', 'sfx.bounce': 'block', 'sfx.footstep': 'world',
+  'sfx.jump': 'intention', 'sfx.land': 'block', 'sfx.bounce': 'block', 'sfx.thud': 'block', 'sfx.footstep': 'world',
   'sfx.place': 'block', 'sfx.denied': 'ui', 'sfx.select': 'ui', 'sfx.mend': 'block', 'sfx.headbutt': 'block',
   'sfx2.boom': 'feedback', 'sfx2.door': 'door', 'sfx2.unlock': 'door', 'sfx2.key': 'door', 'sfx2.item': 'practice', 'sfx2.rareItem': 'practice',
   'sfx2.descend': 'world', 'sfx2.ropeSnap': 'feedback', 'sfx2.swish': 'practice', 'sfx2.charged': 'practice', 'sfx2.beam': 'practice', 'sfx2.greatcut': 'practice',
@@ -240,6 +240,13 @@ export const emergeSize = (vy: number) => impactSize(vy, 0, 9);
 /** A hurt: from the damage (a half heart is 4, a heart 8): half a heart is the smallest, two hearts or more the biggest. */
 export const hurtSize = (amount: number) => impactSize(amount, 4, 16);
 
+export const DEEP_LANDING_SPEED = 18;
+export function landingCue(speed: number): { deep: boolean; gain: number } {
+  if (speed >= DEEP_LANDING_SPEED) return { deep: true, gain: 0.55 + 0.45 * impactSize(speed, DEEP_LANDING_SPEED, 28) };
+  return { deep: false, gain: 0.45 + 0.55 * impactSize(speed, 2, 8.4) + 0.5 * impactSize(speed, 8.4, DEEP_LANDING_SPEED) };
+}
+export const thudGain = (speed: number) => Math.pow(Math.max(0.15, impactSize(speed, 2.5, 7.5)), 1.3);
+
 /** The gain spread of one play: ±1.5 dB around 1, from one draw of the presentation stream (`r` in [0, 1)). */
 export const GAIN_SPREAD_DB = 1.5;
 export const variedGain = (r: number) => Math.pow(10, ((clamp01(r) * 2 - 1) * GAIN_SPREAD_DB) / 20);
@@ -271,6 +278,7 @@ export const RETRIGGER: Readonly<Record<string, Retrigger>> = {
   'sfx.footstep': { gap: 0.16, window: 0.34, floor: 0.75 },
   'sfx.jump': { gap: 0.1, window: 0.4, floor: 0.6 },
   'sfx.land': { gap: 0.08, window: 0.35, floor: 0.6 },
+  'sfx.thud': { gap: 0.1, window: 0.3, floor: 0.6 },
   'sfx.bounce': { gap: 0.03, window: 0.25, floor: 0.4 },
   'sfx.hit': { gap: 0.04, window: 0.3, floor: 0.6 },
   'sfx.break': { gap: 0.03, window: 0.25, floor: 0.6 },

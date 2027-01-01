@@ -18,11 +18,17 @@ import rarePracticeUrl from './assets/practice-nebulosa.mp3?url';
 import ascendUrl from './assets/ascend-expansion.mp3?url';
 import positiveShotUrl from './assets/intention-positive.mp3?url';
 import negativeShotUrl from './assets/intention-negative.mp3?url';
+import jumpUrl from './assets/move-jump.mp3?url';
+import landUrl from './assets/land-step.mp3?url';
+import floorLandUrl from './assets/land-floor.mp3?url';
+import woodThudUrl from './assets/impact-wood.mp3?url';
+import stoneThudUrl from './assets/impact-stone.mp3?url';
+import { ShortSample } from './short-sample';
 import { IntentionShots } from './intention-shots';
 import type { Polarity } from '../combat/polarity';
 import type { HeartKind } from '../content/heart-art';
 import {
-  BOSS_VOICE, CREATURE_VOICE, HEART_NOTES, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
+  BOSS_VOICE, CREATURE_VOICE, HEART_NOTES, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize, landingCue, thudGain,
   motifNote, motifOf, muteLevel, retriggerGain, splashSize, statTicks, variedGain, type BossVoice, type Motif, type SpatialReach, type UiCue,
 } from './cues';
 
@@ -43,7 +49,13 @@ const bowlSound = new AchievementSound(cuencoUrl, 0.205);
 const woodSound = new AchievementSound(woodPickupUrl, 0.147);
 const rarePracticeSound = new AchievementSound(rarePracticeUrl, 0.31);
 const ascendSound = new AchievementSound(ascendUrl, 0.4);
-const recordings = [achievementSounds.surface, achievementSounds.roots, ...practiceSounds, bowlSound, woodSound, rarePracticeSound, ascendSound];
+const SHORT_LEVEL = 1.14;
+const jumpSound = new ShortSample(jumpUrl, SHORT_LEVEL);
+const landSound = new ShortSample(landUrl, SHORT_LEVEL);
+const floorLandSound = new ShortSample(floorLandUrl, SHORT_LEVEL);
+const woodThudSound = new ShortSample(woodThudUrl, SHORT_LEVEL);
+const stoneThudSound = new ShortSample(stoneThudUrl, SHORT_LEVEL);
+const recordings = [jumpSound, landSound, floorLandSound, woodThudSound, stoneThudSound, achievementSounds.surface, achievementSounds.roots, ...practiceSounds, bowlSound, woodSound, rarePracticeSound, ascendSound];
 /** No autoplay attempt: this quiet bed uses the running game's existing effects context and noise. */
 export function updateOuterWindSound(weight: number, phase: number) {
   if (!ctx || !noiseBuf) return;
@@ -378,14 +390,23 @@ export const sfx = {
   headbutt: () => voice('sfx.headbutt', () => { noise(0.12, 0.4, jitter(420), 1.2); tone(jitter(380), 0.14, 'square', 0.08, 1.9); }),
   /** The jump: a breath of effort and a short pitch-up in the voice; an air jump is lighter and higher. */
   jump: (air = false) => voice('sfx.jump', () => {
+    if (ctx && jumpSound.play(ctx, master, voicePitch * nudge(air ? 1.22 : 1), level * (air ? 0.75 : 1))) return;
     noise(0.07, air ? 0.08 : 0.12, jitter(air ? 2600 : 1700), 1.1, master, 0.008, 0, 'highpass');
     tone(jitter(air ? 420 : 240), 0.12, 'sine', air ? 0.09 : 0.14, air ? 1.6 : 1.9);
   }),
-  /** A landing after a fall of `fall` blocks (the body's landing hook, > 2): a soft thud that grows with the fall. */
-  land: (fall = 3) => voice('sfx.land', () => {
-    const s = Math.min(1, Math.max(0, (fall - 2) / 10));
-    noise(0.06 + 0.04 * s, 0.1 + 0.14 * s, jitter(700 - 200 * s), 1, master, 0, 0, 'lowpass');
-    tone(jitter(120 - 30 * s), 0.1 + 0.08 * s, 'sine', 0.12 + 0.14 * s, 0.6);
+  land: (speed = 3) => voice('sfx.land', () => {
+    const cue = landingCue(speed);
+    if (ctx && (cue.deep ? floorLandSound : landSound).play(ctx, master, voicePitch * nudge(1), level * cue.gain)) return;
+    const s = cue.deep ? 1 : 0.4;
+    noise(0.06 + 0.06 * s, 0.1 + 0.2 * s, jitter(1300 - 500 * s), 1, master, 0, 0, 'lowpass');
+    tone(jitter(190 - 80 * s), 0.1 + 0.12 * s, 'sine', 0.12 + 0.16 * s, 0.6);
+  }),
+  thud: (wood: boolean, speed = 8) => voice('sfx.thud', () => {
+    const gain = thudGain(speed);
+    if (ctx && (wood ? woodThudSound : stoneThudSound).play(ctx, master, voicePitch * nudge(1), level * gain)) return;
+    noise(0.015, 0.12 * gain, jitter(wood ? 1800 : 3200), 0.8);
+    noise(0.06, 0.24 * gain, jitter(wood ? 600 : 1300), 1.4);
+    tone(jitter(wood ? 170 : 240), 0.09, 'triangle', 0.16 * gain, 0.6);
   }),
   /** A loose cube bounces on the ground (`speed` in blocks/s): a very quiet tick, since cubes bounce all the time. */
   bounce: (speed = 2) => voice('sfx.bounce', () => {

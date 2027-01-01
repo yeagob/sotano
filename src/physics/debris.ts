@@ -41,6 +41,7 @@ const MOVING = 1, RESTING = 2;
 type Solid = (x: number, y: number, z: number) => boolean;
 
 /** Called when a tagged (thrown/kicked) cube hits something hard. */
+export type ThudFn = (i: number, speed: number, thrown: boolean) => void;
 export type ImpactFn = (i: number, x: number, y: number, z: number, speed: number) => void;
 /** Called when a bomb's fuse runs out (the cube is already removed). `love` is the bomb's polarity flag. */
 export type FuseFn = (i: number, x: number, y: number, z: number, love: boolean) => void;
@@ -107,6 +108,7 @@ export class DebrisSystem {
   onFuse: FuseFn = () => {};
   /** Set by the game: what a flying cube's hit on another cube does (`clash`). Batched to the end of `update`. */
   onClash: ClashFn = () => {};
+  onThud: ThudFn = () => {};
   onRapportBlast: (i: number) => void = () => {};
   private clashes: number[] = [];
   /** Seconds until this cube may hop again, and hops it has left before it gives up. */
@@ -499,6 +501,7 @@ export class DebrisSystem {
     let vx = this.vel[i3], vy = this.vel[i3 + 1] - G * dt, vz = this.vel[i3 + 2];
     const speed = Math.hypot(vx, vy, vz);
     let impact = 0;
+    const thrown = this.thrown[i] === 1;
     // substeps so fast cubes don't tunnel through walls
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz)) * dt / 0.3));
     const h = dt / n;
@@ -545,6 +548,7 @@ export class DebrisSystem {
       this.vel[i3] = 0; this.vel[i3 + 2] = 0;
       this.settleRotation(i);
     } else this.integrateSpin(i, dt);
+    if (impact > 3.5 && (thrown || this.tags[i])) this.onThud(i, impact, thrown);
     if (this.tags[i] && impact > 3.5) this.onImpact(i, this.pos[i3], this.pos[i3 + 1], this.pos[i3 + 2], impact);
     if (this.isAlive(i) && this.rapportCanDetonate(i, speed, impact)) this.onRapportBlast(i);
   }

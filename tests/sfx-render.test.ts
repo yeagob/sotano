@@ -10,7 +10,7 @@ import { setMuted } from '../src/audio/mix';
 import * as audio from '../src/audio/sfx';
 import { SHOT_SPREAD, SHOT_VOICE } from '../src/audio/sfx';
 import { HEART_KINDS } from '../src/content/heart-art';
-import { CUE_FAMILY, chakraPitch, GAIN_SPREAD_DB, RETRIGGER, VOICE_BUDGET, retriggerGain, splashSize, variedGain } from '../src/audio/cues';
+import { CUE_FAMILY, chakraPitch, GAIN_SPREAD_DB, RETRIGGER, VOICE_BUDGET, landingCue, retriggerGain, splashSize, thudGain, variedGain } from '../src/audio/cues';
 
 let ctx: FakeContext;
 let master: FakeNode;
@@ -34,6 +34,8 @@ function render(play: () => void, seconds = 3, gap = 10) {
 
 const CUES: [string, () => void][] = [
   ['sfx.shoot (positive)', () => audio.sfx.shoot('positive')], ['sfx.shoot (negative)', () => audio.sfx.shoot('negative')], ['sfx.hit', () => audio.sfx.hit(1)], ['sfx.break', () => audio.sfx.break(1)],
+  ['sfx.jump', () => audio.sfx.jump()], ['sfx.land (hop)', () => audio.sfx.land(8.4)], ['sfx.land (floor)', () => audio.sfx.land(29)],
+  ['sfx.thud (wood)', () => audio.sfx.thud(true, 8)], ['sfx.thud (stone)', () => audio.sfx.thud(false, 8)],
   ['sfx.pickup', () => audio.sfx.pickup()], ['sfx.kick', () => audio.sfx.kick()], ['sfx.place', () => audio.sfx.place()],
   ['sfx.denied', () => audio.sfx.denied()], ['sfx.select', () => audio.sfx.select()], ['sfx.mend', () => audio.sfx.mend()],
   ['sfx.headbutt', () => audio.sfx.headbutt()],
@@ -92,6 +94,21 @@ function mean(play: () => void, n = 6) {
   for (let i = 0; i < n; i++) { const m = render(play); peak += m.peak / n; rms += m.rms / n; length = Math.max(length, m.length); }
   return { peak, rms, length };
 }
+
+describe('the landing and the thrown block', () => {
+  it('a fall to another floor is far heavier than a hop, and both grow with the speed', () => {
+    expect(landingCue(8.4)).toEqual({ deep: false, gain: 1 });
+    expect(landingCue(2.5).gain).toBeLessThan(landingCue(8.4).gain);
+    expect(landingCue(29)).toEqual({ deep: true, gain: 1 });
+    expect(mean(() => audio.sfx.land(29)).rms).toBeGreaterThan(mean(() => audio.sfx.land(8.4)).rms + 3);
+  });
+
+  it('a thrown block is louder the harder it hits', () => {
+    expect(thudGain(8)).toBe(1);
+    expect(thudGain(4)).toBeLessThan(0.5);
+    expect(mean(() => audio.sfx.thud(true, 8)).rms).toBeGreaterThan(mean(() => audio.sfx.thud(true, 4)).rms + 3);
+  });
+});
 
 describe('the splash', () => {
   it('grows with the speed the body meets the water at, and is capped', () => {

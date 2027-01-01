@@ -4,7 +4,7 @@ import { qualityOn, qualityObserve, qualityPixels, qualityDecor } from '../rende
 import { headImpactMining } from './head-impact-mining';
 import { dodgeStep, impactTime, lateralSign, spiderSenseEdge, SPIDER_SCALE, SPIDER_WINDOW, SpiderCooldown, type ThreatShot } from './spider-sense';
 import { CardinalJourney, reachesHorizon } from '../audio/cardinal-journey';
-import { FootstepPace, footstepUnder } from '../audio/footsteps';
+import { FootstepPace, footstepFamily, footstepUnder } from '../audio/footsteps';
 import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
 // doors, pickups, projections (enemies), items and rendering. Rule of thumb for this file:
@@ -3624,6 +3624,7 @@ export class Game {
   private newDebris(): DebrisSystem {
     const debris = new DebrisSystem(MAX_CUBES, (x, y, z) => this.solid(x, y, z), (i, x, y, z, s) => this.onDebrisImpact(i, x, y, z, s));
     debris.onClash = (a, t, speed) => this.cubeClash(a, t, speed);
+    debris.onThud = (i, speed, thrown) => this.debrisThud(debris, i, speed, thrown);
     debris.onRapportBlast = i => this.detonateRapportCube(i);
     debris.onFuse = (i, x, y, z, love) => {
       const chain = this.bombCause.get(i), other = this.bombBlast.get(i);
@@ -7755,8 +7756,12 @@ export class Game {
     }
   }
 
+  private debrisThud(debris: DebrisSystem, i: number, speed: number, thrown: boolean) {
+    if (thrown && !debris.isBomb(i)) sfx.thud(footstepFamily(debris.material[i]) === 'wood', speed);
+    else sfx.bounce(speed);
+  }
+
   private onDebrisImpact(i: number, x: number, y: number, z: number, speed: number) {
-    if (speed > 1.5) sfx.bounce(speed);
     const tags = this.debris.tags[i];
     if (!tags) return;
     // a boss's shed rubble just lands: its mark goes, and nothing (no item) hears about it
@@ -12865,6 +12870,8 @@ export class Game {
     this.egoScene.add(new THREE.AmbientLight(pal(EGO_CAVE_AMBIENT.token),EGO_CAVE_AMBIENT.intensity));
     const world = this.egoWorld = new EgoCaveWorld(this.seed,this.egoPhase?.edits);
     this.egoBlocks=new EgoBlockPlay(world,this.egoScene,this.atlas,(...args)=>this.withEgoBlocks(()=>this.onDebrisImpact(...args)));
+    const egoDebris=this.egoBlocks.debris;
+    egoDebris.onThud=(i,speed,thrown)=>this.debrisThud(egoDebris,i,speed,thrown);
     this.egoBlocks.debris.onRapportBlast=i=>this.withEgoBlocks(()=>this.detonateRapportCube(i));
     this.egoBlocks.debris.onFuse=(_i,x,y,z,love)=>{if(!love)this.detonatePlayerBomb(x,y,z);};
     this.egoFlow=new EgoLavaFlow(world,(kind,x,y,z)=>this.withEgoBlocks(()=>this.elementFx(kind,x,y,z)));
