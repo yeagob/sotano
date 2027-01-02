@@ -291,7 +291,6 @@ export const ES: Catalog = {
     'achievements.locked': 'Aún sin conseguir',
     'toll.offering': 'Lo que dejarás atrás',
     'toll.threshold': 'Para llegar más hondo, algo de lo que llevas debe quedarse aquí.',
-    'toll.offerEmpty': 'Elige qué puedes dejar atrás.',
     'toll.noHealthCost': 'Esta ofrenda no reduce tu salud actual.',
     'intro.play': 'Haz clic para jugar',
     'intro.language': 'Idioma',
