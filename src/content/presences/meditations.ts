@@ -256,6 +256,17 @@ export const nameKey = (s: Sequence) => `med.${s.id}.name` as MessageKey;
 export const blurbKey = (s: Sequence) => `med.${s.id}.blurb` as MessageKey;
 export const partKey = (s: Sequence, part: number) => `med.${s.id}.${s.parts[part].id}.name` as MessageKey;
 export const lineKey = (s: Sequence, part: number, line: number) => `med.${s.id}.${s.parts[part].id}.${line}` as MessageKey;
+
+export const GESTURES: Readonly<Record<SequenceId, number>> = {
+  ground: 5, dusk: 5, night: 5, box: 5, warm: 5, river: 5, mula: 3, sufi: 3, fire: 3,
+};
+const DAY_MS = 86_400_000;
+
+export function gestureNumber(id: SequenceId, date: Date, earlier: number): number {
+  const day = Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS);
+  return (day + earlier) % GESTURES[id] + 1;
+}
+export const gestureKey = (id: SequenceId, n: number) => `gesture.${id}.${n}` as MessageKey;
 export const BREATH_KEY: Record<BreathKind, MessageKey> = {
   in: 'sanctuary.breath.in', full: 'sanctuary.breath.full', out: 'sanctuary.breath.out', empty: 'sanctuary.breath.empty', natural: 'sanctuary.breath.natural',
 };

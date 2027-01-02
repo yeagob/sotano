@@ -6,7 +6,7 @@
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import { palCss } from '../content/palette';
 import {
-  BREATH_KEY, MAX_SITTING_SEC, SECRET_SEQUENCES, SEQUENCE, SEQUENCES, blurbKey, lineKey, nameKey, palOf, partKey, rewardBand,
+  BREATH_KEY, MAX_SITTING_SEC, SECRET_SEQUENCES, SEQUENCE, SEQUENCES, blurbKey, gestureKey, gestureNumber, lineKey, nameKey, palOf, partKey, rewardBand,
   type Moment, type Outcome, type PaletteRole, type SceneId, type SequenceId,
 } from '../content/presences/meditations';
 import { MeditationAudio } from '../audio/meditation';
@@ -121,6 +121,7 @@ export class MeditationView {
   private sceneT = 0;
   private pShown = 0;
   private endAt = 0;
+  private gesture = 1;
   private directEntry = false;
   private shown = { clock: '', part: '', line: '', breath: '', bar: -1 };
   private wake: { release(): Promise<void> } | null = null;
@@ -283,7 +284,7 @@ export class MeditationView {
     const tick = app.tick(this.clock.now(now));
     const m = app.moment;
     if (app.running) this.sceneT += dt;
-    if (tick.done) { this.endAt = now; this.audio.end(); this.voice.stop(); this.touched(); }
+    if (tick.done) { this.endAt = now; this.gesture = gestureNumber(app.seq, new Date(), app.finished - 1); this.audio.end(); this.voice.stop(); this.touched(); }
     else if (m && app.running) {
       if (tick.part) this.audio.part(m.part);
       else if (tick.line) this.audio.line();
@@ -465,7 +466,9 @@ export class MeditationView {
         this.tile('repeat', 'choice', app, el('b', '', t('sanctuary.repeat'))),
         this.tile('another', 'choice', app, el('b', '', t('sanctuary.another'))),
       );
-      ui.append(el('h2', '', t('sanctuary.end.title')), el('p', 'lead', t('sanctuary.end.body')), row, hint('sanctuary.hint'));
+      const gesture = el('div', 'gesture');
+      gesture.append(el('p', 'over', t('sanctuary.gesture')), el('p', 'line in', t(gestureKey(app.seq, this.gesture))));
+      ui.append(el('h2', '', t('sanctuary.end.title')), gesture, row, el('p', 'note', t('sanctuary.end.body')), hint('sanctuary.hint'));
     }
   }
 
