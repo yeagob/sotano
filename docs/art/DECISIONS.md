@@ -830,6 +830,13 @@ Proposed by Cre r1 §11, adopted by all (Tech prices it at 1.5 d through the cre
 
 The lantern grows +0.5 m per state; the HUD shows states with glyphs (§10.2).
 
+**Amendment (issue #1497, 2027-01-02, asked by the owner; look PROVISIONAL until he sees it).** The table above was never built. What is built follows the seven chakra paths instead of the four states, and every practice leaves a trace.
+
+- **Side and meaning.** The player's side: the practices you keep are what you are made of. `concept:` practice. Path hues on the player only; `light.*` for the mended seam, the thread, the embers and the seven paths together; a burden is `ink.ash`. No red, no cold tokens, no new token.
+- **Grid.** Hand and sleeve keep their texels. Marks, beads and stitches use a finer grain (0.006 to 0.03), like the objects held in the hand. Keepsakes at the edges are drawings of at most 9 × 12 cells, extruded, about 7 % of the view's height.
+- **Light.** The mark, the buds and the lit cells are emissive and light nothing else. The halo's opacity is 0.13 to 0.28. Nothing pulses; the slowest swing has a period over 7 s and the fastest follows the player's own turn.
+- **Room.** At most three worn, three hanging and three floating; the centre of the view stays empty. Full record: [HANDS.md](../design/built/player/HANDS.md).
+
 ---
 
 ## 10. Icons, HUD/UI, hexagram, accessibility, safety
