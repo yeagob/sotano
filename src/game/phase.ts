@@ -23,15 +23,20 @@ export interface Feet { x: number; y: number; z: number }
  * cell distance up to `radius`. A spot is free when the body's box is clear of solid cells; one with solid ground
  * below is preferred. Returns the centre of the feet, or null when no free spot lies within the radius.
  */
-export function rescueSpot(solid: Solid, feet: Feet, hw = 0.3, h = 1.8, radius = RESCUE_RADIUS): Feet | null {
+export function rescueSpot(solid: Solid, feet: Feet, hw = 0.3, h = 1.8, radius = RESCUE_RADIUS, liquid: Solid = () => false): Feet | null {
   const fx = Math.floor(feet.x), fy = Math.floor(feet.y), fz = Math.floor(feet.z);
   let bx = 0, by = 0, bz = 0, bestScore = Infinity;
+  const flooded = (cx: number, cy: number, cz: number) => {
+    for (let y = cy; y < cy + h; y++) if (liquid(cx, y, cz)) return true;
+    for (let y = cy - 1; !solid(cx, y, cz); y--) if (liquid(cx, y, cz)) return true;
+    return false;
+  };
   const test = (cx: number, cy: number, cz: number) => {
     const x = cx + 0.5, z = cz + 0.5;
     if (boxHits(solid, x, cy, z, hw, h)) return;
     const ground = solid(cx, cy - 1, cz);
     const d2 = (x - feet.x) ** 2 + (cy - feet.y) ** 2 + (z - feet.z) ** 2 + (ground ? 0 : 16);
-    if (d2 < bestScore) { bestScore = d2; bx = x; by = cy; bz = z; }
+    if (d2 < bestScore && !flooded(cx, cy, cz)) { bestScore = d2; bx = x; by = cy; bz = z; }
   };
   for (let r = 0; r <= radius; r++) {
     // the cells of the cube's shell at distance r: whole faces, then only the two columns of the sides
