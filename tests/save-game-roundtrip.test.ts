@@ -324,6 +324,7 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     const ally = x.spawnEnemy('doubt', r, 240, b.x + 1.5, b.y, b.z + 0.3);
     ally.spawning = 0;
     x.convert(ally);
+    ally.joined = 2;
     const history = ally.allyGifts;
     expect(history.slot).toBe(slot);
     for (const id of [...x.rooms.keys()].slice(0, 4) as number[]) countAllyRoom(history, id, history.joinedMs + 1);
@@ -345,6 +346,7 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     expect(h.resume(original)).toEqual({ ok: true });
     const continued = twin(h, ally);
     expect(continued?.allyGifts).toEqual(history);
+    expect(continued?.joined).toBe(2);
     expect(y.nextAllyGiftSlot).toBe(slot + 1);
     expect(y.pickups.list.filter((p: Any) => !p.taken && p.carried?.id === 'doubt.heart').length).toBe(1);
     y.updatePresences();
@@ -352,7 +354,7 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     expect(y.pendingPresenceOffer).toBeNull();
     // A compatible snapshot written before the feature keeps the ally, but accrues future rooms from zero.
     delete original.projections.nextAllyGiftSlot;
-    for (const row of original.projections.list) delete row.allyGifts;
+    for (const row of original.projections.list) { delete row.allyGifts; delete row.joined; }
     expect(h.resume(original)).toEqual({ ok: true });
     expect(twin(h, ally)?.allyGifts).toMatchObject({ rooms: [], trials: 0, given: [], exchanges: [] });
   });
