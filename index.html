@@ -913,6 +913,8 @@
     #sanctuary.idle { cursor: none; }
     #sanctuary .sheet { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 2.2vh, 18px); }
     #sanctuary[data-screen="end"] .ui { justify-content: flex-end; padding-bottom: max(28px, 9vh); }
+    #sanctuary .gesture { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    #sanctuary .gesture .line { min-height: 0; text-wrap: balance; }
     @media (max-width: 1080px) { #sanctuary .library.secret { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "top top" "left right" "six six"; width: min(940px, 100%); } }
     @media (max-width: 760px) { #sanctuary .library, #sanctuary .library .six { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 460px) { #sanctuary .library, #sanctuary .library .six { grid-template-columns: 1fr; } #sanctuary .library.secret { grid-template-columns: 1fr; grid-template-areas: "top" "left" "right" "six"; } #sanctuary .card.extra.at-top { width: 100%; } #sanctuary .card { min-height: 0; padding: 10px 14px; } }
@@ -929,6 +931,7 @@
       #sanctuary .line { min-height: 1.4em; font-size: 19px; }
       #sanctuary .guide { padding-bottom: 2px; gap: 2px; }
       #sanctuary[data-screen="end"] .ui { padding-bottom: 14px; }
+      #sanctuary .choices.three .choice { width: min(248px, 30vw); padding: 8px 12px; }
       #sanctuary h1 { font-size: 30px; }
     }
     @media (prefers-reduced-motion: reduce) { #sanctuary, #sanctuary .tile, #sanctuary .bar, #sanctuary .veil { transition: none; } #sanctuary .line.in { animation: none; } #sanctuary .tile.cur { transform: none; } }

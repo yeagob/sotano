@@ -80,6 +80,7 @@ export class MeditationApp {
   earned: SequenceId | null = null;
   /** Milliseconds of every sitting finished this visit, each at its full length (added time included). */
   meditatedMs = 0;
+  finished = 0;
   outcome: Outcome | null = null;
   selected = 'meditate';
   /** How fast the clock runs against real time. 1 in play; the debug console may raise it to review a sitting. */
@@ -248,6 +249,7 @@ export class MeditationApp {
     if (m.done) {
       this.earned ??= this.seq;
       this.meditatedMs += this.plan.totalMs;
+      this.finished++;
       this.go('end', 'receive');
       out.done = true;
       return out;

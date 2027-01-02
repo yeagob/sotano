@@ -22,7 +22,7 @@ The Boundary keeps the centre chest of its vault. In the Roots' tutorial, the sa
 | 3 | Library | Six meditations as cards: name, one line, tier mark, a live swatch of its colours. Choosing one begins a randomly timed sitting of 20–40 seconds. Once the secret sittings are open (§3a), three more cards sit around the six. | Session, or back to Home |
 | 4 | Session | The scene of the meditation, a timer counting down, the part's name, one sampled instruction for up to six seconds, the breath cue, and a control bar that hides after six seconds without input. The bar holds Pause, Next part, **Add time** (its label names the next step: 30 seconds, 1 minute, 5 minutes, 10 minutes, then 10 minutes at a time, up to one hour), Sound, Calm visuals, Voice and Leave. | End, or the leave sheet |
 | 5 | Leave sheet | Opened by Leave. The clock stops. **Stay** (selected first) or **Leave with the quick reward**; once a sitting is finished in this visit, **Leave with your reward**. The text says what leaving gives. | Session, or out |
-| 6 | End | When the timer reaches zero: the shared ending, and three choices: **Receive** (the better reward, selected first), **Sit again** (the same meditation, a new random length) and **Choose another meditation** (the library). | Out (Receive), or Session, or Library |
+| 6 | End | When the timer reaches zero: the shared ending, a gesture for the day (§3c), and three choices: **Receive** (the better reward, selected first), **Sit again** (the same meditation, a new random length) and **Choose another meditation** (the library). | Out (Receive), or Session, or Library |
 
 Out means the app fades, the world resumes and the Boundary answers:
 
@@ -94,6 +94,28 @@ Each card of the library shows how many times its meditation has been completed,
 - It reads the counts the save already keeps for the meditation achievements (`AchievementKeeper.sittings`), for the six and for the secret three. Nothing new is stored, and it stays at three afterwards.
 - Like those achievements, it counts one sitting per visit: the first one finished. The library shows it at once when the player chooses another meditation in the same visit.
 - The count is also the orb's accessible name (`sanctuary.sittings`). Tests: `tests/meditation-progress.test.ts`.
+
+## 3c. A gesture for the day (issue #1498)
+
+The end screen offers one small thing to do outside the game, under the line *A gesture for your day* (*Un gesto para tu día*). It comes from the meditation just finished, so the practice goes on after the game is closed.
+
+- Each of the six has five gestures and each secret sitting has three (`GESTURES`, `gesture.<meditation>.<n>`), in both languages.
+- **One a day.** The player's own calendar day picks it (`gestureNumber`): a meditation keeps its gesture all day and brings the next one the day after. A later sitting of the same visit moves one further, so sitting again brings another. It draws nothing from the seeded generators, so it never changes a reward.
+- **It is an offer.** No reminder, no streak, no question about whether it was done, no reward. Nothing is saved.
+- The line that explains the reward sits under the three choices, smaller, so the gesture is what is read first. On a short screen the three choices share one row.
+- The voice does not speak it: it has no clips.
+
+| Meditation | Gestures |
+|---|---|
+| Grounding | Before you leave home, feel both feet on the floor.<br>In the next queue, loosen your knees and notice the weight of your body.<br>For your next twenty steps, notice each foot as it lands.<br>When you sit down, let the chair do all the work.<br>When you wash your hands, feel the water until you are done. |
+| Gratitude | Thank someone for one specific thing.<br>Tonight, remember one good thing before you turn off the light.<br>Look at something you use every day and think of who made it.<br>Taste the first bite of your next meal without doing anything else.<br>Tell someone about something good that happened to you. |
+| Visualization | Before you start something hard, picture yourself taking the first step.<br>Look at the sky for three breaths.<br>Tomorrow, before you get up, picture one quiet moment of the day.<br>Find a light you like today and stay with it for a moment.<br>The next time you have to wait, go back to your quiet place for a moment. |
+| Box Breathing | Today, before you answer someone, take one breath.<br>Before you open the next message, let the air out slowly.<br>When you change tasks, leave one breath between them.<br>Before you go through a door, take one full breath.<br>If something rushes you, start by breathing out. |
+| Self-Compassion | If something goes wrong today, speak to yourself as you would to someone you love.<br>Write to someone just to wish them a good day.<br>Leave one thing undone today, and let that be fine.<br>Silently wish something good to the next person you pass.<br>Rest for five minutes without having to earn them. |
+| Listening to the River | In your next conversation, listen to the end before you speak.<br>When you go outside, look for the farthest sound.<br>The next time you have to wait, leave your phone in your pocket.<br>When a worry comes back, let it go by once without following it.<br>Listen to a whole song without doing anything else. |
+| Mula bandha | When you sit down today, let your back grow long from its base.<br>Before you stand up, notice where the strength comes from.<br>After a while in your chair, get up and stretch slowly. |
+| Sufi circle | Roll your shoulders slowly, first one way and then the other.<br>Put on a song and let your body move as it likes.<br>Go home by a different way. |
+| Breath of fire | Start with the thing you have been putting off.<br>Move until you feel a little warmer, in your own way.<br>When something makes you angry, wait three breaths before you answer. |
 
 ## 4. The six meditations
 
@@ -383,7 +405,7 @@ One context, `meditation`. Every action on the three devices:
 2. Every posture has an alternative in the words themselves: sit or lie down, eyes closed or resting on the screen, a hand on the chest only if comfortable.
 3. Breath holds appear in one meditation only (Box Breathing) and are short; its text says to breathe normally whenever a hold is not comfortable.
 4. No judgement, no streaks, no scores, no reminder that the player left early.
-5. No therapy claims; no word about the player's life, past or feelings.
+5. No therapy claims; no word about the player's life, past or feelings. The gesture for the day (§3c) offers something to do and supposes nothing about the player.
 6. Nothing is recorded but the two switches. No camera, no microphone.
 7. This replaces safety rule 8 of [REQUESTS.md](../../not-built/presences/REQUESTS.md) ("no request asks for longer than the idle window") for the Boundary only, by the owner's decision.
 
@@ -410,6 +432,7 @@ One context, `meditation`. Every action on the three devices:
 | A finished sitting earns the better reward once, however many follow; leaving after it keeps it and gives no quick reward | `tests/meditation-sessions.test.ts` |
 | Add time lengthens a sitting by 30 seconds, 1 minute, 5 minutes, then 10 minutes, stops at one hour exactly, keeps the part in course and the bounds ascending; a visit's finished sittings add up | `tests/meditation-sessions.test.ts` |
 | Sit again starts a fresh sitting of the same meditation; Choose another keeps the visit; a reload begins a new one; pause keeps the clock and the added time | `tests/meditation-sessions.test.ts` |
+| Each meditation has its gestures in both languages; one holds all day, the next day brings another, and so does sitting again; the end screen shows it | `tests/meditation-gesture.test.ts` |
 | Narration never overlaps, plays in order, keeps only the newest waiting line, holds while paused, stops on stop, and skips a missing clip | `tests/meditation-voice.test.ts` |
 | Every guidance line has its words in both languages and, once generated, a clip in each language; no breath clip | `tests/meditation-voice.test.ts` |
 | In the browser: every meditation, every part, the Home, Library, Session, Leave and End screens, at desktop and phone widths, in both languages | by hand, recorded in the pull request and in [the art ledger](../../../art/DECISIONS.md) §10.8 |
