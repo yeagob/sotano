@@ -6,6 +6,16 @@ Up: [presences](README.md) · Status: built (owner, 2026-11-09, issue #35: the B
 
 The Boundary keeps the centre chest of its vault. In the Roots' tutorial, the same Boundary stands above the unlocked treasure chest. Walking up to either opens the Sanctuary: a full-screen meditation app with its own look, sound and motion, unlike anything else in the game. The player takes a quick reward at once, or chooses a meditation whose duration is randomly set to a whole number from 20 through 40 seconds.
 
+## Public meditation link
+
+[Open Sanctuary in English](https://theroots.localplayer.dev/?meditation=1&lang=en) · [Abrir el Santuario en castellano](https://theroots.localplayer.dev/?meditation=1&lang=es).
+
+The direct link skips the opening dream and starts at the existing Roots Sanctuary chest. It opens the normal Meditate / Fast screen, with the original library, optional voice, repeat and Add time controls. A guest may sit as often as they wish before taking the single reward; the usual secret-sitting unlocks still apply. The Home close button takes the quick reward on this route, then returns to the game. The existing reward chest is resolved once, using the normal quality bands and pool rules, before the gameplay checkpoint. Its practice and opened state are saved together.
+
+If a run is already saved, the normal replacement confirmation appears before any new run can overwrite it. Keeping the old run (or backing out of the question) removes the one-time address flag and leaves Continue available. A newer-format protected slot cannot be overwritten; the meditation can be used without saving a new run. The profile is not reset. No generation or save format changes.
+
+The address flag is consumed when the entry starts or is declined. The initial checkpoint is beside the real chest. A reload before closing a visit follows normal Continue (the sitting itself is not saved; approach or use a positive intention on the unopened chest to reopen it). After closing, Continue restores the dispensed reward or the held practice without reopening the chest. Audio resumes on real taps or clicks, subject to the player's settings. The direct entry and its confirmation can be used in mobile portrait or landscape; after leaving Sanctuary the normal game's landscape rotation prompt returns.
+
 ## 1. Meaning
 
 - **Concept:** `Boundaries` ([CONCEPTS.md](../../../lore/CONCEPTS.md)). The Boundary guards a sanctuary: a ring it keeps whole. A boundary is what keeps a space for you. The app is that space, kept for as long as the player chooses to stay. Its name comes from the Boundary's own ring.
