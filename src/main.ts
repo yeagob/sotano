@@ -10,6 +10,7 @@ import { initDom } from './i18n/dom';
 import { initLanding } from './game/landing';
 import { initEgoJournalSettings } from './game/ego-journal-settings';
 import { initSaveMenu } from './game/save-menu';
+import { meditationEntryRequested, withoutMeditationEntry } from './game/meditation-entry';
 import { startNews } from './game/news-panel';
 import { IndexedDbRunStore } from './save/run-store';
 import { RunAutosave } from './save/run-autosave';
@@ -42,6 +43,8 @@ export async function boot(screen: ReturnType<typeof bootScreen>, timing?: Retur
   // the save record is read once here; the game writes it through the browser's store (SAVE.md)
   const egoAvailable=import.meta.env.DEV || EGO_TEST_PREVIEW;
   const egoScratch=isolatedEgoOn(params,egoAvailable);
+  const meditationEntry = !egoScratch && meditationEntryRequested(params);
+  if (meditationEntry) document.body.classList.add('meditation-entry-pending');
   const photoStore = egoScratch ? noStore : localStore(PHOTOS_KEY);
   const save = egoScratch
     ? {meta:defaultMeta(),store:noStore,photos:noStore}
@@ -62,8 +65,14 @@ export async function boot(screen: ReturnType<typeof bootScreen>, timing?: Retur
     const opened = autosave.open();
     game.attachRunSave(autosave);
     // #839: a saved run keeps the live title backdrop; no second Game or WebGL context rebuilds it before Continue
-    initSaveMenu({ game, autosave, metaStore: browserStore, photoStore }, opened);
-    if (!navigator.webdriver || params.has('dream')) dreamt = game.enableDream();
+    initSaveMenu({ game, autosave, metaStore: browserStore, photoStore }, opened, meditationEntry ? {
+      enter: () => game.openMeditationEntry(),
+      consume: () => {
+        document.body.classList.remove('meditation-entry-pending');
+        history.replaceState(history.state, '', withoutMeditationEntry(new URL(location.href)));
+      },
+    } : undefined);
+    if (!meditationEntry && (!navigator.webdriver || params.has('dream'))) dreamt = game.enableDream();
   }
   // the menu's Achievements section reads the same record the game keeps (issue #503); it never writes it
   initAchievementsPage(game.hud.menu, save.meta);
@@ -172,7 +181,7 @@ export async function boot(screen: ReturnType<typeof bootScreen>, timing?: Retur
   timing?.mark('frame');
   document.getElementById('loading')?.classList.add('hide');
   // the menu is on screen: the news of this release, if it has any switched on (docs/design/built/feel/NEWS.md)
-  if (!egoScratch && !params.has('sandbox') && !params.has('sky')) {
+  if (!meditationEntry && !egoScratch && !params.has('sandbox') && !params.has('sky')) {
     void dreamt.then(() => startNews((id, o) => game.hud.openNews(id, o), { build: APP_VERSION, preview: import.meta.env.DEV || EGO_TEST_PREVIEW ? params.get('news') : null }));
   }
 

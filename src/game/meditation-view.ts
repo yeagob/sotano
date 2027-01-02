@@ -10,6 +10,7 @@ import {
   type Moment, type Outcome, type PaletteRole, type SceneId, type SequenceId,
 } from '../content/presences/meditations';
 import { MeditationAudio } from '../audio/meditation';
+import { unlockAudio } from '../audio/sfx';
 import { music } from '../audio/music';
 import { NarrationQueue, clipUrl, htmlPlayer } from '../audio/meditation-voice';
 import { makeScene, paintEnding, paintHome, type SceneFrame, type ScenePainter } from '../render/meditation-scenes';
@@ -121,6 +122,7 @@ export class MeditationView {
   private pShown = 0;
   private endAt = 0;
   private gesture = 1;
+  private directEntry = false;
   private shown = { clock: '', part: '', line: '', breath: '', bar: -1 };
   private wake: { release(): Promise<void> } | null = null;
   /** The app's clock: real time, but no more than a short step per call, so a hidden tab does not count. */
@@ -157,6 +159,7 @@ export class MeditationView {
       const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-id]');
       if (!b) return;
       e.stopPropagation();
+      if (this.directEntry) unlockAudio();
       this.run(app => app.act(b.dataset.id!, this.clock.now(performance.now())));
     });
     root.addEventListener('mouseover', e => {
@@ -167,9 +170,11 @@ export class MeditationView {
 
   /** Opens the app. `done` is called once, with the outcome that closed it, the meditation the app was on (its sequence)
    *  and the seconds of every sitting finished in the visit (each at its full length). */
-  show(done: (o: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, random: () => number = () => 0, onAnother?: (finished: SequenceId) => void, secret = false, rootsChest = false, sittings: (id: SequenceId) => number = () => 0) {
+  show(done: (o: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, random: () => number = () => 0, onAnother?: (finished: SequenceId) => void, secret = false, rootsChest = false, sittings: (id: SequenceId) => number = () => 0, directEntry = false) {
     if (this.app) return;
     this.rootsChest = rootsChest;
+    this.directEntry = directEntry;
+    if (directEntry) document.body.classList.add('meditation-entry-open');
     this.sittings = sittings;
     this.mount();
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -252,6 +257,7 @@ export class MeditationView {
     void this.wake?.release().catch(() => {});
     this.wake = null;
     root.classList.remove('show');
+    if (this.directEntry) document.body.classList.remove('meditation-entry-open');
     setTimeout(() => { if (!this.app) root.classList.remove('on'); }, 750);
     done?.(outcome, meditation, seconds);
   }
@@ -397,7 +403,7 @@ export class MeditationView {
         return button;
       };
       choices.append(choice('meditate'), choice('quick'));
-      ui.append(this.closeButton('sanctuary.close'), el('i', 'mark'), el('h1', '', t('sanctuary.name')), el('p', 'lead', t('sanctuary.lead')), choices,
+      ui.append(this.closeButton(this.directEntry ? 'sanctuary.quick' : 'sanctuary.close'), el('i', 'mark'), el('h1', '', t('sanctuary.name')), el('p', 'lead', t('sanctuary.lead')), choices,
         el('p', 'note', t('sanctuary.once')), el('p', 'note', t('sanctuary.note')), this.switches(app), hint('sanctuary.hint'), hint('sanctuary.hint.switches'));
     } else if (app.screen === 'library') {
       const card = (s: typeof SEQUENCES[number], cls: string) => {

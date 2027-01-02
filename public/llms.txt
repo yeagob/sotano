@@ -1,8 +1,8 @@
 # THE ROOTS
 
-> THE ROOTS is a free, open-source, first-person voxel roguelite that runs in any desktop browser (keyboard and mouse, or gamepad), and on a phone in landscape. No install. It mixes Minecraft's world of breakable, carryable cubes with The Binding of Isaac's roguelite runs, where every item (a "practice") changes how you play, and the cavern depths echo Noita's hidden, physical underground. You go down through the layers of your own mind: break the structures that hold you (blocks), shoot intentions with a polarity, meet projections (enemies: patterns that block you), and grow. Languages: English and Spanish.
+> THE ROOTS is a free, open-source, first-person voxel roguelite that runs in any desktop browser (keyboard and mouse, or gamepad), and on a phone in landscape. No install. It mixes Minecraft's world of breakable, carryable cubes with The Binding of Isaac's roguelite runs, where every item (a "practice") changes how you play, the cavern depths echo Noita's hidden, physical underground, and Undertale strongly inspires its choice to make friends rather than enemies. Positive intentions and friendship are designed to become a greater source of strength as a run progresses, especially in the late game. You go down through the layers of your own mind: break the structures that hold you (blocks), shoot intentions with a polarity, meet projections (enemies: patterns that block you), and grow. Languages: English and Spanish.
 
-Keywords: voxel roguelite, roguelike, Minecraft-like, The Binding of Isaac-like, Noita-like, first-person voxel sandbox, browser game, free to play, open source, indie game.
+Keywords: voxel roguelite, roguelike, Minecraft-like, The Binding of Isaac-like, Noita-like, Undertale-inspired, first-person voxel sandbox, browser game, free to play, open source, indie game.
 
 ## Play
 
