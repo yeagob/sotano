@@ -341,6 +341,7 @@ export class Intents {
   }
 
   get count() { return this.list.length; }
+  get flights(): readonly object[] { return this.list; }
 
   each(visit: (key: object, pos: THREE.Vector3, vel: THREE.Vector3, spec: IntentSpec, age: number) => void) {
     for (const t of this.list) visit(t, t.pos, t.vel, t.spec, t.age);

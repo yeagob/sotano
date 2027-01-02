@@ -169,6 +169,57 @@ describe('a positive intention that reaches a presence starts its interaction (i
   });
 });
 
+describe('a positive intention restarts an interaction that was already answered (issue #1459)', () => {
+  const T = { timeout: 60000 };
+
+  function listen(x: Any) {
+    const cards: string[][] = [];
+    x.hud = new Proxy({}, { get: (_t, k) => k === 'presenceCard' ? (_name: string, lines: string[]) => cards.push([...lines]) : k === 'sanctuaryOpen' || k === 'tollOpen' || k === 'bannerOpen' ? false : stub() });
+    return cards;
+  }
+
+  it('a presence answers every new intention, without the wait between its replies', T, async () => {
+    const g = await freshGame(), x = g as Any;
+    const e = spawnPresence(x, 'mender', 1.0, 0);
+    const cards = listen(x);
+    walkFar(x);
+    for (let n = 1; n <= 3; n++) {
+      x.hearPresences(e.body.x, e.body.y, e.body.z, 'positive', {});
+      expect(cards).toHaveLength(n);
+    }
+  });
+
+  it('the shots already in flight when it starts do not start it again', T, async () => {
+    const g = await freshGame(), x = g as Any;
+    const e = spawnPresence(x, 'mender', 1.0, 0);
+    const cards = listen(x), first = {}, second = {};
+    walkFar(x);
+    x.intents.list.push(first, second);
+    x.hearPresences(e.body.x, e.body.y, e.body.z, 'positive', first);
+    x.hearPresences(e.body.x, e.body.y, e.body.z, 'positive', second);
+    expect(cards).toHaveLength(1);
+    x.hearPresences(e.body.x, e.body.y, e.body.z, 'positive', {});
+    expect(cards).toHaveLength(2);
+    x.intents.list.length = 0;
+  });
+
+  it('the Boundary of the Roots opens its Sanctuary again after a "not now"', T, async () => {
+    const g = await freshGame(), x = g as Any;
+    const c = x.chests.find((q: Any) => q.spec.meditation && !q.opened);
+    const e = x.enemies.list.find((q: Any) => q.tags.has('boundary') && q.room === c.spec.room);
+    listen(x);
+    const open = vi.spyOn(x, 'openSanctuary').mockImplementation((done: Any) => done('cancel'));
+    const shot = {};
+    x.hearPresences(e.body.x, e.body.y, e.body.z, 'positive', shot);
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(c.refused).toBe(true);
+    x.intentOpensChest(c.spec.x, c.spec.y, c.spec.z, shot);
+    expect(open).toHaveBeenCalledTimes(1);
+    x.hearPresences(e.body.x, e.body.y, e.body.z, 'positive', {});
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('a positive intention that reaches the Boundary opens its Sanctuary once (issue #1082)', () => {
   const T = { timeout: 60000 };
 
@@ -195,6 +246,19 @@ describe('a positive intention that reaches the Boundary opens its Sanctuary onc
     expect(open).toHaveBeenCalledTimes(1);
     x.hearPresences(e.body.x + 0.5, e.body.y, e.body.z, 'positive', {});
     expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('after a "not now" a new positive impact opens it again, and standing beside it does not', T, async () => {
+    const g = await freshGame(), x = g as Any;
+    const e = guardedBoundary(x, { open: false });
+    const open = vi.spyOn(x, 'openSanctuary').mockImplementation((done: Any) => done('cancel'));
+    x.touchGuards();
+    x.touchGuards();
+    expect(open).toHaveBeenCalledTimes(1);
+    x.hearPresences(e.body.x + 0.5, e.body.y, e.body.z, 'positive', {});
+    expect(open).toHaveBeenCalledTimes(2);
+    x.touchGuards();
+    expect(open).toHaveBeenCalledTimes(2);
   });
 
   it('a negative impact within reach does not open it', T, async () => {
