@@ -157,6 +157,7 @@ export interface Enemy extends Actor {
   ghost: boolean;
   /** A finite, committed body dash, never stored in saved games. */
   dash?: import('./vault').Dash;
+  driven?: boolean;
   /** Seconds its body has spent inside solid blocks at the start of a frame (Enemies.smother, issue #480). Resets when it is free. */
   choke: number;
   /** Behaviour counter: a sequence index (a route's step, the cell of a circuit the Wanderer walks to). */
@@ -176,6 +177,12 @@ export interface Enemy extends Actor {
 
 /** Where a target is (a snapshot for this frame). */
 export interface TargetView { id: number; x: number; y: number; z: number; vx?: number; vz?: number }
+
+export interface CloneDriver {
+  readonly acts: Readonly<Record<string, number>>;
+  readonly player: { readonly bombs: number };
+  update(dt: number, yieldTo?: { x: number; z: number } | null): void;
+}
 
 /** What a behaviour can see and do. Behaviours never look for the player: they ask for their
  *  target, the nearest actor hostile to them (docs/architecture/ACTORS.md §4). */
@@ -233,6 +240,7 @@ export interface EnemyCtx {
   /** Drops the player's own bomb at its feet (game/bomb.ts: the same cube, look and fuse), cold, with its own blast:
    *  radius in blocks, block damage at the centre, and points to every actor it reaches. */
   placeBomb(e: Enemy, blast: { radius: number; blocks: number; damage: number }): void;
+  clone?(e: Enemy): CloneDriver | null;
   /** Horizontal distance to a target. */
   dist(e: Enemy, t: TargetView): number;
   /** Direction to walk towards a target inside the room (flow field), or straight at it. */

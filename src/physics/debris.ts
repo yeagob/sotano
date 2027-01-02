@@ -68,6 +68,7 @@ export class DebrisSystem {
   readonly dislodgedFrom = new Map<number, readonly [number, number, number]>();
   /** Sparse electrical charge is independent of impact hooks and never leaks through a recycled slot. */
   readonly rapport = new Map<number, ChargedCube>();
+  readonly owner = new Map<number, number>();
   rapportLevel(i: number): 0 | ChargeLevel { return this.rapport.get(i)?.level ?? 0; }
   carriedCharge(i: number): CubeCharge {
     const charge = this.rapport.get(i);
@@ -184,6 +185,7 @@ export class DebrisSystem {
     this.tags[i] = null;
     this.dislodgedFrom.delete(i);
     this.rapport.delete(i);
+    this.owner.delete(i);
     this.thrown[i] = 0;
     this.handThrown[i] = 0;
     this.kicked[i] = 0;
@@ -208,6 +210,7 @@ export class DebrisSystem {
     this.tags[i] = null;
     this.dislodgedFrom.delete(i);
     this.rapport.delete(i);
+    this.owner.delete(i);
     this.thrown[i] = 0;
     this.handThrown[i] = 0;
     this.kicked[i] = 0;
