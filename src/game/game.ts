@@ -32,6 +32,7 @@ import { assistedDirection, lookEase, pickAim, type AimBox, type AimPick } from 
 import { authoredOuterPractice, stampOuterPractice } from './outer-practice-achievements';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
 import { LAVA_FLOOR, LAVA_TOP, SEA } from '../world/void';
+import { lavaPools, poolToWater, type LavaCell } from '../world/calm-lava';
 import { BIOME_R } from '../world/biomes';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { Clone } from '../clone/clone';
@@ -1009,6 +1010,7 @@ export class Game {
   private dressing?: RoomDressing;
   private home?: HomeDressing;
   private allyHome?: AllyHome;
+  private homeLava: LavaCell[][] = [];
   private chalk?: ChalkTutorial;
   private homeForced?: HomeLevel;
   private pageStone!: PageStone;
@@ -1424,6 +1426,7 @@ export class Game {
     this.home = undefined;
     this.allyHome?.dispose();
     this.allyHome = undefined;
+    this.homeLava = [];
     this.chalk?.dispose();
     this.chalk = undefined;
     this.dressing?.dispose();
@@ -2535,10 +2538,26 @@ export class Game {
     this.allyHome ??= new AllyHome(this.dungeonRoot, this.dw, this.roomLight, this.dressing, {
       prepare: async o => { await this.renderer.compileAsync(o, this.camera, this.scene); },
       still: prefersReducedMotion,
-      opened: () => sfx.mend(),
+      opened: () => {
+        sfx.mend();
+        const room = this.allyHere()?.r;
+        this.homeLava = room ? lavaPools(this.dw, room, (px, pz) => inRoomSpace(room, px, pz)) : [];
+      },
     });
     const hole = f.hole, { x, y, z } = ally.body;
     this.allyHome.update(dt, { room: r, boss: ally.def, hx: r.hx, hz: r.hz, doors: r.doors, from: { x, y, z }, keep: (cx, cz) => !!hole && holeContains(hole, cx, cz) });
+    this.calmHomeLava();
+  }
+
+  private calmHomeLava() {
+    if (!this.homeLava.length) return;
+    this.homeLava = this.homeLava.filter(pool => {
+      const met = pool.find(([x, y, z]) => this.allyHome!.reached(x + 0.5, y + 0.5, z + 0.5));
+      if (!met) return true;
+      for (const [x, y, z] of poolToWater(this.dw, pool)) this.elements.wakeAround(x, y, z);
+      this.elementFx('steam', met[0], met[1], met[2]);
+      return false;
+    });
   }
 
   private updateHome(now = false) {
