@@ -4,6 +4,7 @@ Everything about the game, organised in sections. Each section has its own READM
 
 | Section | What's in it |
 |---|---|
+| [Creator's note · Reflexión del creador](CREATOR-NOTE.md) | Santiago's bilingual reflection on intention, friendship, Undertale and meditation |
 | [design/](design/README.md) | The game design document, a folder tree in two branches: [built/](design/built/README.md) (what exists) and [not-built/](design/not-built/README.md) (decided or proposed). Pillars, mechanics, story, metaphor, enemies, bosses, levels and practices (items) from the player's side |
 | [recipe book](design/built/practices/RECIPE-BOOK.md) | The Recipe Book the Book of Secrets opens: every potion and meal recipe and what each presence takes, read from the game's data |
 | [bestiary](design/built/bestiary/README.md) | The illustrated catalogue: a screenshot of every creature, projection, boss, presence and voice, with its kind, where it appears and a link to the document that holds its detail |
