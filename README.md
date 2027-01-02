@@ -20,6 +20,10 @@ No installation. Play with keyboard and mouse, a gamepad, or landscape touch con
 
 Santiago Dopazo wanted to share what he had learned about personal growth. Instead of explaining it in a book, he made a world people could explore and change for themselves. That is why the ideas are part of what you do: a wall you once needed can now be in your way, and breaking it gives you something to build with. The game makes no claim to be therapy; it gives you room to experiment.
 
+> I still don't know whether The Roots is a game hiding a meditation app or a meditation app disguised as a game. If just one person starts meditating because of a game I made, it will already have been worth it.
+
+Read [Santiago's reflection on intention, friendship and meditation](docs/CREATOR-NOTE.md) (English and Spanish).
+
 ## Making friends makes you stronger
 
 You can act with positive or negative intentions, just as in life. Destruction can open a path, but friendship opens possibilities that a destroyed opponent never can. Turning projections into allies lets them fight beside you; positive intentions can heal those allies. As you progress, especially in the late game, the design makes positive intentions and friendship a greater source of strength than making enemies.

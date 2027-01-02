@@ -2,7 +2,7 @@ Up: [Story (built)](README.md) · [Pillars](PILLARS.md)
 
 # Friendship and the power of intention
 
-The Roots makes the polarity of intention part of its core play, not a moral choice at the end of a dialogue. The design direction is that making friends brings greater strength than making enemies, especially as a run reaches its late game. Undertale is a strong creative inspiration for the choice to befriend opponents; the mechanics and world of The Roots are original.
+The Roots makes the polarity of intention part of its core play, not a moral choice at the end of a dialogue. [The creator's reflection](../../../CREATOR-NOTE.md) expresses the personal motivation behind this philosophy, in English and Spanish. The design direction is that making friends brings greater strength than making enemies, especially as a run reaches its late game. Undertale is a strong creative inspiration for the choice to befriend opponents; the mechanics and world of The Roots are original.
 
 ## How the game expresses it
 
