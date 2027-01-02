@@ -289,7 +289,7 @@ export function makeZen(kit: Kit, atlas: THREE.Texture): Mode {
     for (const r of [...line]) if (line.length > 1) { line.splice(line.indexOf(r), 1); r.state = 'home'; r.since = kit.T; r.x = t.x - 9 + 4.5 * riders.indexOf(r) % 20; r.being.joy = 9; }
     tell();
     sfx()?.mood(kit.now(), t.k);
-    void kit.wait(3).then(() => kit.say(`zen_tree${(save.trees - 1) % 4 + 1}` as LineId));
+    void kit.wait(3).then(() => kit.say(`zen_tree${[1, 4, 2, 3][(save.trees - 1) % 4]}` as LineId));
   }
   const tell = () => hud.friends(line.map(r => TINT[r.id]));
 
