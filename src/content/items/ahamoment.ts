@@ -6,6 +6,7 @@ export default defineItem({
   name: 'Take Perspective',
   description: 'When you stop thinking about the problem, you give the solution room to arrive.',
   effect: 'Intentions that hit a projection arc to the nearest other projection within 4 blocks, carrying half their force, up to 2 times.',
+  copyEffects: ['Each hit throws one more chain of arcs, again with half the force and up to 2 jumps.'],
   pools: { treasure: 1 },
   tags: ['brow', 'mind', 'electric'],
   color: pal('path.mind.glow'),

@@ -6,6 +6,11 @@ export default defineItem({
   name: "Cultivating Curiosity",
   description: "Every question can open a door that was closed before",
   effect: "You get two keys. Locked doors have a 35% chance of opening without spending a key.",
+  copyEffects: [
+    'It gave you 4 keys. Locked doors now open without spending a key 70% of the time.',
+    'It gave you 8 keys. Locked doors now always open without spending a key.',
+    'It gave you twice as many keys as the previous copy, up to 99. Doors already opened every time.',
+  ],
   pools: { treasure: 1 },
   tags: ['throat', 'mind'],
   color: pal('path.mind.glow'),

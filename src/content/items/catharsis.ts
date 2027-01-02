@@ -15,6 +15,7 @@ export default defineItem({
   name: 'Symbolic Act',
   description: 'A symbolic act reaches where words cannot.',
   effect: 'Blocks you throw explode on impact with the same effects as your bombs. Lets you throw blocks farther and adds 10% to the blast\'s force and radius.',
+  copyEffects: ['Another 10% of force and radius for the blast.'],
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'blocks', 'explosive'],
   color: pal('path.emotion.glow'),

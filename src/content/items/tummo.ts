@@ -13,6 +13,7 @@ export default defineItem({
   name: 'Inner Fire',
   description: 'A heat kindled from within, enough to dry wet cloth in the snow.',
   effect: 'Negative intentions burn: they set flammable blocks within 1 block on fire and deal +1.5 fire damage to projections. Fire hurts you half as much.',
+  copyEffects: ['Another +1.5 fire damage to projections, and fire hurts you half as much again.'],
   pools: { treasure: 1 },
   tags: ['solar', 'body', 'fire', 'intent'],
   color: pal('path.body.glow'),

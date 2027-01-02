@@ -201,6 +201,7 @@ export interface ItemDef extends Effect {
   /** What it does in the game, plainly and with numbers ("Damage ×3, then +2"). Always shown
    *  next to the description so the player knows exactly what they got. */
   effect: string;
+  copyEffects?: string[];
   /** A life lesson or quote that carries the practice into everyday life (2–3 lines).
    *  Shown as the first block in the inventory detail. Falls back to `description` if absent. */
   teaching?: string;

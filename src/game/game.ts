@@ -4403,7 +4403,7 @@ export class Game {
     for (const s of r.newSynergies) this.bus.emit('synergyOn', { synergy: s.id });
     this.clampHealth();
     this.hud.setItems(this.inventory.items.map(i => i.def));
-    if (this.pickupPreview !== false) this.hud.itemBanner(def, r.changes, r.newSynergies);
+    if (this.pickupPreview !== false) this.hud.itemBanner(def, r.changes, r.newSynergies, this);
     this.hud.flash(def.color);
     if (this.pickupPreview !== false) this.hands.holdUp(def);
     const b = this.player.body;

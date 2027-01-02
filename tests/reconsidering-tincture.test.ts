@@ -283,7 +283,7 @@ describe('the Reconsidering Tincture: drinking it asks first', () => {
     expect(g.player.hand).toEqual([]);
     expect(drinks).toHaveBeenCalledWith(expect.objectContaining({ potion: 'reconsidering-tincture' }));
     expect(g.potions.drink).toHaveBeenCalledWith(FLASK);
-    expect(g.hud.itemBanner).toHaveBeenCalledWith(expect.objectContaining({ id: after[1] }), expect.anything(), expect.anything());
+    expect(g.hud.itemBanner).toHaveBeenCalledWith(expect.objectContaining({ id: after[1] }), expect.anything(), expect.anything(), expect.anything());
     expect(g.hud.presenceOfferCard).toHaveBeenCalledTimes(1);
     expect(g.pendingLetGo).toBe(false);
     expect(g.input.modal).toBe(false);
