@@ -4519,6 +4519,7 @@ export class Game {
     // a sky actor has no health the dungeon can take, and no Enemies entry to hurt (SKY.md §5.2)
     if (t.kind === 'sky') return false;
     if (!t.alive || t.spawning > 0 || amount <= 0 || (t !== p && isResident(t))) return false;
+    if (t.kind === 'projection' && this.awayFromPlayer(t as Enemy)) return false;
     if (t === p && p.invulnT > 0) return false;
     if (t === p && p.starT > 0 && kind !== 'toll') return false;
     if (t === p && p.shielded && kind !== 'toll') return false;
@@ -5486,6 +5487,15 @@ export class Game {
     return !!st && (st.defeated || st.open);
   }
 
+  private onOtherFloor(floor: number): boolean {
+    return this.below && bandOf(this.player.body.y) !== floor;
+  }
+
+  private awayFromPlayer(e: Enemy): boolean {
+    const floor = this.below ? this.rooms.get(e.room)?.floor : undefined;
+    return floor !== undefined && this.onOtherFloor(floor) && this.onOtherFloor(bandOf(e.body.y));
+  }
+
   /** The flocks of a grown story of the giant tree (HABITATS.md), planned on its cells from its own fork. */
   private planStoryLife(i: number) {
     const probe = storyProbe(this.tree, i, (x, y, z) => this.solid(x, y, z));
@@ -5799,6 +5809,7 @@ export class Game {
       worldVersion: () => this.world.version,
       actors: () => this.actors.all(),
       actor: (id: number) => this.actors.get(id),
+      away: (e: Enemy) => this.awayFromPlayer(e),
       room: (id: number) => this.rooms.get(id) ?? this.habitats.area(id)!,
       circuit: (id: number) => this.circuitOf(this.rooms.get(id)),
       elemVersion: () => this.world.elemVersion,
@@ -5900,7 +5911,7 @@ export class Game {
     const hostile: { id: number; d: number; def: string; x: number; y: number; z: number }[] = [];
     const calm: typeof hostile = [];
     for (const e of this.enemies.list) {
-      if (!e.alive || e.hidden || e.spawning > 0) continue;
+      if (!e.alive || e.hidden || e.spawning > 0 || this.awayFromPlayer(e)) continue;
       const kind = e.spec.kind;
       const isCreature = kind === 'creature';
       if (!isCreature && e.faction !== 'projection') continue;
@@ -6069,6 +6080,7 @@ export class Game {
    *  hostile projections always; allies when it is negative (it harms them) or when they are hurt
    *  (a positive one heals them). A healthy ally lets positive intentions pass. */
   private meets(e: Enemy, polarity: Polarity) {
+    if (this.awayFromPlayer(e)) return false;
     if (growsUnder(e)) return true;
     // A friendly boss inherited from an older run may have been fully healed before this feature:
     // a positive touch must still reach it once to reaffirm the alliance in this run.
@@ -6091,7 +6103,7 @@ export class Game {
   private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean, fromAlly?: true, from?: { x: number; y: number; z: number }): boolean {
     if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind, from, damage); return true; }
     const e = this.enemies.get(id);
-    if (!e) return false;
+    if (!e || this.awayFromPlayer(e)) return false;
     // One sustained negative beam stroke counts as one impact on a being, never three frame ticks.
     if (kind === 'beam' && polarity === 'negative' && !warm && isImaginationBeing(e)) return false;
     if (this.intentFaction(e) !== 'projection' && polarity === 'positive') {
@@ -6610,6 +6622,7 @@ export class Game {
     for (const [id, st] of this.roomState) {
       if (st.cleared) continue;
       const r = this.rooms.get(id)!;
+      if (this.onOtherFloor(r.floor)) { st.sealed = false; continue; }
       // inside its open space (a tunnel dug through the rock of an irregular room is not the room)
       const inside = this.insideRoom(r);
       if (inside && !st.sealed) {
@@ -6703,7 +6716,7 @@ export class Game {
    */
   private updateChallenges(dt: number) {
     for (const r of this.rooms.values()) {
-      if (r.type !== 'challenge') continue;
+      if (r.type !== 'challenge' || this.onOtherFloor(r.floor)) continue;
       let st = this.challenges.get(r.id);
       if (!st) this.challenges.set(r.id, st = { entries: 0, wave: 0, active: false, shut: false, done: false, queue: [], next: 0, wasInside: false });
       // inside its open space (a tunnel dug through the rock of an irregular room is not the room)
@@ -6884,7 +6897,8 @@ export class Game {
   /** Advances the open omens: motes gather, the crack opens, and the projection breaches out. */
   private updateOmens(dt: number) {
     for (let i = this.omens.length - 1; i >= 0; i--) {
-      const o = this.omens[i];
+      const o = this.omens[i], floor = this.rooms.get(o.room)?.floor;
+      if (floor !== undefined && this.onOtherFloor(floor)) continue;
       o.t += dt;
       if (o.t < OMEN_GATHER) {
         // 72 motes accelerate through the gather, none born in its last 0.3 s (DECISIONS §7.3)
@@ -8596,7 +8610,7 @@ export class Game {
   /** Projections in the elements: their senses set their speed, element hits (paced), and reactions on entering. */
   private enemyElements(dt: number) {
     for (const e of this.enemies.list) {
-      if (!e.alive || e.spawning > 0) continue;
+      if (!e.alive || e.spawning > 0 || this.awayFromPlayer(e)) continue;
       if (e.dash && e.faction === 'projection' && e.frozen <= 0 && e.fear <= 0 && e.hold <= 0) {
         e.elemSpeed = 1; continue;
       }

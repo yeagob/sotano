@@ -908,6 +908,7 @@ describe('the autosave in a whole Game (#497)', () => {
     const clear = vi.fn();
     g.bus.on('roomClear', { priority: 300, source: 'test', fn: clear });
     const st = live.roomState.get(room.id);
+    g.player.spawnAt(room.hx + 6.5, room.y0 + 1, room.hz + 3.5);
     st.started = true; st.wave = st.waves.length - 1;
     live.updateCombat(0);
     const drops = g.pickups.list.filter(p => !former.has(p) && !p.taken);
@@ -1054,6 +1055,7 @@ describe('the autosave in a whole Game (#497)', () => {
     const request = vi.spyOn(autosave, 'request');
     const challenge = { entries: 1, wave: 1, active: true, done: false, queue: [], next: 0, wasInside: false };
     live.challenges.set(room.id, challenge);
+    g.player.spawnAt(room.hx + 6.5, room.y0 + 1, room.hz + 3.5);
     g.bus.on('roomClear', { priority: 10, source: 'test', fn: ev => { ev.drops = ['key']; } });
 
     live.updateChallenges(0);
@@ -1111,6 +1113,7 @@ describe('the autosave in a whole Game (#497)', () => {
     await first.autosave.flush();
     live.activate(1);
     const floor=live.floors.get(1),r=floor.rooms.find((v:Any)=>v.type==='boss');
+    g.player.spawnAt(r.hx+6.5,r.y0+1,r.hz+3.5);
     live.enterBossRoom(r);
     live.updateBossRoom(1,live.bossRooms.get(1),2);
     live.updateOmens(4);
