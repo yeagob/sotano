@@ -209,7 +209,7 @@ export const ES: Catalog = {
     'controls.jump': 'saltar (mantén para nadar hacia arriba; con saltos en el aire, salta de nuevo en el aire)',
     'controls.jump.key': 'Espacio',
     'seo.title': 'THE ROOTS: un roguelike voxel gratis en tu navegador',
-    'seo.description': 'Roguelike voxel gratuito en el navegador: rompe cubos como en Minecraft, lanza intenciones como en The Binding of Isaac y desciende por un mundo de cavernas como en Noita. Sin instalar.',
+    'seo.description': 'Inspirado en Minecraft, The Binding of Isaac, Noita y Undertale: un roguelite voxel gratuito en el que hacer amigos te hace más fuerte.',
     'menu.play': 'Partida nueva',
     'menu.community': 'Comunidad de The Roots',
     // the title menu's Share button and the link it shares (src/game/site-share.ts, issue #907)
@@ -265,6 +265,8 @@ export const ES: Catalog = {
     'save.runUnsupportedKept': 'Esta partida es de una versión anterior no compatible. Se conserva hasta que confirmes reemplazarla.',
     'save.runDiscarded': 'No se pudo conservar la partida guardada: se hizo con otra versión del juego.',
     'save.localRunNewer': 'El progreso del archivo se ha sumado. Tu partida guardada es de una versión más nueva del juego y se ha conservado.',
+    'save.meditationNew': 'Empezar meditación',
+    'save.meditationReplaceHint': 'Tienes una partida guardada. Empezar esta meditación abrirá una partida nueva y sustituirá la guardada.',
     'save.replaceHint': 'Tienes una partida guardada. Una partida nueva la sustituye.',
     'dream.mother': 'Buenas noches.',
     'dream.start': 'Comenzar',
