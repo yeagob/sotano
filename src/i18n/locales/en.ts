@@ -55,7 +55,7 @@ const messages = {
   'dimension.item.leviathan.desc': 'You have transformed!',
   // the browser tab title and meta description (set by applyDom; the static HTML keeps the English)
   'seo.title': 'THE ROOTS: a voxel roguelite, free in your browser',
-  'seo.description': 'Free browser voxel roguelite: break cubes like Minecraft, shoot intentions like The Binding of Isaac, and go down through a cavern world like Noita. No install.',
+  'seo.description': 'Inspired by Minecraft, The Binding of Isaac, Noita and Undertale: a free voxel roguelite where making friends becomes a source of strength.',
   'menu.play': 'New Game',
   'menu.community': 'The Roots community',
   // the title menu's Share button and the link it shares (src/game/site-share.ts, issue #907)

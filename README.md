@@ -20,6 +20,12 @@ No installation. Play with keyboard and mouse, a gamepad, or landscape touch con
 
 Santiago Dopazo wanted to share what he had learned about personal growth. Instead of explaining it in a book, he made a world people could explore and change for themselves. That is why the ideas are part of what you do: a wall you once needed can now be in your way, and breaking it gives you something to build with. The game makes no claim to be therapy; it gives you room to experiment.
 
+## Making friends makes you stronger
+
+You can act with positive or negative intentions, just as in life. Destruction can open a path, but friendship opens possibilities that a destroyed opponent never can. Turning projections into allies lets them fight beside you; positive intentions can heal those allies. As you progress, especially in the late game, the design makes positive intentions and friendship a greater source of strength than making enemies.
+
+The game draws on **Minecraft** for its voxel world, **The Binding of Isaac** for its runs and item synergies, **Noita** for emergent interactions and hidden discoveries, and **Undertale** as a strong inspiration for making friends rather than enemies. See [Friendship and the power of intention](docs/design/built/story/FRIENDSHIP-AND-INTENTION.md) for the design and existing mechanics (contains spoilers).
+
 ## AI and why the source is open
 
 I developed The Roots with help from several AI models from Anthropic and OpenAI. I opened the source because I want people to be able to playtest, translate, make art, write code, or bring their own ideas to the project. But it's also a matter of principle for me: I believe projects built with the help of AI should be open source.
