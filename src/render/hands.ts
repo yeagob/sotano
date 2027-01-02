@@ -9,6 +9,9 @@ import { carriedDef } from '../content/potions';
 import type { Carried } from '../entities/player';
 import { materialTexture } from './atlas';
 import { glowTexture, iconTexture } from './icons';
+import type { ProgressLook } from '../content/keepsakes';
+import { AroundView } from './around-view';
+import { ArmProgress } from './arm-progress';
 import { rapportScale, rapportSparkColor, unpackCharge, type CubeCharge } from '../physics/rapport-charge';
 
 // The hands (docs/art/DECISIONS.md §9): skin (a player setting later; t3 today), the knitted
@@ -29,7 +32,7 @@ function knitTexture() {
   return knit;
 }
 
-function arm(side: 1 | -1): THREE.Group {
+function arm(side: 1 | -1): ArmProgress {
   const g = new THREE.Group();
   const sleeve = new THREE.Mesh(new THREE.BoxGeometry(4 * TX, 4 * TX, 7 * TX), new THREE.MeshLambertMaterial({ map: knitTexture() }));
   sleeve.position.z = 0.16;
@@ -40,8 +43,9 @@ function arm(side: 1 | -1): THREE.Group {
   hand.position.z = -0.16;
   const thumb = new THREE.Mesh(new THREE.BoxGeometry(TX, TX, 2 * TX), skin);
   thumb.position.set(-side * 2 * TX, TX, -0.16 - TX);
-  g.add(sleeve, cuff, hand, thumb);
-  return g;
+  const forearm = new THREE.Mesh(new THREE.BoxGeometry(2.9 * TX, 2.9 * TX, 5 * TX), skin);
+  g.add(sleeve, cuff, forearm, hand, thumb);
+  return new ArmProgress(g, side, cuff, [hand, thumb]);
 }
 
 /** Tiny electric motes live in cube-local space and follow the cube through bobbing and placement. */
@@ -57,8 +61,12 @@ function cubeSparks() {
 export class Hands {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
-  private right = arm(1);
-  private left = arm(-1);
+  private readonly rightArm = arm(1);
+  private readonly leftArm = arm(-1);
+  private readonly right = this.rightArm.group;
+  private readonly left = this.leftArm.group;
+  private readonly around = new AroundView();
+  private nextLook: ProgressLook | null = null;
   /** The top block (or part) of your hand rides in the left hand; the next one (if you carry 2+) in the right. */
   private block: THREE.Mesh;
   private second: THREE.Mesh;
@@ -116,7 +124,7 @@ export class Hands {
     this.cardSecond.position.copy(this.second.position);
     this.cardSecond.visible = false;
     this.right.add(this.cardSecond);
-    this.scene.add(this.right, this.left);
+    this.scene.add(this.right, this.left, this.around.group);
     this.holdGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.holdItem = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
     this.holdGlow.visible = this.holdItem.visible = false;
@@ -128,6 +136,20 @@ export class Hands {
 
   /** 0 → 1 while charging; 0 hides it. Grows steadily (never flickers); full charge glows white-gold. */
   charge(k: number) { this.chargeK = k; }
+
+  progress(look: ProgressLook) { this.nextLook = look; }
+
+  present(dt: number, yaw: number, still: boolean, decor: number) {
+    if (this.nextLook && !this.holding) {
+      this.rightArm.show(this.nextLook);
+      this.leftArm.show(this.nextLook);
+      this.around.show(this.nextLook);
+      this.nextLook = null;
+    }
+    this.rightArm.update(dt, still);
+    this.leftArm.update(dt, still);
+    this.around.update(dt, yaw, this.camera.aspect, still, decor);
+  }
 
   wonder(k: number) { this.wonderK = k; }
 

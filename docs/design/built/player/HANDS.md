@@ -13,6 +13,26 @@ Part of [the player](README.md).
 - Keys and bombs are counters. They are not held in the hand and cost no slot.
 - Picking up a practice, or a part, raises your hands for about a second and a half. While they are raised you cannot cast.
 
+## How the hands and the view show who you are becoming
+
+Asked by the owner on 2027-01-02 (issue #1497): progression must also be seen, and stay very subtle. Everything here is read from the practices held, so a new run starts bare, a continued run looks as it did, and a lost practice takes its trace with it. Nothing is saved apart and no seed is read.
+
+| What | When | Look |
+|---|---|---|
+| Sleeve | First practice | The cuff rolls back three texels and shows the hand and the wrist. |
+| Mark on the back of the hand | The path with most practices; the first to get there on a tie | The path's glyph is drawn in four steps, one per practice, with a faint halo in its colour. With the seven paths open it is the crown's shape in white light. |
+| Bracelet | Every practice | One bead in the colour of its path, 12 to a cord, the last 36 shown. A burden (a harmful practice) threads a dull grey bead and leaves nothing else. |
+| Stitch on the cuff | Each opened path (four practices) | Three stitches in its colour, up to seven. |
+| Keepsake | Every practice that is not a burden | Worn on the hand (a ring, a thread, a mended seam, a vine), hanging from the top edge (a bell, a moon, a shell) or floating at the sides (a letter, a bird, a flame). The latest three of each kind show, never the same form twice, and one per spot of the hand. |
+| Root at the edge | A path with two practices | A fine root grows along the edge of the view and opens a bud of light when the path opens. |
+
+- The hanging things swing as you turn and the floating ones lag a little. With reduced motion all of them stay still.
+- They are drawn with the hands, under the HUD. They keep clear of the crosshair, the hearts, the map and the floor's name on a desktop and on a phone. Nothing collides, and the photo camera does not see them.
+- While you hold up a new practice nothing changes. Its trace appears when the hands come down.
+- Under the adaptive quality's decoration steps, step 2 hides the floating things and step 3 also the hanging ones and the roots. The hands always keep theirs.
+
+Code: `src/content/keepsakes.ts` (which practice leaves what, the drawings and the rule), `src/render/arm-progress.ts` (the arms), `src/render/around-view.ts` (the edges), `src/render/voxel-shape.ts`. Test: `tests/keepsakes.test.ts`, which fails when a practice has no keepsake.
+
 ## The rule behind it
 
 Carrying is the one way the player moves matter. The hands are the limit: a limit is what makes climbing back up a problem to plan, not a repetition to endure ([first draft, sections 4 and 6](README.md)). The base is two hands, one block each (the owner's decision, issue #50); before that it was one. Parts are collectible but not items: they take a slot and have no effect of their own. Keys and bombs are the only counters that cost no slot.

@@ -169,6 +169,7 @@ import { OUTER_SIGHTLINE_START } from '../world/outer-sightlines';
 import { CrackView, CutHalves, DebrisView, HALF_LIFE as CUT_HALF_LIFE, HoleMarks } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
 import { Hands } from '../render/hands';
+import { progressKey, progressLook } from '../content/keepsakes';
 import { type MoteSpec, Particles } from '../render/particles';
 import { photoSettled, photoSettleAt } from './photo-wait';
 import { WindView } from '../render/wind-view';
@@ -559,6 +560,7 @@ export class Game {
   readonly input: Input;
   readonly hud = new Hud();
   readonly hands: Hands;
+  private progressSeen = '';
   readonly player = new Player(() => this.inventory?.has(GROUNDING_ID) ? GROUNDING_PUSH_SCALE : 1);
   readonly stats = new StatSheet();
   readonly potions = new PotionEffects(this.stats);
@@ -12738,6 +12740,9 @@ export class Game {
   private drawHands(dt: number, active: number) {
     const p = this.player, top = p.hand.length - 1, second = top === active ? top - 1 : top;
     this.hands.update(dt, p.walkPhase, p.active ?? 0, p.hand[second] ?? 0, p.chargeAt(active), p.chargeAt(second));
+    const held = this.inventory?.items ?? [], key = progressKey(held);
+    if (key !== this.progressSeen) { this.progressSeen = key; this.hands.progress(progressLook(held)); }
+    this.hands.present(dt, p.yaw, prefersReducedMotion(), this.quality && qualityDecor ? this.quality.decor : 0);
     this.flyEscort(dt);
   }
 

@@ -223,6 +223,10 @@ The tree and outer structures share the scenic fog colour and atlas sampling lim
 
 Measure outer visibility from the entrance (500 blocks) and the native handoff from the model centre (102–150). The worker supplies local ground heights, bounded below by water level at the harbour. The mountain also needs its seeded summit beyond the streamed terrain. Its 33 × 33 grid reuses the structure material and adds one draw with 2,048 triangles while visible. Since #1344, only the mountain handoff samples a nearest-filtered 65-row readiness mask (64 native chunk rows plus the completely ready column). The proxy discards a ready native row and any fully ready column, including empty native rows and mined areas; the coarse relief stays only where the native renderer is not ready. Their shared radial scenic fog blends in from 35–80 blocks, across the summit from 65–128 blocks from its centre, and out at 245–300 blocks of camera range. The nearby native stone and the distant silhouette are therefore not separated by the Void’s 90-block fog wall. Within that same continuous blend the native tile footprint rises from 1 to 2, using the existing tile-safe mip clamp to damp high-frequency texture shimmer without blurring close blocks. Other landmarks and the general Void keep their existing fog. All these surfaces are visual only; there are no new geometry draws or world writes.
 
+### The hands' progress marks (#1497)
+
+The mark on the back of the hands, the buds of the roots at the edges and the lit cells of the keepsakes are unlit materials in the hands' scene. They add no dynamic light and no uniform. Everything else there is Lambert and takes the room light like the hands. With 28 practices and the seven paths open the whole hands' scene costs about 33 draw calls and 8,400 triangles; with one practice, 9 draw calls. Measured with the renderer's counters, not as frame time on a real device.
+
 ### Friendship companion
 
 Friendship's additive halo uses 0.225 opacity (half the original 0.45); Teachers keeps 0.45. No scene lamp is added. Neither sprite changes size. The Friend fades with its halo when the view would carry it across the central sightline.

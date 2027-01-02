@@ -114,7 +114,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   lookSpeedNow: D('the player settings record, not the run'),
   brightnessNow: D('the graphics record, not the run'), brightnessSaved: D('the graphics record, not the run'),
   lightScale: D('the graphics record, not the run'),
-  handsFrame: D('per frame'), objectScan: D('per frame'), lightBursts: D('a second of light after a love explosion'),
+  handsFrame: D('per frame'), progressSeen: D(VIEW), objectScan: D('per frame'), lightBursts: D('a second of light after a love explosion'),
   tierFour: D('a welcome in progress; the pickup keeps its own mark'),
   evenLight: D('fixed by the device when the page opens, not the run'),
   dynamicLights: D('the lights of this frame, rebuilt from the pickups and the intentions'),
