@@ -281,7 +281,7 @@ describe('stacked copies at a practice toll, with the real inventory and window'
     g.input = { modal: true, device: 'mouse', resume: vi.fn(), release: vi.fn(), lock: vi.fn() };
     const hud = Object.assign(Object.create(Hud.prototype), {
       tollOpen: true, tollFloor: k, tollPicked: new Set<string>(), selected: undefined,
-      tollEl: { classList: { add() {}, remove() {} } }, toast: vi.fn(), renderToll: vi.fn(),
+      tollEl: { classList: { add() {}, remove() {} } }, tollBars: [], toast: vi.fn(), renderToll: vi.fn(),
     }) as Rig;
     return { g, inv, hud, api };
   }

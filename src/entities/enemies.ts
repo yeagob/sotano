@@ -83,6 +83,7 @@ export interface EnemyHost {
   /** Every actor (the player and projections, any side). */
   actors(): Iterable<Actor>;
   actor(id: number): Actor | undefined;
+  away?(e: Enemy): boolean;
   room(id: number): RoomArea;
   /** The loop of a room, in world cells in order (EnemyCtx.circuit), or undefined for a room without one. */
   circuit?(room: number): readonly (readonly [number, number])[] | undefined;
@@ -843,6 +844,7 @@ export class Enemies {
     this.still.clear();
     for (const e of this.list) {
       if (!e.alive) continue;
+      if (host.away?.(e)) { this.suspend(e); continue; }
       const b = e.body;
       if (e.spawning > 0) {
         // materialising: cubes converge on the spot, harmless and unhittable
@@ -1036,6 +1038,14 @@ export class Enemies {
       if (best && (!cur || bestCost < dist(cur) - RETARGET_MARGIN)) { cur = best; e.targetId = best.id; }
     }
     return cur ? { id: cur.id, x: cur.body.x, y: cur.body.y, z: cur.body.z, vx: cur.body.vx, vz: cur.body.vz } : null;
+  }
+
+  private suspend(e: Enemy) {
+    this.doorWalk.delete(e.id);
+    e.targetId = -1;
+    e.retarget = 0;
+    const bar = this.bars.get(e.id);
+    if (bar) bar.group.visible = false;
   }
 
   private foeInRoom(e: Enemy, actors: Actor[]): boolean {

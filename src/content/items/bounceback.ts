@@ -10,6 +10,7 @@ export default defineItem({
   name: 'Bounce Back',
   description: 'Falling is part of the way; getting up is the way.',
   effect: 'Intentions that don\'t break a block bounce, up to 2 times, keeping 75% of their speed and force each time.',
+  copyEffects: ['Your intentions bounce one more time.'],
   pools: { treasure: 1 },
   tags: ['sacral', 'will', 'intent'],
   color: pal('path.will.glow'),

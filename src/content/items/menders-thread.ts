@@ -11,6 +11,7 @@ export default defineItem({
   name: 'Listening to the Heart',
   description: 'When you care for your heart, it begins to speak to you. Remember to care for the hearts of others too.',
   effect: 'Adds one full heart container, heals one heart and extends invulnerability after damage by half a second.',
+  copyEffects: ['Another heart healed when you picked it up.'],
   pools: { covenant: 1 },
   tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),

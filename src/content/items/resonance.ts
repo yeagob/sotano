@@ -8,6 +8,7 @@ export default defineItem({
   name: 'Resonance',
   description: 'When one thought rings true, the ones near it start to hum.',
   effect: 'Each intention in flight raises the current force of every other one by 1.5% while they fly together, and their rings show it.',
+  copyEffects: ['Each intention in flight adds another 1.5% to the others.'],
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'electric', 'intent'],
   color: pal('path.mind.glow'),

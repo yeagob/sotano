@@ -53,6 +53,10 @@ export default defineItem({
   name: 'Join Forces',
   description: 'What is hard to picture on your own begins to take shape together.',
   effect: 'Intentions bounce once more. Each bounce splits the intention into two going opposite ways, each carrying half force (at most twice per shot).',
+  copyEffects: [
+    'One more bounce. The first bounce now divides the intention into three: one with half the force and two with a quarter.',
+    'One more bounce.',
+  ],
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'intent', 'bounce'],
   color: pal('path.mind.glow'),

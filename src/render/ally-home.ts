@@ -67,6 +67,11 @@ export class AllyHome {
     return h && { room: h.id, ready: h.ready, share: h.reach ? Math.min(1, h.front.value / h.reach) : 0, triangles: h.kit.triangles, placed: h.kit.placed, fires: h.fires.length, hearth: h.fires[0]?.fire, lamp: h.fires[1]?.fire };
   }
 
+  reached(x: number, y: number, z: number): boolean {
+    const h = this.home;
+    return !!h && h.front.value > 0 && Math.hypot(x - h.from.value.x, y - h.from.value.y, z - h.from.value.z) <= h.front.value;
+  }
+
   update(dt: number, wish: AllyHomeWish | null) {
     this.time += dt;
     if (wish && this.home?.id !== wish.room.id) { this.clear(); this.home = this.begin(wish); }
@@ -117,7 +122,7 @@ export class AllyHome {
   private present(h: Home, dt: number) {
     const front = h.front.value, shown = front > 0, share = h.reach ? front / h.reach : 0;
     h.group.visible = shown;
-    this.dressing?.yieldLight(h.id, h.fires.length ? Math.min(1, share * 1.5) : 0);
+    this.dressing?.yieldLight(h.id, h.fires.length ? Math.min(1, share * 3) : 0);
     if (this.light) this.light.homeRoom = this.wanted ? { room: h.id, mood: ALLY_MOOD } : undefined;
     if (!shown) { this.douse(h); return; }
     this.wait -= dt;

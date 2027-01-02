@@ -41,7 +41,7 @@ beforeAll(async () => {
 
 interface Proj { id: number; x: number; y: number; z: number }
 interface Calls {
-  shield: unknown[][]; igniteArea: unknown[][]; igniteFireRing: unknown[][]; pulse: unknown[][]; arc: { to: number; d: number; src: string; pol: string }[];
+  shield: unknown[][]; igniteArea: unknown[][]; igniteFireRing: unknown[][]; pulse: unknown[][]; arc: { to: number; d: number; src: string; pol: string; branched?: boolean }[];
   spawn: unknown[][]; collect: unknown[][]; explode: unknown[][]; nearest: number[]; fan: unknown[][];
 }
 
@@ -71,7 +71,7 @@ function host(projections: Proj[] = [], bus = createBus()) {
     counts: () => ({ keys: 0, bombs: 0, hp: 24, maxHp: 24 }),
     spawnPickup: (kind, x, y, z) => { calls.spawn.push([kind, x, y, z]); },
     pulse: (...a) => { calls.pulse.push(a); },
-    arc: (_x, _y, _z, to, d, src, pol) => { calls.arc.push({ to, d, src, pol }); },
+    arc: (_x, _y, _z, to, d, src, pol, branched) => { calls.arc.push({ to, d, src, pol, branched }); },
     insightFan: (...args) => { calls.fan.push(args); },
     nearestProjection: (x, y, z, r, except) => {
       calls.nearest.push(r);
@@ -209,7 +209,7 @@ describe('Bolt from the Blue: lightning to up to four projections', () => {
       for (let i = 0; i < copies; i++) h.inv.gain('boltfromtheblue');
       explodeOnBus(h.bus, blast({ polarity }));
       expect(h.calls.arc.map(a => a.to)).toEqual(Array.from({ length: 4 + 2 * (copies - 1) }, (_, i) => i));
-      expect(h.calls.arc.every(a => a.d === 6 + 2 * (copies - 1) && a.pol === polarity)).toBe(true);
+      expect(h.calls.arc.every(a => a.d === 6 + 2 * (copies - 1) && a.pol === polarity && a.branched === (copies > 1))).toBe(true);
       expect(h.calls.fan).toHaveLength(0);
     }
   });
@@ -238,14 +238,14 @@ describe('Bolt from the Blue: lightning to up to four projections', () => {
     expect(pools.isTaken(def.id)).toBe(false);
   });
 
-  it('extra copies do not multiply the four-ray display without targets', () => {
+  it('a second copy branches the display without targets', () => {
     const h = host();
     h.inv.gain('boltfromtheblue');
     h.inv.gain('boltfromtheblue');
     explodeOnBus(h.bus, blast({ polarity: 'positive' }));
     expect(h.calls.arc).toEqual([]);
     expect(h.calls.fan).toHaveLength(1);
-    expect(h.calls.fan[0]![4]).toBe('positive');
+    expect(h.calls.fan[0]!.slice(4)).toEqual(['positive', true]);
   });
 
   it('the arc takes the polarity of the blast: a love explosion arcs positive', () => {

@@ -32,6 +32,7 @@ import { assistedDirection, lookEase, pickAim, type AimBox, type AimPick } from 
 import { authoredOuterPractice, stampOuterPractice } from './outer-practice-achievements';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
 import { LAVA_FLOOR, LAVA_TOP, SEA } from '../world/void';
+import { lavaPools, poolToWater, type LavaCell } from '../world/calm-lava';
 import { BIOME_R } from '../world/biomes';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { Clone } from '../clone/clone';
@@ -1009,6 +1010,7 @@ export class Game {
   private dressing?: RoomDressing;
   private home?: HomeDressing;
   private allyHome?: AllyHome;
+  private homeLava: LavaCell[][] = [];
   private chalk?: ChalkTutorial;
   private homeForced?: HomeLevel;
   private pageStone!: PageStone;
@@ -1424,6 +1426,7 @@ export class Game {
     this.home = undefined;
     this.allyHome?.dispose();
     this.allyHome = undefined;
+    this.homeLava = [];
     this.chalk?.dispose();
     this.chalk = undefined;
     this.dressing?.dispose();
@@ -2535,10 +2538,26 @@ export class Game {
     this.allyHome ??= new AllyHome(this.dungeonRoot, this.dw, this.roomLight, this.dressing, {
       prepare: async o => { await this.renderer.compileAsync(o, this.camera, this.scene); },
       still: prefersReducedMotion,
-      opened: () => sfx.mend(),
+      opened: () => {
+        sfx.mend();
+        const room = this.allyHere()?.r;
+        this.homeLava = room ? lavaPools(this.dw, room, (px, pz) => inRoomSpace(room, px, pz)) : [];
+      },
     });
     const hole = f.hole, { x, y, z } = ally.body;
     this.allyHome.update(dt, { room: r, boss: ally.def, hx: r.hx, hz: r.hz, doors: r.doors, from: { x, y, z }, keep: (cx, cz) => !!hole && holeContains(hole, cx, cz) });
+    this.calmHomeLava();
+  }
+
+  private calmHomeLava() {
+    if (!this.homeLava.length) return;
+    this.homeLava = this.homeLava.filter(pool => {
+      const met = pool.find(([x, y, z]) => this.allyHome!.reached(x + 0.5, y + 0.5, z + 0.5));
+      if (!met) return true;
+      for (const [x, y, z] of poolToWater(this.dw, pool)) this.elements.wakeAround(x, y, z);
+      this.elementFx('steam', met[0], met[1], met[2]);
+      return false;
+    });
   }
 
   private updateHome(now = false) {
@@ -4168,8 +4187,8 @@ export class Game {
       spawnPickup: (kind, x, y, z) => { this.ejectReward(this.pickups.add(kind, x, y, z, this.room, null, 0.3), 3.2, 4); },
       revisitClearedRoom: room => this.revisitClearedRoom(room),
       pulse: (x, y, z, r, d, k, c, src, wave) => this.withEgoBlocks(()=>this.pulse(x,y,z,r,d,k,c,src,wave)),
-      arc: (x, y, z, to, d, src, pol) => this.arc(x, y, z, to, d, src, pol),
-      insightFan: (x, y, z, r, polarity) => this.insightFan(x, y, z, r, polarity),
+      arc: (x, y, z, to, d, src, pol, branched) => this.arc(x, y, z, to, d, src, pol, branched),
+      insightFan: (x, y, z, r, polarity, branched) => this.insightFan(x, y, z, r, polarity, branched),
       nearestProjection: (x, y, z, r, except, allies) => this.withEgoBlocks(()=>this.nearestProjection(x,y,z,r,except,allies)),
       actorAt: id => { const a = this.egoEnemies?.get(id)??this.actors.get(id); return a ? { x: a.body.x, y: a.body.y + a.body.h / 2, z: a.body.z } : null; },
       shove: (id, dx, dz, s) => this.shove(id, dx, dz, s),
@@ -4403,7 +4422,7 @@ export class Game {
     for (const s of r.newSynergies) this.bus.emit('synergyOn', { synergy: s.id });
     this.clampHealth();
     this.hud.setItems(this.inventory.items.map(i => i.def));
-    if (this.pickupPreview !== false) this.hud.itemBanner(def, r.changes, r.newSynergies);
+    if (this.pickupPreview !== false) this.hud.itemBanner(def, r.changes, r.newSynergies, this);
     this.hud.flash(def.color);
     if (this.pickupPreview !== false) this.hands.holdUp(def);
     const b = this.player.body;
@@ -4500,6 +4519,7 @@ export class Game {
     // a sky actor has no health the dungeon can take, and no Enemies entry to hurt (SKY.md §5.2)
     if (t.kind === 'sky') return false;
     if (!t.alive || t.spawning > 0 || amount <= 0 || (t !== p && isResident(t))) return false;
+    if (t.kind === 'projection' && this.awayFromPlayer(t as Enemy)) return false;
     if (t === p && p.invulnT > 0) return false;
     if (t === p && p.starT > 0 && kind !== 'toll') return false;
     if (t === p && p.shielded && kind !== 'toll') return false;
@@ -5467,6 +5487,15 @@ export class Game {
     return !!st && (st.defeated || st.open);
   }
 
+  private onOtherFloor(floor: number): boolean {
+    return this.below && bandOf(this.player.body.y) !== floor;
+  }
+
+  private awayFromPlayer(e: Enemy): boolean {
+    const floor = this.below ? this.rooms.get(e.room)?.floor : undefined;
+    return floor !== undefined && this.onOtherFloor(floor) && this.onOtherFloor(bandOf(e.body.y));
+  }
+
   /** The flocks of a grown story of the giant tree (HABITATS.md), planned on its cells from its own fork. */
   private planStoryLife(i: number) {
     const probe = storyProbe(this.tree, i, (x, y, z) => this.solid(x, y, z));
@@ -5780,6 +5809,7 @@ export class Game {
       worldVersion: () => this.world.version,
       actors: () => this.actors.all(),
       actor: (id: number) => this.actors.get(id),
+      away: (e: Enemy) => this.awayFromPlayer(e),
       room: (id: number) => this.rooms.get(id) ?? this.habitats.area(id)!,
       circuit: (id: number) => this.circuitOf(this.rooms.get(id)),
       elemVersion: () => this.world.elemVersion,
@@ -5881,7 +5911,7 @@ export class Game {
     const hostile: { id: number; d: number; def: string; x: number; y: number; z: number }[] = [];
     const calm: typeof hostile = [];
     for (const e of this.enemies.list) {
-      if (!e.alive || e.hidden || e.spawning > 0) continue;
+      if (!e.alive || e.hidden || e.spawning > 0 || this.awayFromPlayer(e)) continue;
       const kind = e.spec.kind;
       const isCreature = kind === 'creature';
       if (!isCreature && e.faction !== 'projection') continue;
@@ -6050,6 +6080,7 @@ export class Game {
    *  hostile projections always; allies when it is negative (it harms them) or when they are hurt
    *  (a positive one heals them). A healthy ally lets positive intentions pass. */
   private meets(e: Enemy, polarity: Polarity) {
+    if (this.awayFromPlayer(e)) return false;
     if (growsUnder(e)) return true;
     // A friendly boss inherited from an older run may have been fully healed before this feature:
     // a positive touch must still reach it once to reaffirm the alliance in this run.
@@ -6072,7 +6103,7 @@ export class Game {
   private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean, fromAlly?: true, from?: { x: number; y: number; z: number }): boolean {
     if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind, from, damage); return true; }
     const e = this.enemies.get(id);
-    if (!e) return false;
+    if (!e || this.awayFromPlayer(e)) return false;
     // One sustained negative beam stroke counts as one impact on a being, never three frame ticks.
     if (kind === 'beam' && polarity === 'negative' && !warm && isImaginationBeing(e)) return false;
     if (this.intentFaction(e) !== 'projection' && polarity === 'positive') {
@@ -6587,14 +6618,13 @@ export class Game {
   /** Room combat: seal when the player is fully inside, announce the roster wave by wave at spawn
    *  points, open the doors when every projection of the room is gone (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
   private updateCombat(dt: number) {
-    const b = this.player.body;
     this.recountRooms = this.roomWatch.tick(dt);
     for (const [id, st] of this.roomState) {
       if (st.cleared) continue;
       const r = this.rooms.get(id)!;
+      if (this.onOtherFloor(r.floor)) { st.sealed = false; continue; }
       // inside its open space (a tunnel dug through the rock of an irregular room is not the room)
-      const inside = b.x - b.hw > r.x0 && b.x + b.hw < r.x0 + r.w && b.z - b.hw > r.z0 && b.z + b.hw < r.z0 + r.d
-        && inRoomSpace(r, b.x, b.z) && b.y > r.y0 - 3 && b.y < r.y0 + r.height;
+      const inside = this.insideRoom(r);
       if (inside && !st.sealed) {
         st.sealed = true;
         if (this.doors.seal(id, true) > 0) st.shut = true;
@@ -6685,14 +6715,12 @@ export class Game {
    * once: after the third is cleared the room stays open and never starts again.
    */
   private updateChallenges(dt: number) {
-    const b = this.player.body;
     for (const r of this.rooms.values()) {
-      if (r.type !== 'challenge') continue;
+      if (r.type !== 'challenge' || this.onOtherFloor(r.floor)) continue;
       let st = this.challenges.get(r.id);
       if (!st) this.challenges.set(r.id, st = { entries: 0, wave: 0, active: false, shut: false, done: false, queue: [], next: 0, wasInside: false });
       // inside its open space (a tunnel dug through the rock of an irregular room is not the room)
-      const inside = b.x - b.hw > r.x0 && b.x + b.hw < r.x0 + r.w && b.z - b.hw > r.z0 && b.z + b.hw < r.z0 + r.d
-        && inRoomSpace(r, b.x, b.z) && b.y > r.y0 - 3 && b.y < r.y0 + r.height;
+      const inside = this.insideRoom(r);
       if (!st.active && !st.done && inside && !st.wasInside) {
         st.entries++; st.wave = 0; st.active = true; st.next = 0.8;
         st.shut = this.doors.seal(r.id, true) > 0;
@@ -6726,6 +6754,43 @@ export class Game {
       if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
       sfx3.reveal();
       this.runSave?.request();
+    }
+  }
+
+  private insideRoom(r: RoomInfo): boolean {
+    const b = this.player.body;
+    return b.x - b.hw > r.x0 && b.x + b.hw < r.x0 + r.w && b.z - b.hw > r.z0 && b.z + b.hw < r.z0 + r.d
+      && inRoomSpace(r, b.x, b.z) && b.y > r.y0 - 3 && b.y < r.y0 + r.height;
+  }
+
+  private settleDoors() {
+    const r = this.rooms.get(this.room);
+    if (!r || !this.insideRoom(r)) return;
+    const doors = this.doors.list.filter(d => !d.broken && d.rooms.includes(r.id));
+    const boss = r.type === 'boss' ? this.bossRooms.get(r.floor) : undefined;
+    if (this.challenges.get(r.id)?.active || (boss?.spawned && !boss.defeated)) {
+      if (doors.some(d => !d.sealed)) this.doors.seal(r.id, true);
+      if (this.recountRooms) this.recallStrays(r);
+      return;
+    }
+    if (boss && !boss.defeated) return;
+    if (!this.roomState.get(r.id)?.cleared) {
+      if (this.recountRooms) this.recallStrays(r);
+      return;
+    }
+    if (!doors.some(d => d.sealed)) return;
+    this.doors.seal(r.id, false);
+    for (const id of new Set(doors.flatMap(d => d.rooms))) {
+      const st = this.roomState.get(id);
+      if (st) st.sealed = false;
+    }
+  }
+
+  private recallStrays(r: RoomInfo) {
+    for (const e of this.enemies.blockers(r.id)) {
+      const b = e.body;
+      if (e.ghost || (b.x > r.x0 - 0.5 && b.x < r.x0 + r.w + 0.5 && b.z > r.z0 - 0.5 && b.z < r.z0 + r.d + 0.5)) continue;
+      Object.assign(b, this.spawnSpot(r, e.id), { vx: 0, vy: 0, vz: 0 });
     }
   }
 
@@ -6832,7 +6897,8 @@ export class Game {
   /** Advances the open omens: motes gather, the crack opens, and the projection breaches out. */
   private updateOmens(dt: number) {
     for (let i = this.omens.length - 1; i >= 0; i--) {
-      const o = this.omens[i];
+      const o = this.omens[i], floor = this.rooms.get(o.room)?.floor;
+      if (floor !== undefined && this.onOtherFloor(floor)) continue;
       o.t += dt;
       if (o.t < OMEN_GATHER) {
         // 72 motes accelerate through the gather, none born in its last 0.3 s (DECISIONS §7.3)
@@ -7094,6 +7160,7 @@ export class Game {
   }
 
   private readWallPanel(canvas: HTMLCanvasElement) {
+    this.input.suppress('jump');
     this.input.modal = true;
     this.input.unlockFor();
     this.hud.bookPanel(canvas, () => {
@@ -7110,7 +7177,7 @@ export class Game {
     // a chest stops the intention and is unbreakable: a positive hit on a closed one opens it (issue #1087); a negative hit,
     // and any hit on an open chest, does nothing (no sound, no change)
     if (id === MAT.chest || id === MAT.chestopen) {
-      if (polarity === 'positive' && id === MAT.chest) this.intentOpensChest(hit.x, hit.y, hit.z);
+      if (polarity === 'positive' && id === MAT.chest) this.intentOpensChest(hit.x, hit.y, hit.z, shot);
       return false;
     }
     if (id === MAT.alembic) {
@@ -7297,31 +7364,31 @@ export class Game {
     }
   }
 
-  private insightFan(x: number, y: number, z: number, radius: number, polarity: Polarity) {
+  private insightFan(x: number, y: number, z: number, radius: number, polarity: Polarity, branched = false) {
     // A love blast already queued its own light. Only add the red, practice-specific
     // counterpart, under the same eight-entry cap and graphics toggle.
     if (polarity === 'negative' && this.lightBursts.length < 8) {
       this.lightBursts.push({ x, y, z, r: radius + BURST_SPILL, at: this.time, color: insightColor(polarity) });
     }
-    const reach = Math.min(radius + 3, 5);
-    for (let i = 0; i < 4; i++) {
-      const angle = Math.PI * (0.125 + i * 0.5);
-      insightRay(this.particles, x, y, z, x + Math.cos(angle) * reach, y + 1.1, z + Math.sin(angle) * reach, polarity);
+    const reach = Math.min(radius + 3, 5), rays = branched ? 6 : 4;
+    for (let i = 0; i < rays; i++) {
+      const angle = Math.PI * (0.125 + i * 2 / rays);
+      insightRay(this.particles, x, y, z, x + Math.cos(angle) * reach, y + 1.1, z + Math.sin(angle) * reach, polarity, branched);
     }
     spatial.cue('bolt', x, y, z);
   }
 
-  private arc(x: number, y: number, z: number, to: number, damage: number, source: string, polarity: Polarity) {
+  private arc(x: number, y: number, z: number, to: number, damage: number, source: string, polarity: Polarity, branched = false) {
     const t = this.enemies.get(to);
     if (!t) return;
-    if (source === 'boltfromtheblue' || source === 'rapport') this.insightBolt(x, y, z, t.body, polarity);
+    if (source === 'boltfromtheblue' || source === 'rapport') this.insightBolt(x, y, z, t.body, polarity, branched);
     else this.bolt(x, y, z, t.body);
     const dx = t.body.x - x, dz = t.body.z - z, l = Math.hypot(dx, dz) || 1;
     this.intentTouch(to, damage, dx / l, dz / l, 'item', source, polarity, false);
   }
 
-  private insightBolt(x: number, y: number, z: number, b: Body, polarity: Polarity) {
-    insightRay(this.particles, x, y, z, b.x, b.y + b.h / 2, b.z, polarity);
+  private insightBolt(x: number, y: number, z: number, b: Body, polarity: Polarity, branched = false) {
+    insightRay(this.particles, x, y, z, b.x, b.y + b.h / 2, b.z, polarity, branched);
     spatial.cue('bolt', b.x, b.y + b.h / 2, b.z);
   }
 
@@ -8543,7 +8610,7 @@ export class Game {
   /** Projections in the elements: their senses set their speed, element hits (paced), and reactions on entering. */
   private enemyElements(dt: number) {
     for (const e of this.enemies.list) {
-      if (!e.alive || e.spawning > 0) continue;
+      if (!e.alive || e.spawning > 0 || this.awayFromPlayer(e)) continue;
       if (e.dash && e.faction === 'projection' && e.frozen <= 0 && e.fear <= 0 && e.hold <= 0) {
         e.elemSpeed = 1; continue;
       }
@@ -9640,12 +9707,13 @@ export class Game {
   /** A positive intention that stops at a closed chest opens it as walking up to it and touching it does (issue #1087):
    *  the same keys, toast and opening, once (useChest). A guarded chest is not opened by a hit: its Boundary comes first.
    *  The hit reached the chest through no wall: the intention's voxel ray stops at the first solid block, and a chest is one. */
-  private intentOpensChest(x: number, y: number, z: number) {
+  private intentOpensChest(x: number, y: number, z: number, flight?: object) {
     if (!this.below) return;
     const c = this.chests.find(q => !q.opened && !q.spec.guard && q.spec.x === x && q.spec.y === y && q.spec.z === z);
     // a refused keyed chest waits for the player to move away (touchChests clears refused), as touching does: a hit
     // toasts once per approach. A Sanctuary chest reopens on every positive hit, even after a refusal (issue #1082).
     if (!c || (c.refused && !c.spec.meditation)) return;
+    if (c.spec.meditation && flight && this.reachedByIntention.has(flight)) return;
     this.useChest(c);
   }
 
@@ -10089,7 +10157,7 @@ export class Game {
     if (flight && this.reachedByIntention.has(flight)) return;
     let best: Enemy | null = null, bestD = Infinity;
     for (const e of this.enemies.list) {
-      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary'))) continue;
+      if (!e.alive || e.hidden || !(e.tags.has('presence') || e.tags.has('boundary') || isResident(e))) continue;
       if (e.tags.has('walking') || e.tags.has('silent') || this.elderStory?.enemyId === e.id) continue;
       const d = Math.hypot(e.body.x - x, e.body.z - z);
       if (d > TALK_REACH || Math.abs(e.body.y - y) > 2 || d >= bestD) continue;
@@ -10097,11 +10165,24 @@ export class Game {
     }
     if (!best) return;
     if (flight) this.reachedByIntention.add(flight);
+    for (const other of this.intents.flights) this.reachedByIntention.add(other);
+    if (isResident(best)) { this.restartHomeVisit(best); return; }
     if (!best.tags.has('boundary')) { this.updatePresences({ x, y, z }, best); return; }
-    const target = best;
-    const c = this.chests.find(q => q.spec.guard && !q.opened && q.spec.room === target.room);
-    if (!c || c.refused || this.hud.tollOpen || this.hud.sanctuaryOpen || this.hud.bannerOpen) return;
-    this.openGuardSanctuary(c);
+    if (this.hud.tollOpen || this.hud.sanctuaryOpen || this.hud.bannerOpen) return;
+    const { room } = best;
+    const c = this.chests.find(q => (q.spec.guard || q.spec.meditation) && !q.opened && q.spec.room === room);
+    if (!c) return;
+    if (c.spec.guard) this.openGuardSanctuary(c);
+    else this.useChest(c);
+  }
+
+  private restartHomeVisit(e: Enemy) {
+    const home = this.homes().find(h => h.id === e.def);
+    if (!home) return;
+    e.tags.delete('answering');
+    e.tags.delete('offer-declined');
+    const p = this.player.body;
+    this.visitHome(e, home, { near: true, away: Math.hypot(p.x - e.body.x, p.z - e.body.z) }, 0);
   }
 
   /** The intention flights that already started their interaction (issue #1082): one interaction per impact. */
@@ -10378,7 +10459,7 @@ export class Game {
           this.hud.presenceCard(talk.name, [talk.hint]);
           return;
         }
-        if (!answerDue(this.presenceReplies.get(e.id), now)) continue;
+        if (!only && !answerDue(this.presenceReplies.get(e.id), now)) continue;
         e.tags.add('answering');
         this.presenceReplies.set(e.id, now);
         if (top === undefined) this.hud.presenceCard(talk.name, ['presence.empty']);
@@ -12268,7 +12349,10 @@ export class Game {
     // The world keeps simulating while a practice card is open. Intercept the down/held phase too,
     // otherwise a gesture can fire before its release is identified as the dismissing click.
     if (this.hud.practiceOpen) inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity');
-    if (ctx === 'prompt' && this.hud.cardHasButtons) inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity');
+    if (ctx === 'prompt' && this.hud.cardHasButtons) {
+      inp.suppress('cast', 'place', 'throw', 'bomb', 'polarity');
+      if (!this.hud.readingPanel) inp.suppress('jump');
+    }
     if (this.hud.takePracticeClosedByPress()) inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     // with the camera out, the pad's down zooms the photo out: it does not open the recipe book (#499)
     if (this.photo) inp.suppress('recipes');
@@ -12323,7 +12407,10 @@ export class Game {
       const nav = inp.navigate();
       if (nav.x) this.hud.selectPanelShare(nav.x > 0);
       if (inp.hit('back')) this.hud.closeReadingPanel();
-      else if (inp.hit('confirm') && !inp.pointerConfirm) this.hud.confirmPanelAction();
+      else if (inp.hit('jump') || (inp.hit('confirm') && !inp.pointerConfirm)) {
+        this.hud.confirmPanelAction();
+        inp.suppress('jump');
+      }
     } else if (ctx === 'prompt' && this.hud.presenceChoiceOpen) {
       // the choice card: navigate moves between the answers, confirm picks the selected one, back declines
       const n = inp.navigate();
@@ -12350,7 +12437,7 @@ export class Game {
       // (hud.practiceRelease)
       this.hud.confirmBanner();
       inp.suppressPressedInputs();
-    } else if (ctx === 'prompt' && !this.hud.practiceOpen && (inp.hit('confirm') || !!this.deityVictory && inp.hit('jump'))) {
+    } else if (ctx === 'prompt' && !this.hud.practiceOpen && (inp.hit('confirm') || inp.hit('jump'))) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {
@@ -12865,6 +12952,7 @@ export class Game {
       this.updateOmens(dt);
       this.updateCombat(dt);
       this.updateChallenges(dt);
+      this.settleDoors();
       this.updateSpits(dt);
     } else {
       if(!this.sky!.recoverEgoLanding())this.skyGate();

@@ -42,6 +42,7 @@ import { level, tollOf } from '../content/levels';
 import { carriedDef, flaskIcon, flaskSips, isFlask, POTIONS, sipSeconds, sipsLeft, type Flask } from '../content/potions';
 import { flaskEffect, flaskName, flaskSipsText, potionPhrase } from '../content/potion-text';
 import { practiceTollEntries, handTollIds, heartTollIds, heartTollPlan, rememberTollScroll, restoreTollScroll, splitHeartPicks } from './toll';
+import { ScrollBar } from './scroll-bar';
 import { MeditationView } from './meditation-view';
 import { NewsPanel } from './news-panel';
 import { sfxUi } from '../audio/sfx';
@@ -77,7 +78,7 @@ import { bindRecipeDetails, bindRecipeSearch, recipeBook, recipeBookHtml } from 
 import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
 import { ITEMS } from '../content/items';
 import artOfNourishment from '../content/items/art-of-nourishment';
-import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, stopCounts } from './practice-card';
+import { copyGain, practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, stopCounts } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
 import { movePhotoSelection, photoStripHtml, photosTabHtml } from './photos-view';
 import { PAN_STEP, panBy, toggleZoom, VIEW_START, WHEEL_ZOOM, zoomAbout, type View } from './photo-viewer';
@@ -222,6 +223,7 @@ export class Hud {
   private tollFloor = 0;
   private tollPicked = new Set<string>();
   private tollShown = '';
+  private tollBars: ScrollBar[] = [];
   /** The Sanctuary, the Boundary's meditation app: a full-screen layer of its own (meditation-view.ts). */
   readonly sanctuary = new MeditationView();
   get sanctuaryOpen() { return this.sanctuary.open; }
@@ -1831,12 +1833,12 @@ export class Hud {
     this.bannerEl.removeAttribute('aria-describedby');
   }
 
-  itemBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[]) {
+  itemBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[], game?: Game) {
     this.hideAchievement();
-    this.lastBanner = [def, changes, synergies];
+    this.lastBanner = [def, changes, synergies, game];
     this.lastCard = null;
     this.clearPresenceOfferState();
-    this.renderBanner(def, changes, synergies);
+    this.renderBanner(def, changes, synergies, game);
     this.bannerEl.dataset.practice = 'true';
     this.bannerEl.classList.remove('show');
     void this.bannerEl.offsetWidth; // restart the entrance animation
@@ -1855,9 +1857,9 @@ export class Hud {
     this.practiceTimer = null;
   }
 
-  private renderBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[]) {
+  private renderBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[], game?: Game) {
     this.bannerEl.style.setProperty('--c', hex(def.color));
-    this.bannerEl.innerHTML = practiceBannerHtml(def, itemText(def), changes, synergies, activeDevice());
+    this.bannerEl.innerHTML = practiceBannerHtml(def, itemText(def), changes, synergies, activeDevice(), game ? this.copyGains(game, def).slice(-1) : []);
   }
 
   /** The practice card (the item banner) is on screen: its text scrolls, and a tap's release closes it (#375). */
@@ -2365,6 +2367,8 @@ export class Hud {
   closeToll(g: Game, resume = true) {
     this.tollOpen = false;
     this.tollEl.classList.remove('show');
+    for (const bar of this.tollBars) bar.dispose();
+    this.tollBars = [];
     if (resume) this.resumeAfterToll(g);
   }
 
@@ -2455,22 +2459,20 @@ export class Hud {
     // the rebuild replaces the card, so its scroll (desktop) and the layout's (phone) are put back by hand (#600)
     const scrolled = rememberTollScroll(this.tollEl);
     this.tollEl.innerHTML =
-      `<div class="card slate${toll.practices ? ' practices' : ''}"><header><small>${esc(floorLabel(this.tollFloor))}</small><h2 id="toll-title">${th('toll.title')}</h2>` +
+      `<div class="card slate"><header><small>${esc(floorLabel(this.tollFloor))}</small><h2 id="toll-title">${th('toll.title')}</h2>` +
       `<p class="threshold">${th('toll.threshold')}</p></header>` +
       `<div class="offering-layout"><section><small>${th(toll.practices ? 'toll.leadPractices' : 'toll.lead', { n: toll.count })}</small>` +
       `<div class="grid">${body || `<p class="none">${th('toll.none')}</p>`}</div></section>` +
       `<section class="offering-summary" aria-live="polite"><h3>${th('toll.offering')}</h3>` +
       `<b class="count">${th('toll.chosen', { n: this.tollPicked.size, total: toll.count })}</b>` +
-      `<p class="hint cost">${this.tollCost(g)}</p>` +
-      (offering.length ? `<ul>${offering.join('')}</ul>` : `<p class="hint">${th('toll.offerEmpty')}</p>`) +
+      (offering.length ? `<ul>${offering.join('')}</ul>` : '') +
       `</section></div>` +
-      (toll.practices && items ? `<div class="toll-practice" aria-live="polite">${this.tollPracticeHtml(g)}</div>` : '') +
+      `<div class="toll-panel" aria-live="polite">${this.tollPanelHtml(g)}</div>` +
+      `<div class="toll-bar list" aria-hidden="true"></div><div class="toll-bar text" aria-hidden="true"></div>` +
       `<div class="go-row"><button type="button" class="tile go${ready ? '' : ' off'}${cur === 'pay' ? ' cur' : ''}" aria-disabled="${!ready}" data-id="pay"><span class="lbl">${th('toll.go')}</span></button>` +
       `<button type="button" class="tile go${cur === 'close' ? ' cur' : ''}" data-id="close"><span class="lbl">${th('toll.stay')}</span></button></div><p class="hint">${tip}</p></div>`;
     restoreTollScroll(this.tollEl, scrolled);
-    // a landscape phone's layout hides its overflow, so a reveal may have moved it: it stays at the top there
-    const offeringLayout = this.tollEl.querySelector<HTMLElement>('.offering-layout');
-    if (offeringLayout && matchMedia('(max-height: 540px) and (min-width: 561px)').matches) offeringLayout.scrollTop = 0;
+    this.barToll();
     if (hadFocus && cur) this.moveCursor(cur);
     for (const b of this.tollEl.querySelectorAll<HTMLButtonElement>('.tile')) {
       b.addEventListener('pointermove', () => { if (b.dataset.id !== this.selected) this.moveCursor(b.dataset.id!); });
@@ -2499,6 +2501,19 @@ export class Hud {
     return lines.join('<br>');
   }
 
+  private barToll() {
+    for (const bar of this.tollBars) bar.dispose();
+    const find = (selector: string) => this.tollEl.querySelector<HTMLElement>(selector)!;
+    this.tollBars = [
+      new ScrollBar(find('.offering-layout > section:first-child'), find('.toll-bar.list')),
+      new ScrollBar(find('.toll-panel'), find('.toll-bar.text')),
+    ];
+  }
+
+  private tollPanelHtml(g: Game): string {
+    return tollOf(this.tollFloor)?.practices ? this.tollPracticeHtml(g) : `<p class="cost">${this.tollCost(g)}</p>`;
+  }
+
   private tollPracticeHtml(g: Game): string {
     const params = controlParams(activeDevice());
     return practiceTollEntries(g.inventory.items, it => !isBoundToRun(it.def)).map(({ id, item }) => {
@@ -2508,13 +2523,14 @@ export class Hud {
   }
 
   private showTollPractice(id: string) {
-    const panel = this.tollEl.querySelector<HTMLElement>('.toll-practice');
+    const panel = this.tollEl.querySelector<HTMLElement>('.toll-panel');
     const next = panel?.querySelector(`[data-does="${id}"]`);
     if (!panel || !next || id === this.tollShown) return;
     this.tollShown = id;
     panel.querySelector('.does.shown')?.classList.remove('shown');
     next.classList.add('shown');
     panel.scrollTop = 0;
+    for (const bar of this.tollBars) bar.update();
   }
 
   private moveCursor(id: string) {
@@ -2539,8 +2555,8 @@ export class Hud {
   private updateTollHint() {
     const hint = this.tollEl.querySelector<HTMLElement>('.card > .hint');
     if (hint) hint.innerHTML = th('toll.hint', controlParams(activeDevice()));
-    const panel = this.tollEl.querySelector<HTMLElement>('.toll-practice');
-    if (panel && this.game) panel.innerHTML = this.tollPracticeHtml(this.game);
+    const panel = this.tollEl.querySelector<HTMLElement>('.toll-panel');
+    if (panel && this.game) { panel.innerHTML = this.tollPanelHtml(this.game); this.barToll(); }
   }
 
   private readonly inventoryPanels = new InventoryPanels();
@@ -2702,7 +2718,13 @@ export class Hud {
       const stats = g.inventory.statsWithCopies(d.id, copies);
       return stats ? [{ copies, stats }] : [];
     });
-    return practiceDetailHtml(d, itemText(d), practiceTeaching(d), stacks, iconDataUrl, states);
+    return practiceDetailHtml(d, itemText(d), practiceTeaching(d), stacks, iconDataUrl, states, this.copyGains(g, d));
+  }
+
+  private copyGains(g: Game, d: ItemDef) {
+    const words = itemText(d);
+    return Array.from({ length: Math.max(0, g.inventory.copyCount(d.id) - 1) }, (_, i) =>
+      copyGain(d, words, i + 2, g.inventory.statsWithCopies(d.id, i + 1), g.inventory.statsWithCopies(d.id, i + 2)));
   }
 
   private chakraTree(g: Game, active: ReadonlySet<string>, discovered: Game['discoveredChakras']) {

@@ -97,6 +97,7 @@ type Any = any; // the tests reach the Game's private parts, as the other game t
 
 /** Wakes the boss room and lets its omen breach: the boss is in the room, as a fight begins. */
 function summonBoss(live: Any, room: Any) {
+  live.player.spawnAt(room.hx + 6.5, room.y0 + 1, room.hz + 3.5);
   live.enterBossRoom(room);
   const st = live.bossRooms.get(1);
   live.updateBossRoom(1, st, 2);
@@ -109,6 +110,7 @@ function summonBoss(live: Any, room: Any) {
 
 /** Walks the room in: the wake passes and the boss is met (friendly) or summoned (hostile). */
 function enterRoom(live: Any, room: Any) {
+  live.player.spawnAt(room.hx + 6.5, room.y0 + 1, room.hz + 3.5);
   live.enterBossRoom(room);
   const st = live.bossRooms.get(1);
   live.updateBossRoom(1, st, 2);
@@ -171,6 +173,28 @@ describe('The home of an allied boss (#1381)', () => {
     turnHostile(live, e);
     await run(15);
     expect(live.allyHome.state.share).toBe(0);
+  });
+
+  it('turns each lava pool of the room into water as the home reaches it, and leaves it water (#1469)', T, async () => {
+    const { live, room } = await world(memoryStore());
+    const { e } = summonBoss(live, room);
+    const w = live.dw, y = room.y0 - 1;
+    const pools = [[room.x0 + 1, room.z0 + 1], [room.x0 + room.w - 2, room.z0 + room.d - 2]];
+    for (const [x, z] of pools) { w.set(x, y, z, 0); w.setElem(x, y, z, 2, 8); }
+    const kinds = () => pools.map(([x, z]) => w.elemAt(x, y, z) >> 6);
+    const run = async (steps: number) => { for (let i = 0; i < steps; i++) { live.updateAllyHome(0.1); await Promise.resolve(); await Promise.resolve(); } };
+    live.room = room.id;
+    await run(5);
+    expect(kinds()).toEqual([2, 2]);
+    persuade(live, e);
+    Object.assign(e.body, { x: pools[0][0] + 0.5, y: room.y0, z: pools[0][1] + 0.5 });
+    const order = new Set<string>();
+    await vi.waitFor(async () => { for (let i = 0; i < 60; i++) { await run(1); order.add(kinds().join()); } expect(live.allyHome.state.share).toBe(1); }, { timeout: 20000 });
+    expect([...order]).toEqual(['2,2', '1,2', '1,1']);
+    turnHostile(live, e);
+    await run(15);
+    expect(live.allyHome.state.share).toBe(0);
+    expect(kinds()).toEqual([1, 1]);
   });
 });
 

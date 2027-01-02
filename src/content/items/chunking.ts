@@ -11,6 +11,7 @@ export default defineItem({
   name: 'Connect the Dots',
   description: 'Bring unlikely ideas together; between them a new path can appear.',
   effect: 'Intentions split into two upon impact. Each keeps half of the strength and block-breaking power, and 60% of the speed. It lets you carry one more block.',
+  copyEffects: ['The pieces split in two once more when they hit.'],
   pools: { treasure: 1 },
   tags: ['brow', 'mind', 'intent'],
   color: pal('path.mind.glow'),

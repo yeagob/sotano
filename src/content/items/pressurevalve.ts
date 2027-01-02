@@ -7,6 +7,7 @@ export default defineItem({
   name: 'Let It Out in Time',
   description: 'Let it out with force if you need to.',
   effect: 'Gives 3 bombs. Bomb blast radius and power (damage or healing, by polarity) +50%.',
+  copyEffects: ['It gave you 3 more bombs.'],
   pools: { treasure: 1 },
   tags: ['heart', 'emotion', 'explosive', 'bomb'],
   color: pal('path.emotion.glow'),
