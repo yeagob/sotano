@@ -7,6 +7,8 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.7.8 · 2027-01-02](#078--2027-01-02)
+- [0.7.7 · 2027-01-02](#077--2027-01-02)
 - [0.7.6.f1 · 2027-01-01](#076f1--2027-01-01)
 - [0.7.6 · 2026-12-31](#076--2026-12-31)
 - [0.7.5 · 2026-12-31](#075--2026-12-31)
@@ -86,6 +88,188 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.7.8 · 2027-01-02
+
+### #1506 — Share a direct link to Sanctuary
+
+- Open the existing Sanctuary immediately in a valid new game, skipping the dream, through `?meditation=1`; choose the usual meditation or quick reward, then resume normal gameplay.
+- Existing runs are protected by the same replacement confirmation. The opened chest and its reward are checkpointed together; secret meditation unlocks and ordinary gameplay are unchanged.
+
+#### Deployment notes
+
+No deployment action required. The link accepts the existing language parameter; no generation or save format change.
+
+### #1500 — Make friendship and positive intentions part of the public description
+
+- Documented Undertale as a strong inspiration and the design goal of gaining greater strength through friendship and positive intentions, with consistent English and Spanish press and search descriptions.
+
+#### Deployment notes
+
+No deployment action required.
+
+## 0.7.7 · 2027-01-02
+
+### #1484 — Lucid Dream no longer leaves you in lava or under water
+
+- **Safe end of the flight (src/game/phase.ts)**: when Lucid Dream ends inside a block, in lava or under water, it takes you to the nearest free spot that is neither under water nor under lava.
+
+Issue: https://github.com/yeagob/sotano/issues/1484
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1483 — The second copy of Receiving Insight shows
+
+- **Receiving Insight (src/render/insight.ts)**: with two copies, every ray is thicker, lasts longer and forks into smaller rays. A bomb with nobody near lights six rays instead of four. Damage and healing do not change.
+
+Issue: https://github.com/yeagob/sotano/issues/1483
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1482 — Practices say what each copy gives
+
+- **Practice detail (src/game/practice-card.ts, src/game/hud.ts)**: with two or more copies of a practice, the inventory shows what it does on its own and a new paragraph for each extra copy with what that copy adds.
+- **Pickup card (src/game/practice-card.ts)**: taking another copy shows what that copy adds.
+- **Chain of Favors (src/content/items/habitstack.ts)**: its text now gives the 3×3 square of the first copy; the second copy's paragraph gives the 5×5.
+
+Issue: https://github.com/yeagob/sotano/issues/1482
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1481 — Creatures of other floors wait for you
+
+- **Other floors (src/entities/enemies.ts, src/game/game.ts)**: only the creatures of the floor you are on move, fight and take damage. Those of any other floor stay frozen, with their waves, until you come back, even when you are close to the ceiling of the floor below.
+- **Notices (src/game/game.ts)**: an ally on another floor no longer turns hostile, and no notice comes from there.
+
+Issue: https://github.com/yeagob/sotano/issues/1481
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1480 — The Shadow is a true clone of the player
+
+- **Every statistic copied (src/clone/)**: on floor 9, the Shadow takes the player's health, statistics, practices, synergies, weapon, bombs and the blocks in hand, and runs them through the same code as the player.
+- **The same defences**: it has the player's invulnerability after a hit, dash and shields, and its health is now equal to the player's instead of double.
+- **Cubes and objects**: it picks up, throws and kicks cubes, kicks lit bombs back, and takes hearts, bombs and keys from the floor.
+- **A new mind (src/clone/brain.ts)**: it aims with lead and a human error, dodges shots by stepping aside, jumping, ducking or dashing, looks for hearts when it is hurt, avoids lava, drops and bombs, and finds its way around cover.
+- **Unchanged**: its summons, the ending of standing still beside it, and the Shadow on the player's side.
+
+#### Deployment notes
+
+No deployment action required. Saves and world generation do not change.
+
+### #1479 — One clear window for every toll
+
+- **Scroll bar (src/game/scroll-bar.ts)**: the toll shows a wide gold scroll bar when the list or the text does not fit, on desktop and on phones. It can be dragged.
+- **Toll of things (src/game/hud.ts, src/game/interface.css)**: giving blocks, parts, keys, bombs or hearts uses the same window as giving practices. The message, what you have chosen and both buttons are always in view.
+
+Issue: https://github.com/yeagob/sotano/issues/1479
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1475 — A cleared room opens all its doors
+
+- **Doors (src/game/game.ts)**: in a room with nothing left to fight, every door opens, even the one shared with a room whose fight is unfinished. That fight shuts its doors again when you go back in. Locked doors still need their key.
+- **Strays (src/game/game.ts)**: a projection left in the room next door comes back to its own room when you are shut in there, so a room never stays shut with nobody in it.
+
+Issue: https://github.com/yeagob/sotano/issues/1475
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1471 — Receiving Insight stacks at most twice
+
+- **Receiving Insight (src/content/items/boltfromtheblue.ts)**: you can hold at most two copies. With two, it stops appearing until you lose one.
+- A run in progress with more than two copies keeps two when it continues.
+
+Issue: https://github.com/yeagob/sotano/issues/1471
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1470 — The toll says what each practice does
+
+- **Practice toll (src/game/hud.ts, src/game/interface.css)**: when the way down asks for practices, a paragraph shows what the last selected practice does, so you can read it before giving it away.
+
+Issue: https://github.com/yeagob/sotano/issues/1470
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1469 — The lava of an allied boss's room turns into water
+
+- **Calm pools (src/world/calm-lava.ts)**: when the room of an allied boss becomes a home, each lava pool in it turns into water as the home reaches it. It stays water.
+
+- **No blink while it unfolds (src/render/ally-home.ts)**: the wall torches now go out sooner as the home spreads, so the room no longer darkens for a moment.
+
+Issue: https://github.com/yeagob/sotano/issues/1469
+
+#### Deployment notes
+
+No generation or save-format change. No deployment action required.
+
+### #1466 — The Speed stat shows a sneaker
+
+- **Speed icon (src/game/stat-glyphs.ts)**: the Speed stat now shows a sneaker wherever its icon appears.
+- The book was changed.
+
+Issue: https://github.com/yeagob/sotano/issues/1466
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1465 — Ten allies follow you at most
+
+- **Allies (src/enemies/retinue.ts, src/entities/enemies.ts)**: at most ten allies follow you. The first three you make on a floor always do; the other places go to the strongest ones of that floor, by health and tier damage. The rest stay in their rooms, and the strongest of them comes back to you when you lose a follower.
+- **Wide allies (src/entities/enemies.ts)**: one as wide as the Tribunal no longer stays out because the others fill the entrance of a small room. It comes in after 8 seconds at the latest.
+
+Issue: https://github.com/yeagob/sotano/issues/1465
+
+#### Deployment notes
+
+No generation or save-version change. Saved runs gain an optional order for each ally; older runs keep loading and take the order of their saved list. No deployment action required.
+
+### #1460 — Jump closes the information panels
+
+- **Input (src/game/game.ts)**: the wall panel reader and the information cards also close with jump: Space on the keyboard, A on the gamepad. That press does not make the player jump.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1459 — Presences answer again to a positive intention
+
+- **The Boundary (src/game/game.ts)**: after "not now", a positive intention opens its meditation again, with no need to leave and come back.
+- **Every Presence (src/game/game.ts)**: a positive intention restarts the interaction, also with the Presences in their homes.
+
+Issue: https://github.com/yeagob/sotano/issues/1459
+
+#### Deployment notes
+
+No deployment action required.
+
+### #1457 — See how many times you have completed each meditation
+
+- **Progress of each meditation (src/game/meditation-view.ts)**: in the Sanctuary, each meditation's light grows with every time you complete it, and a ring of three arcs fills, one arc per time, up to three.
+
+Issue: https://github.com/yeagob/sotano/issues/1457
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.7.6.f1 · 2027-01-01
 
