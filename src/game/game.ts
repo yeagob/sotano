@@ -4168,8 +4168,8 @@ export class Game {
       spawnPickup: (kind, x, y, z) => { this.ejectReward(this.pickups.add(kind, x, y, z, this.room, null, 0.3), 3.2, 4); },
       revisitClearedRoom: room => this.revisitClearedRoom(room),
       pulse: (x, y, z, r, d, k, c, src, wave) => this.withEgoBlocks(()=>this.pulse(x,y,z,r,d,k,c,src,wave)),
-      arc: (x, y, z, to, d, src, pol) => this.arc(x, y, z, to, d, src, pol),
-      insightFan: (x, y, z, r, polarity) => this.insightFan(x, y, z, r, polarity),
+      arc: (x, y, z, to, d, src, pol, branched) => this.arc(x, y, z, to, d, src, pol, branched),
+      insightFan: (x, y, z, r, polarity, branched) => this.insightFan(x, y, z, r, polarity, branched),
       nearestProjection: (x, y, z, r, except, allies) => this.withEgoBlocks(()=>this.nearestProjection(x,y,z,r,except,allies)),
       actorAt: id => { const a = this.egoEnemies?.get(id)??this.actors.get(id); return a ? { x: a.body.x, y: a.body.y + a.body.h / 2, z: a.body.z } : null; },
       shove: (id, dx, dz, s) => this.shove(id, dx, dz, s),
@@ -7297,31 +7297,31 @@ export class Game {
     }
   }
 
-  private insightFan(x: number, y: number, z: number, radius: number, polarity: Polarity) {
+  private insightFan(x: number, y: number, z: number, radius: number, polarity: Polarity, branched = false) {
     // A love blast already queued its own light. Only add the red, practice-specific
     // counterpart, under the same eight-entry cap and graphics toggle.
     if (polarity === 'negative' && this.lightBursts.length < 8) {
       this.lightBursts.push({ x, y, z, r: radius + BURST_SPILL, at: this.time, color: insightColor(polarity) });
     }
-    const reach = Math.min(radius + 3, 5);
-    for (let i = 0; i < 4; i++) {
-      const angle = Math.PI * (0.125 + i * 0.5);
-      insightRay(this.particles, x, y, z, x + Math.cos(angle) * reach, y + 1.1, z + Math.sin(angle) * reach, polarity);
+    const reach = Math.min(radius + 3, 5), rays = branched ? 6 : 4;
+    for (let i = 0; i < rays; i++) {
+      const angle = Math.PI * (0.125 + i * 2 / rays);
+      insightRay(this.particles, x, y, z, x + Math.cos(angle) * reach, y + 1.1, z + Math.sin(angle) * reach, polarity, branched);
     }
     spatial.cue('bolt', x, y, z);
   }
 
-  private arc(x: number, y: number, z: number, to: number, damage: number, source: string, polarity: Polarity) {
+  private arc(x: number, y: number, z: number, to: number, damage: number, source: string, polarity: Polarity, branched = false) {
     const t = this.enemies.get(to);
     if (!t) return;
-    if (source === 'boltfromtheblue' || source === 'rapport') this.insightBolt(x, y, z, t.body, polarity);
+    if (source === 'boltfromtheblue' || source === 'rapport') this.insightBolt(x, y, z, t.body, polarity, branched);
     else this.bolt(x, y, z, t.body);
     const dx = t.body.x - x, dz = t.body.z - z, l = Math.hypot(dx, dz) || 1;
     this.intentTouch(to, damage, dx / l, dz / l, 'item', source, polarity, false);
   }
 
-  private insightBolt(x: number, y: number, z: number, b: Body, polarity: Polarity) {
-    insightRay(this.particles, x, y, z, b.x, b.y + b.h / 2, b.z, polarity);
+  private insightBolt(x: number, y: number, z: number, b: Body, polarity: Polarity, branched = false) {
+    insightRay(this.particles, x, y, z, b.x, b.y + b.h / 2, b.z, polarity, branched);
     spatial.cue('bolt', b.x, b.y + b.h / 2, b.z);
   }
 

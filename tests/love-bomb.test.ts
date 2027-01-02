@@ -4,6 +4,7 @@
 // holds only what they read; the loose cubes are the real DebrisSystem and the blasts the real BlastQueue. The
 // world is a small in-memory stand-in: the ground (every cell below y 0) never breaks.
 
+import { insightRay } from '../src/render/insight';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { BlastQueue } from '../src/combat/blasts';
@@ -269,6 +270,25 @@ describe('Receiving Insight, through the real Game blast and intention routes', 
     for (let i = 0; i < 10; i++) g.insightFan(10, 1, 10, 2.6, 'negative');
     expect(g.lightBursts).toHaveLength(8);
     expect([ally.hp, hostile.hp]).toEqual([8, 20]);
+  });
+});
+
+describe('Receiving Insight: the second copy shows in the rays', () => {
+  const draw = (branched: boolean) => {
+    const mote = vi.fn();
+    insightRay({ mote }, 10, 1, 10, 14, 1.6, 10, 'negative', branched);
+    return mote.mock.calls.map(c => c[0]);
+  };
+
+  it('forks each ray into smaller rays, thicker and longer lived than one copy', () => {
+    const one = draw(false), two = draw(true);
+    expect(one).toHaveLength(7);
+    expect(two).toHaveLength(23);
+    expect(two[0].size).toBeGreaterThan(one[0].size);
+    expect(two[0].life).toBeGreaterThan(one[0].life);
+    expect(new Set(two.map(m => m.color))).toEqual(new Set([one[0].color]));
+    for (const m of two) for (const v of [m.x, m.y, m.z, m.len]) expect(Number.isFinite(v)).toBe(true);
+    expect(two).toEqual(draw(true));
   });
 });
 
