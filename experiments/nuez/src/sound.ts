@@ -231,12 +231,14 @@ export class Sound {
 export async function replay(calls: readonly Call[], clips: ReadonlyMap<string, AudioBuffer>, seconds: number) {
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * 44100), 44100), sound = new Sound(ctx, clips);
   let i = 0;
-  for (let t = 0; t < seconds; t += 0.1) {
-    while (i < calls.length && calls[i]!.at <= t) {
+  const feed = (t: number) => {
+    while (i < calls.length && calls[i]!.at < t + 0.1) {
       const c = calls[i++]!;
-      (sound as unknown as Record<string, (at: number, ...a: unknown[]) => void>)[c.name]!(c.at, ...c.args);
+      (sound as unknown as Record<string, (at: number, ...a: unknown[]) => void>)[c.name]!(Math.max(c.at, t), ...c.args);
     }
     sound.advance(t);
-  }
+  };
+  feed(0);
+  for (let t = 0.1; t < seconds - 0.1; t += 0.1) void ctx.suspend(t).then(() => { feed(t); void ctx.resume(); });
   return ctx.startRendering();
 }
