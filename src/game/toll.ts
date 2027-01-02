@@ -78,7 +78,7 @@ export function splitHeartPicks(ids: Iterable<string>): { base: number[]; bonus:
  * layout (a phone), its first section and its summary list (a landscape phone). The window rebuilds its markup on
  * every choice, so each scroll offset is taken before the rebuild and put back after it.
  */
-export const TOLL_SCROLLERS = ['.card', '.offering-layout', '.offering-layout > section:first-child', '.offering-summary ul'] as const;
+export const TOLL_SCROLLERS = ['.card', '.offering-layout', '.offering-layout > section:first-child', '.offering-summary ul', '.toll-panel'] as const;
 
 /** A part of a window that has a scroll offset, as a DOM element is seen by the toll. */
 export interface TollScroller { scrollTop: number }

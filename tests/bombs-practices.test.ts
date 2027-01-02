@@ -10,7 +10,7 @@ import { DebrisSystem } from '../src/physics/debris';
 import { carriedPlain, carriedFrom } from '../src/game/run-carried';
 import type { GameEvents } from '../src/game/events';
 import { PART_BY_ID } from '../src/content/parts';
-import { duplicateChoices } from '../src/items/pool';
+import { choiceOffers, duplicateChoices, duplicatePractice, gainChosen, ItemPools } from '../src/items/pool';
 import { SYNERGIES } from '../src/content/synergies';
 import { MAT, AIR, mat } from '../src/content/materials';
 import { Rng } from '../src/core/rng';
@@ -41,7 +41,7 @@ beforeAll(async () => {
 
 interface Proj { id: number; x: number; y: number; z: number }
 interface Calls {
-  shield: unknown[][]; igniteArea: unknown[][]; igniteFireRing: unknown[][]; pulse: unknown[][]; arc: { to: number; d: number; src: string; pol: string }[];
+  shield: unknown[][]; igniteArea: unknown[][]; igniteFireRing: unknown[][]; pulse: unknown[][]; arc: { to: number; d: number; src: string; pol: string; branched?: boolean }[];
   spawn: unknown[][]; collect: unknown[][]; explode: unknown[][]; nearest: number[]; fan: unknown[][];
 }
 
@@ -71,7 +71,7 @@ function host(projections: Proj[] = [], bus = createBus()) {
     counts: () => ({ keys: 0, bombs: 0, hp: 24, maxHp: 24 }),
     spawnPickup: (kind, x, y, z) => { calls.spawn.push([kind, x, y, z]); },
     pulse: (...a) => { calls.pulse.push(a); },
-    arc: (_x, _y, _z, to, d, src, pol) => { calls.arc.push({ to, d, src, pol }); },
+    arc: (_x, _y, _z, to, d, src, pol, branched) => { calls.arc.push({ to, d, src, pol, branched }); },
     insightFan: (...args) => { calls.fan.push(args); },
     nearestProjection: (x, y, z, r, except) => {
       calls.nearest.push(r);
@@ -203,25 +203,49 @@ describe('Bolt from the Blue: lightning to up to four projections', () => {
     expect(h.calls.fan).toHaveLength(1);
   });
 
-  it.each([1, 2, 3])('scales one volley for %i copies without hitting a target twice', copies => {
+  it.each([1, 2])('scales one volley for %i copies without hitting a target twice', copies => {
     for (const polarity of ['positive', 'negative'] as const) {
       const h = host(Array.from({ length: 10 }, (_, id) => ({ id, x: 11 + id * 0.4, y: 2, z: 10.5 })));
       for (let i = 0; i < copies; i++) h.inv.gain('boltfromtheblue');
       explodeOnBus(h.bus, blast({ polarity }));
       expect(h.calls.arc.map(a => a.to)).toEqual(Array.from({ length: 4 + 2 * (copies - 1) }, (_, i) => i));
-      expect(h.calls.arc.every(a => a.d === 6 + 2 * (copies - 1) && a.pol === polarity)).toBe(true);
+      expect(h.calls.arc.every(a => a.d === 6 + 2 * (copies - 1) && a.pol === polarity && a.branched === (copies > 1))).toBe(true);
       expect(h.calls.fan).toHaveLength(0);
     }
   });
 
-  it('extra copies do not multiply the four-ray display without targets', () => {
+  it('leaves the pool at two copies and comes back when one is lost', () => {
+    const { inv } = host(), pools = new ItemPools(ITEMS);
+    const def = ITEM_BY_ID.get('boltfromtheblue')!;
+    expect(gainChosen(inv, pools, def.id)).not.toBeNull();
+    expect(pools.isTaken(def.id)).toBe(false);
+    expect(gainChosen(inv, pools, def.id)).not.toBeNull();
+    expect(pools.isTaken(def.id)).toBe(true);
+    expect(inv.gain(def.id)).toBeNull();
+    expect(choiceOffers(ITEMS, inv, pools)).not.toContain(def.id);
+    expect(duplicateChoices(inv)).not.toContain(def.id);
+    expect(duplicatePractice(inv, def.id)).toBeNull();
+    for (let s = 0; s < 1500; s++) {
+      const full = new ItemPools(ITEMS);
+      full.reconcileHeld(inv.items.map(i => i.def));
+      const favour = { held: ['pressurevalve', 'controlledburn', def.id], luck: 30, rng: new Rng(s + 90000) };
+      expect(full.drawRuntime('treasure', new Rng(s), undefined, favour)).not.toBe(def.id);
+    }
+    inv.restore([def.id, def.id, def.id]);
+    expect(inv.copyCount(def.id)).toBe(2);
+    inv.lose(def.id);
+    pools.syncCopyCapacity(def, inv.copyCount(def.id));
+    expect(pools.isTaken(def.id)).toBe(false);
+  });
+
+  it('a second copy branches the display without targets', () => {
     const h = host();
     h.inv.gain('boltfromtheblue');
     h.inv.gain('boltfromtheblue');
     explodeOnBus(h.bus, blast({ polarity: 'positive' }));
     expect(h.calls.arc).toEqual([]);
     expect(h.calls.fan).toHaveLength(1);
-    expect(h.calls.fan[0]![4]).toBe('positive');
+    expect(h.calls.fan[0]!.slice(4)).toEqual(['positive', true]);
   });
 
   it('the arc takes the polarity of the blast: a love explosion arcs positive', () => {

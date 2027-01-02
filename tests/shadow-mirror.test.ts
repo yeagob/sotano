@@ -3,14 +3,13 @@ import { BASE_STATS, computeStats, type StatMod } from '../src/core/stats';
 import { BOSSES, bossLife, bossSpawnLife } from '../src/content/bosses';
 import { RunRandom } from '../src/core/rng';
 import {
-  LIFE_PER_POINT, LIFE_SCALE, MIRROR_RULES, POINTS_PER_DAMAGE, mirrorOf, shadowLife,
+  LIFE_SCALE, MIRROR_RULES, POINTS_PER_DAMAGE, mirrorOf, shadowLife,
 } from '../src/content/bosses/mirror';
 import { STILLNESS_TAG, shadowState } from '../src/content/bosses/shadow';
 import { MAT } from '../src/content/materials';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb } from '../src/game/bomb';
 import { DebrisSystem } from '../src/physics/debris';
 import { ITEMS, ITEM_BY_ID } from '../src/content/items';
-import { HEART } from '../src/entities/actors';
 import type { Strike } from '../src/enemies/attacks';
 import type { Enemy, EnemyCtx } from '../src/enemies/types';
 
@@ -122,17 +121,16 @@ describe('the Shadow: every practice is classified', () => {
 
 describe('the Shadow: its life is your health at entry', () => {
   const rr = new RunRandom(1);
-  it('its starting life is your health at entry, converted and doubled, for two different healths', () => {
-    expect(LIFE_SCALE).toBe(2);
+  it('its starting life is your health at entry, point for point, for two different healths', () => {
+    expect(LIFE_SCALE).toBe(1);
     for (const points of [48, 24]) {
       const lifeNow = bossSpawnLife(SHADOW, 9, rr, points);
       expect(lifeNow).toBe(shadowLife(points));
-      // twice your hearts: a heart of yours (8 points) is 7 of its life, times LIFE_SCALE
-      expect(lifeNow / (HEART * LIFE_PER_POINT)).toBe(LIFE_SCALE * points / HEART);
+      expect(lifeNow).toBe(LIFE_SCALE * points);
     }
     expect(bossSpawnLife(SHADOW, 9, rr, 48)).not.toBe(bossSpawnLife(SHADOW, 9, rr, 24));
-    expect(shadowLife(48)).toBe(84);
-    expect(shadowLife(80)).toBe(140); // ten hearts
+    expect(shadowLife(48)).toBe(48);
+    expect(shadowLife(80)).toBe(80);
   });
 
   it('is exempt from the boss formula: any other boss keeps the life of its floor and seed (#315)', () => {
@@ -140,8 +138,8 @@ describe('the Shadow: its life is your health at entry', () => {
     for (const b of BOSSES.filter(x => x.id !== 'shadow')) expect(bossSpawnLife(b, 9, rr, 48), b.id).toBe(bossLife(9, rr, b.id));
   });
 
-  it('you need LIFE_SCALE times the hits it needs: your base shots to end it, its base strands to end you', () => {
-    for (const points of [48, 24, 72]) expect(shadowLife(points) / BASE_STATS.damage).toBeCloseTo(LIFE_SCALE * points / FALLBACK.shot.damage, 9);
+  it('you need the hits it needs: your base shots to end it, its same shots to end you', () => {
+    for (const points of [48, 24, 72]) expect(shadowLife(points) / BASE_STATS.damage).toBeCloseTo(LIFE_SCALE * points / BASE_STATS.damage, 9);
     expect(FALLBACK.shot.damage).toBeCloseTo(BASE_STATS.damage * POINTS_PER_DAMAGE, 9);
   });
 });

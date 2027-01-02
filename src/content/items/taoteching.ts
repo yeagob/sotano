@@ -6,6 +6,7 @@ export default defineItem({
   name: 'Tao Te Ching',
   description: 'The softest thing overcomes the hardest: intentions flow through five blocks of any kind.',
   effect: 'Intentions pass through up to 5 blocks of ANY tier (even obsidian), damaging every block they cross, and keep flying. Mining ×1.5.',
+  copyEffects: ['Your intentions pass through 5 more blocks.'],
   inspiredBy: 'Lao Tzu, Tao Te Ching (public domain)',
   pools: { treasure: 1, vault: 2 },
   tags: ['crown', 'mind', 'emotion', 'intent', 'mining'],

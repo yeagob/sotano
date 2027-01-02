@@ -1,6 +1,6 @@
 // Seven-by-seven, hand-pixelled silhouettes; each hex pair is one seven-bit row.
 // Render in inherited ink rather than an emoji font: the silhouette survives grayscale.
-import { BASE_STATS, fmtStat, statLabel, type StatName } from '../core/stats';
+import { BASE_STATS, fmtStat, STAT_LIMITS, statLabel, type StatName, type Stats } from '../core/stats';
 import { fmtNum, t } from '../i18n';
 import type { StatModSpec } from '../items/types';
 
@@ -13,7 +13,7 @@ export const STAT_PIXELS = {
   size: '631c2222221c63',        // expanding circumference
   luck: '14363608363614', // four leaves
   mining: '3c0e0b19102060',     // pick
-  moveSpeed: '0e0e18181f3f1e',   // forward-leaning boot
+  moveSpeed: '707068767f007f',
   jump: '081c2a0808083e',        // launch
   airJumps: '081c2a00081c2a',   // stacked upward chevrons
   wallSlide: '41095129110901',   // down a wall
@@ -112,3 +112,24 @@ export function formattedMod(m: StatModSpec): string {
 
 export const statModsHtml = (mods: readonly StatModSpec[], labels = false): string =>
   mods.map(m => `<span class="stat-chip" title="${escape(statLabel(m.stat))}">${statGlyph(m.stat)} ${labels ? `${escape(statLabel(m.stat))} ` : ''}${escape(formattedMod(m))}</span>`).join(' ');
+
+const RELATIVE = new Set<StatName>(['shotSpeed', 'range', 'gravity', 'size', 'moveSpeed', 'jump', 'kick', 'throw']);
+const ALL_STATS = 10;
+
+function copyModValue(m: StatModSpec): string {
+  if (m.layer === 'final') return t('unit.times', { n: fmtNum(m.value) });
+  if (m.layer === 'mul' || RELATIVE.has(m.stat)) return percentMod(m);
+  if (m.stat === 'crush') return t('unit.crushRate', { n: '+' + fmtNum(m.value) });
+  return formattedMod(m);
+}
+
+export function copyStatGains(mods: readonly StatModSpec[], before: Readonly<Stats> | null, after: Readonly<Stats> | null): string[] {
+  const shared = mods.find(m => m.layer === 'mul' && mods.filter(o => o.layer === 'mul' && o.value === m.value).length >= ALL_STATS);
+  const own = mods.filter(m => !SWITCHES.has(m.stat) || m.layer === 'final').filter(m => !shared || m.layer !== 'mul' || m.value !== shared.value);
+  const lines = own.map(m => {
+    const gain = `${statLabel(m.stat)} ${copyModValue(m)}`;
+    if (!before || !after || !STAT_LIMITS[m.stat].includes(after[m.stat])) return gain;
+    return statDiffers(before[m.stat], after[m.stat]) ? t('inv.copyReachesMax', { gain }) : t('inv.copyAtMax', { stat: statLabel(m.stat) });
+  });
+  return shared ? [`${t('inv.copyAllStats')} ${percentMod(shared)}`, ...lines] : lines;
+}

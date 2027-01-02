@@ -26,7 +26,7 @@ The Boundary keeps the centre chest of its vault. In the Roots' tutorial, the sa
 
 Out means the app fades, the world resumes and the Boundary answers:
 
-- **Not now** (the ✕ on Home, before any sitting is finished): nothing is given, the chest stays locked, the Boundary stays. It asks again once the player has stepped more than three blocks away and come back. A short notice says so. After a finished sitting, not now gives the earned reward instead (§3).
+- **Not now** (the ✕ on Home, before any sitting is finished): nothing is given, the chest stays locked, the Boundary stays. It asks again once the player has stepped more than three blocks away and come back, or at once when a positive intention reaches the Boundary. A short notice says so. After a finished sitting, not now gives the earned reward instead (§3).
 - **Fast** or **the better reward**: the chest opens, the practice is spat up from it, and the Boundary leaves the room.
 
 ## 3. Rewards
@@ -79,6 +79,21 @@ Three sittings appear only after the owner's unlock. They are extras, to meditat
 **Sound.** Each has its own music and cue entry (Mula bandha on the low earth texture with a held note during the hold; the Sufi circle on wind; the Breath of fire on the breath texture, a puff of air on each out-breath). **Voice:** their clips are not generated yet (`scripts/meditation-voice/generate.py`), so their lines are read and not spoken; the view skips the voice for a secret sitting until the clips exist.
 
 **What they still count for.** A finished secret sitting is a finished meditation: it earns the visit's better reward, its seconds count toward the hour of meditation (a total of all sitting), and it counts in the ego's journal as a meditation completed. It never counts toward any of the six meditation achievements.
+
+## 3b. The progress of each meditation (issue #1457)
+
+Each card of the library shows how many times its meditation has been completed, from none to three, on its orb of colours:
+
+| Completed | Orb | Ring around it |
+|---|---|---|
+| Never | Dim | Three faint arcs |
+| Once | A little brighter | One arc lit |
+| Twice | Nearly full light, with a faint halo | Two arcs lit |
+| Three times or more | Full light, with a halo | Three arcs lit |
+
+- It reads the counts the save already keeps for the meditation achievements (`AchievementKeeper.sittings`), for the six and for the secret three. Nothing new is stored, and it stays at three afterwards.
+- Like those achievements, it counts one sitting per visit: the first one finished. The library shows it at once when the player chooses another meditation in the same visit.
+- The count is also the orb's accessible name (`sanctuary.sittings`). Tests: `tests/meditation-progress.test.ts`.
 
 ## 4. The six meditations
 

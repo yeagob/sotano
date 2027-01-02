@@ -86,17 +86,11 @@
 #inventory .detail { margin-top: 14px; }
 #inventory table td { padding-block: 4px; }
 #starmap .legend li, #recipebook .page, #photos .tile { border-bottom: 1px solid var(--ui-edge); }
-#toll .card { width: min(810px, 100%); padding: clamp(16px, 3vw, 30px); border-left: 0; }
+#toll .card { width: min(850px, 100%); padding: clamp(16px, 3vw, 30px); border-left: 0; }
 #toll header { border-bottom: 1px solid var(--ui-edge); padding-bottom: 14px; margin-bottom: 14px; }
 #toll header > small { display: block; margin-bottom: 5px; }
 #toll h2 { font-size: 28px; }
 #toll .threshold { margin: 8px 0 0; font: italic 17px/1.4 Georgia, serif; color: var(--ui-text-2); }
-#toll .offering-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(215px, .85fr); gap: 20px; align-items: start; }
-#toll .offering-summary { background: var(--ui-line); border-top: 2px solid var(--ui-text-2); padding: 12px 14px; }
-#toll .offering-summary h3 { margin: 0 0 6px; font: 20px/1.2 var(--ui-display); }
-#toll .offering-summary ul { list-style: none; padding: 0; margin: 8px 0; }
-#toll .offering-summary li { display: flex; align-items: center; gap: 7px; padding: 3px 0; }
-#toll .offering-summary img { width: 24px; height: 24px; object-fit: contain; }
 #toll .grid h3 { letter-spacing: 0; text-transform: none; }
 #toll .grid h3:first-child { margin-top: 0; }
 #toll .grid h3::before { content: none; }
@@ -104,6 +98,27 @@
 #toll .tile.go .lbl { display: block; }
 #toll .tile.go.off { opacity: .7; }
 #toll .tile.go[data-id="pay"]:not(.off) { background: var(--ui-text); color: var(--ui-line); box-shadow: none; }
+#toll .card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 46%); grid-template-rows: auto auto minmax(0, 1fr) auto auto; column-gap: 20px; height: min(680px, 88vh); overflow: hidden; }
+#toll .card > :is(header, .go-row, .hint) { grid-column: 1 / -1; }
+#toll .offering-layout { display: contents; }
+#toll .offering-layout > section:first-child { grid-area: 2 / 1 / 4 / 2; min-height: 0; padding-right: 16px; }
+#toll :is(.offering-layout > section:first-child, .toll-panel) { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+#toll :is(.offering-layout > section:first-child, .toll-panel)::-webkit-scrollbar { display: none; }
+#toll .offering-summary { grid-area: 2 / 2; display: flex; flex-flow: row wrap; align-items: center; gap: 4px 10px; min-height: 76px; padding: 8px 14px; background: var(--ui-line); border-top: 2px solid var(--ui-text-2); }
+#toll .offering-summary h3 { flex: 0 0 100%; margin: 0; font: 20px/1.2 var(--ui-display); }
+#toll .offering-summary ul { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+#toll .offering-summary li { display: flex; padding: 3px 0; }
+#toll .offering-summary li span { display: none; }
+#toll .offering-summary img { width: 24px; height: 24px; object-fit: contain; }
+#toll .toll-panel { grid-area: 3 / 2; margin-top: 10px; padding: 8px 26px 8px 14px; background: var(--ui-line); border-top: 2px solid var(--ui-gold); }
+#toll .toll-panel .does:not(.shown) { display: none; }
+#toll .toll-panel b { font: 20px/1.2 var(--ui-display); color: var(--ui-text); }
+#toll .toll-panel p { margin: 2px 0 0; font-size: 14px; line-height: 1.4; color: var(--ui-text-2); }
+#toll .toll-bar { visibility: hidden; justify-self: end; width: 12px; background: var(--ui-line); box-shadow: inset 0 0 0 1px var(--ui-edge); cursor: pointer; touch-action: none; }
+#toll .toll-bar.on { visibility: visible; }
+#toll .toll-bar.list { grid-area: 2 / 1 / 4 / 2; }
+#toll .toll-bar.text { grid-area: 3 / 2; margin-top: 12px; }
+#toll .toll-bar i { display: block; background: var(--ui-gold); border: 2px solid var(--ui-line); }
 #death .card { border-top: 2px solid var(--ui-edge); padding-inline: clamp(16px, 3vw, 36px); }
 #death h1 { font-family: var(--ui-display); font-weight: 400; letter-spacing: .02em; }
 #death .go, #banner .offer-actions button { min-height: 44px; }
@@ -144,11 +159,10 @@ body.dev-touch .prescience-markers { gap: 4px; }
 #rotate { padding: 34px; font: 28px/1.35 var(--ui-display); text-wrap: balance; }
 @media (max-width: 800px) {
   #inventory .cols { grid-template-columns: minmax(0, 1fr) minmax(170px, 30%); gap: 12px; }
-  #toll .offering-layout { gap: 12px; }
 }
 @media (max-width: 560px) {
   .section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #inventory .cols, #toll .offering-layout { grid-template-columns: 1fr; }
+  #inventory .cols { grid-template-columns: 1fr; }
   #overlay .menu-action { min-width: 0; flex: 1 1 120px; padding-inline: 10px; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
@@ -229,25 +243,20 @@ body.dev-touch .prescience-markers { gap: 4px; }
 @media (max-width: 900px) { #overlay #inventory .tile { width: 88px; } }
 /* Keep both decisions in reach even with a hand full of objects on a landscape phone. */
 @media (max-height: 540px), (max-width: 560px) {
-  #toll .card { display: flex; flex-direction: column; overflow: hidden; max-height: 94dvh; padding: 12px 16px; }
-  #toll .card > header { flex: none; margin-bottom: 6px; padding-bottom: 6px; }
+  #toll .card { column-gap: 12px; height: 94dvh; max-height: 94dvh; padding: 12px 16px; }
+  #toll .card > header { margin-bottom: 6px; padding-bottom: 6px; }
   #toll .threshold { margin-top: 3px; }
-  #toll .offering-layout { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-  #toll .go-row { flex: none; margin-top: 6px; padding-top: 4px; }
+  #toll .go-row { margin-top: 6px; padding-top: 4px; }
   #toll .tile.go { margin-top: 0; }
-  #toll .card > .hint { flex: none; margin-top: 3px; }
-}
-@media (max-height: 540px) and (min-width: 561px) {
-  #toll .offering-layout { display: flex; align-items: stretch; overflow: hidden; }
-  #toll .offering-layout > section:first-child {
-    flex: 1 1 0; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  }
-  #toll .offering-summary { flex: 0 1 46%; min-width: 245px; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 8px 10px; }
-  #toll .offering-summary h3 { margin-bottom: 3px; font-size: 17px; line-height: 1.15; white-space: nowrap; }
-  #toll .offering-summary .cost { flex: none; margin: 4px 0; font-size: 12px; line-height: 1.2; }
-  #toll .offering-summary ul { flex: 1 1 36px; min-height: 36px; overflow-y: auto; overscroll-behavior: contain; margin: 4px 0 0; }
-  #toll .offering-summary li { gap: 5px; padding: 1px 0; font-size: 13px; }
+  #toll .card > .hint { margin-top: 3px; }
+  #toll .offering-summary { flex-wrap: nowrap; min-height: 32px; padding: 4px 10px; }
+  #toll .offering-summary h3 { display: none; }
+  #toll .offering-summary li { padding: 1px 0; }
   #toll .offering-summary img { width: 18px; height: 18px; }
+  #toll .toll-panel { margin-top: 6px; padding: 6px 24px 6px 10px; }
+  #toll .toll-bar.text { margin-top: 8px; }
+  #toll .toll-panel b { font-size: 16px; }
+  #toll .toll-panel p { margin-top: 1px; font-size: 13px; line-height: 1.3; }
 }
 
 /* Save and load (issue #504): Continue leads the title while a run is saved; Play steps back beside it. */

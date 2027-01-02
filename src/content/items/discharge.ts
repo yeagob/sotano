@@ -20,6 +20,7 @@ export default defineItem({
   name: 'Attitude',
   description: 'Step strongly as you walk; your attitude transforms who you really are.',
   effect: 'Landing from about two blocks or higher sends a shockwave: 4.25 blocks of radius, 8 damage and a push that weakens with distance. Your landing lightly marks the block below; a first landing cannot break an intact block.',
+  copyEffects: ['The shockwave gains 25% of its base radius and 50% of its base push. Its damage stays the same.'],
   pools: { treasure: 1 },
   tags: ['root', 'body', 'electric'],
   color: pal('path.body.glow'),

@@ -137,7 +137,6 @@ const messages = {
   'achievements.locked': 'Not earned yet',
   'toll.offering': 'What you will leave behind',
   'toll.threshold': 'To go deeper, something you carry must stay here.',
-  'toll.offerEmpty': 'Choose what you are ready to leave.',
   'toll.noHealthCost': 'This offering does not reduce your current health.',
   'intro.play': 'Click to play',
   'intro.language': 'Language',
@@ -770,6 +769,7 @@ const messages = {
   'sanctuary.backLabel': 'Back',
   'sanctuary.cancelled': 'The chest stays closed. You can return when you are ready.',
   'sanctuary.library': 'Choose a meditation',
+  'sanctuary.sittings': 'Completed {n} of {total} times',
   'sanctuary.tier.1': 'Gentle',
   'sanctuary.tier.2': 'Deeper',
   'sanctuary.clock': '{m}:{s}',
@@ -1274,6 +1274,12 @@ const messages = {
   'inv.stats': 'Stats',
   'inv.noStats': 'Changes no stat.',
   'inv.withoutIt': 'Without it',
+  'inv.copyBase': 'On its own:',
+  'inv.copyNumber': 'Copy {n}:',
+  'inv.copyAllStats': 'All your stats',
+  'inv.copyAtMax': '{stat}: already at its maximum',
+  'inv.copyReachesMax': '{gain} (reaches the maximum)',
+  'inv.copyNothing': 'Changes nothing else in this practice. It counts toward opening its chakra.',
   'inv.copies': { one: '{n} copy', other: '{n} copies' },
 
   // ── practice teachings (issue #202): one phrase that carries the practice into everyday life, and how to live it.

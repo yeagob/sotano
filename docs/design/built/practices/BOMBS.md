@@ -41,9 +41,10 @@ Effects that could explode a bomb again (fire that reaches a loose bomb) run at 
 
 - **Meaning:** insight strikes all at once and lights everything around it. Inspired by the sudden flash of insight (the "aha" of Gestalt psychology).
 - **Chakra:** Crown. Body: mind. Tags: crown, mind, explosive, bomb, lightning. Quality 3. Pools: treasure 1.
-- **Effect:** one ray per distinct eligible projection, nearest first, within the real blast radius plus 3 blocks. Base: four targets, force 6. Every additional held copy adds two targets and two force per ray (6 × 8, 8 × 10, …). The deferred volley still runs just once per blast.
+- **Effect:** one ray per distinct eligible projection, nearest first, within the real blast radius plus 3 blocks. Base: four targets, force 6. A second copy adds two targets and two force per ray (6 × 8). At most two copies can be held: with two, it leaves every pool until one is lost. The deferred volley still runs just once per blast.
 - **Polarity:** the bomb carries its polarity even after switching hands. Red rays deal damage to hostiles; white rays advance conversion by the same force or heal a wounded allied projection by half that force, without exceeding its maximum. The direct love blast remains separate (+8 or +4 respectively).
-- **No targets:** four lateral rays and a brief light burst, even with multiple copies. No extra hit, healing, terrain effect or explosion. The strokes use the existing particle mesh and burst light budget.
+- **Second copy, seen:** every ray is thicker, lasts 0.55 s instead of 0.36 s and forks four times into smaller rays of its colour (`insightRay`). Only the look: targets, damage and healing come from the numbers above.
+- **No targets:** four lateral rays and a brief light burst; six branched rays with two copies. No extra hit, healing, terrain effect or explosion. The strokes use the existing particle mesh and burst light budget.
 
 **Icon:** the sun at the centre sends four lightning bolts along the cardinal directions.
 

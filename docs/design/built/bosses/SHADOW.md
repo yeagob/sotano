@@ -2,44 +2,52 @@
 
 # The Shadow
 
-Built, in part. Floor 9, the keystone of the frozen bottom. Code: `src/content/bosses/shadow.ts`, its mirror `src/content/bosses/mirror.ts`, its summons `src/content/bosses/summons.ts`.
+Built, in part. Floor 9, the keystone of the frozen bottom. Code: `src/content/bosses/shadow.ts`, the clone `src/clone/` (`clone.ts` its body and what it carries, `brain.ts` its choices, `api.ts` the practices' host, `input.ts` its controls), the ally's mirror `src/content/bosses/mirror.ts`, its summons `src/content/bosses/summons.ts`.
 
-The Shadow is the player's own silhouette in the room's negative: the same height, the same hands, a jumper. It is the player's equal (issue #339, the Mirror, "El Espejo"): it has the player's health, it carries the player's practices and bombs, and it fights as a player does, moving, jumping, dashing, shooting and bombing. It calls the friends the player made in the run, turned against them (issue #372). It has a second ending that is not a fight: the player stands still beside it.
+The Shadow is the player's own silhouette in the room's negative: the same height, the same hands, a jumper. It is a true clone of the player (issue #1480, after the Mirror of issue #339): it runs the player's own body, statistics, practices, weapons and hands, and fights like another player of the same strength. It calls the friends the player made in the run, turned against them (issue #372). It has a second ending that is not a fight: the player stands still beside it.
 
 - **Pattern:** everything you do not want to see in yourself. To be seen, and to come home.
 - **Path:** all paths.
-- **Health:** twice the player's health as it materialises, converted (see [Health](#health)). It is exempt from the boss health curve and the seeded life factor of the other bosses (#315), and it never takes a colour tier (#338).
+- **Health:** the player's health as it materialises, point for point (see [Health](#health)). It is exempt from the boss health curve and the seeded life factor of the other bosses (#315), and it never takes a colour tier (#338).
 
 ## Health
 
-The owner's rule: its life comes from the player's at entry, "a fight against someone as strong as you", and after the first playtest it is doubled (owner, 2026-11). As the Shadow materialises, a moment after the player enters, it takes the player's health in points (every heart and every layer over them), converts it, and doubles it (`LIFE_SCALE`, 2, one constant so it can change):
+The owner's rule: "a clone of ours, like a multiplayer fight against someone exactly as strong as you" (owner, 2027-01). As the Shadow materialises, a moment after the player enters, it takes the player's health in points (every heart and every layer over them): 24 points for three hearts. Nothing is converted: the same hit takes the same from both. `LIFE_SCALE` (`mirror.ts`, 1) is the one constant that changes it. It was 2 while the Shadow had no invulnerability and little evasion (owner playtest, 2026-11); with the player's own defences, equal health gives a duel of about half a minute to a minute with three hearts.
 
-- **One heart of the player (8 points) is 7 of its life, times two: 14.** Two of the player's base shots (3.5 each) take one of its hearts, as two of its base strands (4 points each) take one of the player's.
-- **Its hits are converted the other way.** Each point of the player's damage is 8/7 of a point on its side: the base 3.5 becomes its 4 (half a heart).
+**Invulnerability.** After a hit it cannot be hurt again for the player's own time (the `invuln` statistic, 1 second at the base), as the player. This counts for harm and for love. A beam stroke that lands keeps burning until it ends. Its dash and its air shield (when the practices give them) protect it as they protect the player, and the practices that answer, reduce or avoid a hit act for it.
 
-So, whatever the build, the player needs twice the comparable hits it needs: a player with six hearts and the base shot needs twenty-four hits to end it (84 of life), and it needs twelve strands to end the player. A player with ten hearts meets 140 of life. No practice changes its life when it appears (Systemic Constellation, which weakens every other projection, does not touch it). Its life is not the floor's curve (`bossHp`).
+No practice changes its life when it appears (Systemic Constellation, which weakens every other projection, does not touch it). Its life is not the floor's curve (`bossHp`).
 
 ## The fight
 
-There are no scripted phases and no fixed sequence. Each frame it scores every action it could take from the moment and takes the best one, if any scores high enough; otherwise it only moves. What it reads: how far the player is, its health and the player's (each as a share of its start), whether it was just hurt, the reach of its shot or weapon, its bombs and how strong they are, and every cooldown. Its choices are seeded, never random: the same build and the same moves give the same fight.
+**What it copies.** The first moment it acts, it takes a snapshot: every practice with its stacks and memory, every other modifier of the player's statistics, the blocks in the hands and the bombs. What the player gains later in the room changes nothing. From then on it has its own inventory, its own statistics sheet and its own event bus, so a practice's code runs for it exactly as it runs for the player, synergies included. `tests/shadow-clone.test.ts` compares its statistics and its weapon with the player's for every practice of the catalogue.
 
-**How it moves.** It keeps the distance its weapon wants (about half its shot's range, three and a half to eight blocks; close to the player with the blade; close enough to bomb while it carries bombs and is not losing), strafing round the player and turning every few seconds. When it is losing (its share of health 15% under the player's), it fights from two blocks farther away. It walks away from its own bomb until it goes off.
+**What it can do.** Everything goes through the same code as the player:
 
-**How it jumps and dashes.** Just hurt, it dashes sideways (with Irimi) or jumps. Close to the player it jumps, and with Irimi it dashes away when it is losing or toward the player when its blade is far out of reach. With air jumps (Triple Jump) it jumps again while falling. Some stretches of its strafing it hops.
+- **Body.** Walk, run, jump, jump again in the air, crouch and dash, each only if the player can, with the player's speeds, heights and cooldowns. Its dash strikes what it crosses.
+- **Shots.** The player's intentions: speed, fall, range, size, strands, homing, bounces and companions, at the player's fire rate. They are always cold and drawn in the attack red of every hurting shot (DECISIONS §7.2).
+- **Weapons.** The blade, the beam and the great cut are the player's, with the same reach, charge and damage. The beam's first touch counts three times, because the player's own invulnerability stops the ticks that follow.
+- **Bombs and missiles.** The player's bombs, with the player's fuse, radius and damage. With Dr. Launcher it launches them as missiles.
+- **Cubes.** It picks loose cubes up while its hands have room, throws them (the player's speed, arc and push) and kicks them, lit bombs included. Badly hurt, it may set one down as cover.
+- **Objects.** It takes red hearts (a heart heals it), bombs and keys from the floor of the room. When it falls, it drops the bombs and keys it took and did not spend.
 
-**How it attacks.**
+**How it thinks** (`brain.ts`). It perceives the player with the reaction time of a person (0.16 s), turns at a limited speed and aims with a small drifting error, leading the target and lifting the shot for its fall. Every few tenths of a second it weighs what to do: fight at the distance its weapon wants, look for the player, go for a heart when it is hurt, for bombs, keys or cubes near it, leave the reach of a bomb, or kick the bomb back. It chooses its steps among sixteen directions, avoiding walls, drops, fire, lava and bombs, and hops over blocks.
 
-- **Shots.** It fires as the player does: as often as the player's own fire interval allows, while it moves, toward where the player is (where the player will be, with Eye Contact). No tell, no volley and no pause between shots: the only limit is the player's fire rate (owner, 2026-11: the limit was removed after the first playtest). Each shot is the full fan of the player's strands, cold (negative polarity), drawn in the attack red of every hurting shot (DECISIONS §7.2). Its bolts fly slower than the player's (9 blocks a second at the base), so each one can still be seen and stepped aside from.
-- **Its first breath.** The first attack comes 1.5 seconds into the fight, so the player first sees it copy their step.
-- **Bombs.** It carries the bombs the player carried at entry and spends them. Close to the player it drops one at its feet, and it is exactly the player's bomb: the same cube, look and fuse (1.8 s), which rolls, can be kicked and is set off by other blasts. It goes off as the player's does, with the player's bomb radius and block damage, and a heart to every actor in it, the Shadow included (owner, 2026-11: its bombs are ours). Its bomb upgrades add to the blast as they are mirrored (Controlled Burn +4 points, Bolt from the Blue +6). It never drops a white bomb: it is cold. Bigger bombs (Pressure Valve) make it reach for them sooner.
-- **Missiles.** With Dr. Launcher, from five to twenty-four blocks away it lobs one of its bombs at the player: the landing is marked while it flies, and it bursts there.
-- **Weapons.** See [The mirror](#the-mirror).
+**How it dodges.** It judges each shot, missile or flying cube that would pass close once, and answers about six in ten: it steps aside, jumps a low one, ducks a high one or dashes. It dashes too to close or open the distance and to leave a blast.
+
+**Its first breath.** The first attack comes 1.5 seconds into the fight.
+
+**If it falls out of the room** (a bomb can open the floor), it returns to the nearest free tile in under a second, at least four blocks from the player.
+
+Its choices are seeded (`rng.fork('clone', …)`): the same run and the same moves give the same fight.
+
+**Not copied.** The grapple hook, potions, the change of polarity, and what has no meaning in a duel: stopped time, teleports, checkpoints, map, loot and the repair of blocks.
 
 **The other ending.** Once its health falls to a third, a toast says how its other ending is reached ("It stops fighting: stand still beside it for three seconds"). From then on, whenever the player stands still (under 0.2 blocks a second), it stops attacking and walks slowly (under a block a second) to two blocks from the player. If the player stays within 2.5 blocks of it, still, for three seconds in a row, it is defeated. Moving again resets the count, and it fights again. The stillness ending counts as turning it to your side: the achievement "Coming Home" (`boss.shadow.converted`).
 
-Its contact hurts too (a heart).
+Its touch does not hurt, as the player's does not.
 
-**Friendly fire.** Its bolts and its strokes are intentions, cold, and they meet the player's allies as they meet the player: a bolt stops on the first ally in its way, and a bolt or a stroke that reaches an ally turns it hostile at once and harms it (its bar goes back to the middle and drains by the hit). Its touch and its bombs harm an ally as any harm does, turning it only if they would bring it to zero. The rule is the game's, not the Shadow's alone: [Friendly fire](../encounters/POLARITY.md#friendly-fire-issue-372).
+**Friendly fire.** Its bolts and its strokes are intentions, cold, and they meet the player's allies as they meet the player: a bolt stops on the first ally in its way, and a bolt or a stroke that reaches an ally turns it hostile at once and harms it (its bar goes back to the middle and drains by the hit). Its cubes and its bombs harm an ally as any harm does, turning it only if they would bring it to zero. The rule is the game's, not the Shadow's alone: [Friendly fire](../encounters/POLARITY.md#friendly-fire-issue-372).
 
 ## Its summons
 
@@ -54,6 +62,8 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 - **After it.** Its summons outlive it: they stay, hostile, until they are released or turned. The room opens with its defeat as before.
 
 ## The mirror
+
+The Shadow **on the player's side** (converted, or met as a friend) does not fight as a clone: it keeps the simpler mirror below, and so do the tests that use a stand-in for the game. If it turns hostile again, it makes a new clone.
 
 **The snapshot.** The first moment the Shadow acts, it looks at the practices and the bombs the player holds and keeps them for the whole fight. A practice or a bomb picked up later, in the same room, changes nothing. Each practice is **copied** (the same effect with the same numbers, on its shot, its bombs or its body), **adapted** (translated to a verb a boss has) or **skipped** (it has no meaning in a fight). Synergies and states of being count only between the practices it mirrors: a skipped practice adds to no state. Each held copy adds its own stats, as in the inventory (a second Triple Jump adds one more air jump). There is no cap beyond the player's own power: equality is the point. Harmful practices are copied too: the mirror carries the player's burdens.
 
@@ -76,7 +86,7 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 - **Beam** (Remember Breathing): it replaces the shot. A line 12 blocks long toward the player, charged as the player's beam (2.7 ÷ fire rate seconds), never under 0.8 s, live for one second; three strands' damage; then it may charge again.
 - **Great cut** (both, the synergy One Clear Cut): it replaces the shot. A ring grows from its feet to about six blocks, low enough to jump, after 1.4 s of warning; four strands' damage, as the player's; then it may cut again.
 
-**The fallback.** A player with no practices meets the base mirror: single strands of 4 points at the player's base fire interval (2.7 shots a second), 9 blocks a second, on the move; its own speed, a jump of 1.25 blocks, its orbit, and as many bombs as the player carries. With three hearts it has 42 of life.
+**The fallback.** A player with no practices meets the base mirror: single strands of 4 points at the player's base fire interval (2.7 shots a second), 9 blocks a second, on the move; its own speed, a jump of 1.25 blocks, its orbit, and as many bombs as the player carries. 
 
 **Skipped, the documented list.** These have no meaning in a fight, or would act on the player rather than through the Shadow: meals and potions (the nourish practices that grow when you eat or drink), crafting and the recipe book, miracles that are neither a shot nor a movement (stopped time, walking through walls, turning lava), luck, keys and rewards (of rooms, chests and blasts) and pulling pickups, heart containers, invulnerability and answers to contact or blasts (the hearts are already in the player's health at entry, which is its life), healing and the checkpoint, blocks and mining, carrying, kicking and throwing, fire and lava underfoot, shots through blocks, crouching, shot behaviours a bolt cannot carry (bounces off blocks, intentions in flight), effects on other projections, and effects that would take the player's body out of their control.
 
@@ -182,7 +192,7 @@ A new practice without a row in the code's table fails `tests/shadow-mirror.test
 
 ## Evasion
 
-An orbit: you cannot shoot your own shadow while it stands. Shot while it stands still (rare: it strafes as it fires), it slides around the player for 0.35 seconds after a 0.25-second tell, keeping its distance, so standing still beside it can still end the fight; then it keeps strafing the way the slide took it. Cooldown 2 seconds (with a mirrored Irimi: 4.5 blocks in 0.25 seconds, cooldown 1.2). It does not answer the dodge with an attack, and it never repositions on its own. See [Fight flow](FIGHT-FLOW.md#evasion).
+Hostile, it dodges as [the fight](#the-fight) says. On the player's side it keeps the orbit of the mirror: shot while it stands still, it slides around for 0.35 seconds after a 0.25-second tell, keeping its distance, then keeps strafing that way. Cooldown 2 seconds (with a mirrored Irimi: 4.5 blocks in 0.25 seconds, cooldown 1.2). See [Fight flow](FIGHT-FLOW.md#evasion).
 
 ## Toasts
 

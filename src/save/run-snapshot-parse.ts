@@ -216,6 +216,7 @@ function projections(x: unknown): ProjectionsPart {
       id: int(p.id, w), def: str(p.def, w), tier: oneOf(p.tier, w, ['black', 'yellow', 'red'] as const), faction: oneOf(p.faction, w, ['projection', 'neutral', 'self'] as const),
       room: int(p.room, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), yaw: num(p.yaw, w),
       hp: num(p.hp, w), maxHp: num(p.maxHp, w), scale: num(p.scale, w), tags: arr(p.tags, w, str),
+      ...(p.joined !== undefined ? { joined: u32(p.joined, `${w}.joined`) } : {}),
       ...(p.allyGifts !== undefined ? { allyGifts: parseAllyGifts(p.allyGifts, `${w}.allyGifts`) } : {}),
     };
   };

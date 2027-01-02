@@ -9,6 +9,7 @@ export default defineItem({
   name: 'Learning',
   description: 'Knowledge is information; wisdom is action.',
   effect: 'Cooking or brewing restores a quarter heart. You brew iced potions: timed effects last 60 seconds longer.',
+  copyEffects: ['Cooking or brewing restores another quarter heart. Timed effects of your potions last 30 seconds longer.'],
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'tables'],
   color: pal('path.mind.glow'),

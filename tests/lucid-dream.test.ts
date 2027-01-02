@@ -11,6 +11,11 @@ import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
 import { lucidExtension, RESCUE_RADIUS, rescueSpot } from '../src/game/phase';
 import { boxHits } from '../src/physics/voxel-collide';
+import { ENEMY_BUDGET } from '../src/content/enemies';
+import { ROOM_TEMPLATES } from '../src/content/rooms';
+import { EL_LAVA, EL_WATER, elemKind } from '../src/content/elements';
+import { RunRandom } from '../src/core/rng';
+import { carveFloor, createDungeonWorld, planDungeon } from '../src/world/floor';
 
 /** A seeded generator, so the random cases are the same every run. */
 function lcg(seed: number) {
@@ -101,5 +106,32 @@ describe('Lucid Dream is a three-second miracle that lets the body fly through e
     expect(at).toEqual({ x: 30.5, y: 5, z: 5.5 });
     expect(rescueSpot(solid, { x: 5.5, y: 5, z: 5.5 }, 0.3, 1.8, 10)).toBeNull();
     expect(RESCUE_RADIUS).toBeGreaterThanOrEqual(25);
+  });
+
+  it('the rescue skips free cells under liquid and cells that drop into it', () => {
+    const solid = (x: number, y: number, z: number) => y < 0 || (x < 10 && y < 4) || z !== 5 || x > 20;
+    const liquid = (x: number, y: number, z: number) => z === 5 && x >= 10 && x <= 14 && y >= 0 && y < 2;
+    const feet = { x: 9.5, y: 0, z: 5.5 };
+    const before = rescueSpot(solid, feet, 0.3, 1.8)!;
+    expect(liquid(Math.floor(before.x), before.y, 5)).toBe(true);
+    expect(rescueSpot(solid, feet, 0.3, 1.8, RESCUE_RADIUS, liquid)).toEqual({ x: 9.5, y: 4, z: 5.5 });
+    expect(rescueSpot(solid, feet, 0.3, 1.8, 2, liquid)).toBeNull();
+  });
+
+  it('on a real floor 9, a flight that ends under the rooms never leads into the lava sea', () => {
+    const rr = new RunRandom(7), dungeon = planDungeon(rr), w = createDungeonWorld(rr, dungeon);
+    const f = carveFloor(w, rr, 9, dungeon.plans[9]!, { templates: ROOM_TEMPLATES, pedestalItem: () => null, enemies: ENEMY_BUDGET });
+    const solid = (x: number, y: number, z: number) => !w.inside(x, y, z) || w.solid(x, y, z);
+    const liquid = (x: number, y: number, z: number) => [EL_WATER, EL_LAVA].includes(elemKind(w.elemAt(x, y, z)));
+    const wet = (at: { x: number; y: number; z: number } | null) => !at || [0, 1].some(d => liquid(Math.floor(at.x), at.y + d, Math.floor(at.z)));
+    let before = 0, after = 0;
+    for (const r of f.rooms) for (let x = r.x0; x < r.x0 + r.w; x += 3) for (let z = r.z0; z < r.z0 + r.d; z += 3) {
+      const feet = { x: x + 0.5, y: r.y0 - 3, z: z + 0.5 };
+      if (!boxHits(solid, feet.x, feet.y, feet.z, 0.3, 1.8)) continue;
+      if (wet(rescueSpot(solid, feet))) before++;
+      if (wet(rescueSpot(solid, feet, 0.3, 1.8, RESCUE_RADIUS, liquid))) after++;
+    }
+    expect(before).toBeGreaterThan(0);
+    expect(after).toBe(0);
   });
 });

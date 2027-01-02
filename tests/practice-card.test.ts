@@ -7,14 +7,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BINDING, PAD, TAP_SLOP } from '../src/input/bindings';
 import { Input } from '../src/input/input';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
-import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, practiceStatSteps, stopCounts } from '../src/game/practice-card';
+import { copyGain, practiceBannerHtml, practiceBannerMillis, practiceDetailHtml, practiceStatSteps, stopCounts } from '../src/game/practice-card';
 import { BASE_STATS, fmtStat, StatSheet, type StatName } from '../src/core/stats';
 import { ITEM_BY_ID, ITEMS } from '../src/content/items';
-import type { HostApi, ItemDef } from '../src/items/types';
+import { copyLimit, isStackable, type HostApi, type ItemDef } from '../src/items/types';
 import { Inventory } from '../src/items/inventory';
 import { EventBus } from '../src/core/events';
 import type { GameEvents } from '../src/game/events';
-import { setLocale } from '../src/i18n';
+import { setLocale, t } from '../src/i18n';
 import { itemText, practiceTeaching } from '../src/i18n/content';
 
 vi.mock('../src/render/icons', async importOriginal => ({
@@ -688,5 +688,60 @@ describe('the held copies on a practice card (#950)', () => {
       expect(row[0]).toContain(`<strong>${fmtStat(stat, from)}</strong>`);
       expect(row[0]).toContain(`<strong>${fmtStat(stat, to)}</strong>`);
     }
+  });
+});
+
+describe('what each held copy gives (#1482)', () => {
+  const gains = (id: string, n: number) => {
+    const def = ITEM_BY_ID.get(id)!;
+    const sheet = new StatSheet();
+    const inv = new Inventory(ITEM_BY_ID, [], sheet, () => new EventBus<GameEvents>(), () => ({ stats: () => sheet.all, heal() {}, collect() {}, playerFeet: () => ({ x: 0, y: 0, z: 0 }), setCheckpoint() {} }) as unknown as HostApi);
+    for (let i = 0; i < n; i++) inv.gain(id);
+    return Array.from({ length: n - 1 }, (_, i) => copyGain(def, itemText(def), i + 2, inv.statsWithCopies(id, i + 1), inv.statsWithCopies(id, i + 2)));
+  };
+  const texts = (id: string, n: number) => gains(id, n).map(g => g.text);
+
+  it('every stackable practice says what its next copies give, in both languages', () => {
+    for (const lang of ['en', 'es']) {
+      setLocale(lang);
+      for (const d of ITEMS.filter(isStackable)) {
+        for (const text of texts(d.id, Math.min(4, copyLimit(d)))) {
+          expect(text.trim(), d.id).not.toBe('');
+          expect(text, d.id).not.toMatch(/undefined|NaN|\{/);
+        }
+      }
+    }
+  });
+
+  it('only these practices gain nothing else from another copy', () => {
+    setLocale('en');
+    const none = ITEMS.filter(isStackable).filter(d => texts(d.id, 2)[0] === t('inv.copyNothing')).map(d => d.id).sort();
+    expect(none).toEqual(['arttherapy', 'drlauncher', 'kaizen', 'occamsrazor', 'prescience', 'rapport', 'ruleofthree', 'shield', 'thoughtstopping', 'walk-slow']);
+  });
+
+  it('joins the written paragraph with the stats the copy adds', () => {
+    setLocale('es');
+    expect(texts('boltfromtheblue', 2)).toEqual(['2 rayos más por bomba, y cada rayo gana 2 de fuerza.']);
+    expect(texts('stoic', 3)).toEqual(['Fuerza +2 · Excavación +2 · Tamaño +25 %.', 'Fuerza +2 · Excavación +2 · Tamaño +12,5 %.']);
+    expect(texts('forgiveness', 2)[0]).toContain('Todas tus estadísticas +7 %');
+    expect(texts('fartlek', 2)).toEqual(['Correr ×1,6.']);
+    expect(texts('chunking', 2)).toEqual(['Los trozos vuelven a dividirse en dos una vez más al impactar. Carga +1 bloque.']);
+  });
+
+  it('says when a stat reaches its maximum and when it was already there', () => {
+    setLocale('en');
+    expect(texts('stretch', 4)).toEqual(['Magnet reach +3 blocks.', 'Magnet reach +3 blocks (reaches the maximum).', 'Magnet reach: already at its maximum.']);
+  });
+
+  it('draws the base and one paragraph per extra copy in the inventory, and only the new one on pickup', () => {
+    setLocale('en');
+    const def = ITEM_BY_ID.get('mindset')!, words = itemText(def), all = gains('mindset', 3);
+    const detail = practiceDetailHtml(def, words, practiceTeaching(def), [], () => '', [], all);
+    expect(detail.match(/copy-gain/g)).toHaveLength(2);
+    expect(detail).toContain(`<b class="copy-n">On its own:</b> ${words.effect}`);
+    const banner = practiceBannerHtml(def, words, [], [], 'keyboard', all.slice(-1));
+    expect(banner.match(/copy-gain/g)).toHaveLength(1);
+    expect(banner).toContain('<b class="copy-n">Copy 3:</b> Jump +70%.');
+    expect(practiceBannerHtml(def, words, [], [], 'keyboard')).not.toContain('On its own');
   });
 });
