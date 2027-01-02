@@ -156,20 +156,12 @@ describe('the achievement: Turned to Light (sun.illumination)', () => {
     expect(k.acknowledgeFinale('sun.illumination')).toBeUndefined();
   });
 
-  it('claims a one-time awakening gift only on a successful grant and persists it across sessions', () => {
+  it('the shared awakening still earns the achievement without writing a legacy gift claim', () => {
     const store = memory(), record = loadMeta(store), k = new AchievementKeeper(record, store);
-    expect(k.claimAwakeningGift(() => true)).toBe(false);
     k.track('illumination', { friends: 7 }, 1);
-    expect(k.claimAwakeningGift(() => false)).toBe(false);
-    k.debugRun = true;
-    expect(k.claimAwakeningGift(() => true)).toBe(false);
-    k.debugRun = false;
-    const stale = new AchievementKeeper(loadMeta(store), store);
-    expect(k.claimAwakeningGift(() => true)).toBe(true);
-    expect(loadMeta(store).awakeningGiftClaimed).toBe(true);
-    expect(k.claimAwakeningGift(() => true)).toBe(false);
-    expect(stale.claimAwakeningGift(() => true)).toBe(false);
-    expect(new AchievementKeeper(loadMeta(store), store).claimAwakeningGift(() => true)).toBe(false);
+    expect(k.unlocked('sun.illumination')).toBe(true);
+    expect(loadMeta(store).awakeningGiftClaimed).toBeUndefined();
+    expect(k.acknowledgeFinale('sun.illumination')?.id).toBe('sun.illumination');
   });
 
   it('is never granted in the sandbox, and nothing is written', () => {

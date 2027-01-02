@@ -100,20 +100,6 @@ export class AchievementKeeper {
     return true;
   }
 
-  get awakeningGiftDue(): boolean {
-    if (!this.live || this.debugRun || this.record.readOnly || !this.unlocked(SUN_ARRIVAL_ACHIEVEMENT) || this.record.awakeningGiftClaimed) return false;
-    const stored = loadMeta(this.store);
-    if (stored.readOnly || stored.awakeningGiftClaimed) return false;
-    return true;
-  }
-
-  claimAwakeningGift(grant: () => boolean): boolean {
-    if (!this.awakeningGiftDue || !grant()) return false;
-    this.record.awakeningGiftClaimed = true;
-    this.save();
-    return true;
-  }
-
   get transcended(): boolean {
     return this.live && !this.debugRun && !this.record.readOnly && this.unlocked(EGO_RESOLVED_ACHIEVEMENT) && this.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
   }

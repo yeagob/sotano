@@ -74,7 +74,7 @@ The return button appears after the final line has had time to be read. Keyboard
 confirm it; mouse and touch have their own 44-pixel button. The translated lines are announced
 as they appear. Narrow and landscape devices use the same content, with line wrapping.
 
-On the first authentic awakening, the epilogue leads to a dedicated reward page before waking: the earned achievement, the unlocked practice icon, its localized name and the promise of one starting gift. The specific notice is acknowledged there, not replayed in the next run; the other pending notices are unchanged. The Sun and Ego routes still share the ending. A repeat awakening does not show the reward page.
+On the first authentic awakening, the epilogue leads to a dedicated reward page before waking: the earned achievement and a localized message that the light will accompany the player forever, whatever they do. The ending does not unlock or grant Lucid Dream (#1502). The specific notice is acknowledged there, not replayed in the next run; the other pending notices are unchanged. The Sun and Ego routes still share the ending. A repeat awakening does not show the reward page.
 
 Confirming “Open your eyes” clears the page and writes “Congratulations, you have awakened.” (“Felicidades, has despertado.”) on the light (owner, 2026-12-28).
 After 3 seconds, or on another confirm, the run ends and the waking begins.

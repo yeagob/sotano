@@ -87,7 +87,7 @@ Beings truly seen (#1283) use the optional v3 field `seen`, read by the bestiary
 
 Recipe-book visits (#1223) use the optional v3 field `openedRecipeBooks` (only `recipes` and `nourishment`). Missing means neither visited. First views are unioned across profile imports and tab writes, survive new runs, Rebirth and the Roots debug reset, and do not count towards completion. The run snapshot, generator and unlock conditions are unchanged.
 
-Awakening gift (#1373): optional profile flag `awakeningGiftClaimed: true`, unioned on import/merge and preserved through the Roots debug reset. Missing means unclaimed. Eligibility requires the existing awakening achievement; the gift is granted when a fresh run actually begins play, never during title preparation, Continue, import, sandbox or debug. The normal inventory and a critical checkpoint hold the granted practice. No generation or save-version change.
+Lucid Dream (#1502): legacy profile flag `awakeningGiftClaimed: true` still parses and merges, but no longer grants a practice. Legacy run-start `lucidUnlocked` is honored for reconstructing old seeded reservations, not for fresh runtime draws; new runs use false. Held and already assigned practices are preserved. Threshold Guardian friendship is run-local (the existing boss flags, actor faction and reward checkpoint), and floor 5 ignores profile room/boss alliance memory. Floors 1–4 still inherit profile friendship. No generation or save-version change.
 
 The Path of Peace (#1434): the run save holds `story.flags.peaceful: true` while the run has never switched to negative intentions. Missing or false means it does not count.
 

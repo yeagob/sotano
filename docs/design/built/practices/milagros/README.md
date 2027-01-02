@@ -11,7 +11,7 @@ The folder holds the practices whose first path tag is `milagros`. The path is c
 | Practice | Quality | Also on | Found in |
 |---|---|---|---|
 | [Dr. Launcher](DR-LAUNCHER.md) | 3 | none | treasure rooms |
-| [Lucid Dream](../MIRACLES.md#lucid-dream) | 3 | none | One-time starting gift after first awakening; ordinary treasure thereafter |
+| [Lucid Dream](../MIRACLES.md#lucid-dream) | 3 | none | Guaranteed reward for befriending the Threshold Guardian on floor 5 |
 | [Kairos](../MIRACLES.md#kairos) | 4 | none | vault rooms, boss rewards |
 | [Change Your Beliefs](SOLVE-ET-COAGULA.md) | 4 | Intention, element | treasure rooms, vault rooms |
 

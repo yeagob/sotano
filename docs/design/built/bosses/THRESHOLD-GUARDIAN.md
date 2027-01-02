@@ -50,7 +50,7 @@ A dash: it steps aside, as a gate swings, 4 blocks in 0.3 seconds, after a 0.3-s
 
 ## Defeat
 
-Its defeat is the same as any boss's: the boss room opens and the way down is cracked open after the usual delay. The shadow route's pit stays shut in the design, with a hole dug beside it instead; the build has one hole, the same as every floor.
+It must be fought in every new run and cannot be inherited as a friendly boss. Befriending it guarantees Lucid Dream on its pedestal; destroying it yields another tier-3 or tier-4 practice. Its reward is paid once per run and its allied state survives Continue within that run. As with other bosses, the boss room opens and the way down is cracked open after the usual delay. The shadow route's pit stays shut in the design, with a hole dug beside it instead; the build has one hole, the same as every floor.
 
 ## Open questions
 

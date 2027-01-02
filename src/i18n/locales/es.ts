@@ -1465,8 +1465,8 @@ export const ES: Catalog = {
     'teach.eyecontact.lesson': "Cuando alguien te esté contando algo, escucha sin preparar tu respuesta. Date tiempo para escuchar cómo se siente esa persona y para notar cómo te sientes tú. A veces, al mirar a los ojos a quien tienes delante, también descubres algo de ti",
     'teach.waymark.quote': 'Donde te reconociste por última vez, el camino de vuelta está abierto.',
     'teach.waymark.lesson': 'Marca el lugar donde te reconociste por última vez. Una piedra en un camino largo no es señal de que te perdiste: le dice al siguiente caminante, y a ti, que el camino es conocido. Vuelve a ella cuando el camino se ponga difícil.',
-    'toast.lucidGift': 'Sueño lúcido: un regalo de tu despertar',
-    'toast.lucidUnlocked': 'Sueño lúcido desbloqueado',
+
+
     'teach.luciddream.quote': 'Las paredes están hechas de sueños. Y los sueños están hechos de ti',
     'teach.luciddream.lesson': 'Cuando te das cuenta de que estás soñando sin llegar a despertar, a veces puedes influir en lo que ocurre. Si encuentras una pared, no intentes atravesarla. Eso es imposible. En lugar de eso, comprende la verdad: no hay paredes',
     'teach.visualization.quote': 'Míralo claro primero, y tu cuerpo conoce el camino.',
@@ -1848,7 +1848,7 @@ export const ES: Catalog = {
     'achievement.tree.branches.all.name': 'Todos los caminos',
     'achievement.tree.branches.all.desc': 'Ten a la vez las seis prácticas de las ramas del gran árbol en la misma partida.',
     'achievement.sun.illumination.name': 'Convertido en luz',
-    'achievement.sun.illumination.desc': 'Salta al Sol desde la última plataforma.',
+    'achievement.sun.illumination.desc': 'Alcanza el final del despertar. La luz te acompañará para siempre.',
     'achievement.ego.only-love-is-real.name': 'Solo el amor es real',
     'achievement.ego.only-love-is-real.desc': 'Abre el diálogo con el Ego.',
     'sun.gate.name': 'Los dioses de la naturaleza',
@@ -1868,7 +1868,7 @@ export const ES: Catalog = {
     'sun.platinum.light': 'En ti, la luz se vuelve alimento para el mundo.',
     'sun.platinum.fruit': 'Por tus frutos se te conocerá.',
     'sun.finale.rewardNext': 'Continuar',
-    'sun.finale.gift': 'Será tu regalo al comenzar tu próxima partida.',
+    'sun.finale.lightAlways': 'La luz te acompañará para siempre. Hagas lo que hagas, no puedes evitarlo.',
     'sun.finale.return': 'Abrir los ojos',
     'sun.finale.morning': 'Felicidades, has despertado.',
     'achievement.bestiary.full.name': 'Conócete a ti mismo',

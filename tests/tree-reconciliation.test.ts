@@ -47,6 +47,19 @@ describe('Tree reconciliation', () => {
     expect(recordRoom).toHaveBeenCalledWith('2/2/3');
   });
 
+  it('does not record or materialise profile friendships on floor five', () => {
+    const g: any = Object.create(Game.prototype);
+    const room = { floor: 5, gx: 2, gz: 3, type: 'normal', enemies: ['a'] };
+    const recordRoom = vi.fn(), roomAllied = vi.fn(() => true), checkTreeFloors = vi.fn();
+    Object.assign(g, { enemies: { list: [{ alive: true, faction: 'self', tags: new Set(['tree-room:5/2/3']) }] },
+      keeper: { recordRoom, roomAllied }, checkTreeFloors });
+    g.rememberFriendlyRoom(room);
+    expect(recordRoom).not.toHaveBeenCalled();
+    expect(checkTreeFloors).toHaveBeenCalledTimes(1);
+    g.visitTreeRoom(room);
+    expect(roomAllied).not.toHaveBeenCalled();
+  });
+
   it('awards Yin and Yang on floor five only after same-run alliance to the four earlier bosses', () => {
     const g: any = Object.create(Game.prototype);
     const floors = new Map(Array.from({ length: 5 }, (_, i) => [i + 1, {

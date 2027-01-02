@@ -815,3 +815,65 @@ describe('the home threshold has a real practice and first toll', () => {
     expect(live.bossRooms.get(0).open).toBe(true);
   });
 });
+
+describe('Threshold Guardian reward and friendship (#1502)', () => {
+  function fifth(live: Any) {
+    for (let n = 2; n <= 5; n++) { live.carve(n); live.activate(n); }
+    const f = live.floors.get(5), r = f.rooms.find((room: Any) => room.type === 'boss');
+    live.player.spawnAt(r.hx + 6.5, r.y0 + 1, r.hz + 3.5);
+    live.room = live.player.room = r.id;
+    live.depth = live.groundBand = live.maxDepth = 5;
+    live.enterBossRoom(r);
+    const st = live.bossRooms.get(5);
+    live.updateBossRoom(5, st, 2);
+    live.updateOmens(4);
+    const e = live.enemies.list.find((x: Any) => x.alive && x.room === r.id && x.spec.kind === 'boss');
+    expect(e.def).toBe('threshold-guardian');
+    e.spawning = 0;
+    return { f, r, st, e };
+  }
+
+  it('fights despite old profile friendship, gives exactly one Lucid Dream and retains the alliance on Continue', T, async () => {
+    const store = memoryStore();
+    const { live } = await world(store);
+    live.keeper.recordBoss('threshold-guardian', true);
+    const legacy = recordOf(store).bosses?.['threshold-guardian'];
+    const { r, st, e } = fifth(live);
+    expect(e.faction).toBe('projection');
+    expect(st.defeated).toBe(false);
+    const gifts = () => live.pickups.list.filter((p: Any) => p.room === r.id && !p.taken && p.item?.id === 'luciddream');
+    persuade(live, e);
+    expect(st.allyThisRun).toBe(true);
+    expect(st.rewarded).toBe(true);
+    expect(recordOf(store).bosses?.['threshold-guardian']).toEqual(legacy);
+    expect(gifts()).toHaveLength(1);
+    live.reconcileBosses();
+    expect(e.faction).toBe('self');
+    expect(settle(live)).toBeNull();
+    const snapshot = decodeRunSnapshot(encodeRunSnapshot(live.snapshot(7000)))!;
+    expect(snapshot.rooms.bosses.find(b => b.floor === 5)).toMatchObject({ rewarded: true, allyThisRun: true });
+    const resumed = await world(store);
+    expect(resumed.g.resume(snapshot)).toEqual({ ok: true });
+    const restored = resumed.live.enemies.list.find((x: Any) => x.room === r.id && x.def === 'threshold-guardian');
+    expect(restored.faction).toBe('self');
+    expect(resumed.live.pickups.list.filter((p: Any) => p.room === r.id && !p.taken && p.item?.id === 'luciddream')).toHaveLength(1);
+    turnHostile(live, e);
+    persuade(live, e);
+    expect(gifts()).toHaveLength(1);
+    const second = await world(store);
+    expect(fifth(second.live).e.faction).toBe('projection');
+  });
+
+  it('destruction gives another tier-three or tier-four practice, never Lucid Dream', T, async () => {
+    const store = memoryStore();
+    const { live } = await world(store);
+    const { r, st, e } = fifth(live);
+    for (let i = 0; i < 2000 && e.alive; i++) shoot(live, e, 'negative', e.maxHp / 4);
+    expect(st.defeated).toBe(true);
+    expect(st.rewarded).toBe(true);
+    const gifts = live.pickups.list.filter((p: Any) => p.room === r.id && p.item && !p.taken);
+    expect(gifts).toHaveLength(1);
+    expect(gifts[0].item.id).not.toBe('luciddream');
+    expect([3, 4]).toContain(gifts[0].item.quality);
+  });
+});
