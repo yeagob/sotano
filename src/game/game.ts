@@ -293,6 +293,8 @@ import { egoLaunchVelocity } from '../sky/totality/threshold';
 import { createEgoJournal } from '../ego/dialogue/journal';
 import { createEgoJournalRecorder, startEgoJournalRecorder } from '../ego/dialogue/journal-recorder';
 import { localHistoryEnabled, userJournalStorage } from './ego-journal-settings';
+import { createDreamAnswers } from './dream-answers';
+import type { DreamPick } from '../content/dream-questions';
 import { EgoCollapse, collapseBounds } from '../ego/collapse';
 import { EgoCaveDissolve } from '../ego/cave-assembly';
 import { EgoArrival } from '../ego/arrival';
@@ -595,6 +597,8 @@ export class Game {
   private readonly isolatedEgoTest: boolean;
   private egoJournal = createEgoJournalRecorder(null);
   private egoJournalStarted = false;
+  private readonly dreamAnswers = createDreamAnswers(userJournalStorage);
+  private dreamT = 0;
   private egoQueued = false;
   private lastHome = 0;
   private egoPreparing = false;
@@ -4603,7 +4607,9 @@ export class Game {
     this.bus.emit('playerDied', { floor: this.egoPhase ? 10 : bandOf(p.body.y), source });
     this.bus.emit('actorDeath', { target: p.id, targetKind: 'player', def: 'player', x: p.body.x, y: p.body.y, z: p.body.z, drops: [] });
     sfx3.death();
-    this.hud.showDeath(this.maxDepth, this.inventory.items.map(i => i.def), source, typeof owner === 'number' ? this.projectionTier.get(owner) : undefined);
+    this.hud.showDeath(this.maxDepth, this.inventory.items.map(i => i.def), source, typeof owner === 'number' ? this.projectionTier.get(owner) : undefined,
+      this.journalAuthentic() && !this.runDebug ? { ask: this.dreamAnswers.next(source), lived: this.egoJournal.summary() } : undefined);
+    this.dreamT = 0;
     this.endRoots();
     // the Echo remembers where this run faded (ECHO.md): the deepest floor reached, and one thing the death kept (drawn from
     // the run's 'echo' stream only, so no other draw moves)
@@ -12397,8 +12403,9 @@ export class Game {
     if (this.hud.takePracticeClosedByPress()) inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     // with the camera out, the pad's down zooms the photo out: it does not open the recipe book (#499)
     if (this.photo) inp.suppress('recipes');
+    const asking = ctx === 'dead' && this.askDream(dt);
     const restartBy = inp.hitBy('restart');
-    const restartAllowed = (ctx === 'play' || ctx === 'dead') && !this.transitioning && !this.photo &&
+    const restartAllowed = !asking && (ctx === 'play' || ctx === 'dead') && !this.transitioning && !this.photo &&
       !inp.hit('pause') && !inp.hit('inventory') && !inp.hit('map') && !inp.hit('recipes') && !inp.hit('photo');
     const restartProgress = inp.keyboardRestartProgress(restartAllowed);
     if (restartProgress === 1) {
@@ -12407,6 +12414,7 @@ export class Game {
     } else {
       if (this.restartT <= 0) this.hud.restartHoldProgress(restartProgress);
       if (ctx === 'paused' && restartBy === 'gamepad' && this.hud.menu.started) this.hud.menu.open('restart');
+      else if (asking) this.hud.restartHoldProgress(0);
       else if (ctx === 'dead' && (restartBy === 'gamepad' || restartBy === 'touch')) this.requestRestart();
       else if (ctx === 'dead' && this.deadT > DEATH_GRACE && inp.hit('confirm')) this.requestRestart();
     }
@@ -13571,7 +13579,7 @@ export class Game {
         if(this.egoSaveClock>7 && b.onGround) { this.egoSaveClock=0; this.runSave?.saveNow(this); }
       } else if(!testPaused){
         this.player.look(inp);
-        if (this.player.dead && (inp.hit('restart') || inp.hit('confirm'))) { void this.runSave?.discard(); this.newRun(); return true; }
+        if (this.player.dead && !this.askDream(dt) && (inp.hit('restart') || inp.hit('confirm'))) { void this.runSave?.discard(); this.newRun(); return true; }
         if(encounter.phase!=='approach') {
           const p=encounter.pose(); b.x=p.x;b.y=p.y-.9;b.z=p.z;
           if(encounter.phase==='dialogue') {
@@ -14014,6 +14022,32 @@ export class Game {
     }
   }
 
+  private askDream(dt: number): boolean {
+    if (!this.hud.dreamQuestion) return false;
+    const before = this.dreamT, inp = this.input;
+    this.dreamT += dt;
+    if (inp.device !== 'touch' && before <= DEATH_GRACE && this.dreamT > DEATH_GRACE) {
+      if (inp.keys.size) this.dreamT = before; else this.hud.focusDream();
+    }
+    if (inp.device === 'gamepad' && this.dreamT > DEATH_GRACE) {
+      const nav = inp.navigate();
+      if (nav.x || nav.y) this.hud.moveDream(nav.x || nav.y);
+      else if (inp.hitBy('confirm') === 'gamepad') this.hud.pressDream();
+    }
+    return true;
+  }
+
+  private answerDream(act: string) {
+    const ask = this.hud.dreamQuestion;
+    if (!ask) return;
+    if (act === 'dream-answer') { if (!this.dreamAnswers.write(ask.id, this.hud.dreamText)) { this.hud.focusDream(); return; } }
+    else if (act === 'dream-skip') this.dreamAnswers.skip(ask.id);
+    else this.dreamAnswers.pick(ask.id, Number(act.slice('dream-pick-'.length)) as DreamPick);
+    this.hud.closeDream();
+    this.deadT = 0;
+    this.input.swallowPresses();
+  }
+
   requestRestart() {
     if (this.transitioning) return;
     if(this.egoScene && (this.player.dead || !this.input.playing)){
@@ -14057,8 +14091,9 @@ export class Game {
     else if (act === 'elder-stop') { if (this.elderStory && this.hud.listenOpen) this.leaveElder(); }
     if (act === 'presence-offer-accept') this.resolvePresenceOffer(true);
     else if (act === 'presence-offer-decline') { if (this.pendingPresenceChoice || this.pendingHeldChoice) this.resolvePresenceChoice(-1); else this.resolvePresenceOffer(false); }
+    else if (act.startsWith('dream-')) this.answerDream(act);
     else if (act.startsWith('presence-choice-')) this.resolvePresenceChoice(Number(act.slice('presence-choice-'.length)));
-    else if (act === 'restart' && (this.player.dead || !this.input.playing || this.hud.screenOpen)) this.requestRestart();
+    else if (act === 'restart' && !this.hud.dreamQuestion && (this.player.dead || !this.input.playing || this.hud.screenOpen)) this.requestRestart();
     else if (act === 'resume' && !this.player.dead) {
       if (this.hud.screenOpen) this.hud.closeScreen(this);
       else this.input.resume();

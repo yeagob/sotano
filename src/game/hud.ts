@@ -54,6 +54,8 @@ import type { Carried } from '../entities/player';
 import { visibleControlRows, type ControlRow, type Device } from '../input/bindings';
 import { PressTravel, practiceReleaseCloses } from '../input/gestures';
 import { activeDevice, onDeviceChange } from '../input/input';
+import { DREAM_TEXT_MAX, dreamQuestion, type DreamAsk } from './dream-answers';
+import type { EgoJournalSummary } from '../ego/dialogue/journal';
 import { controlKey, controlParams, forDevice, keyLabel } from '../input/labels';
 import type { CardKeys } from './achievement-keeper';
 import { PARTS, partPercent, type Completion } from './completion';
@@ -398,6 +400,12 @@ export class Hud {
       else this.relocalize(true);
     });
     this.applyDevice(activeDevice());
+    this.deathEl.addEventListener('input', () => { this.dreamDraft = this.dreamText; });
+    this.deathEl.addEventListener('keydown', e => {
+      if (e.target !== this.dreamInput || e.code === 'Tab') return;
+      e.stopPropagation();
+      if (e.key === 'Enter' && !e.isComposing && !e.repeat) { e.preventDefault(); this.onAct?.('dream-answer'); }
+    });
     this.renderControls();
     this.mapSizeInput.min = String(MAP_SIZE_MIN); this.mapSizeInput.max = String(MAP_SIZE_MAX); this.mapSizeInput.step = String(MAP_SIZE_STEP);
     this.mapSizeInput.addEventListener('input', () => this.setMapSize(Number(this.mapSizeInput.value)));
@@ -2168,17 +2176,66 @@ export class Hud {
   }
 
   /** `tier`: the colour tier of the projection that held the player, when it was Yellow or Red. */
-  showDeath(depth: number, items: readonly ItemDef[], source: string, tier?: Tier) {
+  showDeath(depth: number, items: readonly ItemDef[], source: string, tier?: Tier, dream?: { ask: DreamAsk; lived: EgoJournalSummary }) {
     this.dismissBanner();
     document.exitPointerLock?.();
-    this.lastDeath = [depth, items, source, tier];
-    this.renderDeath(depth, items, source, tier);
+    this.lastDeath = [depth, items, source, tier, dream];
+    this.dreamAsk = dream?.ask ?? null;
+    this.dreamDraft = '';
+    this.renderDeath(depth, items, source, tier, dream);
     this.deathEl.classList.add('show');
   }
 
-  private renderDeath(depth: number, items: readonly ItemDef[], source: string, tier?: Tier) {
-    this.deathEl.innerHTML =
-      `<div class="card slate"><h1>${th('death.title')}</h1><p>${esc(deathCause(source, depth, tier))}</p>` +
+  private dreamAsk: DreamAsk | null = null;
+  private dreamDraft = '';
+
+  get dreamQuestion(): DreamAsk | null { return this.deathEl.classList.contains('show') ? this.dreamAsk : null; }
+  get dreamText(): string { return this.dreamInput?.value ?? ''; }
+  private get dreamInput() { return this.deathEl.querySelector<HTMLInputElement>('#dream-text'); }
+  private get dreamButtons() { return [...this.deathEl.querySelectorAll<HTMLButtonElement>('.dream button')]; }
+
+  focusDream() {
+    (this.dreamInput ?? this.dreamButtons[0])?.focus({ preventScroll: true });
+  }
+
+  moveDream(d: number) {
+    const all = this.dreamButtons, at = all.indexOf(document.activeElement as HTMLButtonElement);
+    all[at < 0 ? 0 : (at + d + all.length) % all.length]?.focus();
+  }
+
+  pressDream() {
+    const button = this.dreamButtons.find(b => b === document.activeElement);
+    if (button) button.click(); else this.moveDream(0);
+  }
+
+  closeDream() {
+    this.dreamAsk = null;
+    if (this.lastDeath) this.renderDeath(...this.lastDeath);
+    this.deathEl.scrollTop = 0;
+    this.deathEl.querySelector<HTMLElement>('.go')?.focus({ preventScroll: true });
+  }
+
+  private dreamHtml(ask: DreamAsk): string {
+    const [question, ...options] = dreamQuestion(locale(), ask.id);
+    const skip = ask.choice ? '' : `<button type="button" class="skip" data-act="dream-skip">${th('dream.ask.skip')}</button>`;
+    const answer = ask.choice || activeDevice() === 'gamepad'
+      ? `<div class="options">${options.map((o, i) => `<button type="button" data-act="dream-pick-${i}">${esc(o)}</button>`).join('')}</div>${skip}`
+      : `<input id="dream-text" type="text" maxlength="${DREAM_TEXT_MAX}" autocomplete="off" enterkeyhint="done" aria-labelledby="dream-question" placeholder="${th('dream.ask.hint')}" value="${esc(this.dreamDraft)}">` +
+        `<div class="actions">${skip}<button type="button" class="answer" data-act="dream-answer">${th('dream.ask.answer')}</button></div>`;
+    return `<section class="dream"><h2 id="dream-question">${esc(question)}</h2>${answer}<small>${th('dream.ask.private')}</small></section>`;
+  }
+
+  private renderDeath(depth: number, items: readonly ItemDef[], source: string, tier?: Tier, dream?: { ask: DreamAsk; lived: EgoJournalSummary }) {
+    const lived = dream?.lived;
+    const head = `<div class="card slate"><h1>${th('death.title')}</h1><p>${esc(deathCause(source, depth, tier))}</p>` +
+      (lived ? `<p class="lived">${th('journal.line', { time: Math.round(lived.durationSeconds / 60), floor: depth, rooms: lived.roomsCleared, allies: lived.allied })}</p>` : '');
+    if (this.dreamAsk) {
+      this.deathEl.dataset.menu = 'true';
+      this.deathEl.innerHTML = `${head}${this.dreamHtml(this.dreamAsk)}</div>`;
+      return;
+    }
+    delete this.deathEl.dataset.menu;
+    this.deathEl.innerHTML = head +
       `<div class="icons">${items.map(i => `<img src="${iconDataUrl(i, 3)}" title="${esc(itemText(i).name)}" alt="">`).join('')}</div>` +
       `${this.completionHtml()}<p class="seed">${th('seed.label', { seed: this.seedText })}</p><button type="button" class="go" data-act="restart">${th(forDevice('death.restart', activeDevice()))}</button></div>`;
   }

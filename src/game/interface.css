@@ -121,6 +121,26 @@
 #toll .toll-bar i { display: block; background: var(--ui-gold); border: 2px solid var(--ui-line); }
 #death .card { border-top: 2px solid var(--ui-edge); padding-inline: clamp(16px, 3vw, 36px); }
 #death h1 { font-family: var(--ui-display); font-weight: 400; letter-spacing: .02em; }
+#death .lived { margin: 4px 0 0; font-size: 13px; color: var(--ui-text-2); }
+#death .dream { margin-top: 18px; display: grid; gap: 12px; }
+#death .dream h2 { margin: 0; font: 400 24px/1.25 var(--ui-display); color: var(--ui-gold); text-wrap: balance; }
+#death .dream input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 8px 14px; font: 18px/1.3 system-ui, sans-serif; color: var(--ui-text); background: var(--ui-line); border: 1px solid var(--ui-edge); user-select: text; }
+#death .dream input::placeholder { color: var(--ui-faded); }
+#death .dream .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#death .dream .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+#death .dream button { min-height: 48px; padding: 8px 12px; font: inherit; color: var(--ui-text); background: var(--ui-line); border: 0; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); }
+#death .dream .answer { font-weight: bold; color: var(--ui-gold); }
+#death .dream .skip { color: var(--ui-text-2); }
+#death .dream input:focus-visible, #death .dream button:focus-visible { outline: 2px solid var(--ui-gold); outline-offset: 2px; }
+#death .dream small { color: var(--ui-text-2); }
+@media (max-height: 560px) {
+  #death[data-menu] { padding-block: 8px; }
+  #death[data-menu] .card { max-width: 680px; padding-block: 12px; }
+  #death[data-menu] .card::before { display: none; }
+  #death[data-menu] h1 { font-size: 26px; margin-bottom: 4px; }
+  #death[data-menu] p { margin: 0; }
+  #death[data-menu] .dream { margin-top: 10px; gap: 8px; }
+}
 #death .go, #banner .offer-actions button { min-height: 44px; }
 #banner .ribbon, #achievement .ach { padding-inline: clamp(12px, 2vw, 22px); }
 #toast { max-width: min(36rem, 86vw); text-align: center; width: max-content; }
