@@ -6587,14 +6587,12 @@ export class Game {
   /** Room combat: seal when the player is fully inside, announce the roster wave by wave at spawn
    *  points, open the doors when every projection of the room is gone (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
   private updateCombat(dt: number) {
-    const b = this.player.body;
     this.recountRooms = this.roomWatch.tick(dt);
     for (const [id, st] of this.roomState) {
       if (st.cleared) continue;
       const r = this.rooms.get(id)!;
       // inside its open space (a tunnel dug through the rock of an irregular room is not the room)
-      const inside = b.x - b.hw > r.x0 && b.x + b.hw < r.x0 + r.w && b.z - b.hw > r.z0 && b.z + b.hw < r.z0 + r.d
-        && inRoomSpace(r, b.x, b.z) && b.y > r.y0 - 3 && b.y < r.y0 + r.height;
+      const inside = this.insideRoom(r);
       if (inside && !st.sealed) {
         st.sealed = true;
         if (this.doors.seal(id, true) > 0) st.shut = true;
@@ -6685,14 +6683,12 @@ export class Game {
    * once: after the third is cleared the room stays open and never starts again.
    */
   private updateChallenges(dt: number) {
-    const b = this.player.body;
     for (const r of this.rooms.values()) {
       if (r.type !== 'challenge') continue;
       let st = this.challenges.get(r.id);
       if (!st) this.challenges.set(r.id, st = { entries: 0, wave: 0, active: false, shut: false, done: false, queue: [], next: 0, wasInside: false });
       // inside its open space (a tunnel dug through the rock of an irregular room is not the room)
-      const inside = b.x - b.hw > r.x0 && b.x + b.hw < r.x0 + r.w && b.z - b.hw > r.z0 && b.z + b.hw < r.z0 + r.d
-        && inRoomSpace(r, b.x, b.z) && b.y > r.y0 - 3 && b.y < r.y0 + r.height;
+      const inside = this.insideRoom(r);
       if (!st.active && !st.done && inside && !st.wasInside) {
         st.entries++; st.wave = 0; st.active = true; st.next = 0.8;
         st.shut = this.doors.seal(r.id, true) > 0;
@@ -6726,6 +6722,43 @@ export class Game {
       if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
       sfx3.reveal();
       this.runSave?.request();
+    }
+  }
+
+  private insideRoom(r: RoomInfo): boolean {
+    const b = this.player.body;
+    return b.x - b.hw > r.x0 && b.x + b.hw < r.x0 + r.w && b.z - b.hw > r.z0 && b.z + b.hw < r.z0 + r.d
+      && inRoomSpace(r, b.x, b.z) && b.y > r.y0 - 3 && b.y < r.y0 + r.height;
+  }
+
+  private settleDoors() {
+    const r = this.rooms.get(this.room);
+    if (!r || !this.insideRoom(r)) return;
+    const doors = this.doors.list.filter(d => !d.broken && d.rooms.includes(r.id));
+    const boss = r.type === 'boss' ? this.bossRooms.get(r.floor) : undefined;
+    if (this.challenges.get(r.id)?.active || (boss?.spawned && !boss.defeated)) {
+      if (doors.some(d => !d.sealed)) this.doors.seal(r.id, true);
+      if (this.recountRooms) this.recallStrays(r);
+      return;
+    }
+    if (boss && !boss.defeated) return;
+    if (!this.roomState.get(r.id)?.cleared) {
+      if (this.recountRooms) this.recallStrays(r);
+      return;
+    }
+    if (!doors.some(d => d.sealed)) return;
+    this.doors.seal(r.id, false);
+    for (const id of new Set(doors.flatMap(d => d.rooms))) {
+      const st = this.roomState.get(id);
+      if (st) st.sealed = false;
+    }
+  }
+
+  private recallStrays(r: RoomInfo) {
+    for (const e of this.enemies.blockers(r.id)) {
+      const b = e.body;
+      if (e.ghost || (b.x > r.x0 - 0.5 && b.x < r.x0 + r.w + 0.5 && b.z > r.z0 - 0.5 && b.z < r.z0 + r.d + 0.5)) continue;
+      Object.assign(b, this.spawnSpot(r, e.id), { vx: 0, vy: 0, vz: 0 });
     }
   }
 
@@ -12865,6 +12898,7 @@ export class Game {
       this.updateOmens(dt);
       this.updateCombat(dt);
       this.updateChallenges(dt);
+      this.settleDoors();
       this.updateSpits(dt);
     } else {
       if(!this.sky!.recoverEgoLanding())this.skyGate();
