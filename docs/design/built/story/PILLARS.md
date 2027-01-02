@@ -16,7 +16,7 @@ A first-person *roguelite* inside a **fully breakable** voxel dungeon: you desce
 4. **The world is only limited by what you know.** As in Noita, there are places that aren't shown, aren't announced and aren't on any map. You reach them with resources, skill, or because someone told you. Not built: [HIDDEN-LAYER](../../not-built/levels/HIDDEN-LAYER.md); the presences who tell you things are in [built/presences](../presences/README.md).
 5. **Short runs, readable on mobile and PC.** A "normal" run lasts 20 to 40 minutes (a target, not measured). Controls fit on a joystick and three buttons, and every action exists on keyboard and mouse, gamepad and touch. Built: [player/CONTROLS](../player/CONTROLS.md).
 
-The mix the design names: Minecraft's look and voxel world, The Binding of Isaac's run structure, items and synergies, and Noita's world of secrets that open up through knowledge.
+The mix the design names: Minecraft's look and voxel world, The Binding of Isaac's run structure, items and synergies, Noita's world of secrets that open up through knowledge, and Undertale's choice to make friends rather than destroy opponents, a strong inspiration for [friendship and intention](FRIENDSHIP-AND-INTENTION.md).
 
 ## The loop
 
