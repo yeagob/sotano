@@ -12,6 +12,7 @@ import { BASE_STATS, fmtStat, StatSheet, type StatName } from '../src/core/stats
 import { ITEM_BY_ID, ITEMS } from '../src/content/items';
 import { copyLimit, isStackable, type HostApi, type ItemDef } from '../src/items/types';
 import { Inventory } from '../src/items/inventory';
+import { isDuplicable, ItemPools } from '../src/items/pool';
 import { EventBus } from '../src/core/events';
 import type { GameEvents } from '../src/game/events';
 import { setLocale, t } from '../src/i18n';
@@ -650,9 +651,9 @@ describe('the held copies on a practice card (#950)', () => {
   });
 
   it('names the count only from two copies on', () => {
-    const name = itemText(def('arttherapy')).name;
-    expect([1, 2, 3].map(n => title(card('arttherapy', n)))).toEqual([name, `${name} ×2`, `${name} ×3`]);
-    expect(title(card('arttherapy'))).toBe(name);
+    const name = itemText(def('mindset')).name;
+    expect([1, 2, 3].map(n => title(card('mindset', n)))).toEqual([name, `${name} ×2`, `${name} ×3`]);
+    expect(title(card('mindset'))).toBe(name);
   });
 
   it('with one copy, or none held as in the book, adds nothing to the card', () => {
@@ -713,10 +714,22 @@ describe('what each held copy gives (#1482)', () => {
     }
   });
 
-  it('only these practices gain nothing else from another copy', () => {
+  it('every practice that stacks gains something from its second copy (#1499)', () => {
     setLocale('en');
-    const none = ITEMS.filter(isStackable).filter(d => texts(d.id, 2)[0] === t('inv.copyNothing')).map(d => d.id).sort();
-    expect(none).toEqual(['arttherapy', 'drlauncher', 'kaizen', 'occamsrazor', 'prescience', 'rapport', 'ruleofthree', 'shield', 'thoughtstopping', 'walk-slow']);
+    const none = ITEMS.filter(isStackable).filter(d => texts(d.id, 2)[0] === t('inv.copyNothing')).map(d => d.id);
+    expect(none).toEqual([]);
+  });
+
+  it.each(['kaizen', 'arttherapy', 'occamsrazor', 'rapport', 'thoughtstopping', 'drlauncher', 'shield', 'ruleofthree', 'walk-slow', 'prescience'])('%s is held at most once, also when a run saved more copies (#1499)', id => {
+    const d = ITEM_BY_ID.get(id)!;
+    expect([isStackable(d), copyLimit(d), isDuplicable(d)]).toEqual([false, 1, false]);
+    const inv = new Inventory(ITEM_BY_ID, [], new StatSheet(), () => new EventBus<GameEvents>(), () => ({}) as HostApi);
+    inv.restore([id, id, id], true);
+    expect(inv.copyCount(id)).toBe(1);
+    expect(inv.gain(id)).toBeNull();
+    const pools = new ItemPools(ITEMS);
+    pools.reconcileHeld(inv.items.map(i => i.def));
+    expect(pools.isTaken(id)).toBe(true);
   });
 
   it('joins the written paragraph with the stats the copy adds', () => {

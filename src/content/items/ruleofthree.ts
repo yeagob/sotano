@@ -12,6 +12,8 @@ export default defineItem({
   tags: ['brow', 'mind', 'intent'],
   color: pal('path.mind.glow'),
   quality: 3,
+  stackable: false,
+  maxCopies: 1,
   icon: {
     rows: [
       '................................................',

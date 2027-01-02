@@ -10,6 +10,8 @@ export default defineItem({
   tags: ['crown', 'will'],
   color: pal('path.will.glow'),
   quality: 4,
+  stackable: false,
+  maxCopies: 1,
   icon: {
     rows: [
       '................................................',
