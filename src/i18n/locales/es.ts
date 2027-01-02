@@ -265,6 +265,8 @@ export const ES: Catalog = {
     'save.runUnsupportedKept': 'Esta partida es de una versión anterior no compatible. Se conserva hasta que confirmes reemplazarla.',
     'save.runDiscarded': 'No se pudo conservar la partida guardada: se hizo con otra versión del juego.',
     'save.localRunNewer': 'El progreso del archivo se ha sumado. Tu partida guardada es de una versión más nueva del juego y se ha conservado.',
+    'save.meditationNew': 'Empezar meditación',
+    'save.meditationReplaceHint': 'Tienes una partida guardada. Empezar esta meditación abrirá una partida nueva y sustituirá la guardada.',
     'save.replaceHint': 'Tienes una partida guardada. Una partida nueva la sustituye.',
     'dream.mother': 'Buenas noches.',
     'dream.start': 'Comenzar',

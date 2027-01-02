@@ -42,6 +42,8 @@ Source of truth for the record: `docs/design/built/progression/SAVE.md`. Code: `
 
 New Polaroids are bounded to 88 KiB of JPEG data URL each; a 24-photo album leaves room for other localStorage keys. Existing JPEGs are not recompressed.
 
+The public Sanctuary entry (#1506) waits for the run store to be read and uses the existing replacement question before replacing a stored run. The query flag is one-shot and is removed on entry or decline; the first checkpoint sits beside the existing Roots Sanctuary chest. A finished visit commits the existing opened-chest state and its one reward together, using the critical checkpoint. No new storage or save fields.
+
 Nothing else survives. Ordinary run snapshots are saved at calm moments (RUN-SAVE §4); completed boss victories and milestone practice pickups use the transaction checkpoint in §10. Sky victories and claimed gifts patch the safe dungeon base and resume at the latest won island; the bounded journal protects the completed checkpoint against an immediate reload. Everything between two checkpoints is lost at reload. The export file (`.rootsave`, RUN-SAVE §8) is a download the player keeps; the game stores no list of files.
 
 ### 2.1 Rules the code already keeps (do not break them)

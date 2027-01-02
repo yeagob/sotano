@@ -111,6 +111,8 @@ const messages = {
   'save.runUnsupportedKept': 'This run uses an unsupported older version. It is kept until you confirm replacing it.',
   'save.runDiscarded': 'The saved run could not be kept: it was made by another version of the game.',
   'save.localRunNewer': 'The progress in the file was added. Your saved run is from a newer version of the game and was kept.',
+  'save.meditationNew': 'Start meditation',
+  'save.meditationReplaceHint': 'You have a saved run. Starting this meditation opens a new game and replaces the saved run.',
   'save.replaceHint': 'You have a saved run. A new run replaces it.',
   'dream.mother': 'Good night.',
   'dream.start': 'Start',

@@ -8,6 +8,8 @@
 
 No installation. Play with keyboard and mouse, a gamepad, or landscape touch controls. Available in English and Spanish.
 
+**[Open the meditation app directly](https://theroots.localplayer.dev/?meditation=1&lang=en)** · [Meditación en castellano](https://theroots.localplayer.dev/?meditation=1&lang=es)
+
 ## What you do
 
 - **Reshape the dungeon.** Break, carry and place blocks. The materials that closed off one route can help you make another.
