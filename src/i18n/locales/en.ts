@@ -72,7 +72,7 @@ const messages = {
   'journal.localHint': 'Optional history stays on this device. The Ego ending works without it.',
   'journal.history': 'Keep summaries of new runs',
   'journal.clear': 'Clear local history',
-  'journal.clearAsk': 'Clear all local run history? Your achievements and saved run will not be deleted.',
+  'journal.clearAsk': 'Clear all local run history and your dream answers? Your achievements and saved run will not be deleted.',
   'journal.cleared': 'Local history cleared.',
   'journal.error': 'This device could not update the local history.',
   'journal.on': 'On',
@@ -1201,6 +1201,10 @@ const messages = {
 
   // ── death screen ──
   'death.title': 'You stopped dreaming',
+  'dream.ask.hint': 'Write whatever you like',
+  'dream.ask.answer': 'Answer',
+  'dream.ask.skip': 'Skip',
+  'dream.ask.private': 'Your answer stays on this device.',
   // completion percentage (COMPLETION.md): the pause card and the death screen
   'completion.title': 'Completion {percent}%',
   'completion.part.floors': 'Places',

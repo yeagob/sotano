@@ -226,7 +226,7 @@ export const ES: Catalog = {
     'journal.localHint': 'El historial es opcional y se queda en este dispositivo. El final del Ego funciona sin él.',
   'journal.history': 'Guardar resúmenes de nuevas partidas',
   'journal.clear': 'Borrar historial local',
-  'journal.clearAsk': '¿Borrar todo el historial local de partidas? No se borrarán tus logros ni tu partida guardada.',
+  'journal.clearAsk': '¿Borrar todo el historial local de partidas y tus respuestas de los sueños? No se borrarán tus logros ni tu partida guardada.',
   'journal.cleared': 'Historial local borrado.',
   'journal.error': 'No se pudo cambiar el historial en este dispositivo.',
   'journal.on': 'Sí',
@@ -1170,6 +1170,10 @@ export const ES: Catalog = {
     'hud.polarity.negative': 'Mala intención (F para cambiar)',
 
     'death.title': 'Has dejado de soñar',
+    'dream.ask.hint': 'Escribe lo que quieras',
+    'dream.ask.answer': 'Responder',
+    'dream.ask.skip': 'Saltar',
+    'dream.ask.private': 'Tu respuesta se queda en este dispositivo.',
     // progreso del juego (COMPLETION.md): la pausa y la pantalla de muerte
     'completion.title': 'Progreso {percent}%',
     'completion.part.floors': 'Lugares',

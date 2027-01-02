@@ -1,5 +1,6 @@
 import { t, onLocaleChange } from '../i18n';
 import { createEgoJournal } from '../ego/dialogue/journal';
+import { createDreamAnswers } from './dream-answers';
 
 const PREFERENCE = 'sotano.ego.run-journal.enabled';
 export function userJournalStorage(): Storage | null {
@@ -16,12 +17,12 @@ export function initEgoJournalSettings() {
   const clear = document.querySelector<HTMLButtonElement>('#ego-journal-clear');
   const entries = document.getElementById('ego-journal-entries'), status = document.getElementById('ego-journal-status');
   if (!panel || !button || !clear || !entries || !status) return;
-  const storage = userJournalStorage(), journal = createEgoJournal(storage);
+  const storage = userJournalStorage(), journal = createEgoJournal(storage), dreams = createDreamAnswers(() => storage);
   const draw = () => {
     const enabled = localHistoryEnabled(storage);
     button.setAttribute('aria-checked', String(enabled)); button.textContent = t(enabled?'journal.on':'journal.off');
     const all = journal.list();
-    clear.disabled = all.length===0;
+    clear.disabled = all.length===0 && dreams.record().entries.length===0;
     entries.replaceChildren(...[...all].reverse().map(({summary}) => {
       const row=document.createElement('li');
       row.textContent=t('journal.line',{time:Math.round(summary.durationSeconds/60),floor:summary.maxFloor,rooms:summary.roomsCleared,allies:summary.allied});
@@ -39,7 +40,7 @@ export function initEgoJournalSettings() {
   });
   clear.addEventListener('click',()=>{
     if(!globalThis.confirm(t('journal.clearAsk')))return;
-    status.textContent=t(journal.clear()?'journal.cleared':'journal.error');
+    status.textContent=t([journal.clear(),dreams.clear()].every(Boolean)?'journal.cleared':'journal.error');
     document.dispatchEvent(new Event('ego-history-changed'));
     draw();
   });
