@@ -28,6 +28,7 @@ import {
   ALLY_PUSH, CLIMB_JUMP, DOOR_REACH, DOOR_WALK_TIME, FOLLOW_FAR, FOLLOW_NEAR, PATH_RANGE, PLAYER_PUSH, SHOT_RANGE, SOFT_COST, TELEPORT_RADIUS, YIELD_RADIUS, LANE_GAP,
   across, approaching, entrySpot, holdLedge, isAlly, keepClear, laneSide, nudgePlayer, overlaps, spacing, stepOf, yieldStep, type Escortee,
 } from '../enemies/escort';
+import { retinue } from '../enemies/retinue';
 import { allyColor, climbOf, FALTER_ENABLED, falterTargets, FALTER_SECONDS, tierModel, tierMultipliers, type Tier } from '../enemies/tiers';
 import { barLove, barShare, barTop } from '../combat/polarity';
 import { prismaDesign } from '../content/prisma';
@@ -145,6 +146,7 @@ export interface EscortHost {
   player(): Escortee | null;
   /** The floor of this room is settled (its boss overcome, or the floor opened): its allies stop following and stand still, facing the player. */
   settled?(room: number): boolean;
+  floor?(room: number): number;
   /** A cell the player must never be shoved into, nor an ally set down on (an element). */
   unsafe?(x: number, y: number, z: number): boolean;
 }
@@ -422,6 +424,7 @@ export class Enemies {
   private entry: { room: number; x: number; y: number; z: number; ix: number; iz: number } | null = null;
   /** Allies standing still on a settled floor this frame (they face the player). */
   private still = new Set<number>();
+  private followers = new Set<Enemy>();
   /** Last grounded support for each escort: a hop may begin while already airborne, but cannot carry an ally over a deep ledge. */
   private allyFooting = new WeakMap<Enemy, { x: number; y: number; z: number }>();
   constructor(private scene: THREE.Object3D, private host: EnemyHost, private escortHost?: EscortHost) {
@@ -842,6 +845,7 @@ export class Enemies {
     this.caveBatch?.begin();
     this.updateDrops(dt);
     this.still.clear();
+    this.gatherRetinue();
     for (const e of this.list) {
       if (!e.alive) continue;
       if (host.away?.(e)) { this.suspend(e); continue; }
@@ -884,7 +888,7 @@ export class Enemies {
       }
       else if (e.fear > 0) { e.fear -= dt; this.flee(e, ctx); }
       else if (e.hold > 0) { e.hold -= dt; e.wishX = 0; e.wishZ = 0; }
-      else if (this.escortHost && e.faction === 'self' && this.escortHost.settled?.(e.room) && !this.doorWalk.has(e.id) && !this.foeInRoom(e, actors)) {
+      else if (this.escortHost && e.faction === 'self' && (this.escortHost.settled?.(e.room) || this.staysBehind(e)) && !this.doorWalk.has(e.id) && !this.foeInRoom(e, actors)) {
         e.wishX = 0; e.wishZ = 0;
         this.still.add(e.id);
       }
@@ -1048,6 +1052,30 @@ export class Enemies {
     if (bar) bar.group.visible = false;
   }
 
+  private gatherRetinue() {
+    if (!this.escortHost) return;
+    for (const e of this.list) if (e.faction !== 'self') e.joined = undefined;
+    const floorOf = (room: number) => this.escortHost!.floor?.(room) ?? 0;
+    const floors = new Map<number, Enemy[]>();
+    for (const e of this.list) {
+      if (!e.alive || e.faction !== 'self' || e.spec.kind === 'boss' || !this.host.room(e.room)) continue;
+      const k = floorOf(e.room), mates = floors.get(k);
+      if (mates) mates.push(e); else floors.set(k, [e]);
+    }
+    this.followers.clear();
+    for (const mates of floors.values()) for (const e of retinue(mates)) this.followers.add(e);
+    const p = this.escortHost.player();
+    for (const e of this.list) {
+      if (this.staysBehind(e)) { this.doorWalk.delete(e.id); continue; }
+      if (!this.followers.has(e) || !p || this.entry?.room !== p.room || e.room === p.room || floorOf(e.room) !== floorOf(p.room) || e.spawning > 0 || e.hidden || this.doorWalk.has(e.id)) continue;
+      this.doorWalk.set(e.id, { room: e.room, x: e.body.x, y: e.body.y, z: e.body.z, t: DOOR_WALK_TIME });
+    }
+  }
+
+  private staysBehind(e: Enemy): boolean {
+    return e.faction === 'self' && e.spec.kind !== 'boss' && !this.followers.has(e);
+  }
+
   private foeInRoom(e: Enemy, actors: Actor[]): boolean {
     return actors.some(a => a.alive && a.spawning <= 0 && a.room === e.room && hostile(e.faction, a.faction));
   }
@@ -1118,6 +1146,7 @@ export class Enemies {
   crossDoor(from: number, to: number) {
     const p = this.escortHost?.player();
     if (!p || from === to) return;
+    this.gatherRetinue();
     const settled = this.escortHost?.settled?.(from);
     const pb = p.body, a = this.host.room(from), c = this.host.room(to);
     const speed = Math.hypot(pb.vx, pb.vz);
@@ -1130,7 +1159,7 @@ export class Enemies {
     // a door is crossed along one axis: snap the heading to it
     if (Math.abs(ix) >= Math.abs(iz)) { ix = Math.sign(ix) || 1; iz = 0; } else { iz = Math.sign(iz); ix = 0; }
     this.entry = { room: to, x: pb.x, y: pb.y, z: pb.z, ix, iz };
-    const allies = this.list.filter(e => e.alive && e.spawning <= 0 && !e.hidden && e.faction === 'self' && e.room === from && !(settled && e.spec.kind === 'boss'))
+    const allies = this.list.filter(e => e.alive && e.spawning <= 0 && !e.hidden && e.faction === 'self' && e.room === from && !this.staysBehind(e) && !(settled && e.spec.kind === 'boss'))
       .map(e => ({ e, d: Math.hypot(e.body.x - pb.x, e.body.z - pb.z) })).sort((u, v) => u.d - v.d);
     for (const { e, d } of allies) {
       if (d <= TELEPORT_RADIUS && this.enter(e)) continue;
@@ -1139,11 +1168,11 @@ export class Enemies {
   }
 
   /** Sets an ally down inside the door the player came through last. False when there is no room for it there. */
-  private enter(e: Enemy): boolean {
+  private enter(e: Enemy, crowded = false): boolean {
     const at = this.entry, p = this.escortHost?.player();
     if (!at || !p) return false;
     const rm = this.host.room(at.room);
-    const taken = [p.body, ...this.list.filter(o => o !== e && o.alive && o.room === at.room).map(o => o.body)];
+    const taken = [p.body, ...this.list.filter(o => !crowded && o !== e && o.alive && o.room === at.room).map(o => o.body)];
     const bounds: [number, number, number, number] = [rm.x0, rm.z0, rm.x0 + (rm.w ?? ROOM_W), rm.z0 + (rm.d ?? ROOM_D)];
     const spot = entrySpot(this.host.solid, this.unsafe, at, [at.ix, at.iz], e.body.hw, e.body.h, taken, bounds);
     if (!spot) return false;
@@ -1163,7 +1192,7 @@ export class Enemies {
     if (w.room !== e.room) { this.doorWalk.delete(e.id); return false; }
     w.t -= dt;
     const near = Math.hypot(e.body.x - w.x, e.body.z - w.z) <= DOOR_REACH;
-    if ((near || w.t <= 0) && this.enter(e)) return true;
+    if ((near || w.t <= 0) && this.enter(e, w.t <= 0)) return true;
     if (w.t <= 0) { this.doorWalk.delete(e.id); return false; }
     [e.wishX, e.wishZ] = near ? [0, 0] : this.toward(e, { id: -2, x: w.x, y: w.y, z: w.z });
     return true;
