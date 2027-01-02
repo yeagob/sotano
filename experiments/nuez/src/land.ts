@@ -3,14 +3,16 @@ import { AIR, MAT } from '../../../src/content/materials';
 import { meshChunk } from '../../../src/world/mesher';
 import { pal } from '../../../src/content/palette';
 import { Rng } from '../../../src/core/rng';
+import { LifeMap, RINGS, alive, makeUniforms } from './life';
 
-export const W = 72, D = 100, H = 40, CHUNK = 16;
+export const W = 72, D = 100, H = 64, CHUNK = 16;
 export const BASE = 12;
 export const START = { x: 36.5, z: 86.5 };
 export const TREE = { x: 36, z: 15 };
 export const RIVER = { z0: 51, z1: 56 };
 export const BIG = { x: 36.5, z: 33 };
 const WATER = BASE - 1.35;
+const TALL = 31;
 
 export const spine = (z: number) => 36.5 + Math.sin((z - 86.5) / 11) * 5.5 * Math.min(1, Math.max(0, (z - 36) / 12)) * Math.min(1, Math.max(0, (86 - z) / 10));
 
@@ -31,38 +33,20 @@ export class Land {
   readonly voxels = new Uint8Array(W * D * H);
   readonly heights = new Float32Array(W * D);
   readonly blocked = new Uint8Array(W * D);
-  readonly life = new Uint8Array(W * 2 * D * 2);
-  readonly lifeTexture: THREE.DataTexture;
+  readonly life = new LifeMap(W, D);
   readonly group = new THREE.Group();
-  readonly uniforms = {
-    uLife: { value: null as unknown as THREE.Texture },
-    uLifeSize: { value: new THREE.Vector2(W, D) },
-    uHero: { value: new THREE.Vector4(0, 0, 0, 5) },
-    uWaves: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
-    uEye: { value: new THREE.Vector3() },
-    uDawn: { value: 0 },
-    uTime: { value: 0 },
-    uBridge: { value: 0 },
-    uCrown: { value: 0 },
-  };
+  readonly uniforms = makeUniforms(this.life, [BASE - 9, BASE]);
   readonly flowers = new Map<number, number>();
   readonly grassCells: [number, number, number][] = [];
   readonly mushrooms: { x: number; z: number; y: number }[] = [];
   bridged = false;
   gated = true;
-  private target = new Uint8Array(W * 2 * D * 2);
-  private growing = new Set<number>();
   private rng = new Rng(3333);
 
   constructor(private atlas: THREE.Texture) {
     atlas.minFilter = THREE.NearestMipmapLinearFilter;
     atlas.generateMipmaps = true;
     atlas.needsUpdate = true;
-    this.lifeTexture = new THREE.DataTexture(this.life, W * 2, D * 2, THREE.RedFormat);
-    this.lifeTexture.magFilter = THREE.LinearFilter;
-    this.lifeTexture.minFilter = THREE.LinearFilter;
-    this.lifeTexture.needsUpdate = true;
-    this.uniforms.uLife.value = this.lifeTexture;
     this.carve();
     this.plant();
     this.mesh();
@@ -106,26 +90,26 @@ export class Land {
 
   private trunk() {
     const { x: tx, z: tz } = TREE, h = this.top(tx, tz);
-    for (let y = -1; y < 15; y++) {
-      const r = y < 3 ? 4.4 - y * 0.55 : 2.9 - y * 0.05;
-      for (let z = -6; z <= 6; z++) for (let x = -6; x <= 6; x++) {
-        const a = Math.atan2(z, x), flare = y < 3 ? 1.4 * Math.max(0, Math.cos(a * 5 + 0.6)) * (3 - y) / 3 : 0;
-        if (Math.hypot(x, z) > r + flare) continue;
-        this.put(tx + x, h + y, tz + z, y < 4 ? MAT.rootbark! : MAT.log!);
+    for (let y = -1; y < TALL; y++) {
+      const r = y < 5 ? 6.6 - y * 0.42 : 4.6 - y * 0.055;
+      for (let z = -10; z <= 10; z++) for (let x = -10; x <= 10; x++) {
+        const a = Math.atan2(z, x), flare = y < 5 ? 2.4 * Math.max(0, Math.cos(a * 5 + 0.6)) * (5 - y) / 5 : 0, twist = 0.5 * Math.cos(a * 3 + y * 0.22);
+        if (Math.hypot(x, z) > r + flare + twist) continue;
+        this.put(tx + x, h + y, tz + z, y < 6 || Math.cos(a * 3 + y * 0.22) > 0.72 ? MAT.rootbark! : MAT.log!);
         if (y >= 0 && y < 3) this.blocked[tx + x + W * (tz + z)] = 1;
       }
     }
-    for (const [dx, dz, rise] of [[1, 0.2, 4], [-1, 0.3, 5], [0.2, -1, 4], [-0.4, 1, 6], [0.8, -0.7, 6]] as const) {
-      for (let s = 0; s < 8; s += 0.5) {
-        const x = Math.round(tx + dx * (2 + s)), z = Math.round(tz + dz * (2 + s)), y = Math.round(h + 8 + rise * 0.3 + s * 0.6);
-        this.put(x, y, z, MAT.log!); this.put(x, y + 1, z, MAT.log!);
+    for (const [dx, dz, rise] of [[1, 0.2, 0], [-1, 0.3, 2], [0.2, -1, 0], [-0.4, 1, 4], [0.8, -0.7, 4], [-0.8, -0.6, 3], [0.7, 0.8, 5]] as const) {
+      for (let s = 0; s < 15; s += 0.5) {
+        const x = Math.round(tx + dx * (3 + s)), z = Math.round(tz + dz * (3 + s)), y = Math.round(h + TALL - 13 + rise + s * 0.62);
+        for (const [a, b] of [[0, 0], [1, 0], [0, 1]] as const) if (s < 9 || !a && !b) { this.put(x + a, y + b, z, MAT.log!); this.put(x, y + b, z + a, MAT.log!); }
       }
     }
   }
 
   private plant() {
     this.trunk();
-    const rng = this.rng, taken: [number, number, number][] = [[START.x, START.z, 7], [BIG.x, BIG.z, 7], [TREE.x, TREE.z, 11]];
+    const rng = this.rng, taken: [number, number, number][] = [[START.x, START.z, 7], [BIG.x, BIG.z, 7], [TREE.x, TREE.z, 14]];
     for (let tries = 0, made = 0; tries < 900 && made < 26; tries++) {
       const [x, h, z] = rng.pick(this.grassCells);
       const off = Math.abs(x - spine(z));
@@ -175,7 +159,7 @@ export class Land {
   }
 
   private build(read: (x: number, y: number, z: number) => number, material: THREE.Material, seat?: (g: THREE.BufferGeometry) => void) {
-    for (let cz = 0; cz * CHUNK < D; cz++) for (let cy = 0; cy * CHUNK < H + 8; cy++) for (let cx = 0; cx * CHUNK < W; cx++) {
+    for (let cz = -1; cz * CHUNK < D; cz++) for (let cy = 0; cy * CHUNK < H + 16; cy++) for (let cx = 0; cx * CHUNK < W; cx++) {
       const g = this.chunkMesh(read, cx, cy, cz);
       if (!g) continue;
       seat?.(g);
@@ -189,47 +173,7 @@ export class Land {
     this.build((x, y, z) => this.at(x, y, z), this.alive(new THREE.MeshBasicMaterial({ map: this.atlas, vertexColors: true })));
   }
 
-  alive<T extends THREE.Material>(material: T, vertex = '', glow = 0): T {
-    material.customProgramCacheKey = () => `nuez-${vertex.length}-${glow}-${material.type}`;
-    material.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, this.uniforms);
-      const head = `uniform sampler2D uLife; uniform vec2 uLifeSize; uniform vec4 uHero; uniform vec4 uWaves[4]; uniform vec3 uEye; uniform float uDawn, uTime, uBridge, uCrown; varying vec3 vLand;
-        float lifeAt(vec2 p) { return texture2D(uLife, p / uLifeSize).r; }\n`;
-      shader.vertexShader = head + (vertex.includes('seat') ? 'attribute vec4 seat;\n' : '') + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertex}`)
-        .replace('#include <project_vertex>', `#include <project_vertex>
-          #ifdef USE_INSTANCING
-            vLand = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
-          #else
-            vLand = (modelMatrix * vec4(transformed, 1.0)).xyz;
-          #endif`);
-      shader.fragmentShader = head + shader.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
-        vec3 sight = uHero.xyz + vec3(0.0, 0.4, 0.0) - uEye, rel = vLand - uEye;
-        float along = dot(rel, sight) / dot(sight, sight), off = length(rel - sight * along);
-        if (along > 0.0 && along < 0.94 && vLand.y > uHero.y + 2.1 && length(sight) < 30.0) {
-          float hide = 1.0 - smoothstep(1.6, 3.4, off);
-          if (hide > fract(dot(floor(mod(gl_FragCoord.xy / 2.0, 4.0)), vec2(0.25, 0.3125)) + 0.1)) discard;
-        }
-        vec2 cell = (floor(vLand.xz * 4.0 + 0.001) + 0.5) / 4.0;
-        float life = max(smoothstep(0.02, 0.85, lifeAt(cell)), 0.0);
-        vec3 pigment = gl_FragColor.rgb;
-        float lum = dot(pigment, vec3(0.3, 0.55, 0.15));
-        float near = 1.0 - smoothstep(0.5, uHero.w, distance(vLand, uHero.xyz));
-        vec3 asleep = lum * mix(vec3(0.13, 0.19, 0.44), vec3(0.34, 0.40, 0.62), uDawn) + vec3(0.002, 0.003, 0.010);
-        asleep += mix(vec3(lum), pigment, 0.65) * vec3(1.35, 0.95, 0.52) * near * near * 0.9;
-        float deep = smoothstep(${(BASE - 9).toFixed(1)}, ${BASE.toFixed(1)}, vLand.y);
-        vec3 awake = pigment * mix(vec3(1.18, 1.12, 1.02), vec3(1.65, 1.48, 1.22), uDawn) + pigment * vec3(0.5, 0.35, 0.12) * near;
-        awake *= mix(0.45, 1.0, deep);
-        asleep *= mix(0.3, 1.0, deep);
-        vec3 c = mix(asleep, awake, life);
-        for (int i = 0; i < 4; i++) {
-          float d = distance(vLand.xz, uWaves[i].xy) - uWaves[i].z;
-          float ring = exp(-d * d * 2.2) + 0.22 * exp(-max(0.0, -d) * 0.55) * step(d, 0.0);
-          c += (pigment * 1.4 + vec3(0.10, 0.07, 0.03)) * vec3(1.5, 1.15, 0.62) * ring * uWaves[i].w * deep;
-        }
-        gl_FragColor.rgb = c + pigment * ${glow.toFixed(2)} * life;`);
-    };
-    return material;
-  }
+  alive<T extends THREE.Material>(material: T, vertex = '', glow = 0): T { return alive(this.uniforms, material, vertex, glow); }
 
   private water() {
     const spots: number[] = [], index: number[] = [];
@@ -252,7 +196,7 @@ export class Land {
     const m = new THREE.ShaderMaterial({
       transparent: true, side: THREE.DoubleSide, depthWrite: false, uniforms: this.uniforms,
       vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `varying vec3 p; uniform sampler2D uLife; uniform vec2 uLifeSize; uniform vec4 uHero; uniform vec4 uWaves[4]; uniform float uDawn, uTime;
+      fragmentShader: `varying vec3 p; uniform sampler2D uLife; uniform vec2 uLifeSize; uniform vec4 uHero; uniform vec4 uWaves[${RINGS}]; uniform vec3 uTints[${RINGS}]; uniform float uDawn, uTime;
         float h(vec2 c){ return fract(sin(dot(c, vec2(12.98, 78.23))) * 43758.5); }
         void main(){
           float life = smoothstep(.02, .85, texture2D(uLife, p.xz / uLifeSize).r);
@@ -265,7 +209,7 @@ export class Land {
           vec3 c = mix(cold, warm, life);
           float near = 1. - smoothstep(.5, uHero.w, distance(p, uHero.xyz));
           c += vec3(.35,.22,.08) * near * near;
-          for (int i = 0; i < 4; i++) { float d = distance(p.xz, uWaves[i].xy) - uWaves[i].z; c += vec3(.5,.4,.2) * exp(-d * d * 2.) * uWaves[i].w; }
+          for (int i = 0; i < ${RINGS}; i++) { float d = distance(p.xz, uWaves[i].xy) - uWaves[i].z; c += uTints[i] * .5 * exp(-d * d * 2.) * uWaves[i].w; }
           float fade = fall > .5 ? smoothstep(${(WATER - 11).toFixed(1)}, ${WATER.toFixed(1)}, p.y) : 1.;
           gl_FragColor = vec4(c, .86 * fade);
           #include <colorspace_fragment>
@@ -300,33 +244,33 @@ export class Land {
     }, (x, y, z) => [x, y - 2, z, 0.82 * (z1 + 1 - z) / (z1 - z0 + 1)], 'uBridge');
   }
 
-  private readonly blobs = [[0, 2, 0, 6.5], [6, 0, 1, 4.6], [-6, 1, 2, 4.8], [1, 0, -6, 4.6], [-2, 1.5, 6, 4.6], [5, 2, -5, 3.8], [-5, 0, -4, 4]] as const;
+  private readonly blobs = [[0, 5, 0, 12], [12, 1, 2, 8.5], [-12, 2, 4, 9], [2, 0, -11, 8], [-4, 3, 12, 8.4], [10, 5, -9, 7], [-10, 0, -8, 7.5], [9, -2, 11, 6.2], [-15, -3, -3, 5.4]] as const;
 
   private crown() {
-    const cy = this.top(TREE.x, TREE.z) + 15, rng = new Rng(77);
+    const cy = this.top(TREE.x, TREE.z) + TALL, rng = new Rng(77);
     const blobs = this.blobs.map(b => [TREE.x + b[0], cy + b[1], TREE.z + b[2], b[3]] as const);
     const rough = new Float32Array(4096).map(() => rng.range(-0.8, 0.5));
     this.grown((x, y, z) => {
-      if (Math.abs(x - TREE.x) > 13 || Math.abs(z - TREE.z) > 13 || y < cy - 6 || y > cy + 10) return AIR;
+      if (Math.abs(x - TREE.x) > 22 || Math.abs(z - TREE.z) > 22 || y < cy - 10 || y > cy + 16) return AIR;
       for (const [bx, by, bz, r] of blobs) {
         const d = Math.hypot(x - bx, (y - by) * 1.35, z - bz) + rough[(x * 31 + y * 17 + z * 57) & 4095]!;
         if (d < r) return (x * 5 + y * 3 + z * 7) % 13 === 0 ? MAT.youngleaf! : (x + y * 2 + z) % 9 === 0 ? MAT.skyleaf! : MAT.leaves!;
       }
       return AIR;
-    }, (x, y, z) => [TREE.x + (x - TREE.x) * 0.3, cy - 3 + (y - cy) * 0.2, TREE.z + (z - TREE.z) * 0.3, 0.82 * Math.min(1, Math.hypot(x - TREE.x, y - cy, z - TREE.z) / 14)], 'uCrown');
+    }, (x, y, z) => [TREE.x + (x - TREE.x) * 0.3, cy - 3 + (y - cy) * 0.2, TREE.z + (z - TREE.z) * 0.3, 0.82 * Math.min(1, Math.hypot(x - TREE.x, y - cy, z - TREE.z) / 24)], 'uCrown');
   }
 
   private blossom() {
-    const cy = this.top(TREE.x, TREE.z) + 15, rng = new Rng(51), n = 1500;
+    const cy = this.top(TREE.x, TREE.z) + TALL, rng = new Rng(51), n = 3400;
     const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), this.alive(new THREE.MeshBasicMaterial(), 'transformed *= clamp((uCrown - 0.72 - 0.2 * fract(instanceMatrix[3].x * 7.3)) * 9.0, 0.0, 1.0) * (1.0 + 0.1 * sin(uTime * 2.0 + instanceMatrix[3].z * 3.0));', 0), n);
-    const o = new THREE.Object3D(), c = new THREE.Color(), tones = ['path.milagros.glow', 'light.gold', 'path.milagros.base', 'path.milagros.glow', 'bone.dim'] as const;
+    const o = new THREE.Object3D(), c = new THREE.Color(), tones = ['light.core', 'bone.paper', 'light.hot', 'item.fury.heart.glint', 'bone.paper'] as const;
     for (let i = 0; i < n; i++) {
       const [bx, by, bz, r] = this.blobs[i % this.blobs.length]!, a = rng.range(0, Math.PI * 2), v = rng.range(-0.55, 1);
       const k = (r + 0.15) * Math.sqrt(1 - v * v);
       const px = bx + Math.cos(a) * k, py = by + v * (r + 0.15) / 1.35, pz = bz + Math.sin(a) * k;
       const buried = this.blobs.some(([cx, dy, cz, q]) => Math.hypot(px - cx, (py - dy) * 1.35, pz - cz) < q - 0.3);
       o.position.set(TREE.x + px, cy + py, TREE.z + pz);
-      o.scale.setScalar(buried ? 0 : rng.range(0.35, 0.75));
+      o.scale.setScalar(buried ? 0 : rng.range(0.4, 0.95));
       o.updateMatrix();
       mesh.setMatrixAt(i, o.matrix);
       mesh.setColorAt(i, c.set(pal(rng.pick(tones))));
@@ -354,31 +298,7 @@ export class Land {
 
   openBridge() { this.bridged = true; }
 
-  lifeOf(x: number, z: number) { return (this.life[Math.floor(x * 2) + W * 2 * Math.floor(z * 2)] ?? 0) / 255; }
-
-  paint(x: number, z: number, r: number) {
-    const a0 = Math.max(0, Math.floor((x - r) * 2)), a1 = Math.min(W * 2 - 1, Math.ceil((x + r) * 2));
-    const b0 = Math.max(0, Math.floor((z - r) * 2)), b1 = Math.min(D * 2 - 1, Math.ceil((z + r) * 2));
-    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) {
-      const i = a + W * 2 * b;
-      if (this.target[i] || Math.hypot(a / 2 + 0.25 - x, b / 2 + 0.25 - z) > r) continue;
-      this.target[i] = 1;
-      this.growing.add(i);
-    }
-  }
-
-  painted() { let n = 0; for (const v of this.target) n += v; return n / this.target.length; }
-
-  update(dt: number) {
-    if (!this.growing.size) return;
-    const step = Math.max(1, Math.round(255 * dt / 0.55));
-    for (const i of this.growing) {
-      const v = Math.min(255, this.life[i]! + step);
-      this.life[i] = v;
-      if (v === 255) this.growing.delete(i);
-    }
-    this.lifeTexture.needsUpdate = true;
-  }
+  lifeOf(x: number, z: number) { return this.life.at(x, z); }
 
   route(x: number, z: number, tx: number, tz: number): { x: number; z: number }[] {
     const start = Math.floor(x) + W * Math.floor(z), from = new Int32Array(W * D).fill(-1), cost = new Float32Array(W * D).fill(Infinity);

@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pal, type PalToken } from '../../../src/content/palette';
 import { Rng } from '../../../src/core/rng';
 import { W, type Land } from './land';
+import { alive, type Uniforms } from './life';
 
 const P = 1 / 16;
 type V3 = [number, number, number];
@@ -23,8 +24,8 @@ const tone = (t: PalToken) => new THREE.Color(pal(t));
 
 export const PETALS: readonly PalToken[] = ['light.gold', 'path.milagros.glow', 'path.emotion.glow', 'path.mind.glow', 'bone.paper'];
 
-function plantMaterial(land: Land, stem: number) {
-  const m = land.alive(new THREE.MeshBasicMaterial({ vertexColors: true }), `
+export function plantMaterial(uniforms: Uniforms, stem: number) {
+  const m = alive(uniforms, new THREE.MeshBasicMaterial({ vertexColors: true }), `
     vec3 root = instanceMatrix[3].xyz;
     float born = lifeAt(root.xz);
     float open = mix(${stem.toFixed(2)}, 1.0, born) * (1.0 + 0.75 * sin(born * 3.14159));
@@ -67,7 +68,7 @@ export class Flora {
     const near = (x: number, z: number) => land.mushrooms.some(m => Math.hypot(m.x - x - 0.5, m.z - z - 0.5) < 1.5);
     const sow = (geometry: THREE.BufferGeometry, chance: (x: number, z: number) => number, stem: number, big: number, bloom: boolean) => {
       const spots = cells.filter(([x, , z]) => !near(x, z) && rng.next() < chance(x, z));
-      const mesh = new THREE.InstancedMesh(geometry, plantMaterial(land, stem), spots.length);
+      const mesh = new THREE.InstancedMesh(geometry, plantMaterial(land.uniforms, stem), spots.length);
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
       spots.forEach(([x, h, z], i) => {
         const s = big * rng.range(0.8, 1.3);
