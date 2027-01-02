@@ -12,4 +12,5 @@ export const OUTER_ATMOSPHERE_PALETTE = {
   // Distant landward clues: a direction's original hue, with one white glow mask shared by all.
   'outer.hint.ice': '#C3EBFF', 'outer.hint.mountain': '#FFECB2',
   'outer.hint.desert': '#FFBB70', 'outer.hint.port': '#C6FFEB', 'outer.hint.highlight': '#FFFFFF',
+  'outer.void.haze': '#A9C6CA', 'outer.void.smoke': '#F2F1EA',
 } as const;

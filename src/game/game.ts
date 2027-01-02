@@ -165,6 +165,7 @@ import { trimZones } from '../world/trim-zones';
 import { TreeLandmark } from '../render/tree-landmark';
 import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, TREE_LANDMARK_FULL_NATIVE, TREE_LANDMARK_SCENIC_NEAR, treeNativeRows } from '../world/tree-landmark';
 import { OuterSightlineView } from '../render/outer-sightline-view';
+import { WayView } from '../render/way-view';
 import { OUTER_SIGHTLINE_START } from '../world/outer-sightlines';
 import { CrackView, CutHalves, DebrisView, HALF_LIFE as CUT_HALF_LIFE, HoleMarks } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
@@ -380,7 +381,8 @@ const MAX_CUBES = IS_TOUCH ? 1000 : 2000;
 const HOME_AGAIN_REACH = 9;
 const RESIDENT_AVOIDS = new Set([MAT.chest, MAT.chestopen, MAT.pedestal, MAT.kitchen, MAT.alembic]);
 const DUNGEON_FOG = new THREE.Color(pal('fog.f1'));
-const VOID_FOG = new THREE.Color(pal('fog.warm'));
+const VOID_FOG = new THREE.Color(pal('outer.void.haze'));
+const CAVERN_FOG = new THREE.Color(pal('fog.warm'));
 const VOID_FAR = 90;
 /** The fog of a fall in open air (the Void's cavern, a dug shaft): far enough to reach the sea 150 blocks down, so the
  *  sea shows from the top of the fall and clears as the body nears it. */
@@ -939,6 +941,7 @@ export class Game {
   private story = NaN;
   private treeLandmark: TreeLandmark | null = null;
   private outerSightlines: OuterSightlineView | null = null;
+  private wayView: WayView | null = null;
   private extraTreeDetail = false;
   /** The loop (L4): silence once visited opens the sky's top; seconds standing still in it. */
   private silenceSeen = false;
@@ -1357,6 +1360,7 @@ export class Game {
     this.treeLandmark?.dispose(); this.treeLandmark = null;
     this.roundCache = null; // same story number can have a different section after Continue
     this.outerSightlines?.dispose(); this.outerSightlines = null;
+    this.wayView?.dispose(); this.wayView = null;
     this.extraTreeDetail = false;
     this.egoJournal=createEgoJournalRecorder(null);
     this.egoJournalStarted=false;
@@ -12612,6 +12616,11 @@ export class Game {
       }, (x, y, z) => this.dw.solid(x, y, z));
       this.outerSightlines.show(e, p.yaw, this.time, this.chunks, inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : visibleY0);
     } else this.outerSightlines?.hide();
+    if (exterior && terrain?.ways.length && !rite) {
+      this.wayView ??= new WayView(this.dungeonRoot, terrain, (x, y, z) => this.dw.get(x, y, z));
+      if (running && this.wayView.reach(p.body.x, p.body.z)) sfx3.celestialBells([0]);
+      this.wayView.show(e, this.time, prefersReducedMotion());
+    } else this.wayView?.hide();
 
     // fog: dark dungeon below, sky above; the element your eyes are in closes it in
     const fog = this.scene.fog as THREE.Fog;
@@ -12631,7 +12640,7 @@ export class Game {
       if (deep && e.y < deep.y1 + 2) { this.fogColor.setHex(pal('ink.void')); fog.near = 0; fog.far = 14; }
       const vm = this.dw?.terrain?.voidMix(e.x, e.z) ?? 0;
       if (vm > 0 && !under?.fog) {
-        this.fogColor.lerp(VOID_FOG, vm);
+        this.fogColor.lerp(open ? CAVERN_FOG : VOID_FOG, vm);
         fog.near = THREE.MathUtils.lerp(fog.near, 6, vm);
         fog.far = THREE.MathUtils.lerp(fog.far, VOID_FAR, vm);
       }

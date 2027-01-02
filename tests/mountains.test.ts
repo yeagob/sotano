@@ -4,8 +4,9 @@ import { MAT } from '../src/content/materials';
 import { RunRandom } from '../src/core/rng';
 import { createDungeonWorld, planDungeon, SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import {
-  COLUMN_CAP, CREST_R, EDGE_R, FOOT_R, Mountains, PASS_HALF, PEAK, PLAIN_R, STAIR_ARC, TERRACE, TERRAIN_CHUNKS,
+  COLUMN_CAP, CREST_R, EDGE_R, FOOT_R, Mountains, PASS_HALF, PEAK, PLAIN_R, TERRACE, TERRAIN_CHUNKS,
 } from '../src/world/mountains';
+import { WAY_AXES, WAY_COL, WAY_HALF, WAY_PASS_CLEAR, WAY_SUMMIT_CLEAR } from '../src/world/guided-ways';
 import { VoxelWorld } from '../src/world/world';
 
 const CX = WORLD_SIZE.sx >> 1, CZ = WORLD_SIZE.sz >> 1;
@@ -45,7 +46,7 @@ describe('the surface round the tree', () => {
   for (const seed of SEEDS) it(`is deterministic for a seed: same columns, cell for cell (seed ${seed})`, () => {
     const a = make(seed), b = make(seed);
     expect(a.passes).toEqual(b.passes);
-    expect(a.stairs).toEqual(b.stairs);
+    expect(a.ridges).toEqual(b.ridges);
     for (let k = 0; k < 400; k++) {
       const [x, z] = at(k * 0.37, PLAIN_R + ((k * 53) % (EDGE_R - PLAIN_R)));
       expect(a.height(x, z)).toBe(b.height(x, z));
@@ -83,42 +84,50 @@ describe('the surface round the tree', () => {
   });
 });
 
-describe('the mountain walls can be climbed', () => {
-  for (const seed of SEEDS) it(`every stair climbs from the plain to the crest one block a step (seed ${seed})`, () => {
+describe('one wide way per direction', () => {
+  const SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
+
+  for (const seed of SEEDS) it(`climbs from the plain to a low col and down the outer wall, one block a step both ways (seed ${seed})`, () => {
     const m = make(seed);
-    expect(m.stairs.length).toBeGreaterThan(30);
-    for (const s of m.stairs) {
-      const [sx, sz] = at(s, PLAIN_R - 2);
-      const near = (x: number, z: number) => Math.abs(diff(Math.atan2(z - CZ, x - CX), s)) * PLAIN_R <= 4;
-      const top = climb(m, sx, sz, (x, z) => m.onStair(x, z) || (Math.hypot(x - CX, z - CZ) <= PLAIN_R + 1 && near(x, z)), CREST_R - 2);
-      expect(top, `stair at ${s.toFixed(3)}`).toBeGreaterThanOrEqual(Math.floor(m.crest(s)) - 1);
-      // the stair is worn earth
-      const [tx, tz] = at(s, PLAIN_R + 40);
-      expect(m.onStair(tx, tz)).toBe(true);
-      expect(m.block(tx, SURFACE_Y + m.height(tx, tz), tz)).toBe(MAT.dirt);
+    for (const [ax, az] of SIDES) for (let side = -WAY_HALF; side <= WAY_HALF; side++) {
+      let last = 0, top = 0;
+      for (let along = PLAIN_R - 2; along <= EDGE_R; along++) {
+        const x = CX + ax * along - az * side, z = CZ + az * along + ax * side, h = m.height(x, z);
+        expect(Math.abs(h - last), `${ax},${az} at ${along}`).toBeLessThanOrEqual(1);
+        if (along > PLAIN_R && along < FOOT_R - 1) expect(m.block(x, SURFACE_Y + h, z)).toBe(MAT.dirt);
+        last = h; top = Math.max(top, h);
+      }
+      expect(last).toBe(0);
+      expect(top).toBeGreaterThan(PEAK * 0.3);
+      expect(top).toBeLessThanOrEqual(WAY_COL);
     }
   });
 
-  for (const seed of SEEDS) it(`a stair is never far along the wall, except in the passes (seed ${seed})`, () => {
+  for (const seed of SEEDS) it(`nothing else climbs the inner wall near a way, and passes and summits keep clear of it (seed ${seed})`, () => {
     const m = make(seed);
-    for (let a = 0; a < Math.PI * 2; a += 0.005) {
-      if (m.passes.some(p => Math.abs(diff(a, p)) * PLAIN_R <= PASS_HALF + 40)) continue;
-      const near = Math.min(...m.stairs.map(s => Math.abs(diff(a, s)) * CREST_R));
-      expect(near).toBeLessThanOrEqual(STAIR_ARC);
+    for (const axis of WAY_AXES) {
+      for (const p of m.passes) expect(Math.abs(diff(p, axis))).toBeGreaterThanOrEqual(WAY_PASS_CLEAR - 1e-9);
+      for (const r of m.ridges) expect(Math.abs(diff(r.peak, axis))).toBeGreaterThanOrEqual(WAY_SUMMIT_CLEAR - 1e-9);
+      for (const off of [-0.2, -0.12, -0.06, 0.06, 0.12, 0.2]) {
+        const keep = (x: number, z: number) => Math.abs(diff(Math.atan2(z - CZ, x - CX), axis + off)) <= 0.02 && Math.hypot(x - CX, z - CZ) <= CREST_R && !m.onWay(x, z);
+        const [sx, sz] = at(axis + off, PLAIN_R - 2);
+        expect(climb(m, sx, sz, keep, PLAIN_R - 3)).toBeLessThan(PEAK * 0.3);
+      }
     }
   });
 
-  for (const seed of [1, 0xBEEF]) it(`from the plain the player reaches the summits' height by jumping (seed ${seed})`, () => {
-    const m = make(seed);
-    for (const rd of m.ridges) {
-      // within the ridge's summit sector, starting from the plain in front of it
-      const keep = (x: number, z: number) => Math.abs(diff(Math.atan2(z - CZ, x - CX), rd.peak)) * CREST_R <= STAIR_ARC * 1.5
-        && Math.hypot(x - CX, z - CZ) <= CREST_R + 2;
-      const [sx, sz] = at(rd.peak, PLAIN_R - 2);
-      expect(climb(m, sx, sz, keep, CREST_R - 3)).toBeGreaterThanOrEqual(PEAK - TERRACE - 2);
+  it('over many seeds every ridge keeps its summit between its passes', () => {
+    for (let seed = 1; seed <= 400; seed++) {
+      const m = make(seed);
+      for (const r of m.ridges) {
+        expect(r.peak - r.from).toBeGreaterThan(0.25);
+        expect(r.to - r.peak).toBeGreaterThan(0.25);
+      }
     }
   });
+});
 
+describe('the mountain walls', () => {
   it('the walls are ledges and steps, not smooth faces: ledges, one-block steps and cliffs of a terrace', () => {
     const m = make(1);
     const rises = new Map<number, number>();

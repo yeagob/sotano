@@ -435,16 +435,25 @@ function fillSea(w: VoxelWorld) {
   }
 }
 
+function wearTrail(w: VoxelWorld, terrain: Mountains) {
+  for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) {
+    const m = terrain.trailAt(x, z), i = w.idx(x, SURFACE_Y, z);
+    if (m !== AIR && w.generatedAt(i) === MAT.grass) w.writeBlock(i, m);
+  }
+}
+
 export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan, outer?: OuterLandmarkFactory, finiteExterior = false): VoxelWorld {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
+  const terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w, outer, finiteExterior);
   w.generate(() => {
     fillRock(w, [rr.fork('rock', 0).u32(), rr.fork('rock', 1).u32()], dungeon.themes);
     growTreeRoots(w, rr.fork('tree', 'underground-roots'), dungeon.plans);
     fillSea(w);
+    wearTrail(w, terrain);
   });
   // the surface and its mountains, centred on the giant tree's axis (GiantTree: sx >> 1, sz >> 1):
   // a formula, streamed round the viewer by the chunk renderer (`outerChunksNear`)
-  w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w, outer, finiteExterior);
+  w.terrain = terrain;
   return w;
 }
 

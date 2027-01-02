@@ -10,14 +10,12 @@
 // Seen from the tree (heights above the grass, distances from the trunk's axis):
 //
 //   0 ─ PLAIN_R         the plain: flat grass, four times wider than the first surface (76 → 304)
-//   PLAIN_R ─ CREST_R   the inner wall: terraces (ledges) with cliffs of TERRACE blocks, and stairs
+//   PLAIN_R ─ CREST_R   the inner wall: terraces (ledges) with cliffs of TERRACE blocks
 //   CREST_R             the crest: about half the tree's height, one summit per ridge as tall as the tree
 //   CREST_R ─ FOOT_R    the outer wall, terraced, down to the far plain
 //   FOOT_R ─ EDGE_R     the far plain (other areas will open here later), then the edge
 //
-// PASSES flat corridors cut the ring into ridges. Every STAIR_ARC blocks of crest a stair of worn
-// earth (one block a step, three blocks wide) climbs the inner wall from the plain to the crest, so
-// every ledge and every ridge can be reached by jumping.
+// PASSES flat corridors cut the ring into ridges.
 
 import { AIR, MAT } from '../content/materials';
 import { elemByte, EL_LAVA, EL_WATER, SOURCE } from '../content/elements';
@@ -34,6 +32,7 @@ import {
 import type { OuterLandmarkFactory } from './outer-landmark';
 import { landmarkWorldEdge, outsideWorldEdge, intersectsWorldEdge, type WorldEdge } from './world-edge';
 import { BIOME, BIOME_R, Biomes, ICE_CRUST, PEAK_HIGH, SAND_DEPTH, SPIRE_CHANCE, type Structure } from './biomes';
+import { WAY_AXES, alongWay, buildGuidedWays, passClearOfWays, summitClearOfWays, trailAt, wayCol, type GuidedWay } from './guided-ways';
 import { DEEP_SAND, basinBlend, basinHeight, inWormDesert, wormDesertDistance } from './worm-desert';
 
 /** The tree's height above the grass (the top of its canopy): nothing on the surface is taller. */
@@ -41,7 +40,6 @@ export const PEAK = TREE_ZONES.heaven;
 /** How many times wider the surface is than the first one (issue #10: the plain was 76 blocks). */
 export const SURFACE_SCALE = 4;
 export const PLAIN_R = 76 * SURFACE_SCALE;
-/** The inner wall: wide enough that a stair at one block a block reaches the tallest crest. */
 export const INNER_W = 184;
 export const CREST_R = PLAIN_R + INNER_W;
 export const OUTER_W = 96;
@@ -53,9 +51,6 @@ export const PASS_HALF = 6;
 const PASS_RAMP = 40;
 /** The height of a cliff between two ledges of the walls. */
 export const TERRACE = 4;
-/** Blocks of crest between two stairs, and the stair's half width (three blocks wide). */
-export const STAIR_ARC = 48;
-const STAIR_HALF = 1.5;
 /** The inner wall's profile: crest × t^INNER_POW, never steeper than one block a block (INNER_W). */
 const INNER_POW = 1.25;
 /** How wide a summit spreads along the crest (blocks of arc). */
@@ -114,7 +109,7 @@ const FROZEN = 1 + BIOME.ice;
 export interface TerrainEdit { chunk: [number, number, number]; li: number; m: number; kind: number }
 
 export interface TerrainStats {
-  /** Bytes of the formula's parameters (passes, ridges, phases, stairs, summits). */
+  /** Bytes of the formula's parameters (passes, ridges, phases, summits). */
   formula: number;
   /** Stored exceptions (cells that differ from the formula) and their bytes (4 a cell, sparse form). */
   exceptions: number; exceptionBytes: number;
@@ -127,12 +122,7 @@ export interface TerrainStats {
 export class Mountains {
   readonly passes: number[] = [];
   readonly ridges: Ridge[] = [];
-  /** The angles of the stairs up the inner wall (none inside a pass's ramps). */
-  readonly stairs: number[] = [];
-  /** The stairs' even spacing round the ring: slot k stands at start + k·step, when it is kept. */
-  private readonly stairStart: number;
-  private readonly stairStep: number;
-  private readonly stairSlot: number[] = [];
+  ways: readonly GuidedWay[] = [];
   /** The summit column of each ridge, pinned to the tree's height. */
   readonly summits: [number, number][] = [];
   private readonly phase: number[];
@@ -151,20 +141,13 @@ export class Mountains {
   /** (cx, cz): the tree's axis; `surfaceY`: the grass; `inner`: the dungeon array's size (sx, sz). */
   constructor(rng: Rng, readonly cx: number, readonly cz: number, readonly surfaceY: number, private inner: { sx: number; sz: number }, outer?: OuterLandmarkFactory, finiteExterior = false) {
     const base = rng.range(0, Math.PI * 2);
-    for (let k = 0; k < PASSES; k++) this.passes.push(base + (k * Math.PI * 2) / PASSES + rng.range(-0.25, 0.25));
+    for (let k = 0; k < PASSES; k++) this.passes.push(passClearOfWays(base + (k * Math.PI * 2) / PASSES + rng.range(-0.25, 0.25)));
     for (let k = 0; k < PASSES; k++) {
       const from = this.passes[k], to = this.passes[(k + 1) % PASSES] + (k === PASSES - 1 ? Math.PI * 2 : 0), span = to - from;
-      this.ridges.push({ from, to, peak: from + span * rng.range(0.3, 0.7) });
+      this.ridges.push({ from, to, peak: summitClearOfWays(from + span * rng.range(0.3, 0.7), from, to) });
     }
     this.phase = [rng.range(0, Math.PI * 2), rng.range(0, Math.PI * 2), rng.range(0, Math.PI * 2)];
     this.noise = rng.u32();
-    const n = Math.round((Math.PI * 2 * CREST_R) / STAIR_ARC);
-    this.stairStep = (Math.PI * 2) / n;
-    this.stairStart = rng.range(0, this.stairStep);
-    for (let k = 0; k < n; k++) {
-      const a = this.stairStart + k * this.stairStep;
-      this.stairSlot.push(this.open(a, PLAIN_R) >= 1 ? this.stairs.push(a) - 1 : -1);
-    }
     for (const rd of this.ridges) this.summits.push([Math.round(cx + Math.cos(rd.peak) * CREST_R), Math.round(cz + Math.sin(rd.peak) * CREST_R)]);
     this.biomes = new Biomes(this.noise, cx, cz);
     if (outer) {
@@ -172,6 +155,9 @@ export class Mountains {
       const plans = outer({ seed: this.noise, cx, cz, village, temple, ground: (x, z) => this.heightOf(x, z) });
       this.biomes.attachOuterLandmarks(plans);
       if (plans.presences) this.biomes.attachHomes(plans.presences.homes, plans.presences.camp);
+      const { ways, structures } = buildGuidedWays(cx, cz, this.biomes, plans, (x, z) => this.heightOf(x, z));
+      this.ways = ways;
+      this.biomes.structures.push(...structures);
       if (finiteExterior) this.worldEdge = landmarkWorldEdge(this.biomes.outerLandmarks);
     }
   }
@@ -196,7 +182,7 @@ export class Mountains {
     const [p1, p2, p3] = this.phase;
     let h = PEAK * (0.5 + 0.08 * Math.sin(3 * a + p1) + 0.06 * Math.sin(7 * a + p2) + 0.04 * Math.sin(13 * a + p3));
     for (const r of this.ridges) h = Math.max(h, PEAK * Math.exp(-((angleDiff(a, r.peak) * CREST_R / PEAK_W) ** 2)));
-    return Math.min(PEAK, h);
+    return Math.min(PEAK, wayCol(a, h, CREST_R));
   }
 
   /** 0 inside a pass's floor, 1 clear of it: how much of the ridge stands at (a, r). */
@@ -204,13 +190,6 @@ export class Mountains {
     let f = 1;
     for (const p of this.passes) f = Math.min(f, smoothstep(PASS_HALF, PASS_HALF + PASS_RAMP, Math.abs(angleDiff(a, p)) * r));
     return f;
-  }
-
-  /** The stair whose strip holds (a, r), or -1. */
-  private stairAt(a: number, r: number): number {
-    const n = this.stairSlot.length;
-    const k = ((Math.round((a - this.stairStart) / this.stairStep) % n) + n) % n, s = this.stairSlot[k];
-    return s >= 0 && Math.abs(angleDiff(a, this.stairs[s])) * r <= STAIR_HALF ? s : -1;
   }
 
   /** The formula: height above the grass of the column (x, z). Pure. */
@@ -226,14 +205,19 @@ export class Mountains {
     }
     if (r <= PLAIN_R || r >= FOOT_R) return 0;
     for (const [sx, sz] of this.summits) if (sx === x && sz === z) return PEAK;
-    const a = Math.atan2(dz, dx);
+    const a = Math.atan2(dz, dx), along = alongWay(dx, dz);
+    if (along >= 0) return this.wayHeight(a, along);
     if (r <= CREST_R) {
-      const prof = ((r - PLAIN_R) / INNER_W) ** INNER_POW, s = this.stairAt(a, r);
-      // a stair: the crest of its own line, one block a block (the profile never rises faster)
-      if (s >= 0) return Math.floor(this.crest(this.stairs[s]) * prof);
+      const prof = ((r - PLAIN_R) / INNER_W) ** INNER_POW;
       return this.terrace(x, z, this.crest(a) * prof * this.open(a, r));
     }
     return this.terrace(x, z, this.crest(a) * (1 - (r - CREST_R) / OUTER_W) ** 1.5 * this.open(a, r));
+  }
+
+  private wayHeight(a: number, along: number): number {
+    if (along <= PLAIN_R || along >= FOOT_R) return 0;
+    const axis = WAY_AXES.reduce((best, w) => (Math.abs(angleDiff(a, w)) < Math.abs(angleDiff(a, best)) ? w : best));
+    return Math.floor(this.crest(axis) * (along <= CREST_R ? ((along - PLAIN_R) / INNER_W) ** INNER_POW : (1 - (along - CREST_R) / OUTER_W) ** 1.5));
   }
 
   /** Ledges and cliffs: the profile cut into steps of TERRACE, rugged by a block in 2 × 2 patches. */
@@ -243,11 +227,12 @@ export class Mountains {
     return Math.max(0, Math.min(PEAK, h));
   }
 
-  /** Whether (x, z) lies on a stair up the inner wall. */
-  onStair(x: number, z: number): boolean {
-    const dx = x - this.cx, dz = z - this.cz, r = Math.hypot(dx, dz);
-    return r > PLAIN_R && r <= CREST_R && this.stairAt(Math.atan2(dz, dx), r) >= 0;
+  onWay(x: number, z: number): boolean {
+    const dx = x - this.cx, dz = z - this.cz, along = alongWay(dx, dz);
+    return along > PLAIN_R && along < FOOT_R && Math.hypot(dx, dz) < FOOT_R;
   }
+
+  trailAt(x: number, z: number): number { return trailAt(this.noise, x - this.cx, z - this.cz); }
 
   // ───────────── chunk columns (computed once, kept in a small LRU) ─────────────
 
@@ -274,7 +259,9 @@ export class Mountains {
       const v = this.voidAt(x, z), kind = v ? this.biomes.kind(x, z) : BIOME.void;
       voids[k] = v ? 1 + kind : 0;
       if (v && inWormDesert(this.cx, this.cz, x, z)) { deep[k] = 1; lo = Math.min(lo, this.surfaceY - DEEP_SAND); }
-      if (this.onStair(x, z)) { tops[k] = MAT.dirt; continue; }
+      if (this.onWay(x, z)) { tops[k] = MAT.dirt; continue; }
+      const trail = this.trailAt(x, z);
+      if (trail !== AIR) { tops[k] = trail; continue; }
       let steep = 0;
       for (const [di, dj] of NEIGHBOURS) steep = Math.max(steep, Math.abs(heights[i + di + W * (j + dj)] - h));
       tops[k] = v ? this.biomes.top(kind, x, z, h, steep <= 1) : h <= GRASS_LINE && steep <= 1 ? MAT.grass : MAT.stone;
@@ -561,7 +548,7 @@ export class Mountains {
   stats(): TerrainStats {
     let exceptions = 0;
     for (const e of this.edits.values()) exceptions += e.size;
-    const formula = 8 * (this.passes.length + 3 * this.ridges.length + this.phase.length + this.stairs.length + 2 * this.summits.length + 4 * this.biomes.peaks.length + 9) + 4;
+    const formula = 8 * (this.passes.length + 3 * this.ridges.length + this.phase.length + 2 * this.summits.length + 4 * this.biomes.peaks.length + 9) + 4;
     const exceptionBytes = exceptions * 4 + this.edits.size * 16;
     const cacheBytes = this.columns.size * (W * W * 2 + 2 * CHUNK * CHUNK) + this.cache.size * C3 * 2;
     return { formula, exceptions, exceptionBytes, columns: this.columns.size, chunks: this.cache.size, cacheBytes, bytes: formula + exceptionBytes + cacheBytes };
