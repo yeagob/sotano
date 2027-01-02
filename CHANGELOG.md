@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.7.8 · 2027-01-02](#078--2027-01-02)
 - [0.7.7 · 2027-01-02](#077--2027-01-02)
 - [0.7.6.f1 · 2027-01-01](#076f1--2027-01-01)
 - [0.7.6 · 2026-12-31](#076--2026-12-31)
@@ -87,6 +88,25 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.7.8 · 2027-01-02
+
+### #1506 — Share a direct link to Sanctuary
+
+- Open the existing Sanctuary immediately in a valid new game, skipping the dream, through `?meditation=1`; choose the usual meditation or quick reward, then resume normal gameplay.
+- Existing runs are protected by the same replacement confirmation. The opened chest and its reward are checkpointed together; secret meditation unlocks and ordinary gameplay are unchanged.
+
+#### Deployment notes
+
+No deployment action required. The link accepts the existing language parameter; no generation or save format change.
+
+### #1500 — Make friendship and positive intentions part of the public description
+
+- Documented Undertale as a strong inspiration and the design goal of gaining greater strength through friendship and positive intentions, with consistent English and Spanish press and search descriptions.
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.7.7 · 2027-01-02
 
