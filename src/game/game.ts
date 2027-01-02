@@ -7146,6 +7146,7 @@ export class Game {
   }
 
   private readWallPanel(canvas: HTMLCanvasElement) {
+    this.input.suppress('jump');
     this.input.modal = true;
     this.input.unlockFor();
     this.hud.bookPanel(canvas, () => {
@@ -12336,7 +12337,10 @@ export class Game {
     // The world keeps simulating while a practice card is open. Intercept the down/held phase too,
     // otherwise a gesture can fire before its release is identified as the dismissing click.
     if (this.hud.practiceOpen) inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity');
-    if (ctx === 'prompt' && this.hud.cardHasButtons) inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity');
+    if (ctx === 'prompt' && this.hud.cardHasButtons) {
+      inp.suppress('cast', 'place', 'throw', 'bomb', 'polarity');
+      if (!this.hud.readingPanel) inp.suppress('jump');
+    }
     if (this.hud.takePracticeClosedByPress()) inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     // with the camera out, the pad's down zooms the photo out: it does not open the recipe book (#499)
     if (this.photo) inp.suppress('recipes');
@@ -12391,7 +12395,10 @@ export class Game {
       const nav = inp.navigate();
       if (nav.x) this.hud.selectPanelShare(nav.x > 0);
       if (inp.hit('back')) this.hud.closeReadingPanel();
-      else if (inp.hit('confirm') && !inp.pointerConfirm) this.hud.confirmPanelAction();
+      else if (inp.hit('jump') || (inp.hit('confirm') && !inp.pointerConfirm)) {
+        this.hud.confirmPanelAction();
+        inp.suppress('jump');
+      }
     } else if (ctx === 'prompt' && this.hud.presenceChoiceOpen) {
       // the choice card: navigate moves between the answers, confirm picks the selected one, back declines
       const n = inp.navigate();
@@ -12418,7 +12425,7 @@ export class Game {
       // (hud.practiceRelease)
       this.hud.confirmBanner();
       inp.suppressPressedInputs();
-    } else if (ctx === 'prompt' && !this.hud.practiceOpen && (inp.hit('confirm') || !!this.deityVictory && inp.hit('jump'))) {
+    } else if (ctx === 'prompt' && !this.hud.practiceOpen && (inp.hit('confirm') || inp.hit('jump'))) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {
