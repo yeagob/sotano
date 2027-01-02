@@ -57,7 +57,7 @@ import {
 import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
 import { exteriorPart, PART_BY_ID, rollParts, type PartDef } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
-import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId, type PotionOutcome } from '../content/potions';
+import { afterSip, ascended, carriedDef, flaskDef, flaskRooms, isFlask, sipHeal, sipsLeft, POTIONS, type Flask, type PotionId, type PotionOutcome } from '../content/potions';
 import { SKY_ARRIVAL_NEAR, travelRefusal, type TravelRefusal, type TravelTarget } from '../content/travel';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { RUN_VERSION } from '../save/run-version';
@@ -149,7 +149,7 @@ import { castHook, HOOK_RANGE, hookMiss, missPoint, ropeHolds, TIE_Y } from '../
 import { rightButtonVerb } from '../input/context-button';
 import { GrappleRopeView } from '../render/grapple-rope';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
-import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_REACH, type KairosMark } from './kairos';
+import { Kairos, KAIROS_HOMING, KAIROS_REACH, type KairosMark } from './kairos';
 import { worldFrame } from './time-scale';
 import { BREWS, BULB, brew as labBrew, brewPolarity, isCold, HIT_GAP as LAB_HIT_GAP, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
 import { alembicOutput } from './alembic-output';
@@ -8603,8 +8603,8 @@ export class Game {
 
   // ───────────────────────── player actions ─────────────────────────
 
-  // Kairos (#123): the practice that stops time. Its rules are in game/kairos.ts; the stop is one branch in
-  // simulate (stopTime). Docs: docs/design/built/practices/MIRACLES.md (Kairos).
+  // Kairos: the potion that stops time. Its rules are in game/kairos.ts; the stop is one branch in
+  // simulate (stoppedFrame). Docs: docs/design/built/laboratory/recipes/KAIROS-ELIXIR.md.
   private readonly patience = new Patience();
   private readonly patienceMeter = document.querySelector?.<HTMLElement>('#patience-charge');
   private kairos = new Kairos();
@@ -8612,36 +8612,27 @@ export class Game {
   /** The world's speed in the last simulated frame: 0.5 while walking slowly (Walk Slowly), else 1 (game/time-scale.ts). */
   timeScale = 1;
 
-  /** The charge of the held Kairos (0 when it is not held). */
-  kairosCharge(): number { return this.inventory.memoryFor('kairos').charge ?? 0; }
+  get timeStopped(): boolean { return this.kairos.stopped; }
 
-  /** A full charge stops time; a short one says how much is charged. Returns true when the press was used. */
-  private startKairos(): boolean {
-    if (!this.inventory.has('kairos')) return false;
-    const charge = this.kairosCharge();
-    if (charge < KAIROS_CHARGES) {
-      sfx.denied();
-      this.inventory.say('kairos', 'notReady', { n: charge, max: KAIROS_CHARGES });
-      return true;
-    }
-    this.kairos.start();
+  stopTime(): PotionOutcome {
+    if (!this.kairos.start()) return { acted: false, toast: 'potion.kairos-elixir.running' };
     document.body.classList.add('kairos-stop');
     sfxKairos.start();
     this.kairosBeatT = 0;
-    this.inventory.say('kairos', 'started', controlParams(activeDevice()));
-    return true;
+    if (this.spiderReaction) this.clearSpiderReaction();
+    return { acted: true };
   }
 
-  /** The stopped frame: the view turns, a cast press marks, the miracle press or the countdown releases. */
-  private stopTime(dt: number) {
+  /** The stopped frame: the view turns, a cast press marks, the drink press or the last mark releases. */
+  private stoppedFrame(dt: number) {
     const inp = this.input;
     this.player.look(inp);
     if (inp.hit('cast')) this.markKairos();
     this.kairosBeatT -= dt;
     if (this.kairosBeatT <= 0) { sfxKairos.beat(); this.kairosBeatT = 1; }
-    if (this.kairos.readyToRelease || inp.hit('miracle')) {
+    if (this.kairos.readyToRelease || inp.hit('drink')) {
       // Do not carry the same marking press into ordinary fire when the world resumes.
-      inp.suppress('cast', 'miracle');
+      inp.suppress('cast', 'drink');
       this.releaseKairos();
     }
   }
@@ -8695,20 +8686,24 @@ export class Game {
       if (dir.lengthSq() < 1e-6) dir.copy(fwd);
       this.intents.fire(shot, from, dir.normalize(), new THREE.Vector3());
     }
-    this.inventory.memoryFor('kairos').charge = 0;
     if (marks.length) this.hands.fire();
     sfxKairos.release();
-    this.inventory.say('kairos', 'released');
+    this.hud.toast('potion.kairos-elixir.released');
   }
 
-  /** Ends a stop that cannot go on (a death, a room change, a screen): the intentions are not fired and the charge stays. */
   private cancelKairos() {
     if (!this.kairos.stopped) return;
     this.kairos.end();
     document.body.classList.remove('kairos-stop');
   }
 
-  /** The Kairos HUD: the charge pips while the practice is held, the marks while time is stopped. */
+  private returnKairosSip() {
+    const p = this.player, i = p.hand.findIndex(c => typeof c === 'object' && isFlask(c) && c.potion === 'kairos-elixir');
+    const held = p.hand[i];
+    if (typeof held === 'object' && isFlask(held)) p.hand[i] = { ...held, sips: sipsLeft(held) + 1 };
+    else p.gain({ potion: 'kairos-elixir', sips: 1 });
+  }
+
   private kairosHud() {
     const marks: { x: number; y: number; n: number; on: boolean }[] = [];
     if (this.kairos.stopped) {
@@ -8719,7 +8714,7 @@ export class Game {
         marks.push({ x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height, n: i + 1, on });
       });
     }
-    this.hud.kairos({ held: this.inventory.has('kairos'), charge: this.kairosCharge(), max: KAIROS_CHARGES, stopped: this.kairos.stopped, marks });
+    this.hud.kairos({ stopped: this.kairos.stopped, marks });
     this.hud.cameraLed(cameraLedState(this.photoRule()));
   }
 
@@ -8844,7 +8839,7 @@ export class Game {
     const p = this.player;
     if (!a) { sfx.denied(); return; }
     const top = p.active!;
-    if (isFlask(top)) {
+    if (isFlask(top) && POTIONS[top.potion].meal) {
       sfx.denied(); this.hud.toast('lab.refused');
       devlog.line(`alembic ${cell(x, y, z)}: feed ${carriedName(top)} -> refused`);
       return;
@@ -8853,13 +8848,14 @@ export class Game {
     devlog.line(`alembic ${cell(x, y, z)}: feed ${carriedName(top)} -> ${r}`);
     if (r !== 'fed') {
       sfx.denied();
-      this.hud.toast(r === 'cold' ? 'lab.cold' : 'lab.full');
+      this.hud.toast(`lab.${r}` as MessageKey);
       return;
     }
     p.takeActive();
     this.hands.placed();
     sfx.place();
-    this.hud.toast('lab.fed', { n: a.bulb.length, total: BULB });
+    if (isFlask(top)) this.hud.toast('lab.ripening', { name: flaskName(top) });
+    else this.hud.toast('lab.fed', { n: a.bulb.length, total: BULB });
   }
 
   /** Right click on the kitchen: the part on top of the hand is cooked into a meal (game/kitchen.ts). */
@@ -8867,7 +8863,8 @@ export class Game {
     const k = this.kitchens.get(this.stationKey(x, y, z));
     const p = this.player, top = p.active;
     if (!k || top === undefined) { sfx.denied(); return; }
-    if (typeof top === 'number' || isFlask(top)) {
+    const recooked = typeof top !== 'number' && isFlask(top) && POTIONS[top.potion].meal ? ascended(top) : null;
+    if (typeof top === 'number' || (isFlask(top) && !recooked)) {
       sfx.denied(); this.hud.toast('kitchen.refused');
       devlog.line(`kitchen ${cell(x, y, z)}: cook ${carriedName(top)} -> refused`);
       return;
@@ -8879,9 +8876,9 @@ export class Game {
     }
     devlog.line(`kitchen ${cell(x, y, z)}: cook ${carriedName(top)} -> cooked (${COOKS - k.cooks}/${COOKS} used)`);
     p.takeActive();   // the part leaves the hand first, so the meal always has its place
-    const meal: Flask = { potion: mealOf(top.kind) };
+    const meal: Flask = recooked ?? { potion: mealOf((top as PartDef).kind) };
     p.gain(meal);
-    this.bus.emit('cook', { meal: meal.potion, part: top.kind });
+    this.bus.emit('cook', { meal: meal.potion, part: isFlask(top) ? top.potion : top.kind });
     this.hands.placed();
     // the crafted meal is held up in both hands, as a monster's drop is when taken (hands.holdUp), with its name in the toast
     if (this.pickupPreview !== false) this.hands.holdUp(flaskDef(meal));
@@ -8942,31 +8939,32 @@ export class Game {
       }
     }
     this.spend(top);
+    if (top.potion === 'kairos-elixir' && this.kairos.stopped) this.hud.toast('potion.kairos-elixir.started', controlParams(activeDevice()));
   }
 
   /** The flask leaves the hand and its drink lands: the heal, the timed effects, the `drink` event, the burst and the line. */
   private spend(top: Flask) {
     const p = this.player, def = POTIONS[top.potion];
     const burden = this.inventory?.has('toxicity');
-    const rooms = flaskRooms(top);
-    p.takeActive();
+    const rooms = flaskRooms(top), opened = top.sips !== undefined, rest = afterSip(top);
+    if (rest) p.replaceActive(rest); else p.takeActive();
     this.hands.placed();
     // the practices this drink reaches (a stack, a heal) raise their notices inside the gather: they
     // are shown with the drink's own line, not overwritten by it (Hud.toastWithNotices)
     const { lines } = practiceNotices.gather(() => {
-      if (def.heal && !(burden && def.meal)) this.heal(def.heal, `potion.${top.potion}`);
+      if (def.heal && !(burden && def.meal)) this.heal(sipHeal(top), `potion.${top.potion}`);
       this.potions.drink(top);
-      this.bus.emit('drink', { potion: top.potion, rooms });
+      if (!opened) this.bus.emit('drink', { potion: top.potion, rooms });
     });
     this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(def.liquid), 16, 1.2, 0.05);
     sfx.pickup();
     // Apply the drink first. As with other item damage, shields, immunity and death hooks still work.
-    if (burden && !p.dead) {
+    if (burden && !opened && !p.dead) {
       this.damageActor(p, def.meal ? (def.heal ?? HALF_HEART) : HALF_HEART, 'item', 'toxicity', p.id);
       if (p.dead) return;
       if (def.meal) { this.hud.toastWithNotices('inv.toxicMeal', lines); return; }
     }
-    this.hud.toastPotionDrink(top, lines);
+    if (rest) this.hud.toastPotionDrink(top, lines, rest); else this.hud.toastPotionDrink(top, lines);
   }
 
   /**
@@ -12408,7 +12406,10 @@ export class Game {
     if (ctx === 'news') this.hud.news.input(inp, dt);
     this.touch.update(this, ctx === 'rite' ? 'prompt' : ctx);
     // time stays stopped only while the game is running or paused; any other screen ends it, nothing fired
-    if (this.kairos.stopped && ((ctx !== 'play' && ctx !== 'paused') || this.transitioning || this.player.dead)) this.cancelKairos();
+    if (this.kairos.stopped && ((ctx !== 'play' && ctx !== 'paused') || this.transitioning || this.player.dead)) {
+      this.cancelKairos();
+      if (!this.player.dead) this.returnKairosSip();
+    }
     this.beginRite(ctx);
     if (this.waking) this.welcomeBack(ctx); else this.showAchievement(ctx);
     const running = this.worldRuns(playing);
@@ -12700,8 +12701,7 @@ export class Game {
     const reacting = this.tickSpiderReaction(realDt);
     const frame = worldFrame(realDt, { kairosStopped: this.kairos.stopped, walkSlow: this.stats.get('walkSlow'), onGround: p0.body.onGround, crouching: p0.crouching });
     if (this.photo) { this.photoFrame(); return; }
-    if (frame.kind === 'stopped') { this.stopTime(frame.dt); return; }
-    if (this.input.hit('miracle') && this.startKairos()) { if (this.spiderReaction) this.clearSpiderReaction(); return; }
+    if (frame.kind === 'stopped') { this.stoppedFrame(frame.dt); return; }
     const scale = reacting ? Math.min(frame.scale, this.spiderReaction!.scale) : frame.scale;
     const dt = scale === frame.scale ? frame.dt : realDt * scale;
     this.timeScale = scale;

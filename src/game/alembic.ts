@@ -4,7 +4,7 @@
 
 import type { Polarity } from '../combat/polarity';
 import type { Carried } from '../entities/player';
-import { POTIONS, type Flask } from '../content/potions';
+import { ascended, isFlask, POTIONS, type Flask } from '../content/potions';
 import { partsOf, resolve } from '../content/recipes';
 import type { GameBus } from './events';
 
@@ -24,7 +24,7 @@ export interface Alembic {
   cool: number;
 }
 
-export type FeedResult = 'fed' | 'full' | 'cold';
+export type FeedResult = 'fed' | 'full' | 'cold' | 'alone' | 'fulfilled';
 export type HitResult = 'brew' | 'needs-positive' | 'needs-negative' | 'empty' | 'cold' | 'cool';
 
 /** Mixed ingredients follow their being parts; otherwise the mixture is plant/mineral. */
@@ -43,6 +43,9 @@ export function isCold(a: Alembic) {
 /** Puts one thing from the hand into the bulb. */
 export function feed(a: Alembic, item: Carried): FeedResult {
   if (isCold(a)) return 'cold';
+  const flask = typeof item === 'object' && isFlask(item);
+  if (flask && !ascended(item)) return 'fulfilled';
+  if (a.bulb.length && (flask || a.bulb.some(c => typeof c === 'object' && isFlask(c)))) return 'alone';
   if (a.bulb.length >= BULB) return 'full';
   a.bulb.push(item);
   return 'fed';

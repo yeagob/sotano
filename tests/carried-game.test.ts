@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { Player, type Carried } from '../src/entities/player';
 import { AIR, MAT } from '../src/content/materials';
 import { PARTS } from '../src/content/parts';
-import { POTION_IDS, POTIONS, type PotionId } from '../src/content/potions';
+import { afterSip, POTION_IDS, POTIONS, sipHeal, type PotionId } from '../src/content/potions';
 import { flaskEffect, flaskName } from '../src/content/potion-text';
 import { createBus } from '../src/game/events';
 import { newAlembic } from '../src/game/alembic';
@@ -207,18 +207,20 @@ describe('drinking a healing potion or meal at full health', () => {
     g.player.hp = g.maxHp;
     g.drink();
     expect(g.potions.drink).toHaveBeenCalled();
-    expect(g.player.hand).toEqual([]);
-    expect(g.hud.toastPotionDrink).toHaveBeenCalledWith({potion: id}, []);
+    const rest = afterSip({ potion: id });
+    expect(g.player.hand).toEqual(rest ? [rest] : []);
+    expect(g.hud.toastPotionDrink).toHaveBeenCalledWith({potion: id}, [], ...(rest ? [rest] : []));
   });
 
   it.each(healing)('%s is drunk below full health and heals', (id) => {
     const g = rig([{ potion: id }], 0);
     g.player.hp = g.maxHp - 1;
     g.drink();
-    expect(g.heal).toHaveBeenCalledWith(POTIONS[id].heal, `potion.${id}`);
+    expect(g.heal).toHaveBeenCalledWith(sipHeal({ potion: id }), `potion.${id}`);
     expect(g.potions.drink).toHaveBeenCalledWith({ potion: id });
-    expect(g.player.hand).toEqual([]);
-    expect(g.hud.toastPotionDrink).toHaveBeenCalledWith({potion: id}, []);
+    const rest = afterSip({ potion: id });
+    expect(g.player.hand).toEqual(rest ? [rest] : []);
+    expect(g.hud.toastPotionDrink).toHaveBeenCalledWith({potion: id}, [], ...(rest ? [rest] : []));
   });
 
   it('a potion without a heal is still drunk at full health', () => {
@@ -226,7 +228,34 @@ describe('drinking a healing potion or meal at full health', () => {
     g.player.hp = g.maxHp;
     g.drink();
     expect(g.potions.drink).toHaveBeenCalledWith({ potion: 'spring-tonic' });
+    expect(g.player.hand).toEqual([{ potion: 'spring-tonic', sips: 2 }]);
+  });
+});
+
+describe('a bottle with several sips', () => {
+  const press = (g: Rig, times: number) => { for (let i = 0; i < times; i++) g.drink(); };
+
+  it('shares its heal between the sips and leaves the hand with the last one', () => {
+    const g = rig([{ potion: 'mending-tonic' }], 0);
+    g.player.hp = 1;
+    press(g, 3);
+    expect(g.heal.mock.calls.map((c: unknown[]) => c[0])).toEqual([2, 2, 2]);
     expect(g.player.hand).toEqual([]);
+  });
+
+  it('counts as one drink, whatever its sips', () => {
+    const g = rig([{ potion: 'spring-tonic' }], 0);
+    const drunk = vi.fn();
+    g.bus.on('drink', { fn: drunk, priority: 100, source: 'test' });
+    press(g, 3);
+    expect(drunk).toHaveBeenCalledTimes(1);
+    expect(g.player.hand).toEqual([]);
+  });
+
+  it('asks for the toxic cost once', () => {
+    const g = rig([{ potion: 'spring-tonic' }], 0, { inventory: { has: (id: string) => id === 'toxicity' }, damageActor: vi.fn() });
+    press(g, 3);
+    expect(g.damageActor).toHaveBeenCalledTimes(1);
   });
 });
 

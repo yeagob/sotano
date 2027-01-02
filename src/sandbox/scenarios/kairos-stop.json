@@ -1,5 +1,5 @@
 {
-  "note": "Kairos: a full charge stops time (V); the projection stays where it stood; two casts mark it; V again releases five intentions dealt between the marks, all piercing toward it",
+  "note": "Elixir of Opportunity: a sip stops time; the projection stays where it stood; two casts mark it; the drink key again releases one piercing intention for each mark, and two sips are left",
   "rows": [
     ".............",
     ".............",
@@ -15,8 +15,8 @@
     3
   ],
   "god": true,
-  "items": [
-    "kairos"
+  "hand": [
+    "kairos-elixir"
   ],
   "enemies": [
     {
@@ -48,7 +48,7 @@
     {
       "t": 10,
       "do": "key",
-      "code": "KeyV"
+      "code": "KeyG"
     },
     {
       "t": 25,
@@ -61,7 +61,7 @@
     {
       "t": 60,
       "do": "key",
-      "code": "KeyV"
+      "code": "KeyG"
     }
   ]
 }

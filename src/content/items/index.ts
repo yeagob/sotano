@@ -76,7 +76,7 @@ import waymark from './waymark';
 import luciddream from './luciddream';
 import pressurevalve from './pressurevalve';
 import controlledburn from './controlledburn';
-import kairos from './kairos';
+import kairos, { KAIROS_ITEM } from './kairos';
 import boltfromtheblue from './boltfromtheblue';
 import serendipity from './serendipity';
 import stretch from './stretch';
@@ -157,7 +157,7 @@ export const GENERATION_ITEMS: readonly ItemDef[] = [
 
 // Dowsing still participates in deterministic reservation generation so no other pedestal changes.
 // While DOWSING_PAUSED it is absent from every playable catalogue and keeps its stable ID for the redesign (#997).
-export const ITEMS: readonly ItemDef[] = GENERATION_ITEMS.filter(i => !(DOWSING_PAUSED && i.id === dowsing.id));
+export const ITEMS: readonly ItemDef[] = GENERATION_ITEMS.filter(i => !(DOWSING_PAUSED && i.id === dowsing.id) && i.id !== KAIROS_ITEM);
 export const ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(ITEMS.map(i => [i.id, i]));
 
 /** The two movement gifts which new runs only acquire at their own branch. */

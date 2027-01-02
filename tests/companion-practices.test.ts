@@ -128,7 +128,7 @@ describe('Apprenticeship', () => {
     const saved = decodeRunSnapshot(encodeRunSnapshot(s))!;
     const effects = new PotionEffects(r.stats);
     effects.drink(carriedFrom(saved.player.hand[0]) as Flask);
-    expect(effects.active[0].seconds).toBe(270);
+    expect(effects.active[0].seconds).toBe(90);
   });
 
   it('does not time instant effects or heal on a failed brew', () => {

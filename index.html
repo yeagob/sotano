@@ -229,15 +229,12 @@
     #camera-led { position: fixed; right: 14px; bottom: 14px; width: 5px; height: 5px; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 1px var(--ui-line); }
     #camera-led[hidden] { display: none; }
     #camera-led.on { background: var(--camera-led); box-shadow: none; }
-    #kairos i { width: 8px; height: 8px; border: 2px solid var(--ui-line); transform: rotate(45deg); display: inline-block; }
-    #kairos i.on { background: var(--kairos); border-color: var(--kairos); }
     #kairos em { font-style: normal; font-size: 12px; margin-left: 4px; }
     #kairos-marks { position: fixed; inset: 0; pointer-events: none; }
     #kairos-marks b { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid var(--kairos);
       border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--kairos); background: rgba(0, 0, 0, 0.35); }
     #kairos-marks b[hidden] { display: none; }
     body.kairos-stop #game { filter: saturate(0.25) brightness(0.9); }
-    .tb-miracle { background: conic-gradient(var(--kairos) calc(var(--charge, 0) * 360deg), transparent 0); }
     #items { display: flex; flex-wrap: wrap; gap: 3px; max-width: 220px; margin-top: 8px; }
     /* Status timer (sotano-popups: persistent status): the practice icon and the seconds left, a slate pill; in the last
        second the outline turns to the ember token. The tint is a soft wash over the screen that lets the walls read thin. */
@@ -256,6 +253,10 @@
     .slot.on { box-shadow: inset 0 0 0 2px var(--ui-gold); }
     .slot.extra { opacity: 0.55; }
     .slot img { width: 100%; height: 100%; display: block; }
+    .slot .sips { position: absolute; left: 0; right: 0; bottom: 2px; display: flex; justify-content: center; gap: 2px; }
+    .slot .sips i { width: 5px; height: 5px; border: 1px solid var(--ui-line); background: var(--ui-line); }
+    .slot .sips i.on { background: var(--ui-gold); }
+    .phrase { font-style: italic; }
     #inventory .hand-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
     #inventory .hand-row .slot { cursor: pointer; }
     #inventory .hand-row .slot.sel { outline: 2px solid var(--ui-text); outline-offset: 2px; }
@@ -1056,7 +1057,7 @@
       </div>
     </div>
     <div id="polarity" data-polarity="positive"></div>
-    <div id="kairos" hidden><span><i></i><i></i><i></i></span><em></em></div>
+    <div id="kairos" hidden><em></em></div>
     <i id="camera-led" hidden aria-hidden="true"></i>
     <div id="kairos-marks"></div>
     <div id="phase" class="slate" hidden role="status"></div>

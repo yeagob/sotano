@@ -9,7 +9,7 @@ import { potionStatReadout } from './potion-stat-readout';
 import { fits, potionPath, ICE, KIND_DEPTH, type DeepKind, type FamilyPath } from '../content/recipes';
 import { potionRecipePages, type Ingredient, type PotionPage, type RecipeBookScope, type Way } from '../content/recipe-ways';
 export type { Ingredient, PotionPage, RecipeBookScope, Way } from '../content/recipe-ways';
-import { flaskSeconds, POTION_IDS, POTIONS, type PotionId } from '../content/potions';
+import { flaskSips, POTION_IDS, sipSeconds, POTIONS, type PotionId } from '../content/potions';
 import { CREATURE_BY_ID } from '../content/creatures';
 import { IMAGINATION_NAMES, PARTS, type PartDef, PART_KINDS, type PartKind } from '../content/parts';
 import { GARDEN_MATERIALS } from '../content/materials';
@@ -81,7 +81,12 @@ export function potionName(id: PotionId): string {
 
 /** A potion's effect in the book: its own effect line, with the rooms it lasts. */
 export function potionEffect(id: PotionId): string {
-  return POTIONS[id].echo ? t('recipes.echo.effect', { rooms: flaskSeconds({ potion: id }) }) : t(POTIONS[id].effect, { rooms: flaskSeconds({ potion: id }) });
+  return POTIONS[id].echo ? t('recipes.echo.effect', { rooms: sipSeconds({ potion: id }) }) : t(POTIONS[id].effect, { rooms: sipSeconds({ potion: id }) });
+}
+
+function sipsHtml(id: PotionId): string {
+  const total = flaskSips(id), seconds = sipSeconds({ potion: id });
+  return total > 1 ? `<small class="rule">${th(seconds ? 'potion.duration.sips' : 'potion.instant.sips', { total, seconds })}</small>` : '';
 }
 
 function lineName(source: string): string {
@@ -219,7 +224,7 @@ function potionHtml(p: PotionPage, icons: BookIcons): string {
   const effect = esc(potionEffect(p.potion)), stats = potionStatReadout({ potion: p.potion }, true);
   return `<li class="page" data-potion="${p.potion}"${p.ways.some(w => w.kind === 'recipe' ? w.ingredients.some(g => g.kind === 'part') : w.kind !== 'fallback') ? ' data-needs-parts' : ''} style="--p:${palCss(`path.${def.path}.base` as PalToken)}">` +
     `<img class="flask" src="${icons.flask(p.potion)}" alt=""><div class="body"><header><button type="button" class="name recipe-inspect" data-recipe-open>${esc(potionName(p.potion))}</button>${pathChip(def.path)}</header>` +
-    `<p class="effect">${stats ?? effect}</p>${stats ? `<p class="effect recipe-full-effect" hidden>${effect}</p>` : ''}<div class="ways">${ways}</div></div></li>`;
+    `<p class="phrase">${th(def.phrase)}</p><p class="effect">${stats ?? effect}</p>${sipsHtml(p.potion)}${stats ? `<p class="effect recipe-full-effect" hidden>${effect}</p>` : ''}<div class="ways">${ways}</div></div></li>`;
 }
 
 function mealHtml(m: MealPage, icons: BookIcons): string {
@@ -227,7 +232,7 @@ function mealHtml(m: MealPage, icons: BookIcons): string {
   const parts = m.parts.map(k => partChip(k, 1, icons)).join(`<b class="plus" aria-hidden="true">${th('recipes.or')}</b>`);
   return `<li class="page" data-potion="${m.potion}" style="--p:${palCss(`path.${def.path}.base` as PalToken)}">` +
     `<img class="flask" src="${icons.flask(m.potion)}" alt=""><div class="body"><header><b class="name">${esc(t(def.name))}</b></header>` +
-    `<p class="effect">${esc(t(def.effect))}</p><div class="ways"><div class="way">${parts}</div></div></div></li>`;
+    `<p class="phrase">${th(def.phrase)}</p><p class="effect">${esc(t(def.effect))}</p><div class="ways"><div class="way">${parts}</div></div></div></li>`;
 }
 
 function takesHtml(k: Takes, icons: BookIcons): string {
@@ -409,9 +414,11 @@ export function recipeBookHtml(book: RecipeBook, icons: BookIcons, device: Devic
       th(plant ? 'recipes.note.alembic.plant' : 'recipes.note.alembic', { bulb: book.bulb, brews: book.brews }),
       ...(plant ? [] : [th('recipes.note.order')]),
       th('recipes.note.ice', { ice: materialName(ICE) }),
+      th('recipes.note.sips'),
+      th('recipes.note.ascent'),
     ], book.potions.map(p => potionHtml(p, icons)).join(''),
       `<div class="potion-search"><label><span>${th('recipes.search.label')}</span><input type="search" autocomplete="off" spellcheck="false" aria-controls="potion-recipe-pages"></label><button type="button" disabled>${th('recipes.search.clear')}</button></div>`) +
-    (plant ? '' : guideHtml(book.potions, presentation.discoveries ?? [], icons) + chapter('meals', 'recipes.ch.meals', [th('recipes.note.kitchen', { cooks: book.cooks })], book.meals.map(m => mealHtml(m, icons)).join('')) +
+    (plant ? '' : guideHtml(book.potions, presentation.discoveries ?? [], icons) + chapter('meals', 'recipes.ch.meals', [th('recipes.note.kitchen', { cooks: book.cooks }), th('recipes.note.recook')], book.meals.map(m => mealHtml(m, icons)).join('')) +
     chapter('offerings', 'recipes.ch.offerings', [th('recipes.note.offerings')], book.offerings.map(o => offeringHtml(o, icons)).join(''))) +
     `</div><dialog class="recipe-detail" aria-labelledby="recipe-detail-title"><div class="card slate"><header><h2 id="recipe-detail-title"></h2><button type="button" class="close recipe-detail-close" aria-label="${th('inv.closeLabel')}">✕</button></header><div class="recipe-detail-content"></div></div></dialog>`;
 }

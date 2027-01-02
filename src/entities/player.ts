@@ -262,6 +262,11 @@ export class Player implements Actor {
     return released;
   }
 
+  replaceActive(c: Carried) {
+    const i = this.activeIndex;
+    if (i >= 0) this.hand[i] = c;
+  }
+
   /** Takes the active carried item out of the hand; the choice goes back to the top. */
   takeActive(): Carried | undefined {
     const i = this.activeIndex;

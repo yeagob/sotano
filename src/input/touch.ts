@@ -78,7 +78,7 @@ export function drinkView(top: Carried | undefined): DrinkView {
   if (!top || !isFlask(top)) return { show: false, key: '' };
   return {
     show: true,
-    key: `${top.potion}${top.echo ? `.${top.echo}` : ''}${top.iced ? '+iced' : ''}`,
+    key: `${top.potion}${top.echo ? `.${top.echo}` : ''}${top.iced ? '+iced' : ''}${top.sips ? `/${top.sips}` : ''}`,
     flask: top,
     liquid: POTIONS[top.potion].liquid,
   };
@@ -138,7 +138,6 @@ export type UseHook = 'off' | 'hook' | 'cut';
 
 interface Track { kind: 'stick' | 'look' | 'button' | 'slot' | 'body' | 'hook' | 'dashSwipe'; dashDir?: DashDir; action?: Action; slot?: number; x: number; y: number; ox: number; oy: number; t: number; swipe?: boolean; crouch?: boolean }
 
-import { KAIROS_CHARGES } from '../game/kairos';
 const PAD_ACTIONS = BINDINGS.filter(b => (b.touch.control === 'button' || b.touch.control === 'systemButton') && !b.touch.shared);
 /** The glyph of the body button for each choice: the practice that gives the verb (Child's Pose kneels, Irimi dashes). */
 const BODY_GLYPH: Record<Exclude<BodyChoice, null>, string> = { crouch: 'balasana', stand: 'balasana', dash: 'irimi' };
@@ -484,7 +483,7 @@ export class TouchControls {
    * pixel icon framed in its liquid colour; with anything else it throws, drawn as the flying block. A change
    * of verb, or hiding it, lets go of the press of the other verb, so no hidden control stays pressed.
    */
-  private updateUse(holding: boolean, v: DrinkView, hook: UseHook = 'off') {
+  private updateUse(holding: boolean, v: DrinkView, hook: UseHook = 'off', stopped = false) {
     const el = this.use;
     // the hook state (#1076, TOUCH.md §1.1): the same button, the same place; a press is the hook, never throw or drink
     if (hook !== 'off') {
@@ -506,14 +505,17 @@ export class TouchControls {
     }
     el.hidden = !holding;
     this.noteContext('throw', holding);
-    const drink = holding && v.show && !!v.flask && !!v.liquid;
+    const drink = stopped || (holding && v.show && !!v.flask && !!v.liquid);
     const verb: Action = drink ? 'drink' : 'throw';
     for (const a of ['throw', 'drink'] as const) if (!holding || a !== verb) forgetButtonPress(this.tracks, this.input.touchHeld, a);
     if (!holding || el.dataset.a !== verb) el.classList.remove('on');
     el.dataset.a = verb;
     el.setAttribute('aria-label', t(`controls.${verb}` as MessageKey));
     el.classList.toggle('flask', drink);
-    if (drink) {
+    if (stopped) {
+      el.style.setProperty('--glyph', 'var(--ico-touchMiracle)');
+      el.style.setProperty('--liquid', palCss('light.gold'));
+    } else if (drink) {
       el.style.setProperty('--glyph', `url("${iconDataUrl(carriedDef(v.flask!), 3)}")`);
       el.style.setProperty('--liquid', palCss(v.liquid!));
     } else {
@@ -556,26 +558,17 @@ export class TouchControls {
     if (!show) { this.presence.sleep(); return; }
     this.root.classList.toggle('awake', this.presence.awake(now, this.tracks.size > 0));
     const p = g.player;
-    // the miracle button (Kairos, #123) exists only while the practice is held; its ring is the charge
-    const miracle = this.buttons.get('miracle')!;
-    const kairos = g.inventory.has('kairos');
-    miracle.hidden = !kairos;
-    this.noteContext('miracle', kairos);
-    if (!kairos) forgetButtonPress(this.tracks, this.input.touchHeld, 'miracle');
-    else {
-      miracle.style.setProperty('--charge', String(g.kairosCharge() / KAIROS_CHARGES));
-      miracle.style.setProperty('--kairos', palCss('light.gold'));
-    }
     this.updateBody(g);
+    const stopped = g.timeStopped;
     const drink = drinkView(p.active);
     // the loaded intention's power (#111): the ring thickens and glows with every step of damage
     const power = intentPowerLevel(g.stats.get('damage')).toFixed(3);
-    const hook = this.hookState(g, drink);
-    const key = paintKey({ hand: p.hand.length, bombs: p.bombs, items: g.inventory.items.length, polarity: g.polarityNow, drink: drink.key, power, hook });
+    const hook = stopped ? 'off' : this.hookState(g, drink);
+    const key = paintKey({ hand: p.hand.length, bombs: p.bombs, items: g.inventory.items.length, polarity: g.polarityNow, drink: stopped ? 'stopped' : drink.key, power, hook });
     if (!this.paint.changed(key)) return;
     const bomb = this.buttons.get('bomb')!;
     // a contextual button is there only while it can act (issue #376): nothing in hand, no use button; no seed, no bomb
-    this.updateUse(typeof p.active === 'number' || drink.show, drink, hook);
+    this.updateUse(stopped || typeof p.active === 'number' || drink.show, drink, hook, stopped);
     this.showContext('bomb', p.bombs > 0);
     bomb.querySelector('span')!.textContent = String(p.bombs);
     // the bomb has its own palette: the white seed in a light frame when positive, the black seed in a black frame when negative

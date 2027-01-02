@@ -112,7 +112,7 @@
         },
         "roots-step": {
           "north": { "id": "3-cook-meal-n", "layout": "lesson", "title": "Cocinar", "text": "En algunos pisos. Añade 1 parte: cuerpo, ligera (½♥); mente, corazón o esencia, contundente (1♥). Se apaga tras 3 usos.", "image": "lesson/kitchen", "key": "place" },
-          "south": { "id": "3-alembic-s", "layout": "lesson", "title": "El alambique", "text": "En algunos pisos aparece el alambique. Añade a él ingredientes y podrás crear pociones con efectos únicos.", "image": "lesson/alembic", "key": "place" }
+          "south": { "id": "3-alembic-s", "layout": "lesson", "title": "El alambique", "text": "Materia y energía: eso es la alquimia. Pon ingredientes en el alambique, lanza una intención y nacerá una poción.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-dig": {
           "north": { "id": "3-ingredients-n", "layout": "lesson", "title": "Ingredientes", "text": "Las pociones se preparan con uno, dos o tres ingredientes: partes de seres o bloques. Las partes requieren una intención negativa; los vegetales y minerales, una positiva.", "image": "lesson/alembic-ingredients" },

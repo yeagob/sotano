@@ -1,39 +1,35 @@
-# kairos-stop — Kairos: a full charge stops time (V); the projection stays where it stood; two casts mark it; V again releases five intentions dealt between the marks, all piercing toward it
+# kairos-stop — Elixir of Opportunity: a sip stops time; the projection stays where it stood; two casts mark it; the drink key again releases one piercing intention for each mark, and two sips are left
 floor 1 · seed 1 · room 13×7×5 · 150 ticks (2.5 s)
 
 t 0 (0.0 s)
-  player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
-  practices kairos · synergies —
+  player hp 24/24 · at 1.5 0.0 3.5 · hand [flask.kairos-elixir] · bombs 99 · keys 99
   doubt#2 hp 24.0/24 · projection · at 10.5 0.0 3.5
   blocks —
   elements —
   cubes — · pickups 0
 
 t 30 (0.5 s)
-  player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
-  practices kairos · synergies —
-  doubt#2 hp 24.0/24 · projection · at 10.4 0.0 3.5
+  player hp 24/24 · at 1.5 0.0 3.5 · hand [flask.kairos-elixir.2] · bombs 99 · keys 99
+  doubt#2 hp 24.0/24 · projection · at 10.3 0.0 3.6
   blocks —
   elements —
   cubes — · pickups 0
-  events roomEnter 1
+  events drink 1 · roomEnter 1
 
 t 60 (1.0 s)
-  player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
-  practices kairos · synergies —
-  doubt#2 hp 24.0/24 · projection · at 10.4 0.0 3.5
+  player hp 24/24 · at 1.5 0.0 3.5 · hand [flask.kairos-elixir.2] · bombs 99 · keys 99
+  doubt#2 hp 24.0/24 · projection · at 10.3 0.0 3.6
   blocks —
   elements —
   cubes — · pickups 0
 
 t 150 (2.5 s)
-  player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
-  practices kairos · synergies —
-  doubt#2 hp 41.5/24 · projection · at 9.3 0.0 3.5
+  player hp 24/24 · at 1.5 0.0 3.5 · hand [flask.kairos-elixir.2] · bombs 99 · keys 99
+  doubt#2 hp 38.0/24 · projection · at 8.4 0.0 3.6
   blocks —
   elements —
   cubes — · pickups 0
-  events actorDamage:doubt<intent 5 · fire 5 · intentHit 5
+  events actorDamage:doubt<intent 2 · fire 2 · intentHit 2
 
 map t 150 · h 0
   .............

@@ -58,9 +58,9 @@ describe('touch controls: when they are on screen', () => {
   it('one use button for the active hand: throw and drink share its slot, and play shows at most seven buttons (owner, #376)', () => {
     expect(slotFor('throw')).toBe(SLOT.use);
     expect(slotFor('drink')).toBe(SLOT.use);
-    // every play button at once (a flask in hand, Kairos and a body practice): the fullscreen button is a page control, not a play button
+    // every play button at once (a flask in hand and a body practice): the fullscreen button is a page control, not a play button
     const play = TOUCH_LAYOUT.filter(s => s.id !== 'stick' && s.id !== 'fullscreen').map(s => s.id);
-    expect(play).toEqual(['cast', 'jump', 'use', 'miracle', 'body', 'bomb', 'inventory']);
+    expect(play).toEqual(['cast', 'jump', 'use', 'body', 'bomb', 'inventory']);
     expect(play.length).toBeLessThanOrEqual(7);
   });
 });

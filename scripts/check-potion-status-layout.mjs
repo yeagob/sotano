@@ -19,7 +19,7 @@ try {
     if(touch){g.input.use('touch');g.touch.update(g,'play');}
     const {POTIONS}=await import('/src/content/potions.ts');
     const ids=Object.keys(POTIONS).filter(id=>POTIONS[id].duration.kind!=='instant');
-    const glass=id=>{p.gain({potion:id});g.drink();};
+    const glass=id=>{p.hand=[];p.gain({potion:id});g.drink();};
     const six=ids.slice(0,6);for(const id of six)glass(id);
     p.slow(10);p.hold(7);p.freeze(5);g.affectActor(p,'mute',8);
     const hud=()=>g.hud.update(g,true,0);

@@ -92,12 +92,12 @@ describe('controls contract', () => {
   it('the play screen shows at most seven touch buttons when no practice adds one', () => {
     const buttons = BINDINGS.filter(b => (b.touch.control === 'button' || b.touch.control === 'systemButton') && contextsFor(b, 'touch').includes('play'));
     const onScreen = new Set(buttons.map(b => b.touch.shared ?? b.action));
-    // miracle (Kairos) and the body button (crouch or dash) appear only in their state; drink is the use button's (owner, #376)
-    const conditional = new Set(['miracle', 'body']);
+    // the body button (crouch or dash) appears only in its state; drink is the use button's (owner, #376)
+    const conditional = new Set(['body']);
     expect([...onScreen].filter(k => !conditional.has(k)).length).toBeLessThanOrEqual(7);
-    // the worst case, every conditional button at once (a flask in hand, Kairos and a body practice), is seven: the skill's limit holds
-    expect([...onScreen].sort()).toEqual(['body', 'bomb', 'cast', 'inventory', 'jump', 'miracle', 'use']);
-    expect(onScreen.size).toBe(7);
+    // the worst case, every conditional button at once (a flask in hand and a body practice), is six: the skill's limit holds
+    expect([...onScreen].sort()).toEqual(['body', 'bomb', 'cast', 'inventory', 'jump', 'use']);
+    expect(onScreen.size).toBe(6);
   });
 
   it('a double tap of a direction does not clash with the movement keys, but two gestures on the same direction would', () => {
@@ -181,7 +181,7 @@ describe('the controls list shows the controls the player has (issue #349)', () 
   it('a new game shows only the basic rows: no run, crouch, map, book, miracle or practice control', () => {
     const rows = visibleControlRows(held());
     expect(rows).toEqual(CONTROL_ROWS.filter(r => BASIC.includes(r)));
-    for (const r of ['run', 'crouch', 'dash', 'map', 'recipes', 'miracle']) expect(rows, r).not.toContain(r);
+    for (const r of ['run', 'crouch', 'dash', 'map', 'recipes']) expect(rows, r).not.toContain(r);
     expect(BASIC.every(r => CONTROL_ROWS.includes(r as never))).toBe(true);
   });
 
@@ -210,18 +210,13 @@ describe('the controls list shows the controls the player has (issue #349)', () 
     expect(visibleControlRows(held({ stats: { recipes: 0 } }))).not.toContain('recipes');
   });
 
-  it('the miracle row shows only with Kairos', () => {
-    expect(visibleControlRows(held({ items: ['kairos'] }))).toContain('miracle');
-    expect(visibleControlRows(held({ items: ['waymark'] }))).not.toContain('miracle');
-  });
-
   it('the map row shows once the star map has been opened in the run, and not before', () => {
     expect(visibleControlRows(held())).not.toContain('map');
     expect(visibleControlRows(held({ starMapSeen: true }))).toContain('map');
   });
 
   it('the rows keep the CONTROL_ROWS order', () => {
-    const all = visibleControlRows(held({ stats: { run: 1, crouch: 1, dash: 1, recipes: 1 }, items: ['kairos', 'instant-camera'], starMapSeen: true }));
+    const all = visibleControlRows(held({ stats: { run: 1, crouch: 1, dash: 1, recipes: 1 }, items: ['instant-camera'], starMapSeen: true }));
     expect(all).toEqual(CONTROL_ROWS);
   });
 
