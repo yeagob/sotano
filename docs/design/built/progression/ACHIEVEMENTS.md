@@ -226,7 +226,7 @@ The owner's achievement for becoming light. The names are the owner's, provision
 |---|---|---|---|---|---|
 | `sun.illumination` | `illumination` | Turned to Light | Convertido en luz | Win the five guardians of the sky and ride the last platform into the Sun. | Gana a los cinco guardianes del cielo y sube en la última plataforma hasta el Sol. |
 
-#1373: both routes share this achievement. Its first unlock is presented within the ending, before the next game, and grants the one-time starting reward described in [Miracles](../practices/MIRACLES.md#lucid-dream). There is no duplicate queued notice. No criteria or mastery changes.
+#1373: both routes share this achievement. Its first unlock is presented within the ending, before the next game, with the message that the light will always accompany the player whatever they do. It no longer unlocks or grants a practice (#1502). There is no duplicate queued notice. No criteria or mastery changes.
 
 | Id | Unlocked by | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
@@ -263,7 +263,7 @@ The owner's criterion: filling the photo wall of the Roots (24 photos, the most 
 
 ### The Tree's first five floors (2, issue #873)
 
-Tree allegiance is separate from the shadows below: a projection made friendly on Tree floors 1–5 remains friendly when the player revisits its room. The first fully reconciled Tree floor unlocks **One Voice**. **Yin and Yang** unlocks when the player completes floor five by positively allying or reaffirming its boss after making all four earlier Tree bosses allies in the same run. Inherited friendly bosses have to be reaffirmed; rooms beyond the boss are not required.
+Tree allegiance is separate from the shadows below: a projection made friendly on Tree floors 1–4 remains friendly across runs; floor 5 does not inherit profile friendship. The first fully reconciled Tree floor unlocks **One Voice**. **Yin and Yang** unlocks when the player completes floor five by positively allying or reaffirming its boss after making all four earlier Tree bosses allies in the same run. Inherited friendly bosses have to be reaffirmed; rooms beyond the boss are not required.
 
 | Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|

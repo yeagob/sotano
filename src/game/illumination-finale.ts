@@ -1,8 +1,5 @@
 // Typography, timing and controls of the ending only. The leap, ride and achievement stay in Totality/Game.
 import { onLocaleChange, t } from '../i18n';
-import { ITEM_BY_ID } from '../content/items';
-import { LUCID_DREAM_ID } from '../content/items/luciddream';
-import { iconDataUrl } from '../render/icons';
 import { CARD_AT } from '../sky/totality/ascension';
 import { finaleFrame, FINALE_LINES, FINALE_MORNING_S } from '../sky/totality/finale-timing';
 import { afterlightEngraving, AFTERLIGHT_LINES, afterlightFrame } from './platinum-afterlight';
@@ -46,7 +43,6 @@ export class IlluminationFinale {
   private readonly reward = document.createElement('div');
   private readonly earned = document.createElement('h2');
   private readonly achievementName = document.createElement('p');
-  private readonly unlock = document.createElement('p');
   private readonly gift = document.createElement('p');
   private permitted = false;
   private t = CARD_AT;
@@ -96,10 +92,9 @@ export class IlluminationFinale {
     if (this.awakeningShown) {
       this.earned.textContent = t('achievement.card.kicker');
       this.achievementName.textContent = t('achievement.sun.illumination.name');
-      this.unlock.textContent = t('toast.lucidUnlocked');
-      this.gift.textContent = t('sun.finale.gift');
+      this.gift.textContent = t('sun.finale.lightAlways');
       this.action.textContent = t('sun.finale.return');
-      this.spoken.textContent = [this.earned, this.achievementName, this.unlock, this.gift].map(p => p.textContent).join('. ');
+      this.spoken.textContent = [this.earned, this.achievementName, this.gift].map(p => p.textContent).join('. ');
       return;
     }
     const coda = this.pageStart !== null;
@@ -182,16 +177,11 @@ export class IlluminationFinale {
       this.awakeningShown = true;
       this.awakeningAt = this.t;
       this.action.disabled = true;
-      const def = ITEM_BY_ID.get(LUCID_DREAM_ID)!;
-      const image = document.createElement('img');
-      image.src = iconDataUrl(def, 3);
-      image.alt = '';
       this.earned.id = 'sun-finale-reward-title';
       this.achievementName.className = 'sun-finale__reward-name';
-      this.unlock.className = 'sun-finale__reward-unlock';
       this.gift.className = 'sun-finale__reward-gift';
       this.reward.className = 'sun-finale__reward';
-      this.reward.append(this.earned, this.achievementName, image, this.unlock, this.gift, this.action, this.spoken);
+      this.reward.append(this.earned, this.achievementName, this.gift, this.action, this.spoken);
       this.root.replaceChildren(this.reward);
       this.root.classList.remove('sun-finale--afterlight');
       this.root.setAttribute('aria-labelledby', this.earned.id);

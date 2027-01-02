@@ -42,6 +42,8 @@ Source of truth for the record: `docs/design/built/progression/SAVE.md`. Code: `
 
 New Polaroids are bounded to 88 KiB of JPEG data URL each; a 24-photo album leaves room for other localStorage keys. Existing JPEGs are not recompressed.
 
+From #1502, profile alliance memory is applied only on floors 1–4; floor 5 always starts hostile in a new run, while its defeated/rewarded flags and actor faction survive Continue. Legacy awakening-gift and floor-five profile records remain parseable but grant no new-run rewards or friendship. Legacy Lucid Dream reservation weights are used to rebuild old runs, not to draw fresh runtime loot.
+
 Nothing else survives. Ordinary run snapshots are saved at calm moments (RUN-SAVE §4); completed boss victories and milestone practice pickups use the transaction checkpoint in §10. Sky victories and claimed gifts patch the safe dungeon base and resume at the latest won island; the bounded journal protects the completed checkpoint against an immediate reload. Everything between two checkpoints is lost at reload. The export file (`.rootsave`, RUN-SAVE §8) is a download the player keeps; the game stores no list of files.
 
 ### 2.1 Rules the code already keeps (do not break them)

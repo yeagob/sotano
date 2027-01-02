@@ -314,7 +314,7 @@
     },
     "sun.illumination": {
       "name": "Turned to Light",
-      "description": "Leap into the Sun from the last platform."
+      "description": "Reach the awakening ending. The light will always be with you."
     },
     "secret.room": {
       "name": "There Is Always Another Secret",
@@ -716,7 +716,7 @@
     },
     "sun.illumination": {
       "name": "Convertido en luz",
-      "description": "Salta al Sol desde la última plataforma."
+      "description": "Alcanza el final del despertar. La luz te acompañará para siempre."
     },
     "secret.room": {
       "name": "Siempre hay otro secreto",

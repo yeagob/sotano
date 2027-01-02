@@ -495,6 +495,7 @@ interface Wave { x: number; y: number; z: number; radius: number; color: number;
 
 /** A normal room: its roster in waves (docs/design/built/encounters/SPAWNS-AND-WAVES.md). `wave` is -1 until the first one starts. */
 function treeFloor(floor: number) { return floor >= 1 && floor <= 5; }
+function persistentTreeFloor(floor: number) { return floor >= 1 && floor < 5; }
 function treeRoomKey(r: RoomInfo) { return `${r.floor}/${r.gx}/${r.gz}`; }
 function rosterTag(r: RoomInfo) { return `tree-room:${treeRoomKey(r)}`; }
 
@@ -1034,7 +1035,6 @@ export class Game {
   /** The run save (RUN-SAVE §6): a random id made at the run's start, the game time the run started at, the generation
    *  inputs read from the record then (§6.1), and whether a debug override (S.roots, S.mastery) started it. */
   private runId = '';
-  private awakeningGiftPending = false;
   /** Bumped whenever the bomb and key counts are set wholesale (new run, save load, sandbox), so the HUD takes the new value as its baseline and plays no pickup pulse (#1083). */
   countersEpoch = 0;
   private playStart = 0;
@@ -1315,7 +1315,6 @@ export class Game {
       this.enterEgoCave(false);
       return;
     }
-    this.awakeningGiftPending = !keep;
     if (this.keeper.transcended && !this.backdropOnly) this.wakeInCrown();
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
@@ -1349,7 +1348,6 @@ export class Game {
   }
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
-    this.awakeningGiftPending = false;
     this.rootsLapUnlocked = false;
     this.rootsPracticeCollected = false;
     this.cardinalJourney.reset();
@@ -1393,8 +1391,7 @@ export class Game {
     this.polarityHint.reset();
     this.hud.setPolarity(this.polarity);
     this.dungeon = planDungeon(this.rng);
-    const lucidUnlocked = resume ? resume.lucidUnlocked : this.keeper.live && !this.meta.readOnly &&
-      this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT);
+    const lucidUnlocked = resume ? resume.lucidUnlocked : false;
     this.phaseLinks = 0;
     this.phasePeak = 0;
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
@@ -1410,7 +1407,7 @@ export class Game {
     const reservations = new ItemPools(generated);
     // Keep every other seeded pedestal unchanged while retiring Dowsing from actual play.
     reservations.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
-    this.pools = new ItemPools(generated.filter(i => this.runItemById.has(i.id)));
+    this.pools = new ItemPools(lucidDreamPoolItems(generated, false).filter(i => this.runItemById.has(i.id)));
     this.pools.importState(reservations.exportState());
     this.particles.crateOpenings.clear();
     this.chunks?.dispose();
@@ -1726,18 +1723,6 @@ export class Game {
     this.clampHealth();
     this.hud.setItems(this.inventory.items.map(i => i.def));
     return true;
-  }
-
-  private grantAwakeningGift(ctx: string) {
-    if (!this.awakeningGiftPending || ctx !== 'play' || !this.hud.menu.started || this.dream || this.morning ||
-        this.backdropOnly || this.sandbox || this.runDebug || this.isolatedEgoTest || this.gate.busy) return;
-    this.awakeningGiftPending = false;
-    if (this.keeper.claimAwakeningGift(() => {
-      if (!this.inventory.has(LUCID_DREAM_ID) && !this.grant(LUCID_DREAM_ID)) return false;
-      this.bus.flush();
-      if (!this.runSave?.saveMilestone(this)) this.requestMilestone();
-      return true;
-    })) this.hud.toast('toast.lucidGift');
   }
 
   /** A projection (or a creature) at a world position in the sandbox room, out at once (no omen). */
@@ -2145,7 +2130,7 @@ export class Game {
     for (const q of r.bosses) {
       const room = this.floors.get(q.floor)?.rooms.find(x => x.type === 'boss');
       const boss = this.floors.get(q.floor)?.boss;
-      const lift = q.lift ?? (treeFloor(q.floor) && q.defeated && !!boss && this.keeper.bossAllied(boss));
+      const lift = q.lift ?? (treeFloor(q.floor) && q.defeated && (!!q.allyThisRun || (!!boss && (persistentTreeFloor(q.floor) || !q.rewarded) && this.keeper.bossAllied(boss))));
       if (room) this.bossRooms.set(q.floor, { room: room.id, lift, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open || (q.floor === FIRST_FLOOR && !this.startInputs.rootsOnboarding), warned: q.warned, dust: 0, asked: q.asked, rewarded: q.rewarded, ...(q.allyThisRun ? { allyThisRun: true } : {}) });
     }
     this.visited = new Set(r.visited);
@@ -6353,8 +6338,7 @@ export class Game {
     } else this.bus.emit('projectionConverted', { def: e.def, boss: e.spec.kind === 'boss' });
     const floor = this.rooms.get(e.room)?.floor;
     if (e.spec.kind === 'boss' && floor !== undefined) {
-      // a boss persuaded stays on the player's side in every later run (issue #537), saved at once
-      if (treeFloor(floor)) this.keeper?.recordBoss(e.def, true);
+      if (persistentTreeFloor(floor)) this.keeper?.recordBoss(e.def, true);
       this.bossDown(floor, 'converted');
     }
     const b = e.body;
@@ -6556,13 +6540,16 @@ export class Game {
     return Array.from({ length: CHALLENGE_WAVES }, (_, i) => this.challengeRoster(r, i + 1, 1)).flat();
   }
 
-  private rememberFriendlyRoom(r: RoomInfo) {
-    if (!treeFloor(r.floor)) return;
+  private friendlyRoomRoster(r: RoomInfo): boolean {
     const tag = rosterTag(r);
     const residents = this.enemies.list.filter(e => e.alive && e.tags.has(tag));
     const roster = this.treeRoster(r);
-    if (!roster.length || residents.length !== roster.length || residents.some(e => e.faction !== 'self')) return;
-    this.keeper.recordRoom(treeRoomKey(r));
+    return !!roster.length && residents.length === roster.length && residents.every(e => e.faction === 'self');
+  }
+
+  private rememberFriendlyRoom(r: RoomInfo) {
+    if (!treeFloor(r.floor) || !this.friendlyRoomRoster(r)) return;
+    if (persistentTreeFloor(r.floor)) this.keeper.recordRoom(treeRoomKey(r));
     this.checkTreeFloors();
   }
 
@@ -6570,9 +6557,11 @@ export class Game {
     let count = 0;
     for (let k = 1; k <= 5; k++) {
       const f = this.floors.get(k);
-      if (!f?.boss || !this.keeper.bossAllied(f.boss)) continue;
+      if (!f?.boss) continue;
+      const allied = persistentTreeFloor(k) ? this.keeper.bossAllied(f.boss) : this.bossRooms.get(k)?.allyThisRun;
+      if (!allied) continue;
       const fights = f.rooms.filter(r => r.enemies.length || r.type === 'challenge');
-      if (fights.length && fights.every(r => this.keeper.roomAllied(treeRoomKey(r)))) count++;
+      if (fights.length && fights.every(r => persistentTreeFloor(k) ? this.keeper.roomAllied(treeRoomKey(r)) : this.friendlyRoomRoster(r))) count++;
     }
     if (count && !this.keeper.unlocked('tree.one-voice')) this.bus.emit('treeReconciled', { kind: 'floor' });
   }
@@ -6589,7 +6578,7 @@ export class Game {
 
   /** Materialise the current seed's residents when returning to their home. Reuse living escorts. */
   private visitTreeRoom(r: RoomInfo) {
-    if (!treeFloor(r.floor) || !this.keeper?.roomAllied(treeRoomKey(r))) return;
+    if (!persistentTreeFloor(r.floor) || !this.keeper?.roomAllied(treeRoomKey(r))) return;
     const tag = rosterTag(r);
     const residents = this.enemies.list.filter(e => e.alive && e.tags.has(tag));
     this.treeRoster(r).forEach((def, seq) => {
@@ -11692,7 +11681,7 @@ export class Game {
       if (r.type === 'boss' && treeFloor(r.floor)) {
         const f = this.floors.get(r.floor)!;
         const st = this.bossRooms.get(r.floor);
-        if (f.boss && st?.spawned && st.defeated && this.keeper.bossAllied(f.boss)) {
+        if (f.boss && st?.spawned && st.defeated && (persistentTreeFloor(r.floor) ? this.keeper.bossAllied(f.boss) : st.allyThisRun || (!st.rewarded && st.lift))) {
           st.lift = true;
           if (!this.enemies.list.some(e => e.alive && e.def === f.boss && this.rooms.get(e.room)?.floor === r.floor)) this.meetAlly(st, f, r);
         }
@@ -11772,7 +11761,7 @@ export class Game {
     this.bossRooms.set(r.floor, st);
     if (!f.boss) { st.spawned = true; st.defeated = true; return; }
     // a boss the player left on their side is met friendly (issue #537): its room does not seal and no fight music starts
-    if (treeFloor(r.floor) && this.keeper.bossAllied(f.boss)) return;
+    if (persistentTreeFloor(r.floor) && this.keeper.bossAllied(f.boss)) return;
     this.doors.seal(r.id, true);
     this.slamDoors(r.id);
     sfx3.seal();
@@ -11813,7 +11802,7 @@ export class Game {
   /** A boss that turned hostile again (a negative intention on its ally bar) is saved as hostile at once, and its fight is on again. */
   private bossTurned(e: Enemy) {
     const floor = this.rooms.get(e.room)?.floor;
-    if (floor !== undefined && treeFloor(floor)) this.keeper?.recordBoss(e.def, false);
+    if (floor !== undefined && persistentTreeFloor(floor)) this.keeper?.recordBoss(e.def, false);
     const st = floor === undefined ? undefined : this.bossRooms.get(floor);
     if (st?.allyThisRun) {
       st.allyThisRun = false;
@@ -11853,7 +11842,7 @@ export class Game {
       }
       // Tree bosses whose saved global disposition is friendly stay allied across runs; only stale
       // per-run claims for a boss that has since relapsed are cleared when restoring this run.
-      if (this.keeper.bossAllied(e.def)) continue;
+      if (floor === 5 || this.keeper.bossAllied(e.def)) continue;
       if (!st?.defeated) continue;
       // A newer global relapse invalidates stale per-run alliance claims on Continue too.
       st.allyThisRun = false;
@@ -11938,7 +11927,7 @@ export class Game {
       if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
       // the Shadow, the final boss of the underground, unlocks the staircase to the surface for every later run (issue #450)
       if (f.boss === 'shadow') this.keeper.recordStaircase();
-      this.revealBossItem(f);
+      this.revealBossItem(f, how);
     }
     if (floor >= 6) this.checkTreeFloors();
     this.hud.toast('toast.bossDown');
@@ -11972,7 +11961,7 @@ export class Game {
       if (st.wake <= 0) {
         st.spawned = true;
         const r = this.rooms.get(st.room)!;
-        if (f.boss && treeFloor(k) && this.keeper.bossAllied(f.boss)) this.meetAlly(st, f, r); else this.summonBoss(f, r);
+        if (f.boss && persistentTreeFloor(k) && this.keeper.bossAllied(f.boss)) this.meetAlly(st, f, r); else this.summonBoss(f, r);
       }
       return;
     }
@@ -12104,14 +12093,32 @@ export class Game {
   }
 
   /** The boss's practice appears on its pedestal, with light and a chime. */
-  private revealBossItem(f: FloorResult) {
+  private revealBossItem(f: FloorResult, how: 'destroyed' | 'converted' | 'stillness') {
     const p = f.pedestals.find(q => q.boss);
     if (!p) return;
-    const def = this.placePedestalItem(p);
+    let def: ItemDef | null;
+    if (f.boss === 'threshold-guardian') {
+      def = how === 'converted' ? this.runItemById.get(LUCID_DREAM_ID)! : this.thresholdReward(p.item);
+      this.pickups.add('item', p.x + 0.5, p.y, p.z + 0.5, p.room, def);
+    } else def = this.placePedestalItem(p);
     const x = p.x + 0.5, y = p.y + 0.6, z = p.z + 0.5;
     this.particles.burst(x, y, z, def?.color ?? pal('light.gold'), 28, 3, 0.08);
     this.particles.burst(x, y, z, pal('light.core'), 14, 2, 0.06);
     sfx3.reveal();
+  }
+
+  private thresholdReward(reserved: string | null): ItemDef {
+    const eligible = outerDrawableItems([...this.runItemById.values()], this.dw.terrain?.biomes.outerLandmarks !== undefined).filter(i => i.id !== LUCID_DREAM_ID && i.quality >= 3 &&
+      !i.harmful && !i.companion && !isHandedOut(i) && !i.rarity && !i.runtimeLootOnly &&
+      this.inventory.canGainCopy(i));
+    const original = eligible.find(i => i.id === reserved && !this.pools.isTaken(i.id));
+    if (original) return original;
+    const rng = this.rng.stream('loot');
+    const drawn = this.pools.drawAmong(eligible.map(i => i.id), rng);
+    if (drawn) return this.runItemById.get(drawn)!;
+    const stackable = eligible.filter(isStackable);
+    if (stackable.length) return rng.pick(stackable);
+    return rng.pick(eligible);
   }
 
   // ───────────────────────── loop ─────────────────────────
@@ -12345,7 +12352,6 @@ export class Game {
     const deityHeld=deityWasActive || !!this.deityVictory;
     const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.newsOpen ? 'news' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen || deityHeld ? 'prompt' : 'play';
     if(ctx==='play') this.updateEgoJournal(dt);
-    this.grantAwakeningGift(ctx);
     // the press that closed the practice card on its release is the card's: its actions wait until it is up, so the
     // click (a mouse press, or a touch tap that came with it) fires nothing in the play that follows (#552)
     // The world keeps simulating while a practice card is open. Intercept the down/held phase too,

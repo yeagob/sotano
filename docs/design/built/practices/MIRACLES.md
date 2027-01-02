@@ -18,16 +18,16 @@ Both are practices of the Miracles path (`milagros`, the path the owner opened f
 
 | Miracle | Issue | Quality | Found in | Status |
 |---|---|---|---|---|
-| [Lucid Dream](#lucid-dream) | #122 | 3 | One-time starting gift after first awakening, then ordinary draws | built |
+| [Lucid Dream](#lucid-dream) | #122 | 3 | Guaranteed reward for befriending the Threshold Guardian | built |
 | [Kairos](#kairos) | #123 | 4 | vault rooms, boss rewards | built |
 
 ## Lucid Dream
 
-`luciddream` · Miracles path (`milagros`) · tags `milagros`, `miracle`, `movement` · quality 3 · ordinary treasure draw after unlock · inspired by *Lucid dreaming* (Frederik van Eeden, 1913).
+`luciddream` · Miracles path (`milagros`) · tags `milagros`, `miracle`, `movement` · quality 3 · fixed floor-five boss friendship reward · inspired by *Lucid dreaming* (Frederik van Eeden, 1913).
 
 Walls are made of dreams. And dreams are made of you.
 
-**Obtaining it (#1166, #1373).** The first authentic shared awakening (Sun or Ego route) unlocks Lucid Dream permanently. The ending reveals the achievement and practice icon. On entering the next genuine new run, one copy is granted directly to inventory, once per profile. It can also appear in ordinary treasure draws in subsequent eligible runs; the run's ordinary-pool eligibility is saved at its start, so Continue cannot change it. Existing unlocked profiles with no claim get the same one-time gift, never in a resumed run.
+**Obtaining it (#1502).** The fixed Threshold Guardian on floor 5 always starts hostile in a new run. Its first positive conversion guarantees Lucid Dream on the usual reward pedestal. Destroying it instead yields a different tier-3 or tier-4 practice. The reward is granted once per boss encounter per run, so a relapse or reload cannot create an extra pickup. New runs never draw Lucid Dream from ordinary pools and the awakening ending no longer unlocks or grants it. Older runs retain held copies and their saved pedestal assignments.
 
 ### What starts it
 

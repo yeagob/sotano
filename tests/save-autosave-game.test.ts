@@ -630,45 +630,25 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(earned()).toBeGreaterThan(0);
   });
 
-  it('unlocks Lucid Dream and grants it once on the next played new run', T, async () => {
+  it('awakening keeps the achievement and never grants Lucid Dream in a later run', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const seed = encodeSeed(77), { g } = await game(seed, store, runs);
     const live = g as Any;
-    const rootsGift = () => live.pickups.list.some((p: Any) => p.item?.id === 'luciddream' && !p.taken && p.room === live.startRoom().id);
     expect(live.startInputs.lucidUnlocked).toBe(false);
-    expect(rootsGift()).toBe(false);
-    live.keeper.debugRun = true;
-    live.illuminate(30);
-    expect(loadMeta(store).achievements['sun.illumination']).toBeUndefined();
-    g.newRun(seed);
-
     expect(settle(g)).toBeNull();
     const preSunRun = g.snapshot(7000);
     if (!preSunRun) throw new Error('Pre-Sun run did not save');
     live.illuminate(30);
     expect(loadMeta(store).achievements['sun.illumination']).toBeGreaterThan(0);
-    expect(live.startInputs.lucidUnlocked).toBe(false);
     const next = await game(encodeSeed(42), store, new MemoryRunStore());
     expect(next.g.resume(preSunRun)).toEqual({ ok: true });
     expect((next.g as Any).startInputs.lucidUnlocked).toBe(false);
-    (next.g as Any).grantAwakeningGift('play');
     expect(next.g.inventory.has('luciddream')).toBe(false);
-    expect(loadMeta(store).awakeningGiftClaimed).toBeUndefined();
     g.newRun(seed);
-    expect(live.startInputs.lucidUnlocked).toBe(true);
-    expect(rootsGift()).toBe(false);
-    expect(g.inventory.has('luciddream')).toBe(false);
-    live.grantAwakeningGift('paused');
-    expect(loadMeta(store).awakeningGiftClaimed).toBeUndefined();
+    expect(live.startInputs.lucidUnlocked).toBe(false);
     expect(settle(g)).toBeNull();
-    live.grantAwakeningGift('play');
-    expect(g.inventory.copyCount('luciddream')).toBe(1);
-    expect(loadMeta(store).awakeningGiftClaimed).toBe(true);
-    live.grantAwakeningGift('play');
-    expect(g.inventory.copyCount('luciddream')).toBe(1);
-    g.newRun(seed);
-    live.grantAwakeningGift('play');
     expect(g.inventory.has('luciddream')).toBe(false);
+    expect(loadMeta(store).awakeningGiftClaimed).toBeUndefined();
   });
 
   it('Lucid Dream reacts only to a successful key pickup, chains +2 and starts fresh at expiry', T, async () => {

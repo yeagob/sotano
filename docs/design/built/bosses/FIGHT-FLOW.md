@@ -103,11 +103,13 @@ Any of these runs the same defeat (`bossDown`):
 3. A toast says the boss is down, and the screen gives a short shake.
 4. The way down is cracked open after 1.5 seconds: the hole's top blocks crack in stages, then it opens.
 
-No boss drops a pickup or a part. The practice on the pedestal is drawn by the floor's seed from the pedestal pool.
+No boss drops a pickup or a part. The practice on the pedestal is drawn by the floor's seed from the pedestal pool, except the Threshold Guardian on floor 5: its first conversion gives Lucid Dream, and destruction gives a different tier-3 or tier-4 practice. The choice is applied at resolution, not world generation.
 
 ### 7.1 Allied bosses across runs (built, issue #537)
 
-On Tree floors 1 through 5, a boss persuaded (its bar full, see [polarity](../encounters/POLARITY.md)) stays on the player's side in every later run. The save record keeps each boss's disposition by its id (`bosses` in [SAVE](../progression/SAVE.md) §1), independently of the run:
+On Tree floors 1 through 4, a boss persuaded (its bar full, see [polarity](../encounters/POLARITY.md)) stays on the player's side in every later run. The save record keeps each boss's disposition by its id (`bosses` in [SAVE](../progression/SAVE.md) §1), independently of the run:
+
+The fixed Threshold Guardian on floor 5 is always summoned hostile in a new run, even if an old profile records it allied. Its friendship and reward remain in that run's snapshot; floor-five room friendship is not inherited either. Earlier run rewards and existing held practices remain untouched by the change.
 
 On the random floors a boss can still turn during combat. Its allegiance lasts for that visit. Leaving the room restores its hostile disposition, and a return fight cannot pay a second boss reward. This is for the boss only: the floor's other allies stay friendly and follow you (#1448).
 

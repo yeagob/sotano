@@ -1470,8 +1470,8 @@ const messages = {
   'teach.eyecontact.lesson': "When someone is telling you something, listen without rehearsing your reply. Give yourself time to hear how they feel and to notice how you feel. Sometimes, when you look the person in front of you in the eye, you discover something about yourself too.",
   'teach.waymark.quote': 'Wherever you last knew yourself, the way back is open.',
   'teach.waymark.lesson': 'Mark the place where you last knew yourself. A stone on a long path is not a sign that you were lost: it tells the next walker, and you, that the way is known. Return to it whenever the path turns hard.',
-  'toast.lucidGift': 'Lucid Dream: a gift from your awakening',
-  'toast.lucidUnlocked': 'Lucid Dream unlocked',
+
+
   'teach.luciddream.quote': 'Walls are made of dreams. And dreams are made of you.',
   'teach.luciddream.lesson': 'When you realize you are dreaming without waking up, you can sometimes influence what happens. If you find a wall, do not try to go through it. That is impossible. Instead, see the truth: there are no walls.',
   'teach.visualization.quote': 'See it clearly first, and your body knows the way.',
@@ -1856,7 +1856,7 @@ const messages = {
   'achievement.tree.branches.all.name': 'Every Way Out',
   'achievement.tree.branches.all.desc': 'Hold the six practices of the branches of the giant tree in the same run.',
   'achievement.sun.illumination.name': 'Turned to Light',
-  'achievement.sun.illumination.desc': 'Leap into the Sun from the last platform.',
+  'achievement.sun.illumination.desc': 'Reach the awakening ending. The light will always be with you.',
   'achievement.ego.only-love-is-real.name': 'Only Love Is Real',
   'achievement.ego.only-love-is-real.desc': 'Open the dialogue with the Ego.',
   // The Unity epilogue: one line is revealed at each marker in the original score.
@@ -1875,7 +1875,7 @@ const messages = {
   'sun.platinum.light': 'In you, light becomes food for the world.',
   'sun.platinum.fruit': 'By your fruit you will be known.',
   'sun.finale.rewardNext': 'Continue',
-  'sun.finale.gift': 'It will be your gift at the start of your next new game.',
+  'sun.finale.lightAlways': 'The light will always be with you. Whatever you do, you cannot avoid it.',
   'sun.finale.return': 'Open your eyes',
   'sun.finale.morning': 'Congratulations, you have awakened.',
   'sun.gate.name': 'The gods of nature',
