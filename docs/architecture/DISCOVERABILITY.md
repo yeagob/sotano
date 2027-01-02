@@ -37,7 +37,7 @@ what crawlers that do not run scripts read. The `hreflang` links tell search eng
 - The name, the description and the keywords describe the game the way the README does. Keep
   `index.html` (`<head>`, `<noscript>`, the JSON-LD), `src/i18n/locales/en.ts` and `es.ts`
   (`seo.title`, `seo.description`), `public/llms.txt` and this file in step.
-- Comparisons with other games (Minecraft, The Binding of Isaac, Noita) are descriptive, in plain
+- Comparisons with other games (Minecraft, The Binding of Isaac, Noita, Undertale) are descriptive, in plain
   text. Do not use their logos or artwork.
 - The `<noscript>` text is English only on purpose: it is shown only where scripts are off,
   and the game needs scripts to run. Everything the game shows is translated (`sotano-i18n`).

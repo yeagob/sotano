@@ -209,7 +209,7 @@ export const ES: Catalog = {
     'controls.jump': 'saltar (mantén para nadar hacia arriba; con saltos en el aire, salta de nuevo en el aire)',
     'controls.jump.key': 'Espacio',
     'seo.title': 'THE ROOTS: un roguelike voxel gratis en tu navegador',
-    'seo.description': 'Roguelike voxel gratuito en el navegador: rompe cubos como en Minecraft, lanza intenciones como en The Binding of Isaac y desciende por un mundo de cavernas como en Noita. Sin instalar.',
+    'seo.description': 'Inspirado en Minecraft, The Binding of Isaac, Noita y Undertale: un roguelite voxel gratuito en el que hacer amigos te hace más fuerte.',
     'menu.play': 'Partida nueva',
     'menu.community': 'Comunidad de The Roots',
     // the title menu's Share button and the link it shares (src/game/site-share.ts, issue #907)
