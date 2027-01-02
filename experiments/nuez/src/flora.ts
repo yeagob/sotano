@@ -22,7 +22,7 @@ function box(at: V3, size: V3, color: THREE.Color | null, shade = 1) {
 }
 const tone = (t: PalToken) => new THREE.Color(pal(t));
 
-export const PETALS: readonly PalToken[] = ['light.gold', 'path.milagros.glow', 'path.emotion.glow', 'path.mind.glow', 'bone.paper'];
+export const PETALS: readonly PalToken[] = ['light.gold', 'item.fury.heart.glint', 'path.emotion.glow', 'path.mind.glow', 'bone.paper'];
 
 export function plantMaterial(uniforms: Uniforms, stem: number) {
   const m = alive(uniforms, new THREE.MeshBasicMaterial({ vertexColors: true }), `
@@ -46,6 +46,22 @@ export function plantMaterial(uniforms: Uniforms, stem: number) {
   return m;
 }
 
+export function plantKit() {
+  const blade = tone('mat.youngleaf.base'), tip = tone('mat.youngleaf.hi'), heart = tone('light.gold');
+  const tuft = mergeGeometries([box([-2, 2.5, 1], [1.2, 5, 1.2], blade), box([1.4, 3.4, -1], [1.2, 6.8, 1.2], tip), box([2.6, 1.8, 2], [1.2, 3.6, 1.2], blade), box([-0.6, 2, -2.4], [1.2, 4, 1.2], blade)]);
+  const flower = mergeGeometries([
+    box([0, 3.5, 0], [1.1, 7, 1.1], blade), box([1.6, 2.6, 0], [2.4, 1, 1.3], tip),
+    box([0, 7.6, 0], [2.4, 2, 2.4], heart),
+    box([2.5, 7.5, 0], [2.8, 1.3, 2.4], null), box([-2.5, 7.5, 0], [2.8, 1.3, 2.4], null),
+    box([0, 7.5, 2.5], [2.4, 1.3, 2.8], null), box([0, 7.5, -2.5], [2.4, 1.3, 2.8], null),
+  ]);
+  const tall = mergeGeometries([
+    box([0, 5.5, 0], [1.1, 11, 1.1], blade), box([-1.6, 4, 0], [2.4, 1, 1.3], tip),
+    box([0, 11.5, 0], [4.2, 3, 4.2], null), box([0, 13.4, 0], [2.6, 1.4, 2.6], null, 1.15), box([0, 9.6, 0], [2.6, 1, 2.6], tip),
+  ]);
+  return { tuft, flower, tall };
+}
+
 export class Flora {
   readonly group = new THREE.Group();
   readonly notes = new Map<number, number>();
@@ -53,18 +69,7 @@ export class Flora {
 
   constructor(private land: Land) {
     const rng = new Rng(909), cells = land.grassCells.filter(([x, , z]) => !land.blocked[x + W * z]);
-    const blade = tone('mat.youngleaf.base'), tip = tone('mat.youngleaf.hi'), heart = tone('light.gold');
-    const tuft = mergeGeometries([box([-2, 2.5, 1], [1.2, 5, 1.2], blade), box([1.4, 3.4, -1], [1.2, 6.8, 1.2], tip), box([2.6, 1.8, 2], [1.2, 3.6, 1.2], blade), box([-0.6, 2, -2.4], [1.2, 4, 1.2], blade)]);
-    const flower = mergeGeometries([
-      box([0, 3.5, 0], [1.1, 7, 1.1], blade), box([1.6, 2.6, 0], [2.4, 1, 1.3], tip),
-      box([0, 7.6, 0], [2.4, 2, 2.4], heart),
-      box([2.5, 7.5, 0], [2.8, 1.3, 2.4], null), box([-2.5, 7.5, 0], [2.8, 1.3, 2.4], null),
-      box([0, 7.5, 2.5], [2.4, 1.3, 2.8], null), box([0, 7.5, -2.5], [2.4, 1.3, 2.8], null),
-    ]);
-    const tall = mergeGeometries([
-      box([0, 5.5, 0], [1.1, 11, 1.1], blade), box([-1.6, 4, 0], [2.4, 1, 1.3], tip),
-      box([0, 11.5, 0], [4.2, 3, 4.2], null), box([0, 13.4, 0], [2.6, 1.4, 2.6], null, 1.15), box([0, 9.6, 0], [2.6, 1, 2.6], tip),
-    ]);
+    const { tuft, flower, tall } = plantKit();
     const near = (x: number, z: number) => land.mushrooms.some(m => Math.hypot(m.x - x - 0.5, m.z - z - 0.5) < 1.5);
     const sow = (geometry: THREE.BufferGeometry, chance: (x: number, z: number) => number, stem: number, big: number, bloom: boolean) => {
       const spots = cells.filter(([x, , z]) => !near(x, z) && rng.next() < chance(x, z));
@@ -89,7 +94,7 @@ export class Flora {
   }
 
   private mushrooms() {
-    const red = tone('path.milagros.base'), pale = tone('bone.paper'), under = tone('bone.dim');
+    const red = tone('copper.base'), pale = tone('bone.paper'), under = tone('bone.dim');
     const foot = mergeGeometries([box([0, 4, 0], [6, 8, 6], pale), box([0, 1, 0], [8, 2, 8], under)]);
     const cap = mergeGeometries([
       box([0, 1, 0], [20, 3, 20], under), box([0, 4, 0], [22, 4, 22], red), box([0, 7.5, 0], [16, 3.4, 16], red, 1.15), box([0, 9.8, 0], [9, 1.6, 9], red, 1.3),

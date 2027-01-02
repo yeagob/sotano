@@ -32,6 +32,9 @@ export class Hud {
   private near = 0;
   private cardLeft = 0;
   private spin = 0;
+  private light = 0;
+  private veil = 0;
+  private cloud = 0;
 
   constructor(readonly lang: 'es' | 'en') {
     for (const b of document.querySelectorAll<HTMLButtonElement>('button[data-go]')) {
@@ -64,15 +67,8 @@ export class Hud {
   friends(tints: readonly string[]) {
     this.orbit.innerHTML = tints.map((c, i) => { const a = i / Math.max(6, tints.length) * Math.PI * 2; return `<circle cx="${(Math.cos(a) * 74).toFixed(1)}" cy="${(Math.sin(a) * 74).toFixed(1)}" r="3.6" fill="${c}"/>`; }).join('');
   }
-  shine(strength = 1, color = '#fff1c8') {
-    this.flash.style.transition = 'none';
-    this.flash.style.background = color;
-    this.flash.style.opacity = String(strength);
-    void this.flash.offsetWidth;
-    this.flash.style.transition = 'opacity 1.6s';
-    this.flash.style.opacity = '0';
-  }
-  cover(on: boolean) { this.flash.style.background = '#fff1c8'; this.flash.style.transition = 'opacity 1.1s'; this.flash.style.opacity = on ? '1' : '0'; }
+  shine(strength = 1, color = '#fff1c8') { this.flash.style.background = color; this.light = strength * 0.6; }
+  cover(on: boolean) { this.flash.style.background = '#fff1c8'; this.veil = on ? 1 : 0; }
   reward(icon: string, title: string, note: string, tint: string, seconds = 3) {
     this.card.innerHTML = `<i style="color:${tint}">${icon}</i><b></b><span></span>`;
     this.card.querySelector('b')!.textContent = title;
@@ -115,5 +111,8 @@ export class Hud {
     this.focus = ease(this.focus, charge, 5);
     this.shade.style.opacity = Math.min(1, 0.16 + 0.55 * this.focus + 0.75 * this.dim).toFixed(3);
     void T;
+    this.light = Math.max(0, this.light - dt * (0.15 + this.light));
+    this.cloud += Math.sign(this.veil - this.cloud) * Math.min(Math.abs(this.veil - this.cloud), dt * 1.1);
+    this.flash.style.opacity = Math.max(this.light, this.cloud).toFixed(3);
   }
 }

@@ -1,35 +1,122 @@
 {
-  "hello": { "who": "nuez", "es": "¿Mmm…? ¡Ay! ¡Me has encendido! Hola. Soy Nuez.", "en": "Mmm…? Oh! You lit me up! Hello. I'm Hazel." },
-  "dark": { "who": "nuez", "es": "Qué oscuro está todo… ¿Vienes conmigo? Toca el suelo, y allá voy.", "en": "It's so dark out here… Will you come with me? Touch the ground, and off I go." },
-  "walk": { "who": "nuez", "es": "¡Eso es! ¡Vamos!", "en": "That's it! Let's go!" },
-  "breathe": { "who": "nuez", "es": "¿Te enseño mi truco? Tócame y no sueltes… Cogemos aire… y suelta.", "en": "Want to see what I can do? Touch me and don't let go… We breathe in… and let go." },
-  "breathe_again": { "who": "nuez", "es": "Tócame y no sueltes. Cogemos aire, despacito… y suelta.", "en": "Touch me and don't let go. We breathe in, nice and slow… and let go." },
-  "bloom": { "who": "nuez", "es": "¡Halaaa! ¿Has visto cuántas flores? ¡Esto lo has hecho tú!", "en": "Whoaaa! Did you see that? Flowers! You made them!" },
-  "sleeper": { "who": "nuez", "es": "Shh… mira. Ahí duerme alguien. ¿Respiramos a su lado?", "en": "Shh… look. Someone's sleeping there. Shall we breathe beside them?" },
-  "friend1": { "who": "nuez", "es": "¡Buenos días, dormilón! ¡Se viene con nosotros!", "en": "Good morning, sleepyhead! They're coming with us!" },
-  "friend2": { "who": "nuez", "es": "¡Otro amigo! Escucha, escucha cómo canta…", "en": "Another friend! Listen, listen to that song…" },
-  "friend3": { "who": "nuez", "es": "¡Ja, ja, ja! ¡Cuántos somos ya!", "en": "Ha ha ha! Look how many of us there are!" },
-  "friend4": { "who": "nuez", "es": "¡Hola, hola! Ven, que hay sitio para todos.", "en": "Hello, hello! Come on, there's room for everyone." },
-  "friend5": { "who": "nuez", "es": "¿Lo oyes? Cada uno canta lo suyo… y juntos suena precioso.", "en": "Do you hear it? Everyone sings their own little song… and together it's beautiful." },
-  "friend6": { "who": "nuez", "es": "¡Te estábamos buscando!", "en": "We were looking for you!" },
-  "river": { "who": "nuez", "es": "Uy… agua. Yo no sé nadar. ¿Y si respiramos todos juntos?", "en": "Uh-oh… water. I can't swim. What if we all breathe together?" },
-  "bridge": { "who": "nuez", "es": "¡Un puente de raíces! ¡Gracias, árbol!", "en": "A bridge made of roots! Thank you, tree!" },
-  "boing": { "who": "nuez", "es": "¡Yujuuu!", "en": "Wheeee!" },
-  "boing2": { "who": "nuez", "es": "¡Otra vez, otra vez!", "en": "Again, again!" },
-  "tickle": { "who": "nuez", "es": "¡Ji, ji, ji! ¡Que me haces cosquillas!", "en": "Hee hee hee! That tickles!" },
-  "big": { "who": "nuez", "es": "¡Ay! Qué grande es… Parece muy enfadado.", "en": "Oh! It's so big… It looks very angry." },
-  "big_fear": { "who": "nuez", "es": "Espera… No está enfadado. Tiene miedo. Yo también tenía, hasta que viniste tú.", "en": "Wait… It isn't angry. It's scared. I was scared too, until you came." },
-  "big_near": { "who": "nuez", "es": "Vamos a quedarnos a su lado. Respira con él, despacito.", "en": "Let's stay by its side. Breathe with it, nice and slow." },
-  "big_listen": { "who": "nuez", "es": "¡Nos está escuchando! Otra vez.", "en": "It's listening to us! Once more." },
-  "big_last": { "who": "nuez", "es": "Ya casi… Ahora, todos juntos.", "en": "Almost there… Now, all together." },
-  "big_thanks": { "who": "big", "es": "Gracias… Nadie se había quedado conmigo.", "en": "Thank you… Nobody had ever stayed with me." },
-  "big_join": { "who": "nuez", "es": "¿Te vienes? ¡Vamos a despertar al árbol!", "en": "Will you come along? We're going to wake the tree!" },
-  "tree": { "who": "nuez", "es": "Aquí está. El árbol que nos sueña a todos. Vamos a darle la respiración más grande del mundo.", "en": "Here it is. The tree that dreams us all. Let's give it the biggest breath in the whole world." },
-  "tree_more": { "who": "nuez", "es": "¡Se mueve! ¡Otra, otra, todos juntos!", "en": "It's moving! Another one, all together!" },
-  "tree_speaks": { "who": "tree", "es": "Buenos días… pequeños míos.", "en": "Good morning… my little ones." },
-  "together": { "who": "nuez", "es": "Lo hemos hecho juntos. Nadie florece solo.", "en": "We did it together. Nobody blooms alone." },
-  "hug": { "who": "nuez", "es": "¿Sabes qué? Ahora busca a alguien a quien quieras mucho… y dale un abrazo. Yo te espero aquí.", "en": "You know what? Now go and find someone you love very much… and give them a hug. I'll be right here." },
-  "idle_go": { "who": "nuez", "es": "Estoy aquí. Toca el suelo, y voy contigo.", "en": "I'm right here. Touch the ground, and I'll go with you." },
-  "idle_follow": { "who": "nuez", "es": "¿Ves las lucecitas? Vamos a ver adónde van.", "en": "See the little lights? Let's find out where they go." },
-  "idle_calm": { "who": "nuez", "es": "No hay prisa. Se está bien aquí, contigo.", "en": "There's no rush. It's nice here, with you." }
+  "in": {
+    "who": "nuez",
+    "es": "Inhala…",
+    "en": "Inhale…"
+  },
+  "out": {
+    "who": "nuez",
+    "es": "Exhala…",
+    "en": "Exhale…"
+  },
+  "hello": {
+    "who": "nuez",
+    "es": "Hola. Soy Nuez.",
+    "en": "Hello. I'm Hazel."
+  },
+  "power": {
+    "who": "nuez",
+    "es": "Es tu respiración. Todo lo que toca, se transforma.",
+    "en": "It's your breath. Everything it touches is transformed."
+  },
+  "walk": {
+    "who": "nuez",
+    "es": "Toca donde quieras ir.",
+    "en": "Tap wherever you want to go."
+  },
+  "dark": {
+    "who": "nuez",
+    "es": "Lejos de la luz, la nuestra se apaga. Respira, y vuelve.",
+    "en": "Far from the light, ours fades. Breathe, and it returns."
+  },
+  "friend": {
+    "who": "nuez",
+    "es": "Ahora respira contigo. Su ola llega adonde la tuya no.",
+    "en": "Now it breathes with you. Its wave reaches where yours cannot."
+  },
+  "river": {
+    "who": "nuez",
+    "es": "Cuantos más respiramos, más lejos llegamos.",
+    "en": "The more of us breathe, the further we reach."
+  },
+  "big": {
+    "who": "nuez",
+    "es": "No está enfadado. Tiene miedo. Quédate, y respira con él.",
+    "en": "It isn't angry. It's afraid. Stay, and breathe with it."
+  },
+  "big_thanks": {
+    "who": "big",
+    "es": "Gracias. Nadie se había quedado.",
+    "en": "Thank you. No one had ever stayed."
+  },
+  "tree": {
+    "who": "nuez",
+    "es": "El árbol que nos sueña. Respirad todos.",
+    "en": "The tree that dreams us. Everyone, breathe."
+  },
+  "tree_speaks": {
+    "who": "tree",
+    "es": "Buenos días.",
+    "en": "Good morning."
+  },
+  "together": {
+    "who": "nuez",
+    "es": "Nadie florece solo.",
+    "en": "No one blooms alone."
+  },
+  "hug": {
+    "who": "nuez",
+    "es": "Busca a alguien a quien quieras, y dale un abrazo. Yo te espero.",
+    "en": "Find someone you love, and give them a hug. I'll wait for you."
+  },
+  "onward": {
+    "who": "nuez",
+    "es": "El mundo es más grande. Cuando quieras, respira hondo.",
+    "en": "The world is bigger than this. Whenever you like, breathe deep."
+  },
+  "planet": {
+    "who": "nuez",
+    "es": "Todo esto duerme. Ahora, cada ser que despiertes respirará a la vez que tú.",
+    "en": "All of this is asleep. From now on, every being you wake will breathe as you breathe."
+  },
+  "planet_tree": {
+    "who": "tree",
+    "es": "Con esa luz puedo crecer. Tú eliges la rama.",
+    "en": "With that light I can grow. You choose the branch."
+  },
+  "planet_half": {
+    "who": "nuez",
+    "es": "Medio mundo respira contigo.",
+    "en": "Half the world is breathing with you."
+  },
+  "planet_end": {
+    "who": "tree",
+    "es": "Todo está conectado. Siempre lo estuvo.",
+    "en": "Everything is connected. It always was."
+  },
+  "zen": {
+    "who": "nuez",
+    "es": "Inhala para subir. Exhala para bajar.",
+    "en": "Inhale to rise. Exhale to come down."
+  },
+  "zen_tree1": {
+    "who": "tree",
+    "es": "Hoy, pregúntale a alguien cómo está. Y escucha.",
+    "en": "Today, ask someone how they are. And listen."
+  },
+  "zen_tree2": {
+    "who": "tree",
+    "es": "Da las gracias por algo pequeño.",
+    "en": "Give thanks for something small."
+  },
+  "zen_tree3": {
+    "who": "tree",
+    "es": "Perdona algo. Aunque sea poco.",
+    "en": "Forgive something. Even if it's little."
+  },
+  "zen_tree4": {
+    "who": "tree",
+    "es": "Descansa. También es avanzar.",
+    "en": "Rest. That is moving forward too."
+  }
 }

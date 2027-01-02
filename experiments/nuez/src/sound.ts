@@ -1,7 +1,12 @@
 export type Player = 'mossling' | 'chirper' | 'huddler' | 'bubbler' | 'leafling' | 'star-mite' | 'inertia' | 'cinderwalker';
 
 const BEAT = 60 / 76;
-const CHORDS = [[38, 57, 62, 66], [35, 59, 62, 66], [43, 59, 62, 67], [33, 57, 64, 69]] as const;
+const MOODS = [
+  [[38, 57, 62, 66], [35, 59, 62, 66], [43, 59, 62, 67], [33, 57, 64, 69]],
+  [[35, 59, 62, 66], [43, 59, 62, 69], [38, 57, 64, 66], [40, 59, 64, 66]],
+  [[43, 59, 62, 66], [38, 57, 62, 69], [40, 59, 62, 67], [33, 57, 62, 64]],
+  [[35, 57, 62, 66], [40, 59, 64, 69], [43, 57, 62, 66], [38, 57, 62, 64]],
+] as const;
 const PENTA = [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86, 88, 90];
 const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
@@ -11,6 +16,8 @@ export class Sound {
   private master: GainNode;
   private music: GainNode;
   private tone: BiquadFilterNode;
+  private haze: BiquadFilterNode;
+  private gale: GainNode;
   private room: ConvolverNode;
   private words: GainNode;
   private noise: AudioBuffer;
@@ -19,6 +26,7 @@ export class Sound {
   private beats = 0;
   private started = -1;
   private full = 0;
+  private key = 0;
   private inhaling: { stop(at: number): void } | null = null;
   readonly calls: Call[] = [];
   log = false;
@@ -35,7 +43,10 @@ export class Sound {
     this.tone = c.createBiquadFilter();
     this.tone.type = 'lowpass';
     this.tone.frequency.value = 1500;
-    this.music.connect(this.tone).connect(this.master);
+    this.haze = c.createBiquadFilter();
+    this.haze.type = 'lowpass';
+    this.haze.frequency.value = 9000;
+    this.music.connect(this.tone).connect(this.haze).connect(this.master);
     this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = this.rnd() * 2 - 1;
@@ -45,6 +56,13 @@ export class Sound {
       let low = 0;
       for (let i = 0; i < t.length; i++) { low += ((this.rnd() * 2 - 1) - low) * 0.42; t[i] = low * (1 - i / t.length) ** 2.6 * 0.55; }
     }
+    const gust = c.createBufferSource(), sieve = c.createBiquadFilter();
+    gust.buffer = this.noise; gust.loop = true;
+    sieve.type = 'bandpass'; sieve.frequency.value = 420; sieve.Q.value = 0.6;
+    this.gale = c.createGain();
+    this.gale.gain.value = 0;
+    gust.connect(sieve).connect(this.gale).connect(this.master);
+    gust.start();
     this.room = c.createConvolver();
     this.room.buffer = tail;
     const wet = c.createGain();
@@ -147,7 +165,7 @@ export class Sound {
   advance(now: number) {
     if (this.started < 0) return;
     while (this.started + this.beats * BEAT < now + 0.35) {
-      const b = this.beats++, at = this.started + b * BEAT, chord = CHORDS[Math.floor(b / 4) % 4]!, k = b % 4, bar = Math.floor(b / 4);
+      const b = this.beats++, at = this.started + b * BEAT, chord = MOODS[this.key]![Math.floor(b / 4) % 4]!, k = b % 4, bar = Math.floor(b / 4);
       if (k === 0) this.pad(at, chord, 0.05 + 0.035 * this.full);
       if (k === 0 && !this.band.size && bar % 2 === 0) this.kalimba(at + BEAT * 2, PENTA[[3, 1, 4, 0][(bar >> 1) % 4]!]!, 0.055);
       if (this.band.has('mossling') && k % 2 === 0) this.note(at, hz(chord[0]), 0.75, 0.26, { type: 'triangle', cut: 420, to: hz(chord[0]) * 0.995 });
@@ -188,6 +206,15 @@ export class Sound {
     this.inhaling = this.air(at, 3.4, 320, 1900, 0.15, 2.4, 0.9);
     this.tone.frequency.setTargetAtTime(600, at, 0.9);
   }
+  hold(at: number) { this.keep(at, 'hold', []); this.inhaling?.stop(at); this.inhaling = null; this.tone.frequency.setTargetAtTime(1500 + 7000 * this.full, at, 0.25); }
+  veil(at: number, glow: number) { this.keep(at, 'veil', [glow]); this.haze.frequency.setTargetAtTime(260 + 9000 * glow ** 1.6, at, 0.5); }
+  wind(at: number, v: number) { this.keep(at, 'wind', [v]); this.gale.gain.setTargetAtTime(v * 0.14, at, 0.4); }
+  mood(at: number, k: number) { this.keep(at, 'mood', [k]); this.key = k % MOODS.length; }
+  seat(at: number, p: Player) { this.keep(at, 'seat', [p]); this.band.add(p); }
+  leave(at: number, p: Player) { this.keep(at, 'leave', [p]); this.band.delete(p); }
+  glint(at: number, k: number) { this.keep(at, 'glint', [k]); this.bell(at, PENTA[k % PENTA.length]! + 12 * Math.floor(k / PENTA.length), 0.035); }
+  echo(at: number, k: number, power: number) { this.keep(at, 'echo', [k, power]); this.kalimba(at, PENTA[(k * 2 + 3) % 10]!, 0.05 + 0.05 * power, this.master); this.air(at, 0.7, 1100, 300, 0.05 * power, 0.03, 0.8); }
+  bloom(at: number) { this.keep(at, 'bloom', []); [62, 66, 69, 74, 78, 81].forEach((m, i) => { this.voice(at + i * 0.09, m, 3 - i * 0.2, 0.07, [640, 1120], 0.3); this.bell(at + 0.2 + i * 0.1, m + 12, 0.04); }); }
   ready(at: number) { this.keep(at, 'ready', []); this.bell(at, 86, 0.06); this.bell(at + 0.08, 90, 0.05); }
   exhale(at: number, power: number, chorus: number) {
     this.keep(at, 'exhale', [power, chorus]);

@@ -65,8 +65,9 @@
   #about button{margin-top:8px;min-height:46px;padding:8px 24px;border:1px solid #ffd77a;border-radius:99px;color:#ffe9b0;display:inline-flex;align-items:center;gap:8px;font-size:19px}
   #about button[disabled]{border-color:#56617c;color:#8790a8;cursor:default}
   #about button svg{width:18px;height:18px}
+  .picking #ear,.picking #dock,.picking #words,.picking #breath{visibility:hidden}
   #shut{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(6px + env(safe-area-inset-top));width:48px;height:48px;padding:13px}
-  @media (orientation:landscape) and (max-height:560px){#skills{grid-template:1fr/1.3fr 1fr;align-items:center;padding:10px 20px}#words{bottom:4vh}#card{bottom:10vh}}
+  @media (orientation:landscape) and (max-height:560px){#skills{grid-template:1fr/1.3fr 1fr;align-items:center;padding:44px 20px 10px}#words{bottom:4vh}#card{bottom:10vh}}
 </style>
 </head>
 <body>
@@ -82,7 +83,7 @@
   <button data-go="zen"><svg class="ico" viewBox="0 0 24 24"><path d="M2 16c4 0 5-7 9-7s5 7 11 3"/><circle cx="11" cy="5" r="1.800"/></svg></button>
 </div>
 <button id="ear" aria-pressed="true" aria-label="Subtítulos"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 10.500h3M14 10.500h2"/></svg></button>
-<div id="skills"><svg viewBox="-170 -300 340 330"></svg><div id="about"></div><button id="shut" aria-label="×"><svg class="ico" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+<div id="skills"><svg viewBox="-170 -312 340 342"></svg><div id="about"></div><button id="shut" aria-label="×"><svg class="ico" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
 <div id="flash"></div>
 <script type="module" src="./src/main.ts"></script>
 </body>

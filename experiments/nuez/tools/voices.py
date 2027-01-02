@@ -13,9 +13,9 @@ sys.path.insert(0, str(HERE.parent.parent / 'scripts' / 'meditation-voice'))
 import gemini
 
 WHO = {
-    'nuez': ('Leda', 'A tiny walnut creature, like a curious six-year-old in an animated film: a small, bright, warm, tender voice, playful, full of wonder, genuinely delighted by everything. Natural and spontaneous, never shouting, never sugary. Real giggles where the text laughs. Slight pauses at the dots.'),
+    'nuez': ('Sulafat', 'An ageless, serene presence, neither child nor old: a warm, low, calm adult voice, very close to the microphone, unhurried and sincere, like a friend guiding a quiet breath. Understated, never sugary, never theatrical. Where the text is a single word, let it last like the breath it names.'),
     'big': ('Algenib', 'A huge, gentle, mossy stone giant who has been alone for a very long time and has just been comforted: a very deep, slow, soft, slightly shy voice, moved, almost a whisper.'),
-    'tree': ('Gacrux', 'An ancient loving tree waking from a long sleep: a deep, warm, slow, grandmotherly voice, with breath and infinite tenderness.'),
+    'tree': ('Gacrux', 'An ancient tree waking from a long sleep: a deep, slow, resonant, dignified voice, full of breath, calm and kind.'),
 }
 ACCENT = {'es': 'Speak in Castilian Spanish from Spain. ', 'en': ''}
 
@@ -56,7 +56,7 @@ def ask(text, voice, style):
 lines = json.loads((HERE / 'src' / 'lines.json').read_text())
 only = [a for a in sys.argv[1:] if not a.startswith('--')]
 jobs = [(lang, name, line) for name, line in lines.items() for lang in ('es', 'en') if not only or name in only]
-with ThreadPoolExecutor(4) as pool:
+with ThreadPoolExecutor(2) as pool:
     running = [(job, pool.submit(one, job)) for job in jobs]
     for job, task in running:
         try:
