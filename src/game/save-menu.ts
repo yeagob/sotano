@@ -33,7 +33,7 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object
 /** Gives the spinner a frame to show before a long synchronous rebuild. */
 const nextPaint = () => new Promise<void>(done => requestAnimationFrame(() => setTimeout(done, 0)));
 
-export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): void {
+export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>, entry?: { enter(): boolean; consume(): void }): void {
   const { game, autosave } = deps;
   const overlay = document.getElementById('overlay');
   const continueBtn = document.getElementById('continue-run');
@@ -54,12 +54,18 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
   let newer = false;
   let status: { key: MessageKey; params?: Params } | null = null;
   let busy = false;
+  let meditationPending = entry !== undefined;
+  let entryRead = !meditationPending;
+  const consumeEntry = () => { if (!meditationPending) return; meditationPending = false; entry?.consume(); };
+  const enterMeditation = () => { const entered = entry?.enter(); consumeEntry(); render(); return entered; };
   /** A file whose run waits for the player's answer on the replace-save page; nothing of it is written yet. */
   let pending: Extract<ImportStep, { kind: 'ready' }> | null = null;
 
   /** The replace-save page asks one of two questions: Play over a saved run, or a file's run over the run here. */
-  const question = (mode: 'play' | 'import') => {
-    const keys: [HTMLElement | null, MessageKey][] = mode === 'play'
+  const question = (mode: 'play' | 'import' | 'meditation') => {
+    const keys: [HTMLElement | null, MessageKey][] = mode === 'meditation'
+      ? [[replaceTitle, 'save.meditationNew'], [replaceHint, 'save.meditationReplaceHint'], [replaceKeep, 'save.keep'], [playNew, 'save.meditationNew']]
+      : mode === 'play'
       ? [[replaceTitle, 'save.playNew'], [replaceHint, 'save.replaceHint'], [replaceKeep, 'save.keep'], [playNew, 'save.playNew']]
       : [[replaceTitle, 'save.loadRun'], [replaceHint, 'save.importReplaceHint'], [replaceKeep, 'save.keepRun'], [playNew, 'save.loadRun']];
     for (const [el, key] of keys) if (el) { el.dataset.i18n = key; el.textContent = t(key); }
@@ -100,6 +106,12 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
     render();
     // the title's first button is Continue while a run is saved (RUN-SAVE §16.7)
     if (resumable && document.activeElement === document.body) continueBtn.focus({ preventScroll: true });
+    entryRead = true;
+    if (!meditationPending) return;
+    if (autosave.header !== null) {
+      question('meditation');
+      game.hud.menu.open('replace-save', play);
+    } else enterMeditation();
   });
 
   /**
@@ -128,7 +140,8 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
 
   continueBtn.addEventListener('click', e => {
     e.stopPropagation();
-    if (busy || !resumable) return;
+    if (busy || !resumable || !entryRead) return;
+    consumeEntry();
     busy = true;
     void playSaved(resumable, 'continue').finally(() => { busy = false; });
   });
@@ -136,6 +149,8 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
   // Play over a stored run asks first: the new run's first save would replace it (RUN-SAVE §16.7). It asks whenever a
   // run is stored, also when it cannot be resumed (after a refused Continue), so a declined Play never loses it.
   play.addEventListener('click', e => {
+    if (!entryRead) { e.stopPropagation(); return; }
+    if (meditationPending) { e.stopPropagation(); question('meditation'); game.hud.menu.open('replace-save', play); return; }
     if (autosave.header === null || game.hud.menu.started) return;
     e.stopPropagation();
     pending = null;
@@ -144,6 +159,7 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
   });
   // a file's run, declined: nothing was written; back to the Save and load page
   replaceKeep?.addEventListener('click', e => {
+    consumeEntry();
     if (!pending) return; // the Play question: its data-page-link goes home
     e.stopPropagation();
     pending = null;
@@ -152,6 +168,18 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
   });
   playNew?.addEventListener('click', e => {
     e.stopPropagation();
+    if (!entryRead) return;
+    if (meditationPending && !pending) {
+      if (busy) return;
+      busy = true;
+      autosave.allowReplacingOlder();
+      void autosave.discard().then(() => {
+        resumable = null;
+        game.hud.menu.home();
+        if (!enterMeditation()) game.act('resume');
+      }).finally(() => { busy = false; });
+      return;
+    }
     if (pending) {
       // busy (an export or a rebuild in flight): the agreed file stays pending on this page, to be pressed again
       if (busy) return;
@@ -175,6 +203,8 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
     busy = true;
     void exportSave().finally(() => { busy = false; });
   });
+
+  if (entry) game.hud.menu.whenLeft(['replace-save'], () => { if (!busy) consumeEntry(); });
 
   const picker = document.createElement('input');
   picker.type = 'file';

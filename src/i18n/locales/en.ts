@@ -55,7 +55,7 @@ const messages = {
   'dimension.item.leviathan.desc': 'You have transformed!',
   // the browser tab title and meta description (set by applyDom; the static HTML keeps the English)
   'seo.title': 'THE ROOTS: a voxel roguelite, free in your browser',
-  'seo.description': 'Free browser voxel roguelite: break cubes like Minecraft, shoot intentions like The Binding of Isaac, and go down through a cavern world like Noita. No install.',
+  'seo.description': 'Inspired by Minecraft, The Binding of Isaac, Noita and Undertale: a free voxel roguelite where making friends becomes a source of strength.',
   'menu.play': 'New Game',
   'menu.community': 'The Roots community',
   // the title menu's Share button and the link it shares (src/game/site-share.ts, issue #907)
@@ -111,6 +111,8 @@ const messages = {
   'save.runUnsupportedKept': 'This run uses an unsupported older version. It is kept until you confirm replacing it.',
   'save.runDiscarded': 'The saved run could not be kept: it was made by another version of the game.',
   'save.localRunNewer': 'The progress in the file was added. Your saved run is from a newer version of the game and was kept.',
+  'save.meditationNew': 'Start meditation',
+  'save.meditationReplaceHint': 'You have a saved run. Starting this meditation opens a new game and replaces the saved run.',
   'save.replaceHint': 'You have a saved run. A new run replaces it.',
   'dream.mother': 'Good night.',
   'dream.start': 'Start',

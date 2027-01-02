@@ -325,6 +325,7 @@ import {
 import { AscentCompanions, roster } from './ascent-companions';
 import { CompanionView } from '../render/companion-view';
 import { MeditationAudio } from '../audio/meditation';
+import { meditationEntryStand } from './meditation-entry';
 import { clipUrl, htmlPlayer } from '../audio/meditation-voice';
 import { ASCENT_BLOCKS, AscentBlocks, type BlockMusic } from './ascent-blocks';
 import { MeditationSky, STAR_DIM } from '../sky/render/meditation-sky';
@@ -9615,7 +9616,8 @@ export class Game {
       }
       if (award && this.below) this.bus.emit('outerPracticeCollected', award);
       if (award || this.treeMilestonePickup(p) ||
-          (this.below && [...this.bossRooms.values()].some(b => b.room === p.room && b.defeated))) this.requestMilestone();
+          (this.below && (this.chests.some(c => c.opened && c.spec.meditation && c.spec.room === p.room) ||
+            [...this.bossRooms.values()].some(b => b.room === p.room && b.defeated)))) this.requestMilestone();
       else if (p.outerRewardId) this.runSave?.request();
       return true;
     }
@@ -9721,12 +9723,41 @@ export class Game {
     this.useChest(c);
   }
 
+  openMeditationEntry(): boolean {
+    if (this.hud.menu.started || this.sandbox || this.isolatedEgoTest || this.hud.sanctuaryOpen) return false;
+    const floor = this.floors.get(FIRST_FLOOR);
+    const room = floor?.rooms.find(r => r.type === 'treasure');
+    const chest = this.chests.find(c => !c.opened && c.spec.meditation && c.spec.room === room?.id);
+    if (!floor || !room || !chest) return false;
+    const at = meditationEntryStand(chest.spec, room, (x, y, z) => this.solid(x, y, z),
+      (x, y, z) => !!elemDef(this.world.elemAt(x, y, z)));
+    if (!at) return false;
+    this.fromCrown = false;
+    this.crownView = null;
+    this.vigil.place(floor);
+    this.player.spawnAt(...at);
+    this.player.body.onGround = true;
+    this.player.yaw = Math.atan2(at[0] - chest.spec.x - 0.5, at[2] - chest.spec.z - 0.5);
+    this.player.pitch = 0;
+    this.room = -1;
+    this.groundBand = FIRST_FLOOR;
+    this.trackPlace(0);
+    this.stream();
+    this.hud.menu.enteredPlay();
+    this.bus.flush();
+    this.runSave?.saveMilestone(this);
+    this.useChest(chest, true);
+    return this.hud.sanctuaryOpen;
+  }
+
   /** What touching a closed chest does, and what a positive hit on it does too: a Sanctuary chest opens its meditation,
    *  any other spends the keys it asks for. */
-  private useChest(c: { spec: ChestSpec; opened: boolean; refused: boolean; view: ChestView }) {
+  private useChest(c: { spec: ChestSpec; opened: boolean; refused: boolean; view: ChestView }, entry = false) {
     if (c.spec.meditation) {
       c.refused = true;
-      this.openSanctuary((outcome, meditation, seconds) => this.answerTutorialChest(c, outcome, meditation, seconds), 1, () => this.rootsGuard(c.spec).next(), 'roots');
+      this.openSanctuary((outcome, meditation, seconds) => {
+        this.answerTutorialChest(c, entry && outcome === 'cancel' ? 'quick' : outcome, meditation, seconds, entry);
+      }, 1, () => this.rootsGuard(c.spec).next(), 'roots', entry);
       return;
     }
     this.openKeyedChest(c);
@@ -9755,7 +9786,7 @@ export class Game {
     this.openChest(c, cost);
   }
 
-  private answerTutorialChest(c: { spec: ChestSpec; opened: boolean; refused: boolean; view: ChestView }, outcome: Outcome, meditation: SequenceId, seconds: number) {
+  private answerTutorialChest(c: { spec: ChestSpec; opened: boolean; refused: boolean; view: ChestView }, outcome: Outcome, meditation: SequenceId, seconds: number, entry = false) {
     if (c.opened) return;
     if (outcome === 'cancel') {
       c.refused = true;
@@ -9764,8 +9795,12 @@ export class Game {
     }
     const sitting = sittingPayload(outcome, meditation, 'roots', seconds);
     if (sitting) this.bus.emit('meditationComplete', sitting);
-    this.openSanctuaryChest(c, outcome);
+    this.openSanctuaryChest(c, outcome, entry);
     this.releaseBoundary(c.spec.room);
+    if (entry) {
+      this.bus.flush();
+      if (!this.runSave?.saveMilestone(this)) this.requestMilestone();
+    }
   }
 
   /** Walking up to the Boundary of a vault opens the Sanctuary, its meditation app, for the chest it keeps
@@ -9796,7 +9831,7 @@ export class Game {
   /** Opens the Sanctuary over the paused world and hands the mouse back to play when it closes. `rate` speeds
    *  its clock for the debug console only. The three secret sittings are offered once the save holds the six meditation
    *  achievements or the hour (MEDITATION-APP.md §3a). */
-  openSanctuary(done: (outcome: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, guard: () => number = () => this.rng.stream('guard').next(), source?: 'roots' | 'vault') {
+  openSanctuary(done: (outcome: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, guard: () => number = () => this.rng.stream('guard').next(), source?: 'roots' | 'vault', entry = false) {
     if (this.hud.sanctuaryOpen) return;
     this.input.modal = true;
     this.input.unlockFor();
@@ -9807,7 +9842,7 @@ export class Game {
       done(outcome, meditation, seconds);
     }, rate, guard, source === undefined ? undefined : meditation => {
       this.bus.emit('meditationAnother', { meditation, source });
-    }, secretMeditationsOpen(id => this.keeper.unlocked(id)), source === 'roots', id => this.keeper.sittings(id));
+    }, secretMeditationsOpen(id => this.keeper.unlocked(id)), source === 'roots', id => this.keeper.sittings(id), entry);
   }
 
   /** The Sanctuary sittings' random draws for a Roots chest: one fork per chest, continued across a "not now" (REWARDS §5). */
@@ -9835,14 +9870,15 @@ export class Game {
     this.releaseBoundary(c.spec.room);
   }
 
-  private openSanctuaryChest(c: { spec: ChestSpec; opened: boolean; view: ChestView }, outcome: Exclude<Outcome, 'cancel'>) {
+  private openSanctuaryChest(c: { spec: ChestSpec; opened: boolean; view: ChestView }, outcome: Exclude<Outcome, 'cancel'>, immediate = false) {
     const band = rewardBand(outcome, c.spec.meditation);
     // a Sanctuary on floor 0 is the Roots': its practice comes from the Roots' fork and never marks an item taken
     const s = c.spec;
     const def = bandOf(s.y) === FIRST_FLOOR
       ? this.runItemById.get(drawRootsPractice(this.pools, rootsFork(this.rng, 'gift', s.x, s.y, s.z), band, this.rootsDrawn)) ?? null
       : this.runItemById.get(this.pools.drawRuntime('treasure', this.rng.stream('loot'), band, this.buildFavour(s))) ?? null;
-    this.openChest(c, 0, def ?? undefined);
+    if (immediate) this.openChest(c, 0, def ?? undefined, undefined, true);
+    else this.openChest(c, 0, def ?? undefined);
   }
 
   private buildFavour(s: ChestSpec): BuildFavour {
@@ -9877,7 +9913,7 @@ export class Game {
   }
 
   /** `called`: the Roots' call opened it from afar; it opens quietly and hands each thing it spits to the call. */
-  private openChest(c: { spec: ChestSpec; opened: boolean; view: ChestView }, cost: number, reward?: ItemDef, called?: (p: Pickup) => void) {
+  private openChest(c: { spec: ChestSpec; opened: boolean; view: ChestView }, cost: number, reward?: ItemDef, called?: (p: Pickup) => void, immediate = false) {
     c.opened = true;
     const s = c.spec;
     this.world.set(s.x, s.y, s.z, MAT.chestopen);
@@ -9918,7 +9954,8 @@ export class Game {
       if (bonus === 'blood') out.push({ type: 'heart', def: null, heart: 'blood' });
     }
     devlog.line(`chest ${cell(s.x, s.y, s.z)}: opened for ${cost} key(s), contents ${out.map(o => o.type === 'item' ? (o.def?.id ?? 'none') : o.potion ? `flask ${o.potion}` : o.type).join(', ') || 'nothing'}`);
-    out.forEach((o, i) => this.spits.push({ t: lead + i * 0.16, run: () => {
+    const queueSpit = (t: number, run: () => void) => { if (immediate) run(); else this.spits.push({ t, run }); };
+    out.forEach((o, i) => queueSpit(lead + i * 0.16, () => {
       const spread = out.length > 1 ? (i / (out.length - 1) - 0.5) * 1.1 : 0;
       const p: Pickup = this.pickups.add(o.type, cx, s.y + 1.02, cz, s.room, o.def, 0.6, o.potion ? { potion: o.potion } : null, o.heart);
       const speed = (o.type === 'item' ? 1.7 : 1.5) / 0.68;
@@ -9926,10 +9963,10 @@ export class Game {
       this.particles.burst(cx, s.y + 1, cz, pal('light.gold'), o.type === 'item' ? 22 : 10, 2.5, 0.07);
       if (called) called(p);
       else if (o.type === 'item') sfx3.reveal(); else sfx3.spit();
-    } }));
+    }));
     // once the last thing has left the mouth the chest is empty: its model and its block go (issue #156)
     const world = this.world;
-    this.spits.push({ t: Math.max(lead + out.length * 0.16, OPEN_TIME + 0.3), run: () => this.removeChest(c, world) });
+    queueSpit(Math.max(lead + out.length * 0.16, OPEN_TIME + 0.3), () => this.removeChest(c, world));
   }
 
   /**
