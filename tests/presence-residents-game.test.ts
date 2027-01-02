@@ -169,6 +169,24 @@ const GIFTS: Record<string, number> = { gardener: 0, cartographer: 0, echo: 2 };
 describe('the ten at home in a whole Game (#1283)', () => {
   const T = { timeout: 180_000 };
 
+  it('each answers again when a positive intention reaches it, with the player still beside it (#1459)', T, async () => {
+    const x = await calmGame() as Any, { cards } = listen(x);
+    for (const id of HOME_IDS) {
+      const e = arrive(x, id);
+      x.homeMeetings.met.add(id);
+      x.homeMeetings.done.add(id);
+      cards.length = 0;
+      tick(x, 1);
+      expect(cards.map(c => c.lines), id).toEqual([[`presence.${id}.home.again`]]);
+      x.hearPresences(e.body.x, e.body.y, e.body.z, 'negative', {});
+      tick(x, 1);
+      cards.length = 0;
+      x.hearPresences(e.body.x, e.body.y, e.body.z, 'positive', {});
+      tick(x, 1);
+      expect(cards.map(c => c.lines), id).toEqual([[`presence.${id}.home.again`]]);
+    }
+  });
+
   it('completes each home meeting once: greeting, exchange, history, a later visit, and never a farewell', T, async () => {
     const x = await calmGame() as Any, { cards } = listen(x);
     const emit = vi.spyOn(x.bus, 'emit'), covenant = [...x.covenant], codex = [...x.codex], drops = x.rng.streamState('drops');
@@ -229,6 +247,8 @@ describe('the ten at home in a whole Game (#1283)', () => {
       expect(cards.at(-1)!.lines[0]).toMatch(/silent$/);
       x.hearPresences(e.body.x, e.body.y + 1, e.body.z, 'positive');
       expect([e.tags.has('silent'), e.alive, e.hp, e.faction]).toEqual([false, true, hp, 'neutral']);
+      if (x.pendingPresenceOffer) x.resolvePresenceOffer(false);
+      if (x.elderStory) x.leaveElder();
     }
   });
 

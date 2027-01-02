@@ -18,7 +18,7 @@ The Boundary is a calm, living doorway of limestone that keeps the vault it stan
 - **Speaks once per break.** The first time a broken ring is found with the player inside, a presence card under its name says that the ring is broken and something stirs in the vault (`presence.boundary.broken`). It says it again only after the ring is put back and broken anew.
 - **Calm again.** Putting the ring back, or leaving its room, makes it neutral again. A room is never sealed by it, since a vault holds no roster.
 
-- **Guard.** It keeps the vault chest: that chest opens through the Sanctuary, the meditation app the Boundary opens when the player walks up to it, not for keys. The player takes a quick reward at once or meditates for the better one; the ✕ on its first screen means not now (no reward, the chest stays locked, it opens again later). See [MEDITATION-APP.md](MEDITATION-APP.md).
+- **Guard.** It keeps the vault chest: that chest opens through the Sanctuary, the meditation app the Boundary opens when the player walks up to it, not for keys. The player takes a quick reward at once or meditates for the better one; the ✕ on its first screen means not now (no reward, the chest stays locked, it opens again later, or at once when a positive intention reaches the Boundary). See [MEDITATION-APP.md](MEDITATION-APP.md).
 - **Tutorial.** The same Boundary stands directly above the unlocked treasure chest in the Roots. It has no ring there; approaching the chest opens the Sanctuary, and the Boundary dissolves when the chest opens. It faces the start room, the way the player came in (its yaw is set on placement, `e.face` in `activate` in `src/game/game.ts`).
 
 ## Look

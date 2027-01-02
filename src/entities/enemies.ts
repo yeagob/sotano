@@ -16,7 +16,7 @@ import { pal } from '../content/palette';
 import { ROOM_D, ROOM_W } from '../content/rooms';
 import { FlowField, reachOf, type RoomArea } from '../enemies/flowfield';
 import { Hazards, shapePoint, type FieldEffect, type HazardHost, type Shape, type Strike } from '../enemies/attacks';
-import { type ModelPart, birthHp, type Enemy, type EnemyCtx, type EnemyDef, type TargetView } from '../enemies/types';
+import { type ModelPart, birthHp, type Enemy, type EnemyCtx, type CloneDriver, type EnemyDef, type TargetView } from '../enemies/types';
 import type { Pickup, PickupType } from './pickups';
 import { shellHit, shellStart, type ShellState } from '../enemies/shell';
 import { hostile, type Actor } from './actors';
@@ -103,6 +103,7 @@ export interface EnemyHost {
   health(): number;
   /** The bombs the player carries now (EnemyCtx.bombs). */
   bombs(): number;
+  clone?(e: Enemy): CloneDriver | null;
   /** A uniform draw in [0, 1) on the run's enemy decisions stream (EnemyCtx.draw). */
   draw(): number;
   /** A projection drops the player's bomb (EnemyCtx.placeBomb). */
@@ -803,6 +804,7 @@ export class Enemies {
       bombs: () => host.bombs(),
       placeBomb: (e, blast) => host.placeBomb(e, blast),
       solid: host.solid,
+      clone: e => host.clone?.(e) ?? null,
       safe: (e, x, y, z) => this.safeCell(e, x, y, z),
       centre: e => { const rm = host.room(e.room); return [(rm.hx ?? rm.x0) + ROOM_W / 2, (rm.hz ?? rm.z0) + ROOM_D / 2]; },
       quiet: e => this.blockingIn(e.room) === 0,
@@ -891,6 +893,15 @@ export class Enemies {
       else {
         e.spec.behaviour.update(e, ctx);
         if (this.escortHost && isAlly(e)) this.escort(e, actors, dt);
+      }
+      if (e.driven) {
+        this.smother(e, dt);
+        if (!e.alive) continue;
+        if (b.y < -10) { this.kill(e); continue; }
+        this.unbury(e);
+        e.flash = Math.max(0, e.flash - dt);
+        this.draw(e);
+        continue;
       }
       // A Mossling offering rest remains beside the player without changing its physical size.
       if (e.def === 'mossling' && e.mossRestActive) { e.wishX = 0; e.wishZ = 0; }
@@ -1340,7 +1351,7 @@ export class Enemies {
   }
 
   /** Flow-field direction inside the enemy's room (one field per room and target); straight line otherwise. */
-  private toward(e: Enemy, t: TargetView): [number, number] {
+  toward(e: Enemy, t: TargetView): [number, number] {
     const b = e.body, tx = t.x, tz = t.z;
     const dx = tx - b.x, dz = tz - b.z, l = Math.hypot(dx, dz) || 1;
     if (e.flyY >= 0 || e.ghost) return [dx / l, dz / l];
@@ -1562,7 +1573,7 @@ export class Enemies {
     // The grudge's extra mass is visual: it must still fit through its original gaps.
     const grudge = e.def === 'resentment' ? Math.min(1.35, Math.sqrt(e.maxHp / (birthHp(e.spec) * tierMultipliers(e.spec, e.tier ?? 'black').hp))) : 1;
     const s = bodyScale(e) * birth * grudge;
-    v.group.scale.set(s * pulse, s * (1 + swell * 0.2), s * pulse);
+    v.group.scale.set(s * pulse, s * (1 + swell * 0.2) * (e.driven ? b.h / e.spec.size[1] : 1), s * pulse);
     // walk cycle on named limbs
     const walk = Math.sin(this.time * 9 + e.id) * Math.min(1, Math.hypot(b.vx, b.vz) / 2) * 0.5;
     for (const l of v.parts.get('legL') ?? []) l.rotation.x = walk;

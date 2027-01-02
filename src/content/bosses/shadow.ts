@@ -4,7 +4,7 @@ import { shadowJoints, shadowLight, shadowMotion } from './shadow-light';
 import { wobble } from '../../enemies/behaviours';
 import { evading, evasive, type Dodge } from '../../enemies/evade';
 import { BOMB_FUSE } from '../../game/bomb';
-import { defineEnemy, type Behaviour, type Enemy, type EnemyCtx, type TargetView } from '../../enemies/types';
+import { defineEnemy, type Behaviour, type CloneDriver, type Enemy, type EnemyCtx, type TargetView } from '../../enemies/types';
 import {
   BEAM, BLADE, DASH, GREATCUT, MISSILE, RING,
   POINTS_PER_DAMAGE, bladeEvery, bladeReach, mirrorOf, shadowLife, strokeDamage, type Mirror,
@@ -102,6 +102,7 @@ export const mirrorFor = (e: Enemy, ctx: EnemyCtx): Mirror => mindOf(e, ctx).mir
 
 /** Bombs it still carries, how many times it took each action, and the beings it summoned (for the tests and the lab). */
 export const shadowState = (e: Enemy) => { const h = minds.get(e); return h ? { bombs: h.bombs, acts: { ...h.acts }, summons: [...h.called] } : null; };
+
 
 const did = (h: Mind, a: Act) => { h.acts[a]++; };
 
@@ -246,6 +247,31 @@ function yieldTo(e: Enemy, ctx: EnemyCtx, you: TargetView) {
   if (e.timer >= STILL) { e.tags.add(STILLNESS_TAG); ctx.kill(e); }
 }
 
+function duel(e: Enemy, ctx: EnemyCtx, clone: CloneDriver) {
+  const h = mindOf(e, ctx), b = e.body;
+  e.driven = true;
+  e.armed = false;
+  if (e.stage < 2 && e.hp <= e.maxHp / 3) { e.stage = 2; ctx.arena(e, 'stop'); ctx.cue(e, 'phase'); }
+  const you = ctx.target(e), self = ctx.near(e);
+  const still = !!self && Math.hypot(self.vx ?? 0, self.vz ?? 0) < 0.2;
+  let home: { x: number; z: number } | null = null;
+  if (self && still && e.hp <= e.maxHp / 3) {
+    yieldTo(e, ctx, self);
+    const pace = Math.hypot(e.wishX, e.wishZ), [x, z] = pace > 0 ? ctx.toward(e, self) : [0, 0];
+    home = { x: x * pace, z: z * pace };
+  } else {
+    e.timer = 0;
+    if (you) summon(e, ctx, h);
+  }
+  e.wishX = 0; e.wishZ = 0; e.pulse = 0;
+  if (!e.alive) return;
+  clone.update(ctx.dt, home);
+  h.bombs = clone.player.bombs;
+  for (const k of ['shot', 'stroke', 'bomb', 'missile', 'dash', 'jump'] as const) h.acts[k] = clone.acts[k] ?? 0;
+  h.hp = e.hp;
+  h.air = b.onGround ? 0 : h.air + ctx.dt;
+}
+
 const fights: Behaviour = {
   name: 'mirrors',
   update(e: Enemy, ctx: EnemyCtx) {
@@ -349,6 +375,9 @@ export default defineEnemy({
   behaviour: {
     name: 'evasive',
     update(e, ctx) {
+      const clone = e.faction === 'projection' ? ctx.clone?.(e) : null;
+      if (clone) { duel(e, ctx, clone); return; }
+      if (e.driven) { e.driven = false; e.armed = true; e.body.hw = e.spec.size[0]; e.body.h = e.spec.size[1]; }
       const h = mindOf(e, ctx), was = evading(e), x = e.body.x, z = e.body.z;
       (h.mirror.dash ? dashing : sliding).update(e, ctx);
       if (!was && evading(e)) { h.ox = x; h.oz = z; }

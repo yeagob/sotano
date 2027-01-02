@@ -6,6 +6,7 @@ export default defineItem({
   name: 'Daily Meditation',
   description: 'Sitting with yourself every day. Every intention lands with enormous weight.',
   effect: 'Increases Force by 150% and adds one inventory slot.',
+  copyEffects: ['Awakens Kali: the map shows every room of the floor.'],
   inspiredBy: 'Santiago Dopazo, on daily meditation; the Eastern meditation traditions',
   pools: { treasure: 1, vault: 2 },
   tags: ['crown', 'will', 'mind', 'intent', 'kali-meditation'],

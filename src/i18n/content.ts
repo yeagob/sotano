@@ -24,6 +24,7 @@ export function itemText(d: ItemDef) {
     name: tr.name ?? d.name,
     description: tr.description ?? d.description,
     effect: tr.effect ?? d.effect,
+    copyEffects: tr.copyEffects ?? d.copyEffects,
     inspiredBy: tr.inspiredBy ?? d.inspiredBy,
   };
 }

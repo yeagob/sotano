@@ -7,6 +7,7 @@ Built. Owner, 2026-12-30: each time a boss is overcome by making it an ally, its
 ## What the player sees
 
 - **The boss turns.** From where it stands, a home spreads over the room in about 2.6 seconds: plaster over the walls, floorboards, wood over the pillars and ledges, beams, a hearth, lanterns and the furniture of its room. The wall torches give way to the hearth and the lanterns.
+- **Lava turns into water (#1469, owner, 2027-01-01).** Each lava pool of the room turns into water when the spreading home first touches it, the whole pool at once, with steam. It no longer burns. It stays water when the home folds or the boss turns hostile.
 - **Leaving.** The home folds away in under a second.
 - **Coming back.** While the boss is on the player's side, the home spreads again on every entry, from where the boss is. It includes a Tree boss allied in an earlier run ([FIGHT-FLOW §7.1](FIGHT-FLOW.md#71-allied-bosses-across-runs-built-issue-537)) and a restored run.
 - **The boss turns hostile.** The home folds away and the arena is bare again. On floors 6 to 9 a boss turns hostile when the player leaves, so its home lasts for that visit.
@@ -37,7 +38,7 @@ Every home has a hearth, and rooms chosen for what the boss was missing. Larger 
 
 ## Rules it keeps
 
-- **Visual only.** No block, collision, seed or save changes. Whether a home stands is read from the living boss, never stored.
+- **Visual, except for the lava.** No block, collision, seed or save changes. Liquids are never saved, so after Continue the pools turn again when the home unfolds. Whether a home stands is read from the living boss, never stored.
 - **It reads the room as it is.** Furniture looks for free wall with walkable floor in front, away from doors, the way down and other pieces, so a new boss room needs no list of positions. Lava, water, crates, ores, the pedestal and the way down stay in sight.
 - **The fight's marks are covered; new ones show.** A piece goes when its block breaks or takes new damage.
 - The temple of floor 5 keeps its seal, its ceiling and its own light.

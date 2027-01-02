@@ -14,6 +14,7 @@ Lava stands for old pain: it burns what touches it, and emotion (water) hardens 
 - **Burning blocks.** Lava lights flammable blocks next to it (crates, living wood, leaves) with a chance of 0.2 per tick, more often than fire does (0.08). A block that catches burns in place and goes faster while lava touches it: a burn tick every 0.2 s instead of every 0.5 s (see [FIRE.md](FIRE.md)).
 - **Loose cubes.** A loose cube that falls into lava is removed. Obsidian is the exception: lava does not consume it. A bomb thrown into lava goes off at once; a white bomb goes off as a love explosion.
 - **Love cools lava.** A love explosion (a white bomb or a positive missile) turns every lava cell in its sphere into water at the same level, with a puff of steam (owner, 2026-11-06).
+- **A home calms lava.** When the room of an allied boss becomes a home, its lava pools turn into water (#1469, see [ALLY-HOMES](../bosses/ALLY-HOMES.md)).
 - **Water meets lava.** Water flowing onto a lava source makes obsidian; water on a flowing lava cell makes stone (see [REACTIONS.md](REACTIONS.md)).
 
 ## How projections meet lava

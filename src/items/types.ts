@@ -77,9 +77,9 @@ export interface ItemApi {
   /** A burst that hits every projection in a sphere. `wave` draws it as a ring that expands to the full radius
    *  (and shakes the view lightly): Discharge's landing. Without it, the burst is a flash at the point. */
   pulse(x: number, y: number, z: number, radius: number, damage: number, knock: number, color: number, source: string, wave?: boolean): void;
-  arc(x: number, y: number, z: number, to: ActorId, damage: number, source: string, polarity: Polarity): void;
+  arc(x: number, y: number, z: number, to: ActorId, damage: number, source: string, polarity: Polarity, branched?: boolean): void;
   /** Cosmetic arcs for a practice blast with no eligible targets. */
-  insightFan?(x: number, y: number, z: number, radius: number, polarity: Polarity): void;
+  insightFan?(x: number, y: number, z: number, radius: number, polarity: Polarity, branched?: boolean): void;
   nearestProjection(x: number, y: number, z: number, radius: number, except: readonly ActorId[], includeWoundedAllies?: boolean): { id: ActorId; x: number; y: number; z: number } | null;
   actorAt(id: ActorId): { x: number; y: number; z: number } | null;
   shove(id: ActorId, dx: number, dz: number, speed: number): void;
@@ -201,6 +201,7 @@ export interface ItemDef extends Effect {
   /** What it does in the game, plainly and with numbers ("Damage ×3, then +2"). Always shown
    *  next to the description so the player knows exactly what they got. */
   effect: string;
+  copyEffects?: string[];
   /** A life lesson or quote that carries the practice into everyday life (2–3 lines).
    *  Shown as the first block in the inventory detail. Falls back to `description` if absent. */
   teaching?: string;

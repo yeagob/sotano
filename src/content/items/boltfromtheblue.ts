@@ -8,6 +8,7 @@ export default defineItem({
   name: 'Receiving Insight',
   description: "Sometimes a certainty arrives all at once. You don’t know where it comes from, but it feels true",
   effect: 'Bombs reach up to 4 projections within the blast radius + 3 blocks. Red rays deal 6 damage; white rays build trust or heal allies. With no targets, four harmless rays light the room.',
+  copyEffects: ['2 more rays per bomb, and every ray gains 2 force.'],
   pools: { treasure: 1 },
   tags: ['crown', 'mind', 'explosive', 'bomb', 'lightning'],
   color: pal('path.mind.glow'),
@@ -71,7 +72,7 @@ export default defineItem({
       if (e.acted.has('boltfromtheblue')) return;
       e.acted.add('boltfromtheblue');
       const { x, y, z, radius, polarity } = e;
-      const bonus = 2 * (api.copies() - 1);
+      const bonus = 2 * (api.copies() - 1), branched = bonus > 0;
       // the arcs run at the end of the frame, outside the blast that set them off
       api.defer(() => {
         const hit: number[] = [];
@@ -79,9 +80,9 @@ export default defineItem({
           const t = api.nearestProjection(x, y, z, radius + 3, hit, polarity === 'positive');
           if (!t) break;
           hit.push(t.id);
-          api.arc(x, y, z, t.id, 6 + bonus, 'boltfromtheblue', polarity);
+          api.arc(x, y, z, t.id, 6 + bonus, 'boltfromtheblue', polarity, branched);
         }
-        if (!hit.length) api.insightFan?.(x, y, z, radius, polarity);
+        if (!hit.length) api.insightFan?.(x, y, z, radius, polarity, branched);
       });
     }, { id: 'arc', priority: 200 }),
   ],

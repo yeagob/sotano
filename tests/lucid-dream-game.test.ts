@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Player } from '../src/entities/player';
 import { AIR, MAT } from '../src/content/materials';
+import { elemByte, EL_LAVA, EL_WATER, SOURCE } from '../src/content/elements';
 import { boxHits } from '../src/physics/voxel-collide';
 import { lucidExtension, PHASE_STATUS } from '../src/game/phase';
 
@@ -30,7 +31,7 @@ beforeAll(async () => {
 const SIZE = { x: 20, y: 10, z: 20 };
 const inside = (x: number, y: number, z: number) => x >= 0 && y >= 0 && z >= 0 && x < SIZE.x && y < SIZE.y && z < SIZE.z;
 
-function rig(rock: Set<string>, doors: Set<string> = new Set()): Rig {
+function rig(rock: Set<string>, doors: Set<string> = new Set(), fluids: Map<string, number> = new Map()): Rig {
   const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
   const player = new Player();
   player.body = { x: 10.5, y: 4, z: 10.5, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: false };
@@ -38,6 +39,7 @@ function rig(rock: Set<string>, doors: Set<string> = new Set()): Rig {
     inside,
     get: (x: number, y: number, z: number) => (inside(x, y, z) && rock.has(key(x, y, z)) ? MAT.bedrock : AIR),
     solid(x: number, y: number, z: number) { return this.get(x, y, z) !== AIR; },
+    elemAt: (x: number, y: number, z: number) => fluids.get(key(x, y, z)) ?? 0,
     set: vi.fn(),
   };
   return Object.assign(Object.create(Game.prototype), {
@@ -98,4 +100,37 @@ describe('Lucid Dream in the game: the phase, the solid test and the end of a ph
     r.endPhase();
     expect([b.x, b.y, b.z]).toEqual([3.5, 6, 3.5]);
   });
+
+  const block = (from: number[], to: number[], put: (key: string) => void) => {
+    for (let x = from[0]; x <= to[0]; x++) for (let y = from[1]; y <= to[1]; y++) for (let z = from[2]; z <= to[2]; z++) put(`${x},${y},${z}`);
+  };
+
+  for (const [name, kind] of [['lava', EL_LAVA], ['water', EL_WATER]] as const) {
+    const buriedPool = () => {
+      const rock = new Set<string>(), fluids = new Map<string, number>();
+      block([0, 0, 0], [19, 5, 19], k => rock.add(k));
+      block([9, 1, 9], [11, 3, 11], k => { rock.delete(k); fluids.set(k, elemByte(kind, SOURCE)); });
+      return { rock, fluids };
+    };
+
+    it(`a phase that ends in the rock beside a buried pool of ${name} leads to the dry floor above`, () => {
+      const { rock, fluids } = buriedPool();
+      const r = rig(rock, new Set(), fluids);
+      const b = r.player.body;
+      b.x = 8.5; b.y = 1; b.z = 10.5;
+      r.endPhase();
+      expect(b.y).toBe(6);
+      expect(r.world.set).toHaveBeenCalledTimes(0);
+    });
+
+    it(`a phase that ends inside a buried pool of ${name} leads to the dry floor above`, () => {
+      const { rock, fluids } = buriedPool();
+      const r = rig(rock, new Set(), fluids);
+      const b = r.player.body;
+      b.x = 10.5; b.y = 1; b.z = 10.5;
+      r.endPhase();
+      expect(b.y).toBe(6);
+      expect(r.world.set).toHaveBeenCalledTimes(0);
+    });
+  }
 });

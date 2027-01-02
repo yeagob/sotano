@@ -20,6 +20,11 @@ export default defineItem({
   name: 'Respecting Boundaries',
   description: 'Everyone needs their own space. Learn to recognise and respect it.',
   effect: 'One intention in five (20%) is a fire seed, 40% bigger. A negative seed bursts on impact (1.6 blocks, 5 damage), ignites flammable blocks within 1.5 blocks and never hurts you. A positive seed that hits a projection also heals you a quarter heart, at most every 5 seconds and half a heart per room. At full health nothing is spent.',
+  copyEffects: [
+    'Fire seeds go from 20% to 25% of your intentions. They can heal you up to 1 heart per room.',
+    'Fire seeds go from 25% to 33% of your intentions. They can heal you up to 1.5 hearts per room.',
+    'Fire seeds go from 33% to 50% of your intentions. They can heal you up to 2 hearts per room.',
+  ],
   pools: { treasure: 1 },
   tags: ['crown', 'emotion', 'fire', 'intent'],
   color: pal('path.emotion.glow'),

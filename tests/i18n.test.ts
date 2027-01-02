@@ -106,6 +106,14 @@ describe('catalogs', () => {
     }
   });
 
+  it.each(TRANSLATIONS.map(l => [l.code, l] as const))('%s copy paragraphs match the English ones and keep their numbers', (_, l) => {
+    for (const d of ITEMS) {
+      const tr = l.content.items[d.id]?.copyEffects;
+      expect(tr?.length, `${l.code} ${d.id}`).toBe(d.copyEffects?.length);
+      d.copyEffects?.forEach((en, i) => expect(numbers(tr![i]!), `${l.code} ${d.id} copy ${i + 2}`).toEqual(numbers(en)));
+    }
+  });
+
   it.each(LOCALES.map(l => [l.code, l] as const))('%s has no empty strings and no markup', (_, l) => {
     for (const [k, s] of strings(l)) {
       expect(s.trim(), `${l.code} ${k}`).not.toBe('');
@@ -205,7 +213,7 @@ describe('content texts', () => {
     expect(itemText(d).name).not.toBe(d.name);
     expect(JSON.stringify(d)).toBe(before);
     setLocale('en');
-    expect(itemText(d)).toEqual({ name: d.name, description: d.description, effect: d.effect, inspiredBy: d.inspiredBy });
+    expect(itemText(d)).toEqual({ name: d.name, description: d.description, effect: d.effect, copyEffects: d.copyEffects, inspiredBy: d.inspiredBy });
     expect(enemyText(ENEMIES[0]).name).toBe(ENEMIES[0].name);
     expect(materialName(MATERIALS[4].id)).toBe(MATERIALS[4].name);
     for (const p of PATHS) expect(pathName(p)).toBe(p);

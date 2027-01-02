@@ -26,7 +26,7 @@ The Boundary keeps the centre chest of its vault. In the Roots' tutorial, the sa
 
 Out means the app fades, the world resumes and the Boundary answers:
 
-- **Not now** (the ✕ on Home, before any sitting is finished): nothing is given, the chest stays locked, the Boundary stays. It asks again once the player has stepped more than three blocks away and come back. A short notice says so. After a finished sitting, not now gives the earned reward instead (§3).
+- **Not now** (the ✕ on Home, before any sitting is finished): nothing is given, the chest stays locked, the Boundary stays. It asks again once the player has stepped more than three blocks away and come back, or at once when a positive intention reaches the Boundary. A short notice says so. After a finished sitting, not now gives the earned reward instead (§3).
 - **Fast** or **the better reward**: the chest opens, the practice is spat up from it, and the Boundary leaves the room.
 
 ## 3. Rewards
