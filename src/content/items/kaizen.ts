@@ -10,6 +10,8 @@ export default defineItem({
   tags: ['sacral', 'will', 'intent', 'mining'],
   color: pal('path.will.glow'),
   quality: 2,
+  stackable: false,
+  maxCopies: 1,
   // A drawn bow holds its force until the arrow is released.
   icon: {
     rows: [

@@ -10,6 +10,8 @@ export default defineItem({
   tags: ['throat', 'mind', 'weapon'],
   color: pal('path.mind.glow'),
   quality: 4,
+  stackable: false,
+  maxCopies: 1,
   // the icon is a knife made from one of the deep desert's worm's teeth (owner, issue #354): a milky curved tooth for a
   // blade, hooked at its tip, its cutting edge lit in the path's glow, the root of the tooth as a guard, a wrapped grip
   icon: {

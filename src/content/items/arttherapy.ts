@@ -57,6 +57,8 @@ export default defineItem({
   tags: ['sacral', 'emotion', 'blocks'],
   color: pal('path.emotion.glow'),
   quality: 2,
+  stackable: false,
+  maxCopies: 1,
   icon: {
     rows: [
       '................................................',

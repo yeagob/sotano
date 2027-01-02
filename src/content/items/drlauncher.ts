@@ -14,6 +14,8 @@ export default defineItem({
   causes: ['missile'],
   color: pal('path.milagros.glow'),
   quality: 3,
+  stackable: false,
+  maxCopies: 1,
   icon: {
     rows: [
       '................................................',
