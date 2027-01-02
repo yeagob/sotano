@@ -1,9 +1,8 @@
-// The Kairos stop (the practice Kairos, #123): a DOM-free clock and mark book. The game owns the
+// The Kairos stop (the Elixir of Opportunity, `kairos-elixir`): a DOM-free clock and mark book. The game owns the
 // world and the time stop (Game.simulate); this file owns the rules that a test can run without
 // a renderer: how many marks, how they are dealt to the intentions, and when the stop ends.
-// Docs: docs/design/built/practices/MIRACLES.md (Kairos).
+// Docs: docs/design/built/laboratory/recipes/KAIROS-ELIXIR.md.
 
-export const KAIROS_CHARGES = 3;
 export const KAIROS_MARKS = 5;
 /** How far a mark reaches, in blocks. */
 export const KAIROS_REACH = 40;

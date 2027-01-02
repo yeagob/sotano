@@ -93,7 +93,7 @@ describe('the seven chakras (#362)', () => {
 
   it('keeps the Crown miracles, including Channel Creativity, and the passive wall climb in Root', () => {
     const miracles = ITEMS.filter(d => d.tags?.includes('milagros')).map(d => d.id);
-    expect(miracles.sort()).toEqual(['drlauncher', 'kairos', 'like-water', 'luciddream', 'solvecoagula', 'wall-slide']);
+    expect(miracles.sort()).toEqual(['drlauncher', 'like-water', 'luciddream', 'solvecoagula', 'wall-slide']);
     for (const id of miracles) expect(chakraOf(ITEM_BY_ID.get(id)!), id).toBe(id === 'wall-slide' ? 'root' : 'crown');
   });
 

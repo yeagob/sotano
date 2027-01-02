@@ -20,6 +20,7 @@ export function carriedPlain(c: Carried): CarriedPlain {
     if (c.iced) f.iced = true;
     if (c.extraSeconds) f.extraSeconds = c.extraSeconds;
     if (c.echo !== undefined) f.echo = c.echo;
+    if (c.sips !== undefined) f.sips = c.sips;
     return f;
   }
   return { part: c.id, ...(c.unexpectedSpent ? { unexpectedSpent: true as const } : {}) };
@@ -37,6 +38,7 @@ export function carriedFrom(p: CarriedPlain): Carried | undefined {
   if (p.iced) f.iced = true;
   if (p.extraSeconds) f.extraSeconds = p.extraSeconds;
   if (p.echo !== undefined) f.echo = p.echo;
+  if (p.sips !== undefined) f.sips = p.sips;
   return f;
 }
 

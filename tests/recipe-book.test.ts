@@ -114,7 +114,7 @@ describe('the Roots recipe book contains only ways that use beings', () => {
       expect(clear).toContain(t('stat.shotSpeed'));
       expect(clear).toContain('data-stat="range"');
       expect(clear).toContain('data-stat="shotSpeed"');
-      expect(clear).toContain('180');
+      expect(clear).toContain('60');
       expect(clear).not.toContain('mat:');
     }
   });

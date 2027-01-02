@@ -5,7 +5,7 @@ export const DEVICES: readonly Device[] = ['keyboard', 'gamepad', 'touch'];
 export type Context = 'play' | 'prompt' | 'paused' | 'dead' | 'inventory' | 'toll' | 'meditation' | 'photo' | 'news';
 
 export type Action =
-  | 'move' | 'look' | 'jump' | 'cast' | 'place' | 'throw' | 'drink' | 'bomb' | 'polarity' | 'dash' | 'run' | 'crouch' | 'miracle'
+  | 'move' | 'look' | 'jump' | 'cast' | 'place' | 'throw' | 'drink' | 'bomb' | 'polarity' | 'dash' | 'run' | 'crouch'
   | 'previous' | 'next' | 'pick' | 'inventory' | 'map' | 'recipes' | 'pause' | 'restart' | 'book' | 'confirm' | 'navigate' | 'back' | 'skip' | 'mute' | 'calm' | 'voice'
   | 'photo' | 'erase' | 'zoomIn' | 'zoomOut' | 'viewZoomIn' | 'viewZoomOut' | 'share' | 'download';
 
@@ -258,14 +258,6 @@ export const BINDINGS: readonly Binding[] = [
     refs: { minecraft: 'an accessibility switch on the screen it changes', noita: 'subtitles are a switch in the options', isaac: 'one switch, one button: each toggle has its own' },
   },
   {
-    // Kairos (#123): stops time when full, and releases the marks. Its own button on every device; a touch button
-    // only while the practice is held. D-pad Up is free in play (navigate is live in the menus only).
-    action: 'miracle', kind: 'press', when: ['play'],
-    keyboard: { keys: ['KeyV'] },
-    gamepad: { buttons: [PAD.UP] },
-    touch: { control: 'button', icon: 'touchMiracle' },
-    refs: { minecraft: 'an item you hold up is used by its own button, never the attack', noita: 'a wand\'s special spell has its own key, held apart from the fire', isaac: 'the active item on its own button (Space / right trigger); one button per active' },
-  },  {
     action: 'photo', kind: 'press', when: ['play', 'paused', 'inventory'],
     keyboard: { keys: ['KeyP'], when: ['play'] },
     gamepad: { buttons: [PAD.RB], when: ['paused'] },
@@ -339,7 +331,7 @@ export const BINDING = Object.fromEntries(BINDINGS.map(b => [b.action, b])) as R
 export const PASSIVE = ['pickup', 'doors'] as const;
 
 export const CONTROL_ROWS: readonly (Action | typeof PASSIVE[number])[] = [
-  'look', 'move', 'jump', 'cast', 'polarity', 'dash', 'run', 'crouch', 'pickup', 'place', 'throw', 'drink', 'bomb', 'miracle', 'photo', 'doors', 'previous', 'next', 'pick', 'inventory', 'map', 'recipes', 'restart', 'pause',
+  'look', 'move', 'jump', 'cast', 'polarity', 'dash', 'run', 'crouch', 'pickup', 'place', 'throw', 'drink', 'bomb', 'photo', 'doors', 'previous', 'next', 'pick', 'inventory', 'map', 'recipes', 'restart', 'pause',
 ];
 
 export type ControlRow = (typeof CONTROL_ROWS)[number];
@@ -358,7 +350,6 @@ export const CONTROL_GATES: Partial<Record<ControlRow, ControlGate>> = {
   run: { stat: 'run' },          // Walk at Your Own Pace
   crouch: { stat: 'crouch' },    // Child's Pose, a Folding Tincture, Walk Slowly
   recipes: { stat: 'recipes' },  // the Book of Secrets (the book row)
-  miracle: { item: 'kairos' },   // Kairos, the miracle
   map: { starMapSeen: true },    // the star map: no item grants it, so its first opening in the run does
   photo: { item: 'instant-camera' },
 };

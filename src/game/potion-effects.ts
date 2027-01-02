@@ -1,6 +1,6 @@
 import type { StatSheet } from '../core/stats';
 import { echoStats } from '../content/echo';
-import { flaskSeconds, POTIONS, POTION_ROOM_SECONDS, POTION_FLOOR_SECONDS, type Flask, type PotionId } from '../content/potions';
+import { flaskSips, POTIONS, POTION_ROOM_SECONDS, POTION_FLOOR_SECONDS, sipSeconds, type Flask, type PotionId } from '../content/potions';
 
 export interface ActivePotion { potion: PotionId; seconds: number; totalSeconds: number; locks: number; echo?: string }
 export const potionSource = (id: PotionId) => `potion:${id}`;
@@ -18,8 +18,10 @@ export class PotionEffects {
   get active(): readonly ActivePotion[] { return [...this.live.values()]; }
   has(id: PotionId) { return this.live.has(id); }
   drink(f: Flask): boolean {
-    const def = POTIONS[f.potion], seconds = flaskSeconds(f);
+    const def = POTIONS[f.potion], held = this.live.get(f.potion);
     if (def.duration.kind === 'instant') return false;
+    const kept = held && flaskSips(f.potion) > 1 && held.echo === f.echo ? held.seconds : 0;
+    const seconds = sipSeconds(f) + kept;
     this.remove(f.potion);
     const mods = def.echo ? echoStats(f.echo) : def.stats ?? [];
     for (const m of mods) this.stats.add({ ...m, source: potionSource(f.potion) });

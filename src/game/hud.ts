@@ -39,8 +39,8 @@ import {
   knownRooms, mapSpecialMarkVisible, MAP_CELL, MAP_PAD, mapBackingScale, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
 } from './minimap';
 import { level, tollOf } from '../content/levels';
-import { carriedDef, flaskIcon, flaskSeconds, isFlask, POTIONS, type Flask } from '../content/potions';
-import { flaskEffect, flaskName } from '../content/potion-text';
+import { carriedDef, flaskIcon, flaskSips, isFlask, POTIONS, sipSeconds, sipsLeft, type Flask } from '../content/potions';
+import { flaskEffect, flaskName, flaskSipsText, potionPhrase } from '../content/potion-text';
 import { practiceTollEntries, handTollIds, heartTollIds, heartTollPlan, rememberTollScroll, restoreTollScroll, splitHeartPicks } from './toll';
 import { ScrollBar } from './scroll-bar';
 import { MeditationView } from './meditation-view';
@@ -958,21 +958,17 @@ export class Hud {
     this.cameraLedEl.classList.toggle('on', c.lit);
   }
 
-  /** Kairos (#123), a persistent status: the charge pips while the practice is held, and while time is stopped the
-   *  marks, each drawn where its point is on screen. A mark that is behind the camera is hidden, not moved. */
-  kairos(k: { held: boolean; charge: number; max: number; stopped: boolean; marks: { x: number; y: number; n: number; on: boolean }[] }) {
+  kairos(k: { stopped: boolean; marks: { x: number; y: number; n: number; on: boolean }[] }) {
     const el = this.kairosEl;
-    el.hidden = !k.held;
+    el.hidden = !k.stopped;
     if (!this.kairosTone) {
       this.kairosTone = palCss('light.gold');
       el.style.setProperty('--kairos', this.kairosTone);
       this.kairosMarksEl.style.setProperty('--kairos', this.kairosTone);
     }
-    if (!k.held) { if (this.kairosMarksEl.childElementCount) this.kairosMarksEl.replaceChildren(); return; }
-    el.classList.toggle('stopped', k.stopped);
-    el.title = t('hud.kairos', { n: k.charge, max: k.max });
-    el.querySelectorAll('i').forEach((pip, i) => pip.classList.toggle('on', i < k.charge));
-    el.querySelector('em')!.textContent = k.stopped ? t('hud.kairos.marks', { n: k.marks.length, max: 5 }) : '';
+    if (!k.stopped) { if (this.kairosMarksEl.childElementCount) this.kairosMarksEl.replaceChildren(); return; }
+    el.classList.add('stopped');
+    el.querySelector('em')!.textContent = t('hud.kairos.marks', { n: k.marks.length, max: 5 });
     this.kairosMarksEl.replaceChildren(...k.marks.map(m => {
       const b = document.createElement('b');
       b.textContent = String(m.n);
@@ -1175,13 +1171,16 @@ export class Hud {
   /** How long a flask lasts, in active seconds, or at once. */
   private potionDuration(f: Flask): string {
     const d = POTIONS[f.potion].duration;
-    return d.kind === 'instant' ? t('potion.duration.instant') : t('potion.duration.rooms', { rooms: flaskSeconds(f) });
+    return d.kind === 'instant' ? t('potion.duration.instant') : t('potion.duration.rooms', { rooms: sipSeconds(f) });
   }
 
   /** The same flask-specific readout for the equipped and the highlighted flask (which may differ). */
   private flaskEffectBlock(f: Flask): string {
     const readout = potionStatReadout(f);
-    return readout ? `<p>${readout}</p>` : `<p>${esc(flaskEffect(f))}</p><small>${esc(this.potionDuration(f))}</small>`;
+    const sips = flaskSipsText(f);
+    return `<p class="phrase">${esc(potionPhrase(f.potion))}</p>` +
+      (readout ? `<p>${readout}</p>` : `<p>${esc(flaskEffect(f))}</p><small>${esc(this.potionDuration(f))}</small>`) +
+      (sips ? `<p class="sips-left">${esc(sips)}</p>` : '');
   }
 
   private inHandBlock(f: Flask): string {
@@ -1205,7 +1204,14 @@ export class Hud {
         img.title = materialName(c);
       } else if (isFlask(c)) {
         img.src = iconDataUrl(carriedDef(c), 3);
-        img.title = `${flaskName(c)}\n${flaskEffect(c)}`;
+        img.title = [flaskName(c), flaskEffect(c), flaskSipsText(c)].filter(Boolean).join('\n');
+        const total = flaskSips(c.potion);
+        if (total > 1) {
+          const sips = document.createElement('span');
+          sips.className = 'sips';
+          sips.innerHTML = Array.from({ length: total }, (_, i) => `<i${i < sipsLeft(c) ? ' class="on"' : ''}></i>`).join('');
+          slot.appendChild(sips);
+        }
       } else {
         const tx = partText(c);
         img.src = iconDataUrl(c.familyItem ?? c, 3);
@@ -2100,14 +2106,17 @@ export class Hud {
     if (text !== null) this.showToast(text);
   }
 
-  toastPotionDrink(f: Flask, lines: readonly string[]) {
+  toastPotionDrink(f: Flask, lines: readonly string[], rest: Flask | null = null) {
     const readout = potionStatReadout(f);
+    const phrase = f.sips === undefined ? potionPhrase(f.potion) : '';
+    const sips = rest ? flaskSipsText(rest) : '';
     if (!readout) {
-      this.toastWithNotices('potion.drunk', lines, {name: flaskName(f), effect: flaskEffect(f)});
+      this.toastWithNotices('potion.drunk', lines, {name: flaskName(f), effect: [phrase, flaskEffect(f), sips].filter(Boolean).join(' ')});
       return;
     }
-    const lead = esc(t('potion.drunk', {name: flaskName(f), effect: ''}).trim());
-    this.showToast([lead + ' ' + readout, ...lines.map(esc)].join(' · '), true);
+    const notices = sips ? [sips, ...lines] : lines;
+    const lead = esc(t('potion.drunk', {name: flaskName(f), effect: phrase}).trim());
+    this.showToast([lead + ' ' + readout, ...notices.map(esc)].join(' · '), true);
   }
 
   private showToast(text: string, html = false, durationMs?: number) {

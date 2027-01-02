@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ITEMS } from '../src/content/items';
 import { SYNERGIES } from '../src/content/synergies';
-import { flaskSeconds, POTION_IDS, POTIONS, type PotionId } from '../src/content/potions';
+import { afterSip, flaskSeconds, POTION_IDS, POTIONS, type Flask, type PotionId } from '../src/content/potions';
 import { Rng } from '../src/core/rng';
 import { BASE_STATS, STAT_LIMITS, StatSheet, type StatName } from '../src/core/stats';
 import { createBus, type GameBus } from '../src/game/events';
@@ -70,6 +70,14 @@ describe('potion effects', () => {
     }
   });
 
+  it('a whole bottle lasts its full time, shared between its sips', () => {
+    for (const id of timed) {
+      const { fx } = setup();
+      for (let f: Flask | null = { potion: id }; f; f = afterSip(f)) fx.drink(f);
+      expect(fx.active[0].seconds, id).toBe(flaskSeconds({ potion: id }));
+    }
+  });
+
   it('an echo carries the stats of its practice for its sealed rooms, and leaves nothing behind', () => {
     for (const item of ECHO_ITEMS) {
       const { stats, fx } = setup();
@@ -77,8 +85,8 @@ describe('potion effects', () => {
       for (const m of item.stats ?? []) ref.add({ ...m, source: 'ref' });
       fx.drink({ potion: 'echo-draught', echo: item.id });
       expect(stats.all, item.id).toEqual(ref.all);
-      expect(fx.active).toEqual([{ potion: 'echo-draught', seconds: 120, totalSeconds: 120, locks: 0, echo: item.id }]);
-      expect(fx.tick(119)).toEqual([]);
+      expect(fx.active).toEqual([{ potion: 'echo-draught', seconds: 40, totalSeconds: 40, locks: 0, echo: item.id }]);
+      expect(fx.tick(39)).toEqual([]);
       expect(fx.tick(1)).toEqual([{ potion: 'echo-draught', echo: item.id }]);
       expect(stats.all, item.id).toEqual(BASE_STATS);
     }
@@ -106,7 +114,7 @@ describe('potion effects', () => {
     const { stats, fx } = setup();
     fx.drink({ potion: 'ember-tonic' });
     for (let i = 0; i < 10; i++) { expect(fx.endRooms()).toEqual([]); expect(fx.endFloor()).toEqual([]); }
-    expect(fx.tick(179)).toEqual([]);
+    expect(fx.tick(59)).toEqual([]);
     expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 1.3);
     expect(fx.tick(1)).toEqual([{ potion: 'ember-tonic' }]);
     expect(stats.get('fireRate')).toBe(BASE_STATS.fireRate);
@@ -117,13 +125,13 @@ describe('potion effects', () => {
     expect(flaskSeconds({ potion: 'plain-tonic', iced: true })).toBe(0);
   });
 
-  it('refreshes without stacking and preserves independent simultaneous durations', () => {
+  it('a second sip extends the time without stacking the strength and preserves independent simultaneous durations', () => {
     const { stats, fx } = setup();
-    fx.drink({ potion: 'ember-tonic' }); fx.drink({ potion: 'spring-tonic' }); fx.tick(90);
+    fx.drink({ potion: 'ember-tonic' }); fx.drink({ potion: 'spring-tonic' }); fx.tick(30);
     fx.drink({ potion: 'ember-tonic' });
     expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 1.3);
-    expect(fx.active.find(a => a.potion === 'ember-tonic')?.seconds).toBe(180);
-    expect(fx.active.find(a => a.potion === 'spring-tonic')?.seconds).toBe(150);
+    expect(fx.active.find(a => a.potion === 'ember-tonic')?.seconds).toBe(90);
+    expect(fx.active.find(a => a.potion === 'spring-tonic')?.seconds).toBe(50);
   });
 
   it('Questioning is consumed by a lock or by its time limit, never a floor', () => {
@@ -137,7 +145,7 @@ describe('potion effects', () => {
   it('never counts invalid, zero or negative time', () => {
     const { fx } = setup(); fx.drink({ potion: 'spring-tonic' });
     for (const n of [0, -1, NaN, Infinity]) fx.tick(n);
-    expect(fx.active[0].seconds).toBe(240);
+    expect(fx.active[0].seconds).toBe(80);
   });
 
   it('assigns a distinct liquid colour to each drink', () => {

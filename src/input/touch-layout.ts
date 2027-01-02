@@ -25,7 +25,7 @@ export type TouchTier = 'rest' | 'wake';
 /** A length as the sum of viewport units and pixels (resolved by the browser in CSS, by `resolve` here). */
 export interface Len { vw?: number; vh?: number; vmin?: number; px?: number; plusSizeOf?: SlotId }
 
-export type SlotId = 'stick' | 'jump' | 'cast' | 'use' | 'bomb' | 'miracle' | 'body' | 'inventory' | 'fullscreen';
+export type SlotId = 'stick' | 'jump' | 'cast' | 'use' | 'bomb' | 'body' | 'inventory' | 'fullscreen';
 
 export interface TouchSlot {
   id: SlotId;
@@ -39,7 +39,7 @@ export interface TouchSlot {
   y: Len & { from: 'bottom' | 'top' };
   /** The square's side: `vmin` of the viewport, never under `min` CSS pixels. */
   size: { vmin: number; min: number };
-  /** Shown only in some moments (a flask on top, Kairos held, a block in hand, a seed to place, a crouch or dash practice). */
+  /** Shown only in some moments (a flask on top, a block in hand, a seed to place, a crouch or dash practice). */
   contextual?: true;
   /** The stick is centred on its point (it floats under the thumb); buttons are placed by their corner. */
   centred?: true;
@@ -50,7 +50,6 @@ export const TOUCH_LAYOUT: readonly TouchSlot[] = [
   { id: 'cast', action: 'cast', tier: 'wake', x: { from: 'right', vw: 5 }, y: { from: 'bottom', vh: 8 }, size: { vmin: 23, min: 72 } },
   { id: 'jump', action: 'jump', tier: 'wake', x: { from: 'right', vw: 5, vmin: 25 }, y: { from: 'bottom', vh: 6 }, size: { vmin: 17, min: TOUCH_CORE_MIN_PX } },
   { id: 'use', shares: ['throw', 'drink'], tier: 'wake', x: { from: 'right', vw: 5, vmin: 25, px: 6, plusSizeOf: 'jump' }, y: { from: 'bottom', vh: 6 }, size: { vmin: 13, min: TOUCH_TARGET_MIN_PX }, contextual: true },
-  { id: 'miracle', action: 'miracle', tier: 'wake', x: { from: 'right', vw: 5, vmin: 25, px: 6, plusSizeOf: 'jump' }, y: { from: 'bottom', vh: 6, px: 8, plusSizeOf: 'jump' }, size: { vmin: 13, min: TOUCH_TARGET_MIN_PX }, contextual: true },
   { id: 'body', shares: ['crouch', 'dash'], tier: 'wake', x: { from: 'right', vw: 5, vmin: 25 }, y: { from: 'bottom', vh: 6, px: 8, plusSizeOf: 'jump' }, size: { vmin: 13, min: TOUCH_TARGET_MIN_PX }, contextual: true },
   { id: 'bomb', action: 'bomb', tier: 'wake', x: { from: 'right', vw: 5, vmin: 38, px: 19, plusSizeOf: 'jump' }, y: { from: 'bottom', vh: 6 }, size: { vmin: 13, min: TOUCH_TARGET_MIN_PX }, contextual: true },
   { id: 'inventory', action: 'inventory', tier: 'rest', x: { from: 'right', px: 150 }, y: { from: 'top', px: 10 }, size: { vmin: 11, min: TOUCH_TARGET_MIN_PX } },

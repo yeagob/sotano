@@ -135,7 +135,6 @@ The Shadow **on the player's side** (converted, or met as a friend) does not fig
 | Keep Memories | `instant-camera` | skipped | Loot: photos for the Roots' wall; the Shadow keeps none |
 | Irimi | `irimi` | copied | Your dash: 4.5 blocks, 1.2 s cooldown; its dodge becomes the dash too |
 | Journey | `journey` | skipped | World: travel on dry desert sand or permanent Sky clouds, not generic combat speed |
-| Kairos | `kairos` | skipped | Miracle: stopped time |
 | Kaizen | `kaizen` | skipped | World: piercing blocks, reach |
 | Remember Breathing | `kiai` | adapted | The beam, charged as yours, never under 0.8 s |
 | Kindling | `kindling` | adapted | Hurt, it sends a ring of 2.5 blocks, 4 points (converted), at most every 2 s |

@@ -112,7 +112,7 @@
         },
         "roots-step": {
           "north": { "id": "3-cook-meal-n", "layout": "lesson", "title": "Cooking", "text": "On some floors. Add 1 part: body, light meal (½♥); mind, heart or essence, hearty (1♥). Fire goes out after 3 meals.", "image": "lesson/kitchen", "key": "place" },
-          "south": { "id": "3-alembic-s", "layout": "lesson", "title": "The alembic", "text": "Some floors have an alembic. Add ingredients to brew potions with unique effects.", "image": "lesson/alembic", "key": "place" }
+          "south": { "id": "3-alembic-s", "layout": "lesson", "title": "The alembic", "text": "Matter and energy: that is alchemy. Put ingredients in the alembic, cast an intention and a potion is born.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-dig": {
           "north": { "id": "3-ingredients-n", "layout": "lesson", "title": "Ingredients", "text": "Potions use one, two or three ingredients: being parts or blocks. Parts require a negative intention; plants and minerals require a positive one.", "image": "lesson/alembic-ingredients" },

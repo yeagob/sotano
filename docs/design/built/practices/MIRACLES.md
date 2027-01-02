@@ -19,7 +19,7 @@ Both are practices of the Miracles path (`milagros`, the path the owner opened f
 | Miracle | Issue | Quality | Found in | Status |
 |---|---|---|---|---|
 | [Lucid Dream](#lucid-dream) | #122 | 3 | One-time starting gift after first awakening, then ordinary draws | built |
-| [Kairos](#kairos) | #123 | 4 | vault rooms, boss rewards | built |
+| [Kairos](#kairos) | #123 | none | in the alembic and in chests, as a potion | became a potion (#1493) |
 
 ## Lucid Dream
 
@@ -96,18 +96,4 @@ The issue left these open; the defaults below are built. The owner can change an
 
 ## Kairos
 
-Status: built. Seize the Opportunity (Spanish: Aprovechar la oportunidad) is the displayed name; Kairos remains the stable ID. Its practice (Miracles path, `milagros`; quality 4, pools: vault 1, boss 0.5) stops time for a moment when you choose. It is triggered by the `miracle` action (keyboard V, pad D-pad Up, a touch button that appears only while the practice is held).
-
-- **Charge.** Three pips. Starts full on pickup. One pip fills per cleared room (`roomClear`); a boss room fills it at once (`bossOvercome`). The charge is kept in the practice's scratch memory: it survives inventory rebuilds and is not saved with the run. It is shown as three pips on the HUD (a persistent status beside the polarity mark) and as a ring on the touch button.
-- **Trigger.** The `miracle` action with the charge full. A press with the charge short says how much is charged (a toast from the practice's messages) and does nothing else.
-- **The stop.** Time stops for everything: the player cannot move, the projections, their projectiles, the intentions in flight, the elements (fire, water, lava), the doors, the timers and the potions' clocks do not advance. The player's look still turns. The screen is desaturated and a slow heartbeat sounds. Pausing the game during a stop keeps it; a death, a room change or a screen opened ends it without firing, and the charge stays.
-- **Marks.** While stopped, the cast press (mouse, keyboard or touch) marks the point under the crosshair: the projection the ray meets first (the mark sticks to it), else the block (up to 40 blocks), else the far end of the ray. The fifth mark releases the intentions. Each mark is a numbered ring on the world and the HUD reads `marks n/5`.
-- **Release.** There is no timer. The fifth mark or another press of the `miracle` action automatically resumes time. Each mark gets one piercing intention at twice the normal size and damage, using the normal fire modifiers but not duplicating through volley or formation. With no marks, nothing fires; exiting still spends the charge as before. Projection marks retain their homing.
-- **Walk Slowly.** The half-speed world of [Walk Slowly](body/WALK-SLOWLY.md) never touches the stop: the stop is decided first, crouched or not.
-- **Code.** The rules without a renderer are in `src/game/kairos.ts`; the stop is one branch at the top of `Game.simulate`, and the frame cancels it on any screen that is not the game. The practice is `src/content/items/kairos.ts`.
-
-### Notes
-
-- A stop is cancelled, not fired, when the player dies or a room changes. The charge is kept, so the practice is never lost to a bad moment.
-- The touch icon is a placeholder drawn for the build; the art gate (sotano-art) has not passed it yet.
-- The homing strength of a projection mark (6 per second) is a first value to play with.
+Seize the Opportunity (`kairos`) is no longer a practice: the time stop is now a potion, the [Elixir of Opportunity](../laboratory/recipes/KAIROS-ELIXIR.md).

@@ -93,24 +93,24 @@ describe('timed potions and room transitions', () => {
     const live = await game('ABCD-EFGH');
     live.activate(1);
     live.potions.drink({ potion: 'ember-tonic' });
-    expect(rooms(live)).toBe(180);
+    expect(rooms(live)).toBe(60);
 
     // an open room: no projections, so it was never a fight. Walking through it changes nothing.
     const open = [...live.rooms.values()].find((r: Any) => r.floor === 1 && r.enemies.length === 0 && r.type !== 'boss');
     expect(open).toBeDefined();
     enter(live, live, open);
     expect(live.roomState.get(open.id)).toMatchObject({ cleared: true, sealed: false, shut: false });
-    expect(rooms(live)).toBe(180);
+    expect(rooms(live)).toBe(60);
 
     // a fight: entering and clearing it does not change the potion timer
     const fight = [...live.rooms.values()].find((r: Any) => r.floor === 1 && r.enemies.length > 0 && (r.type === 'normal' || r.type === 'path'));
     expect(fight).toBeDefined();
     enter(live, live, fight);
     expect(live.roomState.get(fight.id)).toMatchObject({ started: true, sealed: true, shut: true, cleared: false });
-    expect(rooms(live)).toBe(180);
+    expect(rooms(live)).toBe(60);
     clear(live, fight);
     expect(live.roomState.get(fight.id).cleared).toBe(true);
-    expect(rooms(live)).toBe(180);
+    expect(rooms(live)).toBe(60);
   });
 
   it('bombed and standing doorways do not affect the timer', T, async () => {
@@ -124,13 +124,13 @@ describe('timed potions and room transitions', () => {
     expect(live.roomState.get(bombed.id)).toMatchObject({ started: true, sealed: true, shut: false });
     clear(live, bombed);
     expect(live.roomState.get(bombed.id).cleared).toBe(true);
-    expect(rooms(live)).toBe(180);
+    expect(rooms(live)).toBe(60);
 
     // a fight with a standing doorway still counts
     const fight = [...live.rooms.values()].find((r: Any) => r.floor === 1 && r.enemies.length > 0 && r.id !== bombed.id && (r.type === 'normal' || r.type === 'path'));
     enter(live, live, fight);
     clear(live, fight);
-    expect(rooms(live)).toBe(180);
+    expect(rooms(live)).toBe(60);
   });
 
   it('the floor-0 basement: dropping below the Roots into the next band keeps a room potion', T, async () => {
@@ -149,15 +149,15 @@ describe('timed potions and room transitions', () => {
     expect(live.maxDepth).toBe(1);
     // both timed effects continue through floor entry
     expect(live.potions.has('spring-tonic')).toBe(true);
-    expect(rooms(live)).toBe(180);
+    expect(rooms(live)).toBe(60);
 
     // walking the lower band and clearing a fight does not change it
     const open = [...live.rooms.values()].find((r: Any) => r.floor === 1 && r.enemies.length === 0 && r.type !== 'boss');
     enter(live, live, open);
-    expect(rooms(live)).toBe(180);
+    expect(rooms(live)).toBe(60);
     const fight = [...live.rooms.values()].find((r: Any) => r.floor === 1 && r.enemies.length > 0 && (r.type === 'normal' || r.type === 'path'));
     enter(live, live, fight);
     clear(live, fight);
-    expect(rooms(live)).toBe(180);
+    expect(rooms(live)).toBe(60);
   });
 });

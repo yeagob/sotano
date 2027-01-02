@@ -4,7 +4,7 @@ import type { PathName } from './palette';
 import type { PartDef, PartKind } from './parts';
 import { echoPick } from './echo';
 import { lineageOf, partFamilyOf } from './patterns';
-import { isFlask, POTIONS, type Flask, type PotionId } from './potions';
+import { ascended, isFlask, POTIONS, type Flask, type PotionId } from './potions';
 
 export interface PartSlot { part: PartKind; pattern?: string; lineage?: string; path?: PathName }
 export interface MaterialSlot { materials: readonly number[] }
@@ -70,6 +70,7 @@ export const RECIPES: readonly Recipe[] = [
   { potion: 'elixir-of-choice', slots: [{ part: 'heart', pattern: 'backlog' }, { part: 'mind', pattern: 'harbour-shark' }, { part: 'flesh', pattern: 'mountain-goat' }] },
   { potion: 'twinning-draught', slots: [{ part: 'essence', lineage: 'comparison' }, { materials: [MAT.meteorglass] }, { materials: [MAT.tinore] }] },
   { potion: 'reflecting-draught', slots: [{ part: 'essence', lineage: 'comparison' }, { materials: [MAT.solarglass] }, { materials: [MAT.quicksilverore] }] },
+  { potion: 'kairos-elixir', slots: [{ part: 'essence', path: 'will' }, { materials: [MAT.starstone] }] },
 ];
 
 /** Explicit plant/mineral paths coexist with every original part recipe. Ice stays a modifier. */
@@ -111,6 +112,7 @@ export const VEGAN_RECIPES: readonly Recipe[] = [
   { potion: 'elixir-of-choice', slots: [{ materials: [MAT.diamond] }, { materials: [MAT.cloud] }, { materials: [MAT.obsidian] }] },
   { potion: 'twinning-draught', slots: [{ materials: [MAT.meteorglass] }, { materials: [MAT.tinore] }, { materials: [MAT.quicksilverore] }] },
   { potion: 'reflecting-draught', slots: [{ materials: [MAT.solarglass] }, { materials: [MAT.tinore] }, { materials: [MAT.quicksilverore] }] },
+  { potion: 'kairos-elixir', slots: [{ materials: [MAT.starstone] }, { materials: [MAT.quicksilverore] }] },
 ];
 
 export const SLOT_LEVEL = { exact: 3, lineage: 2, path: 1, any: 0 } as const;
@@ -206,6 +208,8 @@ export function echoOf(bulb: readonly Carried[]): string | null {
 }
 
 export function resolve(bulb: readonly Carried[]): Flask {
+  const [first] = bulb;
+  if (bulb.length === 1 && typeof first === 'object' && isFlask(first)) return ascended(first) ?? first;
   const named = topMatches(bulb)[0]?.potion ?? familyOf(bulb);
   const echo = named === ECHO ? echoPick(['body', 'mind', 'emotion', 'will'], bulbKey(bulb)) : named ? null : echoOf(bulb);
   const potion = named ?? (echo ? ECHO : FALLBACK);

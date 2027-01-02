@@ -37,6 +37,7 @@ const SAMPLES: [string, Carried[]][] = [
   ['folding-tincture', [part('impulse', 'mind'), MAT.dirt]],
   ['folding-tincture', [MAT.dirt, part('craving', 'mind')]],
   ['rebirth-draught', [part('impulse', 'flesh'), part('panic', 'heart'), part('doubt', 'mind')]],
+  ['kairos-elixir', [part('panic', 'essence'), MAT.starstone]],
   ['starlight-draught', [part('golden-eagle', 'heart'), MAT.meteorglass]],
   ['reconsidering-tincture', [part('rumination', 'mind'), MAT.quicksilverore]],
   ['shedding-draught', [part('impulse', 'heart'), part('impulse', 'mind'), MAT.quicksilverore]],

@@ -28,10 +28,11 @@ export const POTION_IDS = [
   'elixir-of-choice',
   'twinning-draught',
   'reflecting-draught',
+  'kairos-elixir',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
-export interface Flask { unexpectedSpent?: true; potion: PotionId; iced?: true; extraSeconds?: number; echo?: string }
+export interface Flask { unexpectedSpent?: true; potion: PotionId; iced?: true; extraSeconds?: number; echo?: string; sips?: number }
 
 export type Duration =
   | { kind: 'instant' }
@@ -69,6 +70,7 @@ export interface PotionHost {
   twinChosen(): PotionOutcome;
   /** Gives one more copy of the practice lying in the room the player stands in, the original staying where it lies (issue #311). */
   reflectInRoom(): PotionOutcome;
+  stopTime(): PotionOutcome;
   /** The travel seam (issue #430): asks first on the offer card, then takes the player to `target`; a yes spends the flask. */
   askTravel(potion: PotionId, target: TravelTarget): PotionOutcome;
 }
@@ -82,6 +84,7 @@ export interface PotionDef {
   liquid: PalToken;
   name: MessageKey;
   effect: MessageKey;
+  phrase: MessageKey;
   duration: Duration;
   tier: PotionTier;
   heal?: number;
@@ -95,19 +98,20 @@ export interface PotionDef {
   echo?: true;
   /** A special action (issue #398): when it refuses, the flask stays in hand. */
   action?: PotionAction;
+  sips?: number;
 }
 
 const INSTANT: Duration = { kind: 'instant' };
 const FLOOR: Duration = { kind: 'floor' };
 const ROOMS = (rooms: number): Duration => ({ kind: 'rooms', rooms });
 
-type Extra = Pick<PotionDef, 'heal' | 'stats' | 'locks' | 'meal' | 'berserk' | 'rebirth' | 'echo' | 'action'>;
+type Extra = Pick<PotionDef, 'heal' | 'stats' | 'locks' | 'meal' | 'berserk' | 'rebirth' | 'echo' | 'action' | 'sips'>;
 
 const mul = (stat: StatModSpec['stat'], value: number): StatModSpec => ({ stat, layer: 'mul', value });
 const add = (stat: StatModSpec['stat'], value: number): StatModSpec => ({ stat, layer: 'add', value });
 
 const potion = (id: PotionId, path: PathName, liquid: PalToken, duration: Duration, tier: PotionTier, extra: Extra = {}): PotionDef =>
-  ({ id, path, liquid, duration, tier, name: `potion.${id}.name` as MessageKey, effect: `potion.${id}.effect` as MessageKey, ...extra });
+  ({ id, path, liquid, duration, tier, name: `potion.${id}.name` as MessageKey, effect: `potion.${id}.effect` as MessageKey, phrase: `potion.${id}.phrase` as MessageKey, ...extra });
 
 /** The Starlight Draught's action: the star state, as the star heart starts it (issue #398). */
 const startStar: PotionAction = host => { host.startStar(); return { acted: true }; };
@@ -133,6 +137,7 @@ const chooseAny: PotionAction = host => host.chooseAnyPractice();
 const chooseTwin: PotionAction = host => host.twinChosen();
 /** The Reflecting Draught's action: one more copy of the practice lying in this room, the original staying (issue #311). */
 const reflect: PotionAction = host => host.reflectInRoom();
+const stopTime: PotionAction = host => host.stopTime();
 
 /** The chance weight of a potion of each tier in a chest's draw (issue #398): 6, 3 and 1. */
 export const CHEST_TIER_WEIGHT: Readonly<Record<PotionTier, number>> = { 1: 6, 2: 3, 3: 1 };
@@ -141,36 +146,36 @@ export const CRATE_TIER_WEIGHT: Readonly<Record<PotionTier, number>> = { 1: 3, 2
 
 export const POTIONS: Record<PotionId, PotionDef> = {
   'plain-tonic': potion('plain-tonic', 'body', 'bone.faded', INSTANT, 1, { heal: 4 }),
-  'restoring-draught': potion('restoring-draught', 'body', 'living.glow', INSTANT, 1, { heal: 8 }),
-  'footing-tincture': potion('footing-tincture', 'body', 'mat.deepstone.hi', ROOMS(3), 1, { stats: [{ stat: 'kick', layer: 'mul', value: 1.5 }] }),
-  'spring-tonic': potion('spring-tonic', 'body', 'mat.grass.hi', FLOOR, 1, { stats: [{ stat: 'jump', layer: 'mul', value: 1.4 }] }),
+  'restoring-draught': potion('restoring-draught', 'body', 'living.glow', INSTANT, 1, { heal: 8, sips: 2 }),
+  'footing-tincture': potion('footing-tincture', 'body', 'mat.deepstone.hi', ROOMS(3), 1, { stats: [{ stat: 'kick', layer: 'mul', value: 1.5 }], sips: 3 }),
+  'spring-tonic': potion('spring-tonic', 'body', 'mat.grass.hi', FLOOR, 1, { stats: [{ stat: 'jump', layer: 'mul', value: 1.4 }], sips: 3 }),
   'clear-infusion': potion('clear-infusion', 'mind', 'el.water.surface', ROOMS(3), 1, {
-    stats: [{ stat: 'range', layer: 'mul', value: 1.3 }, { stat: 'shotSpeed', layer: 'mul', value: 1.2 }],
+    stats: [{ stat: 'range', layer: 'mul', value: 1.3 }, { stat: 'shotSpeed', layer: 'mul', value: 1.2 }], sips: 3,
   }),
   'questioning-tincture': potion('questioning-tincture', 'mind', 'iron.hi', FLOOR, 2, { locks: 1 }),
-  'ember-tonic': potion('ember-tonic', 'will', 'el.ember.hot', ROOMS(3), 1, { stats: [{ stat: 'fireRate', layer: 'mul', value: 1.3 }] }),
+  'ember-tonic': potion('ember-tonic', 'will', 'el.ember.hot', ROOMS(3), 1, { stats: [{ stat: 'fireRate', layer: 'mul', value: 1.3 }], sips: 3 }),
   // meals: cooked in a kitchen (game/kitchen.ts), eaten with the drink key like any flask
   'meal-small': potion('meal-small', 'body', 'bone.faded', INSTANT, 1, { heal: 4, meal: true }),
   'meal-hearty': potion('meal-hearty', 'body', 'copper.base', INSTANT, 1, { heal: 8, meal: true }),
-  'patient-draught': potion('patient-draught', 'will', 'copper.base', FLOOR, 1, { stats: [{ stat: 'mining', layer: 'mul', value: 1.6 }] }),
+  'patient-draught': potion('patient-draught', 'will', 'copper.base', FLOOR, 1, { stats: [{ stat: 'mining', layer: 'mul', value: 1.6 }], sips: 3 }),
   'berserker-draught': potion('berserker-draught', 'will', 'heart.berserker.ember', ROOMS(2), 2, { berserk: true }),
   'rebirth-draught': potion('rebirth-draught', 'mind', 'path.milagros.glow', INSTANT, 3, { rebirth: true }),
-  'mending-tonic': potion('mending-tonic', 'body', 'bone.dim', INSTANT, 1, { heal: 6 }),
-  'full-restoring-draught': potion('full-restoring-draught', 'body', 'heart.blood.base', INSTANT, 2, { heal: 12 }),
-  'nimble-tincture': potion('nimble-tincture', 'body', 'path.body.base', ROOMS(2), 1, { stats: [mul('moveSpeed', 1.2)] }),
-  'nimble-cordial': potion('nimble-cordial', 'body', 'path.body.glow', ROOMS(3), 2, { stats: [mul('moveSpeed', 1.3)] }),
-  'nimble-elixir': potion('nimble-elixir', 'body', 'path.body.dark', FLOOR, 2, { stats: [mul('moveSpeed', 1.3), mul('jump', 1.2)] }),
-  'lucid-tincture': potion('lucid-tincture', 'mind', 'path.mind.base', ROOMS(2), 1, { stats: [mul('shotSpeed', 1.2)] }),
-  'lucid-cordial': potion('lucid-cordial', 'mind', 'path.mind.glow', ROOMS(3), 2, { stats: [mul('shotSpeed', 1.3)] }),
-  'lucid-elixir': potion('lucid-elixir', 'mind', 'path.mind.dark', FLOOR, 2, { stats: [mul('shotSpeed', 1.3), mul('range', 1.2)] }),
-  'tender-tincture': potion('tender-tincture', 'emotion', 'path.emotion.base', ROOMS(2), 1, { stats: [add('luck', 0.5)] }),
-  'tender-cordial': potion('tender-cordial', 'emotion', 'path.emotion.glow', ROOMS(3), 2, { stats: [add('luck', 1)] }),
-  'tender-elixir': potion('tender-elixir', 'emotion', 'path.emotion.dark', FLOOR, 2, { stats: [add('luck', 1), mul('invuln', 1.2)] }),
-  'steadfast-tincture': potion('steadfast-tincture', 'will', 'path.will.base', ROOMS(2), 1, { stats: [mul('damage', 1.2)] }),
-  'steadfast-cordial': potion('steadfast-cordial', 'will', 'path.will.glow', ROOMS(3), 2, { stats: [mul('damage', 1.3)] }),
-  'steadfast-elixir': potion('steadfast-elixir', 'will', 'path.will.dark', FLOOR, 2, { stats: [mul('damage', 1.3), mul('fireRate', 1.2)] }),
-  'echo-draught': potion('echo-draught', 'mind', 'path.milagros.base', ROOMS(2), 3, { echo: true }),
-  'folding-tincture': potion('folding-tincture', 'body', 'mat.dirt.hi', ROOMS(3), 1, { stats: [{ stat: 'crouch', layer: 'add', value: 1 }] }),
+  'mending-tonic': potion('mending-tonic', 'body', 'bone.dim', INSTANT, 1, { heal: 6, sips: 3 }),
+  'full-restoring-draught': potion('full-restoring-draught', 'body', 'heart.blood.base', INSTANT, 2, { heal: 12, sips: 3 }),
+  'nimble-tincture': potion('nimble-tincture', 'body', 'path.body.base', ROOMS(2), 1, { stats: [mul('moveSpeed', 1.2)], sips: 3 }),
+  'nimble-cordial': potion('nimble-cordial', 'body', 'path.body.glow', ROOMS(3), 2, { stats: [mul('moveSpeed', 1.3)], sips: 3 }),
+  'nimble-elixir': potion('nimble-elixir', 'body', 'path.body.dark', FLOOR, 2, { stats: [mul('moveSpeed', 1.3), mul('jump', 1.2)], sips: 3 }),
+  'lucid-tincture': potion('lucid-tincture', 'mind', 'path.mind.base', ROOMS(2), 1, { stats: [mul('shotSpeed', 1.2)], sips: 3 }),
+  'lucid-cordial': potion('lucid-cordial', 'mind', 'path.mind.glow', ROOMS(3), 2, { stats: [mul('shotSpeed', 1.3)], sips: 3 }),
+  'lucid-elixir': potion('lucid-elixir', 'mind', 'path.mind.dark', FLOOR, 2, { stats: [mul('shotSpeed', 1.3), mul('range', 1.2)], sips: 3 }),
+  'tender-tincture': potion('tender-tincture', 'emotion', 'path.emotion.base', ROOMS(2), 1, { stats: [add('luck', 0.5)], sips: 3 }),
+  'tender-cordial': potion('tender-cordial', 'emotion', 'path.emotion.glow', ROOMS(3), 2, { stats: [add('luck', 1)], sips: 3 }),
+  'tender-elixir': potion('tender-elixir', 'emotion', 'path.emotion.dark', FLOOR, 2, { stats: [add('luck', 1), mul('invuln', 1.2)], sips: 3 }),
+  'steadfast-tincture': potion('steadfast-tincture', 'will', 'path.will.base', ROOMS(2), 1, { stats: [mul('damage', 1.2)], sips: 3 }),
+  'steadfast-cordial': potion('steadfast-cordial', 'will', 'path.will.glow', ROOMS(3), 2, { stats: [mul('damage', 1.3)], sips: 3 }),
+  'steadfast-elixir': potion('steadfast-elixir', 'will', 'path.will.dark', FLOOR, 2, { stats: [mul('damage', 1.3), mul('fireRate', 1.2)], sips: 3 }),
+  'echo-draught': potion('echo-draught', 'mind', 'path.milagros.base', ROOMS(2), 3, { echo: true, sips: 3 }),
+  'folding-tincture': potion('folding-tincture', 'body', 'mat.dirt.hi', ROOMS(3), 1, { stats: [{ stat: 'crouch', layer: 'add', value: 1 }], sips: 3 }),
   'starlight-draught': potion('starlight-draught', 'will', 'light.gold', INSTANT, 2, { action: startStar }),
   'reconsidering-tincture': potion('reconsidering-tincture', 'mind', 'ore.verdigris.hi', INSTANT, 2, { action: reconsider }),
   'shedding-draught': potion('shedding-draught', 'body', 'mat.oldbark.hi', INSTANT, 3, { action: shed }),
@@ -182,6 +187,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'elixir-of-choice': potion('elixir-of-choice', 'will', 'mat.starresin.hi', INSTANT, 3, { action: chooseAny }),
   'twinning-draught': potion('twinning-draught', 'emotion', 'mat.meteorglass.hi', INSTANT, 3, { action: chooseTwin }),
   'reflecting-draught': potion('reflecting-draught', 'mind', 'mat.solarglass.hi', INSTANT, 3, { action: reflect }),
+  'kairos-elixir': potion('kairos-elixir', 'will', 'path.milagros.dark', INSTANT, 3, { action: stopTime, sips: 3 }),
 };
 
 /** Every potion that is drunk from a bottle: the whole list without the meals. */
@@ -207,8 +213,42 @@ export function flaskSeconds(f: Flask): number {
   return (d.kind === 'floor' ? POTION_FLOOR_SECONDS : d.rooms * POTION_ROOM_SECONDS) + (f.iced ? POTION_ROOM_SECONDS : 0) + (f.extraSeconds ?? 0);
 }
 
+export const flaskSips = (potion: PotionId): number => POTIONS[potion].sips ?? 1;
+
+export function sipsLeft(f: Flask): number {
+  const total = flaskSips(f.potion);
+  return Math.max(1, Math.min(f.sips ?? total, total));
+}
+
+export const sipSeconds = (f: Flask): number => Math.round(flaskSeconds(f) / flaskSips(f.potion));
+export const sipHeal = (f: Flask): number => (POTIONS[f.potion].heal ?? 0) / flaskSips(f.potion);
+
+export function afterSip(f: Flask): Flask | null {
+  const left = sipsLeft(f) - 1;
+  return left > 0 ? { ...f, sips: left } : null;
+}
+
+export const ASCENTS: Partial<Record<PotionId, PotionId>> = {
+  'plain-tonic': 'mending-tonic', 'mending-tonic': 'restoring-draught', 'restoring-draught': 'full-restoring-draught',
+  'nimble-tincture': 'nimble-cordial', 'nimble-cordial': 'nimble-elixir',
+  'lucid-tincture': 'lucid-cordial', 'lucid-cordial': 'lucid-elixir',
+  'tender-tincture': 'tender-cordial', 'tender-cordial': 'tender-elixir',
+  'steadfast-tincture': 'steadfast-cordial', 'steadfast-cordial': 'steadfast-elixir',
+  'meal-small': 'meal-hearty',
+};
+
+export function ascended(f: Flask): Flask | null {
+  const potion = ASCENTS[f.potion];
+  if (!potion) return null;
+  const { sips, ...rest } = f;
+  const next: Flask = { ...rest, potion };
+  if (sips !== undefined) next.sips = Math.min(sips, flaskSips(potion));
+  if (POTIONS[potion].duration.kind === 'instant') { delete next.iced; delete next.extraSeconds; }
+  return next;
+}
+
 export function flaskDef(f: Flask): Pick<PartDef, 'id' | 'icon' | 'color'> {
-  return { id: `flask.${f.potion}${f.echo ? `.${f.echo}` : ''}${f.iced ? '.iced' : ''}`, icon: flaskIcon(f.potion), color: pal(POTIONS[f.potion].liquid) };
+  return { id: `flask.${f.potion}${f.echo ? `.${f.echo}` : ''}${f.iced ? '.iced' : ''}${sipsLeft(f) < flaskSips(f.potion) ? `.${sipsLeft(f)}` : ''}`, icon: flaskIcon(f.potion, sipsLeft(f)), color: pal(POTIONS[f.potion].liquid) };
 }
 
 export function carriedDef(c: PartDef | Flask): Pick<PartDef, 'id' | 'icon' | 'color'> {
@@ -254,9 +294,13 @@ const MEAL_ICONS: Partial<Record<PotionId, ItemIcon>> = {
   },
 };
 
-export function flaskIcon(potion: PotionId): ItemIcon {
+const BOTTLE_LEVELS = 5;
+
+export function flaskIcon(potion: PotionId, left = flaskSips(potion)): ItemIcon {
   const meal = MEAL_ICONS[potion];
   if (meal) return meal;
+  const empty = BOTTLE_LEVELS - Math.ceil(BOTTLE_LEVELS * left / flaskSips(potion));
+  let level = 0;
   return {
     rows: [
       '............',
@@ -271,7 +315,7 @@ export function flaskIcon(potion: PotionId): ItemIcon {
       '..ogllllgo..',
       '...oggggo...',
       '....oooo....',
-    ],
+    ].map(row => row.includes('l') && level++ < empty ? row.replaceAll('l', '.') : row),
     palette: { o: pal('ink.void'), g: pal('bone.paper'), l: pal(POTIONS[potion].liquid) },
   };
 }

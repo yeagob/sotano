@@ -150,6 +150,10 @@ function carried(x: unknown, w: string): CarriedPlain {
     f.extraSeconds = seconds;
   }
   if (o.echo !== undefined) f.echo = str(o.echo, w);
+  if (o.sips !== undefined) {
+    const sips = int(o.sips, w);
+    f.sips = sips > 0 ? sips : bad(w);
+  }
   return f;
 }
 

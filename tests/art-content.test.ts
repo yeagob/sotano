@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENEMIES } from '../src/content/enemies';
-import { ITEMS } from '../src/content/items';
+import { ITEMS, RETIRED_ITEM_BY_ID } from '../src/content/items';
 import { MATERIALS } from '../src/content/materials';
 import { PALETTE, PATHS, pal } from '../src/content/palette';
 import { TX } from '../src/enemies/types';
@@ -60,9 +60,10 @@ describe('item icons (§10.1)', () => {
   it('exactly preserves the approved 108 native 48×48 practice sprites', () => {
     const manifest = JSON.parse(readFileSync(join(__dirname, '../docs/art/practice-icons-48.json'), 'utf8'));
     const byId = new Map<string, { rgba_sha256: string }>(manifest.icons.map((m: { id: string; rgba_sha256: string }) => [m.id, m]));
+    const practices = [...ITEMS, RETIRED_ITEM_BY_ID.get('kairos')!];
     expect(manifest.grid).toBe(48);
-    expect(byId.size).toBe(ITEMS.length);
-    for (const d of ITEMS) {
+    expect(byId.size).toBe(practices.length);
+    for (const d of practices) {
       expect(d.icon.rows, d.id).toHaveLength(48);
       const rgba = Buffer.alloc(48 * 48 * 4);
       for (let y = 0; y < 48; y++) {

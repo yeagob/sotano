@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { createHash } from 'node:crypto';
-import { ITEM_BY_ID } from '../src/content/items';
+import { ITEM_BY_ID, RETIRED_ITEM_BY_ID } from '../src/content/items';
 import { PALETTE, PATHS, type PalToken } from '../src/content/palette';
 
 type Rgb = [number, number, number];
@@ -114,7 +114,7 @@ describe('colour sources (ratchet)', () => {
   function approvedPaletteSource(rel: string, source: string): string {
     const record = iconPalettes.get(rel);
     if (!record) return source;
-    const def = ITEM_BY_ID.get(record.id);
+    const def = ITEM_BY_ID.get(record.id) ?? RETIRED_ITEM_BY_ID.get(record.id);
     if (!def || def.icon.rows.length !== 48) return source;
     const raster = Buffer.alloc(48 * 48 * 4);
     for (let y = 0; y < 48; y++) {

@@ -1,5 +1,5 @@
 // One generated wall panel per drink, sourced from the same routes as the recipe menu.
-import { DRINK_IDS, POTIONS, flaskSeconds, type PotionId } from '../potions';
+import { DRINK_IDS, POTIONS, flaskSips, sipSeconds, type PotionId } from '../potions';
 import { potionRecipePages, type Ingredient, type Way } from '../recipe-ways';
 import { fits } from '../recipes';
 import type { PartFamily } from '../patterns';
@@ -126,17 +126,19 @@ export function potionGuideIcon(icon: PotionIngredientIcon) {
   return icon.part?.familyItem ?? icon.part ?? (icon.family && icon.kind ? familyPart(icon.family, icon.kind) : undefined);
 }
 
-export const potionGuideOrigin = (lang: Lang) => msg(lang, 'book.potions.origin');
+export const potionGuidePhrase = (lang: Lang, id: PotionId) => msg(lang, POTIONS[id].phrase);
 
 function potionPanel(lang: Lang, id: PotionId): PlatePanel {
   const def = POTIONS[id];
-  const seconds = flaskSeconds({ potion: id });
+  const seconds = sipSeconds({ potion: id }), total = flaskSips(id);
   const title = msg(lang, def.name, { item: msg(lang, 'recipes.echo.item') });
   const text = def.echo ? msg(lang, 'recipes.echo.effect', { rooms: seconds }) :
     msg(lang, def.effect, { rooms: seconds }).replace(new RegExp(` (?:for|durante) ${seconds} (?:seconds|segundos)\\.$`), '.');
   return {
     id: POTION_GUIDE_PREFIX + id, layout: 'plate', potion: id,
-    title, text, subtitle: msg(lang, seconds ? 'book.potions.duration' : 'book.potions.onDrink', { seconds }),
+    title, text, subtitle: total > 1
+      ? msg(lang, seconds ? 'potion.duration.sips' : 'potion.instant.sips', { total, seconds })
+      : msg(lang, seconds ? 'book.potions.duration' : 'book.potions.onDrink', { seconds }),
     image: 'icon/potion/' + id,
   };
 }

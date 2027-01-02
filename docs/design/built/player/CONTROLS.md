@@ -30,4 +30,4 @@ The device mapping, the contexts in which each action is live, and the words sho
 
 ## The controls list
 
-The pause card lists the controls the player has. The basic controls always show: moving, looking, jumping, casting, polarity, picking up, placing, throwing, drinking, dropping a bomb, doors, choosing carried items, the practices tab, a new run and the menu. A control that needs a practice, a potion or the star map shows only once the player has it: running, crouching, dashing, the recipe book, the miracle and the star map. No row says that a control is missing. The list is the same on every device (issue #349).
+The pause card lists the controls the player has. The basic controls always show: moving, looking, jumping, casting, polarity, picking up, placing, throwing, drinking, dropping a bomb, doors, choosing carried items, the practices tab, a new run and the menu. A control that needs a practice, a potion or the star map shows only once the player has it: running, crouching, dashing, the recipe book and the star map. No row says that a control is missing. The list is the same on every device (issue #349).

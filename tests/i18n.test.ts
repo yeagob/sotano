@@ -88,7 +88,7 @@ describe('catalogs', () => {
     for (const e of BEINGS) expect(c.enemies[e.id]?.name && c.enemies[e.id]?.pattern, `${l.code} enemy ${e.id}`).toBeTruthy();
     for (const m of MATERIALS) expect(c.materials[m.key], `${l.code} material ${m.key}`).toBeTruthy();
     // Dowsing is retired from gameplay but its translations are kept for redesign (#997).
-    const ids = new Set([...ITEMS.map(i => i.id), 'dowsing']);
+    const ids = new Set([...ITEMS.map(i => i.id), 'dowsing', 'kairos']);
     for (const id of Object.keys(c.items)) expect(ids.has(id), `${l.code} stale item ${id}`).toBe(true);
     for (const id of Object.keys(c.synergies)) expect(SYNERGIES.some(s => s.id === id), `${l.code} stale synergy ${id}`).toBe(true);
     for (const id of Object.keys(c.enemies)) expect(BEINGS.some(e => e.id === id), `${l.code} stale enemy ${id}`).toBe(true);
@@ -131,7 +131,7 @@ describe('catalogs', () => {
       const m = msgs[`teach.${d.id}.${part}`];
       expect(typeof m === 'string' && m.trim().length > 0, `${l.code} teach.${d.id}.${part}`).toBe(true);
     }
-    const ids = new Set([...ITEMS.map(i => i.id), 'dowsing']);
+    const ids = new Set([...ITEMS.map(i => i.id), 'dowsing', 'kairos']);
     for (const k of Object.keys(msgs)) if (k.startsWith('teach.')) expect(ids.has(k.split('.')[1]), `${l.code} stale ${k}`).toBe(true);
   });
 

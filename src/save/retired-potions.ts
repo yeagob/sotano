@@ -1,4 +1,5 @@
-import type { CarriedPlain, RunSnapshot } from './run-snapshot';
+import { KAIROS_ITEM } from '../content/items/kairos';
+import type { CarriedPlain, RunSnapshot, SavedPickup } from './run-snapshot';
 
 // Serialized ids only: a retired flask no longer belongs to the potion catalogue or a loot table.
 const RETIRED_POTIONS = new Set(['stride-tonic']);
@@ -9,6 +10,29 @@ function retiredFlask(carried: CarriedPlain | null): boolean {
 
 /** Discard only retired flasks and effects before the normal identifier and world checks on Continue/import. */
 export function withoutRetiredPotions(snapshot: RunSnapshot): RunSnapshot {
+  return kairosAsPotion(withoutRetiredFlasks(snapshot));
+}
+
+const isKairos = (item: string | { id: string }) => (typeof item === 'string' ? item : item.id) === KAIROS_ITEM;
+
+function kairosAsPotion(snapshot: RunSnapshot): RunSnapshot {
+  const { player, practices, things, rooms } = snapshot;
+  const held = practices.items.filter(isKairos).length;
+  const laid = things.pickups.some(p => p.item === KAIROS_ITEM);
+  if (!held && !laid) return snapshot;
+  const asFlask = (p: SavedPickup): SavedPickup => ({ ...p, type: 'flask', item: null, carried: { potion: 'kairos-elixir' } });
+  const dropped: SavedPickup[] = Array.from({ length: held }, () => ({
+    type: 'flask', x: player.x, y: player.y + 0.6, z: player.z, room: rooms.room, item: null, carried: { potion: 'kairos-elixir' }, heart: 'red',
+  }));
+  const { [KAIROS_ITEM]: _charge, ...memory } = practices.memory;
+  return {
+    ...snapshot,
+    practices: { ...practices, items: practices.items.filter(i => !isKairos(i)), memory },
+    things: { ...things, pickups: [...things.pickups.map(p => (p.item === KAIROS_ITEM ? asFlask(p) : p)), ...dropped] },
+  };
+}
+
+function withoutRetiredFlasks(snapshot: RunSnapshot): RunSnapshot {
   const { player, things, extra } = snapshot;
   const handSlots = player.hand.map((_, slot) => slot).filter(slot => !retiredFlask(player.hand[slot]));
   const potions = player.potions.filter(effect => !RETIRED_POTIONS.has(effect.potion));

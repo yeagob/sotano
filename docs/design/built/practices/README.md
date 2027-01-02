@@ -14,7 +14,7 @@ This folder has one document per practice, in a folder for its path. The two ste
 
 | Folder (old path, filing only) | What it gathered | Practices | Old state of being at three (replaced by the seven paths) |
 |---|---|---|---|
-| [Miracles](milagros/README.md) | Transcending limits: what was thought impossible | 4 | none yet (four practices now: the owner names it) |
+| [Miracles](milagros/README.md) | Transcending limits: what was thought impossible | 3 | none yet (three practices now: the owner names it) |
 | [Body](body/README.md) | Presence, energy, nervous-system regulation | 18 | Embodied |
 | [Mind](mind/README.md) | Clarity, focus, belief | 23 | Lucid |
 | [Emotion](emotion/README.md) | Feeling instead of avoiding; release; compassion | 20 | Open-hearted |
@@ -42,7 +42,6 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Take Responsibility](HAND-LIFE-ALLIES-TABLES.md) | Body | 2 | treasure rooms |
 | [Kinship](HAND-LIFE-ALLIES-TABLES.md) | Emotion | 2 | treasure rooms |
 | [Apprenticeship](HAND-LIFE-ALLIES-TABLES.md) | Mind | 2 | treasure rooms |
-| [Kairos](MIRACLES.md#kairos) | Miracles | 4 | vault rooms, boss rewards |
 | [Stacking practices](STACKING.md) | Potion and meal | 1–2 | treasure rooms (nine: Tea Ceremony, Stay Hydrated, Macerate, Spagyric Art, Mindful Eating, Breaking Bread, Eat Without Filling Up, Give Thanks for Your Food, Nourishment) |
 | [Flow](body/FLOW.md) | Body | 2 | treasure rooms, boss rewards |
 | [Grounding](body/GROUNDING.md) | Body | 1 | treasure rooms |

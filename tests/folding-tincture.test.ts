@@ -96,7 +96,7 @@ describe('run and crouch: the practices and Folding Tincture', () => {
     expect(crouch.distance / stand.distance).toBeCloseTo(CROUCH_SPEED, 1);
     expect(walked({ ...BASE_STATS }, ['crouch']).height).toBe(STAND_H);
     for (let i = 0; i < 3; i++) fx.roomCleared();
-    fx.tick(179);
+    fx.tick(59);
     expect(sheet.get('crouch')).toBe(1);
     fx.tick(1);
     expect(sheet.get('crouch')).toBe(BASE_STATS.crouch);

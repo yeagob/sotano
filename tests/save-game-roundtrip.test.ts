@@ -364,9 +364,9 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     x.potions.drink({ potion: 'spring-tonic', iced: true }); x.potions.drink({ potion: 'ember-tonic' });
     x.potions.tick(17.5);
     const { h, first } = await roundTrip(g);
-    expect(first.player.potions.find(a => a.potion === 'spring-tonic')).toMatchObject({ seconds: 282.5, totalSeconds: 300 });
-    expect((h as Any).potions.active.find((a: Any) => a.potion === 'spring-tonic')).toMatchObject({ seconds: 282.5, totalSeconds: 300 });
-    expect((h as Any).potions.active.find((a: Any) => a.potion === 'ember-tonic')).toMatchObject({ seconds: 162.5, totalSeconds: 180 });
+    expect(first.player.potions.find(a => a.potion === 'spring-tonic')).toMatchObject({ seconds: 82.5, totalSeconds: 100 });
+    expect((h as Any).potions.active.find((a: Any) => a.potion === 'spring-tonic')).toMatchObject({ seconds: 82.5, totalSeconds: 100 });
+    expect((h as Any).potions.active.find((a: Any) => a.potion === 'ember-tonic')).toMatchObject({ seconds: 42.5, totalSeconds: 60 });
   });
 
   it('continues an old run with room and floor effects using a conservative conversion', T, async () => {

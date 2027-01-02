@@ -52,7 +52,7 @@ describe('stat readouts', () => {
     const clear = potionStatReadout({potion:'clear-infusion',iced:true})!;
     expect(clear).toContain('data-stat="range"');
     expect(clear).toContain('data-stat="shotSpeed"');
-    expect(clear).toContain('240');
+    expect(clear).toContain('80');
     expect(potionStatReadout({potion:'berserker-draught'})).toContain('bounce off');
     expect(potionStatReadout({potion:'echo-draught', echo:ECHO_ITEMS[0].id})).toContain('data-stat');
     expect(potionStatReadout({potion:'questioning-tincture'})).toBeNull();
@@ -69,7 +69,7 @@ describe('stat readouts', () => {
     expect(compact).toContain('data-stat="shotSpeed"');
     expect(result).toContain('data-stat="range"');
     expect(result).toContain('data-stat="shotSpeed"');
-    expect(result).toContain('240');
+    expect(result).toContain('80');
     expect(potionStatReadout({potion:'questioning-tincture'})).toBeNull();
   });
 

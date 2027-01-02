@@ -29,7 +29,7 @@ import type { Device } from '../input/bindings';
 import { activeDevice } from '../input/input';
 import { iconCanvas, iconDisplaySize } from './icons';
 import { materialCanvas } from './atlas';
-import { potionGuideIcon, potionGuideOrigin, potionGuideRecipes } from '../content/book/potion-guide';
+import { potionGuideIcon, potionGuidePhrase, potionGuideRecipes } from '../content/book/potion-guide';
 import { disposeHoloSheet, hangPainting, hash1, holoSheet, SEED_DROP, SEED_OUT } from './panel-holo';
 import {
   IMAGE_CAPTION, PANEL_H, PANEL_W, authorLine, controlLabelKey, fillControls, fitBlock, fitLine, hashString, imageFrame,
@@ -497,7 +497,7 @@ function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number,
 
 function carvePotionPlate(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'plate' }>, voice: PanelVoice, images: PanelImages, over: string[], missing: ImageId[]) {
   if (!framedImage(g, p.image, 40, 40, 248, 300, images)) missing.push(p.image);
-  block(g, 'ingredient origin', potionGuideOrigin(voice.lang), 46, 358, 236, 5, { from: 20, to: 17 }, 1.14, 'italic', SANS, 'ink.bevel', over);
+  block(g, 'phrase', potionGuidePhrase(voice.lang, p.potion!), 46, 356, 240, 5, { from: 25, to: 20 }, 1.14, 'italic', SANS, 'ink.bevel', over);
   block(g, 'title', p.title, 320, 38, 536, 2, { from: 39, to: 31 }, 1.02, 'bold', SANS, 'ink.line', over);
   oneLine(g, 'duration', p.subtitle, 320, 122, 536, { from: 24, to: 22 }, 'italic', SANS, 'ink.bevel', over);
   carveRule(g, 320, 152, 536, 3);

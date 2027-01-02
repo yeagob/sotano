@@ -382,18 +382,6 @@
       ]
     }
   },
-  "miracle": {
-    "keyboard": {
-      "keys": [
-        "KeyV"
-      ]
-    },
-    "gamepad": {
-      "buttons": [
-        12
-      ]
-    }
-  },
   "photo": {
     "keyboard": {
       "keys": [
