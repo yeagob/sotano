@@ -18,6 +18,7 @@ import type { Polarity } from './polarity';
 export interface WeaponTarget { id: number; x: number; y: number; z: number; hw: number; h: number }
 
 export interface WeaponHost {
+  hostile?: boolean;
   spectralPass?(x: number, y: number, z: number): boolean;
   spectralBoundary?(x: number, y: number, z: number): boolean;
   stats(): Stats;
@@ -113,6 +114,8 @@ const SLASH_TILT = 0.45;
 export const BLADE_MAX_REACH = 6;
 export const GREATCUT_MAX_REACH = 18;
 
+const shade = (host: WeaponHost, key: Parameters<typeof pal>[0]) => pal(host.hostile ? (key === 'light.core' ? 'attack.red.base' : 'attack.red.dim') : key);
+
 export class Blade implements Weapon {
   readonly id = 'blade' as const;
   private cooldown = 0;
@@ -124,7 +127,7 @@ export class Blade implements Weapon {
     // a crescent of light lying in the plane of the swing
     const geo = new THREE.RingGeometry(0.55, 1, 28, 1, Math.PI / 2 - BLADE_HALF_ANGLE, BLADE_HALF_ANGLE * 2);
     geo.rotateX(-Math.PI / 2);
-    this.arc = new THREE.Mesh(geo, glowMaterial(pal('light.hot'), 0.8));
+    this.arc = new THREE.Mesh(geo, glowMaterial(shade(this.host, 'light.hot'), 0.8));
     this.arc.visible = false;
     scene.add(this.arc);
   }
@@ -537,15 +540,15 @@ export class Beam implements Weapon {
     this.charge = new Charge(host, 1, k => { this.chargeK = k; }, () => host.beamStats?.() ?? host.stats());
     // the halo is additive and wide, the body a solid colour that reads on any wall, the core the light itself (the Brimstone's three layers)
     this.mats = {
-      halo: fadeNearCamera(glowMaterial(pal('path.will.glow'), 0.35)),
-      body: fadeNearCamera(new THREE.MeshBasicMaterial({ color: pal('path.will.base'), transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: false })),
-      core: fadeNearCamera(glowMaterial(pal('light.core'), 0.95)),
+      halo: fadeNearCamera(glowMaterial(shade(this.host, 'path.will.glow'), 0.35)),
+      body: fadeNearCamera(new THREE.MeshBasicMaterial({ color: shade(this.host, 'path.will.base'), transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: false })),
+      core: fadeNearCamera(glowMaterial(shade(this.host, 'light.core'), 0.95)),
     };
-    this.helixMats = { core: fadeNearCamera(glowMaterial(pal('light.core'), 0.95)), halo: fadeNearCamera(glowMaterial(pal('path.will.glow'), 0.35)) };
+    this.helixMats = { core: fadeNearCamera(glowMaterial(shade(this.host, 'light.core'), 0.95)), halo: fadeNearCamera(glowMaterial(shade(this.host, 'path.will.glow'), 0.35)) };
     const strandR = BEAM_WIDTH * STRAND_WIDTH;
     this.helixSrc = [helixGeometry(strandR), helixGeometry(strandR * HALO_WIDTH)];
     this.glow = glowTexture();
-    this.orb = glowSprite(this.glow, pal('light.hot'));
+    this.orb = glowSprite(this.glow, shade(this.host, 'light.hot'));
     scene.add(this.orb);
   }
 
@@ -590,7 +593,7 @@ export class Beam implements Weapon {
       this.scene.add(m);
       return [l, m] as [BreathLayer, THREE.Mesh];
     });
-    const impact = glowSprite(this.glow, pal('light.hot'));
+    const impact = glowSprite(this.glow, shade(this.host, 'light.hot'));
     this.scene.add(impact);
     const s: BreathSlot = { layers, shown: null, impact };
     this.breathSlots.push(s);
@@ -830,7 +833,7 @@ export class Beam implements Weapon {
     }
     this.segs = segs;
     const tip = paths.length ? paths[0].points[paths[0].points.length - 1] : null;
-    if (tip) this.host.particles(tip.x, tip.y, tip.z, pal('light.hot'), 5, 3, 0.08);
+    if (tip) this.host.particles(tip.x, tip.y, tip.z, shade(this.host, 'light.hot'), 5, 3, 0.08);
     this.host.shake(0.06);
   }
 
@@ -1002,8 +1005,8 @@ export class GreatCut implements Weapon {
   constructor(private scene: THREE.Scene, private host: WeaponHost) {
     this.charge = new Charge(host, 1.2);
     const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, -0.5);
-    this.blade = new THREE.Mesh(geo, glowMaterial(pal('light.core'), 0.95));
-    this.halo = new THREE.Mesh(geo, glowMaterial(pal('path.mind.glow'), 0.4));
+    this.blade = new THREE.Mesh(geo, glowMaterial(shade(this.host, 'light.core'), 0.95));
+    this.halo = new THREE.Mesh(geo, glowMaterial(shade(this.host, 'path.mind.glow'), 0.4));
     this.blade.visible = this.halo.visible = false;
     scene.add(this.blade, this.halo);
   }

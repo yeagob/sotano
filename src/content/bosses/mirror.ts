@@ -167,10 +167,8 @@ export const MIRROR_STATS: readonly StatName[] = [
 export const LIFE_PER_POINT = (2 * BASE_STATS.damage) / HEART;
 /** Points of your health one point of your damage is worth on its side: the inverse, 8/7 (your 3.5 is its 4). */
 export const POINTS_PER_DAMAGE = 1 / LIFE_PER_POINT;
-/** Its life is this many times your health, converted (owner playtest, 2026-11: twice as long a fight). */
-export const LIFE_SCALE = 2;
-/** The Shadow's life from your health in points (hearts and layers) as you enter: your hearts, converted, times LIFE_SCALE. */
-export const shadowLife = (points: number) => Math.max(1, points) * LIFE_PER_POINT * LIFE_SCALE;
+export const LIFE_SCALE = 1;
+export const shadowLife = (points: number) => Math.max(1, points) * LIFE_SCALE;
 
 /** The base bolt speed of a projection's shot (blocks a second), times your shot speed: slower than yours, to be read. */
 const BOLT_SPEED = 9;

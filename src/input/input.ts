@@ -472,3 +472,5 @@ export class Input {
     this.lookDX = 0; this.lookDY = 0;
   }
 }
+
+export type BodyInput = Pick<Input, 'lookDX' | 'lookDY' | 'sensitivity' | 'held' | 'hit' | 'dashDir' | 'move' | 'touchDashHeld'>;
