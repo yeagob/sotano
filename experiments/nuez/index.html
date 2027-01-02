@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#06070f">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Nuez</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#06070f;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity 2.4s}
+  body.ready canvas{opacity:1}
+  #words{position:fixed;left:50%;bottom:calc(6vh + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(86vw,720px);text-align:center;font:600 clamp(18px,2.6vw,26px)/1.35 system-ui,sans-serif;color:#fff8e6;text-shadow:0 1px 2px #000,0 0 14px #000;pointer-events:none;opacity:0;transition:opacity .25s}
+  #words.on{opacity:1}
+  #ear{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;padding:10px;box-sizing:border-box;border:0;background:none;opacity:.28;cursor:pointer}
+  #ear[aria-pressed=true]{opacity:.9}
+  #ear svg{display:block;width:24px;height:24px}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="words" aria-live="polite"></div>
+<button id="ear" aria-pressed="false" aria-label="Subtítulos"><svg viewBox="0 0 24 24" fill="none" stroke="#fff8e6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 10.5h3M14 10.5h2"/></svg></button>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
